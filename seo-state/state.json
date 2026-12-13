@@ -73,8 +73,8 @@
     "naver": {
       "urls": {
         "https://yachtdicelab.app/": {
-          "lastmod": "2026-12-03",
-          "fingerprint": "ec42e56b7f418330"
+          "lastmod": "2026-12-07",
+          "fingerprint": "d2dbf5e534c3fdbc"
         },
         "https://yachtdicelab.app/guide/": {
           "lastmod": "2026-12-06",
@@ -134,16 +134,12 @@
         }
       },
       "lastSuccess": {
-        "at": "2026-12-06T15:07:45.395Z",
+        "at": "2026-12-13T12:07:04.996Z",
         "status": 200,
-        "count": 11
-      },
-      "lastFailure": {
-        "at": "2026-12-13T12:01:44.375Z",
-        "status": 422
+        "count": 1
       }
     }
   },
   "sitemap": "https://yachtdicelab.app/sitemap.xml",
-  "updatedAt": "2026-12-13T12:01:44.375Z"
+  "updatedAt": "2026-12-13T12:07:04.996Z"
 }
