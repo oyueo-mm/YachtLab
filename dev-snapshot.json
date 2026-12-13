@@ -3769,9 +3769,9 @@
     604
    ],
    "head": null,
-   "updatedAt": "2026-12-13T17:21:17Z",
+   "updatedAt": "2026-12-13T17:43:00Z",
    "lastStep": "profile-next1:101: #611 CI에서 2/2 실패(새 프로필 방문이 낡은 y=1238로 복원), 로컬 재현 불가, 진단 로그(스크롤 쓰기·scrollTo 호출자) 추가",
-   "nextStep": "fx-full-house:45 시계 제어 수정 PR 병합 뒤 재발 여부 확인",
+   "nextStep": "nextgfx-lab 보드별 분리·admin-passkey 시험 수정 PR 병합 뒤 재발 확인",
    "remaining": 4,
    "remainingFirst": [
     "샤드 8 병합 뒤 20건 이상 재측정(wall·대기열 p90)",
