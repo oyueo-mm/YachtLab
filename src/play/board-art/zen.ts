@@ -13,7 +13,7 @@ import { TAU, blob, clamp, ease, fbmFn, fit, lerp, mk, now, rng, smooth } from "
  */
 export const ZEN_W = 1440, ZEN_H = 600;
 /**
- * BOARD-ART-REBUILD-3 §3: the same garden as the WebGL2 board (src/play/nextgfx/scenes/zen.ts, D-1400), baked for the Canvas2D fallback:
+ * BOARD-ART-REBUILD-3 §3: the same garden as the WebGL2 board (src/play/nextgfx/scenes/zen.ts, D-1410), baked for the Canvas2D fallback:
  * the same five stones, rings that follow the stones' outline and close into a smooth hull, straight tines beyond it that die out softly before the
  * last ring, moss at the stone feet, fallen leaves. The baked picture is 960×600 *virtual* px with the tray window (640×400) in its middle, so it is
  * the shader's narrow-tray composition (floor px = 1.5 × virtual px). Only the moving parts are simplified (Lv.2/3 below).
