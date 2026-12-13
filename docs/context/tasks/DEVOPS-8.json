@@ -64,9 +64,10 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-13T17:37:06Z",
+  "updated_at": "2026-12-13T17:43:00Z",
   "next_steps": [
     "nextgfx-lab 보드별 분리·admin-passkey 시험 수정 PR 병합 뒤 재발 확인",
+    "fx-full-house:45 시계 제어 수정(#647 병합) 뒤 재발 여부 확인",
     "profile-next1:101 근본 수정 PR(ReviewLauncher 닫기 rAF 스크롤이 새 프로필 방문을 끌어내림) 병합 뒤 CI 재측정",
     "PR 독립 검증·병합",
     "재측정"
