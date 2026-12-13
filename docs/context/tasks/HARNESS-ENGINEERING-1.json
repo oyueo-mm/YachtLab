@@ -11,12 +11,17 @@
     619
   ],
   "head": null,
-  "last_success_step": "PR #619 생성·구독, 독립 검증 중간 결과 반영: 약화 방향 게이트(deny·protectedPaths·CODEOWNERS·assertion·엔진 기존 코드·보호 파일 삭제) 추가, 표식 한계 문서화",
+  "last_success_step": "후속(웹 제약·승인 작성자 식별): 보호 채널 승인 워크플로·체크 런 증거·git 훅·전수 비밀 검사·승인 버튼 금지 구현(로컬 시험 통과, 후속 PR 대기)",
   "tests": [
     {
       "name": "vitest tests/harness.test.ts + ci-delivery (로컬)",
       "result": "pass",
       "detail": "93 tests"
+    },
+    {
+      "name": "vitest tests/harness*.test.ts (로컬, 후속)",
+      "result": "pass",
+      "detail": "승인 채널·git 가드·전수 비밀 검사 포함"
     }
   ],
   "depends_on": [],
@@ -24,8 +29,10 @@
     "전체 vitest·tsc·task-state·decisions 검사 후 PR 생성, 독립 검증(high, 보안·경제 검증 스레드) 요청",
     "병합 뒤 새 스레드에서 Hook 실동작 확인(echo $HARNESS_PROBE_TOKEN)",
     "병합 7일 뒤 같은 명령으로 지표 재측정해 개선 전후 비교",
-    "OWNER 제안 4건(Code Owners 필수화, 토큰 없는 Workers AI 바인딩, 프로젝트 지침 원칙 갱신, 환경 정리) 결정 대기",
-    "AGENTS.md §15는 PR #618이 추가: 병합 순서에 따라 같은 파일 끝부분 충돌 해소 필요"
+    "AGENTS.md §15는 PR #618이 추가: 병합 순서에 따라 같은 파일 끝부분 충돌 해소 필요",
+    "후속 PR: #619 병합 뒤 claude/project-thread-n8y5tz를 main에서 다시 시작해 wip/harness-2 커밋을 올림(독립 검증 high, OWNER 표식 1회)",
+    "OWNER가 'Harness owner approval' 워크플로를 실제로 1회 실행해 동작 확인 뒤 ownerApproval.mode를 check-only로 상향(승인 워크플로는 미검증)",
+    "OWNER 제안: 프로젝트 지침에 start.mjs 한 줄, 환경 중복 정리, 토큰 없는 Workers AI 바인딩(Code Owners 필수화는 철회)"
   ],
   "decisions": [
     {
@@ -56,6 +63,21 @@
       "what": "OWNER 표식이 기술적 승인 증명이 아님을 AGENTS·D-1342·문서에 한계로 명시하고 약화 방향 게이트를 추가",
       "why": "독립 검증 지적: author_association 판정이라 에이전트 댓글도 통과, 삭제·축소 방향이 게이트에 안 걸림",
       "ref": "D-1342"
+    },
+    {
+      "what": "OWNER 승인 증거를 계정(댓글 표식)이 아니라 Environment 승인을 거친 워크플로 체크 런으로 전환(전환기 marker-or-check), Code Owners 필수 제안 철회",
+      "why": "에이전트·OWNER 동일 계정이라 표식은 구분 불가, Code Owners는 작성자=소유자로 병합 불가",
+      "ref": "D-1343"
+    },
+    {
+      "what": "Hook 없는 Project 스레드 보완: git 훅·전수 비밀 검사 시험",
+      "why": "로컬 훅은 --no-verify로 우회되므로 CI 시험이 서버 쪽 방어선",
+      "ref": "D-1344"
+    },
+    {
+      "what": "에이전트는 Approve·Allow·Review 승인 버튼을 Chrome으로도 누르지 않음",
+      "why": "승인 UI는 OWNER 신원의 증거",
+      "ref": "D-1345"
     }
   ],
   "approvals": [

@@ -57,6 +57,14 @@ export function overlappingPrs(files, repo = process.env.GITHUB_REPOSITORY || "o
   return hits;
 }
 
+/** D-1344: point git at .githooks (pre-commit/pre-push guard). Returns a status line; never touches user.name/email. */
+export function installGitGuard() {
+  if (!existsSync(path.join(ROOT, ".githooks"))) return null;
+  const cur = sh("git", ["config", "--get", "core.hooksPath"])?.trim();
+  if (cur === ".githooks") return "git 가드 설치됨(.githooks: 비밀 값·main push·force push 차단)";
+  return sh("git", ["config", "core.hooksPath", ".githooks"]) !== null ? "git 가드 설치함(.githooks)" : "git 가드 설치 실패";
+}
+
 export function brief({ compact = false, hook = false, overlap = null, remote = false } = {}) {
   const policy = loadPolicy();
   const L = [];
@@ -94,6 +102,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (a.includes("--principles")) console.log(principlesMarkdown());
   else {
     const i = a.indexOf("--overlap");
+    const g = installGitGuard();
+    if (g) console.log(g);
     console.log(brief({ overlap: i >= 0 ? a.slice(i + 1).filter((x) => !x.startsWith("--")) : null, remote: a.includes("--remote") }));
   }
 }

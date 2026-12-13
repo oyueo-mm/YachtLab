@@ -160,8 +160,73 @@ export function classifyPr(files, policy = loadPolicy()) {
   return { risk: RISKS.includes(risk) ? risk : "high", reasons, ownerGates: gates, protectedTouched: [...new Set(protectedTouched)], base: base.risk };
 }
 
-/** Gates that still lack an OWNER approval marker for this head. */
-export function missingOwnerApprovals(gates, comments, head) {
-  const have = new Set(ownerApprovals(comments, head).map((a) => a.gate));
+/** Title the approval workflow gives its run (workflow `run-name`); binds a run to one PR, head and gate. */
+export function approvalRunTitle(policy, pr, sha, gate) {
+  return String(policy.ownerApproval?.titleFormat ?? "").replace("{pr}", String(pr)).replace("{sha}", sha).replace("{gate}", gate);
+}
+
+/**
+ * Approval evidence from the protected channel (D-1343): a check run that the approval workflow created on this head
+ * after a required reviewer of the `policy-approval` Environment approved the run. Accepted only when ALL hold:
+ * created by the GitHub Actions app (a user, the agent proxy and PR code cannot write this app's check runs as
+ * "github-actions" unless a workflow with checks:write runs, which is itself a permission-expansion gate), named
+ * `<prefix><gate>`, completed/success, for this head, AND its `external_id` names a run that really is a successful
+ * workflow_dispatch run of the approval workflow from main whose title binds this PR, head and gate.
+ * `runs` maps run id -> run object loaded by the caller (missing = unverifiable = not accepted).
+ */
+export function ownerCheckApprovals(checkRuns, head, { runs = {}, pr = null, policy = loadPolicy() } = {}) {
+  const cfg = policy.ownerApproval;
+  if (!cfg) return [];
+  const out = [];
+  for (const c of checkRuns ?? []) {
+    if (!String(c.name ?? "").startsWith(cfg.checkNamePrefix)) continue;
+    if (c.app?.id !== cfg.appId || c.status !== "completed" || c.conclusion !== "success" || c.head_sha !== head) continue;
+    const gate = c.name.slice(cfg.checkNamePrefix.length);
+    const m = /^harness-approval:(\d+)$/.exec(String(c.external_id ?? ""));
+    const run = m ? runs[m[1]] : null;
+    if (!run || pr == null) continue;
+    if (run.path !== cfg.workflow || run.head_branch !== "main" || run.event !== "workflow_dispatch") continue;
+    if (run.run_attempt !== 1 || run.status !== "completed" || run.conclusion !== "success") continue;
+    if (run.display_title !== approvalRunTitle(policy, pr, head, gate)) continue;
+    out.push({ gate, ref: `run-${m[1]}`, via: "check" });
+  }
+  return out;
+}
+
+/**
+ * Gates that still lack OWNER approval for this head. Evidence by mode (policy.ownerApproval.mode):
+ *   marker          comment marker only (original D-1342 behaviour)
+ *   marker-or-check marker or protected-channel check run (rollout)
+ *   check-only      protected-channel check run only; markers are ignored
+ */
+export function missingOwnerApprovals(gates, comments, head, opts = {}) {
+  const policy = opts.policy ?? loadPolicy();
+  const mode = policy.ownerApproval?.mode ?? "marker";
+  const have = new Set();
+  if (mode !== "check-only") for (const a of ownerApprovals(comments, head)) have.add(a.gate);
+  if (mode !== "marker") for (const a of ownerCheckApprovals(opts.checkRuns, head, { runs: opts.runs, pr: opts.pr, policy })) have.add(a.gate);
   return [...new Set((gates ?? []).map((g) => g.gate))].filter((g) => !have.has(g));
+}
+
+/**
+ * D-1344: scan file contents for secret-looking values with the same patterns the edit rules use. `files` is
+ * [{path, content}]; lines of an allowlisted fake test value are skipped. Returns [{path, line, rule}] (never the value).
+ */
+export function scanSecrets(files, policy = loadPolicy()) {
+  const R = rules(policy);
+  const cfg = policy.secretScan ?? { allow: [] };
+  const allow = (cfg.allow ?? []).map((a) => ({ file: re(a.file), line: a.line }));
+  const skip = cfg.skipFiles ? re(cfg.skipFiles, "i") : null;
+  const hits = [];
+  for (const f of files ?? []) {
+    const path = POSIX(f.path);
+    if (skip?.test(path)) continue;
+    const rel = allow.filter((a) => a.file.test(path));
+    const lines = String(f.content ?? "").split("\n");
+    lines.forEach((text, i) => {
+      if (rel.some((a) => text.includes(a.line))) return;
+      for (const r of R.secret) if (r.re.test(text)) hits.push({ path, line: i + 1, rule: r.id });
+    });
+  }
+  return hits;
 }

@@ -42,7 +42,7 @@ const rank = (r) => RISKS.indexOf(r);
  * @param {string|null} i.readyForReviewAt  time of the latest ready_for_review event (null = never a draft)
  * @param {{ci?: boolean}} [i.options]
  */
-export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = null, inherited = null }) {
+export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = null, inherited = null, approvalRuns = {} }) {
   const blockers = [];
   const waiting = [];
   const add = (list, code, text) => list.push({ code, text });
@@ -85,10 +85,10 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
   // HARNESS-ENGINEERING-1 (D-1340): permission expansion, rule weakening and new-cost changes need an OWNER approval
   // marker for THIS head (an AI verifier cannot grant it). Same trust rule as YACHTLAB-VERIFY: owner/member/collaborator comments.
   const harness = classifyPr(files);
-  const missingGates = missingOwnerApprovals(harness.ownerGates, comments, head);
+  const missingGates = missingOwnerApprovals(harness.ownerGates, comments, head, { checkRuns, runs: approvalRuns, pr: pr.number });
   for (const gate of missingGates) {
     const first = harness.ownerGates.find((g) => g.gate === gate);
-    add(waiting, "owner-approval-missing", `OWNER 승인 표식 필요(${gate}): ${first?.text ?? ""}. 형식: YACHTLAB-OWNER-APPROVAL sha=<head> gate=${gate} ref=<OWNER 메시지 id>`);
+    add(waiting, "owner-approval-missing", `OWNER 승인 표식 필요(${gate}): ${first?.text ?? ""}. 승인: Actions의 'Harness owner approval' 실행(pr=${pr.number} sha=${head} gate=${gate})을 Environment에서 승인하거나, 표식 YACHTLAB-OWNER-APPROVAL sha=<head> gate=${gate} ref=<OWNER 메시지 id>(rollout 동안만)`);
   }
 
   const touched = (files ?? []).map((f) => f.filename);
