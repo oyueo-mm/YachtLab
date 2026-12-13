@@ -4,6 +4,7 @@ import type { Codec } from "./codec";
 import { candidateScore, consistencyScore, evaluateAsset } from "./evaluate";
 import type { JudgeResult } from "./judge";
 import { LimitError, Meter, type Limits } from "./limits";
+import { borderOpaque, cutBackground } from "./bg";
 import { evaluateFrames, loopFrames, registerFrames } from "./frames";
 import { buildManifest, packSheet, type MapFiles, type Produced } from "./pack";
 import { alphaBounds, blankRgba, chromaKey, colorTransfer, coverCrop, crop, deriveMaps, dominantPalette, fitBox, hexToRgb, makeSeamless, MAP_SIDE, paste, unionTrim } from "./pixels";
@@ -34,6 +35,8 @@ export type Deps = {
   judge?: (png: Uint8Array) => Promise<JudgeResult>;
   /** Import mode: one direction named by the caller, no concept stage, no retries. */
   importDir?: string;
+  /** Raw provider answers are kept here by key and attempt; a stopped run (free quota used up) is resumed with the same run id and replays them for free. */
+  cacheDir?: string;
   log: (s: string) => void;
 };
 
@@ -44,6 +47,8 @@ export class Runner {
   readonly meter: Meter;
   /** Improvement-only retries spent so far in this run. */
   improved = 0;
+  /** Calls answered from the cache of an earlier, stopped run (not charged). */
+  replayed = 0;
   constructor(private readonly d: Deps) { this.meter = new Meter(d.limits, d.usage); }
 
   /**
@@ -57,11 +62,17 @@ export class Runner {
     let best: { value: T; q: number } | null = null, lastErr: unknown = null, hints = "";
     for (let a = 0; a < tries; a++) {
       const full = { ...req, prompt: hints ? `${req.prompt} ${hints}` : req.prompt, seed: seedFor(this.d.runId, key, a), steps: undefined as number | undefined, tag };
+      const cacheFile = this.d.cacheDir ? join(this.d.cacheDir, `${p.caps.id}__${key}.${a}.img`) : null;
       const est = estimate(p, full);
-      this.meter.charge(p.caps, est, a > 0);
       try {
-        const out = await p.generate(full);
-        this.meter.settle(p.caps, est, out);
+        let out: { image: Uint8Array; neurons: number; usd: number };
+        if (cacheFile && existsSync(cacheFile)) { out = { image: new Uint8Array(readFileSync(cacheFile)), neurons: 0, usd: 0 }; this.replayed++; }
+        else {
+          this.meter.charge(p.caps, est, a > 0);
+          out = await p.generate(full);
+          this.meter.settle(p.caps, est, out);
+          if (cacheFile) { mkdirSync(this.d.cacheDir!, { recursive: true }); writeFileSync(cacheFile, out.image); }
+        }
         const r = accept(await this.d.codec.decode(out.image));
         if (!best || r.q > best.q) best = { value: r.value, q: r.q };
         const good = r.ok && r.q >= target;
@@ -137,7 +148,9 @@ export class Runner {
     let clear = 0;
     for (let i = 0; i < img.w * img.h; i += 5) if (img.data[i * 4 + 3] < 8) clear++;
     if (clear / (img.w * img.h / 5) > 0.05) return img;
-    return chromaKey(img, keyOf(spec));
+    // the key colour first; models often ignore it, so what still touches the border afterwards is removed by the background flood
+    const keyed = chromaKey(img, keyOf(spec));
+    return borderOpaque(keyed) > 0.4 ? cutBackground(keyed) : keyed;
   }
 
   private async fit(spec: AssetSpec, img: Rgba, anchor: Rgba, refs: boolean): Promise<Rgba> {
@@ -150,6 +163,12 @@ export class Runner {
   }
 
   async candidate(c: Concept, n: number): Promise<{ record: CandidateRecord; dir: string } | null> {
+    const dir = join(this.d.outRoot, this.d.theme.theme, `${this.d.runId}-${c.direction.id}${n}`);
+    try { return await this.candidateInner(c, n); }
+    catch (e) { if (e instanceof LimitError) rmSync(dir, { recursive: true, force: true }); throw e; } // a half-made pack is never left behind
+  }
+
+  private async candidateInner(c: Concept, n: number): Promise<{ record: CandidateRecord; dir: string } | null> {
     const { theme, outRoot, limits, codec } = this.d;
     const name = `${this.d.runId}-${c.direction.id}${n}`;
     const dir = join(outRoot, theme.theme, name);

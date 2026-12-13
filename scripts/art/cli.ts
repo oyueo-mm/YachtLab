@@ -20,7 +20,8 @@ import type { Provider } from "./lib/types";
  * ART-PIPELINE-1 command line. See docs/art/ART-PIPELINE-1.md for the runbook.
  *
  *   node --import tsx scripts/art/cli.ts plan <theme>
- *   node --import tsx scripts/art/cli.ts run <theme> [--concept <provider>] [--assets <provider>] [--out <dir>]
+ *   node --import tsx scripts/art/cli.ts run <theme> [--concept <provider>] [--assets <provider>] [--out <dir>] [--resume <runId>] [--work <dir>]
+ *     (a run that stops at the free daily limit keeps its raw answers in the work folder; --resume <runId> after 00:00 UTC continues without paying for them again)
  *   node --import tsx scripts/art/cli.ts import <theme> --dir <folder> [--direction A]
  *   node --import tsx scripts/art/cli.ts validate <theme> [<pack>]
  *   node --import tsx scripts/art/cli.ts status [<theme>]
@@ -141,11 +142,24 @@ async function main() {
     const dirFlag = flag(args, "direction");
     if (importDir && dirFlag) theme.directions.sort((a, b) => (a.id === dirFlag ? -1 : b.id === dirFlag ? 1 : 0));
     for (const p of new Set([concept, assets])) for (const name of p.caps.env) if (!process.env[name] && !fixture && !importDir) throw new Error(`Missing ${name} (provider ${p.caps.id}). See docs/art/ART-PIPELINE-1.md §4 for what the OWNER has to set up.`);
+    const resumeId = flag(args, "resume");
+    const prior = resumeId ? runs.runs.find((r) => r.id === resumeId) : undefined;
+    if (resumeId && !prior) throw new Error(`--resume ${resumeId}: no such run in ${theme.theme}/runs.json.`);
+    const defaultWork = existsSync("/mnt/project-files/art-pipeline-1") ? "/mnt/project-files/art-pipeline-1/work" : join(ROOT, ".art-work");
+    const runId = resumeId ?? nextRunId(runs);
+    const cacheDir = importDir || fixture ? undefined : join(resolve(flag(args, "work") ?? process.env.ART_WORK_DIR ?? defaultWork), theme.theme, runId);
     const runner = new Runner({
-      theme, limits, codec, concept, assets, fallback, outRoot, runId: nextRunId(runs), now: () => new Date(), usage, importDir, log,
+      theme, limits, codec, concept, assets, fallback, outRoot, runId, cacheDir, now: () => new Date(), usage, importDir, log,
       judge: limits.judge.enabled && process.env.ANTHROPIC_API_KEY ? (png) => judgeSheet(png, limits.judge.model) : undefined,
     });
     const rec = await runner.run();
+    if (runner.replayed) log(`${runner.replayed} calls answered from the saved answers of the stopped run (not charged)`);
+    if (prior) {
+      // one record per run: the new numbers are added to what the stopped part already used, so the daily ledger stays whole
+      rec.counts = { generated: prior.counts.generated + rec.counts.generated, retries: prior.counts.retries + rec.counts.retries, failed: prior.counts.failed + rec.counts.failed, judgeCalls: prior.counts.judgeCalls + rec.counts.judgeCalls };
+      rec.neurons = Math.round((prior.neurons + rec.neurons) * 100) / 100; rec.usd = prior.usd + rec.usd;
+      runs.runs = runs.runs.filter((r) => r.id !== prior.id);
+    }
     runs.runs.push(rec);
     writeRuns(outRoot, runs);
     log(`run ${rec.id}: ${rec.candidates.length} candidates, images ${rec.counts.generated}+${rec.counts.retries} (failed ${rec.counts.failed}), neurons ${rec.neurons}, $${rec.usd}${rec.note ? `\n${rec.note}` : ""}`);

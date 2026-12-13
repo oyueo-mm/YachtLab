@@ -59,9 +59,12 @@ export function parseLimits(raw: unknown): Limits {
   };
 }
 
-/** What the last 24 hours already used, summed over every theme's run history. */
+/**
+ * What this UTC day already used, summed over every theme's run history. Workers AI's free quota resets at 00:00 UTC, so the ledger counts from the
+ * start of the UTC day rather than a sliding 24 hours (which would hold a stopped run back for hours after the quota is fresh).
+ */
 export function usedToday(files: RunsFile[], now: number): { images: number; neurons: number; usd: number } {
-  const since = now - 24 * 3600 * 1000;
+  const d = new Date(now), since = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   let images = 0, neurons = 0, usd = 0;
   for (const f of files) for (const r of f.runs) {
     if (Date.parse(r.at) >= since) { images += r.counts.generated + r.counts.retries; neurons += r.neurons; usd += r.usd; }

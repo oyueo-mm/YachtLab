@@ -12,6 +12,7 @@ import { packSheet, pingPong } from "../scripts/art/lib/pack";
 import { adopt, nextRunId, readRuns, Runner, writeRuns } from "../scripts/art/lib/pipeline";
 import { alphaStats, blankRgba, boxBlur, centreCalm, chromaKey, colorTransfer, coverCrop, deriveMaps, dominantPalette, fitBox, grayOf, makeSeamless, paletteDistance, resize, seamRatio } from "../scripts/art/lib/pixels";
 import { decodePng, encodePng } from "../scripts/art/lib/png";
+import { borderOpaque, cutBackground } from "../scripts/art/lib/bg";
 import { doctor } from "../scripts/art/lib/doctor";
 import { alphaCentroid, dissolve, evaluateFrames, loopFrames, registerFrames } from "../scripts/art/lib/frames";
 import { buildPrompt, refineHints, seedFor } from "../scripts/art/lib/prompts";
@@ -94,8 +95,8 @@ describe("limits and cost", () => {
   it("the daily total counts only the last 24 hours across themes", () => {
     const run = (at: string) => ({ id: "r", at, theme: "t", provider: { concept: "", assets: "", fallbackUsed: false }, stage: "candidates" as const, directions: [], counts: { generated: 10, retries: 2, failed: 0, judgeCalls: 0 }, neurons: 500, usd: 0, candidates: [] });
     const now = Date.parse("2026-12-12T12:00:00Z");
-    const files: RunsFile[] = [{ format: "yachtlab-art-runs/1", theme: "a", runs: [run("2026-12-12T01:00:00Z"), run("2026-12-10T01:00:00Z")] }, { format: "yachtlab-art-runs/1", theme: "b", runs: [run("2026-12-12T11:00:00Z")] }];
-    expect(usedToday(files, now)).toEqual({ images: 24, neurons: 1000, usd: 0 });
+    const files: RunsFile[] = [{ format: "yachtlab-art-runs/1", theme: "a", runs: [run("2026-12-12T01:00:00Z"), run("2026-12-11T23:59:00Z")] }, { format: "yachtlab-art-runs/1", theme: "b", runs: [run("2026-12-12T11:00:00Z")] }];
+    expect(usedToday(files, now)).toEqual({ images: 24, neurons: 1000, usd: 0 }); // a run from 23:59 UTC the day before is a fresh quota
   });
 
   it("free-quota providers pass the committed limits with their real cost estimates (usd limits are 0), and spending stays locked for paid ones", () => {
@@ -402,6 +403,28 @@ describe("a whole run with test charts", () => {
     expect(refineHints([{ id: "palette" }, { id: "sharpness" }, { id: "exposure" }, { id: "seamless" }]).split(". ").length).toBeLessThanOrEqual(3);
   });
 
+  it("a run stopped by the daily limit is resumed from its saved answers without asking the provider again, and leaves no half-made pack", async () => {
+    const out = tmp(), work = tmp();
+    let calls = 0;
+    const counting = fixtureProvider(async (r) => { calls++; return fixtureMaker(r); });
+    const lim = { ...LIMITS, qualityTarget: 0, candidatesPerRun: 1, seedsPerDirection: 1 };
+    try {
+      const first = make(out, { concept: counting, assets: counting, cacheDir: work }, { ...lim, maxImagesPerRun: 12 });
+      const r1 = await first.run();
+      expect(r1.note).toMatch(/Run limit/);
+      const stopped = calls;
+      expect(stopped).toBe(12);
+      expect(r1.candidates).toHaveLength(0);
+      expect(existsSync(join(out, THEME.theme, "r001-A1")) || existsSync(join(out, THEME.theme, "r001-B1")) || existsSync(join(out, THEME.theme, "r001-C1"))).toBe(false);
+      const second = make(out, { concept: counting, assets: counting, cacheDir: work }, lim);
+      const r2 = await second.run();
+      expect(second.replayed).toBe(12);
+      expect(r2.counts.generated).toBe(THEME.directions.length + 16 - 12);
+      expect(calls).toBe(THEME.directions.length + 16);
+      expect(r2.candidates).toHaveLength(1);
+    } finally { rmSync(out, { recursive: true, force: true }); rmSync(work, { recursive: true, force: true }); }
+  });
+
   it("an import folder goes through the same cut-out, sheets, maps and manifest", async () => {
     const out = tmp(), inDir = tmp();
     try {
@@ -509,5 +532,35 @@ describe("doctor", () => {
     const lines = await doctor({ CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_API_TOKEN: "t" }, f, { generate: async () => ({ bytes: 40000, neurons: 29 }) });
     expect(lines.every((l) => l.ok)).toBe(true);
     expect(lines.at(-1)!.id).toBe("live");
+  });
+});
+
+describe("background removal that does not trust the model's key colour", () => {
+  const scene = (w: number, h: number, bg: (x: number, y: number) => [number, number, number], obj: [number, number, number]): Rgba => {
+    const img = blankRgba(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const inside = Math.hypot(x - w / 2, y - h / 2) < Math.min(w, h) * 0.22;
+      const c = inside ? obj : bg(x, y), i = (y * w + x) * 4;
+      img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
+    }
+    return img;
+  };
+  it("removes a flat background of any colour and keeps the object", () => {
+    const out = cutBackground(scene(120, 120, () => [150, 100, 70], [40, 140, 90]));
+    expect(borderOpaque(out)).toBe(0);
+    const a = alphaStats(out);
+    expect(a.coverage).toBeGreaterThan(0.1);
+    expect(a.coverage).toBeLessThan(0.3);
+  });
+  it("crosses a mottled, grainy background (second pass) without eating the object", () => {
+    let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const out = cutBackground(scene(120, 120, (x, y) => { const m = Math.sin(x / 9) * 25 + Math.cos(y / 7) * 25 + (rnd() - 0.5) * 40; return [200 + m, 120 + m, 160 + m]; }, [30, 60, 120]));
+    expect(borderOpaque(out)).toBeLessThan(0.05);
+    const a = alphaStats(out);
+    expect(a.coverage).toBeGreaterThan(0.08);
+    expect(a.coverage).toBeLessThan(0.35);
+  });
+  it("a picture that already has a transparent border is left alone", () => {
+    expect(borderOpaque(blankRgba(10, 10))).toBe(0);
   });
 });
