@@ -139,11 +139,11 @@
         "count": 11
       },
       "lastFailure": {
-        "at": "2026-12-13T11:12:02.105Z",
+        "at": "2026-12-13T11:34:19.656Z",
         "status": 422
       }
     }
   },
   "sitemap": "https://yachtdicelab.app/sitemap.xml",
-  "updatedAt": "2026-12-13T11:12:02.105Z"
+  "updatedAt": "2026-12-13T11:34:19.656Z"
 }
