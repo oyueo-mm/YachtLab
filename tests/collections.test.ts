@@ -47,7 +47,7 @@ describe("테마 컬렉션 (2026-11-27)", () => {
     expect(fresh.map((i) => i.id).sort()).toEqual(["board.arcade_screen", "board.sea_chart", "dice.brass_parchment", "dice.pixel_cube"]);
     for (const i of fresh) {
       expect(i.drawExcluded, i.id).toBeFalsy();
-      expect(i.tier, i.id).toBe(i.category === "dice" ? "rare" : "epic");
+      expect(i.tier, i.id).toBe(i.category === "dice" ? "rare" : i.id === "board.arcade_screen" ? "legendary" : "epic"); // BOARD-TUNING-2 §4: 아케이드 보드판 전설
       expect(i.maxLevel, i.id).toBe(i.category === "dice" ? 1 : 3);
       if (i.category === "dice") {
         const l = lookAt(i, 1).dice!;

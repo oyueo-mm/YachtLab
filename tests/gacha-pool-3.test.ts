@@ -32,9 +32,9 @@ describe("the pool: dice and boards only", () => {
     for (const now of [undefined, IN, OUT]) for (const i of all({ now })) expect(["dice", "board"], i.id).toContain(i.category);
   });
   it("pool sizes per tier: outside the Christmas window 51 items, inside 53 (the holly die and the snowy-pier board); 43 / 45 before the new-product wave", () => {
-    expect(sizes({ now: OUT })).toEqual([11, 14, 14, 7, 5]); // ART-NEXT-GENERATION-1: 바다 보드판 에픽 → 전설
-    expect(sizes()).toEqual([11, 14, 14, 7, 5]);
-    expect(sizes({ now: IN })).toEqual([11, 14, 15, 7, 6]);
+    expect(sizes({ now: OUT })).toEqual([11, 14, 13, 8, 5]); // ART-NEXT-GENERATION-1: 바다 보드판, BOARD-TUNING-2: 아케이드 보드판 에픽 → 전설
+    expect(sizes()).toEqual([11, 14, 13, 8, 5]);
+    expect(sizes({ now: IN })).toEqual([11, 14, 14, 8, 6]);
     expect(sizes({ now: OUT, waves: 0 })).toEqual([10, 10, 12, 6, 5]);
     expect(sizes({ now: IN, waves: 0 })).toEqual([10, 10, 13, 6, 6]);
     const inside = new Set(all({ now: IN }).map((i) => i.id)), outside = new Set(all({ now: OUT }).map((i) => i.id));
@@ -122,20 +122,23 @@ describe("probabilities, price and refunds", () => {
       for (const t of view.tiers) for (const i of t.items) expect(i.chance).toBeCloseTo(t.chance / t.items.length, 12);
       expect(view.tiers.reduce((a, t) => a + t.items.reduce((b, i) => b + i.chance, 0), 0)).toBeCloseTo(1, 12);
     }
-    // exact chances outside the window: tier chance over 11 / 14 / 15 / 6 / 5 (10 / 10 / 12 / 6 / 5 before the new-product wave)
+    // exact chances outside the window: tier chance over 11 / 14 / 13 / 8 / 5 (10 / 10 / 12 / 6 / 5 before the new-product wave)
     const chance = (id: string, now: number, previous: false | "pool3" = false) => oddsView("standard", previous, now).tiers.flatMap((t) => t.items).find((i) => i.id === id)!.chance;
     expect(chance("dice.mint", OUT)).toBeCloseTo(3120 / 7776 / 11, 12);
     expect(chance("dice.cookie", OUT)).toBeCloseTo(3120 / 7776 / 11, 12);
     expect(chance("dice.ink", OUT)).toBeCloseTo(3000 / 7776 / 14, 12);
-    expect(chance("board.sea_chart", OUT)).toBeCloseTo(1260 / 7776 / 14, 12);
-    expect(chance("dice.royal", OUT)).toBeCloseTo(390 / 7776 / 7, 12);
+    expect(chance("board.sea_chart", OUT)).toBeCloseTo(1260 / 7776 / 13, 12);
+    expect(chance("dice.royal", OUT)).toBeCloseTo(390 / 7776 / 8, 12);
     expect(chance("dice.lava", OUT)).toBeCloseTo(6 / 7776 / 5, 12);
     expect(chance("dice.lava", IN)).toBeCloseTo(6 / 7776 / 6, 12);
     expect(chance("dice.mint", OUT, "pool3")).toBeCloseTo(3120 / 7776 / 10, 12);
   });
   it("odds versions are pinned (the previous generations are recognised, the new one differs)", () => {
-    expect(drawOdds("standard", undefined, { now: OUT }).version).toBe("odds1-620b2403"); // ART-NEXT-GENERATION-1: 바다 보드판 전설
-    expect(drawOdds("standard", undefined, { now: IN }).version).toBe("odds1-690bb07a");
+    expect(drawOdds("standard", undefined, { now: OUT }).version).toBe("odds1-0bd5ba45"); // BOARD-TUNING-2 §4: 아케이드 보드판 전설 (odds1-620b2403 with 바다 only)
+    expect(drawOdds("standard", undefined, { now: IN }).version).toBe("odds1-0af5c00c");
+    expect(drawOdds("standard", undefined, { now: OUT, pool5: true }).version).toBe("odds1-620b2403"); // the table of the Worker live before the 아케이드 change
+    expect(drawOdds("standard", undefined, { now: IN, pool5: true }).version).toBe("odds1-690bb07a");
+    expect(clientOdds("standard", "odds1-620b2403", OUT)).toMatchObject({ previousPool: true, previous: "pool5" });
     expect(drawOdds("standard", undefined, { now: OUT, pool4: true }).version).toBe("odds1-7eeb5bff"); // the table before that change (Worker not released yet)
     expect(drawOdds("standard", undefined, { now: IN, pool4: true }).version).toBe("odds1-cbd43fce");
     expect(clientOdds("standard", "odds1-7eeb5bff", OUT)).toMatchObject({ previousPool: true, previous: "pool4" });
@@ -160,7 +163,7 @@ describe("a Worker that is not released with this change yet (Pages first)", () 
   });
   it("the odds view of the previous generations lists their own items; tier chances are the same", () => {
     const cur = oddsView("standard", false, OUT), p3 = oddsView("standard", "pool3", OUT), p2 = oddsView("standard", "pool2", OUT), p1 = oddsView("standard", true, OUT);
-    expect(cur.tiers.map((t) => t.items.length)).toEqual([11, 14, 14, 7, 5]);
+    expect(cur.tiers.map((t) => t.items.length)).toEqual([11, 14, 13, 8, 5]);
     expect(p3.tiers.map((t) => t.items.length)).toEqual([10, 10, 12, 6, 5]);
     expect(p3.tiers.map((t) => t.chance)).toEqual(cur.tiers.map((t) => t.chance));
     expect(p2.tiers.map((t) => t.items.length)).toEqual([47, 47, 44, 25, 11]);
