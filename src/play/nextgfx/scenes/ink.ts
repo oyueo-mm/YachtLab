@@ -137,6 +137,7 @@ export class InkScene implements NextScene {
   /** Pictures per look: [0] the current one, [1] the first draft (lab-only, loaded when the lab asks for it). */
   private sets: { art: WebGLTexture; mask: WebGLTexture; cr: WebGLTexture; ready: { art: number; mask: number; crane: number }; asked: boolean }[] = [];
   private unsub: (() => void) | null = null;
+  private canvas: HTMLCanvasElement | null = null;
   private splats = new Splats();
   private disposed = false;
   private cranes: Crane[] = [];
@@ -150,6 +151,7 @@ export class InkScene implements NextScene {
     const gl = rt.gl;
     this.up = new Prog(gl, FULLSCREEN_VS, UPDATE_FS, "ink.update");
     this.dp = new Prog(gl, FULLSCREEN_VS, DRAW_FS, "ink.draw2");
+    this.canvas = rt.canvas;
     for (let k = 0; k < 2; k++) this.sets.push({ art: solidTexture(gl, 238, 232, 216), mask: solidTexture(gl, 0, 0, 0), cr: solidTexture(gl, 0, 0, 0), ready: { art: 0, mask: 0, crane: 0 }, asked: false });
     this.ask(rt, 0);
     this.unsub = onMomentVariant((id) => { if (id === this.id) { this.ask(rt, momentVariant(id)); rt.invalidate(); } });
@@ -164,6 +166,8 @@ export class InkScene implements NextScene {
     const load = (key: string, apply: (c: HTMLCanvasElement) => void) => void rt.art(key).then((c) => {
       if (!c || this.disposed) return;
       apply(c);
+      // the lab and the tests wait for this instead of guessing how long the pictures take to bake
+      if (k === 0 && set.ready.art && set.ready.mask && set.ready.crane) rt.canvas.dataset.artReady = "1";
       rt.invalidate();
     });
     load(keys[0], (c) => { gl.deleteTexture(set.art); set.art = textureFromCanvas(gl, c); set.ready.art = 1; });
@@ -279,6 +283,7 @@ export class InkScene implements NextScene {
   dispose() {
     this.disposed = true;
     this.unsub?.();
+    delete this.canvas?.dataset.artReady;
     this.ink?.dispose(); this.up?.dispose(); this.dp?.dispose();
   }
 }
