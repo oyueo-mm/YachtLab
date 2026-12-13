@@ -37,7 +37,7 @@
   "next_steps": [
     "merge-readiness 확인 후 병합"
   ],
-  "updated_at": "2026-12-13T13:40:53Z",
+  "updated_at": "2026-12-13T14:08:37Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
