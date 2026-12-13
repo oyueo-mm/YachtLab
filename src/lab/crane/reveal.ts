@@ -38,7 +38,7 @@ const TINT = [0xdfe6f2, 0x8fd0ff, 0xb99bff, 0xffc84a, 0xff6f8e];
 
 type Env = { color: number; kind: "rise" | "fall" | "drift"; bg: [string, string] };
 /** Mythic items bring their own place. Others fall back to a drift in the rarity colour. */
-function envOf(item: ItemDef, rank: number): Env {
+export function envOf(item: ItemDef, rank: number): Env {
   const t: Record<string, Env> = {
     "board.volcano": { color: 0xff7a2a, kind: "rise", bg: ["#1a0703", "#3a1006"] }, "dice.lava": { color: 0xff7a2a, kind: "rise", bg: ["#1a0703", "#3a1006"] },
     "board.sakura": { color: 0xffb7c8, kind: "fall", bg: ["#1f0f1b", "#3a1830"] }, "board.deep_sea": { color: 0x7fd8ff, kind: "rise", bg: ["#031322", "#05294a"] },
@@ -64,15 +64,20 @@ function beamTex() {
   }
   g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-function backdrop(a: string, b: string) {
+export function backdrop(a: string, b: string) {
   const c = document.createElement("canvas"); c.width = 8; c.height = 256; const g = c.getContext("2d")!;
   const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+/** Where the reveal stage puts its camera, and the sealed capsule's pose: the approach flight in the machine's scene ends exactly there, so the cut to the stage is invisible. */
+export const REVEAL_FOV = 32, SEALED_SCALE = 2.7, SEALED_Y = 1.45, LOOK_Y = 1.35;
+export const SEALED_EULER = new THREE.Euler(0.18, 0.4, -0.3);
+export function stageDistance(aspect: number, isBoard = false) { const need = isBoard ? 2.5 : 2.6; return Math.max(7.4, need / (Math.tan((REVEAL_FOV * Math.PI) / 360) * Math.min(aspect, 1.4))); }
+
 export class RevealStage {
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
+  readonly camera = new THREE.PerspectiveCamera(REVEAL_FOV, 1, 0.1, 80);
   state: RevealState = "sealed";
   /** 0..1 progress of the arrival (1 = ready: the DOM shows name, rarity and refund). */
   progress = 0;
@@ -106,7 +111,7 @@ export class RevealStage {
     this.rim.position.set(5, 4, -6); this.scene.add(this.rim);
     this.glowLight.position.set(0, 1.6, 1.4); this.scene.add(this.glowLight);
     // the sealed capsule, big and a little tilted so the seam shows
-    this.capsule = o.kit.make(o.colorIndex); this.capsule.scale.setScalar(2.7); this.capsule.position.set(0, 1.45, 0); this.capsule.rotation.set(0.18, 0.4, -0.3); this.scene.add(this.capsule);
+    this.capsule = o.kit.make(o.colorIndex); this.capsule.scale.setScalar(SEALED_SCALE); this.capsule.position.set(0, SEALED_Y, 0); this.capsule.rotation.copy(SEALED_EULER); this.scene.add(this.capsule);
     const sp = o.kit.split(this.capsule); this.top = sp.top; this.bottom = sp.bottom;
     // glow / flash / beam / dust
     const gt = glowTex(); this.own.push(gt);
