@@ -1,10 +1,10 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 215,
+  "tasks": 216,
   "active": 112,
   "byStage": {
-   "done": 91,
+   "done": 92,
    "deploy": 9,
    "dev": 38,
    "verify": 55,
@@ -10438,9 +10438,9 @@
    "goal": "트랙 D(전체 강화 연출) 1차: 정지 주사위 아래에 생기던 효과를 주사위 테두리로 이전(18종), 큰 순간(요트·스트레이트 등)은 Lv.3 전용(WebGL2 보드판). 후속: 테마별 특수 연출·환경 사운드·경로/생물 반응",
    "cycle": "NEXT-UX",
    "track": "ART-RESET-1",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Improve all-board enhancement effects",
@@ -10449,13 +10449,9 @@
    "head": null,
    "updatedAt": "2026-12-12T19:27:00Z",
    "lastStep": "구현, 단위 시험, nextgfx-lab·next-board-prod 35종 desktop 통과",
-   "nextStep": "PR 작성",
-   "remaining": 6,
-   "remainingFirst": [
-    "독립 검증",
-    "병합·배포",
-    "테마별 특수 연출 차별화"
-   ],
+   "nextStep": "후속은 TRACK-D-MOMENTS-1",
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
@@ -10478,6 +10474,53 @@
    "targetDate": null,
    "decisions": [
     "큰 순간은 Lv.3부터(WebGL2 장면), 정지 주사위는 테두리 2점에서 반응"
+   ]
+  },
+  {
+   "id": "TRACK-D-MOMENTS-1",
+   "goal": "트랙 D: 테마별 큰 순간 시안(연구실 전용). 대리석 A·B 시안 + 연구실 선택·재생 UI. 운영 기본값 불변, OWNER 선택 후에만 운영 반영. 황금은 다음 PR",
+   "cycle": "NEXT-UX",
+   "track": "ART-RESET-1",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Improve all-board enhancement effects",
+   "branch": "claude/project-thread-uy97ct",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T08:07:44Z",
+   "lastStep": "구현, 단위·연구실 Playwright 통과, 프레임 캡처 확인",
+   "nextStep": "PR 작성",
+   "remaining": 5,
+   "remainingFirst": [
+    "독립 검증",
+    "병합",
+    "황금 시안 PR"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "큰 순간은 연구실 A/B 시안으로 먼저 제시, 운영은 variant 0 유지"
    ]
   },
   {
