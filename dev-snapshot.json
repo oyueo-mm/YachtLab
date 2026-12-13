@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 231,
-  "active": 126,
+  "tasks": 232,
+  "active": 127,
   "byStage": {
    "done": 93,
    "deploy": 9,
-   "dev": 42,
+   "dev": 43,
    "verify": 62,
    "merge": 8,
    "research": 12,
@@ -10725,6 +10725,54 @@
    ]
   },
   {
+   "id": "SHOP-PREVIEW-NEXT-1",
+   "goal": "상점 꾸미기 상세 미리보기에 인게임 크기 체험 모드(앱 내부 전체 화면). 기존 FxPreview 재사용, 클라이언트 전용",
+   "cycle": "POLISH-1",
+   "track": "SHOP-PREVIEW",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Add full-size shop preview mode",
+   "branch": "claude/project-thread-f2ee73",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T20:11:01Z",
+   "lastStep": "구현·e2e(tests/ui/shop-experience.spec.ts) 통과, 3화면 비 점검",
+   "nextStep": "PR 생성 후 CI·독립 검증 대기",
+   "remaining": 4,
+   "remainingFirst": [
+    "PR·CI",
+    "독립 검증(medium)",
+    "병합·배포 후 빌드 SHA·콘솔 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "작은 스테이지를 언마운트하고 같은 FxPreview를 전체 화면 dialog에 마운트",
+    "FxMoment small, scoreFx small/full 보강"
+   ]
+  },
+  {
    "id": "SOCIAL-CATALOG-3",
    "goal": "기존 이모티콘 13종·채팅 23종 판매 종료(소유자 보호), 판매 종료 상태 분리, 뽑기·경제 영향 분석",
    "cycle": "SOCIAL-REFINE",
@@ -13550,8 +13598,14 @@
   ]
  },
  "decisions": {
-  "total": 628,
+  "total": 629,
   "latest": [
+   {
+    "n": 1440,
+    "id": "D-1440",
+    "title": "상점 상세의 꾸미기 미리보기에 인게임 크기 체험 모드(\"크게 체험하기\")를 클라이언트 기능으로 추가한다(SHOP-PREVIEW-NEXT-1).",
+    "file": "docs/context/decisions/D-1440.md"
+   },
    {
     "n": 1430,
     "id": "D-1430",
@@ -13785,12 +13839,6 @@
     "id": "D-1210",
     "title": "LAB-FIX-1: 온라인 테스트 연구실은 입력하는 키(LAB_KEY) 대신 관리자 인증에서 나온 15분 연구실 세션으로만 연다 (2026-12-08, LAB-FIX-1 ②)",
     "file": "docs/context/decisions/D-1210.md"
-   },
-   {
-    "n": 1205,
-    "id": "D-1205",
-    "title": "CI: 화면 분리 뒤에도 영향도 병합 게이트는 보류하고, Shadow Mode·투기 병합 트리는 연구 기록만 남긴다 (2026-12-08, DEVOPS-7)",
-    "file": "docs/context/decisions/D-1205.md"
    }
   ],
   "legacyCount": 431
