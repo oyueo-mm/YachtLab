@@ -1,0 +1,358 @@
+{
+  "format": "yachtlab-art-pipeline-theme/1",
+  "theme": "ink_landscape",
+  "name": "수묵 산수",
+  "board": "ink_landscape",
+  "brief": "Traditional East Asian ink-wash landscape on handmade paper: misty peaks, a pine, one thin waterfall. Real ink-wash texture; the engine will not fake the bleeding. The middle of the picture stays calm and nearly empty so dice read clearly; all detail lives near the edges and corners. Requirements: §5.",
+  "baseSize": [
+    2048,
+    1280
+  ],
+  "directions": [
+    {
+      "id": "A",
+      "name": "먹빛 산수",
+      "summary": "한지 바탕에 먹의 농담으로 그린 안개 낀 봉우리",
+      "style": "Traditional ink-wash painting on aged rice paper, misty mountain peaks, pine branches, a thin waterfall, varied ink tones from pale grey to deep black, generous empty space, cohesive illustration style.",
+      "palette": [
+        "#f1ead8",
+        "#d8cfb8",
+        "#8a8577",
+        "#3d3b38",
+        "#14130f"
+      ],
+      "lighting": "soft even daylight, no cast shadows",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "B",
+      "name": "담채 산수",
+      "summary": "연한 청록과 황토 담채가 더해진 산수",
+      "style": "Light-colour ink-wash landscape on rice paper, pale blue-green and ochre washes over ink outlines, misty hills, pine branches, soft brush texture, cohesive illustration style.",
+      "palette": [
+        "#f4eedd",
+        "#cfd9c9",
+        "#8fb3a8",
+        "#c9a766",
+        "#3a3a36"
+      ],
+      "lighting": "soft even daylight",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "C",
+      "name": "붉은 낙관 수묵",
+      "summary": "먹과 붉은 인장 포인트가 있는 단정한 수묵",
+      "style": "Minimal ink painting on warm paper, bold calligraphic brush strokes for rocks and pine, a small red seal accent, plenty of empty paper, cohesive illustration style.",
+      "palette": [
+        "#efe6d0",
+        "#cdbf9f",
+        "#7c746a",
+        "#262522",
+        "#b3322a"
+      ],
+      "lighting": "flat paper light",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    }
+  ],
+  "maps": {
+    "interact": "all",
+    "emissiveThreshold": 40,
+    "roughness": 0.55
+  },
+  "assets": [
+    {
+      "id": "base",
+      "kind": "base",
+      "subject": "ink-wash landscape on rice paper seen from above, misty peaks and a pine branch near the edges, a thin waterfall line at one side, empty paper in the middle",
+      "size": [
+        2048,
+        1280
+      ]
+    },
+    {
+      "id": "pine-a",
+      "kind": "sprite",
+      "subject": "a pine branch with needle clusters in ink style",
+      "size": [
+        448,
+        256
+      ],
+      "use": {
+        "x": 0.1,
+        "y": 0.12,
+        "w": 0.16,
+        "z": 2,
+        "bend": {
+          "amp": 0.03,
+          "speed": 1.0,
+          "phase": 0.31
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "pine-b",
+      "kind": "sprite",
+      "subject": "a gnarled pine branch with needle clusters in ink style",
+      "size": [
+        448,
+        256
+      ],
+      "use": {
+        "x": 0.9,
+        "y": 0.9,
+        "w": 0.16,
+        "z": 2,
+        "bend": {
+          "amp": 0.03,
+          "speed": 1.0,
+          "phase": 2.79
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "rock-a",
+      "kind": "sprite",
+      "subject": "an ink-painted weathered scholar rock",
+      "size": [
+        320,
+        256
+      ],
+      "use": {
+        "x": 0.92,
+        "y": 0.13,
+        "w": 0.09,
+        "z": 2
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "seal",
+      "kind": "sprite",
+      "subject": "a small red square chop seal with an abstract mark, no readable text",
+      "size": [
+        96,
+        96
+      ],
+      "use": {
+        "x": 0.07,
+        "y": 0.93,
+        "w": 0.035,
+        "z": 2
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "crane",
+      "kind": "actor",
+      "subject": "a white crane in flight, side view facing right, ink-wash style",
+      "size": [
+        256,
+        192
+      ],
+      "frames": {
+        "count": 8,
+        "cols": 4,
+        "fps": 6,
+        "poses": [
+          "wings raised high",
+          "wings lowered"
+        ]
+      },
+      "use": {
+        "size": 0.08,
+        "every": [
+          20,
+          40
+        ],
+        "speed": [
+          0.04,
+          0.07
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.2,
+          0.6
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 2,
+        "minLevel": 2,
+        "layer": "front",
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "crane-flock",
+      "kind": "actor",
+      "subject": "a small flock of three cranes in flight, side view facing right, ink-wash style",
+      "size": [
+        384,
+        192
+      ],
+      "frames": {
+        "count": 8,
+        "cols": 4,
+        "fps": 6,
+        "poses": [
+          "wings raised high",
+          "wings lowered"
+        ]
+      },
+      "use": {
+        "size": 0.14,
+        "every": [
+          55,
+          90
+        ],
+        "speed": [
+          0.035,
+          0.06
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 1,
+        "minLevel": 3,
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "mist-a",
+      "kind": "overlay",
+      "subject": "slow drifting pale ink mist bands, soft grey on transparent-looking paper white",
+      "size": [
+        512,
+        320
+      ],
+      "use": {
+        "blend": "normal",
+        "opacity": 0.3,
+        "scroll": [
+          0.008,
+          0.0
+        ],
+        "scale": 1.5,
+        "minLevel": 2
+      },
+      "tile": true
+    },
+    {
+      "id": "mist-b",
+      "kind": "overlay",
+      "subject": "thin high cloud strips in pale grey wash",
+      "size": [
+        512,
+        320
+      ],
+      "use": {
+        "blend": "normal",
+        "opacity": 0.22,
+        "scroll": [
+          0.014,
+          0.0
+        ],
+        "scale": 1.5,
+        "minLevel": 2
+      },
+      "tile": true
+    },
+    {
+      "id": "petal",
+      "kind": "particle",
+      "subject": "a single tiny drifting blossom petal in pale ink-wash pink-grey",
+      "size": [
+        64,
+        64
+      ],
+      "use": {
+        "kind": "drift",
+        "count": 10,
+        "size": 0.01,
+        "speed": 0.02,
+        "area": [
+          0,
+          0,
+          1,
+          0.8
+        ],
+        "sway": 0.02,
+        "opacity": 0.5,
+        "minLevel": 2
+      },
+      "key": "#00FF00"
+    }
+  ],
+  "manifest": {
+    "lighting": {
+      "strength": 0.1,
+      "ambient": 0.95,
+      "specular": 0.0,
+      "emissive": 0.6,
+      "key": {
+        "angle": 135,
+        "height": 1.0,
+        "intensity": 0.1,
+        "color": [
+          1,
+          1,
+          1
+        ],
+        "drift": 0.15
+      }
+    },
+    "moments": {
+      "yacht": {
+        "duration": 4,
+        "glow": 1.0,
+        "spawn": [
+          "crane-flock"
+        ],
+        "overlay": "mist-a"
+      },
+      "win": {
+        "duration": 5,
+        "glow": 0.9,
+        "spawn": [
+          "crane-flock"
+        ]
+      }
+    }
+  }
+}

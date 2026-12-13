@@ -23,6 +23,7 @@ import { chartScene } from "./chart";
 import { vaultScene } from "./vault";
 import { gridScene } from "./grid";
 import { silverScene, bronzeScene } from "./metal";
+import { silverSceneV1, bronzeSceneV1 } from "./metal-v1";
 import { MATERIALS, materialScene } from "./material";
 
 export type NextBoard = { id: string; factory: SceneFactory };
@@ -55,7 +56,9 @@ export const NEXT_BOARDS: NextBoard[] = [
   ...MATERIALS.map((m) => ({ id: m.id, factory: () => materialScene(m) })),
 ];
 
-/** Earlier drafts kept for before/after comparison in the admin lab only (never rolled out; `base` is the real board item the table shows under them). */
-export const LAB_VARIANTS: (NextBoard & { base: string })[] = [
-  { id: "board.arcade_screen@v1", base: "board.arcade_screen", factory: arcadeV1Scene },
+/** Lab-only first drafts kept for before/after comparison (never mounted by the game, never in NEXT_BOARDS). */
+export const LAB_COMPARE_BOARDS: NextBoard[] = [
+  { id: "board.arcade_screen.v1", factory: arcadeV1Scene },
+  { id: "board.silver_plate.v1", factory: silverSceneV1 },
+  { id: "board.bronze_plate.v1", factory: bronzeSceneV1 },
 ];
