@@ -20,5 +20,5 @@
   ],
   "approvals": [],
   "owner_questions": 0,
-  "model_assignment": { "model": "sonnet", "effort": "medium", "verified": "unverifiable" }
+  "model_assignment": { "tier": "sonnet-medium", "rationale": "일반 UI·폴백 개발, 실제 실행 모델은 확인 불가(unverifiable)" }
 }
