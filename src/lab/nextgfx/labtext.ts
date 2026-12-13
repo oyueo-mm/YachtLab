@@ -38,3 +38,11 @@ export const BOARD_TEXT: Record<string, { name: string; note: string }> = {
   "board.leather_brown": { name: "갈색 가죽", note: "가죽 알갱이, 주름, 이중 박음질. 눌렸다 돌아와요" },
   "board.leather_black": { name: "검정 가죽", note: "가죽 알갱이, 주름, 이중 박음질. 눌렸다 돌아와요" },
 };
+
+export const MOMENT_VARIANT_TEXT: Record<string, { name: string; note: string }[]> = {
+  "board.marble": [
+    { name: "현재", note: "넓은 빛 띠가 지나가고, 고리·폭발이 가운데에서 퍼지는 지금의 큰 순간" },
+    { name: "A 금맥 따라 번지는 빛", note: "빛이 넓게 퍼지지 않고 대리석 결(금맥)만 따라 번져요. 스트레이트는 결을 타고 지나가고, 풀하우스는 결 종류별로 차례로 금빛이 채워지고, 요트·승리는 석재 세 곳에서 금빛이 결을 따라 터져 나가요" },
+    { name: "B 광택 반사·반짝임", note: "돌 표면이 반사하는 가는 빛줄기와 금맥의 반짝임. 스트레이트는 가는 반사선이 지나가고, 풀하우스는 금맥이 반짝이고, 요트·승리는 반사선 세 줄과 전체 반짝임" },
+  ],
+};
