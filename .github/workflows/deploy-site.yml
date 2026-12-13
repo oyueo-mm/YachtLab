@@ -79,7 +79,17 @@ jobs:
           LEGAL_PRIVACY_OFFICER: ${{ vars.LEGAL_PRIVACY_OFFICER }}
           LEGAL_CONTACT_EMAIL: ${{ vars.LEGAL_CONTACT_EMAIL }}
           LEGAL_EFFECTIVE_DATE: ${{ vars.LEGAL_EFFECTIVE_DATE }}
+          VITE_DICE_STILLS: "1"
         run: node scripts/site/build-site.mjs --out dist-site
+      # MOBILE-PERF-3 (D-1281): the shop's dice thumbnails, rendered once here instead of on every visitor's phone. This is the build that
+      # serves yachtdicelab.app, so the stills must be produced here too. Optional: if it fails the page renders the thumbnails itself.
+      - name: Dice stills (build-time shop thumbnails)
+        if: steps.flag.outputs.build == 'true'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          npx playwright install --only-shell chromium
+          node scripts/perf/build-dice-stills.mjs --out dist-site/stills
       # D-067: an open tab or a crawler holding the previous page still needs its hashed files (warns only).
       - name: Retain previous deployments' assets
         if: steps.flag.outputs.build == 'true'

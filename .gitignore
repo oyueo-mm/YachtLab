@@ -18,3 +18,4 @@ public/ai/*.f64
 worker/.wrangler/
 training/v6-rust/target/
 dist-site/
+.claude/harness-audit.jsonl
