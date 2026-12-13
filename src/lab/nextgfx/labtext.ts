@@ -20,6 +20,7 @@ export const BOARD_TEXT: Record<string, { name: string; note: string }> = {
   "board.marble": { name: "대리석", note: "반투명한 돌의 깊이와 윤, 금빛 결. 부딪힌 자리에서 빛이 가까운 결을 따라서만 번져요" },
   "board.cafe": { name: "디저트 카페 식탁보", note: "짜임이 보이는 분홍 깅엄과 창가 빛. 착지하면 천이 눌려 주름이 퍼지고 멈춘 자리에 슈가파우더가 남아요" },
   "board.arcade_screen": { name: "아케이드", note: "노을 진 픽셀 세계를 로봇 Pip이 걷고, 젤리가 뛰고, 로켓 Comet이 날아요. 부딪히면 불꽃 블록이 터지고 캐릭터가 놀라 뛰어요" },
+  "board.arcade_screen@v1": { name: "아케이드 (1차 시안)", note: "비교용 보존본: 첫 픽셀 월드 시안(규칙적 디더링·HUD 장식 포함). 2차 개선본은 \"아케이드\"" },
   "board.gold_vault": { name: "황금 보물창고", note: "육각으로 쌓인 금화 더미와 보석. 램프 빛이 지나가고, 부딪힌 자리의 금화가 눌렸다 반짝이며 족보에 금화가 쏟아져요" },
   "board.silver_plate": { name: "실버 플레이트", note: "거울처럼 닦인 은색 판과 마름모 무늬. 차가운 빛이 빠르게 지나고 부딪힌 자리에 얇은 고리가 겹겹이 퍼져요" },
   "board.bronze_plate": { name: "브론즈 플레이트", note: "망치 자국이 있는 구리빛 판, 리벳과 녹청. 따뜻한 빛이 천천히 지나고 부딪힌 자리가 묵직하게 패여요" },

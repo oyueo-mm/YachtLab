@@ -18,6 +18,7 @@ import { goldScene } from "./gold";
 import { marbleScene } from "./marble";
 import { cafeScene } from "./cafe";
 import { arcadeScene } from "./arcade";
+import { arcadeV1Scene } from "./arcade-v1";
 import { chartScene } from "./chart";
 import { vaultScene } from "./vault";
 import { gridScene } from "./grid";
@@ -52,4 +53,9 @@ export const NEXT_BOARDS: NextBoard[] = [
   { id: "board.silver_plate", factory: silverScene },
   { id: "board.bronze_plate", factory: bronzeScene },
   ...MATERIALS.map((m) => ({ id: m.id, factory: () => materialScene(m) })),
+];
+
+/** Earlier drafts kept for before/after comparison in the admin lab only (never rolled out; `base` is the real board item the table shows under them). */
+export const LAB_VARIANTS: (NextBoard & { base: string })[] = [
+  { id: "board.arcade_screen@v1", base: "board.arcade_screen", factory: arcadeV1Scene },
 ];

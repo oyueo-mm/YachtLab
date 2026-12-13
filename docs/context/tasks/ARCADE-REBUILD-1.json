@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-vfm0oo",
   "prs": [],
   "head": null,
-  "last_success_step": "src/play/nextgfx/scenes/arcade.ts 재작성, 연구실 렌더(PC·폰·Lv.1~3·큰 순간) 확인, Lv 규칙 지표 통과(still 0, lv2 2.3, lv3 2.9)",
+  "last_success_step": "2차 아트 디렉션 반영(arcade.ts v2, 1차는 arcade-v1.ts·연구실 비교 항목), 연구실 PC·폰 렌더 확인, Lv 지표 통과(still 0, lv2 2.8, lv3 4.4)",
   "tests": [
     {
       "name": "tsc --noEmit",
@@ -17,6 +17,10 @@
     },
     {
       "name": "Lv.1 정지·Lv.2/3 구도 유지 지표(소프트웨어 렌더)",
+      "result": "pass"
+    },
+    {
+      "name": "vitest nextgfx 계열",
       "result": "pass"
     }
   ],
@@ -29,6 +33,11 @@
     {
       "what": "기존 인베이더형 CRT 장면을 오리지널 픽셀 월드(Pip·Blobbo·Comet·Flutter 스프라이트, 90행 픽셀 격자, 7색 스프라이트 팔레트)로 교체",
       "why": "OWNER 12-13: 기존 게임 캐릭터 모방 금지, 네온 격자와 차별화, 캐릭터별 고유 움직임",
+      "ref": "D-1350"
+    },
+    {
+      "what": "1차 시안을 연구실 전용 비교 항목(board.arcade_screen@v1)으로 보존, 장식 HUD 제거",
+      "why": "OWNER 12-13 2차 지시: 전후 비교, HUD 오인 방지",
       "ref": "D-1350"
     }
   ],
@@ -73,5 +82,5 @@
     "rationale": "일반 기능·그래픽 구현",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-13T09:45:34Z"
+  "updated_at": "2026-12-13T10:17:10Z"
 }
