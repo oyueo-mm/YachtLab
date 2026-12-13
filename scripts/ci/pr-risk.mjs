@@ -29,7 +29,10 @@ const max = (a, b) => (rank(a) >= rank(b) ? a : b);
 /** Changed-line content that makes worker/server code high risk whatever its path (payouts, identity, destructive storage). */
 export const HIGH_CONTENT = /\b(grant|payout|reward|wallet|ledger|coins?|passkey|webauthn|oidc|oauth|session|token|secret|password|credential|isAdmin|adminWrite|DELETE\s+FROM|DROP\s+TABLE|deleteAll|new_classes|deleted_classes|renamed_classes|migrations?)\b/i;
 /** Paths that are always high whatever the diff says: deploy trust boundary, approvals, dependencies. */
-export const HIGH_PATHS = /^(\.github\/|scripts\/ci\/|docs\/operations\/policy-approvals\.json$|worker\/wrangler\.toml$|package(-lock)?\.json$)/;
+export const HIGH_PATHS = /^(\.github\/|scripts\/ci\/|docs\/operations\/policy-approvals\.json$|worker\/wrangler\.toml$|package(-lock)?\.json$|harness\/|scripts\/harness\/|\.claude\/|AGENTS\.md$|CLAUDE\.md$)/;
+// HARNESS-ENGINEERING-1 (D-1340): the automation's own rules (harness/, scripts/harness/, .claude/, AGENTS.md, CLAUDE.md)
+// are trust-boundary files too. An agent that edits its own policy needs an independent verifier; harness/policy.json
+// (protectedPaths) lists the same set for the engine.
 
 const COMMENT_ONLY = /^\s*(\/\/|\/\*|\*\/?(\s|$))/; // code and CSS block/line comments (not `#id` selectors)
 
