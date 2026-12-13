@@ -1,0 +1,22 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SEO-INDEXNOW-2",
+  "goal": "IndexNow 반복 실패(네이버 422 Invalid urls) 원인 수정과 실제 제출 성공 검증",
+  "track": "SEO-AUTO-4",
+  "cycle": "SEO",
+  "status": "in_progress",
+  "thread": "Fix IndexNow submission failures",
+  "branch": "claude/project-thread-y8soa5",
+  "prs": [],
+  "head": "",
+  "last_success_step": "원인 실측: 네이버는 루트만 담은 목록을 422로 거부(루트+다른 URL은 200). 보강 코드·시험 작성",
+  "tests": [{ "name": "tests/seo-automation.test.ts", "result": "pass" }],
+  "depends_on": [],
+  "remaining": ["PR·CI·독립 검증", "병합 뒤 실제 제출 성공(네이버 200) 확인"],
+  "decisions": [{ "what": "루트 단독 목록에 최신 URL 동반(D-1360)", "why": "네이버 422 실측, 실패 무시 금지" }],
+  "approvals": [],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "next_steps": ["merge-readiness 확인 후 병합"],
+  "updated_at": "2026-12-13T12:30:00Z",
+  "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "unverifiable", "rationale": "소규모 CI 스크립트 수정", "verified": "unverifiable" }
+}

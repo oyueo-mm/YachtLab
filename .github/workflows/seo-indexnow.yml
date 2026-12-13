@@ -73,9 +73,6 @@ jobs:
             echo "no seo-state branch yet: first run submits every sitemap URL"
             git worktree add --orphan -b seo-state .seo-state
           fi
-      - name: Probe (temporary diagnostic)
-        if: inputs.mode == 'all' && inputs.dry_run
-        run: node scripts/seo/indexnow-probe.mjs
       - name: Verify the live site and submit
         id: submit
         if: steps.gate.outputs.deployed != 'false'

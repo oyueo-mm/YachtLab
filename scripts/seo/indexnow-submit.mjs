@@ -15,7 +15,7 @@
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SITE, fetchWithRetry, fresh, isValidIndexNowKey, pendingUrls } from "./seo-lib.mjs";
+import { SITE, fetchWithRetry, fresh, isValidIndexNowKey, pendingUrls, withRootCompanion } from "./seo-lib.mjs";
 import { CONFIG, verifySite } from "./verify-site.mjs";
 
 export async function submitToEndpoint(endpoint, { host, key, keyLocation, urlList }, options = {}) {
@@ -85,7 +85,7 @@ export async function run({ base = SITE, stateDir, mode = "changed", dryRun = fa
       continue;
     }
     let result = { ok: true, status: "dry-run", attempts: 0, response: "" };
-    if (!dryRun) result = await submitToEndpoint(endpoint, { host: CONFIG.host, key: CONFIG.key, keyLocation, urlList: pending.urls });
+    if (!dryRun) result = await submitToEndpoint(endpoint, { host: CONFIG.host, key: CONFIG.key, keyLocation, urlList: (CONFIG.rootAloneRejectedBy ?? []).includes(name) ? withRootCompanion(pending.urls, current) : pending.urls });
     if (!dryRun) applyResult(state, name, pending, current, result, now);
     ok &&= result.ok;
     summary.push(`| ${name} | ${pending.added.length} | ${pending.changed.length} | ${pending.removed.length} | ${result.ok ? "✅" : "❌"} ${result.status}${result.error ? " " + result.error : ""} | ${result.attempts} |`);
