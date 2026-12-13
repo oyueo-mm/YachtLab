@@ -1,0 +1,63 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SHOP-PREVIEW-NEXT-1",
+  "goal": "상점 꾸미기 상세 미리보기에 인게임 크기 체험 모드(앱 내부 전체 화면). 기존 FxPreview 재사용, 클라이언트 전용",
+  "cycle": "POLISH-1",
+  "track": "SHOP-PREVIEW",
+  "status": "in_progress",
+  "thread": "Add full-size shop preview mode",
+  "branch": "claude/project-thread-f2ee73",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·e2e(tests/ui/shop-experience.spec.ts) 통과, 3화면 비 점검",
+  "tests": [
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    },
+    {
+      "name": "playwright shop-experience(desktop·mobile)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI",
+    "독립 검증(medium)",
+    "병합·배포 후 빌드 SHA·콘솔 확인",
+    "실기기 FPS·메모리·컨텍스트 누수 미측정"
+  ],
+  "decisions": [
+    {
+      "what": "작은 스테이지를 언마운트하고 같은 FxPreview를 전체 화면 dialog에 마운트",
+      "why": "단일 활성 스테이지·그래픽 복제 금지",
+      "ref": "D-1430"
+    },
+    {
+      "what": "FxMoment small, scoreFx small/full 보강",
+      "why": "요청 3항 미지원 족보 연출",
+      "ref": "D-1430"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 서비스·시크릿·Worker·경제 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 생성 후 CI·독립 검증 대기"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 그래픽 기능 구현",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "updated_at": "2026-12-13T20:11:01Z"
+}
