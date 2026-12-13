@@ -1,4 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { BonusMoments } from "../bonus-moment";
+import { ZeroScoreToast } from "../match-result/ZeroScoreToast";
+import { useZeroScoreNotice } from "../match-result/useZeroScore";
+import { Celebrate } from "../ui/Celebrate";
+import { nearYacht } from "../ui/GameMoments";
+import { useGameSounds } from "../game-feel";
+import { announceScore, clearScoreFx, FX_GRAND_MS } from "../score-fx";
+import { BoardFx, SynergyFx } from "../play/BoardFx";
+import { diceLookOf, diceMaterialOf, useBoardTheme } from "../play/Looks";
+import { equippedBoard, useOwnLook } from "../play/own-look";
 import { Dices, LogOut, ShieldCheck } from "lucide-react";
 import { DiceArea } from "../DiceArea";
 import { BoardSplitter } from "../ui/BoardSplitter";
@@ -37,13 +47,26 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
   const [error, setError] = useState("");
   const [rollEvent, setRollEvent] = useState(0);
   const finishedOnce = useRef(initial.state.done);
+  // Same equipped look as every other game; a missing/failed look is the guest default (own-look).
+  const look = useOwnLook();
+  const theme = useBoardTheme(equippedBoard(look));
+  const boardRef = useRef<HTMLElement | null>(null);
+  /** Bumped when the screen adopts the server's state after an error/replay: no sounds or toasts for it. */
+  const [sync, setSync] = useState(0);
+  /** When the last record moment ends (performance.now), so the result screen waits for it. */
+  const fxUntil = useRef(0);
+  useEffect(() => clearScoreFx, []);
   // the in-game shell (layout rules, board splitter) while the challenge is open, like the puzzle screen
   useEffect(() => { setPuzzleShell(true); return () => setPuzzleShell(false); }, []);
 
   useEffect(() => {
     if (view.done && !finishedOnce.current) {
       finishedOnce.current = true;
-      onFinished(view);
+      // the last round's record moment plays out before the result appears
+      const wait = Math.max(0, fxUntil.current - performance.now());
+      if (wait === 0) return onFinished(view);
+      const id = window.setTimeout(() => onFinished(view), wait);
+      return () => { finishedOnce.current = false; window.clearTimeout(id); };
     }
   }, [view.done]);
 
@@ -62,6 +85,7 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
         setView(e.attempt.state);
         setShown(e.attempt.state.dice);
         setStatus(e.attempt.status);
+        setSync((n) => n + 1);
         setHeld(0);
         setHidden(false);
       }
@@ -88,8 +112,17 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
   };
   const record = async (c: Category) => {
     if (!canAct || hidden || view.card[c] !== undefined) return;
+    const faces = view.dice;
     const next = await send({ t: "score", c });
     if (!next) return;
+    // Only a server-confirmed record plays the moment: the recorded points and the faces that were on the
+    // table (the next turn's dice already exist in `next`). The event key is the server step number, so a
+    // repeated answer for the same step never plays twice.
+    const points = next.card[c];
+    if (points !== undefined) {
+      const fx = announceScore(faces.map((value, id) => ({ id, value })), c, { event: `daily:${driver.mode}:${driver.date}:${next.seq}`, owner: "0", points });
+      if (fx) fxUntil.current = performance.now() + fx.ms + 150;
+    }
     setView(next);
     setHeld(0);
     if (!next.done) setHidden(true); // keep showing the dice that were just scored
@@ -106,6 +139,9 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
     winners: view.done ? [0] : [], seed: 0, rng: [0], actions: view.seq,
   };
   const score = total(view.card);
+  const cards = [view.card];
+  const celebration = useGameSounds(cards, view.done, null, sync);
+  const [zeroNotice, clearZero] = useZeroScoreNotice(cards, () => ({}), driver.mode + driver.date + sync);
   return (
     <div className="solo-game daily-game" data-mode={driver.mode}>
       <div className="game-grid solo-grid">
@@ -130,12 +166,20 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
               </button>
             </div>
           </div>
-          <section className={"game-board throw-tray" + (rolls === 0 ? " dice-ready" : "")} aria-label="오늘의 요트 게임 보드">
+          <section
+            className={"game-board throw-tray" + (rolls === 0 ? " dice-ready" : "") + (canAct && !hidden && nearYacht(game.dice, rolls, view.card) ? " yacht-near" : "") + theme.className}
+            style={theme.style} ref={boardRef} aria-label="오늘의 요트 게임 보드"
+          >
+            <Celebrate value={celebration} />
+            <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
+            <BonusMoments scope={driver.mode + driver.date} players={[{ id: "me", name, card: view.card, mine: true, look }]} />
+            <BoardFx itemId={look.board} level={look.boardLv ?? 1} host={boardRef} />
+            <SynergyFx dice={look.dice} board={look.board} level={Math.min(look.diceLv ?? 1, look.boardLv ?? 1)} host={boardRef} />
             <div className="board-top">
               <span className="turn-indicator"><i />{view.done ? "도전 종료" : status === "expired" ? "시간 종료" : "오늘의 요트"}</span>
               <span>굴림 <b>{rolls}</b> / 3</span>
             </div>
-            <DiceArea state={game} card={view.card} interactive={canAct && !hidden && view.rolls < 3} animate={playing} rollEvent={rollEvent} onToggle={toggle} />
+            <DiceArea state={game} colors={diceLookOf(look)} material={diceMaterialOf(look)} card={view.card} interactive={canAct && !hidden && view.rolls < 3} animate={playing} rollEvent={rollEvent} onToggle={toggle} />
             <div className="roll-area">
               <button className="primary roll-button" disabled={!canAct || (!hidden && (view.rolls >= 3 || held === 31))} onClick={() => void roll()}>
                 <Dices size={20} />

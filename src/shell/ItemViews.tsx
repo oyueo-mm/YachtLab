@@ -1,6 +1,7 @@
 import { clearScoreFx } from "../score-fx";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Dices, Play } from "lucide-react";
+import { t } from "../i18n";
+import { Dices, Maximize2, Play } from "lucide-react";
 import { boardStillUrl } from "../play/board-stills";
 import { collectionsOf } from "../economy/live/collections";
 
@@ -19,6 +20,7 @@ import { DieIcon } from "../Dice";
 import { useSettings } from "../settings";
 import { claimStage, isActiveStage, onStageChange, previewProvider } from "./shop/preview-registry";
 import { PreviewStage, type PreviewStageHandle } from "./shop/PreviewStage";
+import { ExperienceStage } from "./shop/ExperienceStage";
 // INT-1 (UI-2 §6.4): dice cards upgrade to FX-1 static 3D stills (one shared offscreen renderer).
 import "./shop/fx1-stills";
 
@@ -170,6 +172,8 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
   const stage = useRef<PreviewStageHandle>(null);
   const [replay, setReplay] = useState(0);
   const [pair, setPair] = useState(false);
+  // SHOP-PREVIEW-NEXT-1: the full-size in-app experience; the small stage is unmounted while it is open.
+  const [experience, setExperience] = useState(false);
   const [bubbleLine, setBubbleLine] = useState(0);
   const [fxKind, setFxKind] = useState<FxKind>("win");
   const own = useOwnLook();
@@ -226,7 +230,15 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
       <div className="item-stage">
         {/* One stage with the FxPreview interface (FX-1): dice table, board layers, synergy and moments. */}
         <div className="stage-preview">
-          <PreviewStage ref={stage} dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} />
+          {!experience && <button type="button" className="stage-expand" aria-label={t("shopexp.open")} title={t("shopexp.open")} onClick={() => setExperience(true)}><Maximize2 size={18} /></button>}
+          {experience ? (
+            <>
+              <div className="stage-board exp-placeholder" aria-hidden="true" />
+              <ExperienceStage dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} title={item.name} levels={levels} onClose={() => setExperience(false)} />
+            </>
+          ) : (
+            <PreviewStage ref={stage} dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} />
+          )}
         </div>
         <div className="stage-controls">
         {levels}

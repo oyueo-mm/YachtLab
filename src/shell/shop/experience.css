@@ -1,0 +1,42 @@
+/* SHOP-PREVIEW-NEXT-1: in-app full-screen experience (top layer dialog, no browser fullscreen API). */
+dialog.exp-dialog {
+  position: fixed; inset: 0; margin: 0; padding: 0; border: 0;
+  width: 100vw; height: 100dvh; max-width: none; max-height: none;
+  background: var(--bg, #14181f); color: var(--text, #f3f5f8);
+}
+dialog.exp-dialog[open] { display: flex; flex-direction: column; }
+dialog.exp-dialog::backdrop { background: #000; }
+.exp-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none;
+  padding: calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left));
+}
+.exp-top strong { font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exp-stage {
+  flex: 1 1 0; min-height: 0; display: flex; justify-content: center;
+  padding: 0 calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));
+}
+.exp-stage > .fx-preview { height: 100%; width: 100%; max-width: 1180px; min-height: 0 !important; padding: 0 !important; }
+.exp-stage > .fx-preview > .physical-dice { height: 100% !important; min-height: 0 !important; }
+.exp-bar {
+  flex: none; display: grid; gap: 6px; max-height: 42dvh; overflow-y: auto;
+  padding: 8px calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+}
+.exp-levels .level-desc { display: none; }
+.exp-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.exp-actions .stage-action { flex: 0 1 auto; min-height: 36px; padding: 0 12px; }
+.exp-label { font-size: 12px; color: var(--muted, #9aa4b2); }
+@media (orientation: landscape) and (max-height: 520px) {
+  dialog.exp-dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 34vw); grid-template-rows: auto 1fr; }
+  .exp-top { grid-column: 1 / -1; padding-block: 2px; }
+  .exp-stage { grid-column: 1; grid-row: 2; }
+  .exp-bar { grid-column: 2; grid-row: 2; max-height: none; }
+}
+.item-stage .exp-placeholder { background: var(--soft); }
+/* The enter button is an icon in the preview's corner: it adds no row to the detail's action column. */
+:where(.item-stage) .stage-preview { position: relative; }
+.stage-preview > .stage-expand {
+  position: absolute; top: 8px; right: 8px; z-index: 4; width: 44px; height: 44px; padding: 0;
+  display: grid; place-items: center; border-radius: 10px; border: 1px solid #ffffff44;
+  background: #0d1118b8; color: #fff; cursor: pointer;
+}
+.stage-preview > .stage-expand:hover { background: #0d1118e0; }
