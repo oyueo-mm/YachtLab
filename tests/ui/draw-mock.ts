@@ -57,7 +57,7 @@ export async function drawServer(page: Page, snap: Snap, plans: Plan[] = [{}], o
         const duplicateCoins = duplicate ? 25 : 0;
         receipts.set(requestId, { requestId, pool: "standard", at: NOW + n, hand, dice: plan.dice ?? FRESH_DICE[hand] ?? FRESH_DICE.pair, itemId: plan.itemId ?? "dice.mint", duplicateCoins, cost: 250 });
         snap.wallet.coins += -250 + duplicateCoins;
-        const won = String(plan.itemId ?? "dice.mint"); if (!snap.inventory.some((e) => e.id === won)) snap.inventory.push({ id: won, level: 1, via: "draw", at: NOW + n });
+        const won = String(plan.itemId ?? "dice.mint"); if (!snap.inventory.some((e: { id: string }) => e.id === won)) snap.inventory.push({ id: won, level: 1, via: "draw", at: NOW + n });
       }
       return route.fulfill({ status: 200, headers: cors, json: { snapshot: snap, draw: { now: NOW, history: [...receipts.values()] }, receipt: receipts.get(requestId) } });
     }
