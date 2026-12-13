@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 221,
-  "active": 117,
+  "tasks": 222,
+  "active": 118,
   "byStage": {
    "done": 92,
    "deploy": 9,
    "dev": 40,
-   "verify": 57,
+   "verify": 58,
    "merge": 8,
    "research": 10,
    "live": 4,
@@ -973,6 +973,64 @@
    "decisions": [
     "ANALYTICS-2 파이프라인에 어휘만 추가",
     "개별 행동 분석 BEHAVIOR_LOG 분리·설계만"
+   ]
+  },
+  {
+   "id": "ARCADE-REBUILD-1",
+   "goal": "OWNER 12-13 보드판 그래픽 개선 지시 중 아케이드 보드판 재구성: 오리지널 픽셀 월드(캐릭터·배경·Lv.1~3·큰 순간), 네온과 차별화. 경제·ID·보드 고정·주사위 물리 불변",
+   "cycle": "NEXT-UX",
+   "track": "ART-REBUILD",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": "P2",
+   "risk": "medium",
+   "thread": "Rebuild retro arcade board",
+   "branch": "claude/project-thread-vfm0oo",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T10:17:10Z",
+   "lastStep": "2차 아트 디렉션 반영(arcade.ts v2, 1차는 arcade-v1.ts·연구실 비교 항목), 연구실 PC·폰 렌더 확인, Lv 지표 통과(still 0, lv2 2.8, lv3 4.4)",
+   "nextStep": "PR 병합 뒤 Pages 배포 확인",
+   "remaining": 2,
+   "remainingFirst": [
+    "독립 검증(medium)",
+    "OWNER 주관 품질 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "verification-missing"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "기존 인베이더형 CRT 장면을 오리지널 픽셀 월드(Pip·Blobbo·Comet·Flutter 스프라이트, 90행 픽셀 격자, 7색 스프라이트 팔레트)로 교체",
+    "1차 시안을 연구실 전용 비교 항목(board.arcade_screen@v1)으로 보존, 장식 HUD 제거"
    ]
   },
   {
@@ -13003,13 +13061,19 @@
   ]
  },
  "decisions": {
-  "total": 620,
+  "total": 621,
   "latest": [
    {
     "n": 1360,
     "id": "D-1360",
     "title": "수묵 산수 보드판은 Claude가 직접 구현·개선한다(INK-LANDSCAPE-2). 그림은 코드로 굽는 한지 위의 산수(원경·주봉·폭포·소나무·시내), 움직임은 마스크 기반 셰이더와 학 날개 8프레임 아틀라스.",
     "file": "docs/context/decisions/D-1360.md"
+   },
+   {
+    "n": 1355,
+    "id": "D-1355",
+    "title": "아케이드 보드판(board.arcade_screen)을 오리지널 픽셀 월드로 재구성한다(ARCADE-REBUILD-1).",
+    "file": "docs/context/decisions/D-1355.md"
    },
    {
     "n": 1350,
@@ -13238,12 +13302,6 @@
     "id": "D-1196",
     "title": "뽑기 결과에서 바로 장착(GACHA-CRANE-6): 기존 장착 요청을 그대로 쓰고 결과 화면을 유지한다.",
     "file": "docs/context/decisions/D-1196.md"
-   },
-   {
-    "n": 1195,
-    "id": "D-1195",
-    "title": "뽑기 기계 캡슐 물리 재점검(GACHA-CRANE-6): 가드를 두 겹 높이 이상으로, 접촉은 부드럽게, 의도하지 않은 캡슐은 입구에서 되돌린다.",
-    "file": "docs/context/decisions/D-1195.md"
    }
   ],
   "legacyCount": 431
