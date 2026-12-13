@@ -96,7 +96,7 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemId, buildLevel, budget <= 0, host, profile, next]);
-  // D-1410: while the WebGL2 scene is not in use (no WebGL2, software renderer, failure, "off"), a board that has one keeps its base artwork: the floor is the
+  // D-1420: while the WebGL2 scene is not in use (no WebGL2, software renderer, failure, "off"), a board that has one keeps its base artwork: the floor is the
   // build-time still of that scene, not the older Canvas2D floor. Only effects are simplified.
   const fallbackFloor = !legacy && !next && hasNextScene(itemId);
   useEffect(() => {

@@ -24,6 +24,8 @@ export type CreatureSet = {
   tint?: [number, number, number];
   /** Multiplies the time between appearances (smaller = busier). */
   rate?: number;
+  /** Uniform size factor for every creature of the set (BOARD-TUNING-1: ocean 0.82); relative sizes between species stay as they are. */
+  scale?: number;
   actors: ActorDef[];
   plants?: PlantDef[];
 };
@@ -116,7 +118,7 @@ export function buildStill(set: CreatureSet, A: number, aspect: (id: string) => 
 }
 
 export function creatureDefs(set: CreatureSet, level: number, A: number, has: (image: string) => boolean = () => true): ActorDef[] {
-  const k = Math.max(0.6, Math.min(1.5, 2.4 / A)) * 1.55;
+  const k = Math.max(0.6, Math.min(1.5, 2.4 / A)) * 1.55 * (set.scale ?? 1);
   return set.actors
     .filter((d) => (d.minLevel ?? 2) <= level && has(d.image) && SPECIES[d.image])
     .map((d) => { const sp = SPECIES[d.image]; return { ...d, size: d.size * k, scaleByDepth: d.scaleByDepth ?? [0.78, 1], opacityByDepth: d.opacityByDepth ?? [0.88, 1], every: [d.every[0] * EVERY * (set.rate ?? 1), d.every[1] * EVERY * (set.rate ?? 1)] as [number, number], delay: Math.min(d.delay ?? 2, 2), sheet: { cols: sp.frames, rows: 1, frames: sp.frames, fps: d.sheet?.fps ?? 10 } }; });
