@@ -97,3 +97,13 @@ describe("second pass (CELESTIAL-INFERNAL-2) and the prototype dice stay in the 
     expect(readFileSync(join(src, "play/nextgfx/scenes/lab-prototypes.ts"), "utf8")).toMatch(/celestial2/);
   });
 });
+
+describe("the runtime still of the second-pass boards", () => {
+  it("is rejected when it is blank, so the painted floor stays under the living layer", async () => {
+    const { looksEmpty } = await import("../src/play/nextgfx/scenes/celestial2/still");
+    const ctx = (rgba: (i: number) => number[]) => ({ getImageData: (_x: number, _y: number, w: number, h: number) => { const d = new Uint8ClampedArray(w * h * 4); for (let p = 0; p < w * h; p++) d.set(rgba(p), p * 4); return { data: d }; } }) as unknown as CanvasRenderingContext2D;
+    expect(looksEmpty(ctx(() => [0, 0, 0, 0]), 64, 64)).toBe(true); // transparent (nothing was drawn)
+    expect(looksEmpty(ctx(() => [0, 0, 0, 255]), 64, 64)).toBe(true); // opaque black (cleared buffer)
+    expect(looksEmpty(ctx((p) => (p % 2 ? [90, 120, 200, 255] : [20, 10, 30, 255])), 64, 64)).toBe(false); // a lit picture
+  });
+});

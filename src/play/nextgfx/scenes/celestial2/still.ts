@@ -18,6 +18,7 @@ export function captureStill(factory: SceneFactory, w: number, h: number, ratio:
     document.body.appendChild(host);
     let g: NextGfx | null = null;
     let done = false;
+    let blank = 0;
     const finish = (c: HTMLCanvasElement | null) => {
       if (done) return;
       done = true;
@@ -33,7 +34,13 @@ export function captureStill(factory: SceneFactory, w: number, h: number, ratio:
         if (done) return;
         const c = document.createElement("canvas");
         c.width = Math.max(2, Math.round(w * ratio)); c.height = Math.max(2, Math.round(h * ratio));
-        c.getContext("2d")!.drawImage(rt.canvas, 0, 0, c.width, c.height);
+        const g2 = c.getContext("2d", { willReadFrequently: true })!;
+        g2.drawImage(rt.canvas, 0, 0, c.width, c.height);
+        // a driver (or a software renderer) can hand back an empty buffer: an empty still would cover the painted floor, so try again on the next frames and then give up
+        if (looksEmpty(g2, c.width, c.height)) {
+          if (++blank < 8) rt.invalidate(); else { window.clearTimeout(timer); finish(null); }
+          return;
+        }
         window.clearTimeout(timer);
         finish(c);
       };
@@ -46,4 +53,16 @@ export function captureStill(factory: SceneFactory, w: number, h: number, ratio:
       finish(null);
     }
   });
+}
+
+/** True when the picture has (almost) no lit pixels: transparent or black everywhere. A real scene is never that dark (sky, floor and buildings are lit). */
+export function looksEmpty(g: CanvasRenderingContext2D, w: number, h: number): boolean {
+  let lit = 0, n = 0;
+  const d = g.getImageData(0, 0, w, h).data;
+  const step = 4 * 37;
+  for (let i = 0; i < d.length; i += step) {
+    n++;
+    if (d[i + 3] > 8 && d[i] + d[i + 1] + d[i + 2] > 36) lit++;
+  }
+  return lit < Math.max(4, n * 0.02);
 }

@@ -63,14 +63,20 @@ test("천국·지옥 시제품은 Lv.1~3과 두 시안, 주사위 조합에서 �
     await tap(lab.getByRole("button", { name: "기존 Canvas2D" }));
     await expect(page.locator(".ngx-stage canvas.celestial-fb")).toBeVisible();
     await expect(page.locator(".nextgfx-canvas")).toHaveCount(0);
-    const painted = await page.locator(".ngx-stage canvas.celestial-fb").evaluate((c: HTMLCanvasElement) => {
+    // the twin paints on its next animation frame (and a second-pass board swaps in the WebGL2 still a moment later): wait for lit pixels instead of reading at once
+    const paintedNow = () => page.locator(".ngx-stage canvas.celestial-fb").evaluate((c: HTMLCanvasElement) => {
       const g = c.getContext("2d")!;
       const d = g.getImageData(0, 0, c.width, c.height).data;
       let lit = 0;
       for (let i = 0; i < d.length; i += 4 * 97) if (d[i] + d[i + 1] + d[i + 2] > 30) lit++;
       return lit;
     });
-    expect(painted).toBeGreaterThan(50);
+    await expect.poll(paintedNow, { timeout: 20000 }).toBeGreaterThan(50);
+    if (board.includes("2차")) {
+      // once the still has settled the picture is still lit (a blank still must never cover the painted floor)
+      await page.waitForTimeout(2500);
+      expect(await paintedNow()).toBeGreaterThan(50);
+    }
     await tap(lab.getByRole("button", { name: "차세대 WebGL2" }));
   }
   expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|wallet|shop/.test(u))).toEqual([]);
