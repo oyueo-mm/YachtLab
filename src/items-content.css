@@ -119,8 +119,8 @@
   --board-edge: #7d73a5; --board-light: #9f6aff55; --board-accent: #c6a3ff;
 }
 .bd-neon {
-  --board-surface: repeating-linear-gradient(0deg, #57dcff26 0 1px, transparent 1px 22px),
-    repeating-linear-gradient(90deg, #ff5aba2a 0 1px, transparent 1px 22px), radial-gradient(ellipse at 65% 65%, #332042, #111223 75%);
+  /* NEON-REBUILD-1 (D-1400): the black-glass circuit board (the old line grid is gone, also from the margins the baked floor leaves on wide trays) */
+  --board-surface: radial-gradient(ellipse at 58% 46%, #1c1236, #0d0a20 52%, #07060f 85%);
   --board-edge: #90ccea; --board-slot: #9a42ba3a; --board-light: #e35bff51; --board-accent: #ff70d4;
 }
 .bd-aurora {
@@ -1318,7 +1318,7 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 .bd-space .dice-tray-area, .bd-space .dice-row, .bd-space.board-sample { background: var(--art-space, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 /* BOARD-FEEDBACK-1: marble / zen garden / sea chart / ink landscape floors are 960×600 virtual-px bitmaps like neon / gold, at every level (the veins, rake lines, coast and ridges the scenes light up are these). */
 .bd-marble .dice-tray-area, .bd-marble .dice-row, .bd-marble.board-sample { background: var(--art-marble, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
-.bd-zen .dice-tray-area, .bd-zen .dice-row, .bd-zen.board-sample { background: var(--art-zen, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-zen .dice-tray-area, .bd-zen .dice-row, .bd-zen.board-sample { background: var(--art-zen, none) center / calc(var(--art-k, .5) * 1440px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 .bd-seachart .dice-tray-area, .bd-seachart .dice-row, .bd-seachart.board-sample { background: var(--art-chart, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 .bd-ink .dice-tray-area, .bd-ink .dice-row, .bd-ink.board-sample { background: var(--art-ink, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 /* VOLCANO-DESIGN-3: every level keeps the same floor; the effects add up (Lv.1 → Lv.2 → Lv.3).

@@ -77,6 +77,12 @@ export function diceMaterialSpec(look: DiceLook | null | undefined, itemId?: str
     case "marble":
       s = spec({ class: "stone", roughness: 0.16, clearcoat: 0.7, clearcoatRoughness: 0.06, env: 0.75, detail: "veins", relief: 0.12, pipDepth: 0.85, sound: "stone" });
       break;
+    case "celestial":
+      s = spec({ class: "stone", roughness: 0.14, clearcoat: 0.85, clearcoatRoughness: 0.05, env: 0.85, detail: "veins", relief: 0.12, pipDepth: 0.7, selfGlow: look?.glow ? 0.25 : 0, motion: look?.glow ? "shimmer" : "none", sound: "stone" });
+      break;
+    case "infernal":
+      s = spec({ class: "gem", roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, env: 0.7, opacity: 1, detail: "crackle", relief: 0.5, pipDepth: 0.8, selfGlow: look?.glow ? 0.6 : 0.3, motion: look?.glow ? "heat" : "none", sound: "stone" });
+      break;
     case "ice":
       s = spec({ class: "ice", roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.2, env: 1, opacity: 0.9, detail: "frost", relief: 0.35, pipDepth: 0.6, sound: "ice" });
       break;

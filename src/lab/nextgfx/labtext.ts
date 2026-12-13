@@ -3,6 +3,7 @@ export const QUALITY_LABEL = { low: "낮음", mid: "보통", high: "높음" } as
 export const BOARD_TEXT: Record<string, { name: string; note: string }> = {
   "board.deep_sea": { name: "심해", note: "수면 굴절·분산, 파문이 모이는 곳의 빛무늬, 해류를 타는 플랑크톤" },
   "board.zen_garden": { name: "가산수 정원", note: "모래 높이장: 주사위가 파낸 구덩이·밀려난 둑이 흘러내리고, 갈퀴 무늬가 서서히 되살아나요" },
+  "board.zen_garden.v1": { name: "가산수 정원 (1차 시안)", note: "비교용 보존본: 모래 높이장 첫 시안. 2차 재설계와 나란히 비교하려고 남겼어요" },
   "board.sakura": { name: "벚꽃길", note: "바람장 위를 구르며 떨어지는 꽃잎: 뒤집히는 낙하, 소용돌이에 따른 회전, 바닥의 그림자, 바람에 다시 떠오르는 꽃잎" },
   "board.meadow": { name: "초원", note: "풀잎 하나하나를 GPU 인스턴싱으로 그려요: 바람 물결, 주사위 아래에서 눕는 풀, 집어 올리면 되튀며 일어나요" },
   "board.ink_landscape": { name: "수묵 산수", note: "한지 위의 산수: 폭포가 흐르고 골짜기에 안개가 흐르며 학이 날아요. 주사위가 닿는 곳에 먹이 번지고 학은 피해 가요" },
@@ -13,7 +14,8 @@ export const BOARD_TEXT: Record<string, { name: string; note: string }> = {
   "board.forest": { name: "숲", note: "이끼 낀 숲 바닥에 나뭇잎 사이 햇살이 일렁이고 반딧불이가 날아요. 착지한 자리에 새싹이 돋고 빛이 고이며 반딧불이가 흩어졌다 돌아와요" },
   "board.flower_field": { name: "꽃밭", note: "세 겹의 꽃송이가 바람에 눕고, 부딪힌 주변이 흔들려요. 멈춘 자리에서 꽃봉오리가 활짝 피어요" },
   "board.space": { name: "우주", note: "성운과 세 겹의 별(시차), 실제로 도는 행성과 궤도. 부딪힌 자리가 중력원이 되어 별빛이 휘어요" },
-  "board.neon": { name: "네온", note: "분홍·청록 회로 격자 위를 신호가 달려요. 부딪힌 접점이 켜지고 빛이 선을 따라 번져요" },
+  "board.neon": { name: "네온", note: "검은 유리 아래 빛나는 회로 기판: 세라믹 칩과 다이 배선, 45° 버스, 접점. 에너지가 배선을 따라 흐르고, 부딪힌 곳에서 이어진 회로를 따라 차례로 전해져요" },
+  "board.neon.v1": { name: "네온 (1차 시안)", note: "비교용 보존본: 분홍·청록 선 격자 위를 신호가 달리는 시안. 재설계본은 \"네온\"" },
   "board.aurora": { name: "오로라", note: "유체처럼 흐르는 빛 커튼과 얼음 위 반사. 착지한 자리에서 무지갯빛 고리가 퍼지고 커튼이 끌려가요" },
   "board.storm": { name: "폭풍", note: "젖은 돌바닥의 빗방울 물결, 구름 그림자, 먼 번개. 충돌에 전하가 모였다 번개로 갈라져요" },
   "board.gold_table": { name: "황금", note: "결 따라 빛이 흐르는 황금과 새긴 문양. 눌린 자리는 되튀는 물결이 되고 족보에 문양이 열려요" },

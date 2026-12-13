@@ -1,0 +1,22 @@
+/** SHOP-PREVIEW-NEXT-1: the shop's full-size experience. */
+export const shopExperienceKo = {
+  "shopexp.open": "크게 체험하기",
+  "shopexp.aria": "{name} 크게 체험",
+  "shopexp.stageLabel": "크게 체험 보드",
+  "shopexp.close": "닫기",
+  "shopexp.group.controls": "체험 조작",
+  "shopexp.group.moments": "족보 연출",
+  "shopexp.group.records": "족보 기록 연출",
+  "shopexp.roll": "굴리기",
+  "shopexp.reset": "초기화",
+  "shopexp.replay": "연출 다시 보기",
+  "shopexp.small": "스몰 스트레이트",
+  "shopexp.large": "라지 스트레이트",
+  "shopexp.full": "풀 하우스",
+  "shopexp.yacht": "요트",
+  "shopexp.bonus": "보너스",
+  "shopexp.win": "승리",
+  "shopexp.recordLabel": "기록 연출",
+  "shopexp.recordSmall": "스몰",
+  "shopexp.recordLarge": "라지",
+} as const;
