@@ -1,0 +1,438 @@
+{
+  "format": "yachtlab-art-pipeline-theme/1",
+  "theme": "sea",
+  "name": "바다",
+  "board": "sea",
+  "brief": "Bright shallow turquoise sea seen from above over pale sand. The middle of the picture stays calm and nearly empty so dice read clearly; all detail lives near the edges and corners. Requirements: docs/art/ART-NEXT-GEN-REQUEST-SHEET.md §2.",
+  "baseSize": [
+    2048,
+    1280
+  ],
+  "directions": [
+    {
+      "id": "A",
+      "name": "맑은 열대 바다",
+      "summary": "투명한 청록 물과 하얀 모래, 밝고 시원한 낮 풍경",
+      "style": "Polished digital painting for a premium mobile game, crystal clear tropical shallow sea over white sand, bright sunlit water, gentle ripples, soft turquoise gradients, clean readable shapes, cohesive illustration style.",
+      "palette": [
+        "#0e7490",
+        "#22b8cf",
+        "#7ee0e0",
+        "#f2e8c9",
+        "#ffffff"
+      ],
+      "lighting": "bright midday sun, soft caustic light on the sand",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "B",
+      "name": "석양 얕은 바다",
+      "summary": "주황빛 노을이 물에 비치는 따뜻한 해변 바다",
+      "style": "Polished digital painting for a premium mobile game, shallow sea at golden hour, warm orange and pink reflections on turquoise water, soft foam lines, painterly but crisp shapes, cohesive illustration style.",
+      "palette": [
+        "#0f5c73",
+        "#2e9bb0",
+        "#f2a65a",
+        "#f7d5a1",
+        "#fff3dc"
+      ],
+      "lighting": "low warm sun from one side, long soft reflections",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "C",
+      "name": "수채 해변",
+      "summary": "수채화 번짐 같은 부드러운 청록과 모래색",
+      "style": "Soft watercolour illustration for a mobile game, shallow sea and sand with gentle wet-on-wet colour washes, light paper texture, limited calm palette, cohesive handmade style.",
+      "palette": [
+        "#3aa6b9",
+        "#8fd3d9",
+        "#e9dcbc",
+        "#f6efe0",
+        "#c9a97a"
+      ],
+      "lighting": "even soft daylight, no hard shadows",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    }
+  ],
+  "maps": {
+    "interact": "all",
+    "emissiveThreshold": 40,
+    "roughness": 0.55
+  },
+  "assets": [
+    {
+      "id": "base",
+      "kind": "base",
+      "subject": "clear shallow sea floor seen from above, pale sand with a few shells and small rocks near the left and right edges, calm turquoise water",
+      "size": [
+        2048,
+        1280
+      ]
+    },
+    {
+      "id": "shell-a",
+      "kind": "sprite",
+      "subject": "a spiral seashell lying on sand",
+      "size": [
+        192,
+        192
+      ],
+      "use": {
+        "x": 0.1,
+        "y": 0.9,
+        "w": 0.07,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "shell-b",
+      "kind": "sprite",
+      "subject": "a fan-shaped scallop shell",
+      "size": [
+        192,
+        160
+      ],
+      "use": {
+        "x": 0.88,
+        "y": 0.88,
+        "w": 0.07,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "starfish-a",
+      "kind": "sprite",
+      "subject": "an orange starfish lying flat",
+      "size": [
+        192,
+        192
+      ],
+      "use": {
+        "x": 0.93,
+        "y": 0.18,
+        "w": 0.07,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "coral-a",
+      "kind": "sprite",
+      "subject": "a small branching coral with a warm coral-pink colour",
+      "size": [
+        320,
+        320
+      ],
+      "use": {
+        "x": 0.07,
+        "y": 0.97,
+        "w": 0.1,
+        "z": 2,
+        "react": {
+          "push": 0.04,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "seagrass-a",
+      "kind": "sprite",
+      "subject": "a clump of slender seagrass blades rooted at the bottom",
+      "size": [
+        256,
+        512
+      ],
+      "use": {
+        "x": 0.95,
+        "y": 1.0,
+        "w": 0.07,
+        "z": 3,
+        "bend": {
+          "amp": 0.06,
+          "speed": 1.0,
+          "phase": 2.94
+        },
+        "react": {
+          "push": 0.06,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "fish-tropical-a",
+      "kind": "actor",
+      "subject": "a small yellow and blue tropical reef fish",
+      "size": [
+        192,
+        96
+      ],
+      "frames": {
+        "count": 8,
+        "cols": 4,
+        "fps": 9,
+        "poses": [
+          "tail swept to the upper side",
+          "tail swept to the lower side"
+        ]
+      },
+      "use": {
+        "size": 0.05,
+        "every": [
+          6,
+          12
+        ],
+        "speed": [
+          0.07,
+          0.13
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 2,
+        "minLevel": 2,
+        "group": {
+          "count": [
+            3,
+            6
+          ],
+          "spread": 0.06,
+          "gap": 0.04
+        },
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "turtle",
+      "kind": "actor",
+      "subject": "a green sea turtle swimming, seen from above-side",
+      "size": [
+        320,
+        192
+      ],
+      "frames": {
+        "count": 8,
+        "cols": 4,
+        "fps": 4,
+        "poses": [
+          "front flippers raised",
+          "front flippers lowered"
+        ]
+      },
+      "use": {
+        "size": 0.14,
+        "every": [
+          30,
+          60
+        ],
+        "speed": [
+          0.02,
+          0.035
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.2,
+          0.5
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 1,
+        "minLevel": 3,
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "caustics",
+      "kind": "overlay",
+      "subject": "soft shimmering light network of caustics seen through shallow water, pale light lines on a mid-blue background",
+      "size": [
+        512,
+        320
+      ],
+      "use": {
+        "blend": "add",
+        "opacity": 0.35,
+        "scroll": [
+          0.012,
+          0.007
+        ],
+        "scale": 1.5,
+        "minLevel": 2
+      },
+      "tile": true
+    },
+    {
+      "id": "foam",
+      "kind": "overlay",
+      "subject": "faint white foam ripples drifting on clear water, mostly transparent-looking pale wisps on blue",
+      "size": [
+        512,
+        320
+      ],
+      "use": {
+        "blend": "normal",
+        "opacity": 0.22,
+        "scroll": [
+          0.02,
+          0.0
+        ],
+        "scale": 1.5,
+        "minLevel": 2
+      },
+      "tile": true
+    },
+    {
+      "id": "bubble",
+      "kind": "particle",
+      "subject": "a single translucent air bubble with a small highlight",
+      "size": [
+        64,
+        64
+      ],
+      "use": {
+        "kind": "rise",
+        "count": 16,
+        "size": 0.012,
+        "speed": 0.05,
+        "area": [
+          0,
+          0.4,
+          1,
+          1
+        ],
+        "sway": 0.02,
+        "opacity": 0.6,
+        "minLevel": 2
+      },
+      "key": "#FF00FF"
+    }
+  ],
+  "manifest": {
+    "lighting": {
+      "strength": 0.35,
+      "ambient": 0.6,
+      "specular": 0.2,
+      "emissive": 1,
+      "key": {
+        "angle": 135,
+        "height": 0.8,
+        "intensity": 0.4,
+        "color": [
+          1,
+          0.98,
+          0.9
+        ],
+        "drift": 0.15
+      }
+    },
+    "refraction": {
+      "amplitude": 0.004,
+      "speed": 0.4,
+      "scale": 6,
+      "minLevel": 2
+    },
+    "reactions": {
+      "ripple": {
+        "amplitude": 0.01,
+        "speed": 0.5,
+        "wavelength": 0.09,
+        "decay": 1.6
+      },
+      "glow": 0.5
+    },
+    "moments": {
+      "straight": {
+        "duration": 3,
+        "spawn": [
+          "fish-tropical-a"
+        ]
+      },
+      "yacht": {
+        "duration": 4,
+        "glow": 1.3,
+        "spawn": [
+          "turtle"
+        ],
+        "overlay": "caustics"
+      },
+      "win": {
+        "duration": 5,
+        "glow": 1.2,
+        "spawn": [
+          "turtle",
+          "fish-tropical-a"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,489 @@
+{
+  "format": "yachtlab-art-pipeline-theme/1",
+  "theme": "forest",
+  "name": "숲",
+  "board": "forest",
+  "brief": "Mossy forest floor seen from above: leaves, roots, ferns, mushrooms. The middle of the picture stays calm and nearly empty so dice read clearly; all detail lives near the edges and corners. Centre relatively flat. Requirements: §9.",
+  "baseSize": [
+    2048,
+    1280
+  ],
+  "directions": [
+    {
+      "id": "A",
+      "name": "이끼 낀 숲 바닥",
+      "summary": "낙엽과 이끼가 깔린 촉촉한 숲의 낮",
+      "style": "Polished digital painting for a premium mobile game, mossy forest floor seen from above with fallen leaves, roots and ferns at the edges, dappled green light, rich natural colours, cohesive illustration style.",
+      "palette": [
+        "#0f2a1a",
+        "#27502e",
+        "#5a8f3d",
+        "#b6c46b",
+        "#6b4a2b"
+      ],
+      "lighting": "soft dappled sunlight through leaves",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "B",
+      "name": "반딧불 저녁 숲",
+      "summary": "푸른 어스름에 반딧불이 떠다니는 숲",
+      "style": "Polished digital painting for a premium mobile game, forest floor at blue dusk with glowing mushrooms and fireflies, deep teal shadows, warm light accents, cohesive illustration style.",
+      "palette": [
+        "#0b1d24",
+        "#173e3b",
+        "#2f7d5b",
+        "#a3e635",
+        "#f7e08a"
+      ],
+      "lighting": "dim blue dusk light with warm glowing accents",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "C",
+      "name": "가을 숲",
+      "summary": "붉고 노란 낙엽이 깔린 가을 숲 바닥",
+      "style": "Polished digital painting for a premium mobile game, autumn forest floor with red and golden leaves, roots and mushrooms at the edges, warm soft light, cohesive illustration style.",
+      "palette": [
+        "#2e1d12",
+        "#6b3e1e",
+        "#b5651d",
+        "#e0a030",
+        "#8a9a4b"
+      ],
+      "lighting": "low warm autumn sun with long soft shadows",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    }
+  ],
+  "maps": {
+    "interact": "all",
+    "emissiveThreshold": 40,
+    "roughness": 0.55
+  },
+  "assets": [
+    {
+      "id": "base",
+      "kind": "base",
+      "subject": "mossy forest floor seen from above with fallen leaves, roots and a few mushrooms near the edges, calm flat centre",
+      "size": [
+        2048,
+        1280
+      ]
+    },
+    {
+      "id": "mushroom-a",
+      "kind": "sprite",
+      "subject": "a cluster of three small forest mushrooms",
+      "size": [
+        256,
+        224
+      ],
+      "use": {
+        "x": 0.08,
+        "y": 0.92,
+        "w": 0.08,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#00FF00",
+      "glow": true
+    },
+    {
+      "id": "fern-a",
+      "kind": "sprite",
+      "subject": "a curled green fern frond",
+      "size": [
+        320,
+        384
+      ],
+      "use": {
+        "x": 0.07,
+        "y": 0.15,
+        "w": 0.1,
+        "z": 2,
+        "bend": {
+          "amp": 0.05,
+          "speed": 1.0,
+          "phase": 0.22
+        },
+        "react": {
+          "push": 0.05,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "fern-b",
+      "kind": "sprite",
+      "subject": "a spreading fern clump",
+      "size": [
+        320,
+        288
+      ],
+      "use": {
+        "x": 0.93,
+        "y": 0.85,
+        "w": 0.1,
+        "z": 2,
+        "bend": {
+          "amp": 0.05,
+          "speed": 1.0,
+          "phase": 2.88
+        },
+        "react": {
+          "push": 0.05,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "root-a",
+      "kind": "sprite",
+      "subject": "a gnarled mossy tree root curling along the ground",
+      "size": [
+        384,
+        224
+      ],
+      "use": {
+        "x": 0.9,
+        "y": 0.12,
+        "w": 0.12,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "branch-a",
+      "kind": "sprite",
+      "subject": "a leafy tree branch entering from the edge",
+      "size": [
+        448,
+        256
+      ],
+      "use": {
+        "x": 0.12,
+        "y": 0.05,
+        "w": 0.16,
+        "z": 2,
+        "bend": {
+          "amp": 0.03,
+          "speed": 1.0,
+          "phase": 0.37
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        },
+        "minLevel": 2
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "bird",
+      "kind": "actor",
+      "subject": "a small songbird in flight, side view facing right",
+      "size": [
+        192,
+        128
+      ],
+      "frames": {
+        "count": 8,
+        "cols": 4,
+        "fps": 9,
+        "poses": [
+          "wings raised",
+          "wings lowered"
+        ]
+      },
+      "use": {
+        "size": 0.06,
+        "every": [
+          20,
+          40
+        ],
+        "speed": [
+          0.05,
+          0.09
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.2,
+          0.6
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 2,
+        "minLevel": 2,
+        "layer": "front",
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "butterfly",
+      "kind": "actor",
+      "subject": "a small butterfly, side view facing right",
+      "size": [
+        160,
+        128
+      ],
+      "frames": {
+        "count": 6,
+        "cols": 4,
+        "fps": 10,
+        "poses": [
+          "wings open wide",
+          "wings half closed"
+        ]
+      },
+      "use": {
+        "size": 0.04,
+        "every": [
+          8,
+          15
+        ],
+        "speed": [
+          0.03,
+          0.06
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 2,
+        "minLevel": 2,
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "firefly",
+      "kind": "actor",
+      "subject": "a single glowing firefly insect",
+      "size": [
+        96,
+        96
+      ],
+      "frames": {
+        "count": 4,
+        "cols": 4,
+        "fps": 6,
+        "poses": [
+          "wings open, glowing",
+          "wings closed, dim"
+        ]
+      },
+      "use": {
+        "size": 0.02,
+        "every": [
+          8,
+          14
+        ],
+        "speed": [
+          0.015,
+          0.03
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 2,
+        "minLevel": 2,
+        "group": {
+          "count": [
+            3,
+            6
+          ],
+          "spread": 0.06,
+          "gap": 0.04
+        },
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "leaf-shadow",
+      "kind": "overlay",
+      "subject": "soft dappled shadows of leaves, dark grey on light, tileable",
+      "size": [
+        512,
+        320
+      ],
+      "use": {
+        "blend": "multiply",
+        "opacity": 0.25,
+        "scroll": [
+          0.006,
+          0.003
+        ],
+        "scale": 1.5,
+        "minLevel": 2
+      },
+      "tile": true
+    },
+    {
+      "id": "sunbeam",
+      "kind": "overlay",
+      "subject": "faint diagonal sunbeams through forest air, pale warm light on dark green",
+      "size": [
+        512,
+        320
+      ],
+      "use": {
+        "blend": "add",
+        "opacity": 0.18,
+        "scroll": [
+          0.004,
+          0.0
+        ],
+        "scale": 1.5,
+        "minLevel": 2
+      }
+    },
+    {
+      "id": "leaf",
+      "kind": "particle",
+      "subject": "a single falling green leaf",
+      "size": [
+        64,
+        64
+      ],
+      "use": {
+        "kind": "fall",
+        "count": 10,
+        "size": 0.014,
+        "speed": 0.04,
+        "area": [
+          0,
+          0,
+          1,
+          0.8
+        ],
+        "sway": 0.02,
+        "opacity": 0.9,
+        "minLevel": 3
+      },
+      "key": "#FF00FF"
+    }
+  ],
+  "manifest": {
+    "lighting": {
+      "strength": 0.3,
+      "ambient": 0.7,
+      "specular": 0.1,
+      "emissive": 1.1,
+      "key": {
+        "angle": 120,
+        "height": 0.9,
+        "intensity": 0.3,
+        "color": [
+          1,
+          0.96,
+          0.8
+        ],
+        "drift": 0.15
+      }
+    },
+    "moments": {
+      "straight": {
+        "duration": 3,
+        "spawn": [
+          "butterfly"
+        ]
+      },
+      "yacht": {
+        "duration": 4,
+        "glow": 1.2,
+        "spawn": [
+          "firefly",
+          "bird"
+        ],
+        "overlay": "sunbeam"
+      },
+      "win": {
+        "duration": 5,
+        "glow": 1.0999999999999999,
+        "spawn": [
+          "bird"
+        ]
+      }
+    }
+  }
+}

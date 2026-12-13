@@ -1,0 +1,10 @@
+{
+  "name": "yachtlab-art-pipeline",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "ART-PIPELINE-1: image tooling for the art asset pipeline. Kept out of the root package so the game's npm ci / CI do not install it.",
+  "dependencies": {
+    "sharp": "^0.34.0"
+  }
+}

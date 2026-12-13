@@ -1,0 +1,398 @@
+{
+  "format": "yachtlab-art-pipeline-theme/1",
+  "theme": "arcade",
+  "name": "아케이드",
+  "board": "arcade",
+  "brief": "Retro arcade cabinet screen with original pixel art (no existing game characters or trademarks). Decorative buttons and joysticks must not look like real controls: grey tone, no labels. The middle of the picture stays calm and nearly empty so dice read clearly; all detail lives near the edges and corners. Requirements: §4.",
+  "baseSize": [
+    2048,
+    1280
+  ],
+  "directions": [
+    {
+      "id": "A",
+      "name": "네온 CRT 화면",
+      "summary": "어두운 CRT 화면에 형광 픽셀 우주 풍경",
+      "style": "Original pixel art for a mobile game, dark CRT arcade screen with a glowing starfield and neon retro colours, chunky pixels, scanline feel, clean readable shapes, cohesive illustration style.",
+      "palette": [
+        "#0a0a1f",
+        "#1b1b4d",
+        "#5a2d9c",
+        "#2ee6d6",
+        "#ff4f9a"
+      ],
+      "lighting": "screen glow from the centre outward, dark cabinet edges",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "B",
+      "name": "따뜻한 호박색 모니터",
+      "summary": "호박색 단색 모니터 느낌의 레트로 게임 화면",
+      "style": "Original pixel art for a mobile game, amber monochrome monitor look with warm orange pixel scenery and cabinet frame, chunky pixels, cohesive illustration style.",
+      "palette": [
+        "#120c04",
+        "#3b2305",
+        "#8a5a12",
+        "#f2a31b",
+        "#ffd98a"
+      ],
+      "lighting": "warm amber screen glow, dark surround",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "C",
+      "name": "파스텔 8비트",
+      "summary": "밝고 부드러운 파스텔 8비트 게임 필드",
+      "style": "Original 8-bit pixel art for a mobile game, soft pastel playfield with simple geometric scenery and a cabinet border, chunky pixels, limited palette, cohesive style.",
+      "palette": [
+        "#2b2d42",
+        "#8d99ae",
+        "#ef8cc0",
+        "#8ee3ef",
+        "#fff1a8"
+      ],
+      "lighting": "even flat screen light",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    }
+  ],
+  "maps": {
+    "interact": "all",
+    "emissiveThreshold": 40,
+    "roughness": 0.55
+  },
+  "assets": [
+    {
+      "id": "base",
+      "kind": "base",
+      "subject": "arcade cabinet screen seen from above showing a still retro game field with a starfield, a cabinet border and neon accents at the edges",
+      "size": [
+        2048,
+        1280
+      ]
+    },
+    {
+      "id": "marquee",
+      "kind": "sprite",
+      "subject": "a retro arcade marquee sign shape with simple stars, no readable text",
+      "size": [
+        384,
+        128
+      ],
+      "use": {
+        "x": 0.5,
+        "y": 0.1,
+        "w": 0.2,
+        "z": 2
+      },
+      "key": "#00FF00",
+      "glow": true
+    },
+    {
+      "id": "coin-stack",
+      "kind": "sprite",
+      "subject": "a short stack of golden coins",
+      "size": [
+        192,
+        192
+      ],
+      "use": {
+        "x": 0.07,
+        "y": 0.95,
+        "w": 0.06,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "joystick",
+      "kind": "sprite",
+      "subject": "a grey decorative joystick lever top view with no labels",
+      "size": [
+        192,
+        192
+      ],
+      "use": {
+        "x": 0.93,
+        "y": 0.92,
+        "w": 0.06,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "ship-a",
+      "kind": "actor",
+      "subject": "an original small pixel spaceship, side view facing right",
+      "size": [
+        128,
+        96
+      ],
+      "frames": {
+        "count": 4,
+        "cols": 4,
+        "fps": 8,
+        "poses": [
+          "thruster flame long",
+          "thruster flame short"
+        ]
+      },
+      "use": {
+        "size": 0.05,
+        "every": [
+          6,
+          12
+        ],
+        "speed": [
+          0.1,
+          0.18
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 2,
+        "minLevel": 2,
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "alien-a",
+      "kind": "actor",
+      "subject": "an original pixel alien creature, chunky and friendly",
+      "size": [
+        128,
+        128
+      ],
+      "frames": {
+        "count": 4,
+        "cols": 4,
+        "fps": 3,
+        "poses": [
+          "arms up",
+          "arms down"
+        ]
+      },
+      "use": {
+        "size": 0.05,
+        "every": [
+          12,
+          22
+        ],
+        "speed": [
+          0.05,
+          0.09
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 1,
+        "minLevel": 2,
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "boss",
+      "kind": "actor",
+      "subject": "an original big pixel space boss ship, symmetrical",
+      "size": [
+        320,
+        192
+      ],
+      "frames": {
+        "count": 4,
+        "cols": 4,
+        "fps": 3,
+        "poses": [
+          "lights on",
+          "lights off"
+        ]
+      },
+      "use": {
+        "size": 0.16,
+        "every": [
+          50,
+          80
+        ],
+        "speed": [
+          0.02,
+          0.035
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 1,
+        "minLevel": 3,
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "scanlines",
+      "kind": "overlay",
+      "subject": "fine horizontal CRT scanlines, dark thin lines on mid grey",
+      "size": [
+        512,
+        320
+      ],
+      "use": {
+        "blend": "multiply",
+        "opacity": 0.25,
+        "scroll": [
+          0.0,
+          0.004
+        ],
+        "scale": 1.5,
+        "minLevel": 2
+      },
+      "tile": true
+    },
+    {
+      "id": "crt-glow",
+      "kind": "overlay",
+      "subject": "soft CRT screen glow haze with slightly brighter centre fading to dark corners",
+      "size": [
+        512,
+        320
+      ],
+      "use": {
+        "blend": "add",
+        "opacity": 0.12,
+        "scroll": [
+          0.0,
+          0.0
+        ],
+        "scale": 1.5,
+        "minLevel": 2
+      }
+    },
+    {
+      "id": "star",
+      "kind": "particle",
+      "subject": "a single tiny glowing pixel star",
+      "size": [
+        64,
+        64
+      ],
+      "use": {
+        "kind": "drift",
+        "count": 24,
+        "size": 0.006,
+        "speed": 0.02,
+        "area": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "sway": 0.02,
+        "opacity": 0.8,
+        "minLevel": 2
+      },
+      "key": "#FF00FF"
+    }
+  ],
+  "manifest": {
+    "lighting": {
+      "strength": 0.2,
+      "ambient": 0.8,
+      "specular": 0.1,
+      "emissive": 1.4,
+      "key": {
+        "angle": 90,
+        "height": 0.9,
+        "intensity": 0.2,
+        "color": [
+          1,
+          1,
+          1
+        ],
+        "drift": 0.15
+      }
+    },
+    "moments": {
+      "yacht": {
+        "duration": 4,
+        "glow": 1.5,
+        "spawn": [
+          "boss"
+        ],
+        "overlay": "crt-glow"
+      },
+      "win": {
+        "duration": 5,
+        "glow": 1.4,
+        "spawn": [
+          "ship-a",
+          "alien-a"
+        ]
+      }
+    }
+  }
+}
