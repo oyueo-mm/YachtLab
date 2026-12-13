@@ -3,7 +3,8 @@ import type { DrawReceipt } from "../../../economy/live/draw";
 import { CraneEngine, type Phase } from "../../../lab/crane/engine";
 import { CraneAudio } from "../../../lab/crane/audio";
 import type { RevealState } from "../../../lab/crane/reveal";
-import { ResultCard } from "../../../lab/crane/CraneLab";
+import { ResultCard, type EquipControl } from "../../../lab/crane/CraneLab";
+import type { ItemDef } from "../../../economy/live/catalog";
 import { t } from "../../../i18n";
 import { capsuleColor, craneResults, trayResults } from "./crane-flow";
 import { mark } from "../../../lab/crane/perf";
@@ -20,7 +21,9 @@ const TenPull = lazy(() => import("../../../lab/crane/TenPull"));
  * and the earlier reveal takes over; audio trouble alone is silent and never stops the machine.
  */
 export type CraneShopHandle = { skip: () => void };
-export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClose, onAgain, againNote, againDisabled, onFail, handle }: {
+export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClose, onAgain, againNote, againDisabled, onFail, handle, equipFor }: {
+  /** The wear control for a won item (null when it cannot be worn from here). */
+  equipFor?: (item: ItemDef) => EquipControl | undefined;
   /** null: the machine stands by (the draw screen's default); the receipts arm it. The same engine, canvas and renderer serve every draw. */
   receipts: DrawReceipt[] | null; low: boolean; pixelCap: number; reduced: boolean;
   onClose: () => void; onAgain?: () => void; againNote?: string; againDisabled?: boolean;
@@ -100,10 +103,10 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
     <div className="crane-shop" data-testid="crane-shop" data-part={part} data-standby={receipts ? "0" : "1"} data-reveal={reveal ?? ""}>
       <div className="crane-host crane-shop-host" ref={host} data-testid="crane-shop-host" hidden={part === "tray"}>
         {!ten && receipts && reveal === "sealed" && <button type="button" className="crane-sr" onClick={() => eng.current?.stage?.open()}>{t("draw.crane.open")}</button>}
-        {!ten && r0 && reveal === "shown" && <ResultCard item={r0.item} tier={r0.tier} dup={r0.dup} refund={r0.refund} onBack={onClose} onAgain={onAgain} againDisabled={againDisabled} costNote={againNote} />}
+        {!ten && r0 && reveal === "shown" && <ResultCard item={r0.item} tier={r0.tier} dup={r0.dup} refund={r0.refund} onBack={onClose} onAgain={onAgain} againDisabled={againDisabled} costNote={againNote} equip={equipFor?.(r0.item)} />}
       </div>
       {part === "tray" && r0 && eng.current && (
-        <Suspense fallback={null}><TenPull variant="C" results={tray ?? results!} low={low} pixelCap={pixelCap} reduced={reduced} audio={audioRef.current!} height="var(--crane-shop-h)" tier={r0.tier} shared={() => eng.current!.lend()} onFail={fail} onBack={onClose} onAgain={onAgain} againNote={againNote} againDisabled={againDisabled} /></Suspense>
+        <Suspense fallback={null}><TenPull variant="C" results={tray ?? results!} low={low} pixelCap={pixelCap} reduced={reduced} audio={audioRef.current!} height="var(--crane-shop-h)" tier={r0.tier} shared={() => eng.current!.lend()} onFail={fail} onBack={onClose} onAgain={onAgain} againNote={againNote} againDisabled={againDisabled} equipFor={equipFor} /></Suspense>
       )}
       {audioNote && <p className="crane-audio-note" role="status" data-testid="crane-audio-note">{t("draw.crane.mute")} <button type="button" onClick={() => { setAudioNote(null); audioRef.current?.unlock(); }}>{t("draw.crane.retry")}</button></p>}
       {part === "machine" && receipts && !reveal && <p className="crane-shop-hint" role="note">{t("draw.crane.hint")}</p>}

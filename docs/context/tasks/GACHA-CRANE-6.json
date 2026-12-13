@@ -8,7 +8,7 @@
   "thread": "Improve crane gacha reveal and physics",
   "branch": "claude/project-thread-8qv1fs",
   "prs": [],
-  "last_success_step": "1.1 물리·가드 구현·시험",
+  "last_success_step": "1.4 바로 장착 구현·시험",
   "tests": [
     {
       "name": "vitest tests/gacha-crane*.test.ts",
@@ -21,7 +21,6 @@
   "remaining": [
     "1.2 연속 연출",
     "1.3 사운드",
-    "1.4 바로 장착",
     "1.5 외형·공개"
   ],
   "decisions": [
@@ -29,6 +28,11 @@
       "what": "가드 2.6, 접촉 완화, 의도하지 않은 캡슐 되돌림",
       "why": "OWNER 실사용 보고",
       "ref": "D-1195"
+    },
+    {
+      "what": "결과 화면 바로 장착(기존 saveLoadout 재사용)",
+      "why": "OWNER 지시서 §1.4",
+      "ref": "D-1196"
     }
   ],
   "approvals": [
@@ -37,7 +41,7 @@
       "state": "not_needed"
     }
   ],
-  "updated_at": "2026-12-12T19:22:18Z",
+  "updated_at": "2026-12-13T08:06:40Z",
   "head": null,
   "next_steps": [
     "PR A 병합 후 장착·연속 연출 PR"

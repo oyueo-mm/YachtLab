@@ -184,7 +184,22 @@ function SoundButton({ id, label, hint, loop, audio }: { id: SoundId; label: str
  * Arrival order: rarity → name → NEW / refund → controls. Any press or key while it plays jumps to the end; reduced motion shows everything at once.
  * `costNote` is where the real shop will state the cost and whether it is charged (the lab says nothing is).
  */
-export function ResultCard({ item, tier, dup, refund, onBack, onAgain, againDisabled, backLabel = "돌아가기", costNote }: { item: ItemDef; tier: DrawTier; dup: boolean; /** The refund the server paid (the lab computes it from the rarity). */ refund?: number; onBack: () => void; onAgain?: () => void; againDisabled?: boolean; backLabel?: string; costNote?: string }) {
+/** GACHA-CRANE-6: wear the result right here. `on` is what the saved loadout says; `onEquip` saves it through the same request the inventory uses and rejects with a message to show. */
+export type EquipControl = { on: boolean; onEquip: () => Promise<void> };
+function EquipButton({ equip }: { equip: EquipControl }) {
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const on = equip.on;
+  return (
+    <span className="crane-r-equipwrap">
+      <button type="button" className={"crane-r-btn crane-r-equip" + (on ? " on" : "")} aria-pressed={on} disabled={on || busy} data-testid="crane-equip"
+        onClick={() => { setBusy(true); setErr(""); equip.onEquip().catch((e) => setErr(e instanceof Error && e.message ? e.message : "장착하지 못했어요. 인벤토리에서 다시 시도해 주세요.")).finally(() => setBusy(false)); }}>
+        {on ? "장착 중" : busy ? "장착하는 중…" : "바로 장착"}
+      </button>
+      {err && <small className="crane-r-equiperr" role="alert">{err}</small>}
+    </span>
+  );
+}
+export function ResultCard({ item, tier, dup, refund, onBack, onAgain, againDisabled, backLabel = "돌아가기", costNote, equip }: { equip?: EquipControl; item: ItemDef; tier: DrawTier; dup: boolean; /** The refund the server paid (the lab computes it from the rarity). */ refund?: number; onBack: () => void; onAgain?: () => void; againDisabled?: boolean; backLabel?: string; costNote?: string }) {
   const coins = refund ?? duplicateCoins(tier);
   const [skip, setSkip] = useState(false);
   useEffect(() => {
@@ -202,6 +217,7 @@ export function ResultCard({ item, tier, dup, refund, onBack, onAgain, againDisa
       </div>
       <div className="crane-r-bar">
         <button type="button" className="crane-r-btn crane-r-back" onClick={onBack}><span aria-hidden>‹</span> {backLabel}</button>
+        {equip && <EquipButton equip={equip} />}
         {onAgain && <button type="button" className="crane-r-btn crane-r-again" onClick={onAgain} disabled={againDisabled}>한 번 더 <span aria-hidden>↻</span>{costNote && <small>{costNote}</small>}</button>}
       </div>
     </div>

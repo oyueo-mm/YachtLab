@@ -32,8 +32,9 @@ export function drawAccount(coins = 1500) {
 }
 
 /** Routes the server of one test. `plans` are consumed in order (the last one repeats). */
-export async function drawServer(page: Page, snap: Snap, plans: Plan[] = [{}], opts: { delayMs?: number; failAfter?: number } = {}) {
+export async function drawServer(page: Page, snap: Snap, plans: Plan[] = [{}], opts: { delayMs?: number; failAfter?: number; loadoutFails?: boolean } = {}) {
   const submitted: string[] = [];
+  const loadouts: Record<string, unknown>[] = [];
   const receipts = new Map<string, Record<string, unknown>>();
   let n = 0;
   await page.addInitScript((value) => localStorage.setItem("yachtlab.session.v1", value), SESSION);
@@ -56,12 +57,19 @@ export async function drawServer(page: Page, snap: Snap, plans: Plan[] = [{}], o
         const duplicateCoins = duplicate ? 25 : 0;
         receipts.set(requestId, { requestId, pool: "standard", at: NOW + n, hand, dice: plan.dice ?? FRESH_DICE[hand] ?? FRESH_DICE.pair, itemId: plan.itemId ?? "dice.mint", duplicateCoins, cost: 250 });
         snap.wallet.coins += -250 + duplicateCoins;
+        const won = String(plan.itemId ?? "dice.mint"); if (!snap.inventory.some((e) => e.id === won)) snap.inventory.push({ id: won, level: 1, via: "draw", at: NOW + n });
       }
       return route.fulfill({ status: 200, headers: cors, json: { snapshot: snap, draw: { now: NOW, history: [...receipts.values()] }, receipt: receipts.get(requestId) } });
     }
+    if (url.pathname === "/api/me/loadout" && route.request().method() === "POST") {
+      const { loadout } = route.request().postDataJSON(); loadouts.push(loadout);
+      if (opts.loadoutFails) return route.fulfill({ status: 500, headers: cors, json: { error: { code: "SERVER", message: "서버가 저장하지 못했어요." } } });
+      snap.loadout = { ...snap.loadout, ...loadout };
+      return route.fulfill({ status: 200, headers: cors, json: { snapshot: snap } });
+    }
     return route.fulfill({ status: 404, headers: cors, json: { error: { code: "NOT_FOUND", message: "없음" } } });
   });
-  return { submitted, receipts };
+  return { submitted, receipts, loadouts };
 }
 
 /** Grab the dice pile and let go with a pointer sweep (px per step, steps ~16 ms apart). */

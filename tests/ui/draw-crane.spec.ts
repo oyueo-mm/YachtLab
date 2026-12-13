@@ -71,6 +71,9 @@ test("10연: 확인 뒤 열 번 요청하고 기계 한 번 뒤 트레이에서 
   const host = page.getByTestId("ten-host"); await expect(host).toBeVisible({ timeout: 90000 });
   const one = page.getByRole("button", { name: "캡슐 3 열기" }); await one.focus(); await one.press("Enter");
   await expect(page.locator(".crane-result")).toBeVisible({ timeout: 90000 });
+  // GACHA-CRANE-6: an opened result can be worn from its detail view, one slot, nothing charged
+  const wear = page.locator(".crane-result").getByTestId("crane-equip"); const dieId = "dice.mint";
+  if (snap.loadout.dice !== dieId) { await wear.click(); await expect(wear).toHaveText("장착 중"); expect(server.loadouts.at(-1)).toMatchObject({ dice: dieId }); expect(snap.wallet.coins).toBe(5000 - 2500 + 25); } else await expect(wear).toHaveText("장착 중");
   await page.getByRole("button", { name: /돌아가기/ }).click();
   await page.getByRole("button", { name: "모두 열기" }).click();
   await expect(host).toHaveAttribute("data-opened", "10", { timeout: 90000 });
@@ -132,4 +135,49 @@ test("기계 코드 조각이 결제 중에 뒤늦게 실패해도(느린 연결
   await expect(page.locator(".draw-result, .draw-showcase-wrap").first()).toBeVisible({ timeout: 15000 });
   expect(server.submitted).toHaveLength(1);
   expect(snap.wallet.coins).toBe(1250);
+});
+
+test("결과 화면에서 바로 장착: 눌러도 결과 화면이 그대로이고 장착 중이 되며, 추가 차감 없이 이 칸만 바뀐다", async ({ page }) => {
+  test.skip(!FULL, "기계 전체 흐름: CRANE_FULL=1 일 때만");
+  test.setTimeout(170000);
+  await useMachine(page);
+  const snap = drawAccount(1500);
+  const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }]);
+  await page.goto(url);
+  await page.locator(".draw-main").click();
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-standby", "0", { timeout: 60000 });
+  await skipMachine(page);
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-reveal", "sealed", { timeout: 90000 });
+  const open = page.getByRole("button", { name: "캡슐 열기" }); await open.focus(); await open.press("Enter");
+  const card = page.locator(".crane-result");
+  await expect(card).toBeVisible({ timeout: 90000 });
+  const equip = card.getByTestId("crane-equip");
+  await expect(equip).toHaveText("바로 장착");
+  const board = snap.loadout.board;
+  await equip.click();
+  await expect(equip).toHaveText("장착 중");
+  await expect(card).toBeVisible(); // the result stays
+  expect(server.loadouts).toHaveLength(1);
+  expect(server.loadouts[0]).toMatchObject({ dice: "dice.ruby", board });
+  expect(snap.wallet.coins).toBe(1250); // nothing more was charged
+  expect(server.submitted).toHaveLength(1);
+});
+
+test("장착이 실패하면 결과 화면은 그대로이고 이유를 보여 주며 장착 상태는 바뀌지 않는다", async ({ page }) => {
+  test.skip(!FULL, "기계 전체 흐름: CRANE_FULL=1 일 때만");
+  test.setTimeout(170000);
+  await useMachine(page);
+  const snap = drawAccount(1500);
+  await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }], { loadoutFails: true });
+  await page.goto(url);
+  await page.locator(".draw-main").click();
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-standby", "0", { timeout: 60000 });
+  await skipMachine(page);
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-reveal", "sealed", { timeout: 90000 });
+  const open = page.getByRole("button", { name: "캡슐 열기" }); await open.focus(); await open.press("Enter");
+  const card = page.locator(".crane-result");
+  await expect(card).toBeVisible({ timeout: 90000 });
+  await card.getByTestId("crane-equip").click();
+  await expect(card.getByRole("alert")).toContainText("저장하지 못했어요");
+  await expect(card.getByTestId("crane-equip")).toHaveText("바로 장착");
 });
