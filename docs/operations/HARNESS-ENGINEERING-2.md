@@ -54,3 +54,17 @@ HARNESS-ENGINEERING-1(D-1340~1342) 후속. 결정 D-1343(승인 채널), D-1344(
 - 같은 사람(OWNER)이 Environment를 승인하므로 "OWNER 본인"의 증명은 GitHub 계정 인증에 의존한다. 에이전트가 승인 UI를 쓰지 않는다는 규칙(D-1345)은 운영 규칙이다.
 - 로컬 git 훅은 `--no-verify`로 건너뛸 수 있다. 서버 쪽 방어선은 CI 비밀 검사와 작성자 검사다.
 - 비밀 검사는 정규식 휴리스틱이다.
+
+## 8. 병합 큐와 OWNER 승인의 충돌(D-1346, 사건 H-010)
+
+#627에서 승인이 head에 묶여 있는데 main이 계속 움직여 갱신 4회·CI 재실행·표식 무효화가 반복됐다. 고친 것:
+
+| 규칙 | 구현 |
+|---|---|
+| 승인 대기 PR은 큐 맨 뒤 | `merge-queue.mjs` `isOwnerGated`, 원인 분류 `owner` |
+| 최종 head에서만 OWNER 요청 | `merge-readiness.mjs` `ownerRequestReady`, 아니면 "아직 요청하지 말 것" |
+| 요청이 열린 동안 늦게 온 PR 보류 | `planQueue` 승인 창(`hold-owner-window`, 기본 120분 상한) |
+| 승인 요청 시점 안내 | `merge-watch.mjs drain` 출력 `request-owner-approval` |
+| GitHub Merge Queue | 개인 계정 저장소라 불가(D-1203), 기존 오케스트레이터 사용 |
+
+병합 스레드 사용법: `node scripts/ci/merge-watch.mjs plan`에서 `OWNER 승인 창 열림`이 보이면 그 PR의 안내문(또는 이 문서 §4)의 입력값으로 OWNER에게 요청하고, 창이 닫힐 때까지 다른 PR을 갱신하지 않는다. 한계: 이미 자동 병합이 켜진 PR은 GitHub가 병합할 수 있다. 시험: `tests/harness-merge-queue.test.ts`.
