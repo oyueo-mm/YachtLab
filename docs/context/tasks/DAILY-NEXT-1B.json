@@ -1,0 +1,31 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-NEXT-1B",
+  "goal": "오늘의 요트(공식·연습·지난 도전)에 장착 꾸미기(보드·주사위·강화·시너지·환경 연출)와 일반 인게임 족보 기록 연출(announceScore) 통합. 랭킹(1부)은 별도 스레드",
+  "track": "DAILY",
+  "status": "review",
+  "branch": "claude/project-thread-9qriyl",
+  "risk": "medium (화면 연출, 서버 점수·보상·경제 불변)",
+  "model_assignment": { "tier": "sonnet-medium", "model": "sonnet", "effort": "medium", "rationale": "일반 UI 통합", "verified": "unverifiable" },
+  "implemented": [
+    "DailyGame: useOwnLook/useBoardTheme/BoardFx/SynergyFx/BonusMoments/Celebrate/ZeroScoreToast/useGameSounds 재사용, DiceArea 주사위 색·재질 적용(장착 정보 없으면 기본 꾸미기)",
+    "서버 기록 성공 뒤에만 announceScore: 기록 직전 주사위 스냅샷 + 서버 확정 점수, 이벤트 키 daily:<mode>:<date>:<server seq>로 중복 방지, 오류·재동기화 때는 소리·토스트 없이 상태만 반영",
+    "마지막 라운드 연출이 끝난 뒤 결과 화면(onFinished) 표시"
+  ],
+  "decisions": [{ "what": "새 결정 번호 없이 기존 일반 인게임 컴포넌트 재사용", "why": "정책·경제 변경 없음, 연출 전용" }],
+  "tests": [
+    { "name": "tsc --noEmit", "result": "pass" },
+    { "name": "playwright tests/ui/daily.spec.ts (DAILY-NEXT-1)", "result": "not_run" }
+  ],
+  "approvals": [{ "item": "없음(Worker·경제 불변)", "state": "not_needed" }],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "remaining": ["CI 브라우저 시험 확인", "독립 검증(medium)", "병합·배포 뒤 라이브 기술 검증", "WebGL2/Canvas2D 폴백·모바일 성능 측정"],
+  "next_steps": ["PR CI 결과 확인"],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "tsc 통과",
+  "prs": [],
+  "cycle": "NEXT-5",
+  "thread": "Bring in-game cosmetics and score fx to daily",
+  "updated_at": "2026-12-13T16:25:19Z"
+}
