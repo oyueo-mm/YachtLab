@@ -28,7 +28,7 @@ export type Gather = (rt: Rt, sp: Splats) => void;
 export class SimScene implements NextScene {
   private st!: Pingpong;
   private up!: Prog;
-  private dp!: Prog;
+  protected dp!: Prog;
   private splats = new Splats();
   private big = new BigPulse();
   constructor(readonly id: string, private updateFs: string, private drawFs: string, private gather: Gather, private gridScale = 1) {}
@@ -75,9 +75,12 @@ export class SimScene implements NextScene {
     gl.disable(gl.BLEND);
     this.dp.use().tex("uS", 0, this.st.read.tex).v2("uTexel", 1 / this.st.w, 1 / this.st.h).f("uA", rt.A).f("uT", rt.t).f("uMove", 1)
       .f("uBig", rt.level >= 3 && this.big.active ? this.big.k : 0).f("uBigAge", this.big.age).f("uBigKind", this.big.kind);
+    this.bindExtra(this.dp);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
   }
+  /** A board with pictures of its own binds them here (units 1 and up) before the draw. */
+  protected bindExtra(_p: Prog) {}
   dispose() { this.st?.dispose(); this.up?.dispose(); this.dp?.dispose(); }
 }

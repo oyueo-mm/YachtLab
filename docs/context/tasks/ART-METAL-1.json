@@ -1,0 +1,40 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ART-METAL-1",
+  "goal": "OWNER 12-13 18:35 KST 보드판 재조정: 브론즈(청동 제기)·실버(은세공)를 서로 다른 디자인·반응으로 다시 그림. 색·높이 지도 + 부조 조명 셰이더, Lv.1~3 규칙·경제·ID 불변",
+  "cycle": "NEXT-UX",
+  "track": "ART-RESET",
+  "status": "in_progress",
+  "thread": "Redesign bronze and silver boards",
+  "branch": "claude/project-thread-q9hyua",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·PC/폰 렌더 확인(소프트웨어 WebGL), 관련 vitest 통과",
+  "tests": [
+    { "name": "vitest board-art·nextgfx-isolation·nextgfx-enhance-rules·collections", "result": "pass" },
+    { "name": "tsc --noEmit", "result": "pass" }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR·CI·독립 검증(medium)·병합",
+    "실기기 GPU 성능 미측정(텍스처 2장×2종 1440×600급)",
+    "OWNER 시각 판단 뒤 조정"
+  ],
+  "decisions": [
+    { "what": "절차적 셰이더 대신 그린 색·높이 지도를 부조로 조명", "why": "OWNER 12-13: 수단 자유·시각 완성도 기준, 절차적 반복 무늬 불만 회피", "ref": "D-1313" }
+  ],
+  "approvals": [{ "item": "유료 서비스·시크릿·Worker 변경 없음", "state": "not_needed" }],
+  "next_steps": ["PR → ci-result → 독립 검증 → 병합 → Pages"],
+  "delivery": {
+    "priority": "P1",
+    "risk": "medium",
+    "verification": { "scope": "운영 보드판 2종 렌더·대체 경로·격리 시험", "status": "pending" },
+    "merge": { "state": "waiting", "blocked_by": "ci-result·독립 검증(medium)" },
+    "deploy": { "path": "pages", "state": "pending", "live_check": "not_run" },
+    "integration": { "bundled": false },
+    "checkpoint": "PR 준비"
+  },
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-5", "effort": "medium", "rationale": "일반 그래픽 개발", "verified": "unverifiable" },
+  "updated_at": "2026-12-13T09:48:13Z"
+}
