@@ -7,6 +7,7 @@ import { playSfx } from "../sound";
 import { rectCache } from "./rect-cache";
 import { attachToTray } from "./tray-attach";
 import { createScene, strengthOf, type Scene } from "./board-scene";
+import { hasCreatures } from "./creature-scene";
 import { isArtBoard } from "./board-art/index";
 import { hasNextScene } from "./board-scene-def";
 import { addFxLoad, fxTierParams, onFxTier } from "../fx-quality";
@@ -36,7 +37,7 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
   const [, retry] = useState(0);
   const next = !legacy && nextBoardWanted(itemId) && !nextBoardFailed(itemId);
   // ART-RESET-1: a board with a WebGL2 scene shows that scene from Lv.1 (still), like the redrawn art boards; the level only adds movement and reactions.
-  const art = isArtBoard(itemId) || (next && hasNextScene(itemId));
+  const art = isArtBoard(itemId) || hasCreatures(itemId ?? "") || (next && hasNextScene(itemId));
   const profile = level >= 2 || art ? boardFx(itemId) : null;
   const budget = profile ? fxBudget(settings) : 0;
   // no motion budget: a board with a base scene shows its Lv.1 still life
@@ -119,7 +120,7 @@ export class BoardLayer implements TrayPainter {
 
   constructor(private tray: HTMLElement, itemId: string, private p: BoardFxProfile, private level: number, private budget: number, private soundOn: () => boolean, withScene = true) {
     this.sceneOn = withScene;
-    this.ambient = withScene && level >= 2;
+    this.ambient = withScene && (level >= 2 || hasCreatures(itemId));
     this.rect = rectCache(tray);
     this.fx = new FxCanvas(null);
     this.fx.budget = budget;
