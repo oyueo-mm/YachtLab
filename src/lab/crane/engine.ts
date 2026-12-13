@@ -478,7 +478,7 @@ export class CraneEngine {
     const A = this.opts.audio; const hits = this.physics.hits; this.physics.hits = [];
     if (!A) return;
     let n = 0;
-    for (const h of hits) { if (n++ > 4) break; A.capsuleHit(h.kind, h.speed, h.x); }
+    for (const h of hits.sort((a, b) => b.speed - a.speed)) { if (n++ > 2) break; A.capsuleHit(h.kind, h.speed, h.x); }
   }
 
   dispose() {
