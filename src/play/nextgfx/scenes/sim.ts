@@ -32,7 +32,11 @@ export class SimScene implements NextScene {
   protected dp!: Prog;
   private splats = new Splats();
   private big = new BigPulse();
-  constructor(readonly id: string, private updateFs: string, private drawFs: string, private gather: Gather, private gridScale = 1) {}
+  /**
+   * `gridScale` multiplies the quality's grid height (a function picks it from the runtime: a board whose field must run at one fixed physical speed
+   * whatever the quality). `ambient` adds splats from Lv.2 up (a board that moves on its own); it runs after `gather`.
+   */
+  constructor(readonly id: string, private updateFs: string, private drawFs: string, private gather: Gather, private gridScale: number | ((rt: Rt) => number) = 1, private ambient?: Gather) {}
 
   init(rt: Rt) {
     this.up = new Prog(rt.gl, FULLSCREEN_VS, this.updateFs, this.id + ".update");
@@ -42,7 +46,8 @@ export class SimScene implements NextScene {
     this.warm = false;
     this.st?.dispose();
     const { w, h } = gridSize(rt);
-    this.st = new Pingpong(rt.gl, Math.max(8, Math.round(w * this.gridScale)), Math.max(8, Math.round(h * this.gridScale)));
+    const k = typeof this.gridScale === "function" ? this.gridScale(rt) : this.gridScale;
+    this.st = new Pingpong(rt.gl, Math.max(8, Math.round(w * k)), Math.max(8, Math.round(h * k)));
   }
   private warm = false;
   update(rt: Rt, dt: number, n: number) {
@@ -51,6 +56,7 @@ export class SimScene implements NextScene {
       this.warm = true;
       for (let i = 0; i < 90; i++) {
         this.up.use().tex("uS", 0, this.st.read.tex).v2("uTexel", 1 / this.st.w, 1 / this.st.h).f("uA", rt.A);
+        this.bindUpdateExtra(this.up);
         if (i === 0) this.splats.upload(this.up); else this.up.i("uN", 0);
         runPass(rt, this.st.write, this.up);
         this.st.swap();
@@ -61,8 +67,10 @@ export class SimScene implements NextScene {
     this.big.step(dt);
     if (rt.level >= 3) this.gather(rt, this.splats);
     else rt.input.clear();
+    this.ambient?.(rt, this.splats);
     for (let i = 0; i < n; i++) {
       this.up.use().tex("uS", 0, this.st.read.tex).v2("uTexel", 1 / this.st.w, 1 / this.st.h).f("uA", rt.A);
+      this.bindUpdateExtra(this.up);
       if (i === 0) this.splats.upload(this.up); else this.up.i("uN", 0);
       runPass(rt, this.st.write, this.up);
       this.st.swap();
@@ -83,5 +91,7 @@ export class SimScene implements NextScene {
   }
   /** A board with pictures of its own binds them here (units 1 and up) before the draw. */
   protected bindExtra(_p: Prog) {}
+  /** Same for the update pass (units 1 and up; the field is on unit 0). */
+  protected bindUpdateExtra(_p: Prog) {}
   dispose() { this.st?.dispose(); this.up?.dispose(); this.dp?.dispose(); }
 }

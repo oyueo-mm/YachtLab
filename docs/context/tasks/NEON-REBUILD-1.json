@@ -1,0 +1,96 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NEON-REBUILD-1",
+  "goal": "OWNER 12-13 BOARD-ART-REBUILD-3 §3 네온(board.neon) 재설계: 검은 유리·발광 회로·입체 광원, Lv.1~3(에너지 흐름·충돌 지점에서 이어진 회로로 순차 전달), 아케이드와 차별화, 네온 주사위·컬렉션 색 조화. neon_grid 판매 재개 없음. 경제·ID·물리 불변",
+  "cycle": "NEXT-UX",
+  "track": "ART-REBUILD",
+  "status": "review",
+  "thread": "Rebuild neon board",
+  "branch": "claude/project-thread-3ro66j",
+  "prs": [],
+  "head": null,
+  "last_success_step": "neon.ts·neon-circuit.ts 구현, 연구실 PC·폰·실제 게임 화면 확인, 구도 유지 지표 통과(still 0.0, lv2 0.4, lv3 0.7), board.neon 운영 경로 시험 통과",
+  "tests": [
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    },
+    {
+      "name": "vitest neon-circuit·nextgfx 격리·강화 규칙",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright 연구실 Lv 지표·오류 없음(네온)",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright next-board-prod board.neon",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증(medium)",
+    "OWNER 주관 품질 확인",
+    "Canvas2D 폴백 재설계는 범위 밖(기존 유지)"
+  ],
+  "decisions": [
+    {
+      "what": "배선을 시드 고정 데이터로 만들어 Canvas2D로 구운 뒤 셰이더로 조명, 에너지는 배선 위 흥분성 매질로 전달",
+      "why": "OWNER 12-13: 단순 격자·범용 발광 대신 정교한 회로, 충돌 지점에서 이어진 회로를 따라 순차 전달",
+      "ref": "D-1400"
+    },
+    {
+      "what": "1차 시안을 연구실 비교 항목 board.neon.v1으로 보존",
+      "why": "OWNER 12-13 §7: 기존 시안과 신규 시안을 연구실에서 비교",
+      "ref": "D-1400"
+    },
+    {
+      "what": "공용 sim.ts에 선택 인자 3개 추가(기존 장면 동작 불변)",
+      "why": "고정 물리 속도 격자·Lv.2 자동 펄스·갱신 패스 텍스처가 필요",
+      "ref": "D-1400"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 서비스·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 병합 뒤 Pages 배포 확인"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "차세대 보드판 장면 셰이더 한 파일·연구실 문구",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "verification-missing"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR 준비"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "rationale": "일반 기능·그래픽 구현",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-13T16:30:00Z"
+}
