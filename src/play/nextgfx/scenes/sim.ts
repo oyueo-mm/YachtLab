@@ -2,6 +2,7 @@ import { FULLSCREEN_VS, GLSL_COMMON, Pingpong, Prog } from "../gl";
 import type { NextScene, Rt } from "../core";
 import { SPLAT_UNIFORMS, Splats, gridSize, runPass } from "../kit";
 import { BigPulse } from "./big";
+import { momentVariant } from "../variants";
 
 /**
  * The shape most boards of ENGINE-NEXT-3 share: one RGBA16F simulation field (a fragment-shader update with the splat list) and one full-screen draw shader that
@@ -21,7 +22,7 @@ uniform sampler2D uS; uniform vec2 uTexel; uniform float uA;
 export const DRAW_HEAD = `${SIM_HEAD}
 in vec2 vUv; out vec4 o;
 uniform sampler2D uS; uniform vec2 uTexel;
-uniform float uA, uT, uMove, uBig, uBigAge, uBigKind;
+uniform float uA, uT, uMove, uBig, uBigAge, uBigKind, uVar;
 `;
 export type Gather = (rt: Rt, sp: Splats) => void;
 
@@ -74,7 +75,7 @@ export class SimScene implements NextScene {
     gl.viewport(0, 0, rt.w, rt.h);
     gl.disable(gl.BLEND);
     this.dp.use().tex("uS", 0, this.st.read.tex).v2("uTexel", 1 / this.st.w, 1 / this.st.h).f("uA", rt.A).f("uT", rt.t).f("uMove", 1)
-      .f("uBig", rt.level >= 3 && this.big.active ? this.big.k : 0).f("uBigAge", this.big.age).f("uBigKind", this.big.kind);
+      .f("uBig", rt.level >= 3 && this.big.active ? this.big.k : 0).f("uBigAge", this.big.age).f("uBigKind", this.big.kind).f("uVar", momentVariant(this.id));
     this.bindExtra(this.dp);
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

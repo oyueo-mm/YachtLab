@@ -9,7 +9,8 @@ import { mark } from "./perf";
 import { TenStage, type TenResult, type TenVariant } from "./tenstage";
 import { sampleTen } from "./ten-sample";
 import type { CraneAudio } from "./audio";
-import { ResultCard } from "./CraneLab";
+import type { ItemDef } from "../../economy/live/catalog";
+import { ResultCard, type EquipControl } from "./CraneLab";
 
 /**
  * GACHA-CRANE 10-pull prototype host: variant A (one big capsule), B (ten dispensed one after another) or C (ten in a tray).
@@ -20,10 +21,12 @@ export type TenShopProps = {
   results?: TenResult[];
   /** Shop: leave the tray (돌아가기) and play again (한 번 더, with the real cost written in `againNote`). Shown with the final summary. */
   onBack?: () => void; onAgain?: () => void; againNote?: string; againDisabled?: boolean;
+  /** Shop (GACHA-CRANE-6): the wear control for one result (an item opened in the detail view), or none. */
+  equipFor?: (item: ItemDef) => EquipControl | undefined;
   /** Shop: the machine's own renderer, environment, capsule kit and canvas, lent for the tray (no second WebGL context or environment map). They stay the machine's. */
   shared?: () => { renderer: THREE.WebGLRenderer; env: THREE.Texture; kit: ReturnType<typeof makeCapsuleKit>; canvas: HTMLCanvasElement };
 };
-export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, height, tier, onFail, results: given, onBack, onAgain, againNote, againDisabled, shared }: TenShopProps & { onFail?: (e?: unknown) => void; variant: TenVariant; low: boolean; pixelCap?: number; reduced: boolean; audio: CraneAudio; height: string; tier: DrawTier }) {
+export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, height, tier, onFail, results: given, onBack, onAgain, againNote, againDisabled, shared, equipFor }: TenShopProps & { onFail?: (e?: unknown) => void; variant: TenVariant; low: boolean; pixelCap?: number; reduced: boolean; audio: CraneAudio; height: string; tier: DrawTier }) {
   const host = useRef<HTMLDivElement>(null);
   const results = useMemo(() => given ?? sampleTen(tier), [given, tier]);
   const [opened, setOpened] = useState<boolean[]>(() => results.map(() => false));
@@ -106,7 +109,7 @@ export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, he
         </div>
       )}
       {variant === "C" && inspect === null && !allOpened && <div className="crane-srlist">{results.map((r, i) => opened[i] ? null : <button key={i} type="button" onClick={() => api.current.stage?.open(i)}>{`캡슐 ${i + 1} 열기`}</button>)}</div>}
-      {inspect !== null && lookReady && <ResultCard item={results[inspect].item} tier={results[inspect].tier} dup={results[inspect].dup} refund={results[inspect].refund} onBack={closeLook} />}
+      {inspect !== null && lookReady && <ResultCard item={results[inspect].item} tier={results[inspect].tier} dup={results[inspect].dup} refund={results[inspect].refund} onBack={closeLook} equip={equipFor?.(results[inspect].item)} />}
     </div>
   );
 }
