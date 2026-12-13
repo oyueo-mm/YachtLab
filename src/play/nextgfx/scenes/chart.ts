@@ -58,7 +58,8 @@ const vec3 RED = vec3(.56, .15, .10);
 const vec3 GREEN = vec3(.20, .34, .27);
 float pw;
 float L(float d, float wpx){ return 1. - smoothstep((wpx - .75) * pw, (wpx + .75) * pw, d); }
-void ink(inout vec3 c, vec3 k, float a){ c = mix(c, k, clamp(a, 0., 1.)); }
+float grain = 1.;
+void ink(inout vec3 c, vec3 k, float a){ c = mix(c, k, clamp(a * mix(1., grain, step(dot(k, vec3(.33)), .45)), 0., 1.)); }
 const int FONT[10] = int[10](0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF);
 float digit(int d, vec2 g){ // g in glyph pixels (0..3, 0..5), row 0 at the top
   if (g.x < 0. || g.x >= 3. || g.y < 0. || g.y >= 5.) return 0.;
@@ -85,6 +86,7 @@ void main(){
   float A = uA;
   vec2 p = vUv * vec2(A, 1.);
   vec2 v = toV(p, A);
+  grain = .72 + .5 * vnoise(p * 900.) * (.6 + .4 * vnoise(p * 140.));
   vec3 c;
   // ── parchment ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   {
@@ -128,39 +130,54 @@ void main(){
   float inland = smoothstep(0., .16, -e);
   ink(c, wash, land * (.7 - .14 * inland));
   ink(c, vec3(.42, .26, .12), land * (1. - inland) * .26);
-  // hachured hills and tiny woods on the land
+  // engraved hills, domes and woods: a staggered grid with big jitter, size and kind set by noise clusters, never two glyphs alike
   {
-    float cs = .056;
-    vec2 g = floor(p / cs), f = fract(p / cs) - .5;
+    float cs = .05;
+    vec2 pp = p + vec2(mod(floor(p.y / cs), 2.) * cs * .5, 0.);
+    vec2 g = floor(pp / cs), f = fract(pp / cs) - .5;
     float h = hash21(g);
-    if (h < .72 && !blocked) {
-      vec2 cc = (g + .5) * cs;
+    vec2 cc = (g + .5) * cs - vec2(mod(g.y, 2.) * cs * .5, 0.);
+    float clus = fbm(toV(cc, A) * 4.5 + 8.);
+    if (!blocked && h < .3 + 1.2 * clus) {
       float Fc = landF(toV(cc, A), A);
-      if (Fc > TL + .1) {
-        float mt = fbm(toV(cc, A) * 3. + 2.);
-        vec2 l = (f - (hash22(g + 3.) - .5) * .35) * 2.;
-        if (mt > .52 || h < .2) {
-          for (int k = 0; k < 2; k++) {
-            vec2 lk = l - (k == 0 ? vec2(.0, .0) : vec2(.5 + h * .2, -.12)); float sc = k == 0 ? 1. : .62;
-            lk /= sc;
-            float yb = -.55, yt = .75;
-            float hw = .72 * (yt - lk.y) / (yt - yb);
-            float inside = step(yb, lk.y) * step(lk.y, yt) * step(abs(lk.x), hw);
-            float edge = abs(abs(lk.x) - hw) * cos(.6);
-            float outline = L(edge * cs * .5 * sc, .95) * step(yb, lk.y) * step(lk.y, yt + .04);
-            float base = L(abs(lk.y - yb) * cs * .5 * sc, .8) * step(abs(lk.x), hw);
-            float hatch = step(.45, fract((lk.y - lk.x * .8) * 5.5)) * step(0., lk.x) * inside;
-            ink(c, paper, inside * .3);
-            ink(c, INK, max(max(outline, base), hatch * .5) * .85);
-          }
-        } else if (mt < .46) {
-          for (int k = 0; k < 4; k++) {
-            vec2 tp = (hash22(g + float(k) * 7.3) - .5) * 1.25;
-            vec2 d = l - tp;
-            float cir = L(abs(length(d * vec2(1., 1.1)) - .17) * cs * .5, .85);
-            float trunk = L(seg(d, vec2(0., -.17), vec2(0., -.34)) * cs * .5, .8);
-            ink(c, GREEN * .7, max(cir, trunk) * .85);
-            ink(c, GREEN, smoothstep(.17, .0, length(d)) * .3);
+      if (Fc > TL + .08) {
+        float mt = fbm(toV(cc, A) * 2.6 + 2.);
+        float sc = .62 + .5 * hash21(g + 6.);
+        vec2 l = (f - (hash22(g + 3.) - .5) * .55) * 2. / sc;
+        float wob = (vnoise(l * 4. + g) - .5) * .12;
+        if (mt > .56) {                                    // mountains: ridge outline, light strokes on the sun side, dense on the shade side
+          float lo = -.5, ymax = .75 + .25 * hash21(g + 1.);
+          float hw = (.78 + wob) * (ymax - l.y) / (ymax - lo);
+          float inside = step(lo, l.y) * step(l.y, ymax) * step(abs(l.x), hw);
+          float edge = abs(abs(l.x) - hw);
+          float outline = L(edge * cs * .5 * sc, 1.0) * step(lo, l.y) * step(l.y, ymax + .05);
+          float base = L(abs(l.y - lo) * cs * .5 * sc, .8) * step(abs(l.x), hw) * step(.35, hash21(g + 2.));
+          float dense = step(.34, fract((l.y * 1.1 - l.x * .9) * 6.)) * step(0., l.x) * inside;
+          float lite = step(.8, fract((l.y * 1.1 - l.x * .9) * 3.)) * step(l.x, 0.) * inside * step(.2, hash21(g + 4.));
+          ink(c, paper, inside * .5);
+          ink(c, INK, max(max(outline, base * .8), max(dense * .85, lite * .5)) * .9);
+          // a lower neighbour peak
+          vec2 l2 = (l - vec2(.62 + .2 * h, -.18)) / .6;
+          float hw2 = (.78) * (.75 - l2.y) / 1.25;
+          float in2 = step(-.5, l2.y) * step(l2.y, .75) * step(abs(l2.x), hw2) * step(.5, h);
+          ink(c, paper, in2 * .5);
+          ink(c, INK, (L(abs(abs(l2.x) - hw2) * cs * .5 * sc * .6, .9) * step(-.5, l2.y) * step(l2.y, .78) * step(.5, h) + step(.34, fract((l2.y - l2.x * .9) * 6.)) * step(0., l2.x) * in2 * .8) * .85);
+        } else if (mt > .47) {                             // rounded hills: dome with strokes down the shaded flank
+          vec2 d = vec2(l.x, (l.y + .15) * 1.5);
+          float r = length(d), up = step(-.15, l.y);
+          float dome = L(abs(r - .6) * cs * .5 * sc, .95) * up;
+          float fl = step(.5, fract(l.y * 7. - l.x * 1.5)) * step(0., l.x) * step(r, .56) * up * step(.1, l.x);
+          ink(c, INK, max(dome, fl * .7) * .85);
+        } else {                                           // woods: little engraved trees, crown hatched on one side
+          for (int k = 0; k < 5; k++) {
+            vec2 tp = (hash22(g + float(k) * 7.3) - .5) * 1.5;
+            float ts = .65 + .5 * hash21(g + float(k) * 3.1);
+            vec2 d = (l - tp) / ts;
+            float cir = L(abs(length(d * vec2(1., 1.15)) - .2) * cs * .5 * sc * ts, .85);
+            float trunk = L(seg(d, vec2(0., -.2), vec2(0., -.38)) * cs * .5 * sc * ts, .8);
+            float cr = step(length(d * vec2(1., 1.15)), .2) * step(.5, fract((d.x + d.y) * 14.)) * step(0., d.x);
+            ink(c, paper, step(length(d * vec2(1., 1.15)), .2) * .6);
+            ink(c, INK, max(max(cir, trunk), cr * .7) * .85);
           }
         }
       }
@@ -383,7 +400,7 @@ vec4 shipArt(vec2 q, float t, float bill, float wake){
   // hull
   float dH = max(max(q.y - dY, bY - q.y), abs(q.x) - 1.12);
   float hm = smoothstep(spx * .8, -spx * .4, dH);
-  vec3 hull = vec3(.33, .19, .09);
+  vec3 hull = vec3(.27, .16, .08);
   hull = mix(hull, vec3(.47, .29, .14), step(.38, abs(fract(q.y * 10.) - .5)) * .45);
   hull = mix(hull, vec3(.80, .64, .30), step(abs(q.y - .0), .03) * step(q.y, dY));
   float gx = fract((q.x + .4) / .2) - .5;
@@ -412,6 +429,8 @@ vec4 shipArt(vec2 q, float t, float bill, float wake){
     vec3 cloth = vec3(.95, .89, .73) * sm.y;
     lay(sc, sa, cloth, sm.x);
     lay(sc, sa, INK, LS(abs(ed), 1.0) * step(0., ed + spx * 2.) * .9);
+    float foldL = step(.9, .5 + .5 * sin((q.x - MX[i]) / (W0[i] * .5) * 9. + float(i) * 2.)) * .22 + step(.75, fract((q.y - Y0[i]) * 16.)) * step(0., q.x - MX[i]) * .12;
+    lay(sc, sa, INK, foldL * sm.x);
     if (i == 0) {      // the red cross on the main course
       float xx = (q.x - MX[i]) / (W0[i] * .5), kk = (q.y - Y0[i]) / (Y1[i] - Y0[i]);
       float cross = max(step(abs(xx), .13) * step(abs(kk - .52), .3), step(abs(xx), .46) * step(abs(kk - .6), .07));
@@ -438,7 +457,7 @@ vec4 shipArt(vec2 q, float t, float bill, float wake){
 vec4 serpentArt(vec2 q, float t, float mv){
   vec3 sc = vec3(0.); float sa = 0.;
   float wl = .04 * sin(q.x * 3. + t * 1.4) * mv;
-  vec3 body = vec3(.62, .55, .33);
+  vec3 body = vec3(.82, .72, .50);
   float xs[4] = float[4](0., 2.15, 4.15, 5.8);
   float rxs[4] = float[4](1.0, .95, .8, .5);
   float rys[4] = float[4](1.15, 1.0, .82, .5);
@@ -451,7 +470,8 @@ vec4 serpentArt(vec2 q, float t, float mv){
     float scale = step(.5, fract(r * 5. + .12 * e.x)) * smoothstep(.45, .9, r);
     float low = step(fract(q.y * 8.), .3) * smoothstep(.75, .0, q.y);
     vec3 col = body * (.8 + .2 * e.y);
-    col = mix(col, INK, scale * .38 + low * .45);
+    float contour = step(.55, fract(e.y * 9. + e.x * 1.5)) * (1. - e.y) * .5 * smoothstep(.0, .35, r);
+    col = mix(col, INK, scale * .45 + low * .6 + contour * .4);
     lay(sc, sa, col, m);
     lay(sc, sa, INK, LS(abs(r - 1.) * rxs[i], 1.1) * vis * step(r, 1.15));
     float sp = step(abs(q.x - xs[i]), .22 * (1. - clamp((q.y - rys[i]) / .4, 0., 1.))) * step(rys[i] * .96, q.y) * step(q.y, rys[i] + .4);
@@ -642,6 +662,8 @@ void main(){
       col += vec3(1., .8, .4) * (exp(-pow((r - .21 - uBigAge * .12) * 12., 2.)) * 1.1 + exp(-r * r * 30.) * .55) * min(1., k * 1.4);
     }
   }
+  float lum = dot(col, vec3(.33));
+  col *= mix(.88 + .24 * vnoise(gl_FragCoord.xy * .5), 1., smoothstep(.25, .55, lum));
   o = vec4(max(col, 0.), 1.);
 }`;
 
