@@ -6,6 +6,26 @@
   "branch": "claude/project-thread-cd10yq",
   "prs": [],
   "last_success_step": "volcano wob .0016→.00104, shake .0022→.00143, ocean refraction .045→.0293, Canvas2D haze band 4→2.6; tsc 통과",
-  "next": "PR 병합(low) 후 배포 확인",
-  "model_assignment": {"model": "sonnet", "effort": "low", "note": "unverifiable"}
+  "model_assignment": {
+    "tier": "sonnet-low",
+    "rationale": "셰이더 상수 조정 단순 변경",
+    "verified": "unverifiable"
+  },
+  "next_steps": [
+    "CI 통과 후 병합, 배포 확인"
+  ],
+  "tests": [
+    {
+      "name": "tsc",
+      "result": "pass"
+    }
+  ],
+  "decisions": [
+    "왜곡 진폭 -35%를 상수 곱으로 적용(화산 .65배, 바다 굴절 .65배)"
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  }
 }
