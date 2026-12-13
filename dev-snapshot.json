@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 214,
-  "active": 111,
+  "tasks": 215,
+  "active": 112,
   "byStage": {
    "done": 91,
    "deploy": 9,
-   "dev": 37,
+   "dev": 38,
    "verify": 55,
    "merge": 8,
    "research": 9,
@@ -5763,6 +5763,63 @@
    "decisions": [
     "초대 링크에 UTM 부착, 공유 어휘 추가",
     "캠페인·소재는 등록부 코드(c###·k###)만 집계"
+   ]
+  },
+  {
+   "id": "HARNESS-ENGINEERING-1",
+   "goal": "자율 개발·운영 하네스: 승인 정책 엔진, 원칙 단일 원본과 시작 주입, Hook·skills, OWNER 게이트, 자체 개선 루프, 자동화 지표(기준선 포함)를 실제 코드·시험·CI로 구현",
+   "cycle": "HARNESS",
+   "track": "HARNESS-ENGINEERING-1",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
+   "priority": null,
+   "risk": null,
+   "thread": "Build autonomous dev and ops harness",
+   "branch": "claude/project-thread-n8y5tz",
+   "prs": [
+    619
+   ],
+   "head": null,
+   "updatedAt": "2026-12-12T22:58:00Z",
+   "lastStep": "PR #619 생성·구독, 독립 검증 중간 결과 반영: 약화 방향 게이트(deny·protectedPaths·CODEOWNERS·assertion·엔진 기존 코드·보호 파일 삭제) 추가, 표식 한계 문서화",
+   "nextStep": "전체 시험 후 PR 생성(위험도 high, 독립 검증 요청)",
+   "remaining": 5,
+   "remainingFirst": [
+    "전체 vitest·tsc·task-state·decisions 검사 후 PR 생성, 독립 검증(high, 보안·경제 검증 스레드) 요청",
+    "병합 뒤 새 스레드에서 Hook 실동작 확인(echo $HARNESS_PROBE_TOKEN)",
+    "병합 7일 뒤 같은 명령으로 지표 재측정해 개선 전후 비교"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "Ruleset Code Owners 필수화·토큰 없는 Workers AI 바인딩·지침 갱신·환경 정리",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "원칙·규칙의 단일 원본을 harness/policy.json으로 두고 AGENTS §16 원칙 블록은 생성",
+    "Project 스레드는 Hook·권한 규칙이 적용되지 않는다고 보고 강제를 skill·CI·병합 검사에 둠",
+    "권한 확대·규칙 약화·신규 비용은 OWNER 표식 게이트, 보호 경로는 high",
+    "Ruleset·브랜치 보호·환경 설정·claude.ai 프로젝트 지침은 바꾸지 않고 제안으로 묶음"
    ]
   },
   {
@@ -12309,6 +12366,19 @@
    },
    {
     "state": "prep",
+    "category": "external",
+    "action": "Ruleset Code Owners 필수화·토큰 없는 Workers AI 바인딩·지침 갱신·환경 정리",
+    "detail": "문서 §6 제안",
+    "tasks": [
+     "HARNESS-ENGINEERING-1"
+    ],
+    "sources": [
+     "tasks/HARNESS-ENGINEERING-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "worker",
     "action": "Worker 관리자 권한 코드(roles.ts) 변경 → 수동 Worker 배포",
     "detail": "PR 병합 후 승인 링크 제공",
@@ -12589,8 +12659,26 @@
   ]
  },
  "decisions": {
-  "total": 607,
+  "total": 610,
   "latest": [
+   {
+    "n": 1342,
+    "id": "D-1342",
+    "title": "HARNESS-ENGINEERING-1: 권한 확대·승인 규칙 약화·신규 비용 가능성은 OWNER 승인 표식(YACHTLAB-OWNER-APPROVAL) 없이 병합하지 않고, 하네스·정책 파일 변경은 high로 올린다",
+    "file": "docs/context/decisions/D-1342.md"
+   },
+   {
+    "n": 1341,
+    "id": "D-1341",
+    "title": "HARNESS-ENGINEERING-1: Project 스레드에서는 Hook·권한 규칙이 적용되지 않으므로 강제는 시작 skill·CI·병합 검사가 맡고 Hook은 추가 방어선으로 둔다",
+    "file": "docs/context/decisions/D-1341.md"
+   },
+   {
+    "n": 1340,
+    "id": "D-1340",
+    "title": "HARNESS-ENGINEERING-1: 승인 정책 엔진 하나(harness/policy.json)가 행동·파일·PR을 low/medium/high로 판정하고, 원칙은 한 원본에서 생성한다",
+    "file": "docs/context/decisions/D-1340.md"
+   },
    {
     "n": 1321,
     "id": "D-1321",
@@ -12812,24 +12900,6 @@
     "id": "D-1160",
     "title": "Google Search Console를 Workload Identity Federation으로 매일 읽기 전용 수집하고 관리자 \"검색 노출\" 화면·통계 내보내기에 연결한다 (2026-12-04, SEO-GSC-1)",
     "file": "docs/context/decisions/D-1160.md"
-   },
-   {
-    "n": 1150,
-    "id": "D-1150",
-    "title": "전설·신화 보드판 8종을 \"Lv.1 정지 완성 / Lv.2 환경 / Lv.3 새 행동\" 구조로 다시 그린다. 1차는 벚꽃길·심해·화산, 2차 네온·황금 테이블·우주, 3차 오로라·폭풍 번개 (2026-12-03, BOARD-ART-1)",
-    "file": "docs/context/decisions/D-1150.md"
-   },
-   {
-    "n": 1145,
-    "id": "D-1145",
-    "title": "COSMETIC-COLLECTION-2 1차(고요한 정원·디저트 카페): 주사위·보드판 4종을 카탈로그 7판 상점 전용으로 추가하고, 가격·강화비는 등급표 그대로 쓴다. 뽑기 풀 편입은 뽑기 풀 스레드가 정한다 (2026-12-03)",
-    "file": "docs/context/decisions/D-1145.md"
-   },
-   {
-    "n": 1142,
-    "id": "D-1142",
-    "title": "이모티콘 그림(die·symbol) 상자는 1.2em이므로 넓은 화면에서 글꼴 크기를 상자/1.2로 맞춰 보이는 그림이 64~80px가 되게 한다. 말풍선 여백·모서리·꼬리·장식은 --chat-size 비례라 함께 커진다(SOCIAL-SCALE-1).",
-    "file": "docs/context/decisions/D-1142.md"
    }
   ],
   "legacyCount": 431
