@@ -31,9 +31,21 @@ try {
     args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
   });
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
-  await page.goto(`http://127.0.0.1:${PORT}${BASE}`);
-  await page.waitForTimeout(2500);
-  const rows = await page.evaluate(async ({ sizes, limit, base }) => {
+  // A cold Vite dev server (CI) optimises its dependencies on the first visit and reloads the page, which destroys the
+  // evaluation context. Load the page again and retry; the second visit finds the optimised cache.
+  const rows = await (async () => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await page.goto(`http://127.0.0.1:${PORT}${BASE}`, { waitUntil: "networkidle" }).catch(() => {});
+        await page.waitForTimeout(2500);
+        return await run();
+      } catch (e) {
+        if (attempt >= 4 || !/context was destroyed|navigation/i.test(String(e))) throw e;
+        console.warn(`page reloaded while rendering (attempt ${attempt}); retrying`);
+      }
+    }
+  })();
+  async function run() { return page.evaluate(async ({ sizes, limit, base }) => {
     const cat = await import(`${base}src/economy/live/catalog.ts`);
     const th = await import(`${base}src/dice3d/thumbnail.ts`);
     const names = await import(`${base}src/dice3d/static-stills.ts`);
@@ -49,7 +61,7 @@ try {
       if (url) out.push([names.stillName(key), url]);
     }
     return { rows: out, total: jobs.size };
-  }, { sizes: SIZES, limit: LIMIT, base: BASE });
+  }, { sizes: SIZES, limit: LIMIT, base: BASE }); }
   await browser.close();
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
