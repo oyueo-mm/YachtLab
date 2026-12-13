@@ -97,6 +97,11 @@ function bronze(g: Ctx, m: MapMode, W: number, H: number) {
   for (const [rad, lw, d] of [[212, 3, 0.5], [222, 1.6, 0.4], [262, 5, 0.45], [272, 1.4, 0.35]] as const) {
     line(g, m, () => { g.beginPath(); g.ellipse(W / 2, H / 2, rad * 1.18, rad * 0.78, 0, 0, TAU); }, lw, { body: "rgba(14,7,2,0.55)", hi: "rgba(210,150,90,0.18)", sh: "rgba(0,0,0,0.5)", h: -d });
   }
+  // 雲紋: round curls running around the band between the medallion rings, a second hand next to the square 雷紋
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * TAU, cx = W / 2 + Math.cos(a) * 243 * 1.18, cy = H / 2 + Math.sin(a) * 243 * 0.78, dir = i % 2 ? 1 : -1, rot = a + Math.PI / 2;
+    line(g, m, () => { g.beginPath(); for (let k = 0; k <= 26; k++) { const t = k / 26, ang = rot + dir * t * TAU * 1.35, rr = 11 * (1 - t * 0.8); const px = cx + Math.cos(ang) * rr - dir * Math.cos(rot) * 6, py = cy + Math.sin(ang) * rr * 0.8 - dir * Math.sin(rot) * 5; k ? g.lineTo(px, py) : g.moveTo(px, py); } }, 3.2, { body: "#9a6129", hi: "rgba(240,182,108,0.45)", sh: "rgba(6,2,0,0.7)", h: 0.5 });
+  }
   // the border frieze: four bands of 雷紋 between raised rails
   const C = 40;
   const rails = (x0: number, y0: number, x1: number, y1: number, h: number) =>
@@ -192,8 +197,16 @@ function silver(g: Ctx, m: MapMode, W: number, H: number) {
   g.stroke();
   const cut = (trace: () => void, lw: number, d: number) => line(g, m, trace, lw, { body: "rgba(48,62,82,0.62)", hi: "rgba(255,255,255,0.95)", sh: "rgba(38,50,68,0.45)", h: -d });
   // guilloché: a large rose-engine rosette in the middle, plus a smaller one in each corner panel
-  for (const [a, R, n, lw] of [[78, 150, 60, 0.7], [44, 96, 44, 0.6]] as const) cut(() => rosette(g, W / 2, H / 2, a, R, n, 0.78), lw, 0.26);
-  for (const [x, y] of [[150, 128], [W - 150, 128], [150, H - 128], [W - 150, H - 128]]) cut(() => rosette(g, x, y, 22, 46, 28), 0.6, 0.22);
+  for (const [a, R, n, lw] of [[70, 128, 56, 0.7], [40, 82, 40, 0.6]] as const) cut(() => rosette(g, W / 2, H / 2, a, R, n, 0.78), lw, 0.26);
+  // a laurel wreath of cut leaves around the rosette, and a curled flourish in each corner
+  for (let i = 0; i < 40; i++) {
+    const a2 = (i / 40) * TAU, ex = W / 2 + Math.cos(a2) * 330, ey = H / 2 + Math.sin(a2) * 200, tx = -Math.sin(a2) * 330, ty = Math.cos(a2) * 200, ang = Math.atan2(ty, tx) + (i % 2 ? 0.55 : -0.55);
+    cut(() => { g.beginPath(); g.save(); g.translate(ex, ey); g.rotate(ang); g.moveTo(0, 0); g.bezierCurveTo(8, -9, 22, -9, 30, 0); g.bezierCurveTo(22, 9, 8, 9, 0, 0); g.moveTo(2, 0); g.lineTo(27, 0); g.restore(); }, 1.3, 0.4);
+  }
+  for (const [x, y, sx, sy] of [[130, 120, 1, 1], [W - 130, 120, -1, 1], [130, H - 120, 1, -1], [W - 130, H - 120, -1, -1]] as const) {
+    cut(() => { g.beginPath(); for (let k = 0; k <= 60; k++) { const t = k / 60, ang = t * TAU * 2.2, rr = 52 * (1 - t * 0.88); const px = x + sx * Math.cos(ang) * rr, py = y + sy * Math.sin(ang) * rr; k ? g.lineTo(px, py) : g.moveTo(px, py); } }, 1.8, 0.5);
+    cut(() => { g.beginPath(); g.moveTo(x + sx * 52, y); g.bezierCurveTo(x + sx * 90, y - sy * 20, x + sx * 130, y + sy * 14, x + sx * 170, y - sy * 6); }, 1.6, 0.45);
+  }
   // engraved scrolling vine around the sheet: along each edge, curls alternating
   const sz = 34, step = 132;
   for (let i = 0, x = 96; x + step <= W - 96 + 1; i++, x += step) {
