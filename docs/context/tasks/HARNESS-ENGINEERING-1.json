@@ -33,7 +33,7 @@
     "후속 PR: #619 병합 뒤 claude/project-thread-n8y5tz를 main에서 다시 시작해 wip/harness-2 커밋을 올림(독립 검증 high, OWNER 표식 1회)",
     "OWNER가 'Harness owner approval' 워크플로를 실제로 1회 실행해 동작 확인 뒤 ownerApproval.mode를 check-only로 상향(승인 워크플로는 미검증)",
     "OWNER 제안: 프로젝트 지침에 start.mjs 한 줄, 환경 중복 정리, 토큰 없는 Workers AI 바인딩(Code Owners 필수화는 철회)",
-    "후속 PR 3: D-1346 병합 큐 규칙(로컬 wip/harness-3, #627 병합 뒤 올림)"
+    "후속 PR 3: D-1346·D-1347(병합 큐 규칙·정체 감시)(로컬 wip/harness-3, #627 병합 뒤 올림)"
   ],
   "decisions": [
     {
@@ -84,6 +84,11 @@
       "what": "OWNER 승인 PR은 병합 큐 맨 뒤, 최종 head에서만 승인 요청, 요청 창 동안 늦게 온 PR 보류. GitHub Merge Queue는 개인 계정이라 불가, 기존 오케스트레이터 확장",
       "why": "#627에서 main 갱신 4회·승인 무효화 반복(H-010)",
       "ref": "D-1346"
+    },
+    {
+      "what": "병합 정체 감지(stall-watch)·30분 스케줄 잡·안전한 단일 복구·재시도 상한·정체 지표, 병합 스레드 send_later 점검 규칙",
+      "why": "병합 전담 약 47분 유휴(H-012), 백그라운드 루프는 턴 종료 시 멈춤",
+      "ref": "D-1347"
     }
   ],
   "approvals": [

@@ -105,7 +105,7 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
   // When the PR became mergeable on its own merits: the later of the verification record and the green ci-result.
   const marks = [verification.record?.at, ci?.status === "completed" && ci.conclusion === "success" ? ci.completed_at : null].filter(Boolean);
   const since = risk.risk === "low" ? (marks[1] ?? null) : marks.length === 2 ? marks.sort().pop() : null;
-  return { number: pr.number, head, since, state, eligible: state === "ready", risk: risk.risk, ownerGates: harness.ownerGates, ownerRequestReady, riskReasons: risk.reasons, blockers, waiting, verification, workerInput: risk.workerInput, manualWorkerRelease };
+  return { number: pr.number, head, since, state, eligible: state === "ready", risk: risk.risk, ownerGates: harness.ownerGates, ownerRequestReady, updatedAt: pr.updated_at ?? null, riskReasons: risk.reasons, blockers, waiting, verification, workerInput: risk.workerInput, manualWorkerRelease };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
