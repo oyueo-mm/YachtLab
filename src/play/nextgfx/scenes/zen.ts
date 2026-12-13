@@ -115,14 +115,17 @@ float stoneH(vec2 f, out int which){
 }
 float stoneHq(vec2 f){ int w; return stoneH(f, w); }
 
+float zoneR(vec2 f){ return ZONE + (fbm3(f * .0065 + 9.) - .5) * 16.; }
 // the rake: rings close to a stone, straight lines beyond, the lines stop against the last ring
 float phaseOf(vec2 f, float sd){
   float line = (f.y + (fbm3(f * .0042) - .5) * 24. + sin(f.x * .0031 + 1.3) * 9.) / LAMBDA;
   float ring = (max(sd, 0.) + (fbm3(f * .006 + 3.) - .5) * 2.4) / LAMBDA + .55;
-  float zone = ZONE;
+  float zone = zoneR(f);
   return mix(line, ring, 1. - smoothstep(zone - 1.5, zone + 1.5, sd));
 }
-float zoneEdge(vec2 f, float sd){ return exp(-pow((sd - ZONE) / 2.6, 2.)); }
+float zoneEdge(vec2 f, float sd){ return exp(-pow((sd - zoneR(f)) / 4.2, 2.)); }
+// the last ring and the straight rake both die out softly before they meet: the raker lifts the tines, a low bank is left between
+float edgeTaper(vec2 f, float sd){ return smoothstep(1., 11., abs(sd - zoneR(f))); }
 // narrow tine grooves between wide rounded banks
 float tine(float ph){ float c = .5 + .5 * cos(ph * TAU); return -pow(c, 3.4); }
 
@@ -132,8 +135,8 @@ float sandH(vec2 f, vec4 s){
   float sd = stoneD(g);
   float ph = phaseOf(g, sd);
   float disturbed = smoothstep(.2, .75, s.g);
-  float rake = tine(ph) * .0030 * gAA * (1. - disturbed * .85) * smoothstep(-2., 8., sd);
-  float bank = zoneEdge(g, sd) * .0008 * smoothstep(-2., 8., sd);
+  float rake = tine(ph) * .0030 * gAA * (1. - disturbed * .85) * smoothstep(-2., 8., sd) * edgeTaper(g, sd);
+  float bank = zoneEdge(g, sd) * .0010 * smoothstep(-2., 8., sd);
   float collar = exp(-pow(max(sd, 0.) / 9., 2.)) * .0012;   // sand heaped against each stone
   return rake + bank + collar + s.r * .5;
 }
@@ -201,7 +204,7 @@ void main(){
   float lit = diff * (1. - sh * .86);
   vec3 col = sand * (sky * ao * (.85 - .25 * sh) + sun * lit * .95);
   // grooves hold a little shade
-  col *= 1. - (-tine(phaseOf(f - s0.ba * 600., sd))) * gAA * .10 * smoothstep(-2., 8., sd) * (1. - s0.g);
+  col *= 1. - (-tine(phaseOf(f - s0.ba * 600., sd))) * gAA * .10 * smoothstep(-2., 8., sd) * (1. - s0.g) * edgeTaper(f - s0.ba * 600., sd);
   // moss creeping on the sand at the stone feet
   float mossS = smoothstep(.52, .7, fbm(f * .03 + 4.) * .8 + exp(-max(sd, 0.) / 20.) * .5) * smoothstep(34., 5., sd) * smoothstep(-1., 3., sd);
   col = mix(col, vec3(.34, .40, .20) * (.55 + .6 * lit) * (.85 + .3 * hash21(floor(f / cell))), mossS * .8);
@@ -282,12 +285,12 @@ export function zenScene(): NextScene {
     const input = rt.input;
     for (const im of input.takeImpacts()) {
       const land = im.kind === "land";
-      sp.add(im.x, im.y, (land ? 0.085 : 0.06) + 0.05 * im.s, -(land ? 0.05 : 0.03) * im.s, land ? 0.9 : 0.55, 0, 0, (land ? 0.045 : 0.028) * im.s);
+      sp.add(im.x, im.y, (land ? 0.085 : 0.06) + 0.05 * im.s, -(land ? 0.065 : 0.04) * im.s, land ? 0.9 : 0.55, 0, 0, (land ? 0.07 : 0.04) * im.s);
     }
     for (const d of input.dice.values()) {
       if (d.resting) sp.addRim(d.x, d.y, d.id, 0.085, 0, 0.3, 0, 0, 0.0001);
       else if (d.speed > 0.25) {
-        const k = Math.min(0.0045, d.speed * 0.0007) / d.speed;
+        const k = Math.min(0.007, d.speed * 0.0011) / d.speed;
         sp.add(d.x, d.y, 0.05, -Math.min(0.01, d.speed * 0.0016), Math.min(0.8, d.speed * 0.2), d.vx * k, d.vy * k, 0);
       }
     }

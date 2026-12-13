@@ -11,102 +11,171 @@ import { TAU, blob, clamp, ease, fbmFn, fit, lerp, mk, now, rng, smooth } from "
  *        (they fade in while falling, rest, and fade away slowly — nothing pops in or out).
  *  Lv.3  + a hit presses a few soft rings into the sand and nudges the petals near it.
  */
-export const ZEN_W = 960, ZEN_H = 600;
-/** Stones in the 960×600 floor space: centre, radii, rotation, seed. */
+export const ZEN_W = 1440, ZEN_H = 600;
+/**
+ * BOARD-ART-REBUILD-3 §3: the same garden as the WebGL2 board (src/play/nextgfx/scenes/zen.ts, D-1400), baked for the Canvas2D fallback:
+ * the same five stones, rings that follow the stones' outline and close into a smooth hull, straight tines beyond it that die out softly before the
+ * last ring, moss at the stone feet, fallen leaves. The baked picture is 960×600 *virtual* px with the tray window (640×400) in its middle, so it is
+ * the shader's narrow-tray composition (floor px = 1.5 × virtual px). Only the moving parts are simplified (Lv.2/3 below).
+ */
+const FLOOR_K = 1.5;
+const FA = 1.6; // aspect of the tray window the composition is laid out for
+const FS = clamp(FA / 2.4, 0.62, 1);
+const FT = 1 - smooth(1.5, 2.2, FA);
+const FW = FA * 600;
+const FXL = Math.max(0.165 * FW, 230 * FS), FXR = FW - Math.max(0.15 * FW, 230 * FS);
+/** The five stones in floor px (y up, as in the shader): centre, half axes, tilt, height (tray = 1). */
 export const STONES = [
-  { x: 300, y: 330, rx: 62, ry: 40, rot: -0.25, seed: 4 },
-  { x: 420, y: 215, rx: 34, ry: 24, rot: 0.5, seed: 9 },
-  { x: 640, y: 350, rx: 74, ry: 46, rot: 0.15, seed: 15 },
+  { x: FXL, y: 332 + 170 * FT, rx: 120 * FS, ry: 84 * FS, rot: -0.34, h: 0.15 },
+  { x: FXL + 152 * FS, y: 236 + 170 * FT, rx: 66 * FS, ry: 48 * FS, rot: 0.52, h: 0.1 },
+  { x: FXL - 112 * FS, y: 452 + 80 * FT, rx: 40 * FS, ry: 30 * FS, rot: 0.2, h: 0.062 },
+  { x: FXR, y: 290 - 170 * FT, rx: 94 * FS, ry: 66 * FS, rot: 0.26, h: 0.125 },
+  { x: FXR + 104 * FS, y: 392 - 190 * FT, rx: 36 * FS, ry: 27 * FS, rot: -0.42, h: 0.058 },
 ];
-
-function stoneShape(s: (typeof STONES)[number], grow = 1) {
-  const f = fbmFn(s.seed), n = 40, pts: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU, w = 1 + (f(Math.cos(a) * 1.6 + 5, Math.sin(a) * 1.6 + 5, 3) - 0.5) * 0.5;
-    const x = Math.cos(a) * s.rx * w * grow, y = Math.sin(a) * s.ry * w * grow;
-    pts.push(s.x + x * Math.cos(s.rot) - y * Math.sin(s.rot), s.y + x * Math.sin(s.rot) + y * Math.cos(s.rot));
-  }
-  return pts;
+const LAMBDA = 15, ZONE = 124;
+const nz = fbmFn(21), nw = fbmFn(33), nl = fbmFn(5), nb = fbmFn(8), nm = fbmFn(14);
+const vn = (x: number, y: number) => nz(x, y, 1);
+const smin = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+function local(i: number, x: number, y: number): [number, number] {
+  const s = STONES[i], dx = x - s.x, dy = y - s.y, c = Math.cos(-s.rot), sn = Math.sin(-s.rot);
+  return [(dx * c - dy * sn) / s.rx, (dx * sn + dy * c) / s.ry];
 }
-function path(g: CanvasRenderingContext2D, p: number[]) {
-  const n = p.length / 2;
-  g.beginPath();
-  g.moveTo((p[0] + p[(n - 1) * 2]) / 2, (p[1] + p[(n - 1) * 2 + 1]) / 2);
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; g.quadraticCurveTo(p[i * 2], p[i * 2 + 1], (p[i * 2] + p[j * 2]) / 2, (p[i * 2 + 1] + p[j * 2 + 1]) / 2); }
-  g.closePath();
-}
-/** Distance (in px) from a point to the nearest stone edge, measured on the stretched ellipse so rings follow the stone's shape. */
+const irregular = (lx: number, ly: number, i: number) => { const sd = i * 7.3 + 1.7; return 1 + (vn(lx * 1.7 + sd, ly * 1.7 + sd) - 0.5) * 0.46 + (vn(lx * 4.6 + sd * 1.9, ly * 4.6 + sd * 1.9) - 0.5) * 0.13; };
+/** Distance (floor px) from the smooth outline of the stones: the rings follow it and relax to ovals a few rings out. */
 function stoneDist(x: number, y: number) {
-  let best = 1e9;
-  for (const s of STONES) {
-    const dx = x - s.x, dy = y - s.y, c = Math.cos(-s.rot), sn = Math.sin(-s.rot), lx = (dx * c - dy * sn) / s.rx, ly = (dx * sn + dy * c) / s.ry;
-    const d = (Math.hypot(lx, ly) - 1) * Math.min(s.rx, s.ry) * 1.15;
-    if (d < best) best = d;
+  let best = 1e5;
+  for (let i = 0; i < 5; i++) {
+    const s = STONES[i], dx = x - s.x, dy = y - s.y, c = Math.cos(-s.rot), sn = Math.sin(-s.rot);
+    const ux = (dx * c - dy * sn) / (s.rx * 0.84), uy = (dx * sn + dy * c) / (s.ry * 0.84);
+    const k = Math.max(Math.hypot(ux, uy), 1e-3);
+    const dE = ((k - 1) * k) / Math.max(Math.hypot(ux / (s.rx * 0.84), uy / (s.ry * 0.84)), 1e-4);
+    const w = vn((ux / k) * 1.6 + i * 7.3 + 1.7, (uy / k) * 1.6 + i * 7.3 + 1.7) - 0.5;
+    best = smin(best, dE - w * 0.34 * Math.min(s.rx, s.ry) * Math.exp(-Math.max(dE, 0) / 38), 60);
   }
   return best;
+}
+const zoneR = (x: number, y: number) => ZONE + (nw(x * 0.0065 + 9, y * 0.0065 + 9, 3) - 0.5) * 16;
+function stoneTop(x: number, y: number) {
+  let best = 0, id = 0;
+  for (let i = 0; i < 5; i++) {
+    const [lx, ly] = local(i, x, y), rr = Math.hypot(lx, ly) * irregular(lx, ly, i);
+    if (rr < 1) {
+      const hh = STONES[i].h * Math.pow(Math.max(0, 1 - Math.pow(rr, 2.3)), 0.46) * (1 + (vn(lx * 3.1 + i * 7.3, ly * 3.1 + i * 7.3) - 0.5) * 0.16);
+      if (hh > best) { best = hh; id = i; }
+    }
+  }
+  return [best, id] as const;
+}
+const LDX = -0.615, LDY = 0.492, LDZ = 0.615; // the sun: up-left, low
+const LEAVES: readonly (readonly [number, number, number, number, number])[] = [ // floor x (of FW), floor y (up), tilt, length, tint
+  [0.335 * FW, 128, 0.6, 15, 0], [0.372 * FW, 504, 2.1, 13, 1], [0.585 * FW, 152, 4.0, 16, 2], [0.66 * FW, 520, 1.1, 14, 3],
+  [0.705 * FW, 232, 3.1, 12, 0], [0.09 * FW + 20, 522, 5.2, 15, 1], [0.915 * FW, 470, 0.3, 13, 2], [0.5 * FW + 60, 62, 2.6, 12, 3],
+];
+const LEAF_TINT = ["#c77a24", "#9d3319", "#85592b", "#a99533"];
+function leaf(g: CanvasRenderingContext2D, x: number, y: number, rot: number, len: number, color: string, alpha = 1, flut = 1, shadow = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(1, flut);
+  g.beginPath(); g.moveTo(-len, 0); g.quadraticCurveTo(-len * 0.1, -len * 0.74, len, 0); g.quadraticCurveTo(-len * 0.1, len * 0.74, -len, 0); g.closePath();
+  if (shadow) { g.globalAlpha = alpha * shadow; g.fillStyle = "#2c2210"; g.fill(); g.restore(); return; }
+  g.globalAlpha = alpha; g.fillStyle = color; g.fill();
+  g.strokeStyle = "rgba(40,20,5,0.35)"; g.lineWidth = Math.max(0.6, len * 0.05);
+  g.beginPath(); g.moveTo(-len * 1.2, 0); g.lineTo(len * 0.8, 0); g.stroke();
+  g.restore();
 }
 
 export function zenFloor(W = ZEN_W, H = ZEN_H, scale = 1) {
   const c = mk(W * scale, H * scale), g = c.getContext("2d")!;
   const cw = W * scale, ch = H * scale, img = g.createImageData(cw, ch), d = img.data;
-  const warp = fbmFn(3), grain = fbmFn(8), patch = fbmFn(14);
-  const SP = 11; // rake spacing, px
+  const n = cw * ch, hs = new Float32Array(n), sdA = new Float32Array(n), tp = new Float32Array(n), tid = new Uint8Array(n), tap = new Float32Array(n);
+  // virtual px -> floor px (y up): the 640×400 tray window in the middle of the 960×600 picture is the shader's 960×600 floor
+  const fx = (px: number) => (px / scale - (W - 640) / 2) * FLOOR_K, fy = (py: number) => (400 - (py / scale - (H - 400) / 2)) * FLOOR_K;
+  const pxF = FLOOR_K / scale;
+  for (let py = 0, o = 0; py < ch; py++) {
+    const y = fy(py);
+    for (let px = 0; px < cw; px++, o++) {
+      const x = fx(px);
+      const sd = stoneDist(x, y);
+      const zone = zoneR(x, y);
+      const line = (y + (nl(x * 0.0042, y * 0.0042, 3) - 0.5) * 24 + Math.sin(x * 0.0031 + 1.3) * 9) / LAMBDA;
+      const ring = (Math.max(sd, 0) + (nb(x * 0.006 + 3, y * 0.006 + 3, 3) - 0.5) * 2.4) / LAMBDA + 0.55;
+      const ph = line + (ring - line) * (1 - smooth(zone - 1.5, zone + 1.5, sd));
+      const c0 = 0.5 + 0.5 * Math.cos(ph * TAU), taper = smooth(1, 11, Math.abs(sd - zone));
+      // the tine's width in px decides whether it still reads: finer than ~3 px it fades to flat sand
+      const rake = -Math.pow(c0, 3.4) * 0.003 * smooth(-2, 8, sd) * taper;
+      const bank = Math.exp(-Math.pow((sd - zone) / 4.2, 2)) * 0.001 * smooth(-2, 8, sd);
+      const collar = Math.exp(-Math.pow(Math.max(sd, 0) / 9, 2)) * 0.0012;
+      hs[o] = rake + bank + collar; sdA[o] = sd; tp[o] = taper;
+      const [th, id] = stoneTop(x, y); tap[o] = th; tid[o] = id;
+    }
+  }
+  const sunR = 1, sunG = 0.94, sunB = 0.84, skyR = 0.37, skyG = 0.41, skyB = 0.5;
+  const tanE = LDZ / Math.hypot(LDX, LDY), ldx = LDX / Math.hypot(LDX, LDY), ldy = LDY / Math.hypot(LDX, LDY);
+  const at = (arr: Float32Array, x: number, y: number) => arr[clamp(y | 0, 0, ch - 1) * cw + clamp(x | 0, 0, cw - 1)];
   let o = 0;
-  for (let py = 0; py < ch; py++) for (let px = 0; px < cw; px++) {
-    const x = px / scale, y = py / scale;
-    const sd = stoneDist(x, y);
-    // phase of the rake: straight lines with a lazy wander away from the stones, rings around them
-    const wob = (warp(x * 0.006, y * 0.006, 3) - 0.5) * 70 + (warp(x * 0.02 + 4, y * 0.02, 2) - 0.5) * 6;
-    const lineP = (y + wob + Math.sin(x * 0.004) * 14) / SP;
-    const ringP = Math.max(0, sd) / SP + 0.35;
-    const wr = 1 - smooth(70, 150, sd); // 1 close to a stone → rings, 0 far → lines
-    const p = lineP * (1 - wr) + ringP * wr;
-    const ph = p - Math.floor(p), prof = Math.sin(ph * TAU); // ridge profile
-    const lit = Math.cos(ph * TAU + 0.6); // light from the upper left: ridges bright on one flank, dark on the other
-    const gr = grain(x * 0.9, y * 0.9, 2) - 0.5, fine = (grain(x * 3.1 + 7, y * 3.1, 1) - 0.5);
-    const blot = patch(x * 0.01, y * 0.01, 4) - 0.5;
-    let v = 168 + gr * 22 + fine * 26 + blot * 14;
-    const rakeAmt = sd < 0 ? 0 : 1;
-    v += lit * 20 * rakeAmt - (prof > 0.7 ? 6 : 0);
-    // the sand is slightly warm and pools darker in the grooves
-    const groove = smooth(0.55, 1, -prof) * rakeAmt;
-    v -= groove * 22;
-    d[o++] = v + 8; d[o++] = v + 1; d[o++] = v - 26; d[o++] = 255;
+  for (let py = 0; py < ch; py++) for (let px = 0; px < cw; px++, o++) {
+    const x = fx(px), y = fy(py), sd = sdA[o];
+    const l = o - 1 < 0 ? o : o - 1, r = o + 1 >= n ? o : o + 1, u = o - cw < 0 ? o : o - cw, dn = o + cw >= n ? o : o + cw;
+    const gx = (hs[r] - hs[l]) / ((2 * pxF) / 600), gy = (hs[u] - hs[dn]) / ((2 * pxF) / 600);
+    const nxn = -gx * 0.95, nyn = -gy * 0.95, nl2 = Math.hypot(nxn, nyn, 1);
+    const diff = Math.max(0, (nxn * LDX + nyn * LDY + LDZ) / nl2) / LDZ;
+    const gr = hash(px, py) - 0.5, gr2 = hash(px * 2 + 5, py * 2 + 9) - 0.5;
+    const blotch = nm(x * 0.0065, y * 0.0065, 5) - 0.5;
+    const sg = 1 + blotch * 0.1 + gr * 0.08 + gr2 * 0.05;
+    let sh = 0;
+    if (sd < 175) {
+      for (let k = 1; k <= 7; k++) {
+        const t = k * k * 2.6 + 4, sx = px + (ldx * t) / pxF, sy = py - (ldy * t) / pxF;
+        sh = Math.max(sh, smooth(-6, 10, at(tap, sx, sy) * 600 - t * tanE));
+      }
+      sh *= smooth(-2, 4, sd);
+    }
+    const ao = 0.62 + 0.38 * smooth(-2, 34, sd);
+    const lit = diff * (1 - sh * 0.86);
+    let R = 0.8 * sg * (skyR * ao * (0.85 - 0.25 * sh) + 1.02 * sunR * lit * 0.95), G = 0.78 * sg * (skyG * ao * (0.85 - 0.25 * sh) + 1.02 * sunG * lit * 0.95), B = 0.71 * sg * (skyB * ao * (0.85 - 0.25 * sh) + 1.02 * sunB * lit * 0.95);
+    // grooves hold a little shade; moss creeping on the sand at the stone feet
+    const ms = smooth(0.52, 0.7, nm(x * 0.03 + 4, y * 0.03 + 4, 5) * 0.8 + Math.exp(-Math.max(sd, 0) / 20) * 0.5) * smooth(34, 5, sd) * smooth(-1, 3, sd);
+    if (ms > 0.001) { const mk2 = (0.55 + 0.6 * lit) * (0.85 + 0.3 * hash(px + 3, py)); R += (0.34 * mk2 - R) * ms * 0.8; G += (0.4 * mk2 - G) * ms * 0.8; B += (0.2 * mk2 - B) * ms * 0.8; }
+    // stones: strata, grit, moss on the shoulders, a rounded outline
+    const th = tap[o];
+    if (th > 0) {
+      const id = tid[o], tx = fx(px + 1), ty = fy(py);
+      const hxs = stoneTop(tx, ty)[0], hys = stoneTop(x, fy(py + 1))[0];
+      const gxs = (hxs - th) / (pxF / 600), gys = (hys - th) / (pxF / 600);
+      const [lx, ly] = local(id, x, y);
+      const rough = nm(x * 0.06 + id * 5, y * 0.06 + id * 5, 5) - 0.5, rough2 = nm(x * 0.06 + id * 5 + 20, y * 0.06 + id * 5 + 20, 5) - 0.5;
+      const sx = -gxs * 1.35 - rough * 0.35, sy = gys * 1.35 - rough2 * 0.35, sl = Math.hypot(sx, sy, 1);
+      const dS = clamp((sx * LDX + sy * LDY + LDZ) / sl / LDZ, 0, 1.5), up = 1 / sl;
+      const edge = smooth(0.4, 1, Math.hypot(lx, ly));
+      const strata = 0.5 + 0.5 * Math.sin((ly * 6.5 + rough * 3.2 + id * 2) * 2.2), speck = hash(px + id * 13, py);
+      const mixk = (id * 0.37 + 0.15) % 1;
+      const br = (0.36 + (0.58 - 0.36) * mixk) * (0.8 + 0.34 * strata + rough * 0.5) * (0.88 + 0.22 * speck);
+      let rr = br, rg = (0.37 + (0.54 - 0.37) * mixk) * (0.8 + 0.34 * strata + rough * 0.5) * (0.88 + 0.22 * speck), rb = (0.38 + (0.47 - 0.38) * mixk) * (0.8 + 0.34 * strata + rough * 0.5) * (0.88 + 0.22 * speck);
+      const mk3 = smooth(0.46, 0.66, nm(x * 0.028 + id * 3.1, y * 0.028 + id * 3.1, 5) * 0.7 + up * 0.35 - edge * 0.12) * smooth(0.78, 0.98, up) * 0.85;
+      const mm = (0.7 + 0.5 * speck) * (0.55 + 0.5 * dS);
+      rr += (0.25 * mm - rr) * mk3; rg += (0.31 * mm - rg) * mk3; rb += (0.13 * mm - rb) * mk3;
+      const lr = skyR * (0.55 + 0.45 * up) + 1.02 * sunR * dS * 0.9, lg = skyG * (0.55 + 0.45 * up) + 1.02 * sunG * dS * 0.9, lb = skyB * (0.55 + 0.45 * up) + 1.02 * sunB * dS * 0.9;
+      const k = (1 - edge * 0.22), m = smooth(0, 3.5, th * 600);
+      R += (rr * lr * k - R) * m; G += (rg * lg * k - G) * m; B += (rb * lb * k - B) * m;
+    }
+    // soft vignette
+    const vx = (px / cw - 0.5) * 1.05, vy = py / ch - 0.5, vg = 1 - smooth(0.45, 1, Math.hypot(vx, vy)) * 0.3;
+    const j = o * 4;
+    d[j] = clamp(R * vg * 255, 0, 255); d[j + 1] = clamp(G * vg * 255, 0, 255); d[j + 2] = clamp(B * vg * 255, 0, 255); d[j + 3] = 255;
   }
   g.putImageData(img, 0, 0);
-  g.scale(scale, scale);
-  // stones: contact shadow, body, light from the top-left, moss on the top-right shoulders, hairline cracks
-  const r = rng(7);
-  for (const s of STONES) {
-    const sh = stoneShape(s, 1.12);
-    g.save(); g.translate(7, 11); path(g, sh); g.fillStyle = "rgba(40,28,10,0.32)"; g.filter = "none"; g.fill(); g.restore();
-    blob(g, s.x + 6, s.y + 10, s.rx * 1.5, "rgba(40,28,10,0.5)", 0.35);
-    const pts = stoneShape(s);
-    path(g, pts);
-    const gr = g.createLinearGradient(s.x - s.rx, s.y - s.ry * 1.2, s.x + s.rx * 0.8, s.y + s.ry * 1.2);
-    gr.addColorStop(0, "#9a988c"); gr.addColorStop(0.45, "#6f6e66"); gr.addColorStop(1, "#33332f");
-    g.fillStyle = gr; g.fill();
-    g.save(); path(g, pts); g.clip();
-    const f = fbmFn(s.seed + 40);
-    for (let i = 0; i < 260; i++) { const a = r() * TAU, dd = Math.sqrt(r()), px = s.x + Math.cos(a) * s.rx * dd, py = s.y + Math.sin(a) * s.ry * dd; g.fillStyle = f(px * 0.08, py * 0.08, 2) > 0.5 ? "rgba(255,255,240,0.07)" : "rgba(0,0,0,0.10)"; g.fillRect(px, py, 2 + r() * 3, 1.5 + r() * 2); }
-    for (let i = 0; i < 90; i++) { // moss: green clusters gather on the upper right
-      const a = -0.8 + (r() - 0.5) * 1.8, dd = 0.55 + r() * 0.5, px = s.x + Math.cos(a) * s.rx * dd, py = s.y + Math.sin(a) * s.ry * dd;
-      blob(g, px, py, 3 + r() * 6, "rgba(92,128,56,0.8)", 0.18 + r() * 0.2);
-    }
-    // top-left rim light and bottom-right shade, so it reads as a rounded boulder
-    const rim = g.createRadialGradient(s.x - s.rx * 0.35, s.y - s.ry * 0.45, 2, s.x, s.y, s.rx * 1.1);
-    rim.addColorStop(0, "rgba(255,255,240,0.22)"); rim.addColorStop(0.55, "rgba(255,255,240,0)"); rim.addColorStop(1, "rgba(0,0,0,0.3)");
-    g.fillStyle = rim; g.fillRect(s.x - s.rx * 1.3, s.y - s.ry * 1.5, s.rx * 2.6, s.ry * 3);
-    g.restore();
-    g.strokeStyle = "rgba(20,18,12,0.35)"; g.lineWidth = 1.2; path(g, pts); g.stroke();
-    // the rake settles into a darker rim where it touches the stone
-    g.strokeStyle = "rgba(60,44,20,0.18)"; g.lineWidth = 4; path(g, stoneShape(s, 1.06)); g.stroke();
+  // fallen leaves on the sand (never on a stone)
+  g.save(); g.scale(scale, scale);
+  for (const [lx, lyU, ang, len, tint] of LEAVES) {
+    if (stoneDist(lx, lyU) < 14) continue;
+    const vx = (W - 640) / 2 + lx / FLOOR_K, cy = (H - 400) / 2 + 400 - lyU / FLOOR_K, L = len / FLOOR_K;
+    leaf(g, vx + 1.6, cy + 2.2, -ang, L, "", 1, 1, 0.3);
+    leaf(g, vx, cy, -ang, L, LEAF_TINT[tint]);
   }
-  const vg = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.66); vg.addColorStop(0, "rgba(30,20,6,0)"); vg.addColorStop(1, "rgba(30,20,6,0.42)"); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  g.restore();
   return c;
 }
+const hash = (x: number, y: number) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
-type Petal = { x: number; y: number; ph: number; t0: number; rest: number; rot: number; s: number; vx: number; vy: number; landed: boolean; ty: number };
+type Petal = { c: number; x: number; y: number; ph: number; t0: number; rest: number; rot: number; s: number; vx: number; vy: number; landed: boolean; ty: number };
 type Press = { x: number; y: number; t0: number; s: number };
 
 let dapple: HTMLCanvasElement | null = null;
@@ -167,7 +236,7 @@ export class ZenScene implements Scene {
     if (this.spawn <= 0 && this.petals.length < 9) {
       this.spawn = 3.5 + this.r() * 4;
       const x = VW * (0.45 + this.r() * 0.55);
-      this.petals.push({ x, y: -10, ph: this.r() * 6, t0: t, rest: 0, rot: this.r() * TAU, s: 3.4 + this.r() * 1.6, vx: 0, vy: 0, landed: false, ty: VH * (0.2 + this.r() * 0.7) });
+      this.petals.push({ c: Math.floor(this.r() * 4), x, y: -10, ph: this.r() * 6, t0: t, rest: 0, rot: this.r() * TAU, s: 3.6 + this.r() * 1.4, vx: 0, vy: 0, landed: false, ty: VH * (0.2 + this.r() * 0.7) });
     }
     this.petals = this.petals.filter((p) => {
       const age = t - p.t0;
@@ -180,11 +249,10 @@ export class ZenScene implements Scene {
       const fadeIn = smooth(0, 1.2, age), fadeOut = p.landed ? 1 - smooth(14, 24, t - p.rest) : 1;
       if (fadeOut <= 0.01 || p.x < -20) return false;
       const a = 0.85 * fadeIn * fadeOut;
-      g.save(); g.translate(p.x, p.y); g.rotate(p.rot);
-      g.globalAlpha = a * 0.25; g.fillStyle = "#3a2a10"; g.beginPath(); g.ellipse(1.2, 1.6, p.s, p.s * 0.55, 0, 0, TAU); g.fill(); // contact shadow
-      g.globalAlpha = a; g.fillStyle = "#f6b9c8"; g.beginPath(); g.ellipse(0, 0, p.s, p.s * 0.58, 0, 0, TAU); g.fill();
-      g.globalAlpha = a * 0.5; g.fillStyle = "#fde3ea"; g.beginPath(); g.ellipse(-p.s * 0.25, -p.s * 0.1, p.s * 0.55, p.s * 0.25, 0, 0, TAU); g.fill();
-      g.restore();
+      // an autumn leaf: tumbles while it falls (the width follows the flutter), lies flat once down, a soft shadow under it
+      const flut = p.landed ? 1 : 0.25 + 0.75 * Math.abs(Math.cos(p.ph * 1.7)), len = p.s * 2.5;
+      leaf(g, p.x + 1.4, p.y + 2, p.rot, len, "", a, flut, 0.3);
+      leaf(g, p.x, p.y, p.rot, len, LEAF_TINT[p.c], a, flut);
       return true;
     });
     // Lv.3: a hit presses soft rings into the sand (a light flank and a shaded flank, like a groove), widening slowly
@@ -193,6 +261,10 @@ export class ZenScene implements Scene {
       const a = t - p.t0;
       if (a < 0) continue;
       const k = a / 2.6, grow = ease(Math.min(1, a / 1.2)), fade = (1 - k) * Math.min(1, a / 0.15);
+      // the bowl the die dug: a shaded hollow with a raised, sunlit rim on the far side, then the rake settles back (it fades as the sand slumps)
+      const br = (30 + 20 * p.s) * (0.55 + 0.45 * grow), bg = g.createRadialGradient(p.x, p.y, br * 0.1, p.x, p.y, br);
+      bg.addColorStop(0, "rgba(70,52,24,0.34)"); bg.addColorStop(0.7, "rgba(70,52,24,0.12)"); bg.addColorStop(1, "rgba(70,52,24,0)");
+      g.globalAlpha = fade; g.fillStyle = bg; g.beginPath(); g.ellipse(p.x, p.y, br, br * 0.8, 0, 0, TAU); g.fill();
       for (let i = 0; i < 4; i++) {
         const R = (14 + i * 11) * (0.7 + p.s * 0.5) * (0.3 + 0.7 * grow);
         g.lineWidth = 2.2; g.strokeStyle = "rgba(60,42,16,1)"; g.globalAlpha = 0.3 * fade * (1 - i * 0.2);
