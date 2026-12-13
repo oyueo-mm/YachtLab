@@ -13,6 +13,7 @@ import { ForestScene } from "./forest";
 import { FlowersScene } from "./flowers";
 import { spaceScene } from "./space";
 import { neonScene } from "./neon";
+import { neonSceneV1 } from "./neon-v1";
 import { auroraScene } from "./aurora";
 import { stormScene } from "./storm";
 import { goldScene } from "./gold";
@@ -63,5 +64,6 @@ export const LAB_COMPARE_BOARDS: NextBoard[] = [
   { id: "board.silver_plate.v1", factory: silverSceneV1 },
   { id: "board.bronze_plate.v1", factory: bronzeSceneV1 },
   { id: "board.cafe_v1", factory: cafeScene1 },
+  { id: "board.neon.v1", factory: neonSceneV1 },
   { id: "board.zen_garden.v1", factory: () => new ZenSceneV1() },
 ];
