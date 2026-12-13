@@ -47,7 +47,7 @@ import { passkeyConfig } from "./admin/passkey";
 import { MOVE_BLOB, MOVE_ID, MOVE_MAX_BLOB, MOVE_MAX_BODY, MOVE_TTL_MS, migrateMove, saveMove, sweepMove, takeMove } from "./move";
 import { BoardCore, type BoardSql } from "./feedback/board";
 import { handleGuestBugRoute } from "./feedback/guest-route";
-import { DailyBoardCore, DailyPlayStore, dailyClock, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type BoardKind, type Mode as DailyMode } from "./daily";
+import { DailyBoardCore, DailyPlayStore, dailyClock, dailyExtrasOn, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type BoardKind, type Mode as DailyMode } from "./daily";
 import { handleDailyRoute, puzzleById, puzzlesOf, type DailyBoardApi, type DailyUserApi, type PuzzleReward } from "./daily-api";
 import { DAILY_CHALLENGE_REWARDS, DAILY_PUZZLE_REWARDS, DAILY_REWARDS_APPROVED, DAILY_REWARD_POLICY } from "../../src/daily/contract";
 import { LEVEL_LABELS, type PuzzleLevel } from "../../src/daily/puzzles/types";
@@ -89,6 +89,8 @@ export interface Env extends ConfigVars {
   /** Worker secret (≥ 32 chars) from which each day's dice key is derived. Never in wrangler.toml. */
   /** DAILY-2 (C안): "on" opens the rankings (first / best board) and two extra attempts. Off = non-competitive (D-141). */
   DAILY_RANKING?: string;
+  /** DAILY-NEXT-1: "on" (and DAILY_RANKING "on") re-opens the two extra attempts, the "best" board and their coins. Unset = off. */
+  DAILY_EXTRAS?: string;
   DAILY_SECRET?: string;
   /** Dated rotation (dailySecrets): the former secret, used for dates before DAILY_SECRET_FROM. Worker secret. */
   DAILY_SECRET_PREVIOUS?: string;
@@ -666,7 +668,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   }
   private dailyLimits() {
     const n = Number(this.env.DAILY_PRACTICE_PER_DAY ?? 5);
-    return { practicePerDay: Number.isInteger(n) && n >= 0 ? n : 5, extras: this.env.DAILY_RANKING === "on" ? 2 : 0 };
+    return { practicePerDay: Number.isInteger(n) && n >= 0 ? n : 5, extras: dailyExtrasOn(this.env) ? 2 : 0 };
   }
   /**
    * After a finished official attempt (retried on later calls): 1) the ranking board, 2) the C5
@@ -693,9 +695,10 @@ export class UserStore extends DurableObject<Env> implements UserApi {
           await board.count("completed");
           await board.count(`score.${Math.floor(score / 25) * 25}`); // anonymous distribution for the operator report
           await board.count("score.sum", score);
-          if (rankingOn) await board.submit(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.visibility()));
+          // DAILY-NEXT-1: never write a row to a day that is already closed (no retroactive registration of old records)
+          if (rankingOn && dayPhase(a.date, this.dailyNow()) !== "closed") await board.submit(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.visibility()));
         }
-        if (rankingOn) await board.submitBest(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.visibility()));
+        if (rankingOn && dailyExtrasOn(this.env)) await board.submitBest(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.visibility()));
       },
       // C5 (#140) adds UserStore.dailyContentDone; until then the sink is absent and this is a no-op
       activity: async (a) => {
@@ -2545,6 +2548,7 @@ export default {
         const res = await handleDailyRoute(request, url, {
           secretFor: (date) => (secrets as Extract<typeof secrets, { ok: true }>).secretFor(date),
           ranking: env.DAILY_RANKING === "on",
+          extras: dailyExtrasOn(env),
           rewards: DAILY_REWARDS_APPROVED && env.ECONOMY === "on" && env.RETENTION === "on",
           now: dailyClock(env),
           me: () => (identity ??= sessionUser(request, backends).then((u) => (u ? { userId: u.userId, suspended: u.suspended } : null))),
