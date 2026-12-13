@@ -1,4 +1,4 @@
-import { useContext, useState, type ComponentType } from "react";
+import { useContext, useRef, useState, type ComponentType } from "react";
 import { ActivityVisible } from "../shell/activity-visible";
 import { useBackDismiss } from "../shell/nav-history";
 import type { ReviewSource } from "./sources";
@@ -18,10 +18,14 @@ export default function ReviewLauncher({ source, label = "게임 리뷰", classN
   // PROFILE (D-268): closing the review puts the list where it was (the dialog's own scrolling and the
   // focus return could otherwise move the page).
   const [scroll] = useState(() => ({ y: 0 }));
+  const trigger = useRef<HTMLButtonElement>(null);
   const close = () => {
     open(null);
     const y = scroll.y;
-    requestAnimationFrame(() => { if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); });
+    const page = trigger.current;
+    // DEVOPS-8: on a busy device this frame can run after the player has already left this page (seen in CI: a fresh profile
+    // visit pulled down to the old list position 0.7 s late). Only put the list back while the page it belongs to is still shown.
+    requestAnimationFrame(() => { if (page?.isConnected && Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); });
   };
   // BUG-NAV (D-317): the browser / phone back closes the review and stays on the page under it.
   useBackDismiss(close, !!opened);
@@ -44,7 +48,7 @@ export default function ReviewLauncher({ source, label = "게임 리뷰", classN
   }
   return (
     <>
-      <button type="button" className={className} disabled={loading} onClick={() => void show()}>{label}</button>
+      <button ref={trigger} type="button" className={className} disabled={loading} onClick={() => void show()}>{label}</button>
       {loading && <span role="status">리뷰 화면을 불러오는 중…</span>}
       {failed && <span role="alert">리뷰 화면을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.</span>}
       {visible && opened && <opened.Dialog position={opened.position} source={opened.source} close={close} />}

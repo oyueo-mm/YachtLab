@@ -86,7 +86,7 @@ art-packs/<theme>/<run>-<방향><n>/  후보 팩(manifest.json + 그림 + report
 
 **한계(정직하게)**: ① klein 4B의 입력 항목 이름은 Cloudflare 발표문 기준이며 모델 페이지에서 스키마를 읽지 못해 **첫 실호출 전까지 미검증**. ② schnell은 가로세로 지정 항목이 문서에 없어 정사각 출력으로 가정하고 가운데 크롭 후 확대한다(확대 정도가 평가 항목에 들어감). ③ 평가 임계값·프롬프트는 시험용 그림으로만 맞췄고 실제 생성물로는 **미보정**. ④ 생물 프레임(자세 변형)의 일관성은 모델 능력에 달려 있어 실제로 보기 전에는 모른다. ⑤ 소프트웨어 렌더링 수치는 실기기 GPU를 대표하지 않는다. ⑥ 뉴런 사용량은 가격 페이지의 "타일당·스텝당" 값으로 낸 **추정**이다(schnell 1장 약 58). 가격 페이지의 계산 방식이 타일×스텝이면 실제는 더 클 수 있으므로, 첫 실행 뒤 Cloudflare 대시보드 사용량과 대조해 `neuronsSchnell`·`neuronsKlein4b`를 고친다(그 전에도 무료 할당을 넘으면 요청이 거부되어 멈춘다).
 
-**진행 기록(12-12 22:2x KST, OWNER 지시로 Claude in Chrome 사용, 비밀 값 미기록)**: ① Workers Free 플랜 확인(Workers plans 화면 "Current plan: Free", Workers AI 10,000 뉴런/일). ② 저장소 변수 `CF_ACCOUNT_ID`가 대시보드 계정 ID와 일치. ③ 새 사용자 토큰 `yachtdicelab-art-pipeline-workers-ai` 발급: 권한 Workers AI 읽기·편집만, 이 계정 1개로 한정, 만료 2027-12-13, 기존 토큰 변경 없음. ④ 환경 변수 `CLOUDFLARE_ACCOUNT_ID`·허용 호스트 `api.cloudflare.com`은 Default 환경에 등록. ⑤ 토큰 값 저장만 OWNER가 한다(에이전트는 비밀 값을 입력란에 넣지 않는다, AGENTS §15). 이 프로젝트 저장소의 저장된 환경은 "YachtLab"과 "Default" 둘이므로, 새 세션이 쓰는 환경에 시크릿과 호스트 허용이 모두 있어야 한다.
+**진행 기록(12-12 22:2x KST, OWNER 지시로 Claude in Chrome 사용, 비밀 값 미기록)**: ① Workers Free 플랜 확인(Workers plans 화면 "Current plan: Free", Workers AI 10,000 뉴런/일). ② 저장소 변수 `CF_ACCOUNT_ID`가 대시보드 계정 ID와 일치. ③ 새 사용자 토큰 `yachtdicelab-art-pipeline-workers-ai` 발급: 권한 Workers AI 읽기·편집만, 이 계정 1개로 한정, 만료 2027-12-13, 기존 토큰 변경 없음. ④ 환경 변수 `CLOUDFLARE_ACCOUNT_ID`·허용 호스트 `api.cloudflare.com`은 Default 환경에 등록. ⑤ 토큰 값 저장만 OWNER가 한다(에이전트는 비밀 값을 입력란에 넣지 않는다, AGENTS §16(chrome-first·mandatory-approvals)). 이 프로젝트 저장소의 저장된 환경은 "YachtLab"과 "Default" 둘이므로, 새 세션이 쓰는 환경에 시크릿과 호스트 허용이 모두 있어야 한다.
 
 ## 5. 평가 항목(측정이며 취향 판단이 아님)
 
