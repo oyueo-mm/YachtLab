@@ -14,6 +14,8 @@ export type Today = {
   puzzles: { id: string; level: string; kind: string; title: string }[];
   /** DAILY-2 (C안): rankings and two extra attempts are on. */
   ranking?: boolean;
+  /** DAILY-NEXT-1: extra attempts + "best" board are on (separate from `ranking`). */
+  extras?: boolean;
   /** DAILY-REWARD-1: coin amounts, shown only when `enabled` (payable now; not for re-run puzzles). */
   rewards?: PuzzleRewards;
   me: null | { official: AttemptView | null; practice: AttemptView | null; extra1?: AttemptView | null; extra2?: AttemptView | null; practiceLeft: number; puzzleResults: PuzzleResult[]; visibility: Visibility };
