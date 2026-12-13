@@ -2,6 +2,7 @@ import type { LandSound } from "./dice3d/dice-fx";
 import { socialItem } from "./social/catalog";
 import { dieSounds, emoteSound, type DiceMaterial, type EmoteSound } from "./sound-packs";
 import { bgmAudible, getSettings, sfxAudible, subscribeSettings } from "./settings";
+import { iceCrackPlan } from "./play/ice-crack";
 import { makeDieCVoices } from "./emote-art/die-c/voices";
 import { DIE_C_SERIES3_IDS } from "./emote-art/die-c/series3-ids";
 
@@ -60,6 +61,8 @@ export type Sfx =
   | "diceFxRoll"
   /** Board reaction accents (Lv.3 boards). */
   | "boardFx"
+  /** Ice board: a die hit the ice and a crack runs out, one tick per jump of the front (`intensity` = hit strength / 1.3, same plan as the picture). */
+  | "iceCrack"
   /** Another player joined the online room. */
   | "join"
   | "emote"
@@ -169,6 +172,7 @@ const busOf = (name: Sfx): SfxBus => {
     case "diceFx":
     case "diceFxRoll":
     case "boardFx":
+    case "iceCrack":
       return "item";
     case "emote":
     case "chat":
@@ -696,7 +700,7 @@ function v3Shake(audio: BaseAudioContext, out: AudioNode, t: number, k: number) 
  * at once, and the same kind of sound is not repeated within a few milliseconds (louder hits win).
  */
 export const MAX_VOICES = 10;
-const MIN_GAP: Partial<Record<Sfx, number>> = { emote: 0.3, chat: 0.9, diceFx: 0.25, diceFxRoll: 0.6, boardFx: 0.2, impact: 0.018, clack: 0.024, roll: 0.06, settle: 0.08 };
+const MIN_GAP: Partial<Record<Sfx, number>> = { emote: 0.3, chat: 0.9, diceFx: 0.25, diceFxRoll: 0.6, boardFx: 0.2, iceCrack: 0.12, impact: 0.018, clack: 0.024, roll: 0.06, settle: 0.08 };
 /** Pure admission control for collision sounds (times in seconds, on the audio clock). */
 export function createVoiceBudget(maxVoices = MAX_VOICES) {
   let ends: number[] = [];
@@ -1273,6 +1277,23 @@ function dispatch(audio: BaseAudioContext, rawOut: AudioNode, name: Sfx, options
     swell.frequency.exponentialRampToValueAtTime(7000, t + 0.22);
     swell.connect(trimmed(audio, out, (LAND_TRIM_DB[land] ?? 0) - 2));
     return landVoice(audio, swell, t, land, k * 0.7);
+  }
+  if (name === "iceCrack") {
+    if (!admit(name, t, 1, k)) return;
+    // The ticks sit on the jumps of the front (src/play/ice-crack.ts): each is a sharp snap with a thin ring, harder as the crack grows, the last one
+    // the loudest; between jumps a few fine crackles.
+    const plan = iceCrackPlan(k * 1.3), o = trimmed(audio, out, 6);
+    plan.ticks.forEach((dt, i) => {
+      const at = t + dt, g = k * (0.55 + 0.45 * ((i + 1) / plan.steps));
+      burst(audio, o, at, 0.02, 0.07 * g, "bandpass", 2800 + Math.random() * 2400, undefined, 2);
+      burst(audio, o, at + 0.008, 0.03, 0.04 * g, "highpass", 6500);
+      tone(audio, o, at, 2900 + i * 260, 0.07, 0.014 * g, "sine");
+      if (i === 0 || i === plan.steps - 1) tone(audio, o, at, 190, 0.09, 0.05 * g, "sine", 90);
+      const span = (i + 1 < plan.steps ? plan.ticks[i + 1] : plan.dur) - dt;
+      for (let c = 1; c <= 2; c++) burst(audio, o, at + span * 0.22 * c, 0.012, 0.03 * g, "highpass", 5000 + Math.random() * 3000);
+    });
+    tone(audio, o, t + plan.dur, 3400, 0.25, 0.012 * k, "sine");
+    return;
   }
   if (name === "diceFx" || name === "boardFx") {
     if (!admit(name, t, 0.4, k)) return;

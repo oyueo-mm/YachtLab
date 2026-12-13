@@ -294,8 +294,12 @@ describe("second passkey, revocation and lost-device reset", () => {
     const o2 = await route(w, "/api/admin/passkey/enroll-options", a, { code: CODE }); // replaces the first challenge
     const c2 = await k2.create(o2.body.publicKey.challenge);
     const [r1, r2] = await Promise.all([route(w, "/api/admin/passkey/enroll", a, { code: CODE, credential: c1 }), route(w, "/api/admin/passkey/enroll", a, { code: CODE, credential: c2 })]);
-    expect([r1.status, r2.status].sort()).toEqual([200, 400]);
-    expect(r1.status).toBe(400); // its challenge was superseded
+    // Exactly one succeeds: the request holding the live challenge. The superseded one is refused, but which check
+    // refuses it depends on interleaving: the code gate runs first, so it is 403 CODE_USED when the winner already
+    // spent the code, and 400 (challenge superseded) when both passed the gate before either spent it. Never 200.
+    expect(r2.status).toBe(200);
+    expect([400, 403]).toContain(r1.status);
+    expect([r1.status, r2.status].filter((x) => x === 200)).toHaveLength(1);
     // the same credential and code again: refused (challenge gone, code spent)
     const again = await route(w, "/api/admin/passkey/enroll", a, { code: CODE, credential: c2 });
     expect(again.status).toBe(403);

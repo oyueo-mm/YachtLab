@@ -154,7 +154,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
         <>
           <SharedChallenge today={today.date} onPlay={(d) => void openArchive(d)} />
           <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onPractice={() => void openOfficial("practice")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} />
-          {today.ranking && <RankingPanel server={server} date={today.date} member={member} visibility={today.me?.visibility ?? null} onVisibility={reload} />}
+          {today.ranking && <RankingPanel server={server} date={today.date} member={member} extras={!!today.extras} visibility={today.me?.visibility ?? null} onVisibility={reload} reloadKey={today.me?.official?.status ?? ""} />}
           <button type="button" className="text-button daily-archive-link" onClick={() => setScreen({ kind: "archive" })}><History size={15} aria-hidden="true" /> {t("daily.home.past")}</button>
         </>
       )}
@@ -195,7 +195,7 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra,
         </header>
         <div className="daily-card-body">
           {reward?.challenge && (
-            <p className="daily-allclear">{today.ranking
+            <p className="daily-allclear">{today.extras
               ? t("daily.home.rewardRanked", { official: reward.challenge.official, extra1: reward.challenge.extra1, extra2: reward.challenge.extra2, max: reward.challenge.official + reward.challenge.extra1 + reward.challenge.extra2 })
               : t("daily.home.rewardPlain", { n: reward.challenge.official })}</p>
           )}
@@ -206,7 +206,7 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra,
                 {o.status === "finished" && <DailyShareButton input={{ date: today.date, score: o.state.score, card: o.state.card }} />}
                 <button className="secondary" disabled={!today.me?.practiceLeft} onClick={onPractice}>같은 주사위로 연습 ({today.me?.practiceLeft ?? 0}회 남음)</button>
               </div>
-              {today.ranking && onExtra && <ExtraAttempts today={today} onExtra={onExtra} />}
+              {today.extras && onExtra && <ExtraAttempts today={today} onExtra={onExtra} />}
             </>
           )}
         </div>
@@ -262,7 +262,7 @@ function ExtraAttempts({ today, onExtra }: { today: api.Today; onExtra: (mode: "
 }
 
 /** DAILY-2 (C안): the two boards of the day — 첫 도전 (first official result) and 최고 기록 (best of official + extras). */
-function RankingPanel({ server, date, member, visibility, onVisibility }: { server: string; date: string; member: boolean; visibility: Visibility | null; onVisibility: () => void }) {
+function RankingPanel({ server, date, member, extras, visibility, onVisibility, reloadKey }: { server: string; date: string; member: boolean; extras: boolean; visibility: Visibility | null; onVisibility: () => void; reloadKey: string }) {
   const [kind, setKind] = useState<api.BoardKind>("first");
   const [tab, setTab] = useState<"all" | "friends">("all");
   const [page, setPage] = useState<api.RankingPage | null>(null);
@@ -270,19 +270,21 @@ function RankingPanel({ server, date, member, visibility, onVisibility }: { serv
   const [error, setError] = useState("");
   useEffect(() => {
     setError("");
-    if (tab === "all") api.ranking(server, date, kind).then(setPage).catch((e: Error) => setError(e.message));
+    if (tab === "all") api.ranking(server, date, kind, 0, 10).then(setPage).catch((e: Error) => setError(e.message));
     else api.friendsRanking(server, date, kind).then(setFriends).catch((e: Error) => setError(e.message));
-  }, [server, date, kind, tab]);
+  }, [server, date, kind, tab, reloadKey]);
   const more = () => page && api.ranking(server, date, kind, page.offset + page.limit, page.limit).then((next) => setPage({ ...next, entries: [...page.entries, ...next.entries], offset: next.offset }));
   const rows = tab === "all" ? page?.entries ?? [] : friends?.entries ?? [];
   return (
     <section className="daily-ranking" aria-labelledby="daily-ranking-title">
       <div className="econ-head">
         <h2 id="daily-ranking-title"><Users size={18} aria-hidden="true" /> 오늘의 순위</h2>
-        <div role="tablist" aria-label="순위 종류" className="ui-tabs">
-          <button role="tab" aria-selected={kind === "first"} className={kind === "first" ? "active" : ""} onClick={() => setKind("first")}>첫 도전</button>
-          <button role="tab" aria-selected={kind === "best"} className={kind === "best" ? "active" : ""} onClick={() => setKind("best")}>최고 기록</button>
-        </div>
+        {extras && (
+          <div role="tablist" aria-label="순위 종류" className="ui-tabs">
+            <button role="tab" aria-selected={kind === "first"} className={kind === "first" ? "active" : ""} onClick={() => setKind("first")}>첫 도전</button>
+            <button role="tab" aria-selected={kind === "best"} className={kind === "best" ? "active" : ""} onClick={() => setKind("best")}>최고 기록</button>
+          </div>
+        )}
         <div role="tablist" aria-label="순위 범위" className="ui-tabs">
           <button role="tab" aria-selected={tab === "all"} className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>전체</button>
           <button role="tab" aria-selected={tab === "friends"} className={tab === "friends" ? "active" : ""} disabled={!member} onClick={() => setTab("friends")}>친구</button>
@@ -290,6 +292,7 @@ function RankingPanel({ server, date, member, visibility, onVisibility }: { serv
       </div>
       {error && <p role="alert" className="error">{error}</p>}
       {tab === "all" && page?.me && <p className="daily-me-rank">내 순위 {page.me.rank}위 / {page.total}명 · {page.me.score}점</p>}
+      {tab === "all" && member && page && !page.me && <p className="econ-note">공식 도전을 마치면 내 순위가 표시돼요.</p>}
       {rows.length ? (
         <ol className="daily-rank-list">
           {rows.map((e, i) => (
@@ -303,7 +306,7 @@ function RankingPanel({ server, date, member, visibility, onVisibility }: { serv
         </ol>
       ) : <p className="econ-note">{tab === "friends" ? "오늘 도전한 친구가 아직 없어요." : "아직 기록이 없어요. 첫 기록을 남겨 보세요."}</p>}
       {tab === "all" && page && page.offset + page.limit < page.total && <button className="secondary" onClick={() => void more()}>더 보기</button>}
-      <p className="daily-rank-note">{kind === "first" ? "첫 공식 도전의 점수예요." : "공식 도전과 추가 도전 중 가장 높은 점수예요."} AI·공략·친구와의 전략 공유는 자유예요. 같은 점수는 같은 순위(먼저 끝낸 사람이 위에 표시)이고, 점수에 따른 보상은 없어요.</p>
+      <p className="daily-rank-note">{kind === "first" ? "첫 공식 도전의 점수예요." : "공식 도전과 추가 도전 중 가장 높은 점수예요."} 같은 점수는 같은 순위이고, 순위에 따른 보상은 없어요.</p>
       {member && visibility && (
         <label className="daily-visibility">내 기록 공개 범위
           <select value={visibility} onChange={(e) => isVisibility(e.target.value) && api.setVisibility(server, e.target.value).then(onVisibility)}>
@@ -324,11 +327,23 @@ function RankingPanel({ server, date, member, visibility, onVisibility }: { serv
 export { AI_REFERENCE_SCORE };
 
 /** Shown under a finished official game: server score, AI reference (personal), share, practice. */
-function OfficialAfter({ date, view, onPractice }: { server: string; date: string; view: DailyView; ranked: boolean; onPractice: () => void }) {
+function OfficialAfter({ server, date, view, ranked, onPractice }: { server: string; date: string; view: DailyView; ranked: boolean; onPractice: () => void }) {
+  const [rank, setRank] = useState<api.RankingPage | null>(null);
+  const [rankingOn, setRankingOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    // the server already wrote the official result to the board before it answered the last step
+    api.ranking(server, date, "first", 0, 1).then((r) => { if (live) { setRank(r); setRankingOn(true); } }).catch(() => undefined);
+    return () => { live = false; };
+  }, [server, date]);
   return (
     <section className="daily-after" aria-label="공식 도전 결과">
       <p><strong>{view.score}점</strong> · 오늘의 공식 기록</p>
-      <p className="daily-rank-note">참고: AI(DP Expert)는 같은 방식의 주사위에서 평균 약 {AI_REFERENCE_SCORE}점이에요. 순위나 점수별 보상은 없어요.</p>
+      {rankingOn && (
+        rank?.me ? <p className="daily-me-rank" role="status">오늘 {rank.me.rank}위 / {rank.total}명</p>
+          : <p className="daily-rank-note" role="status">{ranked ? "순위를 불러오는 중이에요." : "오늘 처음 가입해서 내일부터 순위에 올라요."}</p>
+      )}
+      <p className="daily-rank-note">참고: AI(DP Expert)는 같은 방식의 주사위에서 평균 약 {AI_REFERENCE_SCORE}점이에요.</p>
       <DailyShareButton input={{ date, score: view.score, card: view.card }} />
       <button className="secondary" onClick={onPractice}>같은 주사위로 연습</button>
     </section>
