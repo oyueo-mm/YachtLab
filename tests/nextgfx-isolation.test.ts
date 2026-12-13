@@ -20,7 +20,11 @@ describe("nextgfx isolation", () => {
   });
   it("loads lazily: only the lab, the board layer's mount module and the layer itself reach the scenes", () => {
     const users = walk(join(__dirname, "../src")).filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("/nextgfx/") && /(from|import\() ?"[^"]*nextgfx\//.test(readFileSync(f, "utf8"))).map((f) => f.replace(/.*\/src\//, "src/")).sort();
-    expect(users).toEqual(["src/lab/CosmeticsLab.tsx", "src/play/next-board-mount.ts"]);
+    // NATURE-CREATURES-1: the Canvas2D fallback of the nature boards reaches the creatures through one dynamic import (and a type-only import), nothing else
+    expect(users).toEqual(["src/lab/CosmeticsLab.tsx", "src/play/creature-scene.ts", "src/play/next-board-mount.ts"]);
+    const cs = readFileSync(join(__dirname, "../src/play/creature-scene.ts"), "utf8");
+    expect(cs).toMatch(/import\("\.\/nextgfx\/creatures\/canvas"\)/);
+    expect(cs.match(/^import (?!type).*nextgfx\//gm) ?? []).toEqual([]);
     expect(readFileSync(join(__dirname, "../src/lab/CosmeticsLab.tsx"), "utf8")).toMatch(/lazy\(\(\) => import\("\.\/nextgfx\/NextGfxLab"\)\)/);
     const layer = readFileSync(join(__dirname, "../src/play/BoardFxLayer.tsx"), "utf8");
     expect(layer).toMatch(/import\("\.\/next-board-mount"\)/);

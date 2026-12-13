@@ -111,6 +111,18 @@ describe("IndexNow key and change detection", () => {
     expect(lib.pendingUrls(current, submitted).urls).toEqual([]);
     expect(lib.pendingUrls(current, submitted, { all: true }).urls).toHaveLength(3);
   });
+  it("Naver rejects a root-only list (422 Invalid urls): the root travels with the newest other URL", () => {
+    const current = [
+      { loc: SITE, lastmod: "2026-12-07", fingerprint: "home" },
+      { loc: SITE + "faq/", lastmod: "2026-11-26", fingerprint: "faq" },
+      { loc: SITE + "guide/", lastmod: "2026-12-06", fingerprint: "guide" },
+    ];
+    expect(lib.withRootCompanion([SITE], current)).toEqual([SITE, SITE + "guide/"]);
+    expect(lib.withRootCompanion([SITE + "faq/"], current)).toEqual([SITE + "faq/"]);
+    expect(lib.withRootCompanion([SITE, SITE + "faq/"], current)).toEqual([SITE, SITE + "faq/"]);
+    expect(lib.withRootCompanion([SITE], [current[0]])).toEqual([SITE]);
+    expect(config.rootAloneRejectedBy).toEqual(["naver"]);
+  });
   it("retries transient failures with backoff and stops on final answers", async () => {
     const statuses = [503, 429, 200];
     const fetchImpl = vi.fn(async () => new Response("x", { status: statuses.shift()! }));
