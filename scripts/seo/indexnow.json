@@ -8,6 +8,7 @@
     "bing": "https://www.bing.com/indexnow",
     "naver": "https://searchadvisor.naver.com/indexnow"
   },
+  "rootAloneRejectedBy": ["naver"],
   "hostRootChecks": [],
   "googleSiteVerification": "wJt-lkmKFMcAXpu9gEUMBhyBrWsPSftS2ig_4ozPeSE"
 }
