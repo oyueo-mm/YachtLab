@@ -138,6 +138,30 @@ test("공식 도전 12라운드 → 공식 기록·AI 참고 점수·공유(순�
   await noOverflow(); // puzzle explanation table
 });
 
+test("DAILY-NEXT-1: 서버 확정 기록마다 족보 연출이 한 번만, 새로고침·재접속 뒤에는 다시 나오지 않는다", async ({ browser }, testInfo) => {
+  test.setTimeout(120_000);
+  const page = await visitor(browser, await member("daily-fx-" + testInfo.project.name, "연출"));
+  await page.goto(at(worker, "daily"));
+  await page.getByRole("button", { name: "공식 도전 시작" }).click();
+  const board = page.getByRole("region", { name: "오늘의 요트 게임 보드" });
+  const fx = () => page.evaluate(() => ((window as unknown as { __yachtlabFx?: { event: string; points: number; category: string; dice: number[] }[] }).__yachtlabFx ?? []).map((f) => ({ event: f.event, points: f.points, category: f.category, dice: f.dice })));
+  await board.locator(".roll-button").click();
+  await expect(board.locator(".roll-button")).toContainText("1회 남음");
+  await page.locator(".daily-game .score-option").first().click();
+  await expect(page.locator(".daily-sync")).toHaveCount(0);
+  await expect.poll(async () => (await fx()).length).toBe(1);
+  const first = (await fx())[0];
+  expect(first.event).toMatch(/^daily:official:2026-12-03:\d+$/);
+  expect(first.dice).toHaveLength(5);
+  // the recorded points are the server's: the score box shows the same number
+  await expect(page.locator(".daily-game .score-summary strong").first()).toContainText(String(first.points));
+  // a reload resumes the attempt without replaying the earlier record
+  await page.reload();
+  await page.getByRole("button", { name: /이어서 하기/ }).click();
+  await expect(page.locator(".daily-game")).toBeVisible();
+  expect(await fx()).toHaveLength(0);
+});
+
 test("좁은 휴대폰(320·360 px)에서도 일일 화면이 가로로 넘치지 않는다", async ({ browser }) => {
   for (const width of [320, 360]) {
     const page = await visitor(browser, null, width);
