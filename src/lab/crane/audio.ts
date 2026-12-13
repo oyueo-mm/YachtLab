@@ -12,7 +12,7 @@ import * as D from "./dsp";
 
 export type SoundId =
   | "power" | "stick" | "stickBack" | "gantryX" | "gantryZ" | "stop" | "endStop" | "buttonDown" | "buttonUp" | "clawOpen" | "winchDown" | "clawClamp" | "winchUp"
-  | "hitCapsule" | "hitChute" | "hitTray" | "capsulePress" | "capsuleOpen" | "appear0" | "appear1" | "appear2" | "appear3" | "appear4" | "coins" | "tile";
+  | "hitCapsule" | "hitChute" | "hitTray" | "capsulePress" | "approach" | "capsuleOpen" | "appear0" | "appear1" | "appear2" | "appear3" | "appear4" | "coins" | "tile";
 
 /** The list the lab shows for auditioning one sound at a time. `loop` ones are held while the button is down. */
 export const SOUND_LIST: readonly { id: SoundId; label: string; hint: string; loop?: boolean }[] = [
@@ -28,6 +28,7 @@ export const SOUND_LIST: readonly { id: SoundId; label: string; hint: string; lo
   { id: "winchUp", label: "상승", hint: "드르르륵", loop: true },
   { id: "hitCapsule", label: "캡슐 부딪힘", hint: "달그락" },
   { id: "hitChute", label: "배출구 낙하", hint: "통! 토도독" },
+  { id: "approach", label: "캡슐이 화면으로", hint: "솨아아악" },
   { id: "capsulePress", label: "캡슐 누름", hint: "딱" },
   { id: "capsuleOpen", label: "캡슐 열림", hint: "뽁!" },
   { id: "appear0", label: "등장 · 일반", hint: "짧은 소리" },
@@ -42,6 +43,31 @@ export const SOUND_LIST: readonly { id: SoundId; label: string; hint: string; lo
 const GANTRY_SOFT = { maxHz: 2200, attack: 0.09, release: 0.16, pitch: 0.12, curve: 0.85 };
 type Loop = { src: AudioBufferSourceNode; gain: GainNode; lp: BiquadFilterNode; quietSince: number } | null;
 export type SoundEvent = { t: number; id: string; a?: number; b?: number; c?: number };
+
+/**
+ * GACHA-CRANE-6 voice budget: which one-shot sounds may start now. Sounds that bunch up (a flick of the claw sets off a dozen capsule contacts in one frame)
+ * used to all play and smear into one lump. Rules, none of which lowers the overall volume or removes a sound type: the same sound key is spaced out
+ * (hits much more than clicks), at most a few hit voices overlap (the loudest wins the slot), and when many voices are alive only the clearly audible start.
+ */
+export class VoiceGate {
+  private last = new Map<string, number>();
+  private hits: { until: number; gain: number }[] = [];
+  private live = 0;
+  static readonly HIT_VOICES = 4; static readonly MAX_VOICES = 24;
+  /** `gap` ms between two starts of the same key. */
+  allow(key: string, gain: number, now: number, gap = 0): boolean {
+    if (gap > 0) { const l = this.last.get(key); if (l !== undefined && now - l < gap) return false; }
+    if (this.live >= VoiceGate.MAX_VOICES && gain < 0.35) return false;
+    if (key.startsWith("hit-")) {
+      this.hits = this.hits.filter((h) => h.until > now);
+      if (this.hits.length >= VoiceGate.HIT_VOICES) { const q = this.hits.reduce((a, b) => (b.gain < a.gain ? b : a)); if (gain <= q.gain) return false; this.hits.splice(this.hits.indexOf(q), 1); }
+      this.hits.push({ until: now + 180, gain });
+    }
+    this.last.set(key, now); return true;
+  }
+  started() { this.live++; } ended() { this.live = Math.max(0, this.live - 1); }
+  reset() { this.last.clear(); this.hits = []; this.live = 0; }
+}
 
 export class CraneAudio {
   private ctx: AudioContext | null = null;
@@ -108,7 +134,9 @@ export class CraneAudio {
     comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 3.2; comp.attack.value = 0.004; comp.release.value = 0.18;
     const verb = ctx.createConvolver(); verb.buffer = this.convolverBuffer(ctx, D.roomImpulse());
     const wet = ctx.createGain(); wet.gain.value = 0.5;
-    dry.connect(comp); send.connect(verb); verb.connect(wet); wet.connect(comp); comp.connect(out);
+    // a fast brick-wall after the soft compressor: no peak can clip, however many sounds meet
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
+    dry.connect(comp); send.connect(verb); verb.connect(wet); wet.connect(comp); comp.connect(lim); lim.connect(out);
     out.connect(mixInput() ?? ctx.destination);
     this.out = out; this.dry = dry; this.send = send;
     this.applyVolume();
@@ -135,7 +163,9 @@ export class CraneAudio {
     return this.ctx ? this.toBuffer(this.ctx, key, make()) : null;
   }
 
-  private shot(key: string, make: () => Float32Array, gain = 1, rate = 1, reverb = 0.12, pan = 0) {
+  private gate = new VoiceGate();
+  private shot(key: string, make: () => Float32Array, gain = 1, rate = 1, reverb = 0.12, pan = 0, gap = 0) {
+    if (!this.gate.allow(key.replace(/-\d+$/, ""), gain, performance.now(), gap)) return;
     try { this.shotNow(key, make, gain, rate, reverb, pan); } catch (e) { this.fail(e); }
   }
   private shotNow(key: string, make: () => Float32Array, gain: number, rate: number, reverb: number, pan: number) {
@@ -147,7 +177,7 @@ export class CraneAudio {
     if (pan && "createStereoPanner" in ctx) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); node = p; }
     node.connect(this.dry);
     if (reverb > 0) { const s = ctx.createGain(); s.gain.value = reverb; node.connect(s); s.connect(this.send); }
-    this.sources.add(src); src.onended = () => { this.sources.delete(src); try { src.disconnect(); g.disconnect(); } catch { /* gone */ } };
+    this.gate.started(); this.sources.add(src); src.onended = () => { this.gate.ended(); this.sources.delete(src); try { src.disconnect(); g.disconnect(); } catch { /* gone */ } };
     src.start();
   }
 
@@ -212,15 +242,17 @@ export class CraneAudio {
   }
   /** Capsule physics contact. `x` is the world x of the contact (pans the sound). */
   capsuleHit(kind: string, speed: number, x: number) {
-    const now = performance.now(); if (now - this.lastHit < 28) return; this.lastHit = now;
+    const now = performance.now(); if (now - this.lastHit < 34) return; this.lastHit = now;
     const k = (["floor", "wall", "ramp", "tray", "claw"].includes(kind) ? kind : "capsule") as D.HitKind;
     const lvl = Math.max(0, Math.min(1, (speed - 0.25) / 4.5)); if (lvl < 0.03) return;
     const v = (this.variant = (this.variant + 1) % 6);
     this.note(`hit:${k}`, lvl, v, x);
-    this.shot(`hit-${k}-${v}`, () => D.capsuleHit(k, v), 0.2 + 0.8 * lvl, 0.94 + 0.12 * (1 - lvl) + (v % 3) * 0.02, 0.1 + 0.1 * lvl, x / 6);
+    this.shot(`hit-${k}-${v}`, () => D.capsuleHit(k, v), 0.12 + 0.88 * Math.pow(lvl, 1.35), 0.94 + 0.12 * (1 - lvl) + (v % 3) * 0.02, 0.1 + 0.1 * lvl, x / 6, k === "capsule" ? 70 : 90);
   }
 
   /* ----------------------------------------------------------------------------------------- reveal & rewards */
+  /** The delivered capsule flying to the middle of the screen. */
+  approach() { this.note("approach"); this.shot("approach", () => D.whoosh(), 0.8, 1, 0.14); }
   capsulePress() { this.note("capsulePress"); this.shot("capsulePress", () => D.capsulePress(), 0.9, 1, 0.1); }
   capsuleOpen() { this.note("capsuleOpen"); this.shot("capsuleOpen", () => D.capsuleOpen(), 1, 1, 0.22); }
   /** rank 0 common .. 4 mythic. */
@@ -247,6 +279,7 @@ export class CraneAudio {
       case "winchUp": return this.winch(on ? 0.9 : 0, 1, true);
       case "hitCapsule": return this.capsuleHit("capsule", 3.5, 0);
       case "hitChute": this.capsuleHit("ramp", 4.5, 2); setTimeout(() => this.capsuleHit("tray", 3, 2), 160); setTimeout(() => this.capsuleHit("tray", 1.6, 2), 300); return;
+      case "approach": return this.approach();
       case "capsulePress": return this.capsulePress();
       case "capsuleOpen": return this.capsuleOpen();
       case "coins": return this.coins(250);
@@ -273,7 +306,7 @@ export class CraneAudio {
   silence() {
     this.timers.forEach((id) => window.clearInterval(id)); this.timers.clear(); this.downActive = false;
     (Object.keys(this.loops) as ("x" | "z" | "down" | "up")[]).forEach((k) => this.stopLoop(k));
-    this.sources.forEach((s) => { try { s.stop(); s.disconnect(); } catch { /* ended */ } }); this.sources.clear();
+    this.sources.forEach((s) => { try { s.stop(); s.disconnect(); } catch { /* ended */ } }); this.sources.clear(); this.gate.reset();
   }
   /** Number of sources still alive (for the leftover-audio check in tests). */
   get live() { return this.sources.size + Object.values(this.loops).filter(Boolean).length; }

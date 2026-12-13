@@ -9,10 +9,11 @@
   "branch": "claude/project-thread-3uzrze",
   "prs": [
     599,
-    603
+    603,
+    616
   ],
   "head": null,
-  "last_success_step": "#616(F-07) 검증 대기. 점수판 상단 보너스 잘림(F-16) 수정·시험 완료, #616 처리 뒤 별도 PR",
+  "last_success_step": "#616 병합. 후속: 게임 리뷰·전적·공용 안내문 10px 이하 글자를 11px로(F-04 1차)",
   "tests": [
     {
       "name": "vitest 전체 2346 통과",
@@ -26,11 +27,11 @@
   "depends_on": [],
   "remaining": [
     "결과·상세 팝업·로그인 후 화면 점검 보강",
-    "10px 이하 글자(F-04)",
     "프로필 빈 상태 반복 문구(F-11)",
     "팝업 통합(F-12)·네이티브 select(F-14)",
     "다크 모드 범위 결정(F-15)",
-    "Worker 서버 AI 코드 제거(별도 스레드)"
+    "Worker 서버 AI 코드 제거(별도 스레드)",
+    "게임 테이블 내부 10px 글자(VISUAL-QA 예산 영역)"
   ],
   "decisions": [
     {
@@ -60,9 +61,9 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-12T19:55:22Z",
+  "updated_at": "2026-12-13T08:08:31Z",
   "next_steps": [
-    "F-07 PR 병합 후 오늘의 요트·튜토리얼 회귀 점검, 로그인 화면 확인, 작은 글자(F-04)"
+    "F-04 PR 병합 후 F-11 프로필 빈 상태 문구, 로그인 상태 화면 점검"
   ],
   "approvals": []
 }
