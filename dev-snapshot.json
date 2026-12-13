@@ -1,15 +1,15 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 227,
-  "active": 122,
+  "tasks": 228,
+  "active": 123,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 41,
    "verify": 61,
    "merge": 8,
-   "research": 10,
+   "research": 11,
    "live": 4,
    "abandoned": 1
   }
@@ -1543,6 +1543,56 @@
     "시제품의 '기존'은 저장소의 실제 board-scene.ts·BoardFx 입자·Lv.1 CSS를 번들해 실행",
     "화산은 기존 구현을 보존하고 용암 강·분화구 등 증분만 추가",
     "상용 게임 레퍼런스 웹 조사는 이번 시제품 단계에서 수행하지 않음"
+   ]
+  },
+  {
+   "id": "BOARD-ART-REBUILD-3-ZEN",
+   "goal": "가산수 정원 보드판 재설계(BOARD-ART-REBUILD-3 §2): 실제 고산수 정원의 갈퀴 자국·동심원·돌·이끼·낙엽. Lv.1 정적 정원, Lv.2 햇살·잎 그림자·떨어지는 낙엽, Lv.3 주사위 경로에 모래 결이 밀리고 착지점 무늬가 변형됐다 서서히 복원. 발광·입자 대신 재질 반응. 경제·ID·물리·보드 고정 불변",
+   "cycle": "POLISH-1",
+   "track": "BOARD-ART-REBUILD-3",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": null,
+   "risk": null,
+   "thread": "Rebuild zen rock garden board",
+   "branch": "claude/project-thread-d9sg4y",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T17:39:35Z",
+   "lastStep": "OWNER 12-13 17:22 추가 지시: 경계 부드럽게(양쪽 고랑이 줄어든 뒤 낮은 둑), 모래 변형 세기 보강, Canvas2D 폴백(zen.ts bake)에 신규 디자인 이식, 연구실 시험 통과",
+   "nextStep": "PR 생성 후 CI·독립 검증 대기",
+   "remaining": 4,
+   "remainingFirst": [
+    "vitest·Playwright nextgfx-lab 시험",
+    "PR·CI",
+    "독립 검증(medium)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "기존 모래 높이장 구현을 재사용하되 SimScene 기반으로 다시 쓰고, 모래 변위(밀림) 채널을 추가해 갈퀴 무늬 자체가 밀렸다 복원되게 한다",
+    "1차 시안을 board.zen_garden.v1로 LAB_COMPARE_BOARDS에 보존(운영에는 마운트하지 않음)",
+    "공용 파일은 scenes/index.ts 등록 3줄과 labtext 1줄만 변경",
+    "Canvas2D 폴백 바닥 그림(960→1440 폭)을 셰이더와 같은 5돌·동심원·경계·이끼·낙엽 구성으로 다시 굽고, 꽃잎을 낙엽으로, 착지 고리에 사발 음영을 더함"
    ]
   },
   {
@@ -13312,8 +13362,14 @@
   ]
  },
  "decisions": {
-  "total": 624,
+  "total": 625,
   "latest": [
+   {
+    "n": 1410,
+    "id": "D-1410",
+    "title": "가산수 정원 보드판은 Claude가 직접 재설계한다(BOARD-ART-REBUILD-3 §2). 갈퀴 줄·동심원·돌·이끼·낙엽을 한 셰이더로 그리고, 모래는 높이와 변위 두 채널의 시뮬레이션으로 주사위에 반응한다.",
+    "file": "docs/context/decisions/D-1410.md"
+   },
    {
     "n": 1390,
     "id": "D-1390",
@@ -13547,12 +13603,6 @@
     "id": "D-1202",
     "title": "CI: 영향도 기반 정식 병합 검사(targeted lane)는 보류하고 근거를 남긴다 (2026-12-07, DEVOPS-7)",
     "file": "docs/context/decisions/D-1202.md"
-   },
-   {
-    "n": 1201,
-    "id": "D-1201",
-    "title": "CI: 샤드 시간표는 최근 실행 로그에서 갱신하고, 비용·기준선은 스크립트로 잰다 (2026-12-07, DEVOPS-7)",
-    "file": "docs/context/decisions/D-1201.md"
    }
   ],
   "legacyCount": 431
