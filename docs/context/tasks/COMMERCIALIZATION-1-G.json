@@ -7,7 +7,9 @@
   "status": "review",
   "thread": "Design payments and season pass",
   "branch": "claude/project-thread-8envl2",
-  "prs": [],
+  "prs": [
+    661
+  ],
   "head": null,
   "last_success_step": "docs/monetization/COMMERCIALIZATION-1-PAYMENTS-PASS.md 작성",
   "tests": [],
@@ -21,11 +23,11 @@
   ],
   "decisions": [
     {
-      "what": "웹 결제는 국내 PG 우선, MoR 제외, 앱은 출시 시 별도",
+      "what": "D-1510 웹 결제는 국내 PG 우선, MoR 제외, 앱은 출시 시 별도",
       "why": "소액 상품 수수료율(웹 약 3.7% vs MoR 14~30% vs 앱 11~15%)"
     },
     {
-      "what": "시즌 패스는 일회성, 유료 트랙은 꾸미기만",
+      "what": "D-1511 시즌 패스는 일회성, 유료 트랙은 꾸미기만",
       "why": "D-681·T1~T5, P2W 금지, 다크 패턴 금지"
     }
   ],
@@ -39,7 +41,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-14T11:53:42Z",
+  "updated_at": "2026-12-14T11:57:16Z",
   "model_assignment": {
     "tier": "sonnet-medium",
     "model": "claude-sonnet-5-5",
