@@ -8,10 +8,11 @@
   "thread": "Build autonomous dev and ops harness",
   "branch": "claude/project-thread-n8y5tz",
   "prs": [
-    619
+    619,
+    627
   ],
   "head": null,
-  "last_success_step": "후속(웹 제약·승인 작성자 식별): 보호 채널 승인 워크플로·체크 런 증거·git 훅·전수 비밀 검사·승인 버튼 금지 구현(로컬 시험 통과, 후속 PR 대기)",
+  "last_success_step": "#627 병합(dc4921a). 승인 채널 실동작 확인(#657 시험 실행 run 49241756612 성공, 체크 런 인정 확인) → mode check-only 전환. D-1346(병합 순서·승인 창)·D-1347(정체 감시) 후속 PR 작성(시험 통과, PR 대기)",
   "tests": [
     {
       "name": "vitest tests/harness.test.ts + ci-delivery (로컬)",
@@ -99,7 +100,9 @@
     }
   ],
   "next_steps": [
-    "전체 시험 후 PR 생성(위험도 high, 독립 검증 요청)"
+    "후속 PR 독립 검증·병합",
+    "병합 뒤 stall 점검 첫 실행·지표 확인",
+    "병합 7일 뒤 metrics 재측정"
   ],
   "model_assignment": {
     "tier": "sonnet-medium",
@@ -112,5 +115,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-12T22:58:00Z"
+  "updated_at": "2026-12-14T08:16:33Z"
 }

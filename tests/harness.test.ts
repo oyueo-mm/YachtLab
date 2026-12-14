@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 // @ts-expect-error plain ESM scripts without types
-import { classifyCommand, classifyEdit, classifyPr, loadPolicy, missingOwnerApprovals, ownerApprovals, bareCommand, re } from "../scripts/harness/engine.mjs";
+import { approvalRunTitle, classifyCommand, classifyEdit, classifyPr, loadPolicy, missingOwnerApprovals, ownerApprovals, bareCommand, re } from "../scripts/harness/engine.mjs";
 // @ts-expect-error plain ESM scripts without types
 import { syncAgents, renderBlock } from "../scripts/harness/policy.mjs";
 // @ts-expect-error plain ESM scripts without types
@@ -155,13 +155,19 @@ describe("harness policy: PR classification and OWNER gates", () => {
   });
 
   const approval = (o: Record<string, unknown> = {}) => ({ author_association: "OWNER", created_at: "2026-12-12T23:00:00Z", body: `YACHTLAB-OWNER-APPROVAL sha=${SHA} gate=permission-expansion ref=cmsg_x`, ...o });
-  it("an OWNER approval marker counts only for this head, this gate and a trusted author", () => {
+  it("an OWNER approval marker counts only for this head, this gate and a trusted author (marker mode)", () => {
     const gates = [{ gate: "permission-expansion" }];
-    expect(missingOwnerApprovals(gates, [approval()], SHA)).toEqual([]);
-    expect(missingOwnerApprovals(gates, [approval({ author_association: "NONE" })], SHA)).toEqual(["permission-expansion"]);
-    expect(missingOwnerApprovals(gates, [approval()], "d".repeat(40))).toEqual(["permission-expansion"]);
-    expect(missingOwnerApprovals(gates, [approval({ body: approval().body.replace("permission-expansion", "new-cost") })], SHA)).toEqual(["permission-expansion"]);
+    const policy = { ...loadPolicy(), ownerApproval: { ...loadPolicy().ownerApproval, mode: "marker" } };
+    const miss = (comments: object[], head = SHA) => missingOwnerApprovals(gates, comments, head, { policy });
+    expect(miss([approval()])).toEqual([]);
+    expect(miss([approval({ author_association: "NONE" })])).toEqual(["permission-expansion"]);
+    expect(miss([approval()], "d".repeat(40))).toEqual(["permission-expansion"]);
+    expect(miss([approval({ body: approval().body.replace("permission-expansion", "new-cost") })])).toEqual(["permission-expansion"]);
     expect(ownerApprovals([approval()], SHA)[0].ref).toBe("cmsg_x");
+  });
+  it("the shipped mode is check-only: a marker comment no longer counts (D-1343, verified by the #657 run)", () => {
+    expect(loadPolicy().ownerApproval.mode).toBe("check-only");
+    expect(missingOwnerApprovals([{ gate: "permission-expansion" }], [approval()], SHA)).toEqual(["permission-expansion"]);
   });
 
   const pr = { number: 7, state: "open", draft: false, merged: false, mergeable: true, mergeable_state: "clean", head: { sha: SHA }, labels: [] };
@@ -172,7 +178,11 @@ describe("harness policy: PR classification and OWNER gates", () => {
     const waiting = evaluate({ pr, files, checkRuns: [ci], comments: [verify] });
     expect(waiting.state).toBe("waiting");
     expect(waiting.waiting.map((w: any) => w.code)).toContain("owner-approval-missing");
-    const ready = evaluate({ pr, files, checkRuns: [ci], comments: [verify, approval()] });
+    expect(evaluate({ pr, files, checkRuns: [ci], comments: [verify, approval()] }).state).toBe("waiting");
+    const o = loadPolicy().ownerApproval;
+    const check = { name: `${o.checkNamePrefix}permission-expansion`, app: { id: o.appId }, status: "completed", conclusion: "success", head_sha: SHA, external_id: "harness-approval:5" };
+    const run = { path: o.workflow, head_branch: "main", event: "workflow_dispatch", run_attempt: 1, status: "completed", conclusion: "success", display_title: approvalRunTitle(loadPolicy(), pr.number, SHA, "permission-expansion") };
+    const ready = evaluate({ pr, files, checkRuns: [ci, check], comments: [verify], approvalRuns: { 5: run } });
     expect(ready.state).toBe("ready");
   });
   it("an ordinary harness change needs verification but no OWNER marker", () => {

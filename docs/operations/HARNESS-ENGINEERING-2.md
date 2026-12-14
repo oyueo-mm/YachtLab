@@ -38,7 +38,7 @@ HARNESS-ENGINEERING-1(D-1340~1342) 후속. 결정 D-1343(승인 채널), D-1344(
 
 ## 5. 전환 계획과 미검증
 
-- 모드는 `marker-or-check`(표식도 인정)로 시작한다. OWNER가 승인 런을 한 번 실제로 돌려 `merge-readiness`가 풀어 주는 것을 확인하면 `mode`를 `check-only`로 올리는 PR을 낸다(강화 방향이라 게이트 아님).
+- 모드는 `check-only`(표식 무시)다. `marker-or-check`로 시작해 #657 시험 실행(run 49241756612: check·approve 성공 → 체크 런 `harness-owner-approval: permission-expansion` → `merge-readiness`의 `owner-approval-missing` 해소)으로 채널 실동작을 확인한 뒤 올렸다(강화 방향이라 게이트 아님). 이후 표식 댓글은 증거가 아니다.
 - **미검증**: 워크플로 실행(Actions 접근 불가), Environment 승인자·`checks: write` 토큰 권한의 실제 동작, `run-name` 렌더링과 `display_title` 일치(정적 시험으로 문자열만 대조). 첫 실행에서 실패하면 사건으로 기록하고 모드는 전환하지 않는다.
 - 이 PR 자체가 `permission-expansion`(`checks: write`)과 `policy-weakening`(엔진 기존 줄 변경) 게이트를 건드린다. 새 채널이 없으므로 표식으로 한 번 승인해야 한다.
 

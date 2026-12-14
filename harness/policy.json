@@ -249,7 +249,7 @@
   },
   "ownerApproval": {
     "_": "D-1343: OWNER 승인 증거. 같은 계정 댓글(표식)은 OWNER와 에이전트를 구분하지 못하므로, 보호된 채널(Environment 승인을 거쳐 승인 워크플로가 만든 체크 런)을 증거로 쓴다. mode: marker | marker-or-check | check-only",
-    "mode": "marker-or-check",
+    "mode": "check-only",
     "checkNamePrefix": "harness-owner-approval: ",
     "appId": 15368,
     "workflow": ".github/workflows/harness-approval.yml",

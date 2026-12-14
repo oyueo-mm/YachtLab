@@ -20,7 +20,7 @@
  * Usage: node scripts/ci/merge-readiness.mjs <pr number> [--repo owner/name] [--json]
  */
 import { classifyRisk, RISKS } from "./pr-risk.mjs";
-import { classifyPr, missingOwnerApprovals } from "../harness/engine.mjs";
+import { classifyPr, missingOwnerApprovals, loadPolicy } from "../harness/engine.mjs";
 import { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE, pickInheritable } from "./verification.mjs";
 export { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE, pickInheritable };
 import { GUARDED, RELEASE_CONTROLS, LEDGER_PATH, WRANGLER } from "./worker-release-plan.mjs";
@@ -88,9 +88,10 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
   // marker for THIS head (an AI verifier cannot grant it). Same trust rule as YACHTLAB-VERIFY: owner/member/collaborator comments.
   const harness = classifyPr(files);
   const missingGates = missingOwnerApprovals(harness.ownerGates, comments, head, { checkRuns, runs: approvalRuns, pr: pr.number });
+  const checkOnly = loadPolicy().ownerApproval?.mode === "check-only";
   for (const gate of missingGates) {
     const first = harness.ownerGates.find((g) => g.gate === gate);
-    add(waiting, OWNER_WAIT, `OWNER 승인 필요(${gate}): ${first?.text ?? ""}. 승인: Actions의 'Harness owner approval' 실행(pr=${pr.number} sha=${head} gate=${gate})을 Environment에서 승인하거나, 표식 YACHTLAB-OWNER-APPROVAL sha=<head> gate=${gate} ref=<OWNER 메시지 id>(rollout 동안만)`);
+    add(waiting, OWNER_WAIT, `OWNER 승인 필요(${gate}): ${first?.text ?? ""}. 승인: Actions의 'Harness owner approval' 실행(pr=${pr.number} sha=${head} gate=${gate})을 Environment에서 승인${checkOnly ? "" : `하거나, 표식 YACHTLAB-OWNER-APPROVAL sha=<head> gate=${gate} ref=<OWNER 메시지 id>(rollout 동안만)`}`);
   }
   // D-1346: an OWNER approval is bound to this exact head, so it may be requested only when nothing else can still
   // change the head: no blocker, no CI/behind/verification wait. Until then the request text says "not yet".
