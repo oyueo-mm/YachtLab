@@ -24,12 +24,12 @@ import { TrayCanvas, type TrayPainter } from "./tray-canvas";
  */
 type Pt = { x: number; y: number; t: number };
 type Mark = { x: number; y: number; t: number; a: number; seed: number };
-const SOUND: Record<SynergyKind, LandSound> = { lightning: "zap", meadow: "whoosh", bloom: "chime", sakura: "chime", forest: "thud", abyss: "glass", sea: "whoosh", lava: "fire", frost: "ice", cosmos: "cosmic", aurora: "cosmic", zen: "chime", cafe: "pop", arcade: "spark", nautical: "whoosh", ink: "whoosh", gold: "coin", neon: "zap", silver: "shimmer", bronze: "gild", marble: "shimmer", christmas: "chime" };
+const SOUND: Record<SynergyKind, LandSound> = { lightning: "zap", meadow: "whoosh", bloom: "chime", sakura: "chime", forest: "thud", abyss: "glass", sea: "whoosh", lava: "fire", frost: "ice", cosmos: "cosmic", aurora: "cosmic", zen: "chime", cafe: "pop", arcade: "spark", nautical: "whoosh", ink: "whoosh", gold: "coin", neon: "zap", silver: "shimmer", bronze: "gild", marble: "shimmer", christmas: "chime", heaven: "chime", hell: "fire" };
 /** How long the written path stays on the board (s) and how far apart its marks are (px). */
-const PATH_LIFE: Record<SynergyKind, number> = { lightning: 0.7, meadow: 2.6, bloom: 3.2, sakura: 1.6, forest: 3.4, abyss: 2.2, sea: 2.4, lava: 3.6, frost: 3.6, cosmos: 1.4, aurora: 1.8, zen: 3, cafe: 2.4, arcade: 1.2, nautical: 3.2, ink: 2.4, gold: 2.2, neon: 1.8, silver: 1.5, bronze: 3, marble: 2.2, christmas: 2.6 };
-const MARK_STEP: Record<SynergyKind, number> = { lightning: 0, meadow: 9, bloom: 22, sakura: 16, forest: 20, abyss: 14, sea: 12, lava: 0, frost: 18, cosmos: 10, aurora: 0, zen: 14, cafe: 18, arcade: 14, nautical: 13, ink: 16, gold: 12, neon: 0, silver: 0, bronze: 11, marble: 20, christmas: 15 };
+const PATH_LIFE: Record<SynergyKind, number> = { lightning: 0.7, meadow: 2.6, bloom: 3.2, sakura: 1.6, forest: 3.4, abyss: 2.2, sea: 2.4, lava: 3.6, frost: 3.6, cosmos: 1.4, aurora: 1.8, zen: 3, cafe: 2.4, arcade: 1.2, nautical: 3.2, ink: 2.4, gold: 2.2, neon: 1.8, silver: 1.5, bronze: 3, marble: 2.2, christmas: 2.6, heaven: 2.8, hell: 3 };
+const MARK_STEP: Record<SynergyKind, number> = { lightning: 0, meadow: 9, bloom: 22, sakura: 16, forest: 20, abyss: 14, sea: 12, lava: 0, frost: 18, cosmos: 10, aurora: 0, zen: 14, cafe: 18, arcade: 14, nautical: 13, ink: 16, gold: 12, neon: 0, silver: 0, bronze: 11, marble: 20, christmas: 15, heaven: 17, hell: 15 };
 const LINK_LIFE = 3.6;
-const COLOR: Record<SynergyKind, string> = { lightning: "#a9c6ff", meadow: "#b7e07c", bloom: "#ff8fb0", sakura: "#ffc4d6", forest: "#8cc152", abyss: "#5ff5e4", sea: "#7fe8dc", lava: "#ff7a2a", frost: "#dff6ff", cosmos: "#d9c8ff", aurora: "#7dffcb" , zen: "#e8d9a0", cafe: "#ffb7c9", arcade: "#35f0ff", nautical: "#a33a2a", ink: "#15120f", gold: "#ffd75e", neon: "#ff4fcf", silver: "#e6f2ff", bronze: "#d08a4a", marble: "#d9dee8", christmas: "#ffd27a" };
+const COLOR: Record<SynergyKind, string> = { lightning: "#a9c6ff", meadow: "#b7e07c", bloom: "#ff8fb0", sakura: "#ffc4d6", forest: "#8cc152", abyss: "#5ff5e4", sea: "#7fe8dc", lava: "#ff7a2a", frost: "#dff6ff", cosmos: "#d9c8ff", aurora: "#7dffcb" , zen: "#e8d9a0", cafe: "#ffb7c9", arcade: "#35f0ff", nautical: "#a33a2a", ink: "#15120f", gold: "#ffd75e", neon: "#ff4fcf", silver: "#e6f2ff", bronze: "#d08a4a", marble: "#d9dee8", christmas: "#ffd27a", heaven: "#ffe9a0", hell: "#ff6a2a" };
 
 export class SynergyLayer implements TrayPainter {
   /** Draws only while a path, link or particle is alive (nothing idle). */
@@ -48,7 +48,7 @@ export class SynergyLayer implements TrayPainter {
   private lease: ReturnType<typeof TrayCanvas.acquire>;
   private host: TrayCanvas;
 
-  constructor(private tray: HTMLElement, private kind: SynergyKind, private power: number, budget: number, private sound: () => boolean, private tone: "light" | "dark" = "light") {
+  constructor(private tray: HTMLElement, private kind: SynergyKind, private power: number, budget: number, private sound: () => boolean, private tone: "light" | "dark" = "light", private cross = false) {
     this.rect = rectCache(tray);
     this.fx = new FxCanvas(null);
     this.fx.budget = budget;
@@ -142,6 +142,8 @@ export class SynergyLayer implements TrayPainter {
     }
     if (this.kind === "sakura") this.fx.emit({ shape: "petal", colors: ["#ffc4d6", "#ff9fba", "#ffffff"], n: 0.8 * this.power, speed: [20, 50], life: [0.6, 1], size: [2, 3.5], spin: 7, drag: 0.5 }, x, y);
     if (this.kind === "christmas") this.fx.emit({ shape: "glow", colors: ["#ffffff", "#e6f4ff"], n: 0.4 * this.power, speed: [4, 16], gravity: 30, life: [0.7, 1.1], size: [1.2, 2.2] }, x, y);
+    if (this.kind === "heaven") this.fx.emit({ shape: "petal", colors: this.cross ? ["#ffe9a0", "#ffd27a"] : ["#ffffff", "#fff3c4", "#ffe9a0"], n: 0.6 * this.power, speed: [6, 22], gravity: 22, life: [0.7, 1.2], size: [2, 3.6], spin: 5, drag: 0.5 }, x, y);
+    if (this.kind === "hell") this.fx.emit({ shape: "ember", colors: ["#ffcf45", "#ff6a29", "#dc3725"], n: (this.cross ? 0.9 : 0.6) * this.power, speed: [6, 24], gravity: -50, life: [0.5, 0.9], size: [1.6, 3], glow: true }, x, y);
     if (this.kind === "cosmos") this.fx.emit({ shape: "star", colors: ["#ffffff", "#c6a3ff"], n: 0.5 * this.power, speed: [5, 20], life: [0.5, 0.9], size: [1.5, 2.5], glow: true }, x, y);
     if (this.kind === "abyss" || this.kind === "sea") this.fx.emit({ shape: "bubble", colors: ["#bff3ff"], n: 0.35 * this.power, speed: [5, 15], gravity: -60, life: [0.8, 1.2], size: [1.2, 2.6] }, x, y);
   }
@@ -173,6 +175,8 @@ export class SynergyLayer implements TrayPainter {
       neon: { shape: "spark" as const, colors: ["#ff4fcf", "#27d7ff", "#ffffff"], speed: [70, 160] as [number, number], glow: true, life: [0.2, 0.45] as [number, number] },
       // COLLECTION-6: marble is stone, not light — a few fine chips, no glow; Christmas is soft snow with a few warm lights
       marble: { shape: "chip" as const, colors: this.tone === "dark" ? ["#e8eef8", "#9aa6bb", "#5d6678"] : ["#ffffff", "#d7dce6", "#9aa3b2"], speed: [20, 55] as [number, number], life: [0.35, 0.65] as [number, number], spin: 3, gravity: 90 },
+      heaven: { shape: "petal" as const, colors: this.cross ? ["#ffe9a0", "#ffd27a", "#fff3c4"] : ["#ffffff", "#fff3c4", "#ffe9a0"], speed: [24, 70] as [number, number], life: [0.8, 1.3] as [number, number], spin: 5, gravity: 30, drag: 0.5 },
+      hell: { shape: "ember" as const, colors: ["#ffd27a", "#ff7a2e", "#dc3725"], speed: [40, 110] as [number, number], gravity: -40, glow: true, life: [0.5, 0.9] as [number, number] },
       christmas: { shape: "glow" as const, colors: ["#ffffff", "#e6f4ff", "#ffd27a", "#ff8a7a"], speed: [14, 46] as [number, number], gravity: 38, life: [0.8, 1.3] as [number, number] },
     }[this.kind];
     if (this.kind === "arcade") {
@@ -386,6 +390,30 @@ export class SynergyLayer implements TrayPainter {
       });
       return;
     }
+    if (k === "heaven") {
+      // a soft golden wake with a pale core (over the dark hell board the gold runs brighter, as if poured into the cracks)
+      g.globalCompositeOperation = "lighter";
+      g.strokeStyle = this.cross ? "#ffd27a" : "#ffe9a0";
+      g.lineWidth = this.cross ? 6 : 5;
+      banded((f) => (g.globalAlpha = (this.cross ? 0.22 : 0.14) * f));
+      g.strokeStyle = "#fffbe8";
+      g.lineWidth = 1.4;
+      banded((f) => (g.globalAlpha = 0.6 * f));
+      g.globalCompositeOperation = "source-over";
+      return;
+    }
+    if (k === "hell") {
+      // a smouldering wake: a dark scorch with an ember core (on the heaven board the marble is charred under it)
+      g.strokeStyle = this.cross ? "#1a0d08" : "#3a0c10";
+      g.lineWidth = this.cross ? 6 : 5;
+      banded((f) => (g.globalAlpha = (this.cross ? 0.34 : 0.22) * f));
+      g.globalCompositeOperation = "lighter";
+      g.strokeStyle = "#ff6a2a";
+      g.lineWidth = 1.8;
+      banded((f) => (g.globalAlpha = 0.55 * f * (0.8 + 0.2 * Math.sin(now / 120))));
+      g.globalCompositeOperation = "source-over";
+      return;
+    }
     if (k === "christmas") {
       // a warm string-light wake: a dim amber halo under the die's path
       g.strokeStyle = "#ffb35a";
@@ -542,6 +570,30 @@ export class SynergyLayer implements TrayPainter {
         g.beginPath();
         g.arc(bx, by, 1, 0, Math.PI * 2);
         g.fill();
+        break;
+      }
+      case "heaven": {
+        // a small feather laid along the path (gold when it falls on the hell board)
+        const l = 3 + 3 * grow, c = Math.cos(m.a + (m.seed % 5) * 0.5), sn = Math.sin(m.a + (m.seed % 5) * 0.5);
+        g.strokeStyle = this.cross ? "#ffe9a0" : "#ffffff";
+        g.lineWidth = 1.1;
+        g.lineCap = "round";
+        g.globalAlpha = 0.85 * fade;
+        g.beginPath(); g.moveTo(m.x - c * l, m.y - sn * l); g.lineTo(m.x + c * l, m.y + sn * l); g.stroke();
+        g.lineWidth = 0.7;
+        g.globalAlpha = 0.55 * fade;
+        g.beginPath(); g.moveTo(m.x - c * l * 0.4 - sn * 2, m.y - sn * l * 0.4 + c * 2); g.lineTo(m.x + c * l * 0.3, m.y + sn * l * 0.3); g.moveTo(m.x - c * l * 0.4 + sn * 2, m.y - sn * l * 0.4 - c * 2); g.lineTo(m.x + c * l * 0.3, m.y + sn * l * 0.3); g.stroke();
+        break;
+      }
+      case "hell": {
+        // a scorch ring with a hot speck (charred marble when it falls on the heaven board)
+        g.strokeStyle = this.cross ? "#2a1610" : "#4a1218";
+        g.lineWidth = 1.6;
+        g.globalAlpha = 0.55 * fade;
+        g.beginPath(); g.arc(m.x, m.y, 2 + 3 * grow, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = "#ff8a2a";
+        g.globalAlpha = (0.5 + 0.3 * Math.sin(now / 140 + m.seed)) * fade;
+        g.beginPath(); g.arc(m.x, m.y, 1.1 * grow + 0.4, 0, Math.PI * 2); g.fill();
         break;
       }
       case "christmas": {
@@ -809,6 +861,44 @@ export class SynergyLayer implements TrayPainter {
           g.moveTo(a.x + dx * Math.max(0, u - 0.08), a.y + dy * Math.max(0, u - 0.08));
           g.lineTo(a.x + dx * Math.min(1, u + 0.08), a.y + dy * Math.min(1, u + 0.08));
           g.stroke();
+          break;
+        }
+        case "heaven": {
+          // a thread of light with a small halo ring that glides between the dice
+          g.globalCompositeOperation = "lighter";
+          g.strokeStyle = this.cross ? "#ffd27a" : "#ffe9a0";
+          g.lineWidth = 4;
+          g.globalAlpha = 0.16 * Math.min(1, fade);
+          g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(bx, by); g.stroke();
+          g.strokeStyle = "#fffbe8";
+          g.lineWidth = 1.2;
+          g.globalAlpha = 0.8 * Math.min(1, fade);
+          g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(bx, by); g.stroke();
+          const hu = (now / 1400 + i * 0.37) % 1;
+          g.lineWidth = 1.4;
+          g.beginPath(); g.ellipse(a.x + (bx - a.x) * hu, a.y + (by - a.y) * hu, 5, 2.4, 0, 0, Math.PI * 2); g.stroke();
+          g.globalCompositeOperation = "source-over";
+          break;
+        }
+        case "hell": {
+          // a jagged red crack between the dice, breathing
+          const dx = bx - a.x, dy = by - a.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+          const segs = Math.max(4, Math.round(8 * fxTierParams().linkDetail));
+          const zig = () => {
+            g.beginPath(); g.moveTo(a.x, a.y);
+            for (let q = 1; q < segs; q++) { const t = q / segs, off = (((q * 7 + i * 3) % 5) - 2) * 2.6; g.lineTo(a.x + dx * t + nx * off, a.y + dy * t + ny * off); }
+            g.lineTo(bx, by);
+          };
+          g.globalCompositeOperation = "lighter";
+          g.strokeStyle = "#ff3a1c";
+          g.lineWidth = 4;
+          g.globalAlpha = 0.16 * Math.min(1, fade) * (0.7 + 0.3 * Math.sin(now / 200 + i));
+          zig(); g.stroke();
+          g.strokeStyle = "#ffcf7a";
+          g.lineWidth = 1.2;
+          g.globalAlpha = 0.85 * Math.min(1, fade);
+          zig(); g.stroke();
+          g.globalCompositeOperation = "source-over";
           break;
         }
         case "christmas": {

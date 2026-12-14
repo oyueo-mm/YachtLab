@@ -14,6 +14,7 @@
 import { COLLECTION3_KO as C3 } from "../i18n/collection3-ko";
 import { COLLECTION4_KO as C4 } from "../i18n/collection4-ko";
 import { COLLECTION5_KO as C5 } from "../i18n/collection5-ko";
+import { COLLECTION7_KO as C7 } from "../i18n/collection7-ko";
 import { COLLECTION2_KO as C2 } from "../i18n/collection2-ko";
 export type FxShape =
   | "dot" | "glow" | "spark" | "ember" | "flame" | "smoke" | "crystal" | "snow" | "star" | "petal" | "leaf"
@@ -337,6 +338,21 @@ export const DICE_FX: Record<string, DiceFxProfile> = {
     impact: { burst: [e("bubble", ["#bff3ff", "#ffffff"], 4, { speed: [20, 50], gravity: -60, size: [1.5, 3.5] })] },
     land: { burst: [e("bubble", ["#bff3ff", "#9ffff4", "#ffffff"], 10, { speed: [20, 60], gravity: -90, life: [0.7, 1.1], size: [1.5, 4] }), e("glow", ["#3fe0d0"], 6, { speed: [20, 50], glow: true, life: [0.6, 0.9] })], ring: [ring("#3fe0d0", 22, { glow: true, life: 0.8 }), ring("#9ffff4", 34, { delay: 0.15, life: 0.9 })] },
     sound: "glass",
+  },
+  /* ---------------- CELESTIAL-INFERNAL-3 (2026-12-14): 천국·지옥 ---------------- */
+  "dice.heaven_wing": {
+    lv2: C7.fx["dice.heaven_wing"][0], lv3: C7.fx["dice.heaven_wing"][1],
+    trail: [e("petal", ["#ffffff", "#fff3c4", "#ffe9a0"], 0.6, { speed: [4, 14], life: [0.6, 1], size: [2, 3.4], gravity: 18, spin: 5, drag: 0.5, alpha: 0.9 }), e("glow", ["#ffe9a0", "#ffffff"], 0.8, { speed: [2, 8], life: [0.4, 0.7], size: [1.4, 2.6], glow: true, alpha: 0.7 })],
+    impact: { burst: [e("petal", ["#ffffff", "#fff3c4"], 4, { speed: [30, 70], gravity: 40, life: [0.6, 1], size: [2, 3.4], spin: 6 })] },
+    land: { burst: [e("petal", ["#ffffff", "#fff3c4", "#ffe9a0"], 10, { speed: [30, 90], gravity: 30, life: [0.8, 1.3], size: [2, 3.8], spin: 6, drag: 0.4 }), e("glow", ["#ffe9a0", "#ffffff"], 6, { speed: [10, 40], glow: true, life: [0.6, 1] })], ring: [ring("#ffe9a0", 26, { width: 2, life: 0.9, glow: true, fill: "rgba(255,233,160,0.10)" }), ring("#ffffff", 40, { delay: 0.12, width: 1.2, life: 1 })] },
+    sound: "chime",
+  },
+  "dice.hell_ember": {
+    lv2: C7.fx["dice.hell_ember"][0], lv3: C7.fx["dice.hell_ember"][1],
+    trail: [e("ember", ["#ffcf45", "#ff6a29", "#dc3725"], 0.9, { speed: [4, 14], life: [0.45, 0.8], size: [1.6, 3], gravity: -40, glow: true, alpha: 0.9 }), e("smoke", ["#2a1418", "#4a2a2a"], 0.4, { speed: [2, 8], life: [0.5, 0.8], size: [3, 5], grow: 1.6, alpha: 0.25 })],
+    impact: { burst: [e("ember", ["#ffcf45", "#ff6a29"], 5, { speed: [40, 90], gravity: 60, life: [0.4, 0.7], size: [1.6, 3], glow: true })] },
+    land: { burst: [e("ember", ["#ffd27a", "#ff6a29", "#dc3725"], 12, { speed: [40, 110], gravity: -20, life: [0.5, 0.9], size: [1.6, 3.4], glow: true }), e("smoke", ["#2a1418", "#5a2a24"], 3, { speed: [6, 18], gravity: -30, grow: 2.2, alpha: 0.3, size: [5, 9], life: [0.7, 1.1] })], ring: [ring("#ff6a2a", 24, { width: 2.2, life: 0.8, glow: true, fill: "rgba(255,90,40,0.10)" }), ring("#ffcf7a", 38, { delay: 0.1, width: 1.2, life: 0.9 })], lines: [{ kind: "crack", color: "#ff6a2a", n: 4, length: 30, life: 0.9, glow: true }] },
+    sound: "fire",
   },
   /* ---------------- COSMETIC-COLLECTION-2 (2026-12-03): 디저트 카페 · 고요한 정원 ---------------- */
   "dice.cookie": {

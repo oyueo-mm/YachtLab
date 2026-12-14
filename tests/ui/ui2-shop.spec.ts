@@ -51,7 +51,7 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   const promo = page.getByRole("region", { name: "추천 컬렉션" });
   await expect(promo).toBeVisible();
   const slides = promo.locator('[aria-roledescription="slide"]');
-  await expect(slides).toHaveCount(23); // +2 marble·christmas (COLLECTION-6); +1 sea (COLLECTION-5, rev 11); // +2 collections (zen, cafe) +2 (arcade, nautical) +1 (ink), COLLECTION-2; +4 (gold, neon, silver, bronze), COLLECTION-4
+  await expect(slides).toHaveCount(25); // +2 천국·지옥 (CELESTIAL-INFERNAL-3, rev 12); +2 marble·christmas (COLLECTION-6); +1 sea (COLLECTION-5, rev 11); // +2 collections (zen, cafe) +2 (arcade, nautical) +1 (ink), COLLECTION-2; +4 (gold, neon, silver, bronze), COLLECTION-4
   await expect(promo).not.toContainText(/할인|세일|%|묶음/);
   const current = () => promo.locator('.promo-dots [aria-current="true"]').getAttribute("aria-label");
   expect(await current()).toMatch(/^1번째/);
@@ -81,6 +81,10 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   expect(await current()).toMatch(/^22번째.*대리석/); // COLLECTION-6
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
   expect(await current()).toMatch(/^23번째.*크리스마스/);
+  await promo.getByRole("button", { name: "다음 슬라이드" }).click();
+  expect(await current()).toMatch(/^24번째.*천국/); // CELESTIAL-INFERNAL-3
+  await promo.getByRole("button", { name: "다음 슬라이드" }).click();
+  expect(await current()).toMatch(/^25번째.*지옥/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
   expect(await current()).toMatch(/^1번째/); // wraps around
   // reduced motion (test default): auto-advance starts paused and says so
@@ -132,10 +136,10 @@ test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전
   await pickDetail(page, "가격대", "8,000코인 이상");
   const top = page.getByRole("list", { name: "주사위 상품" }).locator(".item-card");
   await expect(top.first()).toBeVisible();
-  for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.lava", "dice.galaxy", "dice.thunder", "dice.aurora", "dice.abyss", "dice.christmas"]).toContain(id); // ITEM-1B·ITEM-2: 신화 주사위 (+ COLLECTION-6: 상시 판매 홀리)
+  for (const id of await top.evaluateAll((cards) => cards.map((c) => c.getAttribute("data-item")))) expect(["dice.lava", "dice.galaxy", "dice.thunder", "dice.aurora", "dice.abyss", "dice.christmas", "dice.heaven_wing", "dice.hell_ember"]).toContain(id); // CELESTIAL-INFERNAL-3: + 천상의 날개·심연의 업화; ITEM-1B·ITEM-2: 신화 주사위 (+ COLLECTION-6: 상시 판매 홀리)
   await pickOption(page, "정렬", "신상품순");
   await pickDetail(page, "가격대", "모든 가격대");
-  await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss|pebble|cookie|pixel_cube|brass_parchment|ink_hanji|neon_cyan|gold_ruby|sea_pearl)/);
+  await expect(page.locator(".shop-grid-full .item-card").first()).toHaveAttribute("data-item", /dice\.(thunder|meadow|flower|sakura|abyss|pebble|cookie|pixel_cube|brass_parchment|ink_hanji|neon_cyan|gold_ruby|sea_pearl|heaven_wing|hell_ember)/);
   expect(await noOverflow(page)).toBe(true);
 });
 
@@ -295,10 +299,11 @@ test("뽑기 풀 재편(GACHA-POOL-3): 주사위·보드판만 나오고, 이전
   let sheet = page.getByRole("dialog", { name: "뽑기 확률 상세" });
   const view = oddsView("standard", false, at);
   const items = view.tiers.flatMap((t) => t.items);
-  expect(items.length).toBe(53); // 51 + the holly die and the snowy-pier board (GACHA-POOL-3@2)
+  expect(items.length).toBe(57); // 51 + the holly die and the snowy-pier board (GACHA-POOL-3@2) + the four 천국·지옥 mythic items (GACHA-POOL-3@3)
   expect(items.every((i) => i.category === "dice" || i.category === "board")).toBe(true);
-  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(53);
+  await expect(sheet.locator("tbody tr[data-item]")).toHaveCount(57);
   await expect(sheet.locator('tr[data-item="board.sea_chart"]')).toHaveCount(1);
+  await expect(sheet.locator('tr[data-item="board.heaven"], tr[data-item="dice.hell_ember"]')).toHaveCount(2);
   await expect(sheet).toContainText("주사위와 보드판만 나오고");
   await expect(sheet.locator('tr[data-item="emote.sleepy"]')).toHaveCount(0);
   await expect(sheet.locator('tr[data-item="dice.christmas"]')).toHaveCount(1);

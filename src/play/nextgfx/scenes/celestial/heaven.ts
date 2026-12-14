@@ -499,7 +499,7 @@ void main(){
 }`.replace("HERO_C", `vec2(${HEAVEN.hero[0]} * HW, ${HEAVEN.hero[1] + 0.05})`);
 
 export const heavenScene = () =>
-  celScene("board.heaven", UPDATE, DRAW, (rt, sp) => {
+  celScene("board.heaven.v1", UPDATE, DRAW, (rt, sp) => {
     // a landing: a ring of light through the clouds, a wide burst that parts them and loosens feathers
     for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.05 + 0.03 * im.s, (im.kind === "land" ? 0.5 : 0.28) * im.s, 0.55 + 0.4 * im.s, 0);
     // a die at rest is blessed: a halo on its rim

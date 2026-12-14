@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-06m3av",
   "prs": [],
   "head": null,
-  "last_success_step": "시제품 2종·연구실 연결·시험·기획 문서·결정 작성",
+  "last_success_step": "정식 상품 4종 등록·장면 승격·폴백·시너지·풀 확장·시험 갱신",
   "tests": [
     {
       "name": "tsc --noEmit -p tsconfig.json",
@@ -26,10 +26,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "OWNER 시안 확인(방향 A/B 선택, 컬렉션·등급 결정)",
-    "독립 검증·병합(병합 전담 스레드)",
-    "실기기 GPU 성능 측정(미측정)",
-    "선택 뒤 운영 이식(D-1410 방식 폴백, 카탈로그·경제는 별도 승인)"
+    "실기기 GPU 성능 측정(미측정; 에뮬레이션만)",
+    "SEO·GEO는 OWNER 지시 전까지 시작 안 함"
   ],
   "decisions": [
     {
@@ -51,17 +49,33 @@
       "what": "전용 주사위 4종은 DiceLook 직접 주입(카탈로그 없음), 새 무늬 celestial·infernal",
       "why": "등급·경제 미정, 정식 등록 금지",
       "ref": "D-1423"
+    },
+    {
+      "what": "천국·지옥을 정식 상품 4종(보드판 2·주사위 2, 신화, 상시 판매)으로 등록, 2차 A안 외형·교차 시너지 유지",
+      "why": "OWNER CELESTIAL-INFERNAL-3 (cmsg_012b5mPN1bhJJ1JNbsYDmRxeL97VQDZTUoDKtKmehE8Xqm, 12-14 재확인: 주사위 4종 아님)",
+      "ref": "D-1424"
+    },
+    {
+      "what": "4종을 일반 뽑기 풀 신화에 파동 3으로 합류(신화 5→9), 확률표 odds1-42b4c6f5, 이전 표 pool6 인식",
+      "why": "OWNER 12-03 신상품과 함께 풀 확대 + 12-14 신화 정책 파생",
+      "ref": "D-1425"
     }
   ],
   "approvals": [
     {
-      "item": "시안(방향 A/B)·컬렉션 등급·경제 결정(OWNER 확인 전 정식 등록·가격·뽑기 풀·출시 금지)",
-      "state": "pending"
+      "item": "시안·등급·정식 등록",
+      "state": "approved",
+      "by": "OWNER cmsg_012b5mPN1bhJJ1JNbsYDmRxeL97VQDZTUoDKtKmehE8Xqm"
+    },
+    {
+      "item": "뽑기 풀 변경(draw 정책 제안 항목) 수동 Worker 승인 worker-production-approval",
+      "state": "pending_owner_click"
     }
   ],
   "next_steps": [
-    "#650 재검증·병합 대기(head 68d0591), 병합 뒤 2차(로컬 브랜치 wip-celestial2)를 후속 PR로",
-    "OWNER 시안 선택 대기"
+    "PR 독립 검증(고위험: 경제·draw)·병합",
+    "병합 뒤 Worker 수동 승인 1회(다른 승인과 묶음)",
+    "배포 뒤 확률표 버전·상점 4종·뽑기 확인(기술 검증)"
   ],
   "delivery": {
     "priority": "P2",
@@ -86,10 +100,9 @@
     "checkpoint": "PR 준비"
   },
   "wait": {
-    "kind": "user_action",
-    "detail": "OWNER 시안 확인(방향 A/B 선택, 컬렉션 등급·경제 결정)",
-    "action": "연구실 차세대 보드판에서 천국·지옥 확인",
-    "since": "2026-12-13T00:00:00Z"
+    "kind": "ci_or_review",
+    "detail": "PR 독립 검증과 병합",
+    "since": "2026-12-14T12:20:00Z"
   },
   "metrics": {
     "owner_questions": 0,

@@ -2,6 +2,7 @@ import { COLLECTION2_KO as C2 } from "./i18n/collection2-ko";
 import { COLLECTION3_KO as C3 } from "./i18n/collection3-ko";
 import { COLLECTION4_KO as C4 } from "./i18n/collection4-ko";
 import { COLLECTION5_KO as C5 } from "./i18n/collection5-ko";
+import { COLLECTION7_KO as C7 } from "./i18n/collection7-ko";
 /**
  * Level descriptions of the dice and board upgrade effects (shop, catalog, server). The effect data
  * itself lives in dice-fx.ts / board-fx.ts and loads with the 3D table or the board layer only.
@@ -48,6 +49,8 @@ export const DICE_FX_TEXT: Record<string, [string, string]> = {
   "dice.pebble": C2.fx["dice.pebble"],
   "dice.ink_hanji": C3.fx["dice.ink_hanji"],
   "dice.sea_pearl": C5.fx["dice.sea_pearl"],
+  "dice.heaven_wing": C7.fx["dice.heaven_wing"],
+  "dice.hell_ember": C7.fx["dice.hell_ember"],
   "dice.abyss": [ "심해의 발광 입자가 은은하게 따라와요", "착지하면 기포가 솟고 발광 물결이 두 겹으로 퍼져요"]
 };
 
@@ -86,6 +89,8 @@ export const BOARD_FX_TEXT: Record<string, [string, string]> = {
   "board.gold_vault": C4.fx["board.gold_vault"],
   "board.silver_plate": C4.fx["board.silver_plate"],
   "board.bronze_plate": C4.fx["board.bronze_plate"],
-  "board.neon_grid": C4.fx["board.neon_grid"]
+  "board.neon_grid": C4.fx["board.neon_grid"],
+  "board.heaven": C7.fx["board.heaven"],
+  "board.hell": C7.fx["board.hell"]
 };
 
