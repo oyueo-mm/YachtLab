@@ -3,6 +3,7 @@ import type { MatchReceipt } from "../economy/live/receipt";
 import type { MatchRecord } from "./records";
 import { t } from "../i18n";
 import { loginBlock } from "./login-env";
+import { COOKIE_MARK, cookieSessionCapable, credentialsFor, isCookieSession } from "./session-mode";
 
 /**
  * Browser side of accounts (Phase 4). Sign-in is optional and off until the server says it is
@@ -76,7 +77,8 @@ function setSession(value: string | null) {
 /** Header for API calls (online room join/create also send it, so a signed-in seat is recorded). */
 export const authHeader = (): Record<string, string> => {
   const s = session();
-  return s ? { authorization: "Bearer " + s } : {};
+  // D-1482: a cookie session has nothing to send as a header; the browser attaches the HttpOnly cookie itself.
+  return s && !isCookieSession(s) ? { authorization: "Bearer " + s } : {};
 };
 
 export class AccountError extends Error {
@@ -91,6 +93,7 @@ export async function api<T>(server: string, path: string, init: { method?: stri
       method: init.method ?? (init.body === undefined ? "GET" : "POST"),
       headers: { ...(init.body !== undefined ? { "content-type": "application/json" } : {}), ...authHeader() },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      ...credentialsFor(server),
     });
   } catch {
     throw new AccountError("NETWORK", "서버에 연결할 수 없어요.");
@@ -241,12 +244,32 @@ export async function completeSignIn(server: string | null): Promise<{ ok: boole
   const state = takePendingState();
   if (!server || !state) return { ok: false, message: t("login.err.noState") };
   try {
-    const r = await api<{ session: string }>(server, "/api/auth/exchange", { body: { code, clientState: state } });
-    if (!setSession(r.session)) return { ok: false, message: t("login.err.storage") };
+    // D-1482: on the official site the server keeps the session in an HttpOnly cookie and answers with who signed in, not a token.
+    const r = await api<{ session: string | null; cookie?: boolean; userId?: string }>(server, "/api/auth/exchange", { body: { code, clientState: state, ...(cookieSessionCapable(server) ? { cookie: true } : {}) } });
+    const value = r.session ?? (r.cookie && r.userId && /^u_[A-Za-z0-9_-]{22}$/.test(r.userId) ? `s1.${r.userId}.${COOKIE_MARK}` : null);
+    if (!value || !setSession(value)) return { ok: false, message: t("login.err.storage") };
     return { ok: true, message: t("login.ok") };
   } catch (e) {
     if (e instanceof AccountError && e.code === "NETWORK") return { ok: false, message: t("login.err.network") };
     return { ok: false, message: e instanceof Error ? e.message : "로그인을 완료하지 못했어요." };
+  }
+}
+
+/**
+ * D-1482: a session made before the cookie existed (a bearer token in localStorage) moves into the HttpOnly cookie once, on the
+ * official site: the server sets the cookie from the token it is shown, then the page drops the token and keeps only the marker.
+ * Best effort: on any failure the old session simply keeps working.
+ */
+export async function upgradeSessionToCookie(server: string | null): Promise<boolean> {
+  const s = session();
+  if (!server || !s || isCookieSession(s) || !cookieSessionCapable(server)) return false;
+  try {
+    await api<{ ok: boolean }>(server, "/api/me/session/cookie", { body: {} });
+    const userId = s.split(".")[1];
+    // the account is unchanged, so no "session changed" event is needed beyond the one setSession sends
+    return session() === s ? setSession(`s1.${userId}.${COOKIE_MARK}`) : false;
+  } catch {
+    return false;
   }
 }
 

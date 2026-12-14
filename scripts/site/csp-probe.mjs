@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * SECURITY-2 P-7: load the built site (dist-site/) with the Content-Security-Policy-Report-Only header from its own
- * `_headers` and list every violation the browser reports across the main screens and static pages.
+ * SECURITY-2 P-7: load the built site (dist-site/) with the Content-Security-Policy header from its own
+ * `_headers` (served ENFORCED here, as production will, and every violation is listed) and list every violation the browser reports across the main screens and static pages.
  *
  *   node scripts/site/build-site.mjs, then: node scripts/site/csp-probe.mjs [dist-site]
  *
- * Exit 1 when any violation is reported. Serves files from localhost only; no network, no credentials, nothing is blocked.
+ * Exit 1 when any violation is reported. Serves files from localhost only; no network, no credentials.
  * Limits: it opens screens and clicks the first button, it does not play a game or sign in, so third-party flows
  * (Google sign-in is a top-level navigation and not covered by the policy) and server calls are not exercised.
  */
@@ -16,9 +16,9 @@ import { chromium } from "playwright";
 
 const root = path.resolve(process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : "dist-site");
 const headers = readFileSync(path.join(root, "_headers"), "utf8");
-const csp = /^\s+Content-Security-Policy-Report-Only: (.+)$/m.exec(headers)?.[1];
+const csp = /^\s+Content-Security-Policy(?:-Report-Only)?: (.+)$/m.exec(headers)?.[1];
 if (!csp) {
-  console.error("no Content-Security-Policy-Report-Only in _headers");
+  console.error("no Content-Security-Policy in _headers");
   process.exit(1);
 }
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".txt": "text/plain", ".xml": "application/xml" };
@@ -27,7 +27,7 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(root)) return res.writeHead(403).end();
   if (existsSync(file) && statSync(file).isDirectory()) file = path.join(file, "index.html");
   if (!existsSync(file)) return res.writeHead(404).end("not found");
-  res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream", "Content-Security-Policy-Report-Only": csp });
+  res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream", "Content-Security-Policy": csp });
   createReadStream(file).pipe(res);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -50,8 +50,27 @@ for (const url of SCREENS) {
   await page.waitForTimeout(400);
   await page.close();
 }
+// Workers do not dispatch `securitypolicyviolation` to the page, so the one worker-side need is checked directly: the game review and the
+// strong AI compile WebAssembly inside a Web Worker (src/product-ai). A blob worker inherits the page's policy; compiling the smallest
+// valid module there fails under a policy without 'wasm-unsafe-eval' (measured in COMMERCIALIZATION-1 C, D-1481).
+{
+  const page = await browser.newPage();
+  await page.goto(base + "/", { waitUntil: "load" }).catch(() => {});
+  const result = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const src = "WebAssembly.compile(new Uint8Array([0,97,115,109,1,0,0,0])).then(()=>postMessage('ok'),(e)=>postMessage('blocked: '+e.message))";
+        const w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+        w.onmessage = (e) => resolve(String(e.data));
+        w.onerror = () => resolve("blocked: worker error");
+        setTimeout(() => resolve("blocked: timeout"), 5000);
+      }),
+  );
+  if (result !== "ok") found.set(`worker-wasm | ${result.slice(0, 100)} | | /`, 1);
+  await page.close();
+}
 await browser.close();
 server.close();
-console.log(`CSP report-only probe: ${SCREENS.length} pages, ${found.size} distinct violations`);
+console.log(`CSP probe: ${SCREENS.length} pages, ${found.size} distinct violations`);
 for (const [key, n] of found) console.log(`  ${n}x ${key}`);
 process.exit(found.size ? 1 : 0);

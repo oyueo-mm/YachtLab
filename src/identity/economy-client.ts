@@ -1,5 +1,6 @@
 import type { DrawPool, DrawReceipt, DrawStatus } from "../economy/live/draw";
 import { authHeader, session } from "./account-client";
+import { credentialsFor } from "./session-mode";
 import { guest } from "./local";
 import type { Loadout, PublicLook, Slots } from "../economy/live/catalog";
 import type { QuestSlot } from "../economy/live/rewards";
@@ -70,6 +71,7 @@ async function call<T>(server: string, path: string, body?: unknown, init: { kee
       ...(init.keepalive ? { keepalive: true } : {}),
       headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), ...authHeader() },
       body: body === undefined ? undefined : JSON.stringify(body),
+      ...(account === GUEST_OWNER ? {} : credentialsFor(server)),
     });
   } catch {
     throw new EconomyError("NETWORK", "서버에 연결할 수 없어요.");

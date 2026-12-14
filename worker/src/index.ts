@@ -26,7 +26,8 @@ import { CLEANUP_PARKED_CHECK_MS, CleanupQueue, EXT_CLEANUP_TABLE, INDEX_TARGET,
 const ADMIN_TARGET = "@admin";
 const BOARD_TARGET = "@board";
 import { sameText, seal, unseal } from "./oidc";
-import { SUSPENDED_MESSAGE, authConfig, handleAccountRoute, sessionUser, type AccountBackends, type GuestApi, type UserApi } from "./accounts-api";
+import { verifySocketToken } from "./socket-token";
+import { SESSION_COOKIE, SUSPENDED_MESSAGE, authConfig, handleAccountRoute, sessionUser, type AccountBackends, type GuestApi, type UserApi } from "./accounts-api";
 import type { MatchRecord } from "../../src/identity/records";
 import type { SeatSpec } from "../../src/online/room";
 import type { PublicLook } from "../../src/economy/live/catalog";
@@ -2058,6 +2059,8 @@ export class MatchHub extends DurableObject<Env> {
       transaction: (run) => ctx.storage.transactionSync(run),
       // release-guard:auth begin — D-307: any change between these markers is a manual Worker release
       auth: async (session) => {
+        // D-1482: a cookie session names itself to the quick-match socket with a ten-minute matchmaking token
+        if (session.startsWith("w1.")) return env.AUTH_SECRET && authConfig(env) ? verifySocketToken(env.AUTH_SECRET, session, Date.now()) : null;
         const m = /^s1\.(u_[A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/.exec(session);
         if (!m || !authConfig(env)) return null;
         // ADMIN-1: a restricted / suspended account cannot queue as a member
@@ -2198,7 +2201,9 @@ const json = (status: number, body: unknown, origin: string | null, cache = "no-
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": cache,
-      ...(origin ? { "access-control-allow-origin": origin, vary: "Origin" } : {}),
+      "x-content-type-options": "nosniff",
+      // D-1482: the session cookie travels on credentialed requests from an allowed page; the origin is always named, never "*".
+      ...(origin ? { "access-control-allow-origin": origin, "access-control-allow-credentials": "true", vary: "Origin" } : {}),
     },
   });
 const fail = (status: number, code: string, message: string, origin: string | null) => json(status, { error: { code, message } }, origin);
@@ -2265,12 +2270,15 @@ export default {
     const selfOrigin = origin !== null && origin === url.origin && (adminSurface || ADMIN_SELF_PATHS.has(url.pathname));
     // Browsers always send Origin on cross-origin fetches and WebSocket upgrades: unknown origins are refused.
     if (origin && !allowed && !selfOrigin) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
+    // D-1482 (CSRF): a state-changing request that rides on the session COOKIE must come from an allowed page (browsers always send
+    // Origin on these). A bearer token is not sent by the browser on its own, so it needs no such check.
+    if (!allowed && !adminSurface && request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS" && !request.headers.get("authorization") && (request.headers.get("cookie") ?? "").includes(SESSION_COOKIE + "=")) return fail(403, "ORIGIN", "허용되지 않은 출처입니다.", null);
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return serveAdminUi(request, url, ADMIN_UI)!;
     if (request.method === "OPTIONS")
       return new Response(null, {
         status: 204,
         headers: {
-          ...(allowed ? { "access-control-allow-origin": allowed, vary: "Origin" } : {}),
+          ...(allowed ? { "access-control-allow-origin": allowed, "access-control-allow-credentials": "true", vary: "Origin" } : {}),
           "access-control-allow-methods": "GET, POST, PUT",
           "access-control-allow-headers": "content-type, authorization",
           "access-control-max-age": "600",
