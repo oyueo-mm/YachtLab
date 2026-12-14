@@ -24,6 +24,7 @@ import { classifyPr, missingOwnerApprovals, loadPolicy } from "../harness/engine
 import { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE, pickInheritable } from "./verification.mjs";
 export { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE, pickInheritable };
 import { GUARDED, RELEASE_CONTROLS, LEDGER_PATH, WRANGLER } from "./worker-release-plan.mjs";
+import { checkReleaseOrder } from "./release-order.mjs";
 
 /** Merge commits only: main reuse (D-583) reads the merge commit's PR parents, so squash/rebase would defeat it. */
 export const MERGE_METHOD = "merge";
@@ -93,15 +94,20 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
     const first = harness.ownerGates.find((g) => g.gate === gate);
     add(waiting, OWNER_WAIT, `OWNER 승인 필요(${gate}): ${first?.text ?? ""}. 승인: Actions의 'Harness owner approval' 실행(pr=${pr.number} sha=${head} gate=${gate})을 Environment에서 승인${checkOnly ? "" : `하거나, 표식 YACHTLAB-OWNER-APPROVAL sha=<head> gate=${gate} ref=<OWNER 메시지 id>(rollout 동안만)`}`);
   }
+  // D-1349 (incident H-015): a manual Worker release plus a client change needs a declared release order, or the Pages
+  // deploy can put a client on users that only works against the not-yet-released Worker.
+  const touched = (files ?? []).map((f) => f.filename);
+  // Conservative path-level superset of what worker-release-plan.mjs guards (it decides for real after the merge).
+  const manualWorkerRelease = touched.some((f) => GUARDED.some((re) => re.test(f)) || RELEASE_CONTROLS.includes(f) || f === LEDGER_PATH || f === WRANGLER);
+  const releaseOrder = checkReleaseOrder({ files, body: pr.body, manualWorkerRelease });
+  for (const p of releaseOrder.problems) add(waiting, p.code, p.text);
+
   // D-1346: an OWNER approval is bound to this exact head, so it may be requested only when nothing else can still
   // change the head: no blocker, no CI/behind/verification wait. Until then the request text says "not yet".
   const otherWaits = waiting.filter((w) => w.code !== OWNER_WAIT);
   const ownerRequestReady = missingGates.length > 0 && blockers.length === 0 && otherWaits.length === 0;
   if (missingGates.length && !ownerRequestReady) for (const w of waiting) if (w.code === OWNER_WAIT) w.text = `[아직 OWNER에게 요청하지 말 것: 최종 커밋·CI·검증이 확정되기 전] ${w.text}`;
 
-  const touched = (files ?? []).map((f) => f.filename);
-  // Conservative path-level superset of what worker-release-plan.mjs guards (it decides for real after the merge).
-  const manualWorkerRelease = touched.some((f) => GUARDED.some((re) => re.test(f)) || RELEASE_CONTROLS.includes(f) || f === LEDGER_PATH || f === WRANGLER);
   const state = blockers.length ? "blocked" : waiting.length ? "waiting" : "ready";
   // When the PR became mergeable on its own merits: the later of the verification record and the green ci-result.
   const marks = [verification.record?.at, ci?.status === "completed" && ci.conclusion === "success" ? ci.completed_at : null].filter(Boolean);
