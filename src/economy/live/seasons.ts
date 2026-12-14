@@ -1,36 +1,17 @@
 /**
- * Period-limited sales (기간 한정). A season has a fixed start and end in Korean time; the server's clock
- * decides (worker/src/economy.ts refuses a purchase outside the window; the shop shows the server time
- * from the economy snapshot). After the end, owners keep and use their items. `rerun` says plainly
- * whether the items may come back — no fake deadlines, no silent extensions (docs/context/
- * COLLECTIONS-2026-11-27.md §기간 한정).
+ * Seasonal collections. COLLECTION-6 (OWNER 2026-12-13): period-limited sales are paused for the early-growth stage, so every
+ * season is on sale all the time — the server and the client share this table and both answer "on sale" for every clock.
+ * The theme identity (name, family chip) stays; there is no start/end, countdown or "limited" wording. Owners, levels and
+ * acquisition routes are untouched. New period-limited products are not introduced until the OWNER asks (D-1380).
+ * A product's other acquisition rules (achievement-only, discontinued) still apply and are not relaxed here.
  */
 export const SEASONS = {
-  "christmas-2026": {
-    name: "크리스마스 컬렉션",
-    start: Date.parse("2026-12-01T00:00:00+09:00"),
-    end: Date.parse("2027-01-01T00:00:00+09:00"),
-    rerun: "재판매 여부는 아직 정하지 않았어요.",
-  },
+  "christmas-2026": { name: "크리스마스 컬렉션" },
 } as const;
 
 export type SeasonId = keyof typeof SEASONS;
 
-export function seasonActive(id: SeasonId, now: number) {
-  const season = SEASONS[id];
-  return now >= season.start && now < season.end;
-}
-/** Announced but not on sale yet (shown as "판매 예정" up to 14 days before). */
-export function seasonUpcoming(id: SeasonId, now: number, lead = 14 * 86_400_000) {
-  const season = SEASONS[id];
-  return now < season.start && season.start - now <= lead;
-}
-/** " · 남은 기간 3일" while on sale (server time), "" otherwise. */
-export function remainingText(id: SeasonId, now: number) {
-  const season = SEASONS[id];
-  if (!seasonActive(id, now)) return "";
-  const left = season.end - now;
-  const days = Math.floor(left / 86_400_000);
-  const hours = Math.floor((left % 86_400_000) / 3_600_000);
-  return ` · 남은 기간 ${days > 0 ? `${days}일 ` : ""}${hours}시간`;
+/** Always true: no season has a sale window any more. Kept as the single question so a window could come back deliberately. */
+export function seasonActive(_id: SeasonId, _now?: number) {
+  return true;
 }

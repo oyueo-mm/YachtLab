@@ -129,8 +129,9 @@ RETENTION = "on"
 # DAILY_SECRET / DAILY_SECRET_PREVIOUS are Worker SECRETS (never here); DAILY_SECRET_FROM is set only
 # while rotating (dated rotation, see docs §2.5).
 DAILY = "on"
-# DAILY-2 (C안): "on" adds the first/best rankings and two extra attempts to 오늘의 요트. Needs DAILY = "on". Off = non-competitive (D-141).
-DAILY_RANKING = "off"
+# DAILY-NEXT-1: on = ranking of the first official result (all / friends, per KST day). Needs DAILY = "on". Off = non-competitive (D-141).
+# The two extra attempts, their coins and the "best" board are a SEPARATE switch, DAILY_EXTRAS (unset = off, needs the ranking switch on as well): not turned on here.
+DAILY_RANKING = "on"
 DAILY_PARTICIPANT_LIMIT = "500"
 DAILY_PRACTICE_PER_DAY = "5"
 DICE_DRAW = "on"

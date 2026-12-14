@@ -1,0 +1,55 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DAILY-NEXT-1-RANKING",
+  "goal": "DAILY-NEXT-1 1부: 오늘의 도전 순위 활성화(첫 공식 도전 기준), 추가 도전 분리",
+  "track": "DAILY",
+  "status": "review",
+  "branch": "claude/project-thread-0wwjsq",
+  "risk": "high (서버 권위 점수·공개 순위·wrangler 스위치)",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "서버+UI 일반 개발, 독립 검증은 별도 스레드",
+    "verified": "unverifiable"
+  },
+  "implemented": [
+    "DAILY_EXTRAS 분리(추가 도전·best 보드·추가 코인)",
+    "DAILY_RANKING on, DAILY_NEW_ACCOUNTS_RANKED on",
+    "닫힌 날 보드 쓰기 금지",
+    "순위 카드 상위 10·내 순위·결과 화면 순위"
+  ],
+  "decisions": [
+    {
+      "id": "D-1390",
+      "what": "순위는 첫 공식 도전만으로 켜고 추가 도전·best 보드·추가 코인은 DAILY_EXTRAS(기본 꺼짐)로 분리, 신규 계정 당일 순위 허용",
+      "why": "OWNER 요청: 추가 도전·보상 확대 금지, 초기 이용자 진입 제한 최소화"
+    }
+  ],
+  "tests": [
+    {
+      "name": "vitest daily worker 시험(ranking-only 신규)",
+      "result": "pass"
+    }
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [
+    "독립 검증",
+    "병합",
+    "배포·실서비스 확인"
+  ],
+  "next_steps": [
+    "PR 열고 보안·경제 검증 스레드에 YACHTLAB-VERIFY 요청"
+  ],
+  "depends_on": [],
+  "head": null,
+  "last_success_step": "구현·단위 시험",
+  "prs": [],
+  "cycle": "NEXT-5",
+  "thread": "Enable daily challenge ranking",
+  "updated_at": "2026-12-13T16:32:57Z"
+}

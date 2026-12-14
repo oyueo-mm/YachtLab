@@ -18,7 +18,8 @@ import { EconomyStore, type EconSql } from "../worker/src/economy";
  * the pool (wave 1, DRAW_POOL_WAVES). The GACHA-POOL-3@1 pool (43 items, a Worker released before the wave) is `waves: 0`.
  */
 const IN = Date.parse("2026-12-10T12:00:00+09:00");
-const OUT = Date.parse("2027-01-02T12:00:00+09:00");
+// COLLECTION-6: the Christmas season has no end any more. OUT is "no server clock" (the base table without the merged season), used to pin the pre-season tables.
+const OUT = undefined as unknown as number;
 type Opt = { now?: number; pool2?: boolean; waves?: number };
 const sizes = (o: Opt = {}) => DRAW_TIERS.map((t) => drawItems("standard", t, o).length);
 const all = (o: Opt = {}) => DRAW_TIERS.flatMap((t) => drawItems("standard", t, o));
@@ -56,7 +57,7 @@ describe("the pool: dice and boards only", () => {
     for (const id of ["dice.thunder", "dice.abyss", "board.storm", "board.volcano"]) expect(now.includes(id), id).toBe(false);
   });
   it("every tier of the standard pool keeps at least one item in every window (the Worker throws on an empty pool)", () => {
-    for (const now of [undefined, IN, OUT, SEASONS["christmas-2026"].start, SEASONS["christmas-2026"].end]) for (const t of DRAW_TIERS) expect(drawItems("standard", t, { now }).length, `${now}/${t}`).toBeGreaterThan(0);
+    for (const now of [undefined, IN, OUT, Date.parse("2027-06-01T00:00:00+09:00")]) for (const t of DRAW_TIERS) expect(drawItems("standard", t, { now }).length, `${now}/${t}`).toBeGreaterThan(0);
     // a season that would keep a pool of its own must be able to fill every tier too (none does today)
     for (const s of separateSeasonPools()) for (const t of DRAW_TIERS) expect(drawItems(s, t).length, `${s}/${t}`).toBeGreaterThan(0);
   });
@@ -67,7 +68,7 @@ describe("the pool: dice and boards only", () => {
     for (const i of xmas) {
       expect(drawn.has(i.id), i.id).toBe(i.category === "dice" || i.category === "board");
       expect(hasShopPath(i, IN), i.id).toBe(true);
-      expect(hasShopPath(i, OUT), `${i.id} after the sale (limited-time policy unchanged)`).toBe(false);
+      expect(hasShopPath(i, Date.parse("2027-06-01T00:00:00+09:00")), `${i.id} after the old end date (COLLECTION-6: always on sale)`).toBe(true);
     }
   });
   it("shop-only products (drawExcluded), gem-only items and achievement items stay out of the pool", () => {
@@ -87,7 +88,7 @@ describe("no item loses its acquisition path", () => {
     expect(removed.length).toBe(138);
     const noPath = removed.filter((i) => !hasShopPath(i, IN) && !hasShopPath(i, OUT));
     // 108 + 7 season items (in-window only) = 115 with a shop path; 23 without
-    expect(removed.filter((i) => hasShopPath(i, OUT)).length).toBe(108); // on sale all year
+    expect(removed.filter((i) => !i.season && hasShopPath(i, OUT)).length).toBe(108); // on sale all year
     expect(removed.filter((i) => i.season && hasShopPath(i, IN)).length).toBe(7);
     expect(noPath.filter((i) => i.season).length).toBe(0);
     // the only items without a shop path are the discontinued chat lines (off sale: no new acquisition, owners keep them; same rule as the discontinued emotes)
@@ -195,7 +196,7 @@ describe("the Worker draw", () => {
   }
   const quote = (now: number) => ({ oddsVersion: drawOdds("standard", undefined, { now }).version, expectedPrice: DRAW_COST, configVersion: ECONOMY.version });
   it("only dice and boards come out, the shown table is the drawn table, the price is 250, the old tables are refused (inside and outside the window)", () => {
-    for (const now of [T0, OUT]) {
+    for (const now of [T0, Date.parse("2027-01-02T12:00:00+09:00")]) {
       const shown = new Set(drawOdds("standard", undefined, { now }).tiers.flatMap((t) => t.items));
       for (let k = 0; k < 30; k++) { // the welcome grant pays two draws; one fresh account per pair
         const { econ } = store();

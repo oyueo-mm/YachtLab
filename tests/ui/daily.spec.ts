@@ -20,7 +20,7 @@ test.beforeAll(async () => {
   test.setTimeout(150_000);
   idp = await startFakeIdp();
   [worker, off] = await Promise.all([
-    startLocalWorker({ ...base, TEST_OIDC_ISSUER: idp.issuer, DAILY: "on", DAILY_SECRET: "ui-daily-secret-".padEnd(40, "q"), DAILY_TEST_OFFSET_MS: String(dayStart(DATE) + 3600_000 - Date.now()) }),
+    startLocalWorker({ ...base, TEST_OIDC_ISSUER: idp.issuer, DAILY: "on", DAILY_NEW_ACCOUNTS_RANKED: "on", DAILY_SECRET: "ui-daily-secret-".padEnd(40, "q"), DAILY_TEST_OFFSET_MS: String(dayStart(DATE) + 3600_000 - Date.now()) }),
     startLocalWorker({ ...base, TEST_OIDC_ISSUER: idp.issuer }),
   ]);
 });
@@ -75,13 +75,14 @@ test("플래그가 꺼진 서버에서는 준비 중 안내만 보인다", async
 test("공식 도전 12라운드 → 공식 기록·AI 참고 점수·공유(순위 없음), 연습 잠금 해제, 퍼즐 정답·해설, 게스트 안내", async ({ browser }, testInfo) => {
   test.setTimeout(180_000);
   const sub = "daily-ui-" + testInfo.project.name; // one account per project (the official attempt is once a day)
-  // guest: cards, sign-in prompt, no ranking anywhere (D-141), no official start
+  // guest: cards, sign-in prompt, the day's ranking (DAILY-NEXT-1, empty state), no official start
   const guest = await visitor(browser, null);
   await guest.goto(at(worker, "daily"));
   await expect(guest.locator(".daily-date")).toContainText(DATE);
   await expect(guest.getByRole("button", { name: "로그인하고 도전하기" })).toBeVisible();
-  await expect(guest.locator(".daily-ranking, .daily-rank-list")).toHaveCount(0);
-  await expect(guest.getByText(/오늘의 순위|\d+위/)).toHaveCount(0);
+  await expect(guest.locator(".daily-ranking")).toBeVisible();
+  await expect(guest.getByText("아직 기록이 없어요")).toBeVisible();
+  await expect(guest.locator(".daily-me-rank, .daily-extras")).toHaveCount(0); // no personal rank for a guest, no extra attempts (DAILY_EXTRAS off)
 
   const page = await visitor(browser, await member(sub, "데일리"));
   await page.goto(at(worker, "daily"));
@@ -113,17 +114,19 @@ test("공식 도전 12라운드 → 공식 기록·AI 참고 점수·공유(순�
   const after = page.getByRole("region", { name: "공식 도전 결과" });
   await expect(after).toContainText("공식 기록");
   await expect(after).toContainText(/AI\(DP Expert\).*평균 약 192점/); // personal reference only
-  await expect(after).not.toContainText(/\d+위/);
+  await expect(after.getByRole("status")).toContainText("오늘 1위 / 1명"); // DAILY-NEXT-1: the server wrote the official result before the last answer
   await after.getByRole("button", { name: "결과 공유" }).click();
   const share = page.getByRole("dialog", { name: "오늘의 요트 결과 공유" });
   await expect(share.locator(".daily-share-text")).toContainText(`오늘의 요트 ${DATE}`);
   await expect(share.locator(".daily-share-text")).not.toContainText(/\d+위/);
   await share.getByRole("button", { name: "닫기" }).click();
   await page.getByRole("button", { name: "나가기" }).click();
-  // home: finished card, practice unlocked, no ranking list (D-141)
+  // home: finished card, practice unlocked, ranking list with my highlighted row, no extra attempts
   await expect(page.locator(".daily-card.is-done")).toBeVisible();
   await expect(page.getByRole("button", { name: /같은 주사위로 연습/ })).toBeEnabled();
-  await expect(page.locator(".daily-ranking, .daily-rank-list, .daily-visibility")).toHaveCount(0);
+  await expect(page.locator(".daily-rank-list li.me")).toHaveCount(1);
+  await expect(page.locator(".daily-me-rank")).toContainText("내 순위 1위 / 1명");
+  await expect(page.locator(".daily-extras")).toHaveCount(0);
   await expect(page.locator(".daily-records")).toHaveCount(0); // 내 기록 moved to the profile (DAILY-UX-5)
   // puzzles: answer the intro one, see the verdict and the explanation table
   await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
@@ -136,6 +139,30 @@ test("공식 도전 12라운드 → 공식 기록·AI 참고 점수·공유(순�
   await expect(page.locator(".daily-core, .daily-values-wrap, .daily-summary")).toHaveCount(0); // no explanation, no value table (DAILY-UX-3)
   await expect(page.locator(".daily-level-tabs [aria-selected=true]")).toContainText(/클리어|오답/);
   await noOverflow(); // puzzle explanation table
+});
+
+test("DAILY-NEXT-1: 서버 확정 기록마다 족보 연출이 한 번만, 새로고침·재접속 뒤에는 다시 나오지 않는다", async ({ browser }, testInfo) => {
+  test.setTimeout(120_000);
+  const page = await visitor(browser, await member("daily-fx-" + testInfo.project.name, "연출"));
+  await page.goto(at(worker, "daily"));
+  await page.getByRole("button", { name: "공식 도전 시작" }).click();
+  const board = page.getByRole("region", { name: "오늘의 요트 게임 보드" });
+  const fx = () => page.evaluate(() => ((window as unknown as { __yachtlabFx?: { event: string; points: number; category: string; dice: number[] }[] }).__yachtlabFx ?? []).map((f) => ({ event: f.event, points: f.points, category: f.category, dice: f.dice })));
+  await board.locator(".roll-button").click();
+  await expect(board.locator(".roll-button")).toContainText("1회 남음");
+  await page.locator(".daily-game .score-option").first().click();
+  await expect(page.locator(".daily-sync")).toHaveCount(0);
+  await expect.poll(async () => (await fx()).length).toBe(1);
+  const first = (await fx())[0];
+  expect(first.event).toMatch(/^daily:official:2026-12-03:\d+$/);
+  expect(first.dice).toHaveLength(5);
+  // the recorded points are the server's: the score box shows the same number
+  await expect(page.locator(".daily-game .score-summary strong").first()).toContainText(String(first.points));
+  // a reload resumes the attempt without replaying the earlier record
+  await page.reload();
+  await page.getByRole("button", { name: /이어서 하기/ }).click();
+  await expect(page.locator(".daily-game")).toBeVisible();
+  expect(await fx()).toHaveLength(0);
 });
 
 test("좁은 휴대폰(320·360 px)에서도 일일 화면이 가로로 넘치지 않는다", async ({ browser }) => {

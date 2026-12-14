@@ -20,7 +20,7 @@ describe("UI-2 shop curation (editorial only, existing catalog)", () => {
     expect(slides.length).toBe(COLLECTIONS.length + 1);
     for (const s of slides) {
       expect(s.items.length).toBeGreaterThan(0);
-      for (const id of s.items) expect(itemById(id)?.season, id).toBeUndefined();
+      for (const id of s.items) expect(itemById(id)?.retired, id).toBeFalsy(); // COLLECTION-6: seasonal items are on sale all the time, so a collection slide may show them
       // no sale words: no discounts, bundles or deadlines are promoted
       expect(s.title + s.body + s.kicker).not.toMatch(/할인|세일|%|묶음|마감|한정/);
     }
