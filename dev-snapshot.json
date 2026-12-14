@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 240,
-  "active": 135,
+  "tasks": 241,
+  "active": 136,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 45,
-   "verify": 68,
+   "verify": 69,
    "merge": 8,
    "research": 12,
    "live": 4,
@@ -2855,6 +2855,68 @@
    "targetDate": null,
    "decisions": [
     "D-1450~D-1453"
+   ]
+  },
+  {
+   "id": "COMMERCIALIZATION-1-C",
+   "goal": "사업화 전 개인정보 데이터 흐름 전수 조사·처리방침 실제 일치·보안 점검(COMMERCIALIZATION-1 트랙 C)",
+   "cycle": "COMMERCIALIZATION-1",
+   "track": "COMMERCIALIZATION-1",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeHiuKgdNjL9QSC2Q5T332Na",
+   "branch": "claude/project-thread-wqtvnj",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-14T13:06:51Z",
+   "lastStep": "CSP 강제 전환·쿠키 세션 구현, 단위 시험 통과, 독립 검증 요청 전",
+   "nextStep": "독립 검증(high, 보안·경제 검증 스레드)·병합",
+   "remaining": 2,
+   "remainingFirst": [
+    "독립 검증·병합",
+    "S-1~S-3 후속"
+   ],
+   "dependsOn": [],
+   "wait": {
+    "kind": "external_reply",
+    "detail": "공개 전 OWNER 확인 항목은 DATA-FLOW-INVENTORY §6",
+    "action": null,
+    "since": null
+   },
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "운영자 실명·공식 개인정보 문의 주소·시행일=공개일",
+     "state": "approved"
+    },
+    {
+     "item": "LEGAL_RELEASE 공개 PR·PLAY_STATS 활성화",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 4,
+    "fail": 0,
+    "total": 4
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "default",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "처리방침을 실제 처리와 일치시키고 연락처를 빌드 주입 값으로 통일",
+    "사이트 CSP 강제 전환 + wasm-unsafe-eval",
+    "공식 사이트 세션을 HttpOnly 쿠키로 이전(이중 방식·CSRF 출처 검사·소켓 토큰)"
    ]
   },
   {
@@ -13582,6 +13644,19 @@
    },
    {
     "state": "prep",
+    "category": "legal",
+    "action": "LEGAL_RELEASE 공개 PR·PLAY_STATS 활성화",
+    "detail": "법률 마커 해소·개인정보위 회신(12-22 예정) 뒤",
+    "tasks": [
+     "COMMERCIALIZATION-1-C"
+    ],
+    "sources": [
+     "tasks/COMMERCIALIZATION-1-C.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "decision",
     "action": "가격·실결제·계정 개설·계약",
     "detail": null,
@@ -13985,6 +14060,12 @@
   ],
   "doneRecent": [
    {
+    "task": "COMMERCIALIZATION-1-C",
+    "item": "운영자 실명·공식 개인정보 문의 주소·시행일=공개일",
+    "ref": "OWNER 12-14 (총괄 전달)",
+    "at": "2026-12-14T13:06:51Z"
+   },
+   {
     "task": "GROWTH-ACTIVATE-1",
     "item": "운영자 실명·직함·연락처·시행일 공개(빌드 변수 주입)",
     "ref": "OWNER 12-05",
@@ -14049,17 +14130,11 @@
     "item": "집계형 확장·플래그 OFF 구현",
     "ref": "OWNER 12-02 05:27Z ANALYTICS-3 지시",
     "at": "2026-12-02T05:35:04Z"
-   },
-   {
-    "task": "GACHA-FUN-2",
-    "item": "B안 운영 적용",
-    "ref": "OWNER 12-02 03:22 KST",
-    "at": "2026-12-02T03:50:00Z"
    }
   ]
  },
  "decisions": {
-  "total": 648,
+  "total": 651,
   "latest": [
    {
     "n": 1520,
@@ -14084,6 +14159,24 @@
     "id": "D-1490",
     "title": "SEO·GEO 성장은 메타데이터 점검을 넘어 콘텐츠 보강·유입 분석·사용자 확보 실험으로 운영한다(COMMERCIALIZATION-1 트랙 E).",
     "file": "docs/context/decisions/D-1490.md"
+   },
+   {
+    "n": 1482,
+    "id": "D-1482",
+    "title": "로그인 세션을 공식 사이트에서 HttpOnly 쿠키로 보관한다(COMMERCIALIZATION-1 트랙 C).",
+    "file": "docs/context/decisions/D-1482.md"
+   },
+   {
+    "n": 1481,
+    "id": "D-1481",
+    "title": "사이트 본체 CSP를 강제로 전환하고 WebAssembly 허용을 추가한다(COMMERCIALIZATION-1 트랙 C).",
+    "file": "docs/context/decisions/D-1481.md"
+   },
+   {
+    "n": 1480,
+    "id": "D-1480",
+    "title": "사업화 전 개인정보·보안 점검(COMMERCIALIZATION-1 트랙 C): 처리방침을 실제 처리와 맞추고 연락처를 빌드 주입 값으로 통일한다.",
+    "file": "docs/context/decisions/D-1480.md"
    },
    {
     "n": 1454,
@@ -14282,24 +14375,6 @@
     "id": "D-1323",
     "title": "아케이드 보드판(board.arcade_screen) 전설 상향(BOARD-TUNING-2 §4, OWNER 12-13)",
     "file": "docs/context/decisions/D-1323.md"
-   },
-   {
-    "n": 1322,
-    "id": "D-1322",
-    "title": "재디자인된 보드판의 상점 썸네일·상세 첫 화면은 빌드 시 실제 WebGL2 장면으로 만든 정적 그림을 쓴다(ART-NEXT-GENERATION-1 §5.3)",
-    "file": "docs/context/decisions/D-1322.md"
-   },
-   {
-    "n": 1321,
-    "id": "D-1321",
-    "title": "바다 보드판·진주 조개 주사위 전설 상향(ART-NEXT-GENERATION-1 §5, OWNER 12-12)",
-    "file": "docs/context/decisions/D-1321.md"
-   },
-   {
-    "n": 1320,
-    "id": "D-1320",
-    "title": "ART-NEXT-GENERATION-1 §5·6: 황금·네온·바다 컬렉션 정리와 상품 상세 미리보기 규칙",
-    "file": "docs/context/decisions/D-1320.md"
    }
   ],
   "legacyCount": 431
