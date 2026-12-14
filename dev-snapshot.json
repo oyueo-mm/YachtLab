@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 236,
-  "active": 131,
+  "tasks": 237,
+  "active": 132,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 44,
-   "verify": 65,
+   "verify": 66,
    "merge": 8,
    "research": 12,
    "live": 4,
@@ -2801,6 +2801,63 @@
    "milestone": null,
    "targetDate": null,
    "decisions": []
+  },
+  {
+   "id": "COMMERCIALIZATION-1-G",
+   "goal": "사업화 트랙 G: 결제 플랫폼 비교·결제 시스템 설계·경제 경계·패스 설계·모바일 앱 비교 (문서만, 실결제·가격·계정 개설 없음)",
+   "cycle": "COMMERCIALIZATION-1",
+   "track": "MONETIZATION",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Design payments and season pass",
+   "branch": "claude/project-thread-8envl2",
+   "prs": [
+    661
+   ],
+   "head": null,
+   "updatedAt": "2026-12-14T11:57:16Z",
+   "lastStep": "docs/monetization/COMMERCIALIZATION-1-PAYMENTS-PASS.md 작성",
+   "nextStep": "PR #661 CI·병합",
+   "remaining": 2,
+   "remainingFirst": [
+    "무비용 후속 구현(결제 장부 확장·시즌 패스 장부·상품 규칙 검사·SP 시뮬·연구실 Preview): 문서 §7",
+    "OWNER: 사업자등록·PG 계약·성인 확인 방식·가격표·약관·시즌 구조·앱 개발자 계정 (문서 §8)"
+   ],
+   "dependsOn": [
+    "MONETIZATION-2",
+    "PASS-INSIGHT-1"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "가격·실결제·계정 개설·계약",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 0,
+    "fail": 0,
+    "total": 0
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "D-1510 웹 결제는 국내 PG 우선, MoR 제외, 앱은 출시 시 별도",
+    "D-1511 시즌 패스는 일회성, 유료 트랙은 꾸미기만"
+   ]
   },
   {
    "id": "COPY-CLEANUP-1",
@@ -13366,6 +13423,19 @@
    },
    {
     "state": "prep",
+    "category": "decision",
+    "action": "가격·실결제·계정 개설·계약",
+    "detail": null,
+    "tasks": [
+     "COMMERCIALIZATION-1-G"
+    ],
+    "sources": [
+     "tasks/COMMERCIALIZATION-1-G.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "worker",
     "action": "수동 Worker 배포(grants·daily 지급 파일 변경)",
     "detail": "총괄이 묶어 요청",
@@ -13830,8 +13900,20 @@
   ]
  },
  "decisions": {
-  "total": 641,
+  "total": 643,
   "latest": [
+   {
+    "n": 1511,
+    "id": "D-1511",
+    "title": "시즌 패스는 일회성, 유료 트랙은 꾸미기만(COMMERCIALIZATION-1 트랙 G)",
+    "file": "docs/context/decisions/D-1511.md"
+   },
+   {
+    "n": 1510,
+    "id": "D-1510",
+    "title": "결제 경로: 웹은 국내 PG 우선, 해외 MoR 제외, 앱은 출시 시 별도(COMMERCIALIZATION-1 트랙 G)",
+    "file": "docs/context/decisions/D-1510.md"
+   },
    {
     "n": 1440,
     "id": "D-1440",
@@ -14059,18 +14141,6 @@
     "id": "D-1292",
     "title": "서버 AI 대전을 Worker에서 폐기한다(진입점 제거 D-1290의 후속). 기록·보상·Durable Object는 보존한다.",
     "file": "docs/context/decisions/D-1292.md"
-   },
-   {
-    "n": 1291,
-    "id": "D-1291",
-    "title": "UX-AUDIT-1 디자인 시스템은 src/ui/tokens.css의 토큰을 추가하는 방식으로 도입하고, 일괄 치환하지 않는다. 눌림 영역 하한은 24px(WCAG)·권장 44px·핵심 행동 48px.",
-    "file": "docs/context/decisions/D-1291.md"
-   },
-   {
-    "n": 1290,
-    "id": "D-1290",
-    "title": "UX-AUDIT-1: 굴리기 컨트롤은 모든 주사위를 고정한 상태에서 꺼 둔다(모든 화면), AI 반응은 기본 켬·크게, 서버 AI 대전 진입은 제거한다.",
-    "file": "docs/context/decisions/D-1290.md"
    }
   ],
   "legacyCount": 431
