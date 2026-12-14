@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { idPart, CAMPAIGN_ID, CREATIVE_ID, kstDay, sanitizeBatch, scoreBucket, statKey, utmPart, validKey, STAT_LIMITS, UTM_MEDIUMS } from "../src/analytics/play-stats-contract";
 import { INTAKE_LIMITS, PlayStatsCore, oldestKept, type StatsSql } from "../worker/src/play-stats";
 import { sqlite } from "./helpers/admin-fakes";
@@ -173,7 +173,12 @@ describe("device queue", () => {
   beforeEach(() => {
     store.clear();
     vi.resetModules();
+    // The queue's own load/sanitize reads the real clock (inflight batches older than 14 days are dropped), while these cases pass t0 as `now`.
+    // With a hardcoded t0 the suite went red once the real date passed t0 + 14 days. Pin only Date to t0 so the window is relative, not wall-clock.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(t0);
   });
+  afterEach(() => { vi.useRealTimers(); });
   const load = async () => {
     const m = await import("../src/analytics/play-stats");
     m.setOptOutSource(() => false);
