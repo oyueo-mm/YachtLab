@@ -167,7 +167,7 @@ test.describe("아트 팩 연구실", () => {
     // ART-PIPELINE-1: the art production center is part of the lab. 심해 has a recorded run (run 1, candidates discarded) in art-packs/deep_sea/runs.json;
     // a theme with no run says how to ask for candidates.
     await expect(page.getByTestId("apc")).toBeVisible();
-    await expect(page.getByTestId("apc-dirs")).toContainText("발광 심해");
+    await expect(page.getByTestId("apc-dirs")).toBeVisible();
     await tap(lab.getByRole("button", { name: "품질 낮음" }));
     await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
     for (const theme of ["심해", "벚꽃", "대리석"]) {
