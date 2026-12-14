@@ -16,6 +16,8 @@ export type AdManagerOptions = {
   getConsent?: () => AdConsent;
   getRemote?: () => AdRemoteConfig | null;
   loadTimeoutMs?: number;
+  /** A real provider must also see the server switch on (`features.ads === true`); the mock does not. */
+  requireServerOn?: boolean;
 };
 
 const empty = (): SlotStats => ({ requests: 0, filled: 0, empty: 0, blocked: 0, failed: 0, skipped: 0 });
@@ -26,13 +28,34 @@ const empty = (): SlotStats => ({ requests: 0, filled: 0, empty: 0, blocked: 0, 
  */
 export class AdManager {
   private readonly stats = new Map<AdSlotId, SlotStats>();
+  private serverOn: boolean | null = null;
+  private version = 0;
+  private readonly listeners = new Set<() => void>();
   constructor(private readonly o: AdManagerOptions) {}
+
+  /**
+   * The server's ad switch (`/api/features` → `ads`, Worker `ADS_DISPLAY`). `null` = unknown (no server, or not loaded).
+   * An explicit false from the server stops every slot at once; a real provider also needs an explicit true.
+   * Subscribers (the slots) re-evaluate when it changes.
+   */
+  setServerFeature(features: { ads?: unknown } | null) {
+    const next = features ? features.ads === true : null;
+    if (next === this.serverOn) return;
+    this.serverOn = next;
+    this.version++;
+    this.listeners.forEach((l) => l());
+  }
+  subscribe = (l: () => void) => {
+    this.listeners.add(l);
+    return () => void this.listeners.delete(l);
+  };
+  getVersion = () => this.version;
 
   /** Cheap pre-check used by the UI: when false the slot renders nothing and reserves no space. */
   active(slot: AdSlotId, route: string): AdRequestStatus | "ok" {
     if (this.o.mode === "off") return "off";
     const remote = this.o.getRemote?.() ?? null;
-    if (remote?.killed) return "killed";
+    if (remote?.killed || this.serverOn === false || (this.o.requireServerOn && this.serverOn !== true)) return "killed";
     if (remote?.disabledSlots?.includes(slot)) return "slot_disabled";
     if (!AD_SLOTS[slot] || !slotAllowedOn(slot, route)) return "blocked_route";
     if (!this.o.provider) return "no_provider";

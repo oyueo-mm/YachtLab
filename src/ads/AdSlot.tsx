@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useServerFeatures } from "../shell/entries";
 import { t } from "../i18n";
 import { AD_SLOTS, type AdSlotId } from "./config";
 import type { AdManager } from "./manager";
@@ -8,9 +9,12 @@ import type { AdManager } from "./manager";
  * When a slot is active it reserves its size up front; a failed or empty load keeps the reserved box collapsed
  * state decided by the caller, never resizing neighbours after paint.
  */
-export function AdSlot({ slot, route, manager }: { slot: AdSlotId; route: string; manager: AdManager }) {
+export function AdSlot({ slot, route, manager, server = null }: { slot: AdSlotId; route: string; manager: AdManager; server?: string | null }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [gate] = useState(() => manager.active(slot, route));
+  const features = useServerFeatures(server);
+  useEffect(() => manager.setServerFeature(features), [features, manager]);
+  useSyncExternalStore(manager.subscribe, manager.getVersion);
+  const gate = manager.active(slot, route);
   const min = AD_SLOTS[slot].minViewport;
   const fitsNow = () => !min || (window.innerWidth >= min.width && window.innerHeight >= min.height);
   const [fits, setFits] = useState(fitsNow);

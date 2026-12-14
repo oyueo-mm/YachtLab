@@ -56,3 +56,38 @@ describe("ADS-DISPLAY-1 ad management layer", () => {
     expect(await new AdManager({ ...ok, provider: createMockProvider({ outcome: "blocked" }) }).request("home_banner", "home", el())).toBe("blocked");
   });
 });
+
+describe("server ad switch (Worker ADS_DISPLAY via /api/features)", () => {
+  const c = () => el();
+  it("an explicit server false stops even the mock; unknown (no server) leaves the mock on", async () => {
+    const m = new AdManager(ok);
+    expect(m.active("home_banner", "home")).toBe("ok");
+    m.setServerFeature({ ads: false });
+    expect(m.active("home_banner", "home")).toBe("killed");
+    expect(await m.request("home_banner", "home", c())).toBe("killed");
+    m.setServerFeature({ ads: true });
+    expect(m.active("home_banner", "home")).toBe("ok");
+    m.setServerFeature(null);
+    expect(m.active("home_banner", "home")).toBe("ok");
+  });
+  it("a real provider needs an explicit true; missing or older Worker keeps it off", () => {
+    const m = new AdManager({ ...ok, requireServerOn: true });
+    expect(m.active("home_banner", "home")).toBe("killed");
+    m.setServerFeature({});
+    expect(m.active("home_banner", "home")).toBe("killed");
+    m.setServerFeature({ ads: true });
+    expect(m.active("home_banner", "home")).toBe("ok");
+  });
+  it("notifies subscribers only when the switch changes", () => {
+    const m = new AdManager(ok);
+    let n = 0;
+    const off = m.subscribe(() => n++);
+    m.setServerFeature({ ads: true });
+    m.setServerFeature({ ads: true });
+    m.setServerFeature({ ads: false });
+    expect(n).toBe(2);
+    off();
+    m.setServerFeature({ ads: true });
+    expect(n).toBe(2);
+  });
+});
