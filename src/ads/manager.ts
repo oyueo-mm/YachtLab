@@ -51,6 +51,23 @@ export class AdManager {
   };
   getVersion = () => this.version;
 
+  /** True when ads can be shown at all in this build (a mode other than off and a provider). The settings switch uses this. */
+  get configured() {
+    return this.o.mode !== "off" && !!this.o.provider && (this.o.consentRequired ?? true);
+  }
+  /** Tell the slots to re-evaluate (the ad consent changed). */
+  refresh() {
+    this.version++;
+    this.listeners.forEach((l) => l());
+  }
+  /**
+   * True only when the single reason this slot shows nothing is that nobody has been asked yet: ads on, server on,
+   * allowed screen, provider ready, no decision recorded. A decline (or any other gate) never prompts.
+   */
+  needsConsentPrompt(slot: AdSlotId, route: string): boolean {
+    return this.active(slot, route) === "no_consent" && this.o.getConsent?.() === null;
+  }
+
   /** Cheap pre-check used by the UI: when false the slot renders nothing and reserves no space. */
   active(slot: AdSlotId, route: string): AdRequestStatus | "ok" {
     if (this.o.mode === "off") return "off";

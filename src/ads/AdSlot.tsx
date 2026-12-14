@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useServerFeatures } from "../shell/entries";
 import { t } from "../i18n";
 import { AD_SLOTS, type AdSlotId } from "./config";
+import { subscribeAdConsent, writeAdConsent } from "./consent";
+import AdConsentNotice from "./AdConsentNotice";
 import type { AdManager } from "./manager";
 
 /**
@@ -14,6 +16,7 @@ export function AdSlot({ slot, route, manager, server = null }: { slot: AdSlotId
   const features = useServerFeatures(server);
   useEffect(() => manager.setServerFeature(features), [features, manager]);
   useSyncExternalStore(manager.subscribe, manager.getVersion);
+  useEffect(() => subscribeAdConsent(() => manager.refresh()), [manager]);
   const gate = manager.active(slot, route);
   const min = AD_SLOTS[slot].minViewport;
   const fitsNow = () => !min || (window.innerWidth >= min.width && window.innerHeight >= min.height);
@@ -30,8 +33,15 @@ export function AdSlot({ slot, route, manager, server = null }: { slot: AdSlotId
     void manager.request(slot, route, el);
     return () => manager.release(el);
   }, [gate, fits, manager, route, slot]);
-  if (gate !== "ok" || !fits) return null;
   const { width, height } = AD_SLOTS[slot].reserve;
+  // D-1483: nobody has been asked yet: the question takes the slot's reserved box (same size, nothing moves)
+  if (fits && manager.needsConsentPrompt(slot, route))
+    return (
+      <aside aria-label={t("ads.label")} data-ad-consent={slot} style={{ width: "100%", maxWidth: width, minHeight: height, margin: "12px auto", contain: "layout" }}>
+        <AdConsentNotice onDecide={(granted) => writeAdConsent(granted ? "granted" : "declined")} />
+      </aside>
+    );
+  if (gate !== "ok" || !fits) return null;
   return (
     <aside aria-label={t("ads.label")} data-ad-slot={slot} style={{ width: "100%", maxWidth: width, minHeight: height, margin: "12px auto", contain: "layout" }}>
       <div ref={ref} style={{ minHeight: height }} />
