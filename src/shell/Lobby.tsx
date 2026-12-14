@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { AdSlot } from "../ads/AdSlot";
+import { adManager } from "../ads/runtime";
 import { ArrowRight, BookOpen, Bot, Smartphone, Trophy, UsersRound, Users } from "lucide-react";
 import type { MatchController } from "../online/useBackgroundMatch";
 import { useNickname } from "../identity/display-name";
@@ -63,6 +65,7 @@ export function Lobby({ navigate, server = null, signedIn = false, match, snapsh
         ))}
       </nav>
       <HomeActivity server={server} features={features} entries={entries} snapshot={snapshot} navigate={navigate} watch={features?.publicSpectate ? () => online("watch") : null} />
+      <AdSlot slot="home_banner" route="home" manager={adManager} server={server} />
       </div>
       {/* The static entry and hydrated lobby link to the same help pages. */}
       <nav className="lobby-links" aria-label="도구와 안내">
