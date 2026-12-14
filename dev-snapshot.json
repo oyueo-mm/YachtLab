@@ -4341,9 +4341,9 @@
     604
    ],
    "head": null,
-   "updatedAt": "2026-12-14T02:04:18Z",
+   "updatedAt": "2026-12-14T15:23:43Z",
    "lastStep": "profile-next1:101: #611 CI에서 2/2 실패(새 프로필 방문이 낡은 y=1238로 복원), 로컬 재현 불가, 진단 로그(스크롤 쓰기·scrollTo 호출자) 추가",
-   "nextStep": "fx-full-house 보너스 팝업 시계 제어 PR 병합 뒤 재발 확인; 미리보기 두 번째 누름의 착지 대기(3D 물리)가 부하에서 드물게 느리면 fx-full-house를 GFX_SPECS(단독 단계)로 옮기는 것을 검토(scripts/ci는 high 위험)",
+   "nextStep": "play-stats 시계 고정 수정 병합 뒤, 시계 +120일 점검에서 나온 잠복 시험(고정 날짜+실제 시계) 분류·정리",
    "remaining": 4,
    "remainingFirst": [
     "샤드 8 병합 뒤 20건 이상 재측정(wall·대기열 p90)",
