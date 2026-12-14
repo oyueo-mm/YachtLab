@@ -11,13 +11,22 @@ import type { AdManager } from "./manager";
 export function AdSlot({ slot, route, manager }: { slot: AdSlotId; route: string; manager: AdManager }) {
   const ref = useRef<HTMLDivElement>(null);
   const [gate] = useState(() => manager.active(slot, route));
+  const min = AD_SLOTS[slot].minViewport;
+  const fitsNow = () => !min || (window.innerWidth >= min.width && window.innerHeight >= min.height);
+  const [fits, setFits] = useState(fitsNow);
+  useEffect(() => {
+    if (!min) return;
+    const on = () => setFits(fitsNow());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, [min]);
   useEffect(() => {
     const el = ref.current;
-    if (!el || gate !== "ok") return;
+    if (!el || gate !== "ok" || !fits) return;
     void manager.request(slot, route, el);
     return () => manager.release(el);
-  }, [gate, manager, route, slot]);
-  if (gate !== "ok") return null;
+  }, [gate, fits, manager, route, slot]);
+  if (gate !== "ok" || !fits) return null;
   const { width, height } = AD_SLOTS[slot].reserve;
   return (
     <aside aria-label={t("ads.label")} data-ad-slot={slot} style={{ width: "100%", maxWidth: width, minHeight: height, margin: "12px auto", contain: "layout" }}>

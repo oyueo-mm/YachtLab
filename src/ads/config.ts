@@ -9,7 +9,7 @@
  */
 export type AdMode = "off" | "mock";
 
-export type AdSlotId = "home_banner" | "result_banner" | "content_inline";
+export type AdSlotId = "home_banner" | "records_banner" | "content_inline";
 
 export type AdSlotDef = {
   id: AdSlotId;
@@ -17,12 +17,14 @@ export type AdSlotDef = {
   routes: readonly string[];
   /** Space reserved before the ad loads, so a late or missing ad never moves the page (layout shift 0). */
   reserve: { width: number; height: number };
+  /** The slot shows only when the window is at least this big, so an ad never pushes a one-screen page into scrolling. */
+  minViewport?: { width: number; height: number };
 };
 
 /** Initial candidates (docs/commercialization/ADS-PLACEMENT-UX.md). Non-intrusive, outside any play surface. */
 export const AD_SLOTS: Record<AdSlotId, AdSlotDef> = {
-  home_banner: { id: "home_banner", routes: ["home"], reserve: { width: 320, height: 100 } },
-  result_banner: { id: "result_banner", routes: ["records"], reserve: { width: 320, height: 100 } },
+  home_banner: { id: "home_banner", routes: ["home"], reserve: { width: 320, height: 100 }, minViewport: { width: 360, height: 700 } },
+  records_banner: { id: "records_banner", routes: ["records"], reserve: { width: 320, height: 100 } },
   content_inline: { id: "content_inline", routes: ["learn"], reserve: { width: 336, height: 280 } },
 };
 

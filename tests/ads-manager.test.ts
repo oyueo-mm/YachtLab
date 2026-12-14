@@ -7,7 +7,7 @@ import { routes } from "../src/routes";
 /** Minimal DOM stand-in (the test environment is node, like the rest of the suite). */
 function el(): HTMLElement & { kids: unknown[]; childElementCount: number; querySelector(sel: string): unknown } {
   const kids: unknown[] = [];
-  const doc = { createElement: () => ({ setAttribute() {}, textContent: "", tag: "mock" }) };
+  const doc = { createElement: () => ({ setAttribute() {}, style: {}, textContent: "", tag: "mock" }) };
   return { kids, ownerDocument: doc, appendChild: (n: unknown) => kids.push(n), replaceChildren: () => kids.splice(0), get childElementCount() { return kids.length; }, querySelector: () => (kids.length ? kids[0] : null) } as never;
 }
 const ok = { mode: "mock" as const, provider: createMockProvider(), getConsent: () => "granted" as const };
