@@ -1,0 +1,61 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "COMMERCIALIZATION-1-ADS",
+  "goal": "사업화 트랙 A: 광고 플랫폼 조사·심사 준비·광고 관리 계층(기본 OFF·모의)·위치 UX·수익 추정, 사업화 마스터 로드맵 소유",
+  "cycle": "COMMERCIALIZATION-1",
+  "track": "ADS",
+  "status": "review",
+  "thread": "Prepare ad monetization launch",
+  "branch": "claude/project-thread-clqbz1",
+  "prs": [],
+  "head": null,
+  "last_success_step": "홈·내 기록 슬롯 연결(OFF), 모의 광고 모바일·PC 측정, minViewport 규칙",
+  "tests": [
+    {
+      "name": "tests/ads-manager.test.ts",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "MONETIZATION-2",
+    "LEGAL-2"
+  ],
+  "remaining": [
+    "원격 비활성화를 Worker 기능 플래그에 연결",
+    "관리자 광고 집계 표시",
+    "AdSense 어댑터·ads.txt(계정 발급 뒤)",
+    "처리방침 공개(트랙 C) 뒤 활성화 게이트 점검",
+    "결과 창 대체 위치 검토(오클릭 위험으로 모달 제외)",
+    "정적 페이지 content_inline 삽입 방식",
+    "실기기·성능 측정"
+  ],
+  "decisions": [
+    {
+      "what": "D-1450~D-1453",
+      "why": "기본 OFF·모의 전용 계층, 웹 AdSense 우선, 활성화 게이트, 수익 가정표 분리"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "AdSense 가입·약관 동의·실광고 활성화",
+      "state": "pending",
+      "ref": "docs/commercialization/ADS-ACTIVATION-GATES.md §3"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 개발·조사",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-14T12:20:00Z",
+  "next_steps": [
+    "독립 검증 요청 후 병합",
+    "화면 소유 스레드와 홈·결과 연결 조율"
+  ]
+}

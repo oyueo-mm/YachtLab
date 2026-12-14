@@ -64,8 +64,9 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-14T02:04:18Z",
+  "updated_at": "2026-12-14T15:23:43Z",
   "next_steps": [
+    "play-stats 시계 고정 수정 병합 뒤, 시계 +120일 점검에서 나온 잠복 시험(고정 날짜+실제 시계) 분류·정리",
     "fx-full-house 보너스 팝업 시계 제어 PR 병합 뒤 재발 확인; 미리보기 두 번째 누름의 착지 대기(3D 물리)가 부하에서 드물게 느리면 fx-full-house를 GFX_SPECS(단독 단계)로 옮기는 것을 검토(scripts/ci는 high 위험)",
     "nextgfx-lab 보드별 분리·admin-passkey 시험 수정 PR 병합 뒤 재발 확인",
     "fx-full-house:45 시계 제어 수정(#647 병합) 뒤 재발 여부 확인",

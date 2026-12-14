@@ -1,5 +1,6 @@
 import type { Action } from "../engine";
 import { authHeader, session } from "../identity/account-client";
+import { credentialsFor } from "../identity/session-mode";
 import { guest } from "../identity/local";
 import { serverFeatures } from "../online/client";
 import { OFFLINE } from "../economy/live/offline";
@@ -342,6 +343,7 @@ async function post(server: string, path: string, owner: string, body: Record<st
       method: "POST",
       headers: { "content-type": "application/json", ...(guestGame ? {} : authHeader()) },
       body: JSON.stringify(guestGame ? { ...body, guestKey: guest().key } : body),
+      ...(guestGame ? {} : credentialsFor(server)),
     });
   } catch {
     return { ok: false, network: true, status: 0, data: null };

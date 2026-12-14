@@ -1,0 +1,90 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "COMMERCIALIZATION-1-C",
+  "goal": "사업화 전 개인정보 데이터 흐름 전수 조사·처리방침 실제 일치·보안 점검(COMMERCIALIZATION-1 트랙 C)",
+  "track": "COMMERCIALIZATION-1",
+  "status": "review",
+  "branch": "claude/project-thread-wqtvnj",
+  "prs": [],
+  "last_success_step": "CSP 강제 전환·쿠키 세션 구현, 단위 시험 통과, 독립 검증 요청 전",
+  "approvals": [
+    {
+      "item": "운영자 실명·공식 개인정보 문의 주소·시행일=공개일",
+      "state": "approved",
+      "ref": "OWNER 12-14 (총괄 전달)"
+    },
+    {
+      "item": "LEGAL_RELEASE 공개 PR·PLAY_STATS 활성화",
+      "state": "pending",
+      "ref": "법률 마커 해소·개인정보위 회신(12-22 예정) 뒤"
+    }
+  ],
+  "wait": {
+    "kind": "external_reply",
+    "note": "개인정보위·문체부 회신, 개인정보 문의 주소 수신 설정 확인",
+    "detail": "공개 전 OWNER 확인 항목은 DATA-FLOW-INVENTORY §6"
+  },
+  "next_steps": [
+    "독립 검증(high, 보안·경제 검증 스레드)·병합",
+    "병합 뒤 수동 Worker 승인(hub release-guard:auth 구간)",
+    "병합·배포 뒤 실서비스 로그인·쿠키 기술 검증",
+    "PLAY_STATS 활성화 PR에서 STATS_CONSENT_MODE=opt-in 전환",
+    "광고 활성화 PR에서 CSP 허용 호스트 추가",
+    "탈퇴 시 순위표 정리 400일 상한 제거(S-3)"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 문서·점검",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "default"
+  },
+  "decisions": [
+    {
+      "id": "D-1480",
+      "what": "처리방침을 실제 처리와 일치시키고 연락처를 빌드 주입 값으로 통일",
+      "why": "사업화 지시문 §6, 코드 대조"
+    },
+    {
+      "id": "D-1481",
+      "what": "사이트 CSP 강제 전환 + wasm-unsafe-eval",
+      "why": "광고 전 보안 헤더(OWNER 12-14), 워커 안 wasm이 막히는 것을 시험으로 확인"
+    },
+    {
+      "id": "D-1482",
+      "what": "공식 사이트 세션을 HttpOnly 쿠키로 이전(이중 방식·CSRF 출처 검사·소켓 토큰)",
+      "why": "광고 스크립트의 세션 탈취 차단(OWNER 12-14), S-2"
+    }
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "tests": [
+    {
+      "name": "tests/legal.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "tests/accounts.test.ts (쿠키 세션 6건 추가)",
+      "result": "pass"
+    },
+    {
+      "name": "tests/cookie-session-guard.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "tests/site-csp.test.ts",
+      "result": "pass"
+    }
+  ],
+  "head": null,
+  "depends_on": [],
+  "remaining": [
+    "독립 검증·병합",
+    "S-1~S-3 후속"
+  ],
+  "cycle": "COMMERCIALIZATION-1",
+  "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeHiuKgdNjL9QSC2Q5T332Na",
+  "updated_at": "2026-12-14T13:06:51Z"
+}
