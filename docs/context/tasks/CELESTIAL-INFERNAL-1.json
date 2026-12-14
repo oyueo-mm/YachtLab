@@ -68,8 +68,8 @@
       "by": "OWNER cmsg_012b5mPN1bhJJ1JNbsYDmRxeL97VQDZTUoDKtKmehE8Xqm"
     },
     {
-      "item": "뽑기 풀 변경(draw 정책 제안 항목) 수동 Worker 승인 worker-production-approval",
-      "state": "pending_owner_click"
+      "item": "뽑기 풀 변경: 수동 Worker 승인(worker-production-approval) 클릭",
+      "state": "pending"
     }
   ],
   "next_steps": [
@@ -100,9 +100,8 @@
     "checkpoint": "PR 준비"
   },
   "wait": {
-    "kind": "ci_or_review",
-    "detail": "PR 독립 검증과 병합",
-    "since": "2026-12-14T12:20:00Z"
+    "kind": "ci",
+    "detail": "PR #665 독립 검증과 병합"
   },
   "metrics": {
     "owner_questions": 0,
