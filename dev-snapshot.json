@@ -2230,20 +2230,19 @@
    "prs": [],
    "head": null,
    "updatedAt": "2026-12-13T12:00:00Z",
-   "lastStep": "시제품 2종·연구실 연결·시험·기획 문서·결정 작성",
-   "nextStep": "#650 재검증·병합 대기(head 68d0591), 병합 뒤 2차(로컬 브랜치 wip-celestial2)를 후속 PR로",
-   "remaining": 4,
+   "lastStep": "정식 상품 4종 등록·장면 승격·폴백·시너지·풀 확장·시험 갱신",
+   "nextStep": "PR 독립 검증(고위험: 경제·draw)·병합",
+   "remaining": 2,
    "remainingFirst": [
-    "OWNER 시안 확인(방향 A/B 선택, 컬렉션·등급 결정)",
-    "독립 검증·병합(병합 전담 스레드)",
-    "실기기 GPU 성능 측정(미측정)"
+    "실기기 GPU 성능 측정(미측정; 에뮬레이션만)",
+    "SEO·GEO는 OWNER 지시 전까지 시작 안 함"
    ],
    "dependsOn": [],
    "wait": {
-    "kind": "user_action",
-    "detail": "OWNER 시안 확인(방향 A/B 선택, 컬렉션 등급·경제 결정)",
-    "action": "연구실 차세대 보드판에서 천국·지옥 확인",
-    "since": "2026-12-13T00:00:00Z"
+    "kind": "ci",
+    "detail": "PR #665 독립 검증과 병합",
+    "action": null,
+    "since": null
    },
    "blockedBy": null,
    "verification": {
@@ -2262,7 +2261,11 @@
    },
    "approvals": [
     {
-     "item": "시안(방향 A/B)·컬렉션 등급·경제 결정(OWNER 확인 전 정식 등록·가격·뽑기 풀·출시 금지)",
+     "item": "시안·등급·정식 등록",
+     "state": "approved"
+    },
+    {
+     "item": "뽑기 풀 변경: 수동 Worker 승인(worker-production-approval) 클릭",
      "state": "pending"
     }
    ],
@@ -13394,32 +13397,6 @@
    },
    {
     "state": "now",
-    "category": "legal",
-    "action": "연구실 차세대 보드판에서 천국·지옥 확인",
-    "detail": "OWNER 시안 확인(방향 A/B 선택, 컬렉션 등급·경제 결정)",
-    "tasks": [
-     "CELESTIAL-INFERNAL-1"
-    ],
-    "sources": [
-     "tasks/CELESTIAL-INFERNAL-1.json wait"
-    ],
-    "since": "2026-12-13T00:00:00Z"
-   },
-   {
-    "state": "now",
-    "category": "legal",
-    "action": "시안(방향 A/B)·컬렉션 등급·경제 결정(OWNER 확인 전 정식 등록·가격·뽑기 풀·출시 금지)",
-    "detail": null,
-    "tasks": [
-     "CELESTIAL-INFERNAL-1"
-    ],
-    "sources": [
-     "tasks/CELESTIAL-INFERNAL-1.json approvals"
-    ],
-    "since": null
-   },
-   {
-    "state": "now",
     "category": "external",
     "action": "docs/analytics/CLOUDFLARE-ANALYTICS-1.md §4 세 단계",
     "detail": "수집 시작에 Cloudflare 토큰과 ID 3개 설정 필요",
@@ -13630,6 +13607,19 @@
     ],
     "sources": [
      "tasks/BRAND-2.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
+    "category": "worker",
+    "action": "뽑기 풀 변경: 수동 Worker 승인(worker-production-approval) 클릭",
+    "detail": null,
+    "tasks": [
+     "CELESTIAL-INFERNAL-1"
+    ],
+    "sources": [
+     "tasks/CELESTIAL-INFERNAL-1.json approvals"
     ],
     "since": null
    },
@@ -14138,7 +14128,7 @@
   ]
  },
  "decisions": {
-  "total": 654,
+  "total": 656,
   "latest": [
    {
     "n": 1520,
@@ -14217,6 +14207,18 @@
     "id": "D-1430",
     "title": "가산수 정원 보드판은 Claude가 직접 재설계한다(BOARD-ART-REBUILD-3 §2). 갈퀴 줄·동심원·돌·이끼·낙엽을 한 셰이더로 그리고, 모래는 높이와 변위 두 채널의 시뮬레이션으로 주사위에 반응한다.",
     "file": "docs/context/decisions/D-1430.md"
+   },
+   {
+    "n": 1425,
+    "id": "D-1425",
+    "title": "CELESTIAL-INFERNAL-3: 새 상품 4종은 일반 뽑기 풀(신화)에 파동 3(GACHA-POOL-3@3)으로 합류한다",
+    "file": "docs/context/decisions/D-1425.md"
+   },
+   {
+    "n": 1424,
+    "id": "D-1424",
+    "title": "CELESTIAL-INFERNAL-3: 천국·지옥을 정식 상품 4종(보드판 2·주사위 2, 모두 신화, 상시 판매)으로 등록한다",
+    "file": "docs/context/decisions/D-1424.md"
    },
    {
     "n": 1423,
@@ -14367,18 +14369,6 @@
     "id": "D-1340",
     "title": "HARNESS-ENGINEERING-1: 승인 정책 엔진 하나(harness/policy.json)가 행동·파일·PR을 low/medium/high로 판정하고, 원칙은 한 원본에서 생성한다",
     "file": "docs/context/decisions/D-1340.md"
-   },
-   {
-    "n": 1333,
-    "id": "D-1333",
-    "title": "ART-PIPELINE-1: 무료 할당 효율화(작게 생성·배경 복구·공통 소품 재사용·실패 학습)와 대기열 자동 이어 하기, 11종 테마 파일.",
-    "file": "docs/context/decisions/D-1333.md"
-   },
-   {
-    "n": 1332,
-    "id": "D-1332",
-    "title": "ART-PIPELINE-1: 이미지 생성·평가·개선·후처리·애니메이션·인게임 점검까지 Claude 세션이 자동 실행하고, 후보는 PR로 연구실에 올린다(CI 쓰기 권한·기존 토큰 확대 없음).",
-    "file": "docs/context/decisions/D-1332.md"
    }
   ],
   "legacyCount": 431
