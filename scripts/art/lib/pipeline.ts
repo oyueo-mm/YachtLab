@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Codec } from "./codec";
 import { candidateScore, consistencyScore, evaluateAsset } from "./evaluate";
 import type { JudgeResult } from "./judge";
-import { LimitError, Meter, type Limits } from "./limits";
+import { LimitError, Meter, QuotaExhaustedError, type Limits } from "./limits";
 import { borderOpaque, cutBackground } from "./bg";
 import { evaluateFrames, loopFrames, registerFrames } from "./frames";
 import { buildManifest, packSheet, type MapFiles, type Produced } from "./pack";
@@ -65,6 +65,8 @@ export class Runner {
   private readonly shared = new Map<string, Rgba>();
   /** Calls answered from the cache of an earlier, stopped run (not charged). */
   replayed = 0;
+  /** When the provider said its free allocation was used up (ISO time), if it did. */
+  quotaHit: string | null = null;
   constructor(private readonly d: Deps) { this.meter = new Meter(d.limits, d.usage); }
 
   /**
@@ -82,11 +84,13 @@ export class Runner {
       const full = { ...rest, prompt: hints ? `${req.prompt} ${hints}` : req.prompt, seed: seedFor(this.d.runId, key, a), steps: undefined as number | undefined, tag };
       const cacheFile = this.d.cacheDir ? join(this.d.cacheDir, `${p.caps.id}__${key}.${a}.img`) : null;
       const est = estimate(p, full);
+      let charged = false;
       try {
         let out: { image: Uint8Array; neurons: number; usd: number };
         if (cacheFile && existsSync(cacheFile)) { out = { image: new Uint8Array(readFileSync(cacheFile)), neurons: 0, usd: 0 }; this.replayed++; }
         else {
           this.meter.charge(p.caps, est, a > 0);
+          charged = true;
           out = await p.generate(full);
           this.calls.push([p.caps.id, full.width, full.height, full.references?.length ?? 0, tag, Math.round(est.neurons * 10) / 10, "ok"]);
           this.meter.settle(p.caps, est, out);
@@ -107,6 +111,7 @@ export class Runner {
         hints = refineHints((r.ev?.checks ?? []).filter((c) => c.score < 0.6).sort((x, y) => x.score - y.score));
         this.d.log(`  retry ${key}: ${r.ok ? `score ${r.q} under target ${target}` : "quality check failed"} (attempt ${a + 1}/${tries})${hints ? " with hints" : ""}`);
       } catch (e) {
+        if (e instanceof QuotaExhaustedError) { if (charged) this.meter.refund(p.caps, est, a > 0); this.quotaHit = this.d.now().toISOString(); throw e; }
         if (e instanceof LimitError) throw e;
         lastErr = e; this.meter.failed++;
         { const l = this.calls[this.calls.length - 1]; if (l && l[4] === tag && l[6] === "ok") l[6] = "error"; }
@@ -218,6 +223,7 @@ export class Runner {
   }
 
   private async candidateInner(c: Concept, n: number): Promise<{ record: CandidateRecord; dir: string } | null> {
+    const missing: string[] = [];
     const { theme, outRoot, limits, codec } = this.d;
     const name = `${this.d.runId}-${c.direction.id}${n}`;
     const dir = join(outRoot, theme.theme, name);
@@ -312,6 +318,7 @@ export class Runner {
       } catch (e) {
         if (e instanceof LimitError) throw e;
         this.meter.failed++;
+        missing.push(spec.id);
         this.d.log(`  ${spec.id} could not be made: ${(e as Error).message}`);
       }
     }
@@ -346,7 +353,7 @@ export class Runner {
     const record: CandidateRecord = {
       pack: name, direction: c.direction.id, concept: { seed: c.seed, score: c.score }, seed: seedFor(this.d.runId, name),
       score: candidateScore(evals, judge), consistency: consistencyScore(evals), judge, checks: [...aggregate.values()],
-      textureMB: v.textureMB, bytes: v.bytes, images: v.images, usd: Math.round((this.meter.usd - usd0) * 1e6) / 1e6, status: "candidate",
+      textureMB: v.textureMB, bytes: v.bytes, images: v.images, usd: Math.round((this.meter.usd - usd0) * 1e6) / 1e6, status: "candidate", ...(missing.length ? { missing } : {}),
     };
     writeFileSync(join(dir, "report.json"), JSON.stringify({ evaluation: evals.map((e, i) => ({ asset: items[i]?.spec.id, score: e.score, hardFail: e.hardFail, checks: e.checks })), validation: v, judge }, null, 2) + "\n");
     return { record, dir };
@@ -387,7 +394,7 @@ export class Runner {
       id: this.d.runId, at: this.d.now().toISOString(), theme: theme.theme,
       provider: { concept: this.d.concept.caps.id, assets: this.d.assets.caps.id, fallbackUsed: false },
       stage: "candidates", directions: recommendDirections(theme).filter((d) => chosen.some((c) => c.direction.id === d.id)),
-      ...used, candidates, ...(note ? { note } : {}), calls: this.calls, failures: this.failures,
+      ...used, candidates, ...(note ? { note } : {}), ...(this.quotaHit ? { quotaHitAt: this.quotaHit } : {}), calls: this.calls, failures: this.failures,
     };
   }
 }

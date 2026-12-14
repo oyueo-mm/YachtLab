@@ -2,6 +2,7 @@ import { isOnSale, itemById, type ItemDef } from "./catalog";
 import { COLLECTION2_KO as C2 } from "../../i18n/collection2-ko";
 import { COLLECTION3_KO as C3 } from "../../i18n/collection3-ko";
 import { COLLECTION4_KO as C4 } from "../../i18n/collection4-ko";
+import { COLLECTION6_KO as C6 } from "../../i18n/collection6-ko";
 import { COLLECTION5_KO as C5 } from "../../i18n/collection5-ko";
 
 /**
@@ -15,7 +16,7 @@ import { COLLECTION5_KO as C5 } from "../../i18n/collection5-ko";
  *  - Completion: owned / total per collection on the profile. Completion rewards are NOT active (an
  *    economy decision for the owner, see docs/context/COLLECTIONS-2026-11-27.md).
  */
-export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora" | "sea" | "zen" | "cafe" | "arcade" | "nautical" | "ink" | "gold" | "neon" | "silver" | "bronze";
+export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora" | "sea" | "zen" | "cafe" | "arcade" | "nautical" | "ink" | "gold" | "neon" | "silver" | "bronze" | "marble" | "christmas";
 export type Collection = {
   id: string;
   name: string;
@@ -74,6 +75,12 @@ export const COLLECTIONS: readonly Collection[] = [
     synergy: C4.collection.silver.synergy },
   { id: "bronze", name: C4.collection.bronze.name, kind: "bronze", color: "#d08a4a", dice: ["dice.bronze"], boards: ["board.bronze_plate"], extras: [],
     synergy: C4.collection.bronze.synergy },
+  // COLLECTION-6 (2026-12-13): 대리석 (existing dice + board) and 크리스마스 (all existing Christmas items, always on sale)
+  { id: "marble", name: C6.collection.marble.name, kind: "marble", color: "#d9dee8", dice: ["dice.marble_white", "dice.marble_black"], boards: ["board.marble"], extras: [],
+    synergy: C6.collection.marble.synergy },
+  { id: "christmas", name: C6.collection.christmas.name, kind: "christmas", color: "#ff6a5a", dice: ["dice.christmas"], boards: ["board.christmas"],
+    extras: ["profile.santa_penguin", "profile.rudolph", "profile.snowman", "bubble.christmas", "title.christmas", "fx.christmas", "chat.christmas_greetings", "emote.christmas_gift"],
+    synergy: C6.collection.christmas.synergy },
 ];
 
 export const collectionById = (id: string) => COLLECTIONS.find((c) => c.id === id) ?? null;

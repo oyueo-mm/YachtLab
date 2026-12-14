@@ -125,7 +125,7 @@ void main(){
   vec2 grad = vec2(hx - h, hy - h) / .004;
   // eruption / wake bends: the water clears during the yacht moment (less depth)
   float clear = (uBig > 0. && uBigKind > 4.5) ? uBig : 0.;
-  vec2 bedP = p + grad * (.045 * (1. - clear * .5));
+  vec2 bedP = p + grad * (.0293 * (1. - clear * .5));
   vec2 f = bedP * 560.;
   float depth = mix(.12, .75, smoothstep(.0, 1., vUv.y)) * (1. - clear * .6);   // deeper toward the far (top) edge
   // the bed

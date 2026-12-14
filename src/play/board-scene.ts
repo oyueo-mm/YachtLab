@@ -50,6 +50,7 @@ type Thing = { x: number; y: number; t0: number; life: number; s: number; k: str
 /* ------------------------------------------------------------------ helpers ------------------------------------------------------------------ */
 
 import { glowSprite } from "../dice3d/fx-canvas";
+import { ICE_CRACK_MIN, iceCrackFront, iceCrackPlan, iceCrackPower } from "./ice-crack";
 import { withCreatures } from "./creature-scene";
 import { volcanoBake } from "./volcano-bake";
 import { SakuraScene } from "./board-art/sakura";
@@ -533,7 +534,7 @@ class Desert extends Base {
       g.fillRect(x, y, 40 + i * 6, 1);
     }
     // heat haze band
-    soft(g, w / 2, h * 0.15 + Math.sin(t * 0.5) * 4, 20, "#fff0c2", 0.06, w * 0.6);
+    soft(g, w / 2, h * 0.15 + Math.sin(t * 0.5) * 2.6, 20, "#fff0c2", 0.06, w * 0.6);
     this.each((c, age, k) => {
       if (c.k !== "crater") return;
       const R = (14 + 22 * c.s) * Math.min(1, age * 6);
@@ -569,6 +570,7 @@ class Desert extends Base {
 
 class Ice extends Base {
   private ferns: number[][][] = [];
+  private cracks = new WeakMap<Thing, { mains: number[][]; twigs: { pts: number[]; root: number }[] }>();
   protected build() {
     const r = rng(53);
     // frost ferns rooted on the edges
@@ -597,10 +599,28 @@ class Ice extends Base {
     for (let i = 0; i < 3; i++) soft(g, ((t * 12 + i * w * 0.4) % (w + 160)) - 80, h * (0.3 + i * 0.25), 40, "#e6f9ff", 0.07, 90);
     this.each((d, age, k) => {
       if (d.k === "crack") {
+        // BOARD-TUNING-2 §6: the crack opens in jerks over 0.5-0.9 s (shared plan, the sound ticks on the same jumps); the finished crack heals as before
+        const geo = this.cracks.get(d);
+        if (!geo) return;
+        const plan = iceCrackPlan(d.s), p = iceCrackFront(age / plan.dur, plan.steps);
+        const fade = 1 - k * k;
+        g.lineCap = "round";
+        g.beginPath();
+        for (const pts of geo.mains) pathPrefix(g, pts, p);
+        for (const tw of geo.twigs) if (p > tw.root) pathPrefix(g, tw.pts, clamp((p - tw.root) / 0.4, 0, 1));
+        g.strokeStyle = "#9fe6ff";
+        g.lineWidth = 3;
+        g.globalAlpha = 0.22 * fade;
+        g.stroke();
         g.strokeStyle = "#ffffff";
         g.lineWidth = 1;
-        g.globalAlpha = 0.7 * (1 - k * k);
-        for (const pts of d.data!) strokePts(g, pts, Math.min(1, age * 8));
+        g.globalAlpha = 0.75 * fade;
+        g.stroke();
+        if (p < 0.999) {
+          // the hot tip of each main crack
+          for (const pts of geo.mains) { const [tx, ty] = pointAt(pts, p); soft(g, tx, ty, 7, "#e6fbff", 0.7); }
+          soft(g, d.x, d.y, 14 * (1 - p) + 4, "#ffffff", 0.5 * (1 - p));
+        }
       } else {
         const grow = Math.min(1, age / 0.7);
         g.strokeStyle = "#dff6ff";
@@ -618,14 +638,40 @@ class Ice extends Base {
   }
   protected react(x: number, y: number, s: number, kind: HitKind) {
     if (kind === "land") this.add("crystal", x, y, 3, s, dendrite(x, y, 26 + 22 * s));
-    // only real hits crack the ice (soft bumps do not); at most 6 live crack stars
-    if (kind === "impact" && s > 0.45) {
+    // only real hits crack the ice (soft bumps do not); at most 4 live crack stars
+    if (kind === "impact" && s > ICE_CRACK_MIN) {
       const r = rng((x * 7 + y * 3) | 0);
-      const n = 2 + Math.round(2 * s);
-      if (this.things.filter((t) => t.k === "crack").length >= 6) this.things.splice(this.things.findIndex((t) => t.k === "crack"), 1);
-      this.add("crack", x, y, 1.6 + s, s, Array.from({ length: n }, (_, i) => jagged(r, x, y, (i / n) * 6.28 + r(), 14 + 36 * s, 6, 0.8)));
+      const plan = iceCrackPlan(s), power = iceCrackPower(s);
+      const reach = Math.min(this.w, this.h) * (0.07 + 0.16 * s);
+      if (this.things.filter((t) => t.k === "crack").length >= 4) this.things.splice(this.things.findIndex((t) => t.k === "crack"), 1);
+      const mains = Array.from({ length: plan.rays }, (_, i) => jagged(r, x, y, ((i + r() * 0.8) / plan.rays) * 6.28, reach * (0.8 + 0.5 * r()), 12, 0.6));
+      // side cracks leave a main crack where the front has passed, one or two per main crack (two for a hard hit)
+      const twigs: { pts: number[]; root: number }[] = [];
+      mains.forEach((m, i) => {
+        for (let j = 0; j < (power > 0.3 ? 2 : 1); j++) {
+          const at = j === 0 ? 4 : 8, root = at / 12;
+          const a = Math.atan2(m[at * 2 + 1] - m[at * 2 - 1], m[at * 2] - m[at * 2 - 2]) + ((i + j) % 2 ? 0.7 : -0.7);
+          twigs.push({ pts: jagged(r, m[at * 2], m[at * 2 + 1], a, reach * 0.4 * (0.7 + 0.3 * r()), 6, 0.5), root });
+        }
+      });
+      this.add("crack", x, y, plan.dur + 1.4 + s, s, mains);
+      this.cracks.set(this.things[this.things.length - 1], { mains, twigs });
     }
   }
+}
+/** Adds the first `upto` (0..1) of a polyline to the current path, the last segment cut short. */
+function pathPrefix(g: CanvasRenderingContext2D, pts: number[], upto: number) {
+  const n = pts.length / 2 - 1, at = clamp(upto, 0, 1) * n, whole = Math.floor(at);
+  g.moveTo(pts[0], pts[1]);
+  for (let i = 1; i <= whole; i++) g.lineTo(pts[i * 2], pts[i * 2 + 1]);
+  if (whole < n) {
+    const f = at - whole;
+    g.lineTo(pts[whole * 2] + (pts[whole * 2 + 2] - pts[whole * 2]) * f, pts[whole * 2 + 1] + (pts[whole * 2 + 3] - pts[whole * 2 + 1]) * f);
+  }
+}
+function pointAt(pts: number[], upto: number): [number, number] {
+  const n = pts.length / 2 - 1, at = clamp(upto, 0, 1) * n, whole = Math.min(n - 1, Math.floor(at)), f = at - whole;
+  return [pts[whole * 2] + (pts[whole * 2 + 2] - pts[whole * 2]) * f, pts[whole * 2 + 1] + (pts[whole * 2 + 3] - pts[whole * 2 + 1]) * f];
 }
 function dendrite(x: number, y: number, reach: number) {
   const out: number[][] = [];

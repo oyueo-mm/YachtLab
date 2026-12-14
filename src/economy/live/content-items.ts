@@ -261,7 +261,7 @@ export const COLLECTION2_ARCADE_NAUT_DICE: ContentItem[] = [
   D("brass_parchment", "rare", "황동 리벳 양피지", "항해", { face: "#e6d3a3", pip: "#5a3a12", edge: "#8a6a35", pattern: "parchment", accent: "#7a5420", finish: "satin" }, NEW8),
 ];
 export const COLLECTION2_ARCADE_NAUT_BOARDS: ContentItem[] = [
-  B("arcade_screen", "epic", "아케이드 화면", "아케이드", "#07061a", "bd-arcade", { ...boardUp("bd-arcade bd-lv2", "bd-arcade bd-lv3"), ...NEW8 }),
+  B("arcade_screen", "legendary", "아케이드 화면", "아케이드", "#07061a", "bd-arcade", { ...boardUp("bd-arcade bd-lv2", "bd-arcade bd-lv3"), ...NEW8 }),
   B("sea_chart", "epic", "고지도 해도", "항해", "#e6d3a3", "bd-seachart", { ...boardUp("bd-seachart bd-lv2", "bd-seachart bd-lv3"), ...NEW8 }),
 ];
 

@@ -24,6 +24,8 @@ export type DailySql = {
 export type Mode = "official" | "practice" | "extra1" | "extra2";
 /** DAILY-2 (C안): up to two ranked extra attempts after the official one; only the best of all counts for the "최고 기록" board. */
 export const EXTRA_MODES = ["extra1", "extra2"] as const;
+/** DAILY-NEXT-1: ranking and extra attempts are separate switches. Extras (and their coins, the "best" board) need BOTH, and DAILY_EXTRAS is unset (off) in wrangler.toml. */
+export const dailyExtrasOn = (env: { DAILY_RANKING?: string; DAILY_EXTRAS?: string }) => env.DAILY_RANKING === "on" && env.DAILY_EXTRAS === "on";
 export const isExtra = (m: Mode): m is (typeof EXTRA_MODES)[number] => m === "extra1" || m === "extra2";
 export type AttemptStatus = "playing" | "finished" | "expired";
 export type AttemptView = { mode: Mode; status: AttemptStatus; ranked: boolean; startedAt: number; finishedAt: number | null; state: DailyView };
