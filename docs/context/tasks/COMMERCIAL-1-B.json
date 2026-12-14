@@ -1,0 +1,41 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "COMMERCIAL-1-B",
+  "goal": "COMMERCIALIZATION-1 트랙 B: 사업자등록·세무·통신판매·등급분류·사행성·군 복무 사업 연속성 조사와 OWNER 절차 정리",
+  "cycle": "MASTER-ROADMAP",
+  "track": "LEGAL",
+  "status": "review",
+  "thread": "Research business registration and game rules",
+  "branch": "claude/project-thread-hnxgxp",
+  "prs": [],
+  "head": null,
+  "last_success_step": "docs/legal/COMMERCIAL-ADMIN-TRACK-B.md 작성",
+  "tests": [
+    {
+      "name": "node scripts/context/task-state.mjs check",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [
+    "LEGAL-2"
+  ],
+  "remaining": [
+    "OWNER: 게임위 Q3 회신 대기, 병무청·부대 확인, 세무 상담, 사업자등록 제출은 OWNER만",
+    "원문(law.go.kr) 대조, 군 복무 영리 규정 확정"
+  ],
+  "decisions": [],
+  "approvals": [],
+  "wait": {
+    "kind": "external_reply",
+    "detail": "게임위 Q3 회신, 병무청·부대 확인(OWNER)"
+  },
+  "updated_at": "2026-12-14T12:30:00Z",
+  "next_steps": [
+    "게임위 Q3 회신 반영",
+    "군 복무 확인 결과로 §5 갱신"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  }
+}
