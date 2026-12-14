@@ -1,10 +1,10 @@
 {
-  "checkedAt": "2026-12-14T08:46:57.111Z",
+  "checkedAt": "2026-12-14T13:11:00.490Z",
   "base": "https://yachtdicelab.app/",
   "entries": [
     {
       "loc": "https://yachtdicelab.app/",
-      "lastmod": "2026-12-07"
+      "lastmod": "2026-12-14"
     },
     {
       "loc": "https://yachtdicelab.app/guide/",
@@ -66,8 +66,8 @@
   "pages": [
     {
       "loc": "https://yachtdicelab.app/",
-      "lastmod": "2026-12-07",
-      "fingerprint": "d2dbf5e534c3fdbc",
+      "lastmod": "2026-12-14",
+      "fingerprint": "ae5d5d031b77ba4a",
       "status": 200,
       "title": "요트다이스랩 | 무료 온라인 요트다이스(야추) AI·친구 대전 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/",
@@ -224,7 +224,7 @@
     "https://yachtdicelab.app/manifest.webmanifest": 200,
     "https://yachtdicelab.app/icons/apple-touch-icon.png": 200,
     "https://yachtdicelab.app/assets/index-BBMBQ0Vt.css": 200,
-    "https://yachtdicelab.app/assets/index-B4zCnazD.js": 200,
+    "https://yachtdicelab.app/assets/index-BMcE7EZO.js": 200,
     "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
     "https://yachtdicelab.app/site/page.css": 200,
     "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,
