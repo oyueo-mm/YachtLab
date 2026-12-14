@@ -6855,12 +6855,13 @@
    "prs": [
     619,
     627,
-    658
+    658,
+    666
    ],
    "head": null,
-   "updatedAt": "2026-12-14T12:17:21Z",
-   "lastStep": "#658 병합(check-only). D-1348 후속 구현·시험 통과(주·백업 예약 도구, 최소 권한 확대 원칙·검사), PR 대기",
-   "nextStep": "D-1348 PR 독립 검증·병합",
+   "updatedAt": "2026-12-14T17:23:18Z",
+   "lastStep": "#666 병합(D-1348). D-1349 릴리스 순서 검사 구현·시험 통과, PR 대기",
+   "nextStep": "D-1349 PR 독립 검증·병합, 열린 수동 Worker PR(#665)에 선언 안내",
    "remaining": 5,
    "remainingFirst": [
     "병합 뒤 새 스레드에서 Hook 실동작 확인(echo $HARNESS_PROBE_TOKEN)",
@@ -14137,7 +14138,7 @@
   ]
  },
  "decisions": {
-  "total": 653,
+  "total": 654,
   "latest": [
    {
     "n": 1520,
@@ -14308,6 +14309,12 @@
     "file": "docs/context/decisions/D-1350.md"
    },
    {
+    "n": 1349,
+    "id": "D-1349",
+    "title": "HARNESS-ENGINEERING-1 후속: 수동 Worker 릴리스와 클라이언트 변경이 한 PR에 있으면 릴리스 순서를 선언하게 하고, 새 서버에서만 동작하는 변경은 기본 꺼짐으로 강제한다",
+    "file": "docs/context/decisions/D-1349.md"
+   },
+   {
     "n": 1348,
     "id": "D-1348",
     "title": "HARNESS-ENGINEERING-1 후속: 병합 점검 예약을 주·백업 한 쌍으로 걸어 담당 세션이 사라져도 이어지게 하고, 권한 확대는 대체 경로를 먼저 시도한 최소 범위 요청만 한다",
@@ -14372,12 +14379,6 @@
     "id": "D-1332",
     "title": "ART-PIPELINE-1: 이미지 생성·평가·개선·후처리·애니메이션·인게임 점검까지 Claude 세션이 자동 실행하고, 후보는 PR로 연구실에 올린다(CI 쓰기 권한·기존 토큰 확대 없음).",
     "file": "docs/context/decisions/D-1332.md"
-   },
-   {
-    "n": 1331,
-    "id": "D-1331",
-    "title": "ART-PIPELINE-1: 생성 제공자는 Cloudflare Workers AI의 FLUX.1 schnell(시안)과 FLUX.2 klein 4B(참조 그림이 필요한 에셋)를 우선하고, 컷아웃은 키색 방식을 기본으로 한다.",
-    "file": "docs/context/decisions/D-1331.md"
    }
   ],
   "legacyCount": 431
