@@ -1,0 +1,27 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "COMMERCIALIZATION-1-G",
+  "goal": "사업화 트랙 G: 결제 플랫폼 비교·결제 시스템 설계·경제 경계·패스 설계·모바일 앱 비교 (문서만, 실결제·가격·계정 개설 없음)",
+  "cycle": "COMMERCIALIZATION-1",
+  "track": "MONETIZATION",
+  "status": "review",
+  "thread": "Design payments and season pass",
+  "branch": "claude/project-thread-8envl2",
+  "prs": [],
+  "head": null,
+  "last_success_step": "docs/monetization/COMMERCIALIZATION-1-PAYMENTS-PASS.md 작성",
+  "tests": [],
+  "depends_on": ["MONETIZATION-2", "PASS-INSIGHT-1"],
+  "remaining": [
+    "무비용 후속 구현(결제 장부 확장·시즌 패스 장부·상품 규칙 검사·SP 시뮬·연구실 Preview): 문서 §7",
+    "OWNER: 사업자등록·PG 계약·성인 확인 방식·가격표·약관·시즌 구조·앱 개발자 계정 (문서 §8)"
+  ],
+  "decisions": [
+    {"what": "웹 결제는 국내 PG 우선, MoR 제외, 앱은 출시 시 별도", "why": "소액 상품 수수료율(웹 약 3.7% vs MoR 14~30% vs 앱 11~15%)"},
+    {"what": "시즌 패스는 일회성, 유료 트랙은 꾸미기만", "why": "D-681·T1~T5, P2W 금지, 다크 패턴 금지"}
+  ],
+  "approvals": [{"item": "가격·실결제·계정 개설·계약", "state": "pending"}],
+  "metrics": {"owner_questions": 0, "manual_interventions": 0},
+  "updated_at": "2026-12-14T12:30:00Z",
+  "model_assignment": {"tier": "sonnet-medium", "model": "claude-sonnet-5-5", "verified": "unverifiable"}
+}
