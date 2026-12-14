@@ -1,0 +1,320 @@
+{
+  "lighting": {
+    "strength": 0.35,
+    "ambient": 0.6,
+    "specular": 0.2,
+    "emissive": 1,
+    "key": {
+      "angle": 135,
+      "height": 0.8,
+      "intensity": 0.4,
+      "color": [
+        1,
+        0.98,
+        0.9
+      ],
+      "drift": 0.15
+    }
+  },
+  "refraction": {
+    "amplitude": 0.004,
+    "speed": 0.4,
+    "scale": 6,
+    "minLevel": 2
+  },
+  "reactions": {
+    "ripple": {
+      "amplitude": 0.01,
+      "speed": 0.5,
+      "wavelength": 0.09,
+      "decay": 1.6
+    },
+    "glow": 0.5
+  },
+  "moments": {
+    "straight": {
+      "duration": 3,
+      "spawn": [
+        "fish-tropical-a"
+      ]
+    },
+    "yacht": {
+      "duration": 4,
+      "glow": 1.3,
+      "spawn": [
+        "turtle"
+      ],
+      "overlay": "caustics"
+    },
+    "win": {
+      "duration": 5,
+      "glow": 1.2,
+      "spawn": [
+        "turtle",
+        "fish-tropical-a"
+      ]
+    }
+  },
+  "format": "yachtlab-art-pack/1",
+  "id": "sea.r001-A1",
+  "theme": "sea",
+  "name": "바다 맑은 열대 바다 (r001-A1)",
+  "license": "AI 생성 시안(Cloudflare Workers AI · FLUX.2 klein 4B (reference pictures), 2026-12-14). FLUX.2 klein 4B: Apache-2.0 model licence (Black Forest Labs), served by Cloudflare Workers AI. OWNER 선택 전 후보이며 운영 보드판에는 연결하지 않음",
+  "credit": "ART-PIPELINE-1 r001 방향 A 시드 2020076107 · 맵은 그림에서 자동 계산",
+  "aspect": 1.6,
+  "images": {
+    "base": "base.webp",
+    "shell-a": "shell-a.webp",
+    "shell-b": "shell-b.webp",
+    "starfish-a": "starfish-a.webp",
+    "coral-a": "coral-a.webp",
+    "seagrass-a": "seagrass-a.webp",
+    "fish-tropical-a": "fish-tropical-a.webp",
+    "turtle": "turtle.webp",
+    "caustics": "caustics.webp",
+    "foam": "foam.webp",
+    "bubble": "bubble.webp",
+    "depth": "depth.webp",
+    "roughness": "roughness.webp",
+    "emissive": "emissive.webp",
+    "interact": "interact.webp"
+  },
+  "base": "base",
+  "maps": {
+    "depth": "depth",
+    "roughness": "roughness",
+    "emissive": "emissive",
+    "interact": "interact",
+    "interactDefault": 0
+  },
+  "sprites": [
+    {
+      "x": 0.1,
+      "y": 0.9,
+      "w": 0.07,
+      "z": 2,
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "shell-a",
+      "image": "shell-a"
+    },
+    {
+      "x": 0.88,
+      "y": 0.88,
+      "w": 0.07,
+      "z": 2,
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "shell-b",
+      "image": "shell-b"
+    },
+    {
+      "x": 0.93,
+      "y": 0.18,
+      "w": 0.07,
+      "z": 2,
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "starfish-a",
+      "image": "starfish-a"
+    },
+    {
+      "x": 0.07,
+      "y": 0.97,
+      "w": 0.1,
+      "z": 2,
+      "react": {
+        "push": 0.04,
+        "radius": 0.2,
+        "tilt": 3
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "coral-a",
+      "image": "coral-a"
+    },
+    {
+      "x": 0.95,
+      "y": 1,
+      "w": 0.07,
+      "z": 3,
+      "bend": {
+        "amp": 0.06,
+        "speed": 1,
+        "phase": 2.94
+      },
+      "react": {
+        "push": 0.06,
+        "radius": 0.2,
+        "tilt": 3
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "seagrass-a",
+      "image": "seagrass-a"
+    }
+  ],
+  "actors": [
+    {
+      "size": 0.05,
+      "every": [
+        6,
+        12
+      ],
+      "speed": [
+        0.07,
+        0.13
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 2,
+      "minLevel": 2,
+      "group": {
+        "count": [
+          3,
+          6
+        ],
+        "spread": 0.06,
+        "gap": 0.04
+      },
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "fish-tropical-a",
+      "image": "fish-tropical-a",
+      "sheet": {
+        "cols": 4,
+        "rows": 2,
+        "frames": 8,
+        "fps": 9
+      }
+    },
+    {
+      "size": 0.14,
+      "every": [
+        30,
+        60
+      ],
+      "speed": [
+        0.02,
+        0.035
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.2,
+        0.5
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 1,
+      "minLevel": 3,
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "turtle",
+      "image": "turtle",
+      "sheet": {
+        "cols": 4,
+        "rows": 2,
+        "frames": 8,
+        "fps": 4
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "kind": "rise",
+      "count": 16,
+      "size": 0.012,
+      "speed": 0.05,
+      "area": [
+        0,
+        0.4,
+        1,
+        1
+      ],
+      "sway": 0.02,
+      "opacity": 0.6,
+      "minLevel": 2,
+      "id": "bubble",
+      "image": "bubble"
+    }
+  ],
+  "overlays": [
+    {
+      "blend": "add",
+      "opacity": 0.35,
+      "scroll": [
+        0.012,
+        0.007
+      ],
+      "scale": 1.5,
+      "minLevel": 2,
+      "id": "caustics",
+      "image": "caustics",
+      "tile": true
+    },
+    {
+      "blend": "normal",
+      "opacity": 0.22,
+      "scroll": [
+        0.02,
+        0
+      ],
+      "scale": 1.5,
+      "minLevel": 2,
+      "id": "foam",
+      "image": "foam",
+      "tile": true
+    }
+  ]
+}
