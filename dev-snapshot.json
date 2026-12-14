@@ -2873,9 +2873,9 @@
     664
    ],
    "head": null,
-   "updatedAt": "2026-12-14T16:14:32Z",
-   "lastStep": "#664 병합(1f91a3f). 광고 동의 UI·공개 전 남은 항목 문서 작성, 시험 통과",
-   "nextStep": "광고 동의 PR 독립 검증·병합",
+   "updatedAt": "2026-12-14T16:47:13Z",
+   "lastStep": "#671 병합. 운영 CORS 장애 확인, 핫픽스 작성",
+   "nextStep": "핫픽스 병합·Pages 배포 뒤 실서비스 /api/features·로그인 재확인",
    "remaining": 2,
    "remainingFirst": [
     "독립 검증·병합",
@@ -14066,7 +14066,7 @@
     "task": "COMMERCIALIZATION-1-C",
     "item": "운영자 실명·공식 개인정보 문의 주소·시행일=공개일",
     "ref": "OWNER 12-14 (총괄 전달)",
-    "at": "2026-12-14T16:14:32Z"
+    "at": "2026-12-14T16:47:13Z"
    },
    {
     "task": "GROWTH-ACTIVATE-1",
@@ -14137,7 +14137,7 @@
   ]
  },
  "decisions": {
-  "total": 652,
+  "total": 653,
   "latest": [
    {
     "n": 1520,
@@ -14162,6 +14162,12 @@
     "id": "D-1490",
     "title": "SEO·GEO 성장은 메타데이터 점검을 넘어 콘텐츠 보강·유입 분석·사용자 확보 실험으로 운영한다(COMMERCIALIZATION-1 트랙 E).",
     "file": "docs/context/decisions/D-1490.md"
+   },
+   {
+    "n": 1484,
+    "id": "D-1484",
+    "title": "쿠키 세션 요청을 Worker 릴리스 뒤에만 켠다(운영 장애 핫픽스, COMMERCIALIZATION-1 트랙 C).",
+    "file": "docs/context/decisions/D-1484.md"
    },
    {
     "n": 1483,
@@ -14372,12 +14378,6 @@
     "id": "D-1331",
     "title": "ART-PIPELINE-1: 생성 제공자는 Cloudflare Workers AI의 FLUX.1 schnell(시안)과 FLUX.2 klein 4B(참조 그림이 필요한 에셋)를 우선하고, 컷아웃은 키색 방식을 기본으로 한다.",
     "file": "docs/context/decisions/D-1331.md"
-   },
-   {
-    "n": 1330,
-    "id": "D-1330",
-    "title": "ART-PIPELINE-1: 아트 에셋 제작은 \"시안 → 후보 팩 → 측정 → 연구실 등록\" 파이프라인으로 자동화하고, 후보 팩은 연구실 전용으로 저장소에 둘 수 있다.",
-    "file": "docs/context/decisions/D-1330.md"
    }
   ],
   "legacyCount": 431
