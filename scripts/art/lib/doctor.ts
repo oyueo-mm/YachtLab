@@ -47,7 +47,7 @@ export async function doctor(env: Record<string, string | undefined>, f: Fetch, 
       try {
         const r = await live.generate();
         out.push({ id: "live", ok: r.bytes > 1000, text: `one test picture made: ${r.bytes} bytes, about ${Math.round(r.neurons)} neurons`, fix: r.bytes > 1000 ? undefined : "The picture is too small to be real; check the model name." });
-      } catch (e) { out.push({ id: "live", ok: false, text: `live generation failed: ${mask((e as Error).message, token)}`, fix: /403|permission|auth/i.test((e as Error).message) ? "The token needs the Workers AI Read and Edit permission for this account." : /429|quota|limit/i.test((e as Error).message) ? "Today's free quota is used up; try after 00:00 UTC (09:00 KST)." : undefined }); }
+      } catch (e) { out.push({ id: "live", ok: false, text: `live generation failed: ${mask((e as Error).message, token)}`, fix: /403|permission|auth/i.test((e as Error).message) ? "The token needs the Workers AI Read and Edit permission for this account." : /429|quota|limit|allocation/i.test((e as Error).message) ? "The free allocation is used up. `cli auto` asks again later by itself; the provider's reset time is not exactly 00:00 UTC (see docs §10)." : undefined }); }
     }
   }
   return out;

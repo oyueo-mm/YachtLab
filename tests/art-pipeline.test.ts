@@ -7,7 +7,7 @@ import { pngCodec } from "../scripts/art/lib/codec";
 import { candidateScore, evaluateAsset } from "../scripts/art/lib/evaluate";
 import { fixtureMaker } from "../scripts/art/lib/fixture";
 import { judgeSheet } from "../scripts/art/lib/judge";
-import { DEFAULT_LIMITS, LimitError, Meter, parseLimits, usedToday } from "../scripts/art/lib/limits";
+import { DEFAULT_LIMITS, LimitError, Meter, parseLimits, QuotaExhaustedError, usedToday } from "../scripts/art/lib/limits";
 import { packSheet, pingPong } from "../scripts/art/lib/pack";
 import { adopt, genDims, nextRunId, readRuns, Runner, writeRuns } from "../scripts/art/lib/pipeline";
 import { calibration, usageReport } from "../scripts/art/lib/usage";
@@ -606,5 +606,37 @@ describe("ART-PIPELINE-1 efficiency and queue", () => {
       expect(t.directions.length).toBe(3);
       expect(t.assets.length).toBeGreaterThanOrEqual(6);
     }
+  });
+});
+
+describe("ART-PIPELINE-1 the provider's own refusal", () => {
+  it("a 429 'free allocation used up' answer is a quota stop, not a retryable error", async () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = "acc"; process.env.CLOUDFLARE_API_TOKEN = "t";
+    const p = cfFlux1Schnell((() => Promise.resolve(new Response(JSON.stringify({ errors: [{ message: "you have used up your daily free allocation of 10,000 neurons" }] }), { status: 429 }))) as never);
+    await expect(p.generate({ prompt: "x", width: 512, height: 512, seed: 1 })).rejects.toBeInstanceOf(QuotaExhaustedError);
+    const other = cfFlux1Schnell((() => Promise.resolve(new Response("slow down", { status: 429 }))) as never);
+    await expect(other.generate({ prompt: "x", width: 512, height: 512, seed: 1 })).rejects.not.toBeInstanceOf(QuotaExhaustedError);
+  });
+  it("a refused call is taken back from the run's count", () => {
+    const m = new Meter(LIMITS, { images: 0, neurons: 0, usd: 0 });
+    const caps = { id: "x", billing: "free-quota", paid: false } as unknown as ProviderCaps;
+    m.charge(caps, { neurons: 100, usd: 0 }, false); m.charge(caps, { neurons: 50, usd: 0 }, true);
+    m.refund(caps, { neurons: 50, usd: 0 }, true);
+    expect(m.record().counts).toMatchObject({ generated: 1, retries: 0 });
+    expect(m.neurons).toBe(100);
+  });
+  it("a run stops at the refusal, charges nothing for it, records the time and keeps no half-made pack", async () => {
+    const out = tmp();
+    try {
+      let n = 0;
+      const p = fixtureProvider(async (r) => { if (++n > 9) throw new QuotaExhaustedError("used up"); return fixtureMaker(r); });
+      const run = new Runner({ theme: THEME, limits: LIMITS, codec: pngCodec, concept: p, assets: p, outRoot: out, runId: "r001", now: () => new Date("2026-12-14T00:18:00Z"), usage: { images: 0, neurons: 0, usd: 0 }, log: () => undefined });
+      const rec = await run.run();
+      expect(rec.quotaHitAt).toBe("2026-12-14T00:18:00.000Z");
+      expect(rec.note).toMatch(/stopped at a limit/);
+      expect(rec.counts.generated + rec.counts.retries).toBe(9); // the 10th call was refused and is not counted
+      expect(rec.candidates.every((c) => !c.missing?.length)).toBe(true);
+      expect(existsSync(join(out, "deep_sea", "r001-A1"))).toBe(false);
+    } finally { rmSync(out, { recursive: true, force: true }); }
   });
 });

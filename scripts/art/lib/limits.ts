@@ -77,6 +77,8 @@ export function usedToday(files: RunsFile[], now: number): { images: number; neu
 }
 
 export class LimitError extends Error {}
+/** The provider itself refused: its free allocation is used up (HTTP 429). Not a local limit, so the run stops at once and nothing is charged for the refused call. */
+export class QuotaExhaustedError extends LimitError {}
 
 /** Counts one run's generation calls against the limits; every call goes through `charge` before the provider is asked. */
 export class Meter {
@@ -106,6 +108,13 @@ export class Meter {
     if (isRetry) this.retries++; else this.generated++;
     this.neurons += estimate.neurons;
     this.usd += estimate.usd;
+  }
+
+  /** The provider refused the call (no picture was made, nothing was billed): take the charge back. */
+  refund(caps: ProviderCaps, rawEstimate: { neurons: number; usd: number }, isRetry: boolean) {
+    if (isRetry) this.retries = Math.max(0, this.retries - 1); else this.generated = Math.max(0, this.generated - 1);
+    this.neurons = Math.max(0, this.neurons - rawEstimate.neurons);
+    this.usd = Math.max(0, this.usd - (caps.paid ? rawEstimate.usd : 0));
   }
 
   /** The provider answered with its own usage figure: replace the estimate. */

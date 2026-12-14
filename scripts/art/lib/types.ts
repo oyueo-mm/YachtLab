@@ -143,6 +143,8 @@ export type CandidateRecord = {
   images: number;
   usd: number;
   status: "candidate" | "adopted" | "pruned";
+  /** Assets the provider could not make for this candidate (the pack is incomplete: it is not published). */
+  missing?: string[];
   render?: RenderRecord;
 };
 
@@ -158,6 +160,8 @@ export type RunRecord = {
   usd: number;
   candidates: CandidateRecord[];
   note?: string;
+  /** When the provider refused with "free allocation used up" (ISO time). The pipeline's own ledger is not the quota clock: probe before the next run. */
+  quotaHitAt?: string;
   /** Every provider call of the run (compact), for the usage report by model, size and asset. Estimates; the dashboard total is the truth. */
   calls?: CallLog[];
   /** What the measured checks failed on, per asset kind: {attempts, checks: {checkId: times failed}}. The next run learns prompt hints from this. */

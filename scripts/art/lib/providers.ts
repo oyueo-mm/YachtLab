@@ -1,3 +1,4 @@
+import { QuotaExhaustedError } from "./limits";
 import type { GenRequest, GenResult, Provider, ProviderCaps } from "./types";
 
 /**
@@ -32,6 +33,7 @@ async function cfRun(f: Fetch, model: string, body: BodyInit, headers: Record<st
   const account = need("CLOUDFLARE_ACCOUNT_ID"), token = process.env.CLOUDFLARE_API_TOKEN;
   const res = await f(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${model}`, { method: "POST", headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers }, body });
   const text = await res.text();
+  if (res.status === 429 && /daily free allocation|used up/i.test(text)) throw new QuotaExhaustedError("Workers AI: the free daily allocation (10,000 neurons) is used up.");
   if (!res.ok) throw new Error(`Workers AI ${res.status}: ${(token ? text.replace(token, "***") : text).slice(0, 200)}`);
   let j: { result?: { image?: string }; success?: boolean };
   try { j = JSON.parse(text); } catch { throw new Error("Workers AI answered with something that is not JSON."); }
