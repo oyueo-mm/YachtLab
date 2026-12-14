@@ -6,6 +6,7 @@ on:
   schedule:
     - cron: "23 */2 * * *"
     - cron: "41 0 * * 1"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
     inputs:
       stale_min:
@@ -21,6 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   report:
+    if: github.event.schedule != '7,37 * * * *'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -55,3 +57,30 @@ jobs:
           name: delivery-metrics
           path: ${{ runner.temp }}/delivery-metrics.json
           retention-days: 90
+
+  # D-1347 (incident H-009): every 30 minutes, tell a stalled merge queue from a working one. Read-only. A stall (a
+  # verified, green PR whose next step is overdue; a stuck CI run; a main push without a finished deploy) makes this
+  # job FAIL, so GitHub's own failed-run notification reaches a person. It cannot recover by itself: the Actions token
+  # cannot start CI on a branch update (D-671); recovery is `node scripts/ci/stall-watch.mjs recover --apply` by an agent.
+  stall:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '7,37 * * * *'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      issues: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Merge queue and deploy chain
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/ci/stall-watch.mjs check

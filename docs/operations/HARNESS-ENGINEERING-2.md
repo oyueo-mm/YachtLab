@@ -38,7 +38,7 @@ HARNESS-ENGINEERING-1(D-1340~1342) 후속. 결정 D-1343(승인 채널), D-1344(
 
 ## 5. 전환 계획과 미검증
 
-- 모드는 `marker-or-check`(표식도 인정)로 시작한다. OWNER가 승인 런을 한 번 실제로 돌려 `merge-readiness`가 풀어 주는 것을 확인하면 `mode`를 `check-only`로 올리는 PR을 낸다(강화 방향이라 게이트 아님).
+- 모드는 `check-only`(표식 무시)다. `marker-or-check`로 시작해 #657 시험 실행(run 49241756612: check·approve 성공 → 체크 런 `harness-owner-approval: permission-expansion` → `merge-readiness`의 `owner-approval-missing` 해소)으로 채널 실동작을 확인한 뒤 올렸다(강화 방향이라 게이트 아님). 이후 표식 댓글은 증거가 아니다.
 - **미검증**: 워크플로 실행(Actions 접근 불가), Environment 승인자·`checks: write` 토큰 권한의 실제 동작, `run-name` 렌더링과 `display_title` 일치(정적 시험으로 문자열만 대조). 첫 실행에서 실패하면 사건으로 기록하고 모드는 전환하지 않는다.
 - 이 PR 자체가 `permission-expansion`(`checks: write`)과 `policy-weakening`(엔진 기존 줄 변경) 게이트를 건드린다. 새 채널이 없으므로 표식으로 한 번 승인해야 한다.
 
@@ -54,3 +54,35 @@ HARNESS-ENGINEERING-1(D-1340~1342) 후속. 결정 D-1343(승인 채널), D-1344(
 - 같은 사람(OWNER)이 Environment를 승인하므로 "OWNER 본인"의 증명은 GitHub 계정 인증에 의존한다. 에이전트가 승인 UI를 쓰지 않는다는 규칙(D-1345)은 운영 규칙이다.
 - 로컬 git 훅은 `--no-verify`로 건너뛸 수 있다. 서버 쪽 방어선은 CI 비밀 검사와 작성자 검사다.
 - 비밀 검사는 정규식 휴리스틱이다.
+
+## 8. 병합 큐와 OWNER 승인의 충돌(D-1346, 사건 H-010)
+
+#627에서 승인이 head에 묶여 있는데 main이 계속 움직여 갱신 4회·CI 재실행·표식 무효화가 반복됐다. 고친 것:
+
+| 규칙 | 구현 |
+|---|---|
+| 승인 대기 PR은 큐 맨 뒤 | `merge-queue.mjs` `isOwnerGated`, 원인 분류 `owner` |
+| 최종 head에서만 OWNER 요청 | `merge-readiness.mjs` `ownerRequestReady`, 아니면 "아직 요청하지 말 것" |
+| 요청이 열린 동안 늦게 온 PR 보류 | `planQueue` 승인 창(`hold-owner-window`, 기본 120분 상한) |
+| 승인 요청 시점 안내 | `merge-watch.mjs drain` 출력 `request-owner-approval` |
+| GitHub Merge Queue | 개인 계정 저장소라 불가(D-1203), 기존 오케스트레이터 사용 |
+
+병합 스레드 사용법: `node scripts/ci/merge-watch.mjs plan`에서 `OWNER 승인 창 열림`이 보이면 그 PR의 안내문(또는 이 문서 §4)의 입력값으로 OWNER에게 요청하고, 창이 닫힐 때까지 다른 PR을 갱신하지 않는다. 한계: 이미 자동 병합이 켜진 PR은 GitHub가 병합할 수 있다. 시험: `tests/harness-merge-queue.test.ts`.
+
+## 9. 병합 정체 감지·복구(D-1347, 사건 H-012)
+
+약 47분 병합 중단의 구조적 원인은 병합 담당이 채팅 세션이라 턴이 끝나면 백그라운드 루프가 멈추고, 정체를 알리는 장치가 없던 것이다.
+
+| 요구 | 구현 | 한계 |
+|---|---|---|
+| CI·검증 통과 후 미병합 PR 감지 | `stall-watch.mjs check`(큐 head의 다음 단계가 15분 넘게 밀림) | PR 활동 시각 기준 휴리스틱 |
+| 병합 담당의 유휴·중단 감지 | 같은 도구(PR 활동·마지막 병합 시각). 스레드 상태 자체는 코디네이터가 `list_threads`로 확인 | 스레드 상태는 GitHub에 없음 |
+| 정상 진행과 정체 구분 | 최근 활동·CI 진행 = 진행, OWNER·검증·작성자 대기 = 다른 담당 대기 | 임계값은 추정(`DEFAULTS`) |
+| 원인 진단·안전한 자동 복구 | `recover --apply`: head의 갱신 또는 자동 병합 켜기 한 단계만, 5분 활동 시 건너뜀, 시간당 3회 상한 | 에이전트 자격으로만. 스케줄 잡은 감지만 |
+| 충돌 해소·재검증 | 자동화하지 않음(판단 필요). 병합만 있는 갱신은 검증 기록이 상속됨(D-677), OWNER 표식은 상속 안 됨 | 같은 줄(POLICIES 예약표) 충돌이 반복됨 |
+| 병합 뒤 배포·운영 검증 연결 | `check`가 main 푸시의 배포 실행 누락·실패·멈춤을 잡음. 운영 확인(빌드 SHA·콘솔·API)은 기존 기술 검증 절차 | 배포 실행 조회는 Actions 잡에서만 가능, 에이전트 환경에서는 미측정 표시 |
+| 대기 시간·정체 횟수 지표 | `merge_stalls`, `stall_watch_failed_runs`(metrics.mjs) | proxy, 복구 소요 시간 미측정 |
+| 알림 | 30분 스케줄 `stall` 잡 실패 → GitHub 실패 실행 알림 | 수신자·도달 미검증 |
+| 우회 금지 | OWNER 승인·검증·CI·승인 창은 건드리지 않음 | |
+
+병합 스레드는 큐가 비기 전에 턴을 끝낼 때 `send_later`로 다음 점검을 예약한다(간격을 늘리고 변화 없으면 중단). 시험: `tests/harness-stall-watch.test.ts`.

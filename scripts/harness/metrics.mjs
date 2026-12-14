@@ -46,7 +46,7 @@ export function githubMetrics(prCount) {
   if (!dm) return out;
   let d; try { d = JSON.parse(dm); } catch { return out; }
   out.available = true;
-  out.delivery = { merged_prs_sampled: d.merged_prs, open_to_merge_min: d.open_to_merge_min, ci_min: d.ci_min, merge_to_pages_min: d.merge_to_pages_min, merge_to_worker_run_min: d.merge_to_worker_run_min, update_rounds: d.update_rounds, rework: d.rework, ci_waste: d.ci_waste, main_run_failure_rate: d.main_run_failure_rate, worker_conclusions: d.worker_conclusions };
+  out.delivery = { merged_prs_sampled: d.merged_prs, open_to_merge_min: d.open_to_merge_min, ci_min: d.ci_min, merge_to_pages_min: d.merge_to_pages_min, merge_to_worker_run_min: d.merge_to_worker_run_min, update_rounds: d.update_rounds, merge_stalls: d.merge_stalls, ci_green_to_merge_min: d.ci_green_to_merge_min, merge_gap_min: d.merge_gap_min, rework: d.rework, ci_waste: d.ci_waste, main_run_failure_rate: d.main_run_failure_rate, worker_conclusions: d.worker_conclusions };
   const tally = (wf, extra = "") => { const r = gh(`repos/${REPO}/actions/workflows/${wf}/runs?per_page=100${extra}`); if (!r) return null; const c = {}; for (const x of r.workflow_runs) c[x.conclusion ?? "none"] = (c[x.conclusion ?? "none"] ?? 0) + 1; return { total_count: r.total_count, sampled: r.workflow_runs.length, conclusions: c }; };
   const manual = tally("deploy-online-worker.yml"), auto = tally("deploy-online-worker-auto.yml"), main = tally("deploy.yml", "&branch=main"), prCi = tally("deploy.yml", "&event=pull_request");
   out.workflows = { worker_manual: manual, worker_auto: auto, ci_main: main, ci_pull_request: prCi };
@@ -59,6 +59,9 @@ export function githubMetrics(prCount) {
       ci_pr_success_pct: { value: pct(prCi?.conclusions.success ?? 0, prCi?.sampled ?? 0), unit: "%", kind: "measured", means: `PR 실행 최근 100회 중 success 비율. 나머지: ${JSON.stringify(prCi?.conclusions ?? {})} (cancelled는 새 푸시로 대체된 실행, action_required는 승인 대기라 실패율이 아님)` },
     };
   }
+  // D-1347: each failed "Delivery report" run is one detected stall (its stall job fails only on a stall or a bad deploy).
+  const dr = tally("delivery-report.yml");
+  if (dr) out.proxies = { ...out.proxies, stall_watch_failed_runs: { value: dr.conclusions.failure ?? 0, unit: "회", kind: "proxy", means: `정체·배포 이상 감지로 실패한 Delivery report 실행(최근 ${dr.sampled}회 표본, 같은 정체가 30분마다 다시 잡히면 중복 집계됨)` } };
   const closed = gh(`repos/${REPO}/pulls?state=closed&per_page=100`);
   if (closed) { const merged = closed.filter((p) => p.merged_at); out.proxies = { ...out.proxies, auto_merge_flag_share_pct: { value: pct(merged.filter((p) => p.auto_merge).length, merged.length), unit: "%", kind: "proxy", means: `최근 병합 PR ${merged.length}건 중 GitHub 자동 병합이 켜졌던 비율(병합 전담 스레드의 수동 병합은 제외됨)` } }; }
   // What the engine says about recent merged PRs: how many were protected-path / gated changes.
@@ -92,6 +95,7 @@ export function collect({ github = true, prs = 40 } = {}) {
       "OWNER 개입 시간(분): 플랫폼이 기록하지 않음. 사건 기록의 owner_minutes는 알 때만 적는다",
       "플랫폼 권한 확인 프롬프트 횟수: 세션 밖에서 읽을 수 없음(사건 H-002·H-003처럼 발생 시 기록)",
       "불필요했던 승인 횟수: 사건 기록 category=unnecessary_approval로만 집계(현재 0건 기록, 모수 미측정)",
+      "정체 감지→복구 소요 시간: 감시 도구는 감지만 기록(Actions 실행 이력). 복구 시점은 병합 시각(delivery-metrics)으로만 추정",
       "자동 복구 성공률·작업당 재시도 횟수: 스레드 내부 재시도는 GitHub·저장소에 남지 않음(작업 기록에 retries 필드 없음)",
       "반복 오류 발생률: 사건 로그가 쌓인 뒤 계산 가능(현재 표본 3건)",
       "보안 정책 위반 차단 횟수: Hook은 Project 스레드에서 돌지 않으므로 완전한 값 없음. CI 계층은 engine_on_merged_prs·병합 대기 코드로 대체 측정",
@@ -103,6 +107,7 @@ export function toMarkdown(m) {
   const L = [`# 하네스 지표 (${m.at})`, "", "## 작업 기록", `- 기록 ${m.tasks.records}건 · 상태 ${JSON.stringify(m.tasks.status)}`, `- 기록된 OWNER 질문 ${m.tasks.owner_questions_recorded} · 수동 개입 ${m.tasks.manual_interventions_recorded}(자기 보고)`, `- 대기 종류 ${JSON.stringify(m.tasks.waiting_by_kind)} · 오래된 기록(PR 모두 병합, 미완료 상태) ${m.tasks.stale_records_all_prs_merged ?? "미측정"}건`, "", "## 사건", `- ${JSON.stringify(m.incidents)}`];
   if (m.github.available) {
     const g = m.github; L.push("", "## GitHub", `- 병합 PR 표본 ${g.delivery.merged_prs_sampled}건: 열림→병합 p50 ${g.delivery.open_to_merge_min.p50}분 · CI p50 ${g.delivery.ci_min.p50}분 p90 ${g.delivery.ci_min.p90}분 · 병합→Pages p50 ${g.delivery.merge_to_pages_min.p50}분`, `- CI 낭비: 취소 ${Math.round(g.delivery.ci_waste.cancelled_share * 1000) / 10}% · 실패 ${Math.round(g.delivery.ci_waste.failed_share * 1000) / 10}%(PR 실행 ${g.delivery.ci_waste.runs}회)`);
+    if (g.delivery.merge_stalls) L.push(`- 병합 정체 대리 지표(proxy, 정당한 대기 포함): CI 통과→병합 ${g.delivery.merge_stalls.threshold_min}분 초과 ${g.delivery.merge_stalls.green_to_merge_over}/${g.delivery.merge_stalls.of}건 · 병합 간격 60분 초과 ${g.delivery.merge_stalls.merge_gaps_over_60min}회 · CI 통과→병합 p50 ${g.delivery.ci_green_to_merge_min?.p50 ?? "미측정"}분 p90 ${g.delivery.ci_green_to_merge_min?.p90 ?? "미측정"}분 · 최악 ${(g.delivery.merge_stalls.worst_green_to_merge ?? []).join(", ") || "없음"}`);
     for (const [k, v] of Object.entries(g.proxies ?? {})) L.push(`- ${k}: ${v.value}${v.unit} [${v.kind}] ${v.means}`);
     L.push(`- 새 정책을 과거 병합 PR에 적용(가정): ${JSON.stringify(g.engine_on_merged_prs)}`);
   } else L.push("", "## GitHub", "- 조회하지 않음 또는 실패");
