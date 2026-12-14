@@ -117,7 +117,7 @@ export function surfaceOf(boardId?: string | null): Surface {
   if (id.startsWith("felt") || id === "cafe" || id === "ink_landscape") return "felt";
   if (id.startsWith("wood") || id === "sakura" || id === "christmas" || id === "sea_chart") return "wood";
   if (id.startsWith("leather")) return "leather";
-  if (id === "marble" || id === "volcano" || id === "storm") return "stone";
+  if (id === "marble" || id === "volcano" || id === "storm" || id === "heaven" || id === "hell") return "stone";
   if (id === "ice") return "ice";
   if (id === "gold_table" || id === "gold_vault" || id === "silver_plate" || id === "bronze_plate") return "metal";
   if (id === "ocean" || id === "deep_sea" || id === "navy") return "water";

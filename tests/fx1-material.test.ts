@@ -57,7 +57,7 @@ describe("FX-1 dice materials", () => {
     for (const d of dice) {
       const s = diceMaterialSpec(lookAt(d, 1).dice!, d.id);
       if (s.metalness > 0) expect(s.class).toBe("metal");
-      if (s.selfGlow > 0) expect(["lava", "lightning", "abyss"]).toContain(lookAt(d, 1).dice!.pattern);
+      if (s.selfGlow > 0) expect(["lava", "lightning", "abyss", "infernal"]).toContain(lookAt(d, 1).dice!.pattern); // infernal: CELESTIAL-INFERNAL-3 (the glow is the cracks of the face, like lava)
     }
   });
   it("lite spec drops the physical layers but keeps the identity", () => {

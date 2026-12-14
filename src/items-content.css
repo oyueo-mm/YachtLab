@@ -1387,6 +1387,19 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
     linear-gradient(165deg, #ecdcae, #e6d3a3 55%, #d4bb85);
   --board-edge: #8a6a35; --board-slot: #6d4a161f; --board-light: #fff2c859; --board-accent: #a33a2a;
 }
+/* CELESTIAL-INFERNAL-3 (catalog rev 12): 천국 · 지옥. The picture is the WebGL2 scene (or its build-time still when it cannot run); this is only the base colour behind it and in the swatches. */
+.bd-heaven {
+  --board-surface: linear-gradient(180deg, #8fc4ff 0%, #d9ecff 38%, #fff6dc 52%, #efe9dc 53%, #d9d2c2 100%);
+  --board-edge: #d9c38a; --board-slot: #8a6a2a1f; --board-light: #fff3c459; --board-accent: #c9a23c;
+}
+.bd-hell {
+  --board-surface: linear-gradient(180deg, #1a0a1c 0%, #4a1220 38%, #7a2410 50%, #14101c 51%, #0a0710 100%);
+  --board-edge: #5a1a22; --board-slot: #ff6a2a1f; --board-light: #ff6a2a4d; --board-accent: #ff6a2a;
+}
+.bd-heaven { --bonus-c: #e3b341; }
+.bd-hell { --bonus-c: #ff6a2a; }
+.bd-heaven .full-flash { --full-c: #ffe9a0; }
+.bd-hell .full-flash { --full-c: #ff6a2a; }
 .bd-arcade { --bonus-c: #35f0ff; }
 .bd-seachart { --bonus-c: #c9a14a; }
 .bd-arcade .full-flash { --full-c: #ff2e93; }

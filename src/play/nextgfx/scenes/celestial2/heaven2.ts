@@ -748,7 +748,7 @@ void main(){
 }`;
 
 export const heaven2Scene = () =>
-  celScene("board.heaven2", UPDATE, DRAW, (rt, sp) => {
+  celScene("board.heaven", UPDATE, DRAW, (rt, sp) => {
     for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.05 + 0.03 * im.s, (im.kind === "land" ? 0.5 : 0.28) * im.s, 0.55 + 0.4 * im.s, 0);
     for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.075, 0, 0, 0.8);
   });

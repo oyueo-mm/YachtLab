@@ -20,7 +20,8 @@ import { paintStats } from "../../play/nextgfx/creatures/layer";
 
 const SCENES = [...NEXT_SCENES, ...LAB_COMPARE_BOARDS, ...LAB_PROTOTYPE_BOARDS];
 const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...(BOARD_TEXT[b.id] ?? CELESTIAL_TEXT[b.id]) }));
-const PROTOTYPE_IDS = new Set(LAB_PROTOTYPE_BOARDS.map((b) => b.id));
+// the heaven and hell boards (product and first-pass drafts) get the lab dice chips, the collection chips and the Canvas2D twin
+const PROTOTYPE_IDS = new Set([...LAB_PROTOTYPE_BOARDS.map((b) => b.id), "board.heaven", "board.hell"]);
 import "./nextgfx.css";
 
 /**
@@ -182,7 +183,7 @@ function NextGfxStage() {
         void captureStill(board.factory, r.width, r.height, Math.min(window.devicePixelRatio || 1, 2) * 0.9).then((c) => { if (!dead && mine === seq && c) layer?.setStill(c); });
       };
       recapture.current = () => {
-        if (!layer || !boardId.endsWith("2")) return;
+        if (!layer || boardId.endsWith(".v1")) return;
         seq++; window.clearTimeout(timer); timer = window.setTimeout(() => run(0), 120);
       };
       const ro = new ResizeObserver(() => recapture.current());

@@ -112,6 +112,8 @@ export const DRAW_POOL_POLICY = {
  */
 export const DRAW_POOL_WAVES: readonly { rev: string; ids: readonly string[] }[] = [
   { rev: "GACHA-POOL-3@2", ids: ["dice.cookie", "dice.pebble", "board.cafe", "board.zen_garden", "dice.pixel_cube", "dice.brass_parchment", "board.arcade_screen", "board.sea_chart"] },
+  // CELESTIAL-INFERNAL-3 (OWNER 2026-12-14; "신규 상품 추가와 함께 풀을 확대"): the four 천국·지옥 mythic items. The mythic pool goes from 5 to 9 items; hand odds, tier odds, price and refunds do not change.
+  { rev: "GACHA-POOL-3@3", ids: ["dice.heaven_wing", "dice.hell_ember", "board.heaven", "board.hell"] },
 ];
 function waveExcluded(id: string, waves: number) {
   return DRAW_POOL_WAVES.some((wave, index) => index >= waves && wave.ids.includes(id));
@@ -137,13 +139,16 @@ export type DrawPoolOptions = {
   pool4?: boolean;
   /** Only to recognise the Worker released with the 바다 upgrade but before the 아케이드 보드판 became legendary. */
   pool5?: boolean;
+  /** Only to recognise the Worker released with the 아케이드 upgrade but before the 천국·지옥 wave (CELESTIAL-INFERNAL-3): today's tiers, one wave fewer. */
+  pool6?: boolean;
   /** Server time: the standard pool then also holds the items of the merged seasons that are on sale at `now`. */
   now?: number;
 };
 
 export function drawItems(pool: DrawPool, tier: DrawTier, options: DrawPoolOptions = {}) {
   const earlier = options.includeDiscontinued || options.pool2;
-  const waves = earlier ? 0 : options.waves ?? DRAW_POOL_WAVES.length;
+  // the tables of Workers released before the newest wave (pool4, pool5, pool6) did not contain that wave
+  const waves = earlier ? 0 : options.waves ?? (options.pool4 || options.pool5 || options.pool6 ? DRAW_POOL_WAVES.length - 1 : DRAW_POOL_WAVES.length);
   const oldTiers = earlier || options.pool4 || options.waves !== undefined;
   const tierOf = (item: (typeof ITEMS)[number]) => (oldTiers ? DRAW_TIER_BEFORE_POOL_5[item.id] ?? item.tier : options.pool5 ? DRAW_TIER_BEFORE_POOL_6[item.id] ?? item.tier : item.tier);
   return ITEMS.filter((item) => tierOf(item) === tier && !item.retired && !item.drawExcluded && !waveExcluded(item.id, waves) &&
@@ -191,7 +196,7 @@ function fnvHex(text: string) {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 export function drawOdds(pool: DrawPool, legacyDailyLimit?: number, options: DrawPoolOptions = {}): DrawOdds {
-  const key = `${pool}:${legacyDailyLimit ?? ""}:${options.includeDiscontinued ? "all" : options.pool2 ? "pool2" : options.pool4 ? "pool4" : options.pool5 ? "pool5" : options.waves !== undefined ? `w${options.waves}` : ""}:${pool === "standard" ? mergedSeasonsAt(options.now).join(",") : ""}`;
+  const key = `${pool}:${legacyDailyLimit ?? ""}:${options.includeDiscontinued ? "all" : options.pool2 ? "pool2" : options.pool4 ? "pool4" : options.pool5 ? "pool5" : options.pool6 ? "pool6" : options.waves !== undefined ? `w${options.waves}` : ""}:${pool === "standard" ? mergedSeasonsAt(options.now).join(",") : ""}`;
   const cached = oddsCache.get(key);
   if (cached) return cached;
   handCounts ??= enumerateDrawHands();
@@ -216,7 +221,7 @@ export function drawOdds(pool: DrawPool, legacyDailyLimit?: number, options: Dra
  * GACHA-POOL-2, `pool2` = GACHA-POOL-2 but not yet GACHA-POOL-3, `pool3` = GACHA-POOL-3@1 (dice and boards, before the new-product wave). The page shows and sends exactly that table until the Worker
  * reports the current version, so a draw is never refused for it and the shown odds are the odds drawn with.
  */
-export type ClientOdds = { version: string; legacy: boolean; previousPool: boolean; previous?: "pool1" | "pool2" | "pool3" | "pool4" | "pool5" };
+export type ClientOdds = { version: string; legacy: boolean; previousPool: boolean; previous?: "pool1" | "pool2" | "pool3" | "pool4" | "pool5" | "pool6" };
 export function clientOdds(pool: DrawPool, serverVersion?: string, now?: number): ClientOdds {
   const legacy = drawOdds(pool, LEGACY_DRAW_DAILY_LIMIT, { includeDiscontinued: true }).version;
   if (serverVersion && serverVersion === legacy) return { version: legacy, legacy: true, previousPool: false };
@@ -228,6 +233,8 @@ export function clientOdds(pool: DrawPool, serverVersion?: string, now?: number)
   const pool3 = drawOdds(pool, undefined, { waves: 0, now }).version;
   const pool4 = drawOdds(pool, undefined, { pool4: true, now }).version;
   const pool5 = drawOdds(pool, undefined, { pool5: true, now }).version;
+  const pool6 = drawOdds(pool, undefined, { pool6: true, now }).version;
+  if (serverVersion && pool6 !== current && serverVersion === pool6) return { version: pool6, legacy: false, previousPool: true, previous: "pool6" };
   if (serverVersion && pool5 !== current && serverVersion === pool5) return { version: pool5, legacy: false, previousPool: true, previous: "pool5" };
   if (serverVersion && pool4 !== current && serverVersion === pool4) return { version: pool4, legacy: false, previousPool: true, previous: "pool4" };
   if (serverVersion && pool3 !== current && serverVersion === pool3) return { version: pool3, legacy: false, previousPool: true, previous: "pool3" };

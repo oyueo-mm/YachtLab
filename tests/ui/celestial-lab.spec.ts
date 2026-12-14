@@ -7,7 +7,8 @@ const tap = (l: Locator) => l.evaluate((el) => (el as HTMLElement).click());
  * CELESTIAL-INFERNAL-1 (admin lab): technical checks only. Both prototypes draw at every level in both directions without a shader or context error, the dice
  * events and the dice affinity reach them, the Canvas2D twin paints when the WebGL2 layer is off, and nothing calls the economy. How it looks is the OWNER's call.
  */
-const BOARDS = ["천국 (시제품)", "지옥 (시제품)", "천국 2차 (시제품)", "지옥 2차 (시제품)"];
+// CELESTIAL-INFERNAL-3: the second pass is the product boards "천국" and "지옥"; the first pass stays as ".v1" drafts
+const BOARDS = ["천국 1차 (시제품)", "지옥 1차 (시제품)", "천국", "지옥"];
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(290000);

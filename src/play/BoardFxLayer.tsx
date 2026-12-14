@@ -7,13 +7,14 @@ import { playSfx } from "../sound";
 import { rectCache } from "./rect-cache";
 import { ICE_CRACK_MIN } from "./ice-crack";
 import { attachToTray } from "./tray-attach";
-import { createScene, strengthOf, type Scene } from "./board-scene";
+import { createScene, SCENE_IDS, strengthOf, type Scene } from "./board-scene";
 import { hasCreatures } from "./creature-scene";
 import { isArtBoard } from "./board-art/index";
 import { hasNextScene } from "./board-scene-def";
 import { attachFallbackFloor } from "./board-fallback-floor";
 import { addFxLoad, fxTierParams, onFxTier } from "../fx-quality";
 import { TrayCanvas, type TrayPainter } from "./tray-canvas";
+import { hasCelestialOverlay, mountCelestialOverlay } from "./celestial-overlay";
 import { nextBoardFailed, nextBoardWanted, markNextBoardFailed } from "./next-board-rollout";
 
 /**
@@ -54,7 +55,15 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
     if (!profile || !itemId || !section || (budget <= 0 && !art)) return;
     section.dataset.boardFx = `lv${shownRef.current}`;
     const detach = attachToTray(section, (tray) => {
-      if (!next) return new BoardLayer(tray, itemId, profile, shownRef.current, Math.max(budget, 0.5), () => soundRef.current);
+      if (!next) {
+        const own = new BoardLayer(tray, itemId, profile, shownRef.current, Math.max(budget, 0.5), () => soundRef.current);
+        // CELESTIAL-INFERNAL-3: heaven and hell keep their living parts on the Canvas2D path too (over the build-time still floor, D-1430)
+        if (legacy || shownRef.current < 2 || !hasCelestialOverlay(itemId)) return own;
+        let gone = false;
+        let overlay: { dispose(): void } | null = null;
+        void mountCelestialOverlay(tray, itemId, shownRef.current).then((o) => { if (gone) o?.dispose(); else overlay = o; }, () => undefined);
+        return { dispose() { gone = true; overlay?.dispose(); own.dispose(); } };
+      }
       // WebGL2 board: decide first (is it usable here?), so a device that cannot run it never flashes an empty tray before the Canvas2D scene
       let layer: BoardLayer | null = null;
       let gl: { dispose(): void; setLevel(l: number): void } | null = null;
@@ -130,7 +139,8 @@ export class BoardLayer implements TrayPainter {
 
   constructor(private tray: HTMLElement, private itemId: string, private p: BoardFxProfile, private level: number, private budget: number, private soundOn: () => boolean, withScene = true) {
     this.sceneOn = withScene;
-    this.ambient = withScene && (level >= 2 || hasCreatures(itemId));
+    // a board without a Canvas2D scene of its own (heaven, hell: their living layer is celestial-overlay.ts) has nothing to draw every frame
+    this.ambient = withScene && ((level >= 2 && SCENE_IDS.includes(itemId)) || hasCreatures(itemId));
     this.rect = rectCache(tray);
     this.fx = new FxCanvas(null);
     this.fx.budget = budget;

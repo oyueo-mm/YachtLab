@@ -5,6 +5,7 @@ import { SURFACES, surfaceOf } from "../src/sound";
 import { BOARD_FX } from "../src/board-fx";
 import { SCENE_IDS, createScene, strengthOf } from "../src/play/board-scene";
 import { ITEMS } from "../src/economy/live/catalog";
+import { hasCelestialOverlay } from "../src/play/celestial-overlay";
 
 /** A1 (2026-11-27): 5th-pass throw physics, hold carry, board surfaces and board scenes. */
 const run = (profile: ThrowProfile, W: number, H: number, n = 40) =>
@@ -112,7 +113,8 @@ describe("board surfaces (collision sound)", () => {
 describe("board scenes (Lv.2 environment / Lv.3 reactions)", () => {
   it("every upgradable board in the catalog has its own scene", () => {
     const boards = ITEMS.filter((i) => i.category === "board" && i.maxLevel >= 3).map((i) => i.id).sort();
-    expect(SCENE_IDS.slice().sort()).toEqual(boards);
+    // CELESTIAL-INFERNAL-3: 천국·지옥 have no procedural Canvas2D scene: their Canvas2D living layer is celestial-overlay.ts (over the build-time still floor)
+    expect([...SCENE_IDS, ...boards.filter((id) => hasCelestialOverlay(id))].sort()).toEqual(boards);
     expect(Object.keys(BOARD_FX).sort()).toEqual(boards);
   });
   it("reactions follow the real hit: nothing before, something after, more for harder hits", () => {

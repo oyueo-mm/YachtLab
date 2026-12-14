@@ -4,6 +4,7 @@ import { COLLECTION3_KO as C3 } from "../../i18n/collection3-ko";
 import { COLLECTION4_KO as C4 } from "../../i18n/collection4-ko";
 import { COLLECTION6_KO as C6 } from "../../i18n/collection6-ko";
 import { COLLECTION5_KO as C5 } from "../../i18n/collection5-ko";
+import { COLLECTION7_KO as C7 } from "../../i18n/collection7-ko";
 
 /**
  * Theme collections (2026-11-27). A collection links items that share one theme — at least a die and a
@@ -16,7 +17,7 @@ import { COLLECTION5_KO as C5 } from "../../i18n/collection5-ko";
  *  - Completion: owned / total per collection on the profile. Completion rewards are NOT active (an
  *    economy decision for the owner, see docs/context/COLLECTIONS-2026-11-27.md).
  */
-export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora" | "sea" | "zen" | "cafe" | "arcade" | "nautical" | "ink" | "gold" | "neon" | "silver" | "bronze" | "marble" | "christmas";
+export type SynergyKind = "lightning" | "meadow" | "bloom" | "sakura" | "forest" | "abyss" | "lava" | "frost" | "cosmos" | "aurora" | "sea" | "zen" | "cafe" | "arcade" | "nautical" | "ink" | "gold" | "neon" | "silver" | "bronze" | "marble" | "christmas" | "heaven" | "hell";
 export type Collection = {
   id: string;
   name: string;
@@ -81,6 +82,11 @@ export const COLLECTIONS: readonly Collection[] = [
   { id: "christmas", name: C6.collection.christmas.name, kind: "christmas", color: "#ff6a5a", dice: ["dice.christmas"], boards: ["board.christmas"],
     extras: ["profile.santa_penguin", "profile.rudolph", "profile.snowman", "bubble.christmas", "title.christmas", "fx.christmas", "chat.christmas_greetings", "emote.christmas_gift"],
     synergy: C6.collection.christmas.synergy },
+  // CELESTIAL-INFERNAL-3 (2026-12-14, catalog rev 12): two independent mythic collections, a die and a board each
+  { id: "heaven", name: C7.collection.heaven.name, kind: "heaven", color: "#ffe9a0", dice: ["dice.heaven_wing"], boards: ["board.heaven"], extras: [],
+    synergy: C7.collection.heaven.synergy },
+  { id: "hell", name: C7.collection.hell.name, kind: "hell", color: "#ff6a2a", dice: ["dice.hell_ember"], boards: ["board.hell"], extras: [],
+    synergy: C7.collection.hell.synergy },
 ];
 
 export const collectionById = (id: string) => COLLECTIONS.find((c) => c.id === id) ?? null;
@@ -97,6 +103,16 @@ export const collectionItems = (c: Collection, owned?: ReadonlySet<string>): Ite
 export function synergyOf(diceId: string | undefined, boardId: string | undefined): Collection | null {
   if (!diceId || !boardId) return null;
   return COLLECTIONS.find((c) => c.dice.includes(diceId) && c.boards.includes(boardId)) ?? null;
+}
+/**
+ * CELESTIAL-INFERNAL-3: the two collections also react to each other — a heaven die on the hell board and a hell die on the heaven board
+ * (presentation only, like every synergy: the dice, physics, scores and the AI never read it). `board` is the collection whose board is equipped.
+ */
+export type CrossSynergy = { board: "heaven" | "hell"; dice: "heaven" | "hell"; text: string };
+export function crossSynergyOf(diceId: string | undefined, boardId: string | undefined): CrossSynergy | null {
+  if (diceId === "dice.heaven_wing" && boardId === "board.hell") return { board: "hell", dice: "heaven", text: C7.cross.heavenOnHell };
+  if (diceId === "dice.hell_ember" && boardId === "board.heaven") return { board: "heaven", dice: "hell", text: C7.cross.hellOnHeaven };
+  return null;
 }
 export function collectionProgress(c: Collection, owned: ReadonlySet<string>) {
   const all = collectionItems(c, owned);
