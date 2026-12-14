@@ -17,7 +17,7 @@
 
 `src/ads/`: 공급자 인터페이스, 슬롯 표(허용 화면 allow-list + 금지 화면 목록), 기능 플래그(`off`/`mock`, "live" 거절), 광고 동의(별도 저장), 원격 비활성화(`killed`·슬롯별), 로드 타임아웃·실패 시 조용한 무광고, 슬롯별 집계, `AdSlot` 컴포넌트(꺼진 상태에서는 요소·공간 없음). 시험 `tests/ads-manager.test.ts`. 홈(`Lobby`)과 내 기록(`MyGames`)에 `AdSlot`을 연결했다(한 줄 삽입). 빌드 변수 `VITE_ADS_MODE`가 없으면 OFF(요소·공간 없음), `mock`이면 모의 광고. 측정은 [ADS-PLACEMENT-UX](ADS-PLACEMENT-UX.md).
 
-남은 구현: 원격 비활성화를 Worker 기능 플래그(`/features`)에 연결(수동 Worker 승인 파일일 수 있음), 동의 UI(트랙 C 문구), 관리자 광고 보고(공급자 보고서 수치 수동 입력 우선, API 연동 미정), 실제 AdSense 어댑터(계정 후), 광고 차단 감지 후 무광고 폴백(어댑터가 `blocked` 반환).
+남은 구현: (D-1454로 구현: Worker `ADS_DISPLAY` → `/api/features`의 `ads`. 실활성화는 이 변수를 `on`으로 켜는 것), 동의 UI(트랙 C 문구), 관리자 광고 보고(공급자 보고서 수치 수동 입력 우선, API 연동 미정), 실제 AdSense 어댑터(계정 후), 광고 차단 감지 후 무광고 폴백(어댑터가 `blocked` 반환).
 
 ## 3. 활성화 게이트 (모두 충족 전 실광고 금지)
 

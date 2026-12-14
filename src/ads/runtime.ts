@@ -14,5 +14,6 @@ export const adManager = new AdManager({
   mode,
   provider: mode === "mock" ? createMockProvider() : null,
   consentRequired: mode !== "mock",
+  requireServerOn: mode !== "mock",
   getConsent: readAdConsent,
 });
