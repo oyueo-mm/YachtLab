@@ -7,7 +7,7 @@ import { sharpCodec } from "./lib/codec-sharp";
 import { doctor } from "./lib/doctor";
 import { fixtureMaker } from "./lib/fixture";
 import { judgeSheet } from "./lib/judge";
-import { parseLimits, usedToday } from "./lib/limits";
+import { parseLimits, QuotaExhaustedError, usedToday } from "./lib/limits";
 import { calibration, usageReport } from "./lib/usage";
 import { adopt, nextRunId, readAllRuns, readRuns, Runner, writeRuns } from "./lib/pipeline";
 import { estimate, fixtureProvider, folderProvider, providerById } from "./lib/providers";
@@ -76,7 +76,7 @@ async function command(argv: string[]): Promise<void> {
     const kept: string[] = [], dropped: string[] = [];
     for (const r of f.runs) for (const c of r.candidates) {
       if (c.status !== "candidate") continue;
-      const why = c.score < limits.publishMinScore ? `score ${c.score} < ${limits.publishMinScore}` : c.render && !c.render.ok ? "render check found problems" : !c.render ? "no render check yet" : "";
+      const why = c.missing?.length ? `assets missing: ${c.missing.join(", ")}` : c.score < limits.publishMinScore ? `score ${c.score} < ${limits.publishMinScore}` : c.render && !c.render.ok ? "render check found problems" : !c.render ? "no render check yet" : "";
       if (why) { dropped.push(`${c.pack} (${why})`); if (why !== "no render check yet") { c.status = "pruned"; rmSync(join(outRoot, themeArg, c.pack), { recursive: true, force: true }); } }
       else kept.push(c.pack);
     }
@@ -91,7 +91,10 @@ async function command(argv: string[]): Promise<void> {
     const queue = load(join(ROOT, "art-pipeline/queue.json")) as { themes: string[]; maxRunsPerTheme: number };
     const pass = (...names: string[]) => names.flatMap((n) => (flag(args, n) !== undefined ? [`--${n}`, flag(args, n)!] : []));
     const say = (o: Record<string, unknown>) => log(`AUTO_STATE ${JSON.stringify(o)}`);
-    const reset = () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 5)).toISOString(); };
+    // The provider's own answer is the quota clock (12-14: it refused after ~2.7k neurons on the dashboard's "today", so the reset is not simply 00:00 UTC):
+    // after a refusal, ask with one tiny picture before starting anything, and recheck later when it still says no.
+    const recheck = (hours = 3) => new Date(Date.now() + hours * 3600_000).toISOString();
+    const probe = async () => { try { await providerById(cfg.concept).generate({ prompt: "a calm blue ocean, soft light", width: 256, height: 256, seed: 1, steps: 1 }); return true; } catch (e) { if (e instanceof QuotaExhaustedError) return false; throw e; } };
     for (const t of queue.themes) {
       if (!existsSync(join(ROOT, `art-pipeline/themes/${t}.json`))) { log(`${t}: no theme file yet, skipped`); continue; }
       let f = readRuns(outRoot, t);
@@ -105,12 +108,14 @@ async function command(argv: string[]): Promise<void> {
         const last = f.runs[f.runs.length - 1];
         const settled = last && !stopped(last) && last.candidates.length >= want;
         if (!settled) {
+          const next = last && stopped(last) ? `run ${t} --resume ${last.id}` : `run ${t}`;
           const left = limits.maxNeuronsPerDay - usedToday(readAllRuns(outRoot), Date.now()).neurons;
-          if (left < 600) return say({ state: "waiting_quota", theme: t, resumeAt: reset(), next: last && stopped(last) ? `run ${t} --resume ${last.id}` : `run ${t}` });
+          if (left < 600) return say({ state: "waiting_quota", why: "own ledger", theme: t, recheckAt: recheck(), next });
+          if (last?.quotaHitAt && !(await probe())) return say({ state: "waiting_quota", why: "provider refused", since: last.quotaHitAt, theme: t, recheckAt: recheck(), next });
           await command(["run", t, ...(last && stopped(last) ? ["--resume", last.id] : []), ...pass("out", "work")]);
           f = readRuns(outRoot, t);
           const now = f.runs[f.runs.length - 1];
-          if (stopped(now)) return say({ state: "waiting_quota", theme: t, resumeAt: reset(), next: `run ${t} --resume ${now.id}` });
+          if (stopped(now)) return say({ state: "waiting_quota", why: now.quotaHitAt ? "provider refused" : "own limit", ...(now.quotaHitAt ? { since: now.quotaHitAt } : {}), theme: t, recheckAt: recheck(), next: `run ${t} --resume ${now.id}` });
         }
         await command(["verify", t, ...pass("out", "shots")]);
         await command(["publish", t, ...pass("out")]).catch(() => undefined);
