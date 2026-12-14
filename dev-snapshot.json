@@ -14059,7 +14059,7 @@
   ]
  },
  "decisions": {
-  "total": 647,
+  "total": 648,
   "latest": [
    {
     "n": 1520,
@@ -14084,6 +14084,12 @@
     "id": "D-1490",
     "title": "SEO·GEO 성장은 메타데이터 점검을 넘어 콘텐츠 보강·유입 분석·사용자 확보 실험으로 운영한다(COMMERCIALIZATION-1 트랙 E).",
     "file": "docs/context/decisions/D-1490.md"
+   },
+   {
+    "n": 1454,
+    "id": "D-1454",
+    "title": "광고 서버 킬스위치: Worker ADS_DISPLAY를 /api/features의 ads로 내려 클라이언트 광고 표시를 서버가 통제한다(COMMERCIALIZATION-1 트랙 A).",
+    "file": "docs/context/decisions/D-1454.md"
    },
    {
     "n": 1450,
@@ -14294,12 +14300,6 @@
     "id": "D-1320",
     "title": "ART-NEXT-GENERATION-1 §5·6: 황금·네온·바다 컬렉션 정리와 상품 상세 미리보기 규칙",
     "file": "docs/context/decisions/D-1320.md"
-   },
-   {
-    "n": 1313,
-    "id": "D-1313",
-    "title": "브론즈·실버 플레이트를 서로 다른 공예품으로 다시 그린다(ART-METAL-1, 트랙 B 재조정).",
-    "file": "docs/context/decisions/D-1313.md"
    }
   ],
   "legacyCount": 431
