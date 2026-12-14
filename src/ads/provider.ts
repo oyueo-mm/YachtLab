@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { AdSlotDef } from "./config";
 
 export type AdLoadResult = { status: "filled" | "empty" | "blocked" };
@@ -23,7 +24,7 @@ export function createMockProvider(opts: { outcome?: AdLoadResult["status"]; del
       if (outcome === "filled") {
         const box = container.ownerDocument.createElement("div");
         box.setAttribute("data-ad-mock", slot.id);
-        box.textContent = "광고 영역(모의)";
+        box.textContent = t("ads.mock");
         container.appendChild(box);
       }
       return { status: outcome };

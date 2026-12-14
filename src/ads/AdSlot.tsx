@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { t } from "../i18n";
 import { AD_SLOTS, type AdSlotId } from "./config";
 import type { AdManager } from "./manager";
 
@@ -19,7 +20,7 @@ export function AdSlot({ slot, route, manager }: { slot: AdSlotId; route: string
   if (gate !== "ok") return null;
   const { width, height } = AD_SLOTS[slot].reserve;
   return (
-    <aside aria-label="광고" data-ad-slot={slot} style={{ width: "100%", maxWidth: width, minHeight: height, margin: "12px auto", contain: "layout" }}>
+    <aside aria-label={t("ads.label")} data-ad-slot={slot} style={{ width: "100%", maxWidth: width, minHeight: height, margin: "12px auto", contain: "layout" }}>
       <div ref={ref} style={{ minHeight: height }} />
     </aside>
   );
