@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 235,
-  "active": 130,
+  "tasks": 236,
+  "active": 131,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 44,
-   "verify": 64,
+   "verify": 65,
    "merge": 8,
    "research": 12,
    "live": 4,
@@ -2755,6 +2755,52 @@
     "결과 팝업 퀘스트는 서버 receipt(이전→현재, +증가, 완료)만 표시. 진행되지 않은 퀘스트는 receipt에 없어 생략. 지급은 조회만(중복 지급 불가)",
     "receipt.achievements(선택 필드): 숨김·이미 달성·진행 없는 업적 제외, 이전/현재는 목표치로 상한. 보상 계산·지급 경로는 변경 없음(표시용 필드만 추가)"
    ]
+  },
+  {
+   "id": "COMMERCIAL-1-B",
+   "goal": "COMMERCIALIZATION-1 트랙 B: 사업자등록·세무·통신판매·등급분류·사행성·군 복무 사업 연속성 조사와 OWNER 절차 정리",
+   "cycle": "MASTER-ROADMAP",
+   "track": "LEGAL",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Research business registration and game rules",
+   "branch": "claude/project-thread-hnxgxp",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-14T11:52:10Z",
+   "lastStep": "docs/legal/COMMERCIAL-ADMIN-TRACK-B.md 작성",
+   "nextStep": "게임위 Q3 회신 반영",
+   "remaining": 2,
+   "remainingFirst": [
+    "OWNER: 게임위 Q3 회신 대기, 병무청·부대 확인, 세무 상담, 사업자등록 제출은 OWNER만",
+    "원문(law.go.kr) 대조, 군 복무 영리 규정 확정"
+   ],
+   "dependsOn": [
+    "LEGAL-2"
+   ],
+   "wait": {
+    "kind": "external_reply",
+    "detail": "게임위 Q3 회신, 병무청·부대 확인(OWNER)",
+    "action": null,
+    "since": null
+   },
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 0,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": []
   },
   {
    "id": "COPY-CLEANUP-1",
