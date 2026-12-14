@@ -83,8 +83,30 @@ jobs:
         run: node scripts/site/build-site.mjs --out dist-site
       # MOBILE-PERF-3 (D-1281): the shop's dice thumbnails, rendered once here instead of on every visitor's phone. This is the build that
       # serves yachtdicelab.app, so the stills must be produced here too. Optional: if it fails the page renders the thumbnails itself.
+      # D-1430: the Pages build of the SAME commit already rendered every still (shop thumbnails and the Canvas2D fallback floors). Reuse them instead of
+      # rendering again under this job's own time budget, which cut the last boards off (65 of 70 fallback floors). Only a complete set counts (index.json
+      # lists files that all exist, and the fallback floors are in it); anything else falls through to the render step below, exactly as before.
+      - name: Reuse the Pages build's stills (same commit)
+        id: reuse
+        if: steps.flag.outputs.build == 'true' && github.event_name == 'workflow_run'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          art=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" --jq '[.artifacts[] | select(.name=="github-pages" and .expired==false)][0].id')
+          [ -n "$art" ] && [ "$art" != null ]
+          tmp="$RUNNER_TEMP/pages-stills"; rm -rf "$tmp"; mkdir -p "$tmp/x"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$art/zip" > "$tmp/a.zip"
+          unzip -q -o "$tmp/a.zip" -d "$tmp"
+          tar -xf "$tmp/artifact.tar" -C "$tmp/x"
+          node scripts/perf/check-stills-dir.mjs "$tmp/x/stills"
+          rm -rf dist-site/stills; cp -r "$tmp/x/stills" dist-site/stills
+          echo "Reused $(ls dist-site/stills | wc -l) files from the Pages build of this commit." >> "$GITHUB_STEP_SUMMARY"
       - name: Dice stills (build-time shop thumbnails)
-        if: steps.flag.outputs.build == 'true'
+        if: steps.flag.outputs.build == 'true' && steps.reuse.outcome != 'success'
         continue-on-error: true
         timeout-minutes: 6
         run: |

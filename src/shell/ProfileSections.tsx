@@ -3,7 +3,6 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Award, Check, ChevronRight, Dices, Flame, LayoutGrid, Medal, Pin, Sparkles, Trophy, X } from "lucide-react";
 import { ITEMS, isOnSale, itemById, type ItemCategory, type PublicLook } from "../economy/live/catalog";
 import { ACHIEVEMENTS, achievementById } from "../economy/live/config";
-import { SEASONS } from "../economy/live/seasons";
 import { COLLECTIONS, collectionItems, collectionProgress } from "../economy/live/collections";
 import type { Snapshot } from "../identity/economy-client";
 import type { MatchRecord, Stats } from "../identity/records";
@@ -357,7 +356,6 @@ export function CollectionProgress({ snapshot }: { snapshot: Snapshot | null }) 
     const all = ITEMS.filter((i) => i.category === cat && i.acquisition !== "default" && !i.retired && (isOnSale(i) || owned.has(i.id)));
     return { cat, total: all.length, have: all.filter((i) => owned.has(i.id)).length };
   });
-  const seasonal = ITEMS.filter((i) => i.season && owned.has(i.id));
   const total = rows.reduce((a, r) => a + r.total, 0), have = rows.reduce((a, r) => a + r.have, 0);
   const upgraded = (snapshot?.inventory ?? []).filter((i) => i.level > 1).length;
   const maxed = (snapshot?.inventory ?? []).filter((i) => { const it = itemById(i.id); return !!it && it.maxLevel > 1 && i.level >= it.maxLevel; }).length;
@@ -404,9 +402,6 @@ export function CollectionProgress({ snapshot }: { snapshot: Snapshot | null }) 
               </li>
             ))}
           </ul>
-          {seasonal.length > 0 && (
-            <p className="profile-limited"><b>기간 한정</b> {seasonal.map((i) => `${i.name}${i.season ? ` (${SEASONS[i.season].name})` : ""}`).join(", ")}</p>
-          )}
         </>
       )}
     </section>
