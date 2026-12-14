@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-qcl4q7",
   "prs": [],
   "head": null,
-  "last_success_step": "효율화(genDims·cutOutBest·공통 소품·호출 기록·실패 학습·publish)·대기열 auto·테마 파일 10개·연구실 THEMES 확장, 인증·실호출 확인",
+  "last_success_step": "쿼터 거절 처리 수정(#655 병합), 12-14 12:40Z 탐침 성공 후 심해 후보 3개·바다 후보 3개 생성·렌더 점검 통과, 화산은 안전 한도에서 중단(이어 하기 대기)",
   "tests": [
     {
       "name": "vitest art-pipeline·art-center (55건)",
@@ -32,10 +32,10 @@
     "ART-NEXT-GEN-1-ENGINE"
   ],
   "remaining": [
-    "심해 2회차 실행(12-14 00:10Z 예약 확인됨 → cli auto)",
-    "11종 순차 제작(queue.json)·OWNER 후보 선택 → adopt",
-    "실사용 뉴런 측정으로 추정 계수·한도 갱신",
-    "#618 독립 검증·병합"
+    "화산부터 대기열 이어 하기(다음 쿼터, cli auto)",
+    "후보 팩 연구실 등록 PR 병합",
+    "OWNER 후보 선택(연구실 아트 제작 센터) → adopt",
+    "쿼터 풀리는 시각 좁히기(탐침 기록)"
   ],
   "decisions": [
     {
@@ -85,9 +85,8 @@
     }
   ],
   "next_steps": [
-    "PR 독립 검증·병합",
-    "12-14 00:10Z 예약 실행: doctor --live → cli auto → 후보 커밋 → 다음 UTC 00:10 send_later 재등록",
-    "예약이 실행되지 않으면 새 세션이 같은 명령으로 재개(docs/art/ART-PIPELINE-1.md §10)"
+    "12-15 00:10Z 예약 실행: git checkout -B (최신 main) → cli auto → 후보 커밋·PR → 다음 예약",
+    "후보가 나온 테마만 OWNER 보고(심해·바다는 PR 병합 뒤)"
   ],
   "delivery": {
     "priority": "P2",
@@ -113,9 +112,9 @@
   },
   "wait": {
     "kind": "external_reply",
-    "detail": "Workers AI 무료 일 한도(10,000뉴런) 초기화 대기(다음 00:00 UTC), 자동 재개 예약됨",
-    "action": "없음(자동 재개 예약됨)",
-    "since": "2026-12-13T08:00:00Z"
+    "detail": "Workers AI 무료 할당(탐침으로 확인), 자동 재개 예약됨",
+    "action": "없음",
+    "since": "2026-12-14T12:53:00Z"
   },
   "metrics": {
     "owner_questions": 0,
@@ -128,5 +127,5 @@
     "rationale": "일반 기능 개발·도구 구현",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-13T08:48:00Z"
+  "updated_at": "2026-12-14T12:57:30Z"
 }
