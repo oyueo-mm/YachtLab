@@ -12,6 +12,8 @@
  *   guard <pr>               (used by merge-guard.yml) disable auto-merge when the PR no longer meets the rules
  *   plan [--json]            DEVOPS-6: who must act on each open PR (cause) and the order verified PRs should go
  *                            through the strict main ruleset; exactly one PR is "current" (see merge-queue.mjs)
+ *                            OWNER-gated PRs (only an OWNER approval missing) go last; when one's head is final the
+ *                            "owner window" opens and later arrivals are held (D-1346). --owner-window-min N (default 120)
  *   drain [--apply] [--loop SEC] [--max-minutes M]
  *                            do the one safe step for the current PR (update-branch, or enable auto-merge) and
  *                            nothing else. Without --apply it only prints. --loop repeats every SEC seconds (min 120)
@@ -67,9 +69,9 @@ export async function loadOpen(repo) {
 }
 
 /** One safe step for the current PR. Returns a one-line description of what was (or would be) done. */
-export async function drainStep(repo, apply) {
+export async function drainStep(repo, apply, opts = {}) {
   const { results, filesByPr } = await loadOpen(repo);
-  const plan = planQueue(results, filesByPr);
+  const plan = planQueue(results, filesByPr, opts);
   const head = plan.queue.find((q) => q.number === plan.head);
   if (!head) return { line: `queue empty (${plan.attention.length} PR(s) need action elsewhere)`, idle: true, plan };
   const tag = `#${head.number} [${plan.mode}] ${head.action}`;
@@ -78,6 +80,10 @@ export async function drainStep(repo, apply) {
     const pr = ghGet(`repos/${repo}/pulls/${head.number}`);
     ghWrite("PUT", `repos/${repo}/pulls/${head.number}/update-branch`, { expected_head_sha: pr.head.sha });
     return { line: `${tag} done from ${pr.head.sha.slice(0, 7)}; ${plan.queue.length - 1} PR(s) held`, plan };
+  }
+  if (head.action === "request-owner-approval") {
+    const r = results.find((x) => x.number === head.number);
+    return { line: `${tag}: 최종 head ${r?.head} — OWNER 승인 요청 가능(승인 창 열림: 이후 도착한 PR은 갱신·병합 보류, 창 ${plan.ownerWindow?.windowMin}분)`, plan };
   }
   if (head.action === "enable-auto-merge") {
     if (!apply) return { line: `${tag} (dry run)`, plan };
@@ -89,7 +95,8 @@ export async function drainStep(repo, apply) {
 const args = process.argv.slice(2);
 const cmd = args[0];
 const repo = args.includes("--repo") ? args[args.indexOf("--repo") + 1] : process.env.GITHUB_REPOSITORY ?? "oyueo-mm/YachtLab";
-const num = Number(args.find((a, i) => i > 0 && /^\d+$/.test(a) && args[i - 1] !== "--stale-min"));
+const windowOpts = args.includes("--owner-window-min") ? { windowMin: Number(args[args.indexOf("--owner-window-min") + 1]) || 120 } : {};
+const num = Number(args.find((a, i) => i > 0 && /^\d+$/.test(a) && args[i - 1] !== "--stale-min" && args[i - 1] !== "--owner-window-min"));
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   if (cmd === "report") {
@@ -103,13 +110,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     lines.push("", stale.length ? `**${staleMin}분 넘게 대기:** ${stale.map((s) => `#${s.number} (${s.minutes}분, ${s.reasons.join("/") || "병합 가능"})`).join(", ")}` : `${staleMin}분 넘게 병합 가능한 채 대기한 PR 없음`);
     const counts = {};
     for (const r of results) { const c = primaryCause(r).cause; counts[c] = (counts[c] ?? 0) + 1; }
-    lines.push("", `원인 분류: ${Object.entries(counts).map(([c, n]) => `${CAUSES[c]} ${n}`).join(" · ")}`, "", renderPlan(planQueue(results, filesByPr)));
+    lines.push("", `원인 분류: ${Object.entries(counts).map(([c, n]) => `${CAUSES[c]} ${n}`).join(" · ")}`, "", renderPlan(planQueue(results, filesByPr, windowOpts)));
     console.log(lines.join("\n"));
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
     for (const s of stale) console.log(`::warning::PR #${s.number} ${s.minutes}분째 병합 대기(${s.reasons.join(", ") || "병합 가능"})`);
   } else if (cmd === "plan") {
     const { results, filesByPr } = await loadOpen(repo);
-    const plan = planQueue(results, filesByPr);
+    const plan = planQueue(results, filesByPr, windowOpts);
     console.log(args.includes("--json") ? JSON.stringify(plan, null, 2) : renderPlan(plan));
   } else if (cmd === "drain") {
     const apply = args.includes("--apply");
@@ -118,7 +125,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const until = Date.now() + maxMin * 60000;
     let idle = 0;
     for (;;) {
-      const step = await drainStep(repo, apply);
+      const step = await drainStep(repo, apply, windowOpts);
       console.log(`${new Date().toISOString().slice(11, 19)} ${step.line}`);
       idle = step.idle ? idle + 1 : 0;
       if (!loopSec || idle >= 2 || Date.now() + loopSec * 1000 > until) break;

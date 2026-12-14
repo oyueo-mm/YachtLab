@@ -10,7 +10,10 @@ import { itemById, lookAt } from "../economy/live/catalog";
 import { synergyOf } from "../economy/live/collections";
 import { diceMaterial } from "../sound-packs";
 import { bakeBoardFloorNow, boardFloorPending } from "../play/board-art/bake";
+import { boardStillUrl } from "../play/board-stills";
+import { nextBoardFailed, nextBoardWanted } from "../play/next-board-rollout";
 import { diceFx } from "../dice3d/dice-fx";
+import type { DiceLook } from "../dice3d/dice-look";
 import { playSfx, unlockAudio, type Sfx, type SfxOptions, type Surface } from "../sound";
 import { diceRenderer, motionLevel, useSettings, type DiceRenderer } from "../settings";
 
@@ -32,8 +35,10 @@ import { diceRenderer, motionLevel, useSettings, type DiceRenderer } from "../se
  * Settings are respected exactly as in a match: mute / effects volume, 효과 줄이기, 동작 줄이기,
  * 효과 품질 (adaptive tier), and the 3D / 2.5D choice. `renderer` can force "2.5d" for a comparison.
  */
-export type FxMoment = "yacht" | "straight" | "full" | "bonus" | "win";
+export type FxMoment = "yacht" | "straight" | "small" | "full" | "bonus" | "win";
 export type FxPreviewSound = "throw" | "impact" | "clack" | "roll" | "land" | "accent" | "board" | FxMoment;
+/** Combinations whose record celebration the preview can replay (SHOP-PREVIEW-NEXT-1 adds small / full). */
+export type FxScoreCategory = "small" | "full" | "large" | "yacht";
 export type FxPreviewHandle = {
   /** A real throw of the dice that are not held (random faces). */
   roll: () => void;
@@ -49,7 +54,7 @@ export type FxPreviewHandle = {
    * The score celebration of a combination on the dice as they lie now (no throw): the dice spring up
    * as when the score is recorded in a match, and the board reacts (large straight / yacht).
    */
-  scoreFx: (category: "large" | "yacht") => void;
+  scoreFx: (category: FxScoreCategory) => void;
 };
 export type FxPreviewProps = {
   dice?: string | null;
@@ -64,6 +69,8 @@ export type FxPreviewProps = {
   label?: string;
   /** The admin lab compares against the Canvas2D board scene: never use the WebGL2 board here. */
   legacyBoard?: boolean;
+  /** Admin lab only: a dice look that is not in the catalogue yet (prototype dice); replaces the look of `dice`. */
+  diceLook?: DiceLook | null;
   onRolled?: (values: number[]) => void;
   ref?: Ref<FxPreviewHandle>;
 };
@@ -77,6 +84,13 @@ const MOMENT_FACES: Record<Exclude<FxMoment, "win" | "bonus">, () => number[]> =
     return [triple, pair, triple, pair, triple].sort(() => Math.random() - 0.5);
   },
   yacht: () => Array(5).fill(1 + Math.floor(Math.random() * 6)),
+  // SHOP-PREVIEW-NEXT-1: four in a row + one stray face (never five in a row), shuffled
+  small: () => {
+    const start = 1 + Math.floor(Math.random() * 3);
+    const run = [0, 1, 2, 3].map((i) => start + i);
+    const stray = Math.random() < 0.5 ? run[0] : run[3];
+    return [...run, stray].sort(() => Math.random() - 0.5);
+  },
   straight: () => {
     const start = Math.random() < 0.5 ? 1 : 2;
     return [0, 1, 2, 3, 4].map((i) => start + i).sort(() => Math.random() - 0.5);
@@ -86,7 +100,7 @@ const MOMENT_FACES: Record<Exclude<FxMoment, "win" | "bonus">, () => number[]> =
 /** Clamp a level to what the item supports (Lv.1 when the item has no upgrades). */
 export const previewLevel = (id: string | null | undefined, level = 1) => Math.max(1, Math.min(level, itemById(id ?? undefined)?.maxLevel ?? 1));
 
-export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLevel = 1, autoRoll = true, renderer, sound = true, className = "", label = "미리보기 보드", legacyBoard = false, onRolled, ref }: FxPreviewProps) {
+export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLevel = 1, autoRoll = true, renderer, sound = true, className = "", label = "미리보기 보드", legacyBoard = false, diceLook, onRolled, ref }: FxPreviewProps) {
   const settings = useSettings();
   const host = useRef<HTMLElement | null>(null);
   const [dice, setDice] = useState(() => randomFaces().map((value, id) => ({ id, value, held: false })));
@@ -96,7 +110,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
   const boardItem = boardId ? itemById(boardId) : undefined;
   const dLv = previewLevel(diceId, diceLevel);
   const bLv = previewLevel(boardId, boardLevel);
-  const look = diceItem ? lookAt(diceItem, dLv).dice ?? null : null;
+  const look = diceLook ?? (diceItem ? lookAt(diceItem, dLv).dice ?? null : null);
   const material = diceMaterial(diceId ?? undefined, look ?? undefined);
   const theme = boardTheme(boardItem, bLv, motionLevel(settings) === "full");
   const synergy = synergyOf(diceId ?? undefined, boardId ?? undefined);
@@ -111,6 +125,19 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
     void bakeBoardFloorNow(boardId).finally(() => live && setArtPending(false));
     return () => { live = false; };
   }, [boardId]);
+
+  // The first frame of a redrawn board is its build-time still (the same picture the WebGL2 scene then moves), not the older CSS board. Only where the WebGL2
+  // scene will really run (a software renderer or a failed board keeps its Canvas2D scene, which paints its own base).
+  const [still, setStill] = useState<string | null>(null);
+  useEffect(() => {
+    setStill(null);
+    if (legacyBoard || !boardId || !nextBoardWanted(boardId) || nextBoardFailed(boardId)) return;
+    let live = true;
+    void Promise.all([boardStillUrl(boardId), import("../play/next-board-mount").then((m) => m.nextBoardUnusable()).catch(() => "unavailable")]).then(([url, why]) => {
+      if (live && url && !why) setStill(url);
+    });
+    return () => { live = false; };
+  }, [boardId, legacyBoard]);
 
   const [bonusReplay, setBonusReplay] = useState(0);
   const throwWith = (faces?: number[], fresh = false) => {
@@ -153,6 +180,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
         board: ["boardFx", { land: "chime" }],
         yacht: ["yachtHit", {}],
         straight: ["straightHit", {}],
+        small: ["smallHit", {}],
         full: ["fullHit", {}],
         bonus: ["bonusHit", {}],
         win: ["win", {}],
@@ -163,11 +191,13 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
     scoreFx: (category) => {
       unlockAudio();
       const v = 1 + Math.floor(Math.random() * 6);
-      const example = [0, 1, 2, 3, 4].map((id) => ({ id, value: category === "large" ? id + 1 : v, held: false }));
+      const pair = 1 + ((v + Math.floor(Math.random() * 5)) % 6);
+      const faces = category === "large" ? [1, 2, 3, 4, 5] : category === "small" ? MOMENT_FACES.small() : category === "full" ? [v, v, v, pair, pair] : Array(5).fill(v);
+      const example = faces.map((value, id) => ({ id, value, held: false }));
       setDice(example);
       setRolls(1);
       announceScore(example, category);
-      emitFx({ type: category === "large" ? "straight" : "yacht" });
+      emitFx({ type: category === "large" ? "straight" : category });
     },
     reset: () => {
       setDice((prev) => prev.map((d) => ({ ...d, held: false })));
@@ -211,7 +241,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
 
   const state = { dice, order: [0, 1, 2, 3, 4], rolls: Math.max(1, rolls) };
   return (
-    <section ref={host} className={"game-board throw-tray stage-board fx-preview " + className + theme.className} style={theme.style} aria-label={label} data-fx-preview="" data-art-pending={artPending ? "" : undefined} data-dice={diceId ?? ""} data-board={boardId ?? ""}>
+    <section ref={host} className={"game-board throw-tray stage-board fx-preview " + className + theme.className + (still ? " has-board-still" : "")} style={still ? { ...theme.style, ["--board-still" as string]: `url("${still}")` } : theme.style} aria-label={label} data-fx-preview="" data-art-pending={artPending ? "" : undefined} data-dice={diceId ?? ""} data-board={boardId ?? ""}>
       <DiceArea key={tableKey} state={state} onRendererReady={onTableReady} forceRenderer={renderer ?? diceRenderer(settings)} colors={look} material={material} soundEnabled={sound} interactive animate rollEvent={rollEvent} onToggle={(id) => setDice((prev) => prev.map((d) => (d.id === id ? { ...d, held: !d.held } : d)))} />
       {boardItem && <BoardFx itemId={boardItem.id} level={bLv} host={host} sound={sound} legacy={legacyBoard} />}
       <BonusPreview replay={bonusReplay} sound={sound} />

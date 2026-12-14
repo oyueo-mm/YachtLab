@@ -61,6 +61,20 @@ export function ghWrite(method, path, fields = {}) {
   return execFileSync("gh", args, { encoding: "utf8" });
 }
 
+/**
+ * D-1343: the approval workflow runs that the head's `harness-owner-approval:` check runs point to (external_id
+ * `harness-approval:<run id>`), read back from Actions. A run that cannot be read is left out, so the check run does
+ * not count (fail closed).
+ */
+export async function approvalRunsFor(repo, checkRuns) {
+  const ids = [...new Set((checkRuns ?? []).filter((c) => String(c.name ?? "").startsWith("harness-owner-approval: ")).map((c) => /^harness-approval:(\d+)$/.exec(String(c.external_id ?? ""))?.[1]).filter(Boolean))].slice(0, 10);
+  const runs = {};
+  await Promise.all(ids.map(async (id) => {
+    try { runs[id] = await ghGetAsync(`repos/${repo}/actions/runs/${id}`, { maxPages: 1 }); } catch { /* unreadable: not accepted */ }
+  }));
+  return runs;
+}
+
 /** Everything merge-readiness.evaluate needs for one PR. The independent reads run together (DEVOPS-6, D-831). */
 export async function loadPr(repo, n) {
   let pr = await ghGetAsync(`repos/${repo}/pulls/${n}`);
@@ -77,7 +91,7 @@ export async function loadPr(repo, n) {
   ]);
   const checkRuns = checkRunsPage.check_runs ?? [];
   const ready = events.filter((e) => e.event === "ready_for_review").map((e) => e.created_at).sort().pop() ?? null;
-  return { pr, files, checkRuns, comments, readyForReviewAt: ready, inherited: await inheritedRecord(repo, pr, comments) };
+  return { pr, files, checkRuns, comments, readyForReviewAt: ready, inherited: await inheritedRecord(repo, pr, comments), approvalRuns: await approvalRunsFor(repo, checkRuns) };
 }
 
 /**

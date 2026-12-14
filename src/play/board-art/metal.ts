@@ -1,6 +1,7 @@
 import type { Scene, HitKind } from "../board-scene";
 import { FX_TIERS, type FxTierParams } from "../../fx-quality";
 import { TAU, blob, clamp, fit, mk, now, rng } from "./kit";
+import { METAL_H, METAL_W, metalMap, type MetalKind } from "./metal-art";
 
 /**
  * 실버 플레이트 (board.silver_plate) and 브론즈 플레이트 (board.bronze_plate), COLLECTION-4. Two metal sheets with their own surface:
@@ -9,60 +10,12 @@ import { TAU, blob, clamp, fit, mk, now, rng } from "./kit";
  *  Lv.3  the same sheet reacting: a landing presses the metal (silver: thin mirror rings run out; bronze: a dull dent, one heavy ring and sparks); a combo flares the whole sheet.
  * Same 960×600 virtual space as the other baked floors (centred on the tray, scaled by `--art-k`).
  */
-export const METAL_W = 960, METAL_H = 600;
-export type MetalKind = "silver" | "bronze";
+export { METAL_H, METAL_W, type MetalKind };
 
-function rivets(g: CanvasRenderingContext2D, W: number, H: number, light: string, dark: string) {
-  for (const [x, y] of [[26, 26], [W - 26, 26], [26, H - 26], [W - 26, H - 26], [W / 2, 22], [W / 2, H - 22]]) {
-    g.fillStyle = dark; g.beginPath(); g.arc(x + 1.5, y + 2, 7, 0, TAU); g.fill();
-    const gr = g.createRadialGradient(x - 2, y - 2, 1, x, y, 7); gr.addColorStop(0, light); gr.addColorStop(1, dark);
-    g.fillStyle = gr; g.beginPath(); g.arc(x, y, 6.5, 0, TAU); g.fill();
-  }
-}
 const GL: [number, number][] = (() => { const r = rng(515), o: [number, number][] = []; for (let i = 0; i < 14; i++) o.push([70 + r() * (METAL_W - 140), 50 + r() * (METAL_H - 100)]); return o; })();
 
 export function metalFloor(kind: MetalKind, W = METAL_W, H = METAL_H, scale = 1) {
-  const c = mk(W * scale, H * scale), g = c.getContext("2d")!;
-  g.scale(scale, scale);
-  const r = rng(kind === "silver" ? 61 : 62);
-  const base = g.createLinearGradient(0, 0, W, H);
-  if (kind === "silver") { base.addColorStop(0, "#6f767e"); base.addColorStop(0.35, "#c9cfd6"); base.addColorStop(0.55, "#eef1f4"); base.addColorStop(0.8, "#9aa1a9"); base.addColorStop(1, "#5d646c"); }
-  else { base.addColorStop(0, "#3e2410"); base.addColorStop(0.35, "#8c5a2a"); base.addColorStop(0.55, "#b9803f"); base.addColorStop(0.8, "#6e431c"); base.addColorStop(1, "#38200d"); }
-  g.fillStyle = base; g.fillRect(0, 0, W, H);
-  if (kind === "silver") {
-    // diamond tread: rows of small lozenges, alternately turned, each lit on one side
-    for (let row = 0; row * 30 < H + 30; row++) for (let col = 0; col * 56 < W + 56; col++) {
-      const x = col * 56 + (row % 2) * 28, y = row * 30, a = (row + col) % 2 ? 0.5 : -0.5;
-      g.save(); g.translate(x, y); g.rotate(a);
-      g.fillStyle = "rgba(255,255,255,0.5)"; g.beginPath(); g.ellipse(-1, -1, 15, 4.2, 0, 0, TAU); g.fill();
-      g.fillStyle = "rgba(40,50,60,0.38)"; g.beginPath(); g.ellipse(2, 2, 15, 4.2, 0, 0, TAU); g.fill();
-      g.fillStyle = "rgba(200,208,216,0.9)"; g.beginPath(); g.ellipse(0, 0, 14, 3.4, 0, 0, TAU); g.fill();
-      g.restore();
-    }
-  } else {
-    for (let i = 0; i < 900; i++) {
-      const x = r() * W, y = r() * H, rad = 9 + r() * 12;
-      const gr = g.createRadialGradient(x + rad * 0.3, y + rad * 0.3, 1, x, y, rad);
-      gr.addColorStop(0, "rgba(40,20,4,0.28)"); gr.addColorStop(0.75, "rgba(40,20,4,0.1)"); gr.addColorStop(1, "rgba(255,210,150,0.22)");
-      g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
-    }
-    // patina where the sheet is seamed: green blooms along the borders
-    for (let i = 0; i < 70; i++) {
-      const edge = r() * 4 | 0, t = r(), x = edge < 2 ? t * W : edge === 2 ? r() * 90 : W - r() * 90, y = edge < 2 ? (edge === 0 ? r() * 70 : H - r() * 70) : t * H, rad = 22 + r() * 50;
-      const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, "rgba(70,170,140,0.38)"); gr.addColorStop(1, "rgba(70,170,140,0)");
-      g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-    }
-  }
-  // brushed hairlines and a seam frame
-  g.strokeStyle = kind === "silver" ? "rgba(255,255,255,0.12)" : "rgba(255,220,170,0.08)"; g.lineWidth = 0.8; g.beginPath();
-  for (let i = 0; i < 160; i++) { const y = r() * H, x = r() * W; g.moveTo(x, y); g.lineTo(x + 40 + r() * 200, y + (r() - 0.5) * 1.5); }
-  g.stroke();
-  g.strokeStyle = kind === "silver" ? "rgba(40,48,58,0.55)" : "rgba(30,14,2,0.6)"; g.lineWidth = 3; g.strokeRect(10, 10, W - 20, H - 20);
-  g.strokeStyle = kind === "silver" ? "rgba(255,255,255,0.7)" : "rgba(255,206,140,0.5)"; g.lineWidth = 1.2; g.strokeRect(13, 13, W - 26, H - 26);
-  rivets(g, W, H, kind === "silver" ? "#ffffff" : "#e0a868", kind === "silver" ? "#4a525a" : "#2c1708");
-  const vg = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.7);
-  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, kind === "silver" ? "rgba(16,20,28,0.4)" : "rgba(20,8,0,0.5)"); g.fillStyle = vg; g.fillRect(0, 0, W, H);
-  return c;
+  return metalMap(kind, "floor", W, H, scale);
 }
 
 type Press = { x: number; y: number; t0: number; s: number };
@@ -98,7 +51,7 @@ export class MetalScene implements Scene {
   }
   big(kind: "straight" | "full" | "small" | "bonus" | "yacht" | "win") {
     if (this.level < 3 || kind === "small") return;
-    this.flare = { t0: now(), s: kind === "yacht" || kind === "win" ? 1.2 : kind === "straight" ? 0.9 : 0.6 };
+    this.flare = { t0: now(), s: kind === "yacht" || kind === "win" ? 1.2 : kind === "straight" ? 0.9 : kind === "full" ? 0.48 : 0.6 };
     GL.forEach((_, i) => (this.glintAt[i] = now() + 0.05 * i));
   }
   busy() { const t = now(); return this.presses.length > 0 || (this.flare.s > 0 && t - this.flare.t0 < 2.2); }

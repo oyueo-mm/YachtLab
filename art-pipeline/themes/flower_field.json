@@ -1,0 +1,474 @@
+{
+  "format": "yachtlab-art-pipeline-theme/1",
+  "theme": "flower_field",
+  "name": "꽃밭",
+  "board": "flower_field",
+  "brief": "Flower field seen from above: several flower kinds in clusters of different sizes and colours; the middle is low grass and leaves. The middle of the picture stays calm and nearly empty so dice read clearly; all detail lives near the edges and corners. Requirements: §11.",
+  "baseSize": [
+    2048,
+    1280
+  ],
+  "directions": [
+    {
+      "id": "A",
+      "name": "화사한 꽃 군락",
+      "summary": "여러 색 꽃이 군락을 이룬 화사한 꽃밭",
+      "style": "Polished digital painting for a premium mobile game, flower field seen from above with clusters of pink, yellow, purple and white flowers, lush green leaves, soft sunlight, cohesive illustration style.",
+      "palette": [
+        "#2f6b2a",
+        "#6bb04a",
+        "#f48fb1",
+        "#ffd166",
+        "#b794f4"
+      ],
+      "lighting": "soft bright sunlight",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "B",
+      "name": "라벤더 꽃밭",
+      "summary": "보라빛 라벤더와 흰 꽃이 어우러진 꽃밭",
+      "style": "Polished digital painting for a premium mobile game, lavender and white flower field seen from above, soft purple tones with green leaves, hazy light, cohesive illustration style.",
+      "palette": [
+        "#3b2f5a",
+        "#7e6bb5",
+        "#b8a2e8",
+        "#e8dcff",
+        "#7aa35a"
+      ],
+      "lighting": "hazy warm light with soft shadows",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    },
+    {
+      "id": "C",
+      "name": "파스텔 정원",
+      "summary": "연한 파스텔 꽃이 부드럽게 번진 정원",
+      "style": "Soft pastel illustration for a mobile game, garden bed of pastel flowers with gentle watercolour edges, light paper texture, cohesive handmade style.",
+      "palette": [
+        "#7fb77e",
+        "#f7c6d0",
+        "#ffe3a3",
+        "#cfe3f7",
+        "#fff8f0"
+      ],
+      "lighting": "even soft daylight",
+      "avoid": "text, logos, people, harsh black outlines, photographic realism, clutter in the centre"
+    }
+  ],
+  "maps": {
+    "interact": "all",
+    "emissiveThreshold": 40,
+    "roughness": 0.55
+  },
+  "assets": [
+    {
+      "id": "base",
+      "kind": "base",
+      "subject": "flower field seen from above with clusters of several kinds of flowers and green leaves near the edges, low grass and leaves in the calm centre",
+      "size": [
+        2048,
+        1280
+      ]
+    },
+    {
+      "id": "flower-a",
+      "kind": "sprite",
+      "subject": "a pink flower with a slim stem and leaves, standing",
+      "size": [
+        192,
+        320
+      ],
+      "use": {
+        "x": 0.08,
+        "y": 0.95,
+        "w": 0.06,
+        "z": 2,
+        "bend": {
+          "amp": 0.05,
+          "speed": 1.0,
+          "phase": 0.25
+        },
+        "react": {
+          "push": 0.06,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#00FFFF"
+    },
+    {
+      "id": "flower-b",
+      "kind": "sprite",
+      "subject": "a yellow flower with a slim stem and leaves, standing",
+      "size": [
+        192,
+        320
+      ],
+      "use": {
+        "x": 0.93,
+        "y": 0.92,
+        "w": 0.06,
+        "z": 2,
+        "bend": {
+          "amp": 0.05,
+          "speed": 1.0,
+          "phase": 2.88
+        },
+        "react": {
+          "push": 0.06,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "flower-c",
+      "kind": "sprite",
+      "subject": "a purple flower spike with leaves, standing",
+      "size": [
+        160,
+        352
+      ],
+      "use": {
+        "x": 0.88,
+        "y": 0.14,
+        "w": 0.05,
+        "z": 2,
+        "bend": {
+          "amp": 0.05,
+          "speed": 1.0,
+          "phase": 2.73
+        },
+        "react": {
+          "push": 0.06,
+          "radius": 0.2,
+          "tilt": 3
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "bud-a",
+      "kind": "sprite",
+      "subject": "two closed flower buds on a short stem",
+      "size": [
+        160,
+        192
+      ],
+      "use": {
+        "x": 0.12,
+        "y": 0.1,
+        "w": 0.05,
+        "z": 2,
+        "bend": {
+          "amp": 0.04,
+          "speed": 1.0,
+          "phase": 0.37
+        },
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "leaf-cluster",
+      "kind": "sprite",
+      "subject": "a cluster of green leaves",
+      "size": [
+        256,
+        192
+      ],
+      "use": {
+        "x": 0.2,
+        "y": 0.98,
+        "w": 0.08,
+        "z": 2,
+        "shadow": {
+          "dx": 0.05,
+          "dy": -0.03,
+          "blur": 2,
+          "opacity": 0.3
+        }
+      },
+      "key": "#FF00FF"
+    },
+    {
+      "id": "bee",
+      "kind": "actor",
+      "subject": "a small bee in flight, side view facing right",
+      "size": [
+        128,
+        96
+      ],
+      "frames": {
+        "count": 4,
+        "cols": 4,
+        "fps": 14,
+        "poses": [
+          "wings raised",
+          "wings lowered"
+        ]
+      },
+      "use": {
+        "size": 0.03,
+        "every": [
+          6,
+          10
+        ],
+        "speed": [
+          0.04,
+          0.08
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 2,
+        "minLevel": 2,
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "butterfly-a",
+      "kind": "actor",
+      "subject": "an orange butterfly, side view facing right",
+      "size": [
+        160,
+        128
+      ],
+      "frames": {
+        "count": 6,
+        "cols": 4,
+        "fps": 10,
+        "poses": [
+          "wings open wide",
+          "wings half closed"
+        ]
+      },
+      "use": {
+        "size": 0.045,
+        "every": [
+          8,
+          14
+        ],
+        "speed": [
+          0.025,
+          0.05
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 2,
+        "minLevel": 2,
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "ladybug",
+      "kind": "actor",
+      "subject": "a red ladybug walking, side view facing right",
+      "size": [
+        96,
+        64
+      ],
+      "frames": {
+        "count": 4,
+        "cols": 4,
+        "fps": 6,
+        "poses": [
+          "legs forward",
+          "legs back"
+        ]
+      },
+      "use": {
+        "size": 0.025,
+        "every": [
+          20,
+          35
+        ],
+        "speed": [
+          0.01,
+          0.02
+        ],
+        "speedVar": 0.3,
+        "turn": 1.5,
+        "depth": [
+          0.3,
+          1
+        ],
+        "scaleByDepth": [
+          0.6,
+          1
+        ],
+        "opacityByDepth": [
+          0.6,
+          1
+        ],
+        "path": {
+          "from": "any",
+          "curve": 0.4
+        },
+        "maxConcurrent": 1,
+        "minLevel": 2,
+        "layer": "back",
+        "avoid": {
+          "radius": 0.25,
+          "strength": 1.2
+        }
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "petal",
+      "kind": "particle",
+      "subject": "a single falling pink flower petal",
+      "size": [
+        64,
+        64
+      ],
+      "use": {
+        "kind": "fall",
+        "count": 12,
+        "size": 0.013,
+        "speed": 0.035,
+        "area": [
+          0,
+          0,
+          1,
+          0.8
+        ],
+        "sway": 0.02,
+        "opacity": 0.9,
+        "minLevel": 2
+      },
+      "key": "#00FF00"
+    },
+    {
+      "id": "pollen",
+      "kind": "particle",
+      "subject": "a single tiny glowing pollen speck",
+      "size": [
+        64,
+        64
+      ],
+      "use": {
+        "kind": "drift",
+        "count": 16,
+        "size": 0.006,
+        "speed": 0.02,
+        "area": [
+          0,
+          0.2,
+          1,
+          1
+        ],
+        "sway": 0.02,
+        "opacity": 0.6,
+        "minLevel": 2
+      },
+      "key": "#FF00FF"
+    }
+  ],
+  "manifest": {
+    "lighting": {
+      "strength": 0.3,
+      "ambient": 0.75,
+      "specular": 0.1,
+      "emissive": 0.9,
+      "key": {
+        "angle": 120,
+        "height": 0.9,
+        "intensity": 0.3,
+        "color": [
+          1,
+          0.97,
+          0.88
+        ],
+        "drift": 0.15
+      }
+    },
+    "moments": {
+      "straight": {
+        "duration": 3,
+        "spawn": [
+          "butterfly-a"
+        ]
+      },
+      "yacht": {
+        "duration": 4,
+        "glow": 1.2,
+        "spawn": [
+          "butterfly-a",
+          "bee"
+        ]
+      },
+      "win": {
+        "duration": 5,
+        "glow": 1.0999999999999999,
+        "spawn": [
+          "butterfly-a"
+        ]
+      }
+    }
+  }
+}

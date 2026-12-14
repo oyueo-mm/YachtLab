@@ -8,8 +8,8 @@
   "thread": "Fix shop previews and collection lineup",
   "branch": "claude/project-thread-52ul3l",
   "prs": [],
-  "head": "7520cc3",
-  "last_success_step": "§5.1 주사위 상세 내 보드판 기본(대칭)·§5.2 모바일 미리보기 확대, UI 시험 31건 통과",
+  "head": "e827e29",
+  "last_success_step": "#614 병합(주사위 상세 내 보드판·모바일 확대). 보드판 정적 썸네일(D-1322) 구현, 로컬 생성 35/35",
   "tests": [
     {
       "name": "npm test",
@@ -18,8 +18,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "§5.3 보드판 정적 썸네일(빌드 시 생성)",
-    "§5.4·5.5 Lv 미리보기·진입 깜박임·WebGL 재사용 점검"
+    "뽑기 결과·장착 미리보기의 작은 보드 샘플에도 정적 그림 적용",
+    "§5.4 Lv 전환 깜박임 점검"
   ],
   "decisions": [
     {
@@ -31,6 +31,16 @@
       "what": "바다 보드판·진주 조개 전설 상향, 이전 확률표 pool4 인식",
       "why": "OWNER 채택 cmsg_012b5mPN1bhJJ1JNbsYDmRxeJAYnM1AYhUDGo6eKXovTUV",
       "ref": "D-1321"
+    },
+    {
+      "what": "보드판 정적 썸네일을 기존 주사위 stills 통로에 얹음",
+      "why": "deploy.yml 변경 없이(high 위험 회피) 빌드 시 실제 장면으로 생성",
+      "ref": "D-1322"
+    },
+    {
+      "what": "아케이드 보드판 에픽→전설(신화는 비교만, 바다 절차와 동일)",
+      "why": "OWNER 12-13 cmsg_012b5mPN1bhJJ1JNbsYDmRxeN42yf2eiQKJ4tG74ZniCtj 전설 우선안",
+      "ref": "D-1323"
     }
   ],
   "model_assignment": {
@@ -44,16 +54,22 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-12T19:26:34Z",
+  "updated_at": "2026-12-13T16:01:34Z",
   "next_steps": [
-    "1차 PR CI·검증·병합",
-    "보드판 정적 썸네일 2차 PR"
+    "PR(D-1323 아케이드 전설) CI·독립 경제 검증·병합",
+    "수동 Worker 승인(draw 정책 025c99690e62, 바다 48c3a3d4c44d 포함 묶음) 뒤 odds1-0bd5ba45 확인",
+    "다음 Pages 배포 뒤 stills/index.json 보드 35종 확인"
   ],
   "approvals": [
     {
       "item": "수동 Worker 승인(바다 전설 draw 정책)",
       "state": "approved",
       "evidence": "run 48998012595 성공"
+    },
+    {
+      "item": "수동 Worker 승인(아케이드 전설 draw 정책 025c99690e62)",
+      "state": "pending",
+      "evidence": "policy-approvals.json proposed; 수동 Worker 승인 대기"
     }
   ]
 }

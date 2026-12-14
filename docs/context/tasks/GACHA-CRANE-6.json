@@ -8,7 +8,7 @@
   "thread": "Improve crane gacha reveal and physics",
   "branch": "claude/project-thread-8qv1fs",
   "prs": [],
-  "last_success_step": "1.1 물리·가드 구현·시험",
+  "last_success_step": "1.2 연속 연출·1.3 사운드 구현(로컬, #624 병합 대기 후 PR)",
   "tests": [
     {
       "name": "vitest tests/gacha-crane*.test.ts",
@@ -19,16 +19,24 @@
     "GACHA-CRANE-5"
   ],
   "remaining": [
-    "1.2 연속 연출",
-    "1.3 사운드",
-    "1.4 바로 장착",
-    "1.5 외형·공개"
+    "1.5 외형·등급별 공개",
+    "10연 연속 연출(후보)"
   ],
   "decisions": [
     {
       "what": "가드 2.6, 접촉 완화, 의도하지 않은 캡슐 되돌림",
       "why": "OWNER 실사용 보고",
       "ref": "D-1195"
+    },
+    {
+      "what": "결과 화면 바로 장착(기존 saveLoadout 재사용)",
+      "why": "OWNER 지시서 §1.4",
+      "ref": "D-1196"
+    },
+    {
+      "what": "배출→공개 연속 비행 연출, 동시 발음 예산·리미터",
+      "why": "OWNER 지시서 §1.2·§1.3",
+      "ref": "D-1197"
     }
   ],
   "approvals": [
@@ -37,7 +45,7 @@
       "state": "not_needed"
     }
   ],
-  "updated_at": "2026-12-12T19:22:18Z",
+  "updated_at": "2026-12-13T08:21:32Z",
   "head": null,
   "next_steps": [
     "PR A 병합 후 장착·연속 연출 PR"

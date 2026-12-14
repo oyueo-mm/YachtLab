@@ -2,6 +2,8 @@ import { FULLSCREEN_VS, GLSL_COMMON, Pingpong, Prog } from "../gl";
 import type { NextScene, Rt } from "../core";
 import { SPLAT_UNIFORMS, Splats, gridSize, runPass } from "../kit";
 import { BigPulse } from "./big";
+import { CreatureLayer } from "../creatures/layer";
+import { CREATURE_SETS } from "../creatures/sets";
 
 /**
  * 바다 (ENGINE-NEXT-3). Shallow turquoise water over a sandy bed seen from above, as in the existing board's "light patterns under shallow water".
@@ -123,7 +125,7 @@ void main(){
   vec2 grad = vec2(hx - h, hy - h) / .004;
   // eruption / wake bends: the water clears during the yacht moment (less depth)
   float clear = (uBig > 0. && uBigKind > 4.5) ? uBig : 0.;
-  vec2 bedP = p + grad * (.045 * (1. - clear * .5));
+  vec2 bedP = p + grad * (.0293 * (1. - clear * .5));
   vec2 f = bedP * 560.;
   float depth = mix(.12, .75, smoothstep(.0, 1., vUv.y)) * (1. - clear * .6);   // deeper toward the far (top) edge
   // the bed
@@ -191,10 +193,12 @@ export class OceanScene implements NextScene {
   private dp!: Prog;
   private splats = new Splats();
   private big = new BigPulse();
+  private cr = new CreatureLayer(CREATURE_SETS.ocean);
 
   init(rt: Rt) {
     this.up = new Prog(rt.gl, FULLSCREEN_VS, UPDATE_FS, "ocean.update");
     this.dp = new Prog(rt.gl, FULLSCREEN_VS, DRAW_FS, "ocean.draw");
+    this.cr.init(rt);
   }
   resize(rt: Rt) {
     this.warm = false;
@@ -216,6 +220,7 @@ export class OceanScene implements NextScene {
 
   private warm = false;
   update(rt: Rt, dt: number, n: number) {
+    this.cr.update(rt, dt);
     this.big.push(rt.input.takeBigs());
     if (!this.warm) {
       this.warm = true;
@@ -250,6 +255,7 @@ export class OceanScene implements NextScene {
     gl.bindVertexArray(rt.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
+    this.cr.draw(rt);
   }
-  dispose() { this.st?.dispose(); this.up?.dispose(); this.dp?.dispose(); }
+  dispose() { this.cr.dispose(); this.st?.dispose(); this.up?.dispose(); this.dp?.dispose(); }
 }

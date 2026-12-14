@@ -42,6 +42,9 @@ export const LIGHT_TITLE = /^(docs|chore\(context\)|research)\b|작업 기록|�
 const FIX_TITLE = /^(fix|hotfix|revert|bug)\b|^BUG-|긴급|핫픽스/i;
 
 /** @param {{prs: object[], mainRuns: object[], workerRuns: object[], prRuns?: object[]}} d */
+/** D-1347: minutes a green, verified PR may wait before it counts toward the stall proxy. */
+export const STALL_MIN = 45;
+
 export function summarize({ prs, mainRuns, workerRuns, prRuns = [] }) {
   const bySha = (runs) => new Map(runs.map((r) => [r.head_sha, r]));
   const pages = bySha(mainRuns), worker = bySha(workerRuns);
@@ -110,6 +113,15 @@ export function summarize({ prs, mainRuns, workerRuns, prRuns = [] }) {
     fix_titled_share: rows.length ? Math.round((rows.filter((r) => r.fix_titled).length / rows.length) * 1000) / 1000 : null,
     light_share: rows.length ? Math.round((rows.filter((r) => r.light).length / rows.length) * 1000) / 1000 : null,
     merge_gap_min: stat(gaps),
+    // D-1347: stall proxies. Both include legitimate waits (OWNER approval, a verifier), so they bound stalls from above.
+    merge_stalls: {
+      threshold_min: STALL_MIN,
+      green_to_merge_over: rows.filter((r) => (r.ci_green_to_merge_min ?? 0) > STALL_MIN).length,
+      of: rows.filter((r) => typeof r.ci_green_to_merge_min === "number").length,
+      merge_gaps_over_60min: gaps.filter((g) => g > 60).length,
+      worst_green_to_merge: top("ci_green_to_merge_min"),
+      kind: "proxy",
+    },
     merges_per_6h: { p50: quantile(windows, 0.5), max: windows.length ? Math.max(...windows) : null, windows: windows.length },
     max_open_merged_prs: maxOpen,
     ci_waste: ciWaste,

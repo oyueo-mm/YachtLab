@@ -41,6 +41,24 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
+  test(`게스트 지갑 안내는 한 줄이고 개인정보 안내는 한 번 눌러 열린다 (${vp.width}px)`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await page.route(`${fake}/api/features`, (r) => r.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { quickMatch: true, signIn: true, guestWallet: true, notices: true, mailbox: true } }));
+    await page.route(`${fake}/api/notices`, (r) => r.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { notices: [] } }));
+    await page.goto(`?online-server=${encodeURIComponent(fake)}#quests`);
+    const note = page.locator(".guest-wallet-note");
+    await expect(note).toBeVisible();
+    await expect(note.locator(":scope > p")).toHaveCount(1);
+    await expect(note).toContainText("180일");
+    const details = note.locator("details.guest-wallet-privacy");
+    await expect(details).not.toHaveAttribute("open", "");
+    expect(await reaches(page, ".guest-wallet-privacy summary", 44)).toEqual([]);
+    await details.locator("summary").click();
+    await expect(details.getByRole("heading", { name: "개인정보 처리 안내" })).toBeVisible();
+    await expect(details).toContainText("다른 기기·브라우저를 쓰면 다시 찾을 수 없고");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
   test(`페이지 화면의 텍스트·아이콘 버튼은 44px에 닿는다 (${vp.width}px)`, async ({ page }) => {
     await page.setViewportSize(vp);
     for (const hash of ["#play-setup", "#pvp-setup", "#account"]) {

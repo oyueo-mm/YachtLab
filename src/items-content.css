@@ -119,8 +119,8 @@
   --board-edge: #7d73a5; --board-light: #9f6aff55; --board-accent: #c6a3ff;
 }
 .bd-neon {
-  --board-surface: repeating-linear-gradient(0deg, #57dcff26 0 1px, transparent 1px 22px),
-    repeating-linear-gradient(90deg, #ff5aba2a 0 1px, transparent 1px 22px), radial-gradient(ellipse at 65% 65%, #332042, #111223 75%);
+  /* NEON-REBUILD-1 (D-1400): the black-glass circuit board (the old line grid is gone, also from the margins the baked floor leaves on wide trays) */
+  --board-surface: radial-gradient(ellipse at 58% 46%, #1c1236, #0d0a20 52%, #07060f 85%);
   --board-edge: #90ccea; --board-slot: #9a42ba3a; --board-light: #e35bff51; --board-accent: #ff70d4;
 }
 .bd-aurora {
@@ -1318,7 +1318,7 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 .bd-space .dice-tray-area, .bd-space .dice-row, .bd-space.board-sample { background: var(--art-space, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 /* BOARD-FEEDBACK-1: marble / zen garden / sea chart / ink landscape floors are 960×600 virtual-px bitmaps like neon / gold, at every level (the veins, rake lines, coast and ridges the scenes light up are these). */
 .bd-marble .dice-tray-area, .bd-marble .dice-row, .bd-marble.board-sample { background: var(--art-marble, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
-.bd-zen .dice-tray-area, .bd-zen .dice-row, .bd-zen.board-sample { background: var(--art-zen, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
+.bd-zen .dice-tray-area, .bd-zen .dice-row, .bd-zen.board-sample { background: var(--art-zen, none) center / calc(var(--art-k, .5) * 1440px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 .bd-seachart .dice-tray-area, .bd-seachart .dice-row, .bd-seachart.board-sample { background: var(--art-chart, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 .bd-ink .dice-tray-area, .bd-ink .dice-row, .bd-ink.board-sample { background: var(--art-ink, none) center / calc(var(--art-k, .5) * 960px) calc(var(--art-k, .5) * 600px) no-repeat, var(--board-surface), var(--board-color) !important; }
 /* VOLCANO-DESIGN-3: every level keeps the same floor; the effects add up (Lv.1 → Lv.2 → Lv.3).
@@ -1381,12 +1381,9 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
   --board-edge: #4b6bff; --board-slot: #35f0ff22; --board-light: #35f0ff4d; --board-accent: #ff2e93;
 }
 .bd-seachart {
-  --board-surface: radial-gradient(ellipse at 50% 50%, #0000 52%, #78501e73 100%),
-    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-60 -60 120 120%22%3E%3Cg stroke=%22%236d4a16%22 fill=%22none%22 stroke-width=%221.2%22%3E%3Ccircle r=%2246%22 opacity=%22.5%22/%3E%3Ccircle r=%2238%22 opacity=%22.35%22/%3E%3C/g%3E%3Cg fill=%22%236d4a16%22%3E%3Cpath d=%22M0 -50 L8 -8 L50 0 L8 8 L0 50 L-8 8 L-50 0 L-8 -8Z%22 opacity=%22.85%22/%3E%3Cpath d=%22M35 -35 L5 -5 L-35 35 L-5 5Z M-35 -35 L-5 -5 L35 35 L5 5Z%22 opacity=%22.45%22/%3E%3C/g%3E%3Ctext x=%220%22 y=%22-52%22 font-size=%2214%22 font-family=%22serif%22 font-weight=%22700%22 fill=%22%236d4a16%22 text-anchor=%22middle%22%3EN%3C/text%3E%3C/svg%3E") 88% 82% / 120px 120px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M30 72 Q50 15 78 28%22 fill=%22none%22 stroke=%22%23a33a2a%22 stroke-width=%221.6%22 stroke-dasharray=%224 5%22 vector-effect=%22non-scaling-stroke%22/%3E%3Cpath d=%22M76 24 L80 32 M80 24 L76 32%22 stroke=%22%23a33a2a%22 stroke-width=%221.6%22 vector-effect=%22non-scaling-stroke%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 0 L34 0 C30 15 38 30 27 45 C20 60 28 80 15 100 L0 100 Z%22 fill=%22%23d8bf86%22 stroke=%22%236d4a16%22 stroke-width=%221.4%22 vector-effect=%22non-scaling-stroke%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2272%22 height=%2252%22 viewBox=%220 0 72 52%22%3E%3Cg fill=%22none%22 stroke=%22%23286478%22 stroke-opacity=%22.45%22 stroke-width=%221.2%22%3E%3Cpath d=%22M8 12 q4 -4 8 0 q4 4 8 0%22/%3E%3Cpath d=%22M44 30 q4 -4 8 0 q4 4 8 0%22/%3E%3Cpath d=%22M22 46 q4 -4 8 0 q4 4 8 0%22 stroke-opacity=%22.3%22/%3E%3C/g%3E%3C/svg%3E") 0 0 / 72px 52px repeat,
-    linear-gradient(90deg, #0000 30%, #468c9624 30%),
+  /* BOARD-ART-REBUILD-3: the chart itself is the baked bitmap (--art-chart); this is only the parchment and its burnt edge behind it and beside it (shop thumbnails, wide trays) */
+  --board-surface: radial-gradient(ellipse at 50% 50%, #0000 46%, #5a37148c 100%),
+    radial-gradient(ellipse at 30% 40%, #f0e0b866, #0000 60%),
     linear-gradient(165deg, #ecdcae, #e6d3a3 55%, #d4bb85);
   --board-edge: #8a6a35; --board-slot: #6d4a161f; --board-light: #fff2c859; --board-accent: #a33a2a;
 }
@@ -1448,3 +1445,9 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 .fx-preview:not([data-art-pending]) .dice-tray-area { animation: art-ready-fade 0.25s ease-out; }
 @keyframes art-ready-fade { from { opacity: 0.4; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fx-preview:not([data-art-pending]) .dice-tray-area { animation: none; } }
+
+/* ART-NEXT-GENERATION-1 §5.3: build-time board stills (src/play/board-stills.ts). A card shows the still instead of the CSS picture; the detail stage
+   starts from the same still until the WebGL2 scene (which paints the same picture and then moves it) is on screen. */
+:root .board-sample.has-still { background: var(--board-still) center / cover no-repeat !important; }
+:root .fx-preview.has-board-still .dice-tray-area,
+:root .fx-preview.has-board-still .dice-row { background: var(--board-still) center / cover no-repeat !important; }

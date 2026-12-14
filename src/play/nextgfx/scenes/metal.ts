@@ -1,9 +1,14 @@
 import { DRAW_HEAD, SimScene, UPDATE_HEAD } from "./sim";
+import { GLSL_COVER } from "../kit";
+import { solidTexture, textureFromCanvas, type Prog } from "../gl";
+import type { Rt } from "../core";
 
 /**
- * 실버·브론즈 플레이트 (COLLECTION-4). Two metal sheets on one stiff-metal simulation (the gold table's: a hit presses the sheet and it rebounds as a slow ripple).
- *  silver = polished chrome with a diamond tread, cold light that glides quickly; bronze = hammered metal with dimples, rivets and green patina at the seams, warm light that moves slowly.
- *  - Lv.1 the still sheet. Lv.2 the same sheet moving: light bands slide over it and the tread / dimples glint. Lv.3 the same sheet reacting: a landing dents it (the light shades the ripple).
+ * 실버·브론즈 플레이트 (COLLECTION-4, POLISH-1 트랙 B 재설계). Two different pieces of metalwork, each a drawn colour map + height map (board-art/metal-art.ts) that the shader lights as real relief,
+ * on the stiff-metal simulation (a hit presses the sheet and it rebounds as a slow ripple).
+ *  bronze = an old ritual vessel: dark cast bronze, a 雷紋 frieze and studs in relief, verdigris in the grooves, one warm lamp drifting slowly over it (matte patina, bright metal on the ridges).
+ *  silver = fine silverwork: a polished mirror sheet with engraved scrollwork, a guilloché rosette and a pearl border; it reflects a studio (two soft boxes that turn), so every engraved line flashes in turn.
+ *  - Lv.1 the still sheet. Lv.2 the same sheet moving (bronze: the lamp; silver: the soft boxes turn). Lv.3 a landing dents it and the dent shades the relief.
  *  - Big moments: straight/small = a band of light sweeps; full house/bonus = rings run out of the middle; yacht/win = the sheet flares from the middle.
  */
 const UPDATE = `${UPDATE_HEAD}
@@ -28,75 +33,110 @@ void main(){
   }
   o = vec4(clamp(h, -.6, .6), clamp(v, -.3, .3), clamp(glow, 0., 1.), 1.);
 }`;
-const draw = (bronze: boolean) => `${DRAW_HEAD}
-#define BRONZE ${bronze ? 1 : 0}
-const float TAU = 6.28318530718;
+const PRE = `${DRAW_HEAD}
+uniform sampler2D uAlb, uHgt; uniform float uReady;
+${GLSL_COVER}
+vec2 relief(vec2 au, out float h){
+  vec2 e = 1.2 / vec2(textureSize(uHgt, 0));
+  h = texture(uHgt, au).r;
+  return vec2(texture(uHgt, au + vec2(e.x, 0.)).r - texture(uHgt, au - vec2(e.x, 0.)).r, texture(uHgt, au + vec2(0., e.y)).r - texture(uHgt, au - vec2(0., e.y)).r);
+}
+vec3 bigPulse(vec2 p, vec3 bandc, float tex){
+  vec3 add = vec3(0.);
+  if (uBig > 0.) {
+    float k = uBig; vec2 ctr = vec2(uA * .5, .5); float r = length(p - ctr);
+    if (uBigKind < 2.5) { float front = uBigAge * (uA + .6) * .6 - .2; add += bandc * smoothstep(.2, .0, abs(p.x - front)) * k * .5; }
+    // full house (kind 4) runs 20 % softer than the upper bonus (kind 3) that shares the ring shape (OWNER 12-13 BOARD-TUNING-1)
+    else if (uBigKind < 4.5) { add += bandc * smoothstep(.06, .0, abs(fract(r * 3. - uBigAge * 1.2) - .5) * .5) * k * (uBigKind > 3.5 ? .48 : .6); }
+    else { add += bandc * (exp(-r * r * 5.) * .8 + smoothstep(.1, .0, abs(r - uBigAge * .9)) * .6) * k * (.6 + .6 * tex); }
+  }
+  return add;
+}
+`;
+const BRONZE = `${PRE}
 void main(){
   vec2 p = vUv * vec2(uA, 1.);
   vec4 s = texture(uS, vUv);
   float t = uT * uMove;
   vec2 grad = vec2(texture(uS, vUv + vec2(uTexel.x, 0.)).r - texture(uS, vUv - vec2(uTexel.x, 0.)).r, texture(uS, vUv + vec2(0., uTexel.y)).r - texture(uS, vUv - vec2(0., uTexel.y)).r) * 3.;
-  vec2 f = p * 560.;
-  vec2 nrm = vec2(0.);
-  float tex = 0.;
-#if BRONZE
-  // hammered: a dimple in every cell (a small bowl: its normal points to the cell centre)
-  vec2 cell = f / 62.; vec2 id = floor(cell), fr = fract(cell) - .5;
-  vec2 off = (vec2(hash21(id), hash21(id + 5.)) - .5) * .35;
-  vec2 q = fr - off; float dd = length(q);
-  nrm = -q * smoothstep(.5, .1, dd) * 1.6;
-  tex = smoothstep(.5, .0, dd);
-  vec3 base = mix(vec3(.30, .17, .07), vec3(.74, .46, .21), .5 + .5 * fbm3(f * .01));
-#else
-  // diamond tread: lozenges in rows, alternately turned, lit on one side
-  vec2 cell = vec2(f.x / 100., f.y / 56.); vec2 id = floor(cell), fr = fract(cell) - .5;
-  float turn = mod(id.x + id.y, 2.) > .5 ? 1. : -1.;
-  vec2 q = vec2(fr.x * 44., fr.y * 24. * 1.8);
-  float along = dot(q, normalize(vec2(1., turn * .9))), across = dot(q, normalize(vec2(-turn * .9, 1.)));
-  float lozenge = smoothstep(11., 7., abs(along)) * smoothstep(3.6, 1.6, abs(across));
-  nrm = vec2(sign(across) * .6, 0.) * lozenge * (turn > 0. ? 1. : -1.) * vec2(.8, .6);
-  tex = lozenge;
-  vec3 base = mix(vec3(.55, .58, .62), vec3(.86, .89, .92), .5 + .5 * fbm3(f * .004 + vec2(0., f.x * .002)));
-#endif
-  vec3 n = normalize(vec3(-grad + nrm * .5, 1.));
-  vec3 L = normalize(vec3(-.35, -.5, .8));
-  float lit = clamp(dot(n, L), 0., 1.);
-  vec3 col = base * (.45 + .75 * lit) + (BRONZE == 1 ? vec3(.2, .1, .03) : vec3(.12, .14, .17)) * tex * .4;
-  // light band gliding over the sheet
-#if BRONZE
-  float x = fract(t * .07) * (uA + 1.2) - .4; float bw = .09; vec3 bandc = vec3(1., .78, .5);
-#else
-  float x = fract(t * .16) * (uA + 1.2) - .4; float bw = .2; vec3 bandc = vec3(.92, .97, 1.);
-#endif
-  float band = smoothstep(bw, 0., abs(p.x - p.y * .5 - x));
-  col += bandc * band * (BRONZE == 1 ? .2 : .32) * (.5 + .8 * tex + .6 * lit);
-  float tw = pow(max(0., sin(t * 1.3 + hash21(id) * 70.)), 90.);
-  col += bandc * tw * tex * .8;
-#if BRONZE
-  // patina: green blooms toward the seams
-  vec2 e = min(p, vec2(uA, 1.) - p);
-  float edge = smoothstep(.22, .0, min(e.x * .5, e.y));
-  float bloom = smoothstep(.5, .75, fbm3(f * .012 + 7.)) * edge;
-  col = mix(col, vec3(.2, .55, .47) * (.5 + .5 * lit), bloom * .75);
-  // seam and rivets
-  float seam = smoothstep(.004, .0, abs(min(e.x, e.y) - .018));
-  col *= 1. - seam * .5;
-  vec2 rp = fract(p * vec2(9., 9.)) - .5; col += vec3(.9, .6, .3) * smoothstep(.1, .06, length(rp)) * smoothstep(.04, .0, abs(min(e.x, e.y) - .03)) * .5;
-#endif
-  col += bandc * s.b * (BRONZE == 1 ? .5 : .7) * (.3 + tex);
-  if (uBig > 0.) {
-    float k = uBig; vec2 ctr = vec2(uA * .5, .5); float r = length(p - ctr);
-    if (uBigKind < 2.5) { float front = uBigAge * (uA + .6) * .6 - .2; col += bandc * smoothstep(.2, .0, abs(p.x - front)) * k * .5; }
-    else if (uBigKind < 4.5) { col += bandc * smoothstep(.06, .0, abs(fract(r * 3. - uBigAge * 1.2) - .5) * .5) * k * .6; }
-    else { col += bandc * (exp(-r * r * 5.) * .8 + smoothstep(.1, .0, abs(r - uBigAge * .9)) * .6) * k * (.6 + .6 * tex); }
-  }
+  vec2 au = coverUV(vUv, uA, 2.4);
+  vec3 alb = texture(uAlb, au).rgb; float h; vec2 g = relief(au, h) * RELIEF_B;
+  vec3 n = normalize(vec3(-g - grad, 1.));
+  float matte = clamp((alb.g - alb.r * .75) * 5., 0., 1.);
+  // one oil lamp drifting slowly over the vessel
+  vec2 lamp = vec2(uA * (.5 + .3 * sin(t * .09)), .5 + .26 * sin(t * .071 + 1.));
+  vec3 Lv = vec3(lamp - p, .34); float d2 = dot(Lv.xy, Lv.xy); Lv = normalize(Lv);
+  float att = 1. / (1. + d2 * 1.5);
+  float flick = 1. + .035 * sin(t * 5.3) + .025 * sin(t * 11.1 + 2.);
+  float dif = max(dot(n, Lv), 0.);
+  vec3 warm = vec3(1., .72, .42);
+  vec3 col = alb * (.34 + 1.7 * dif * att * flick) * mix(vec3(1.), warm, .55);
+  float ridge = smoothstep(.015, .16, length(g));
+  float sp = pow(max(dot(n, normalize(Lv + vec3(0., 0., 1.))), 0.), 20.);
+  col += warm * sp * att * flick * (1. - matte * .9) * (.25 + 1.1 * ridge);
+  col *= 1. - clamp((.5 - h) * 1.5, 0., .55);
+  // a landing rings the bronze: the glow field lights the ridges, heavy and warm
+  col += warm * s.b * (.2 + ridge * 1.3) * .9;
+  col += bigPulse(p, warm, ridge + .3);
   vec2 vq = (vUv - .5) * vec2(1.1, 1.);
-  col *= 1. - smoothstep(.45, 1., length(vq)) * .35;
+  col *= 1. - smoothstep(.4, 1., length(vq)) * .3;
+  o = vec4(max(col, 0.), 1.);
+}`;
+const SILVER = `${PRE}
+void main(){
+  vec2 p = vUv * vec2(uA, 1.);
+  vec4 s = texture(uS, vUv);
+  float t = uT * uMove;
+  vec2 grad = vec2(texture(uS, vUv + vec2(uTexel.x, 0.)).r - texture(uS, vUv - vec2(uTexel.x, 0.)).r, texture(uS, vUv + vec2(0., uTexel.y)).r - texture(uS, vUv - vec2(0., uTexel.y)).r) * 3.;
+  vec2 au = coverUV(vUv, uA, 2.4);
+  vec3 alb = texture(uAlb, au).rgb; float h; vec2 g = relief(au, h) * RELIEF_S;
+  vec3 n = normalize(vec3(-g - grad * 1.6, 1.));
+  vec3 r = vec3(2. * n.z * n.x, 2. * n.z * n.y, 2. * n.z * n.z - 1.);
+  // a studio over the sheet: two soft boxes that slowly turn, so every cut line takes the light in turn
+  float a = t * .16;
+  vec3 k1 = normalize(vec3(-.5 * cos(a), .5 + .25 * sin(a * .7), .62));
+  vec3 k2 = normalize(vec3(.55 * sin(a * .8 + 1.), -.3 * cos(a), .6));
+  float env = .6 + .2 * r.y + 1.15 * pow(max(dot(r, k1), 0.), 6.) + .55 * pow(max(dot(r, k2), 0.), 10.);
+  vec3 col = alb * env * vec3(.97, 1., 1.05);
+  float ridge = smoothstep(.015, .16, length(g));
+  float x = fract(t * .11) * (uA + 1.2) - .4;
+  col += vec3(.9, .96, 1.) * smoothstep(.2, 0., abs(p.x - p.y * .5 - x)) * (.05 + .5 * ridge) * alb.r;
+  col *= 1. - clamp((.5 - h) * 1.1, 0., .4) * .6;
+  // a landing: the mirror takes the dent, and the cut lines flash cold as the ring passes
+  col += vec3(.85, .94, 1.) * s.b * (.1 + ridge * 1.5);
+  col += bigPulse(p, vec3(.9, .96, 1.), ridge + .3);
+  col = col / (1. + col * .3) * 1.45;
+  vec2 vq = (vUv - .5) * vec2(1.1, 1.);
+  col *= 1. - smoothstep(.45, 1., length(vq)) * .26;
   o = vec4(max(col, 0.), 1.);
 }`;
 const gather = (rt: Parameters<ConstructorParameters<typeof SimScene>[3]>[0], sp: Parameters<ConstructorParameters<typeof SimScene>[3]>[1]) => {
   for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.07 + 0.04 * im.s, 0.12 * im.s, 0.02 * im.s, im.kind === "land" ? 0.9 : 0.3);
   for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.07, 0.05, 0, 0.3);
 };
-export const silverScene = () => new SimScene("board.silver_plate", UPDATE, draw(false), gather);
-export const bronzeScene = () => new SimScene("board.bronze_plate", UPDATE, draw(true), gather);
+
+class MetalPlate extends SimScene {
+  private alb: WebGLTexture | null = null;
+  private hgt: WebGLTexture | null = null;
+  private gl: Rt["gl"] | null = null;
+  private ready = 0;
+  private gone = false;
+  constructor(id: string, drawFs: string, private key: "bronze" | "silver") { super(id, UPDATE, drawFs, gather); }
+  override init(rt: Rt) {
+    super.init(rt);
+    const gl = (this.gl = rt.gl);
+    this.alb = solidTexture(gl, this.key === "bronze" ? 80 : 190, this.key === "bronze" ? 52 : 196, this.key === "bronze" ? 26 : 204);
+    this.hgt = solidTexture(gl, 128, 128, 128);
+    void Promise.all([rt.art(this.key), rt.art(this.key + "H")]).then(([a, h]) => {
+      if (!a || !h || this.gone) return;
+      gl.deleteTexture(this.alb); gl.deleteTexture(this.hgt);
+      this.alb = textureFromCanvas(gl, a); this.hgt = textureFromCanvas(gl, h);
+      this.ready = 1;
+      rt.invalidate();
+    });
+  }
+  protected override bindExtra(p: Prog) { p.tex("uAlb", 1, this.alb).tex("uHgt", 2, this.hgt).f("uReady", this.ready); }
+  override dispose() { this.gone = true; if (this.gl) { this.gl.deleteTexture(this.alb); this.gl.deleteTexture(this.hgt); } super.dispose(); }
+}
+export const silverScene = () => new MetalPlate("board.silver_plate", SILVER.replace("RELIEF_S", "5."), "silver");
+export const bronzeScene = () => new MetalPlate("board.bronze_plate", BRONZE.replace("RELIEF_B", "5."), "bronze");

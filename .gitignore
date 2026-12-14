@@ -18,3 +18,7 @@ public/ai/*.f64
 worker/.wrangler/
 training/v6-rust/target/
 dist-site/
+.claude/harness-audit.jsonl
+
+# ART-PIPELINE-1 raw answers of stopped runs (resume cache)
+.art-work/

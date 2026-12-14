@@ -1,73 +1,77 @@
 {
- "schema": "yachtlab-task-v1",
- "id": "DEVOPS-8",
- "goal": "CI 실행 시간·안정성·자원 효율 전면 최적화: 반복 실패 시험 근본 원인, WebGL 시험 격리, 기준선 재측정",
- "cycle": "DEVOPS",
- "track": "DEVOPS-8",
- "status": "in_progress",
- "thread": "Speed up and stabilize CI",
- "branch": "claude/project-thread-2rjhxf",
- "prs": [
-  583,
-  584,
-  600,
-  604
- ],
- "head": null,
- "last_success_step": "profile-next1:101: #611 CI에서 2/2 실패(새 프로필 방문이 낡은 y=1238로 복원), 로컬 재현 불가, 진단 로그(스크롤 쓰기·scrollTo 호출자) 추가",
- "tests": [
-  {
-   "name": "vitest tests/ci-shard-impact.test.ts (로컬)",
-   "result": "pass",
-   "detail": "19 tests"
-  }
- ],
- "depends_on": [
-  "DEVOPS-7"
- ],
- "remaining": [
-  "샤드 8 병합 뒤 20건 이상 재측정(wall·대기열 p90)",
-  "그래픽 단독 단계(next-board-prod 5~7분) 직렬 시간 단축 구조 검토",
-  "취소 비중·fx-full-house:34 원인",
-  "profile-next1:101 원인: 진단 로그가 찍힌 실패에서 확정 후 수정"
- ],
- "decisions": [
-  {
-   "what": "WebGL2 spec은 단독 단계로 분리(D-1250)",
-   "why": "3회 동일 위치 타임아웃, 실패 구간이 WebGL 시험과 전부 겹침"
+  "schema": "yachtlab-task-v1",
+  "id": "DEVOPS-8",
+  "goal": "CI 실행 시간·안정성·자원 효율 전면 최적화: 반복 실패 시험 근본 원인, WebGL 시험 격리, 기준선 재측정",
+  "cycle": "DEVOPS",
+  "track": "DEVOPS-8",
+  "status": "in_progress",
+  "thread": "Speed up and stabilize CI",
+  "branch": "claude/project-thread-2rjhxf",
+  "prs": [
+    583,
+    584,
+    600,
+    604
+  ],
+  "head": null,
+  "last_success_step": "profile-next1:101: #611 CI에서 2/2 실패(새 프로필 방문이 낡은 y=1238로 복원), 로컬 재현 불가, 진단 로그(스크롤 쓰기·scrollTo 호출자) 추가",
+  "tests": [
+    {
+      "name": "vitest tests/ci-shard-impact.test.ts (로컬)",
+      "result": "pass",
+      "detail": "19 tests"
+    }
+  ],
+  "depends_on": [
+    "DEVOPS-7"
+  ],
+  "remaining": [
+    "샤드 8 병합 뒤 20건 이상 재측정(wall·대기열 p90)",
+    "그래픽 단독 단계(next-board-prod 5~7분) 직렬 시간 단축 구조 검토",
+    "취소 비중·fx-full-house:34 원인",
+    "profile-next1:101 원인: 진단 로그가 찍힌 실패에서 확정 후 수정"
+  ],
+  "decisions": [
+    {
+      "what": "WebGL2 spec은 단독 단계로 분리(D-1250)",
+      "why": "3회 동일 위치 타임아웃, 실패 구간이 WebGL 시험과 전부 겹침"
+    },
+    {
+      "what": "product-ai.spec.ts도 단독 단계(GFX_SPECS)에 추가",
+      "why": "WASM 은행 생성이 CPU 지배적이라 첫 판단 대기 11~31초로 흔들리고 34초 한도에서 main 2회 실패, 타임아웃 확대 없이 경합 제거"
+    },
+    {
+      "what": "draw-crane 결제 중 기계 실패 경합은 제품 수정(craneBrokenRef)",
+      "why": "결정적으로 재현되는 화면 멈춤(영수증은 확정됐는데 결과 미표시)"
+    },
+    {
+      "what": "단독 단계 도입 후 wall이 늘어난 사실을 보고서에 그대로 기록하고 시간표를 갱신",
+      "why": "새 시험이 시간표에 없어 샤드 불균형이 5.1→9.8분으로 커짐"
+    },
+    {
+      "what": "브라우저 샤드 6→8",
+      "why": "준비비용 25초/샤드, 공개 저장소 무료 러너, 같은 계획의 샤드가 9~16분 변동"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "CI 분석·일반 개발(기본 Sonnet)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
   },
-  {
-   "what": "product-ai.spec.ts도 단독 단계(GFX_SPECS)에 추가",
-   "why": "WASM 은행 생성이 CPU 지배적이라 첫 판단 대기 11~31초로 흔들리고 34초 한도에서 main 2회 실패, 타임아웃 확대 없이 경합 제거"
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
   },
-  {
-   "what": "draw-crane 결제 중 기계 실패 경합은 제품 수정(craneBrokenRef)",
-   "why": "결정적으로 재현되는 화면 멈춤(영수증은 확정됐는데 결과 미표시)"
-  },
-  {
-   "what": "단독 단계 도입 후 wall이 늘어난 사실을 보고서에 그대로 기록하고 시간표를 갱신",
-   "why": "새 시험이 시간표에 없어 샤드 불균형이 5.1→9.8분으로 커짐"
-  },
-  {
-   "what": "브라우저 샤드 6→8",
-   "why": "준비비용 25초/샤드, 공개 저장소 무료 러너, 같은 계획의 샤드가 9~16분 변동"
-  }
- ],
- "model_assignment": {
-  "tier": "sonnet-medium",
-  "rationale": "CI 분석·일반 개발(기본 Sonnet)",
-  "verified": "unverifiable",
-  "model": "claude-sonnet-5-5",
-  "effort": "medium"
- },
- "metrics": {
-  "owner_questions": 0,
-  "manual_interventions": 0
- },
- "updated_at": "2026-12-12T20:56:09Z",
- "next_steps": [
-  "PR 독립 검증·병합",
-  "재측정"
- ],
- "approvals": []
+  "updated_at": "2026-12-14T02:04:18Z",
+  "next_steps": [
+    "fx-full-house 보너스 팝업 시계 제어 PR 병합 뒤 재발 확인; 미리보기 두 번째 누름의 착지 대기(3D 물리)가 부하에서 드물게 느리면 fx-full-house를 GFX_SPECS(단독 단계)로 옮기는 것을 검토(scripts/ci는 high 위험)",
+    "nextgfx-lab 보드별 분리·admin-passkey 시험 수정 PR 병합 뒤 재발 확인",
+    "fx-full-house:45 시계 제어 수정(#647 병합) 뒤 재발 여부 확인",
+    "profile-next1:101 근본 수정 PR(ReviewLauncher 닫기 rAF 스크롤이 새 프로필 방문을 끌어내림) 병합 뒤 CI 재측정",
+    "PR 독립 검증·병합",
+    "재측정"
+  ],
+  "approvals": []
 }

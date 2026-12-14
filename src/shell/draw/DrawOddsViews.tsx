@@ -11,7 +11,6 @@ import { categoryLabel, tierLabel } from "../ItemViews";
 import { formatChance, oddsView } from "./odds-view";
 
 const poolName = (pool: DrawPool) => pool === "standard" ? "일반 뽑기" : SEASONS[pool as SeasonId].name;
-const seasonEnd = new Intl.DateTimeFormat(localeTag(), { month: "long", day: "numeric", timeZone: "Asia/Seoul" });
 const when = new Intl.DateTimeFormat(localeTag(), { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" });
 
 /**
@@ -19,7 +18,7 @@ const when = new Intl.DateTimeFormat(localeTag(), { month: "numeric", day: "nume
  * length is the real share of all rolls. Hand odds, the judging order and every product's chance live
  * in the detail sheet ("확률 상세") so the main screen stays about the dice and the prize.
  */
-export function DrawOddsCard({ pool, previousPool = false, now }: { pool: DrawPool; previousPool?: boolean | "pool1" | "pool2" | "pool3" | "pool4"; now?: number }) {
+export function DrawOddsCard({ pool, previousPool = false, now }: { pool: DrawPool; previousPool?: boolean | "pool1" | "pool2" | "pool3" | "pool4" | "pool5"; now?: number }) {
   const view = oddsView(pool, previousPool, now);
   const merged = previousPool === true || previousPool === "pool1" || pool !== "standard" ? [] : mergedSeasonsAt(now);
   const [open, setOpen] = useState(false);
@@ -35,7 +34,6 @@ export function DrawOddsCard({ pool, previousPool = false, now }: { pool: DrawPo
           <ChartNoAxesColumn size={15} aria-hidden="true" /> 확률 상세
         </button>
       </div>
-      {merged.map((id) => <p key={id} className="econ-note draw-season-note">{t("draw.odds.season", { name: SEASONS[id].name, end: seasonEnd.format(SEASONS[id].end - 1) })}</p>)}
       <ul className="draw-tier-bars" aria-label="등급별 확률">
         {view.tiers.map(({ tier, chance, items }) => (
           <li key={tier} data-tier={tier}>
@@ -52,7 +50,7 @@ export function DrawOddsCard({ pool, previousPool = false, now }: { pool: DrawPo
 }
 
 type OddsTab = "items" | "hands";
-export function DrawOddsSheet({ pool, previousPool = false, now, open, onClose }: { pool: DrawPool; previousPool?: boolean | "pool1" | "pool2" | "pool3" | "pool4"; now?: number; open: boolean; onClose: () => void }) {
+export function DrawOddsSheet({ pool, previousPool = false, now, open, onClose }: { pool: DrawPool; previousPool?: boolean | "pool1" | "pool2" | "pool3" | "pool4" | "pool5"; now?: number; open: boolean; onClose: () => void }) {
   const view = oddsView(pool, previousPool, now);
   const [tab, setTab] = useState<OddsTab>("items");
   const [tier, setTier] = useState<DrawTier | "all">("all");

@@ -5,10 +5,13 @@ import { onFx, type FxEvent } from "../fx-bus";
 import { fxBudget, useSettings } from "../settings";
 import { playSfx } from "../sound";
 import { rectCache } from "./rect-cache";
+import { ICE_CRACK_MIN } from "./ice-crack";
 import { attachToTray } from "./tray-attach";
 import { createScene, strengthOf, type Scene } from "./board-scene";
+import { hasCreatures } from "./creature-scene";
 import { isArtBoard } from "./board-art/index";
 import { hasNextScene } from "./board-scene-def";
+import { attachFallbackFloor } from "./board-fallback-floor";
 import { addFxLoad, fxTierParams, onFxTier } from "../fx-quality";
 import { TrayCanvas, type TrayPainter } from "./tray-canvas";
 import { nextBoardFailed, nextBoardWanted, markNextBoardFailed } from "./next-board-rollout";
@@ -36,7 +39,7 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
   const [, retry] = useState(0);
   const next = !legacy && nextBoardWanted(itemId) && !nextBoardFailed(itemId);
   // ART-RESET-1: a board with a WebGL2 scene shows that scene from Lv.1 (still), like the redrawn art boards; the level only adds movement and reactions.
-  const art = isArtBoard(itemId) || (next && hasNextScene(itemId));
+  const art = isArtBoard(itemId) || hasCreatures(itemId ?? "") || (next && hasNextScene(itemId));
   const profile = level >= 2 || art ? boardFx(itemId) : null;
   const budget = profile ? fxBudget(settings) : 0;
   // no motion budget: a board with a base scene shows its Lv.1 still life
@@ -93,6 +96,14 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemId, buildLevel, budget <= 0, host, profile, next]);
+  // D-1430: while the WebGL2 scene is not in use (no WebGL2, software renderer, failure, "off"), a board that has one keeps its base artwork: the floor is the
+  // build-time still of that scene, not the older Canvas2D floor. Only effects are simplified.
+  const fallbackFloor = !legacy && !next && hasNextScene(itemId);
+  useEffect(() => {
+    const section = host.current;
+    if (!fallbackFloor || !itemId || !section) return;
+    return attachFallbackFloor(section, itemId);
+  }, [fallbackFloor, itemId, host]);
   // a level change keeps the scene and the renderer (no teardown, no flash): only the level in force moves
   useEffect(() => {
     const section = host.current;
@@ -117,9 +128,9 @@ export class BoardLayer implements TrayPainter {
   private offLoad: () => void;
   private sceneOn: boolean;
 
-  constructor(private tray: HTMLElement, itemId: string, private p: BoardFxProfile, private level: number, private budget: number, private soundOn: () => boolean, withScene = true) {
+  constructor(private tray: HTMLElement, private itemId: string, private p: BoardFxProfile, private level: number, private budget: number, private soundOn: () => boolean, withScene = true) {
     this.sceneOn = withScene;
-    this.ambient = withScene && level >= 2;
+    this.ambient = withScene && (level >= 2 || hasCreatures(itemId));
     this.rect = rectCache(tray);
     this.fx = new FxCanvas(null);
     this.fx.budget = budget;
@@ -214,7 +225,11 @@ export class BoardLayer implements TrayPainter {
         this.scene?.roll?.();
         break;
       case "impact":
-        if (inside) this.scene?.hit(x, y, strengthOf(e.strength), "impact");
+        if (inside) {
+          this.scene?.hit(x, y, strengthOf(e.strength), "impact");
+          // ice: the crack's sound runs on the same plan as the picture (Canvas2D scene and WebGL2 scene both use strengthOf of the same hit)
+          if (this.itemId === "board.ice" && strengthOf(e.strength) > ICE_CRACK_MIN && this.soundOn()) playSfx("iceCrack", { intensity: strengthOf(e.strength) / 1.3 });
+        }
         break;
       case "land": {
         if (!inside) return;

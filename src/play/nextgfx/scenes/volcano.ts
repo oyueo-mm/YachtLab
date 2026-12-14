@@ -74,7 +74,7 @@ void main(){
   float heat = s.r, pool = s.g;
   float shake = uBig > 0. && uBigKind > 4.5 ? uBig * (.6 + .4 * sin(uBigAge * 40.)) : 0.;
   // heat shimmer: the lookup wobbles (Lv.2); more over hot ground and during the eruption
-  vec2 wob = vec2(sin(p.y * 70. + uT * 2.1), cos(p.x * 60. + uT * 1.7)) * .0016 * uMove * (1. + heat * 2.) + vec2(sin(uBigAge * 55. + p.y * 30.), cos(uBigAge * 47. + p.x * 30.)) * .0022 * shake;
+  vec2 wob = vec2(sin(p.y * 70. + uT * 2.1), cos(p.x * 60. + uT * 1.7)) * .00104 * uMove * (1. + heat * 2.) + vec2(sin(uBigAge * 55. + p.y * 30.), cos(uBigAge * 47. + p.x * 30.)) * .00143 * shake;
   vec2 f = (p + wob) * 560.;
   // plates and cracks
   // large plates with ragged, warped edges; the cracks pinch and swell, and a few fine hairline cracks run only in some places

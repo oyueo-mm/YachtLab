@@ -3,12 +3,13 @@ import { t } from "../i18n";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { DiceArea } from "../DiceArea";
 import { waitForDice } from "../dice-motion";
-import { itemById, lookAt } from "../economy/live/catalog";
+import { itemById, lookAt, type ItemDef } from "../economy/live/catalog";
+import type { EquipControl } from "../lab/crane/CraneLab";
 import { HANDS, LEGACY_DRAW_DAILY_LIMIT, clientOdds, drawAvailable, drawPool, separateSeasonPools, type DrawPool, type DrawReceipt, type DrawStatus } from "../economy/live/draw";
 import { SEASONS } from "../economy/live/seasons";
 import { shopDrawCost } from "../economy/live/price-sheet";
 import { session } from "../identity/account-client";
-import { drawStatus, EconomyError, economyRequestId, submitDraw, type Snapshot } from "../identity/economy-client";
+import { drawStatus, EconomyError, economyRequestId, saveLoadout, submitDraw, type Snapshot } from "../identity/economy-client";
 import { diceRenderer, fxBudget, motionLevel, useSettings } from "../settings";
 import { playSfx } from "../sound";
 import { BrandMark } from "../ui/BrandLoading";
@@ -450,6 +451,16 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   const readyAgain = !!snapshot && active && !oddsMismatch && !!key && !busy && !pending && !batchIds;
   const craneAgainSingle = () => { setCraneReceipts(null); setPhase("idle"); void draw(null, unit); };
   const craneAgainTen = () => { setCraneReceipts(null); setPhase("idle"); setBatchReceipts(null); setCount(BATCH); setConfirm10(true); };
+  /** GACHA-CRANE-6: wear a won die / board right on the result. The same loadout request the inventory sends (only this slot changes, nothing is charged or paid). */
+  const equipFor = (item: ItemDef): EquipControl | undefined => {
+    if ((item.category !== "dice" && item.category !== "board") || !snapshot) return undefined;
+    const on = snapshot.loadout[item.category] === item.id;
+    return { on, onEquip: async () => {
+      if (!snapshot.inventory.some((e) => e.id === item.id) && item.acquisition !== "default") throw new Error("아직 보유하지 않은 상품이에요.");
+      const next = await saveLoadout(server, { ...snapshot.loadout, [item.category]: item.id });
+      setSnapshot(next); onWallet(next);
+    } };
+  };
   const craneFail = useCallback((e?: unknown) => {
     // the machine could not show this (or broke): the earlier reveal shows the very same receipts
     void e; craneBrokenRef.current = true; setCraneBroken(true);
@@ -494,10 +505,9 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   return <section className="draw-panel" role="tabpanel" aria-label="뽑기">
     <div className="draw-stage-col">
       {oddsMismatch && <p className="error-message" role="alert">서버의 뽑기 확률표가 이 화면과 달라요. 페이지를 새로 고친 뒤 확률을 다시 확인해 주세요.</p>}
-      {season && <p className="econ-note">{format.format(season.start)} ~ {format.format(season.end)} (한국 시간){active ? "" : " · 판매 기간 외"}</p>}
       {craneStage ? <LoadBoundary onFail={craneFail}><Suspense fallback={<p role="status" className="econ-note"><BrandMark /> 뽑기 기계를 불러오는 중…</p>}>
         <CraneShopStage receipts={phase === "crane" ? craneReceipts : null} low={renderer3d === "3d"} pixelCap={renderer3d === "3d" ? 1.25 : 2} reduced={stillMode()} handle={craneHandle}
-          onClose={closeCrane} onFail={craneFail}
+          onClose={closeCrane} onFail={craneFail} equipFor={equipFor}
           onAgain={craneTen ? craneAgainTen : craneAgainSingle} againNote={craneTen ? `${batchCost.toLocaleString("ko-KR")}코인 차감` : `${unit.toLocaleString("ko-KR")}코인 차감`}
           againDisabled={!readyAgain || (craneTen ? !(legacyLeft === null && (snapshot?.wallet.coins ?? 0) >= batchCost) : !((legacyLeft === null || legacyLeft > 0) && (snapshot?.wallet.coins ?? 0) >= unit))} />
         {phase === "charge" && <span className="draw-charge-label crane-charge" role="status">{batchIds && busy ? t("draw.batch.mixing", { done: batchDone, total: BATCH }) : "뽑는 중…"}</span>}

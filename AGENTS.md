@@ -18,6 +18,7 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 
 ## 2. 시작 전에 읽을 것
 
+0. **`node scripts/harness/start.mjs`**(또는 harness-start skill) — 영구 원칙·진행 작업·열린 사건. 시작·재개·압축 직후 한 번(§16)
 1. [CONTEXT.md](CONTEXT.md) — 진입점과 문서 지도
 2. [STATUS](docs/context/STATUS.md) — 현재 운영 상태·진행 중 작업·차단 항목
 3. [POLICIES](docs/context/POLICIES.md) — 현행 정책 색인(원문은 DECISIONS)
@@ -154,3 +155,29 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 - 영향도 기반 정식 병합 검사는 하지 않는다(공용 번들 69%, D-1202). 재개 조건은 D-1202.
 - 시험 최적화는 검증 의미를 유지한다: 타임아웃 확대·assertion 삭제·실패 무시 금지, 대기는 이벤트 기반으로, AI 대전 시험은 연출 시점을 단언하지 않을 때만 설정의 "AI 행동 속도: 빠르게"를 쓴다.
 - `deploy.yml`·`scripts/ci/**`·`playwright-timings.json` 변경은 high 위험(독립 검증). Merge Queue·strict 해제·유료 Runner·투기 브랜치용 쓰기 권한은 OWNER 승인 없이 도입하지 않는다(D-1203).
+
+## 16. 하네스 엔지니어링 (HARNESS-ENGINEERING-1, D-1340~D-1349, OWNER 12-12, 영구)
+
+초기화·압축·새 스레드·재개·총괄 교체 뒤에도 적용한다. 원본은 [`harness/policy.json`](harness/policy.json)이고 이 절의 원칙 목록은 거기서 생성된다(`node scripts/harness/policy.mjs principles --write`, 어긋나면 단위 시험이 실패). 설계·적용 범위·지표는 [HARNESS-ENGINEERING-1](docs/operations/HARNESS-ENGINEERING-1.md). §15(Chrome 우선)의 세부 절차는 `chrome-admin-task` skill.
+
+<!-- harness:principles:begin (생성: node scripts/harness/policy.mjs principles --write, 원본 harness/policy.json) -->
+1. `automation-first` — 자동화 최우선: AI가 직접 → Claude Code → Claude in Chrome → 스크립트·API·Actions 순으로 처리하고, 위 방법이 모두 불가능할 때만 OWNER에게 수동 작업을 요청한다.
+2. `chrome-first` — 브라우저 관리 작업(Cloudflare·GitHub·Vercel·Supabase 등의 조회·설정·토큰 발급)은 OWNER에게 안내하기 전에 Claude in Chrome으로 직접 처리한다. OWNER에게는 로그인·보안 인증·플랫폼 필수 승인·비밀 값 붙여넣기만 요청한다.
+3. `minimal-owner-intervention` — OWNER 개입 최소화: 질문 전 5단계(기승인? 정책에 답? 위임 범위? 조사로 해결? 실제 OWNER 권한 필요?)를 거치고, 불가피한 요청은 한 번에 묶는다. OWNER는 방향·실사용·주관 품질·사업 판단·필수 승인에 집중한다.
+4. `parallel-independent-work` — 독립 작업 병렬 진행: 막힌 작업이 있어도 파일이 겹치지 않는 다른 작업은 계속한다. 실패하면 OWNER 재지시를 기다리지 않고 원인 조사→수정→제한된 재시도→독립 검증 순으로 처리한다.
+5. `no-duplicate-work` — 중복 구현 방지: 시작 때 task-state remote·열린 PR·결정 번호 예약을 대조하고, 같은 파일을 여러 스레드가 건드리면 조율한다.
+6. `no-extra-cost` — 추가 과금 금지: 유료 플랜·유료 API·신규 비용·유료 Runner는 OWNER 승인 없이 도입하지 않고, 무료 한도 안의 방법을 우선한다.
+7. `respect-decisions` — 기존 결정 존중: 이미 승인·채택된 정책과 OWNER 결정(POLICIES·decisions·프로젝트 메모리)을 다시 묻거나 뒤집지 않는다. 바뀐 정책은 새 결정과 POLICIES 갱신으로만 바꾼다.
+8. `independent-verification` — 독립 검증 유지: 구현과 검증은 다른 스레드가 맡고(Codex 미사용, D-146), medium·high PR은 대상 SHA의 YACHTLAB-VERIFY 기록 없이는 병합하지 않는다. 검증은 보고서가 아니라 diff·CI·재현으로 한다.
+9. `mandatory-approvals` — 필수 승인·보안 정책 준수: worker-production-approval, 브랜치 보호, 실패 잠금, 비상 정지, 비밀 값 입력 제한, 플랫폼 권한 확인을 우회하지 않고, Approve·Allow·Review 같은 승인 버튼은 Chrome으로도 누르지 않는다. AI가 안전하다고 판단한 것만으로 객관적 규칙을 무시하지 않는다.
+10. `policy-self-protection` — 정책 자기보호: 자동화 정책·Hooks·권한 설정·승인 규칙을 바꾸는 변경은 high 위험이며 독립 검증이 필요하다. 권한 확대·규칙 약화는 자체 개선을 이유로 적용하지 않고 OWNER 승인 표식(YACHTLAB-OWNER-APPROVAL)을 받는다. 표식은 같은 계정의 댓글도 통과하는 감사 가능한 정지선이지 암호학적 증명이 아니다.
+<!-- harness:principles:end -->
+
+- **위험 등급**: low는 자동, medium은 정책 검사와 독립 검증 뒤 진행, high는 플랫폼·보안 정책의 필수 승인을 지킨다. 판정 도구: `node scripts/harness/policy.mjs command|edit|pr`. 같은 엔진이 Hook(Hook이 도는 세션), `pr-risk`·`merge-readiness`(CI·병합 단계)에서 쓰인다.
+- **Hook은 Project 스레드에서 돌지 않는다**: Project 클라우드 스레드는 저장소의 `CLAUDE.md`·skills·agents만 불러오고 `.claude/settings.json`의 Hook·권한 규칙은 적용하지 않는다(Claude Code 공식 문서). 그래서 강제는 ① 시작 skill(`harness-start`) ② CI·병합 검사 ③ 시험이 맡고, Hook은 CLI·Remote Control·단독 클라우드 세션의 추가 방어선이다. 적용 여부를 확인하지 않고 "강제된다"고 보고하지 않는다.
+- **정책 자기보호**: `harness/`·`scripts/harness/`·`.claude/`·`AGENTS.md`·`CLAUDE.md`·`.github/CODEOWNERS` 변경은 high(독립 검증). 권한 확대·승인 규칙 약화·신규 비용 가능성은 OWNER 승인 표식 `YACHTLAB-OWNER-APPROVAL sha=<head> gate=<게이트> ref=<OWNER 메시지 id>`(OWNER·협업자 댓글)가 없으면 `merge-readiness`가 `owner-approval-missing`으로 대기시킨다. 게이트: 권한 확대, 규칙 약화(권한·보호 경로·규칙·시험 assertion·CODEOWNERS 축소, 보호 파일 삭제, 엔진·Hook 기존 코드 변경), 신규 비용. **한계**: 표식 작성자는 `author_association`으로만 판정하므로 에이전트가 OWNER 계정으로 쓴 댓글도 통과한다. "정책을 고친 스레드가 스스로 승인하지 않는다"는 규칙이지 기술적으로 강제되는 것이 아니다(기술적 강제는 Ruleset의 Code Owners 리뷰 필수화, 제안 대기). 표식의 `ref`에 실제 OWNER 메시지 id를 적고 만들어 쓰지 않는다.
+- **병합 순서와 OWNER 승인(D-1346)**: 승인은 한 head에 묶이므로 OWNER 승인이 필요한 PR은 병합 큐 맨 뒤에 두고, 최종 head(검증·CI·최신 main 확정)에서만 OWNER에게 요청한다(`merge-readiness`의 `ownerRequestReady`). 요청이 열린 동안 늦게 온 PR은 갱신·병합하지 않는다(`merge-watch.mjs plan`의 승인 창). 최신 head 검증·보안 검사는 생략하지 않는다. GitHub Merge Queue는 개인 계정 저장소라 쓸 수 없다(D-1203).
+- **병합 정체 감시(D-1347)**: 병합 담당은 채팅 세션이라 턴이 끝나면 백그라운드 `drain`도 멈춘다. 큐가 비기 전에 턴을 끝낼 때는 `send_later`로 다음 점검을 예약하고(간격을 늘리고 변화 없으면 중단) 깨어나면 `merge-watch.mjs plan`과 `node scripts/ci/stall-watch.mjs check`를 먼저 본다. 정체 복구는 `stall-watch.mjs recover --apply`(head의 갱신·자동 병합 켜기 한 단계, 시간당 상한)만 쓰고 OWNER 승인·검증·CI는 우회하지 않는다. 30분 간격 스케줄 `Delivery report`의 `stall` 잡이 정체·배포 이상을 실패 실행으로 알린다.
+- **자체 개선**: 불필요한 승인·수동 작업·Chrome 우선 누락·중복·반복 실패·미검증 완료 보고는 `node scripts/harness/incident.mjs add`로 기록(harness-retro skill)하고 시험·스크립트·규칙·Hook·문서로 재발을 막는다. 권한 확대·규칙 약화는 자체 개선 명목으로 적용하지 않는다.
+- **측정**: `node scripts/harness/metrics.mjs --md`. 측정하지 못한 값은 미측정으로 적고, 대리 지표는 proxy로 표시한다.
+

@@ -1,0 +1,181 @@
+#!/usr/bin/env node
+/**
+ * Merge-stall watchdog (HARNESS-ENGINEERING-1 follow-up, D-1347, incident H-012).
+ *
+ * A merge agent is a chat session: when its turn ends its background loop dies, and strict `main` leaves every verified,
+ * green PR waiting for someone to update its branch or turn on auto-merge. Nothing noticed a ~47 minute stall. This tool
+ * tells a stalled queue from a working one using GitHub facts only (no AI, no new service, no new secret):
+ *
+ *   check [--json] [--repo o/n]   read-only. Diagnose the queue and the last merges' deploys; exit 1 when something is
+ *                                 STALLED (the scheduled "Delivery report" job runs this, so a stall fails a run and
+ *                                 GitHub's own failed-run notification reaches a person).
+ *   recover [--apply]             for an agent session with its own credentials: the ONE guarded safe step (same step
+ *                                 as `merge-watch.mjs drain`), never more than a cap per hour, never twice at once.
+ *
+ * It never approves, merges around a gate, skips a verification or touches an OWNER approval: the step it can take is the
+ * queue head's `update-branch` or `enable auto-merge`, which merge-readiness already allows. The GitHub Actions token cannot
+ * start CI on a branch update (D-671), so the scheduled job only detects; recovery is an agent's job.
+ */
+import { loadOpen, drainStep } from "./merge-watch.mjs";
+import { planQueue, primaryCause, isOwnerGated } from "./merge-queue.mjs";
+import { ghGetAsync } from "./delivery-api.mjs";
+
+export const DEFAULTS = {
+  idleMin: 15,      // the queue head needs an agent step and nothing happened on the PR for this long
+  readyMin: 30,     // verified + green + waiting for a step longer than this counts as a stall (was 30 in delivery-report)
+  ciMin: 60,        // a full CI run is ~12-25 min; longer with no result is stuck
+  abandonedMin: 4320, // untouched for 3 days: counted, not listed (a cleanup question, not a merge stall)
+  slowMin: 90,      // waiting on someone else (verifier, author, OWNER) longer than this is reported, never "fixed"
+  noMergeMin: 60,   // queue has a ready head and nothing merged for this long
+  deployMin: 30,    // a merge to main without a finished deploy run after this long
+  actedMin: 5,      // activity on the PR this recently means somebody is already working on it
+  retryCapPerHour: 3,
+};
+
+const MAIN_MERGE = /^Merge (branch 'main'|remote-tracking branch 'origin\/main')/;
+const mins = (now, t) => (t ? Math.round((now - Date.parse(t)) / 60000) : null);
+
+/**
+ * Pure. Separates stalls (a step the automation could take is overdue) from waits that belong to someone else and from
+ * work that is simply in progress.
+ * @param {object[]} results  merge-readiness results (+ title, autoMerge, automation)
+ * @param {object} plan       planQueue(results) output
+ * @param {{now?:number, lastMergeAt?:string|null, th?:object}} o
+ */
+export function diagnose(results, plan, { now = Date.now(), lastMergeAt = null, th = {} } = {}) {
+  const t = { ...DEFAULTS, ...th };
+  const by = new Map(results.map((r) => [r.number, r]));
+  const stalled = [], waitingOnOthers = [], progressing = [];
+  let abandoned = 0;
+  const head = plan.queue.find((q) => q.number === plan.head);
+  const hr = head ? by.get(head.number) : null;
+
+  if (head && hr) {
+    const idle = mins(now, hr.updatedAt) ?? 0;
+    const sinceMin = mins(now, hr.since);
+    const step = { "update-branch": "update-branch", "enable-auto-merge": "enable-auto-merge" }[head.action];
+    if (step) {
+      const overdue = Math.max(idle, 0) >= t.idleMin && (sinceMin ?? 0) >= Math.min(t.idleMin, t.readyMin);
+      const entry = { number: head.number, kind: "merge-step-overdue", minutes: sinceMin ?? idle, idleMinutes: idle, next: step, recoverable: true };
+      if (overdue) stalled.push(entry); else progressing.push({ ...entry, kind: "merge-step-due" });
+    } else if (head.action === "wait-ci") {
+      const entry = { number: head.number, kind: "ci-stuck", minutes: idle, next: "wait-ci", recoverable: false };
+      if (idle >= t.ciMin) stalled.push(entry); else progressing.push({ ...entry, kind: "ci-running" });
+    } else if (head.action === "request-owner-approval") {
+      waitingOnOthers.push({ number: head.number, kind: "owner-approval", who: "OWNER", minutes: mins(now, hr.since) });
+    } else if (head.action === "wait-auto-merge") {
+      const entry = { number: head.number, kind: "auto-merge-not-merging", minutes: mins(now, hr.since), next: "update-branch-or-check-ci", recoverable: false };
+      if ((entry.minutes ?? 0) >= t.readyMin) stalled.push(entry); else progressing.push({ ...entry, kind: "auto-merge-pending" });
+    } else if (head.action === "manual-worker-gate") {
+      waitingOnOthers.push({ number: head.number, kind: "manual-worker-release", who: "병합 스레드 판단", minutes: mins(now, hr.since) });
+    }
+  }
+  if (plan.ownerWindow) { /* head is the owner-gated PR, handled above */ }
+
+  for (const a of plan.attention) {
+    const r = by.get(a.number);
+    const age = mins(now, r?.updatedAt);
+    const who = { fix: "작성 스레드", verify: "독립 검증 스레드", hold: "사람·라벨", owner: "OWNER", github: "GitHub" }[a.cause] ?? a.cause;
+    if (a.cause === "hold" && a.codes.includes("automation")) continue;
+    if ((age ?? 0) >= t.abandonedMin) { abandoned += 1; continue; }
+    if ((age ?? 0) >= t.slowMin) waitingOnOthers.push({ number: a.number, kind: a.cause, who, minutes: age, codes: a.codes });
+  }
+  for (const q of plan.queue) {
+    const r = by.get(q.number);
+    if (q.number !== plan.head && q.ownerGated) waitingOnOthers.push({ number: q.number, kind: "owner-gated-queued", who: "순서 대기", minutes: mins(now, r?.since) });
+  }
+
+  // Nothing merged for a long time although the head is ready for its next step.
+  const sinceMerge = mins(now, lastMergeAt);
+  if (head && sinceMerge !== null && sinceMerge >= t.noMergeMin && stalled.some((s) => s.number === head.number) && !stalled.some((s) => s.kind === "no-merge")) {
+    stalled.push({ number: head.number, kind: "no-merge", minutes: sinceMerge, next: "recover", recoverable: true });
+  }
+  return { stalled, waitingOnOthers, progressing, abandoned, head: plan.head, mode: plan.mode, queueLength: plan.queue.length, minutesSinceLastMerge: sinceMerge };
+}
+
+/**
+ * Pure. Merged PRs whose main push has no finished deploy run: `merged` = [{number, merged_at, merge_commit_sha}],
+ * `runs` = workflow runs of "Test and deploy YachtLab" on main. Docs-only pushes still produce this run.
+ */
+export function deployChain(merged, runs, { now = Date.now(), th = {} } = {}) {
+  const t = { ...DEFAULTS, ...th };
+  const bySha = new Map(runs.map((r) => [r.head_sha, r]));
+  const out = [];
+  for (const p of merged) {
+    const age = mins(now, p.merged_at);
+    const run = bySha.get(p.merge_commit_sha);
+    if (!run) { if (age >= t.deployMin) out.push({ number: p.number, kind: "deploy-missing", minutes: age }); continue; }
+    if (run.status !== "completed") { if (age >= t.ciMin) out.push({ number: p.number, kind: "deploy-stuck", minutes: age }); continue; }
+    if (run.conclusion === "failure" || run.conclusion === "timed_out") out.push({ number: p.number, kind: "deploy-failed", minutes: age, run: run.html_url });
+  }
+  return out;
+}
+
+/** Pure: has the retry cap for this PR been reached? `commits` = [{message, date}] of the PR. */
+export function retryCapReached(commits, now = Date.now(), th = {}) {
+  const t = { ...DEFAULTS, ...th };
+  const recent = (commits ?? []).filter((c) => MAIN_MERGE.test(c.message ?? "") && now - Date.parse(c.date) < 3600e3).length;
+  return { recent, capped: recent >= t.retryCapPerHour };
+}
+
+export function render(d, chain = []) {
+  const L = [`### 병합 정체 점검 (D-1347) — 모드 ${d.mode}${d.head ? `, 현재 #${d.head}` : ""}, 큐 ${d.queueLength}건, 마지막 병합 ${d.minutesSinceLastMerge ?? "미확인"}분 전`];
+  if (!d.stalled.length && !chain.length) L.push("정체 없음.");
+  for (const s of d.stalled) L.push(`- **정체** #${s.number} ${s.kind} ${s.minutes ?? "?"}분${s.next ? ` → 다음 조치 ${s.next}` : ""}${s.recoverable ? " (안전한 자동 복구 가능: stall-watch recover --apply)" : " (자동 복구 없음, 담당에게 전달)"}`);
+  for (const c of chain) L.push(`- **배포** #${c.number} ${c.kind} ${c.minutes}분${c.run ? ` ${c.run}` : ""}`);
+  if (d.progressing.length) L.push(`- 정상 진행: ${d.progressing.map((p) => `#${p.number} ${p.kind}`).join(", ")}`);
+  if (d.waitingOnOthers.length) L.push(`- 다른 담당 대기(정체로 세지 않음): ${d.waitingOnOthers.map((w) => `#${w.number} ${w.kind}(${w.who}, ${w.minutes ?? "?"}분)`).join(", ")}`);
+  if (d.abandoned) L.push(`- 3일 넘게 손대지 않은 PR ${d.abandoned}건은 목록에서 제외(정리 대상 여부는 별도 판단)`);
+  return L.join("\n");
+}
+
+async function lastMerges(repo) {
+  const closed = await ghGetAsync(`repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=20`, { maxPages: 1 });
+  return closed.filter((p) => p.merged_at).map((p) => ({ number: p.number, merged_at: p.merged_at, merge_commit_sha: p.merge_commit_sha })).sort((a, b) => b.merged_at.localeCompare(a.merged_at));
+}
+
+async function mainRuns(repo) {
+  try {
+    const r = await ghGetAsync(`repos/${repo}/actions/runs?branch=main&event=push&per_page=50`, { maxPages: 1 });
+    return (r.workflow_runs ?? []).filter((x) => x.name === "Test and deploy YachtLab");
+  } catch { return null; } // Actions API not readable here: the deploy chain is then "미측정", not "ok"
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const args = process.argv.slice(2);
+  const cmd = args[0];
+  const repo = args.includes("--repo") ? args[args.indexOf("--repo") + 1] : process.env.GITHUB_REPOSITORY ?? "oyueo-mm/YachtLab";
+  const num = (flag) => (args.includes(flag) ? Number(args[args.indexOf(flag) + 1]) : undefined);
+  const th = Object.fromEntries(Object.entries({ idleMin: num("--idle-min"), readyMin: num("--ready-min"), ciMin: num("--ci-min") }).filter(([, v]) => v));
+  const now = Date.now();
+  const { results, filesByPr } = await loadOpen(repo);
+  const plan = planQueue(results, filesByPr);
+  const merges = await lastMerges(repo);
+  const d = diagnose(results, plan, { now, lastMergeAt: merges[0]?.merged_at ?? null, th });
+  const runs = await mainRuns(repo);
+  const recent = merges.filter((m) => now - Date.parse(m.merged_at) < 3 * 3600e3);
+  const chain = runs ? deployChain(recent, runs, { now, th }) : [];
+
+  if (cmd === "check") {
+    if (args.includes("--json")) console.log(JSON.stringify({ ...d, deploy: chain, deployChecked: runs !== null }, null, 2));
+    else { const text = render(d, chain) + (runs === null ? "\n- 배포 실행 조회 불가: 배포 연결은 미측정" : ""); console.log(text); if (process.env.GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + "\n"); }
+    for (const s of d.stalled) console.log(`::error::병합 정체 #${s.number} ${s.kind} ${s.minutes ?? "?"}분`);
+    for (const c of chain) console.log(`::error::배포 이상 #${c.number} ${c.kind}`);
+    process.exit(d.stalled.length || chain.length ? 1 : 0);
+  } else if (cmd === "recover") {
+    const apply = args.includes("--apply");
+    const target = d.stalled.find((s) => s.recoverable);
+    if (!target) { console.log(`복구할 정체 없음${d.stalled.length ? "(자동 복구가 없는 정체는 담당에게 전달)" : ""}`); process.exit(0); }
+    const hr = results.find((r) => r.number === target.number);
+    const acted = mins(now, hr?.updatedAt);
+    if (acted !== null && acted < DEFAULTS.actedMin) { console.log(`#${target.number} ${acted}분 전에 활동이 있어 다른 작업자가 처리 중으로 보고 건너뜀`); process.exit(0); }
+    const commits = await ghGetAsync(`repos/${repo}/pulls/${target.number}/commits`, { maxPages: 2 });
+    const cap = retryCapReached(commits.map((c) => ({ message: c.commit?.message ?? "", date: c.commit?.committer?.date ?? c.commit?.author?.date })), now);
+    if (cap.capped) { console.log(`#${target.number} 1시간 안에 main 병합 커밋 ${cap.recent}회(상한 ${DEFAULTS.retryCapPerHour}): 반복 갱신을 멈추고 사람에게 알림`); process.exit(1); }
+    const step = await drainStep(repo, apply);
+    console.log(step.line);
+  } else {
+    console.error("usage: stall-watch.mjs check [--json] | recover [--apply]  [--repo o/n] [--idle-min N] [--ready-min N] [--ci-min N]");
+    process.exit(2);
+  }
+}

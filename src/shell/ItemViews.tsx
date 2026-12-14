@@ -1,6 +1,8 @@
 import { clearScoreFx } from "../score-fx";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Dices, Play } from "lucide-react";
+import { t } from "../i18n";
+import { Dices, Maximize2, Play } from "lucide-react";
+import { boardStillUrl } from "../play/board-stills";
 import { collectionsOf } from "../economy/live/collections";
 
 import { EmoteGlyph } from "../play/EmoteGlyph";
@@ -18,6 +20,7 @@ import { DieIcon } from "../Dice";
 import { useSettings } from "../settings";
 import { claimStage, isActiveStage, onStageChange, previewProvider } from "./shop/preview-registry";
 import { PreviewStage, type PreviewStageHandle } from "./shop/PreviewStage";
+import { ExperienceStage } from "./shop/ExperienceStage";
 // INT-1 (UI-2 §6.4): dice cards upgrade to FX-1 static 3D stills (one shared offscreen renderer).
 import "./shop/fx1-stills";
 
@@ -79,6 +82,14 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
     provider.thumbnailAsync(item, level, px).then((url) => alive && url && setStill(url)).catch(() => {});
     return () => { alive = false; };
   }, [seen, provider, item.id, level, px]);
+  // ART-NEXT-GENERATION-1 §5.3: a redrawn board's card shows its build-time still (the real WebGL2 scene at Lv.1), not the older CSS picture.
+  const [boardStill, setBoardStill] = useState<string | null>(null);
+  useEffect(() => {
+    if (!seen || item.category !== "board") return;
+    let alive = true;
+    void boardStillUrl(item.id).then((url) => alive && url && setBoardStill(url));
+    return () => { alive = false; };
+  }, [seen, item.id, item.category]);
   const image = provider?.thumbnail?.(item, level) ?? still;
   let body: React.ReactNode = null;
   if (image) body = seen ? <img className="item-thumb-still" src={image} alt="" width={size} height={size} decoding="async" /> : null;
@@ -86,7 +97,7 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
   else if (item.category === "board") {
     const theme = boardTheme(item, level, false);
     body = (
-      <span className={"board-sample" + theme.className} style={theme.style}>
+      <span className={"board-sample" + theme.className + (boardStill ? " has-still" : "")} style={boardStill ? { ...theme.style, ["--board-still" as string]: `url("${boardStill}")` } : theme.style}>
         <DieIcon value={5} />
         <DieIcon value={3} />
       </span>
@@ -161,6 +172,8 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
   const stage = useRef<PreviewStageHandle>(null);
   const [replay, setReplay] = useState(0);
   const [pair, setPair] = useState(false);
+  // SHOP-PREVIEW-NEXT-1: the full-size in-app experience; the small stage is unmounted while it is open.
+  const [experience, setExperience] = useState(false);
   const [bubbleLine, setBubbleLine] = useState(0);
   const [fxKind, setFxKind] = useState<FxKind>("win");
   const own = useOwnLook();
@@ -217,7 +230,15 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
       <div className="item-stage">
         {/* One stage with the FxPreview interface (FX-1): dice table, board layers, synergy and moments. */}
         <div className="stage-preview">
-          <PreviewStage ref={stage} dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} />
+          {!experience && <button type="button" className="stage-expand" aria-label={t("shopexp.open")} title={t("shopexp.open")} onClick={() => setExperience(true)}><Maximize2 size={18} /></button>}
+          {experience ? (
+            <>
+              <div className="stage-board exp-placeholder" aria-hidden="true" />
+              <ExperienceStage dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} title={item.name} levels={levels} onClose={() => setExperience(false)} />
+            </>
+          ) : (
+            <PreviewStage ref={stage} dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} />
+          )}
         </div>
         <div className="stage-controls">
         {levels}

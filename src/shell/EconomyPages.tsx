@@ -5,7 +5,6 @@ import { Select } from "../ui/kit";
 import ShopRail from "./ShopRail";
 import DrawPanel from "./DrawPanel";
 import { DrawOddsCard } from "./draw/DrawOddsViews";
-import { SEASONS, seasonActive, seasonUpcoming, remainingText } from "../economy/live/seasons";
 import { COLLECTIONS, collectionProgress, collectionsOf, synergyOf } from "../economy/live/collections";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Backpack, Check, CircleHelp, Coins, Dices, Gem, RotateCcw, Star, Search, SlidersHorizontal, Sparkles, Store, Trash2, X } from "lucide-react";
@@ -134,10 +133,14 @@ export function GuestWalletNote({ server, go }: { server: string | null; go: Go 
   if (!guestWallet(server)) return null;
   return (
     <div className="econ-note guest-wallet-note" role="note">
-      <p><b>게스트 재화</b> · 로그인하지 않아도 서버가 확인한 온라인 경기 보상이 이 브라우저의 게스트 지갑에 쌓이고, 상점과 인벤토리를 그대로 쓸 수 있어요.</p>
-      <p>게스트 지갑은 이 브라우저에 저장된 열쇠로만 찾을 수 있어요. 브라우저 데이터를 지우거나 다른 기기·브라우저를 쓰면 다시 찾을 수 없고, 마지막 활동 후 180일이 지나면 삭제돼요. 로그인하면 지금까지 모은 재화·아이템·진행도를 계정에 보관하고 다른 기기에서도 이어서 즐길 수 있어요.</p>
+      {/* UX-AUDIT-1 (F-07, D-1291): the two facts a guest must know (where it is kept, when it is deleted) stay in one line;
+          the full wording and the privacy notice are one tap away. Nothing was removed. */}
+      <p><b>게스트 지갑</b> · 이 브라우저에만 저장돼요. 180일 동안 활동이 없으면 삭제돼요.</p>
       <details className="guest-wallet-privacy">
-        <summary>게스트 지갑 개인정보 처리 안내</summary>
+        <summary>자세히·개인정보 처리 안내</summary>
+        <p>로그인하지 않아도 서버가 확인한 온라인 경기 보상이 이 브라우저의 게스트 지갑에 쌓이고, 상점과 인벤토리를 그대로 쓸 수 있어요.</p>
+        <p>게스트 지갑은 이 브라우저에 저장된 열쇠로만 찾을 수 있어요. 브라우저 데이터를 지우거나 다른 기기·브라우저를 쓰면 다시 찾을 수 없고, 마지막 활동 후 180일이 지나면 삭제돼요. 로그인하면 지금까지 모은 재화·아이템·진행도를 계정에 보관하고 다른 기기에서도 이어서 즐길 수 있어요.</p>
+        <h3 className="guest-wallet-privacy-title">개인정보 처리 안내</h3>
         <GuestWalletPrivacy />
       </details>
       <button type="button" className="secondary" onClick={() => go("profile")}>로그인하고 계정에 보관하기</button>
@@ -240,7 +243,6 @@ function ItemCard({ item, owned, level, badge, price, equipped, action, onOpen, 
         <span className="item-card-name">{item.name}</span>
         <span className="item-card-meta">
           <span className={"tier-chip tier-" + item.tier}>{tierLabel(item.tier)}</span>
-          {item.season && <span className="lv-chip limited">기간 한정</span>}
           {preparing && <span className="lv-chip">준비 중</span>}
           {fresh && <span className="lv-chip new-chip">{t("sgroup.new")}</span>}
           {item.maxLevel > 1 && <span className="lv-chip">Lv.{owned ? level : 1}/{item.maxLevel}</span>}
@@ -326,7 +328,6 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
     lastReplay.current = now;
     setReplay((n) => n + 1);
   };
-  const season = item.season && SEASONS[item.season];
   const comboStage = item.category === "dice" || item.category === "board";
   const dialog = useRef<HTMLDialogElement>(null);
   useActivityDialog(dialog);
@@ -362,7 +363,6 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
           </div>
           <div className="item-detail-info">
             {status && <p className="item-detail-status">{status}</p>}
-            {season && <p className="item-level-note item-limited-note"><b>기간 한정</b> {season.name} · {saleDate.format(season.start)} ~ {saleDate.format(season.end)} (한국 시간){remainingText(item.season!, now)}. 판매가 끝나도 이미 가진 상품은 계속 쓸 수 있어요. {season.rerun}</p>}
             {/* A dice/board collection is already explained by the preview's combo switch; say it once. */}
             {collectionsOf(item.id).filter((c) => !(comboStage && c.dice.length && c.boards.length)).map((c) => <p key={c.id} className="item-level-note item-collection-note" style={{ "--col": c.color } as React.CSSProperties}><b>{c.name} 컬렉션</b></p>)}
           </div>
@@ -524,8 +524,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const wallet = snap?.wallet ?? { coins: 0, gems: 0 };
   // Guests see the catalogue too (seasons by this device's clock until the server's time is known).
   const now = snap?.serverTime ?? Date.now();
-  const forSale = useMemo(() => ITEMS.filter((i) => isOnSale(i) && i.acquisition !== "default" && i.acquisition !== "achievement" && (!i.season || seasonActive(i.season, now))), [now]);
-  const upcoming = ITEMS.filter((i) => isOnSale(i) && i.acquisition !== "achievement" && i.season && seasonUpcoming(i.season, now));
+  const forSale = useMemo(() => ITEMS.filter((i) => isOnSale(i) && i.acquisition !== "default" && i.acquisition !== "achievement"), []);
   // Items of a newer catalog revision than the server's: preview only until the server sells them.
   const preparing = (i: ItemDef) => !sellableOn(i, snap?.catalogRev);
   // Back from sign-in: the same tab, filters, item and scroll position — never an automatic purchase.
@@ -777,13 +776,6 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
                 </section>
               );
             })}
-            {upcoming.length > 0 && (
-              <section className="shop-section shop-upcoming" aria-label="판매 예정 기간 한정 상품">
-                <h2>판매 예정 · 기간 한정</h2>
-                <p className="econ-note">{[...new Set(upcoming.map((i) => i.season!))].map((id) => `${SEASONS[id].name}: ${saleDate.format(SEASONS[id].start)}부터`).join(" · ")} (한국 시간)</p>
-                <ShopRail label="판매 예정">{upcoming.map((item) => <ItemCard key={item.id} item={item} owned={owned.has(item.id)} level={1} badge="판매 예정" onOpen={() => setOpen(item)} />)}</ShopRail>
-              </section>
-            )}
           </> : (
             <section className="shop-results" aria-labelledby="shop-results-title">
               <h2 id="shop-results-title">{q.category ? categoryLabel(q.category) : "검색 결과"} <small>{results.length}개{q.sort === "recommended" ? " · 편집 추천순" : ""}</small></h2>
@@ -830,7 +822,6 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
                 </>
               );
             if (i.acquisition === "achievement") return <span className="shop-owned">업적으로만 얻을 수 있어요</span>;
-            if (i.season && !seasonActive(i.season, now)) return <span className="shop-owned">{seasonUpcoming(i.season, now) ? `판매 예정 · ${saleDate.format(SEASONS[i.season].start)}부터 (한국 시간)` : "판매 기간이 끝났어요."}</span>;
             if (preparing(i)) return <span className="shop-owned">판매 준비 중이에요.</span>;
             const c = shopPrice(i, "coins"),
               g = shopPrice(i, "gems");

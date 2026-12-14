@@ -1,0 +1,54 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "TRACK-D-MOMENTS-1",
+  "goal": "트랙 D: 테마별 큰 순간 시안(연구실 전용). 대리석 A·B 시안 + 연구실 선택·재생 UI. 운영 기본값 불변, OWNER 선택 후에만 운영 반영. 황금은 다음 PR",
+  "cycle": "NEXT-UX",
+  "track": "ART-RESET-1",
+  "status": "review",
+  "thread": "Improve all-board enhancement effects",
+  "branch": "claude/project-thread-uy97ct",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현, 단위·연구실 Playwright 통과, 프레임 캡처 확인",
+  "tests": [
+    {
+      "name": "vitest nextgfx-enhance-rules·isolation",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright nextgfx-variants desktop",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증",
+    "병합",
+    "황금 시안 PR",
+    "OWNER 시안 선택",
+    "환경 사운드"
+  ],
+  "next_steps": [
+    "PR 작성"
+  ],
+  "decisions": [
+    {
+      "what": "큰 순간은 연구실 A/B 시안으로 먼저 제시, 운영은 variant 0 유지",
+      "why": "ART-RESET-1 §6 시안 우선",
+      "ref": "TRACK-D"
+    }
+  ],
+  "approvals": [],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "연구실 시안",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-13T08:07:44Z"
+}

@@ -11,6 +11,7 @@ import { shareKo } from "./share";
 import { loginKo } from "./login";
 import { boardSplitKo } from "./board-split";
 import { onboardingKo } from "./onboarding";
+import { shopExperienceKo } from "./shop-experience";
 
 /**
  * Message catalogue. Korean is the source of truth: its keys define `MessageKey`, and every other
@@ -31,6 +32,7 @@ export const ko = {
   ...loginKo,
   ...boardSplitKo,
   ...onboardingKo,
+  ...shopExperienceKo,
   "screen.load.failed": "화면을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
   "screen.load.retry": "다시 불러오기",
   "err.TRY_LATER": "잠시 후 다시 시도해 주세요.",

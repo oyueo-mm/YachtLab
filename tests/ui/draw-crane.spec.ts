@@ -71,6 +71,9 @@ test("10연: 확인 뒤 열 번 요청하고 기계 한 번 뒤 트레이에서 
   const host = page.getByTestId("ten-host"); await expect(host).toBeVisible({ timeout: 90000 });
   const one = page.getByRole("button", { name: "캡슐 3 열기" }); await one.focus(); await one.press("Enter");
   await expect(page.locator(".crane-result")).toBeVisible({ timeout: 90000 });
+  // GACHA-CRANE-6: an opened result can be worn from its detail view, one slot, nothing charged
+  const wear = page.locator(".crane-result").getByTestId("crane-equip"); const dieId = "dice.mint";
+  if (snap.loadout.dice !== dieId) { await wear.click(); await expect(wear).toHaveText("장착 중"); expect(server.loadouts.at(-1)).toMatchObject({ dice: dieId }); expect(snap.wallet.coins).toBe(5000 - 2500 + 25); } else await expect(wear).toHaveText("장착 중");
   await page.getByRole("button", { name: /돌아가기/ }).click();
   await page.getByRole("button", { name: "모두 열기" }).click();
   await expect(host).toHaveAttribute("data-opened", "10", { timeout: 90000 });
@@ -121,15 +124,64 @@ test("기계 코드 조각이 결제 중에 뒤늦게 실패해도(느린 연결
   // DEVOPS-8: CI hung here for 60 s in about 1 run in 25. The chunk failure used to land while the draw request was in flight:
   // it switched the machine off, then the response asked for the machine ("crane" phase) and nothing was drawn. Made deterministic:
   // the 404 arrives after the click and before the server answers.
-  test.setTimeout(60000);
+  // GACHA-CRANE-6: the 404 used to be on a 1.2 s timer from the page load, so a slow runner could click after it had already landed (the failure then arrived
+  // before the draw, a different path) and the old reveal's throw then ran longer than 15 s under software rendering. The 404 now waits for the click itself,
+  // so it always lands while the request is in flight, and the old reveal gets the same 60 s as the sibling test above.
+  test.setTimeout(90000);
   await useMachine(page);
-  await page.route(/CraneShopStage-.*\.js/, async (route) => { await new Promise((r) => setTimeout(r, 1200)); await route.fulfill({ status: 404, body: "not found" }); });
+  let release = () => {}; const clicked = new Promise<void>((r) => { release = r; });
+  await page.route(/CraneShopStage-.*\.js/, async (route) => { await clicked; await new Promise((r) => setTimeout(r, 300)); await route.fulfill({ status: 404, body: "not found" }); });
   const snap = drawAccount(1500);
   const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }], { delayMs: 3500 });
   await page.goto(url);
   await expect(page.locator(".draw-main")).toBeVisible();
-  await page.locator(".draw-main").click();
-  await expect(page.locator(".draw-result, .draw-showcase-wrap").first()).toBeVisible({ timeout: 15000 });
+  await page.locator(".draw-main").click(); release();
+  await expect(page.locator(".draw-result, .draw-showcase-wrap").first()).toBeVisible({ timeout: 60000 });
   expect(server.submitted).toHaveLength(1);
   expect(snap.wallet.coins).toBe(1250);
+});
+
+test("결과 화면에서 바로 장착: 눌러도 결과 화면이 그대로이고 장착 중이 되며, 추가 차감 없이 이 칸만 바뀐다", async ({ page }) => {
+  test.skip(!FULL, "기계 전체 흐름: CRANE_FULL=1 일 때만");
+  test.setTimeout(170000);
+  await useMachine(page);
+  const snap = drawAccount(1500);
+  const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }]);
+  await page.goto(url);
+  await page.locator(".draw-main").click();
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-standby", "0", { timeout: 60000 });
+  await skipMachine(page);
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-reveal", "sealed", { timeout: 90000 });
+  const open = page.getByRole("button", { name: "캡슐 열기" }); await open.focus(); await open.press("Enter");
+  const card = page.locator(".crane-result");
+  await expect(card).toBeVisible({ timeout: 90000 });
+  const equip = card.getByTestId("crane-equip");
+  await expect(equip).toHaveText("바로 장착");
+  const board = snap.loadout.board;
+  await equip.click();
+  await expect(equip).toHaveText("장착 중");
+  await expect(card).toBeVisible(); // the result stays
+  expect(server.loadouts).toHaveLength(1);
+  expect(server.loadouts[0]).toMatchObject({ dice: "dice.ruby", board });
+  expect(snap.wallet.coins).toBe(1250); // nothing more was charged
+  expect(server.submitted).toHaveLength(1);
+});
+
+test("장착이 실패하면 결과 화면은 그대로이고 이유를 보여 주며 장착 상태는 바뀌지 않는다", async ({ page }) => {
+  test.skip(!FULL, "기계 전체 흐름: CRANE_FULL=1 일 때만");
+  test.setTimeout(170000);
+  await useMachine(page);
+  const snap = drawAccount(1500);
+  await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }], { loadoutFails: true });
+  await page.goto(url);
+  await page.locator(".draw-main").click();
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-standby", "0", { timeout: 60000 });
+  await skipMachine(page);
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-reveal", "sealed", { timeout: 90000 });
+  const open = page.getByRole("button", { name: "캡슐 열기" }); await open.focus(); await open.press("Enter");
+  const card = page.locator(".crane-result");
+  await expect(card).toBeVisible({ timeout: 90000 });
+  await card.getByTestId("crane-equip").click();
+  await expect(card.getByRole("alert")).toContainText("저장하지 못했어요");
+  await expect(card.getByTestId("crane-equip")).toHaveText("바로 장착");
 });

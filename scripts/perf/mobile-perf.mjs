@@ -82,6 +82,23 @@ const sc = {
     const t0 = Date.now(); await page.goto(url(""), { waitUntil: "load" }); await settle(page, 6000);
     const m = await collect(page, cdp, t0, log, { paths: Object.entries(log.reduce((a, l) => ((a[l.path] = (a[l.path] || 0) + 1), a), {})).map(([k, v]) => k + "×" + v).join(" ") }); await ctx.close(); return m;
   },
+  async "first-visit"(b) { // brand-new visitor, no session, cold cache: home, first paint and what is downloaded
+    const { ctx, page, cdp, log } = await fresh(b, { visited: false });
+    await page.goto(url(""), { waitUntil: "load" }); await settle(page, 6000);
+    const names = await page.evaluate(() => performance.getEntriesByType("resource").map((e) => e.name.split("/").pop().split("?")[0] + ":" + Math.round((e.encodedBodySize || 0) / 1024)).filter((x) => !/:0$/.test(x)).join(" "));
+    const m = await collect(page, cdp, 0, log, { files: names, fcp: await page.evaluate(() => Math.round((performance.getEntriesByName("first-contentful-paint")[0] || {}).startTime || 0)) }); await ctx.close(); return m;
+  },
+  async "nav-loop"(b) { // long session: cycle through the heavy screens; heap after GC, DOM nodes and GL contexts per round must not keep growing
+    const { ctx, page, cdp, log } = await fresh(b, { session: true });
+    await page.goto(url(""), { waitUntil: "load" }); await settle(page, 3000);
+    const rounds = [], perScreen = [];
+    for (let r = 0; r < 6; r++) {
+      for (const h of ["#shop", "#inventory", "#draw", "#profile", "#quests", "#rewards", ""]) { await page.evaluate((x) => (location.hash = x), h); await settle(page, 1400); if (r === 0) perScreen.push(h + ":" + (await page.evaluate(() => { const l = window.__p.long.map((x) => x[1]); window.__p.long.length = 0; return l.join("/") || "-"; }))); }
+      await cdp.send("HeapProfiler.collectGarbage"); await settle(page, 300);
+      rounds.push(await page.evaluate(() => ({ heap: +(performance.memory.usedJSHeapSize / 1048576).toFixed(1), nodes: document.getElementsByTagName("*").length, gl: window.__p.gl })));
+    }
+    const m = await collect(page, cdp, 0, log, { heapPerRound: rounds.map((x) => x.heap).join(">"), nodesPerRound: rounds.map((x) => x.nodes).join(">"), glPerRound: rounds.map((x) => x.gl).join(">"), firstVisitLongTasksMs: perScreen.join(" ") }); await ctx.close(); return m;
+  },
   async "shop-cold"(b) {
     const { ctx, page, cdp, log } = await fresh(b, { session: true });
     await page.goto(url("#shop"), { waitUntil: "load" }); await page.getByRole("tablist").first().waitFor({ timeout: 20000 }); await settle(page, 4000);
