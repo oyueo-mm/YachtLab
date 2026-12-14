@@ -1,0 +1,38 @@
+name: Usage watch
+# COMMERCIALIZATION-1 track D: hourly read-only check of today's Workers / Durable Object request counts against the
+# Workers Free daily limits (50% notice, 75% warning, 90% failed run = GitHub failure e-mail). Reuses the existing
+# read-only analytics token (no new secret, no new cost). Runs only from main by schedule or by hand, never on a PR.
+on:
+  workflow_dispatch:
+    inputs:
+      introspect:
+        description: "list candidate Durable Object row/usage fields instead of checking"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 * * * *"
+permissions: {}
+concurrency:
+  group: usage-watch
+  cancel-in-progress: true
+jobs:
+  watch:
+    if: github.repository == 'oyueo-mm/YachtLab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    env:
+      CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check usage
+        env:
+          CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
+        run: node scripts/analytics/usage-watch.mjs ${{ inputs.introspect && '--introspect' || '' }}
