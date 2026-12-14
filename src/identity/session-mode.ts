@@ -15,9 +15,17 @@ export const isCookieSession = (session: string | null): boolean => !!session &&
 const SHARED_SUFFIXES = new Set(["workers.dev", "github.io", "pages.dev", "vercel.app", "netlify.app"]);
 const registrable = (host: string) => host.toLowerCase().split(".").slice(-2).join(".");
 
+/**
+ * D-1484 (hotfix): the page asks for the cookie session only while this is true. It stays false until the Worker that
+ * understands cookie sessions (D-1482, `Access-Control-Allow-Credentials`) is live: a page that sends `credentials: "include"`
+ * to an API that does not answer with that header is blocked by the browser's CORS check for every call. Tests flip it.
+ */
+let cookieSessionsLive = false;
+export const setCookieSessionsLive = (on: boolean) => void (cookieSessionsLive = on);
+
 /** Can a page at `pageOrigin` use the cookie session of the API at `server`? (https, same registrable domain, not a shared host suffix) */
 export function cookieSessionCapable(server: string | null, pageOrigin: string | null = typeof location !== "undefined" ? location.origin : null): boolean {
-  if (!server || !pageOrigin) return false;
+  if (!cookieSessionsLive || !server || !pageOrigin) return false;
   try {
     const api = new URL(server);
     const page = new URL(pageOrigin);

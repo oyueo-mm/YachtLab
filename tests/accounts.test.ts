@@ -5,7 +5,7 @@ import { computeStats, sanitizeRecord, RULES_ID, type MatchRecord } from "../src
 import { AccountStore, SESSION_TTL_MS, type Sql } from "../worker/src/account";
 import { GOOGLE, b64url, beginLogin, resetJwksCache, sha256, userIdFor, verifyIdToken, type OidcProvider } from "../worker/src/oidc";
 import { SOCKET_TOKEN, SOCKET_TOKEN_TTL_S, verifySocketToken } from "../worker/src/socket-token";
-import { COOKIE_MARK, cookieSessionCapable, credentialsFor, isCookieSession } from "../src/identity/session-mode";
+import { COOKIE_MARK, cookieSessionCapable, credentialsFor, isCookieSession, setCookieSessionsLive } from "../src/identity/session-mode";
 import { authConfig, cookieSessionAllowed, handleAccountRoute, type AccountBackends, type GuestApi, type UserApi } from "../worker/src/accounts-api";
 
 /**
@@ -441,6 +441,8 @@ describe("계정 API 흐름 (가짜 Google, 실제 OAuth 아님)", () => {
   });
 
   it("D-1482: 클라이언트 규칙(공식 사이트만 쿠키)이 서버 규칙과 같은 결과를 낸다", () => {
+    expect(cookieSessionCapable(API, SITE)).toBe(false); // D-1484: off until the cookie-capable Worker is live
+    setCookieSessionsLive(true);
     const cases: Array<[string, string, boolean]> = [
       [API, SITE, true],
       [API, "https://www.yachtdicelab.app", true],
@@ -456,6 +458,7 @@ describe("계정 API 흐름 (가짜 Google, 실제 OAuth 아님)", () => {
       expect(cookieSessionAllowed(page, new URL(server).hostname), `server ${page}`).toBe(expected);
     }
     expect(credentialsFor(null)).toEqual({});
+    setCookieSessionsLive(false);
     expect(isCookieSession("s1.u_" + "a".repeat(22) + "." + COOKIE_MARK)).toBe(true);
     expect(isCookieSession("s1.u_" + "a".repeat(22) + "." + "x".repeat(43))).toBe(false);
     expect(isCookieSession(null)).toBe(false);

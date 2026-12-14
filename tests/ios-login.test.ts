@@ -130,7 +130,7 @@ describe("account-client sign-in (browser side)", () => {
     sess.setItem("yachtlab.login.state", "tab-state-" + "x".repeat(20));
     loc.hash = "#login=u_abc.def";
     expect(await completeSignIn("https://api.yachtdicelab.app")).toEqual({ ok: true, message: "로그인했어요." });
-    expect(exchanged).toEqual([{ url: "https://api.yachtdicelab.app/api/auth/exchange", body: { code: "u_abc.def", clientState: "tab-state-" + "x".repeat(20), cookie: true } }]); // the official site asks for the HttpOnly cookie session (D-1482)
+    expect(exchanged).toEqual([{ url: "https://api.yachtdicelab.app/api/auth/exchange", body: { code: "u_abc.def", clientState: "tab-state-" + "x".repeat(20) } }]); // D-1484: no cookie request until the cookie-capable Worker is live
     expect(session()).toBe(SESSION);
     expect(loc.hash).toBe("#profile");
     expect(sess.map.size).toBe(0);
@@ -141,7 +141,8 @@ describe("account-client sign-in (browser side)", () => {
     const userId = "u_" + "a".repeat(22);
     answer = () => ({ session: null, cookie: true, userId });
     const { completeSignIn, session, authHeader } = await client();
-    const { COOKIE_MARK, isCookieSession } = await import("../src/identity/session-mode");
+    const { COOKIE_MARK, isCookieSession, setCookieSessionsLive } = await import("../src/identity/session-mode");
+    setCookieSessionsLive(true);
     sess.setItem("yachtlab.login.state", "tab-state-" + "x".repeat(20));
     loc.hash = "#login=u_abc.def";
     expect(await completeSignIn("https://api.yachtdicelab.app")).toEqual({ ok: true, message: "로그인했어요." });
@@ -151,8 +152,21 @@ describe("account-client sign-in (browser side)", () => {
     expect(local.map.size ? JSON.stringify([...local.map.values()]) : "").not.toMatch(/b{20}/); // no token material stored
   });
 
+  it("D-1484 the page asks for a cookie session only once the cookie-capable Worker is live; until then no credentials are sent", async () => {
+    const { completeSignIn } = await client();
+    const mode = await import("../src/identity/session-mode");
+    expect(mode.credentialsFor("https://api.yachtdicelab.app")).toEqual({});
+    sess.setItem("yachtlab.login.state", "tab-state-" + "x".repeat(20));
+    loc.hash = "#login=u_abc.def";
+    await completeSignIn("https://api.yachtdicelab.app");
+    expect(exchanged).toEqual([{ url: "https://api.yachtdicelab.app/api/auth/exchange", body: { code: "u_abc.def", clientState: "tab-state-" + "x".repeat(20) } }]);
+    mode.setCookieSessionsLive(true);
+    expect(mode.credentialsFor("https://api.yachtdicelab.app")).toEqual({ credentials: "include" });
+  });
+
   it("D-1482 other addresses (old github.io site, local) never ask for a cookie and keep the token", async () => {
     const { completeSignIn, session, authHeader } = await client();
+    (await import("../src/identity/session-mode")).setCookieSessionsLive(true);
     loc.origin = "https://oyueo-mm.github.io";
     sess.setItem("yachtlab.login.state", "tab-state-" + "x".repeat(20));
     loc.hash = "#login=u_abc.def";
@@ -164,7 +178,8 @@ describe("account-client sign-in (browser side)", () => {
 
   it("D-1482 an existing token session moves into the cookie once; a failed move keeps the token working", async () => {
     const { session, upgradeSessionToCookie } = await client();
-    const { COOKIE_MARK } = await import("../src/identity/session-mode");
+    const { COOKIE_MARK, setCookieSessionsLive } = await import("../src/identity/session-mode");
+    setCookieSessionsLive(true);
     local.setItem("yachtlab.session.v1", SESSION);
     answer = () => ({ ok: true });
     expect(await upgradeSessionToCookie("https://api.yachtdicelab.app")).toBe(true);
