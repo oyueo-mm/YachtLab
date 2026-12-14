@@ -1661,20 +1661,22 @@
    "track": "BOARD-ART",
    "status": "in_progress",
    "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "Audit boards for outdated fallback art",
    "branch": "claude/project-thread-hvnts6",
-   "prs": [],
+   "prs": [
+    649
+   ],
    "head": null,
-   "updatedAt": "2026-12-13T17:45:35Z",
-   "lastStep": "32종 촬영 비교, 폴백 바닥 스틸 구현, 로컬 스틸 70장 생성, Lv.1·Lv.3 전 보드 화면 확인, tsc·vitest 통과",
-   "nextStep": "PR·독립 검증·병합",
+   "updatedAt": "2026-12-13T21:25:15Z",
+   "lastStep": "PR #649 병합·배포(Pages 70/70, yachtdicelab.app 65/70). 후속: 사이트 배포가 Pages 빌드의 스틸을 재사용하도록 수정(high, 독립 검증 대기)",
+   "nextStep": "후속 PR 독립 검증·병합",
    "remaining": 2,
    "remainingFirst": [
-    "PR·독립 검증·병합",
-    "배포 후 stills/index.json의 boardfb 항목과 폴백 화면 기술 확인"
+    "후속 PR 독립 검증·병합",
+    "배포 뒤 yachtdicelab.app의 폴백 바닥 70/70 확인"
    ],
    "dependsOn": [],
    "wait": null,
@@ -1697,7 +1699,8 @@
    "milestone": null,
    "targetDate": null,
    "decisions": [
-    "폴백 기본 아트는 WebGL2 장면의 빌드 시점 스틸을 CSS 바닥으로 사용, 효과만 Canvas2D"
+    "폴백 기본 아트는 WebGL2 장면의 빌드 시점 스틸을 CSS 바닥으로 사용, 효과만 Canvas2D",
+    "사이트 배포는 같은 커밋 Pages 빌드의 스틸 산출물을 재사용하고 완전하지 않을 때만 직접 생성"
    ]
   },
   {
