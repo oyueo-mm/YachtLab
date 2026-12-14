@@ -169,7 +169,7 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 6. `no-extra-cost` — 추가 과금 금지: 유료 플랜·유료 API·신규 비용·유료 Runner는 OWNER 승인 없이 도입하지 않고, 무료 한도 안의 방법을 우선한다.
 7. `respect-decisions` — 기존 결정 존중: 이미 승인·채택된 정책과 OWNER 결정(POLICIES·decisions·프로젝트 메모리)을 다시 묻거나 뒤집지 않는다. 바뀐 정책은 새 결정과 POLICIES 갱신으로만 바꾼다.
 8. `independent-verification` — 독립 검증 유지: 구현과 검증은 다른 스레드가 맡고(Codex 미사용, D-146), medium·high PR은 대상 SHA의 YACHTLAB-VERIFY 기록 없이는 병합하지 않는다. 검증은 보고서가 아니라 diff·CI·재현으로 한다.
-9. `mandatory-approvals` — 필수 승인·보안 정책 준수: worker-production-approval, 브랜치 보호, 실패 잠금, 비상 정지, 비밀 값 입력 제한, 플랫폼 권한 확인을 우회하지 않는다. AI가 안전하다고 판단한 것만으로 객관적 규칙을 무시하지 않는다.
+9. `mandatory-approvals` — 필수 승인·보안 정책 준수: worker-production-approval, 브랜치 보호, 실패 잠금, 비상 정지, 비밀 값 입력 제한, 플랫폼 권한 확인을 우회하지 않고, Approve·Allow·Review 같은 승인 버튼은 Chrome으로도 누르지 않는다. AI가 안전하다고 판단한 것만으로 객관적 규칙을 무시하지 않는다.
 10. `policy-self-protection` — 정책 자기보호: 자동화 정책·Hooks·권한 설정·승인 규칙을 바꾸는 변경은 high 위험이며 독립 검증이 필요하다. 권한 확대·규칙 약화는 자체 개선을 이유로 적용하지 않고 OWNER 승인 표식(YACHTLAB-OWNER-APPROVAL)을 받는다. 표식은 같은 계정의 댓글도 통과하는 감사 가능한 정지선이지 암호학적 증명이 아니다.
 <!-- harness:principles:end -->
 

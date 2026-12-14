@@ -1,0 +1,89 @@
+name: Harness owner approval
+# D-1343: the OWNER's approval of a harness gate (permission expansion, policy weakening, new cost) given through a channel an
+# agent cannot use. A PR comment cannot tell the OWNER from an agent that shares the OWNER's GitHub account; an Environment
+# approval can, because only a required reviewer can release the `approve` job and the platform asks for it separately.
+# The `check` job (no secrets) refuses a request that is not needed; the `approve` job waits for a required reviewer of the
+# `policy-approval` Environment, then records the result as a check run on that exact PR head. merge-readiness accepts it
+# (scripts/harness/engine.mjs ownerCheckApprovals) after reading this run back. Agents never start this run's approval step.
+# Nothing here writes to the repository, to the PR, or to Cloudflare.
+run-name: "Harness owner approval PR#${{ inputs.pr }} ${{ inputs.sha }} ${{ inputs.gate }}"
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number"
+        required: true
+        type: string
+      sha:
+        description: "Full head commit id the approval is for"
+        required: true
+        type: string
+      gate:
+        description: "permission-expansion | policy-weakening | new-cost"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check the request against the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR: ${{ inputs.pr }}
+          SHA: ${{ inputs.sha }}
+          GATE: ${{ inputs.gate }}
+        run: node scripts/harness/approval-check.mjs "$PR" "$SHA" "$GATE"
+
+  approve:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    environment: policy-approval
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      checks: write
+      actions: read
+    steps:
+      - name: Require a protected approval Environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          rules=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/environments/policy-approval") ||
+            { echo 'Could not read the policy-approval Environment.'; exit 1; }
+          echo "$rules" | jq -e '[.protection_rules[]? | select(.type == "required_reviewers" and ((.reviewers // []) | length) > 0)] | length > 0' > /dev/null ||
+            { echo 'policy-approval has no required reviewers. Configure it before approving.'; exit 1; }
+      - name: Record the approval on the PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          PR: ${{ inputs.pr }}
+          SHA: ${{ inputs.sha }}
+          GATE: ${{ inputs.gate }}
+        run: |
+          [[ "$PR" =~ ^[0-9]+$ && "$SHA" =~ ^[0-9a-f]{40}$ && "$GATE" =~ ^[a-z-]+$ ]] || { echo 'Bad input.'; exit 1; }
+          url="https://github.com/$REPO/actions/runs/$RUN_ID"
+          jq -n --arg name "harness-owner-approval: $GATE" --arg sha "$SHA" --arg ext "harness-approval:$RUN_ID" --arg url "$url" \
+            --arg summary "PR #$PR at $SHA, gate $GATE, approved by a required reviewer of the policy-approval Environment ($url)." \
+            '{name:$name, head_sha:$sha, status:"completed", conclusion:"success", external_id:$ext, details_url:$url, output:{title:$name, summary:$summary}}' |
+            curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/check-runs" -d @- > /dev/null
+          echo "Recorded: $GATE for PR #$PR at $SHA."

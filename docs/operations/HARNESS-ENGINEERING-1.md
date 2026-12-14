@@ -82,7 +82,7 @@ Claude Code 공식 문서(cloud sessions·cloud environments·projects·hooks, 2
 
 ## 6. OWNER 승인이 필요한 제안(적용하지 않음, 한 번에 묶음)
 
-1. **Ruleset에 "Require review from Code Owners" 켜기.** CODEOWNERS는 넣었다. 켜면 보호 경로 PR은 OWNER 승인이 있어야 병합된다. 지금의 OWNER 표식 댓글은 같은 계정이 쓸 수 있어 정지선일 뿐 증명이 아니다. 효과: 하네스 변경이 진짜 OWNER 승인 없이 병합되지 않음. 비용 0, 보호 변경이라 에이전트는 하지 않는다.
+1. ~~Ruleset Require review from Code Owners~~ **철회(D-1343)**: PR 작성자가 유일한 코드 소유자라 자기 승인 금지로 모든 PR이 막힌다. 대안은 보호된 채널 승인(Environment 승인 워크플로, [HARNESS-ENGINEERING-2](HARNESS-ENGINEERING-2.md)).
 2. **토큰 없는 Workers AI 바인딩.** Worker에 `[ai]` 바인딩을 두면 API 토큰 붙여넣기가 필요 없다. `wrangler.toml` 변경이라 수동 Worker 승인과 `new-cost` 게이트 대상이고 서버 AI 폐기 방향(UX-AUDIT-1)과 맞는지 따져야 해서 제안만 한다. 지금 방식(토큰 1회 붙여넣기)도 OWNER 약 1분이다.
 3. **프로젝트 지침 원칙 목록 갱신.** claude.ai 프로젝트 지침은 저장소 밖이라 에이전트가 고칠 수 없다. `node scripts/harness/start.mjs --principles` 출력을 §13 원칙으로 붙이면 세 곳(지침·AGENTS·policy.json)의 어긋남이 줄어든다. 어긋남은 자동 검사할 수 없다.
 4. **환경 정리.** 저장소에 클라우드 환경이 `Default`와 `YachtLab` 두 개 있어 같은 설정을 두 곳에 해야 할 수 있다. 하나로 줄이는 것은 환경 설정 변경이라 OWNER 확인이 필요하다.
@@ -92,6 +92,6 @@ Claude Code 공식 문서(cloud sessions·cloud environments·projects·hooks, 2
 - 명령 규칙은 정규식이다. 방어선이지 샌드박스가 아니며 우회 가능한 형태가 있다. 시험 표에 없는 새 형태는 사건으로 기록하고 규칙을 추가한다.
 - Hook의 `ask` 응답은 공식 문서 발췌에서 값 정의를 확인하지 못했다(`deny`·`allow`는 확인). 동작이 다르면 `deny`로 바꾸는 쪽이 안전하다(미검증).
 - PR 게이트 내용 규칙은 diff의 추가·삭제 줄을 보는 휴리스틱이다. 새 권한 표현이 생기면 `prContentRules`에 추가한다.
-- **OWNER 표식은 기술적 승인 증명이 아니다.** 작성자를 `author_association`으로만 판정하므로 에이전트가 OWNER 계정으로 쓴 댓글도 통과한다. "자기 승인 금지"는 운영 규칙이지 강제가 아니며, 강제하려면 §6-1(Code Owners 필수화)이 필요하다(D-1342).
+- **OWNER 표식은 기술적 승인 증명이 아니다.** 작성자를 `author_association`으로만 판정하므로 에이전트가 OWNER 계정으로 쓴 댓글도 통과한다. "자기 승인 금지"는 운영 규칙이지 강제가 아니며, 강제 수단은 Code Owners 필수화가 아니라 보호된 채널 승인이다(D-1343, HARNESS-ENGINEERING-2).
 - 게이트는 줄 수 비교 휴리스틱이다. 규칙을 지우고 다른 줄을 더하는 약화, 추가만으로 로직을 우회하는 변경은 게이트에 걸리지 않고 독립 검증·시험에 맡긴다. 게이트는 **base 쪽 스크립트**(merge-guard, 병합 전담의 main 체크아웃)가 판정하므로 PR이 자기 판정 코드를 바꿔 빠져나갈 수 없다.
 - 이 PR 자체가 `scripts/ci/`와 정책 파일을 건드려 high이며 독립 검증이 필요하다. `deploy.yml`은 건드리지 않았다.

@@ -1,0 +1,5 @@
+#!/bin/sh
+# D-1344: git-level guard (works in Project cloud threads where Claude Code Hooks do not run). Fails open if the script is absent.
+root="${HARNESS_ROOT:-$(git rev-parse --show-toplevel)}"
+[ -f "$root/scripts/harness/git-guard.mjs" ] || exit 0
+exec node "$root/scripts/harness/git-guard.mjs" pre-push
