@@ -1,0 +1,21 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "COMMERCIALIZATION-1-E",
+  "goal": "SEO·GEO를 콘텐츠·유입 분석·마케팅 실험으로 확장",
+  "track": "COMMERCIALIZATION-1",
+  "cycle": "SEO",
+  "status": "in_progress",
+  "thread": "Grow search traffic with SEO and GEO",
+  "branch": "claude/project-thread-n4zs0o",
+  "prs": [659],
+  "head": null,
+  "last_success_step": "실서비스 점검, Organization JSON-LD, 성장 실험 계획 문서",
+  "tests": [{ "name": "vitest tests/seo", "result": "pass" }],
+  "depends_on": [],
+  "remaining": ["콘솔 28일 값 수집(OWNER)", "기존 페이지 보강", "영상 소재 제작", "채널 게시 승인"],
+  "decisions": [{ "what": "새 추적 없이 기존 UTM·콘솔 사용", "why": "개인정보 수집 확대 없이 유입 측정" }],
+  "approvals": [],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "next_steps": ["PR #659 CI 통과 확인", "광고 트랙 콘텐츠와 대조 후 페이지 보강"],
+  "updated_at": "2026-12-14T12:14:08Z"
+}
