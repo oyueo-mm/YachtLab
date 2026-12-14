@@ -6544,9 +6544,9 @@
    ],
    "head": null,
    "updatedAt": "2026-12-12T22:58:00Z",
-   "lastStep": "PR #619 생성·구독, 독립 검증 중간 결과 반영: 약화 방향 게이트(deny·protectedPaths·CODEOWNERS·assertion·엔진 기존 코드·보호 파일 삭제) 추가, 표식 한계 문서화",
+   "lastStep": "후속(웹 제약·승인 작성자 식별): 보호 채널 승인 워크플로·체크 런 증거·git 훅·전수 비밀 검사·승인 버튼 금지 구현(로컬 시험 통과, 후속 PR 대기)",
    "nextStep": "전체 시험 후 PR 생성(위험도 high, 독립 검증 요청)",
-   "remaining": 5,
+   "remaining": 7,
    "remainingFirst": [
     "전체 vitest·tsc·task-state·decisions 검사 후 PR 생성, 독립 검증(high, 보안·경제 검증 스레드) 요청",
     "병합 뒤 새 스레드에서 Hook 실동작 확인(echo $HARNESS_PROBE_TOKEN)",
@@ -6565,9 +6565,9 @@
     }
    ],
    "tests": {
-    "pass": 1,
+    "pass": 2,
     "fail": 0,
-    "total": 1
+    "total": 2
    },
    "agent": {
     "tier": "sonnet-medium",
@@ -13783,7 +13783,7 @@
   ]
  },
  "decisions": {
-  "total": 636,
+  "total": 639,
   "latest": [
    {
     "n": 1440,
@@ -13886,6 +13886,24 @@
     "id": "D-1350",
     "title": "자연 보드판(심해·바다·숲·초원·꽃밭)의 생물을 셰이더 도형이 아니라 그려진 스프라이트와 곡선 경로 시뮬레이션으로 바꾼다(NATURE-CREATURES-1).",
     "file": "docs/context/decisions/D-1350.md"
+   },
+   {
+    "n": 1345,
+    "id": "D-1345",
+    "title": "HARNESS-ENGINEERING-1 후속: 에이전트는 플랫폼·승인 버튼(Approve·Allow·Review·Deployment approval)을 누르지 않는다",
+    "file": "docs/context/decisions/D-1345.md"
+   },
+   {
+    "n": 1344,
+    "id": "D-1344",
+    "title": "HARNESS-ENGINEERING-1 후속: Hook이 없는 Project 스레드를 위해 git 훅과 저장소 전수 비밀 검사로 보완 통제를 둔다",
+    "file": "docs/context/decisions/D-1344.md"
+   },
+   {
+    "n": 1343,
+    "id": "D-1343",
+    "title": "HARNESS-ENGINEERING-1 후속: OWNER 승인의 증거는 계정이 아니라 보호된 채널(Environment 승인을 거친 워크플로 체크 런)로 삼고, Code Owners 필수 제안은 철회한다",
+    "file": "docs/context/decisions/D-1343.md"
    },
    {
     "n": 1342,
@@ -14006,24 +14024,6 @@
     "id": "D-1281",
     "title": "상점 주사위 썸네일은 배포 때마다 빌드 단계에서 한 번 만들어 정적 파일(stills/<이름>.webp)로 싣고, 브라우저는 화면에 보이는 카드의 것만 받아 쓴다. 파일이 없거나 실패하면 지금처럼 런타임에서 그린다(MOBILE-PERF-3).",
     "file": "docs/context/decisions/D-1281.md"
-   },
-   {
-    "n": 1280,
-    "id": "D-1280",
-    "title": "인스타그램 등 앱 안 브라우저(인앱)로 들어온 사람에게 첫 화면에서 바로 \"기본 브라우저로 열기\"를 안내한다: Meta 계열(Instagram·Facebook·Messenger·Threads)을 별도 종류로 구분하고(TikTok·Pinterest·BAND 감지 추가), Android 외",
-    "file": "docs/context/decisions/D-1280.md"
-   },
-   {
-    "n": 1271,
-    "id": "D-1271",
-    "title": "상점 둘러보기의 썸네일·보드 바닥 비용은 재방문에서 0으로 만든다: 주사위 3D 썸네일(WebP)과 보드 바닥(JPEG/PNG) 비트맵을 IndexedDB에 빌드 ID 키로 저장해, 다음 방문·새 탭에서는 WebGL 컨텍스트·환경맵·인코딩·바닥 그리기를 하지 않는다(MOBILE-PERF",
-    "file": "docs/context/decisions/D-1271.md"
-   },
-   {
-    "n": 1270,
-    "id": "D-1270",
-    "title": "모바일 첫 로그인·상점 성능(MOBILE-PERF-1): 측정은 scripts/perf/mobile-perf.mjs로 하고, 상점은 상품 카드를 화면 근처에서만 렌더·굽기·강제 레이아웃을 줄이며, 차세대 보드판 사전 준비는 로그인·상점 같은 바쁜 화면에서 보류하고, 로그인 뒤 화면은 게",
-    "file": "docs/context/decisions/D-1270.md"
    }
   ],
   "legacyCount": 431
