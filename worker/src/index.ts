@@ -193,6 +193,8 @@ export interface Env extends ConfigVars {
   STATS?: DurableObjectNamespace<PlayStats>;
   /** ANALYTICS-2: "on" accepts POST /api/stats and reports `playStats` in /api/features. Off (default) until LEGAL-1 + OWNER approval (D-614). */
   PLAY_STATS?: string;
+  /** COMMERCIALIZATION-1 (D-1454): "on" reports `ads: true` in /api/features. Unset = off. The client shows no ad unless the server says so, so setting it to "off" (or removing it) stops ads at once. */
+  ADS_DISPLAY?: string;
 }
 
 const MAX_BODY = 1024;
@@ -2388,6 +2390,8 @@ export default {
           // ANALYTICS-2 (D-614): anonymous counters for members and guests alike; off until LEGAL-1 + OWNER approval.
           // Its own line so the release guard of the payout-flag line below stays untouched.
           playStats: env.PLAY_STATS === "on" && !!env.STATS,
+          // COMMERCIALIZATION-1 (D-1454): server-side ad kill switch; the client never shows an ad on anything but an explicit true.
+          ads: env.ADS_DISPLAY === "on",
           // INT-1 entry flags (src/shell/entries.ts): every member feature is hidden unless its own variable is "on".
           retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", offlineRewards: !!auth && env.ECONOMY === "on" && env.OFFLINE_REWARDS === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
       if (url.pathname === "/api/activity" && request.method === "GET") {
