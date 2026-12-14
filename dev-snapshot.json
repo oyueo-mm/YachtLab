@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 238,
-  "active": 133,
+  "tasks": 239,
+  "active": 134,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 45,
-   "verify": 66,
+   "verify": 67,
    "merge": 8,
    "research": 12,
    "live": 4,
@@ -2801,6 +2801,52 @@
    "milestone": null,
    "targetDate": null,
    "decisions": []
+  },
+  {
+   "id": "COMMERCIALIZATION-1-D",
+   "goal": "사업화 트랙 D: 트래픽·운영비 감사, 규모별 비용 모델, 무료 범위 사용량 경보",
+   "cycle": "GROWTH",
+   "track": "COMMERCIALIZATION-1",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Audit traffic and operating costs",
+   "branch": "claude/project-thread-4x3opx",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-14T11:55:04Z",
+   "lastStep": "감사 문서·usage-watch 구현, 단위 시험 3건 통과",
+   "nextStep": "병합 뒤 Usage watch 수동 실행으로 실제 API 응답 검증, 행 쓰기 지표 추가",
+   "remaining": 2,
+   "remainingFirst": [
+    "병합 뒤 Usage watch 수동 실행으로 실제 API 응답 검증, 행 쓰기 지표 추가",
+    "Chrome 연결 뒤 Cloudflare 사용량·지출 한도·최신 웹 통계 재확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "경보는 기존 읽기 전용 토큰 + 실패 실행(GitHub 메일)으로 구현"
+   ]
   },
   {
    "id": "COMMERCIALIZATION-1-E",
@@ -13944,8 +13990,14 @@
   ]
  },
  "decisions": {
-  "total": 644,
+  "total": 645,
   "latest": [
+   {
+    "n": 1520,
+    "id": "D-1520",
+    "title": "무료 한도 사용량 경보는 기존 읽기 전용 토큰으로 매시 점검하고 실패 실행을 알림으로 쓴다(COMMERCIALIZATION-1 트랙 D).",
+    "file": "docs/context/decisions/D-1520.md"
+   },
    {
     "n": 1511,
     "id": "D-1511",
@@ -14179,12 +14231,6 @@
     "id": "D-1311",
     "title": "ART-NEXT-GENERATION-1(엔진): 아트 팩 엔진에 생물·연출·흐름·굴절을 더하고, Lv.1~3을 \"같은 세계의 정지·움직임·반응\"으로 고정한다. 생물은 곡선 경로 시뮬레이션으로만 움직이고, 강화의 중심은 착지 자리가 아니다.",
     "file": "docs/context/decisions/D-1311.md"
-   },
-   {
-    "n": 1310,
-    "id": "D-1310",
-    "title": "ART-RESET-1(제작 체계): 보드판 아트는 \"OWNER가 고른 완성 그림(아트 팩) + 엔진의 움직임·반응 규칙\"으로 만든다. 코드로 그림을 그리는 방식은 새 테마에 쓰지 않는다.",
-    "file": "docs/context/decisions/D-1310.md"
    }
   ],
   "legacyCount": 431
