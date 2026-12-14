@@ -6540,13 +6540,14 @@
    "thread": "Build autonomous dev and ops harness",
    "branch": "claude/project-thread-n8y5tz",
    "prs": [
-    619
+    619,
+    627
    ],
    "head": null,
-   "updatedAt": "2026-12-12T22:58:00Z",
-   "lastStep": "후속(웹 제약·승인 작성자 식별): 보호 채널 승인 워크플로·체크 런 증거·git 훅·전수 비밀 검사·승인 버튼 금지 구현(로컬 시험 통과, 후속 PR 대기)",
-   "nextStep": "전체 시험 후 PR 생성(위험도 high, 독립 검증 요청)",
-   "remaining": 7,
+   "updatedAt": "2026-12-14T08:16:33Z",
+   "lastStep": "#627 병합(dc4921a). 승인 채널 실동작 확인(#657 시험 실행 run 49241756612 성공, 체크 런 인정 확인) → mode check-only 전환. D-1346(병합 순서·승인 창)·D-1347(정체 감시) 후속 PR 작성(시험 통과, PR 대기)",
+   "nextStep": "후속 PR 독립 검증·병합",
+   "remaining": 8,
    "remainingFirst": [
     "전체 vitest·tsc·task-state·decisions 검사 후 PR 생성, 독립 검증(high, 보안·경제 검증 스레드) 요청",
     "병합 뒤 새 스레드에서 Hook 실동작 확인(echo $HARNESS_PROBE_TOKEN)",
@@ -13783,7 +13784,7 @@
   ]
  },
  "decisions": {
-  "total": 639,
+  "total": 641,
   "latest": [
    {
     "n": 1440,
@@ -13886,6 +13887,18 @@
     "id": "D-1350",
     "title": "자연 보드판(심해·바다·숲·초원·꽃밭)의 생물을 셰이더 도형이 아니라 그려진 스프라이트와 곡선 경로 시뮬레이션으로 바꾼다(NATURE-CREATURES-1).",
     "file": "docs/context/decisions/D-1350.md"
+   },
+   {
+    "n": 1347,
+    "id": "D-1347",
+    "title": "HARNESS-ENGINEERING-1 후속: 병합 정체를 GitHub 사실만으로 감지·구분하고, 30분 간격 스케줄 점검과 안전한 단일 복구 단계로 사람이 확인하지 않아도 되게 한다",
+    "file": "docs/context/decisions/D-1347.md"
+   },
+   {
+    "n": 1346,
+    "id": "D-1346",
+    "title": "HARNESS-ENGINEERING-1 후속: OWNER 승인 PR은 병합 큐 맨 뒤에 두고, 최종 head에서만 승인을 요청하며, 요청이 열린 동안 늦게 온 PR의 갱신·병합을 보류한다",
+    "file": "docs/context/decisions/D-1346.md"
    },
    {
     "n": 1345,
@@ -14012,18 +14025,6 @@
     "id": "D-1290",
     "title": "UX-AUDIT-1: 굴리기 컨트롤은 모든 주사위를 고정한 상태에서 꺼 둔다(모든 화면), AI 반응은 기본 켬·크게, 서버 AI 대전 진입은 제거한다.",
     "file": "docs/context/decisions/D-1290.md"
-   },
-   {
-    "n": 1285,
-    "id": "D-1285",
-    "title": "황금·네온 컬렉션(COSMETIC-COLLECTION-4, 카탈로그 10판)은 기존 황금·네온 상품을 컬렉션으로 묶고 전설 주사위·보드판을 각 1개씩 새로 추가하며, 처음에는 상점 전용(drawExcluded)으로 둔다.",
-    "file": "docs/context/decisions/D-1285.md"
-   },
-   {
-    "n": 1281,
-    "id": "D-1281",
-    "title": "상점 주사위 썸네일은 배포 때마다 빌드 단계에서 한 번 만들어 정적 파일(stills/<이름>.webp)로 싣고, 브라우저는 화면에 보이는 카드의 것만 받아 쓴다. 파일이 없거나 실패하면 지금처럼 런타임에서 그린다(MOBILE-PERF-3).",
-    "file": "docs/context/decisions/D-1281.md"
    }
   ],
   "legacyCount": 431
