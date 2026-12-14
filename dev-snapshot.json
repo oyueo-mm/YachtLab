@@ -1164,9 +1164,9 @@
    "branch": "claude/project-thread-52ul3l",
    "prs": [],
    "head": "e827e29",
-   "updatedAt": "2026-12-13T08:06:31Z",
+   "updatedAt": "2026-12-13T16:01:34Z",
    "lastStep": "#614 병합(주사위 상세 내 보드판·모바일 확대). 보드판 정적 썸네일(D-1322) 구현, 로컬 생성 35/35",
-   "nextStep": "PR CI·검증·병합",
+   "nextStep": "PR(D-1323 아케이드 전설) CI·독립 경제 검증·병합",
    "remaining": 2,
    "remainingFirst": [
     "뽑기 결과·장착 미리보기의 작은 보드 샘플에도 정적 그림 적용",
@@ -1182,6 +1182,10 @@
     {
      "item": "수동 Worker 승인(바다 전설 draw 정책)",
      "state": "approved"
+    },
+    {
+     "item": "수동 Worker 승인(아케이드 전설 draw 정책 025c99690e62)",
+     "state": "pending"
     }
    ],
    "tests": {
@@ -1200,7 +1204,8 @@
    "decisions": [
     "바다 등급 유지(에픽), 전설 상향은 조사 문서만",
     "바다 보드판·진주 조개 전설 상향, 이전 확률표 pool4 인식",
-    "보드판 정적 썸네일을 기존 주사위 stills 통로에 얹음"
+    "보드판 정적 썸네일을 기존 주사위 stills 통로에 얹음",
+    "아케이드 보드판 에픽→전설(신화는 비교만, 바다 절차와 동일)"
    ]
   },
   {
@@ -13262,6 +13267,19 @@
    },
    {
     "state": "prep",
+    "category": "worker",
+    "action": "수동 Worker 승인(아케이드 전설 draw 정책 025c99690e62)",
+    "detail": null,
+    "tasks": [
+     "ART-NEXT-GENERATION-1-SHOP"
+    ],
+    "sources": [
+     "tasks/ART-NEXT-GENERATION-1-SHOP.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "external",
     "action": "Cloudflare Workers AI API 토큰(신규, 최소 권한) 발급과 Claude 환경 시크릿·api.cloudflare.com 허용",
     "detail": null,
@@ -13765,7 +13783,7 @@
   ]
  },
  "decisions": {
-  "total": 635,
+  "total": 636,
   "latest": [
    {
     "n": 1440,
@@ -13912,6 +13930,12 @@
     "file": "docs/context/decisions/D-1330.md"
    },
    {
+    "n": 1323,
+    "id": "D-1323",
+    "title": "아케이드 보드판(board.arcade_screen) 전설 상향(BOARD-TUNING-2 §4, OWNER 12-13)",
+    "file": "docs/context/decisions/D-1323.md"
+   },
+   {
     "n": 1322,
     "id": "D-1322",
     "title": "재디자인된 보드판의 상점 썸네일·상세 첫 화면은 빌드 시 실제 WebGL2 장면으로 만든 정적 그림을 쓴다(ART-NEXT-GENERATION-1 §5.3)",
@@ -14000,12 +14024,6 @@
     "id": "D-1270",
     "title": "모바일 첫 로그인·상점 성능(MOBILE-PERF-1): 측정은 scripts/perf/mobile-perf.mjs로 하고, 상점은 상품 카드를 화면 근처에서만 렌더·굽기·강제 레이아웃을 줄이며, 차세대 보드판 사전 준비는 로그인·상점 같은 바쁜 화면에서 보류하고, 로그인 뒤 화면은 게",
     "file": "docs/context/decisions/D-1270.md"
-   },
-   {
-    "n": 1260,
-    "id": "D-1260",
-    "title": "ENGINE-NEXT-PERF-1: 차세대 보드판 진입 끊김은 품질을 낮추지 않고 공용 엔진의 컨텍스트·셰이더 관리로 줄인다 (2026-12-10, ENGINE-NEXT-PERF-1)",
-    "file": "docs/context/decisions/D-1260.md"
    }
   ],
   "legacyCount": 431
