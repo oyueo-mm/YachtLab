@@ -8,9 +8,8 @@
  *   CF_ANALYTICS_TOKEN=… CF_ACCOUNT_ID=… node scripts/analytics/usage-watch.mjs [--introspect]
  *
  * Limits (developers.cloudflare.com/workers/platform/limits, durable-objects/platform/pricing, 2026-12): Worker
- * requests 100,000/day, Durable Object requests 100,000/day, SQLite rows written 100,000/day. Rows written have no
- * confirmed GraphQL field yet: `--introspect` lists candidates and the check reports "not measured" until one is
- * wired in. The token is never printed.
+ * requests 100,000/day, Durable Object requests 100,000/day, SQLite rows written 100,000/day. Rows written come from
+ * `durableObjectsPeriodicGroups.sum.rowsWritten` (field confirmed by `--introspect` against the live API 2026-12-14). The token is never printed.
  */
 const ENDPOINT = "https://api.cloudflare.com/client/v4/graphql";
 const DAY = 864e5;
@@ -49,7 +48,7 @@ export async function collect(fetchFn, token, account, now = Date.now()) {
     date,
     workerRequests: await one("workersInvocationsAdaptive", "requests"),
     doRequests: await one("durableObjectsInvocationsAdaptiveGroups", "requests"),
-    doRowsWritten: NaN, // no confirmed dataset; see header
+    doRowsWritten: await one("durableObjectsPeriodicGroups", "rowsWritten"),
   };
 }
 
