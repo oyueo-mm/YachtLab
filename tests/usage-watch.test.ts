@@ -23,6 +23,7 @@ describe("usage-watch", () => {
     const c = await collect(f as never, "SECRET_TOKEN", "a".repeat(32), NOON);
     expect(Number.isNaN(c.workerRequests)).toBe(true);
     expect(report(c, NOON).level).toBe("unmeasured");
+    expect(Number.isNaN(c.doRowsWritten)).toBe(true);
     expect(worst(["ok", "warning"])).toBe("warning");
   });
   it("sums rows", async () => {
