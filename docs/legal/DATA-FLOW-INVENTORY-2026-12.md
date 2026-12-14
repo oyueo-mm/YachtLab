@@ -52,14 +52,14 @@
 
 | ID | 심각도(잠정) | 내용 | 조치 |
 |---|---|---|---|
-| S-1 | Medium(광고 전 필수) | 사이트 본체에 CSP·보안 헤더가 없다(GitHub Pages는 헤더 지정 불가, 관리자 출처에만 CSP). 광고 SDK가 들어오면 제3자 스크립트가 본체 출처에서 실행된다 | CSP는 광고 공급자 확정 뒤 허용 호스트 목록과 함께 설계·시험해야 한다. 지금 임시 CSP를 넣으면 광고 승인 심사와 3D·워커 기능을 깨뜨릴 수 있어 이 PR에는 넣지 않았다. 광고 트랙에 선행 조건으로 전달 |
-| S-2 | Medium(광고 전 결정 필요) | 로그인 세션·게스트 키가 localStorage에 있어, 같은 출처에서 실행되는 제3자 광고 스크립트가 읽을 수 있다 | 대안: ① 광고를 게임 화면이 아닌 콘텐츠 페이지(별도 문서·샌드박스 iframe)에만 허용 ② 세션을 API 호스트의 HttpOnly 쿠키로 이전(`api.`와 사이트는 same-site라 가능하나 인증 구조 변경이라 high, 별도 작업·독립 검증). 광고 기본 원칙(§4-4: 로그인·결제 화면 무광고)은 UI 배치일 뿐 이 위험을 막지 못한다 |
+| S-1 | Medium(광고 전 필수) → 코드 수정(D-1481) | 공식 사이트(yachtdicelab.app)는 이미 HSTS·nosniff·Referrer-Policy·Permissions-Policy와 `Content-Security-Policy-Report-Only`를 보냈다(처음 판단은 옛 GitHub Pages 주소 기준이라 틀렸음). 실제 빈틈은 ① CSP가 위반을 막지 않고 보고만 함 ② 강제로 바꾸면 게임 복기(WebAssembly 워커)가 깨지는 `wasm-unsafe-eval` 누락 ③ 옛 github.io 주소는 헤더 지정 불가 ④ 광고 공급자 허용 호스트 | 같은 PR 묶음에서 CSP를 강제로 전환하고 `wasm-unsafe-eval`을 추가(워커 안 검사를 포함한 CSP 탐침으로 음성 대조 확인). 광고 공급자 호스트는 광고 활성화 PR에서 허용 목록에 추가 |
+| S-2 | Medium(광고 전 필수) → 코드 수정(D-1482) | 로그인 세션이 localStorage에 있어 같은 출처의 제3자 광고 스크립트가 읽을 수 있었다 | 공식 사이트에서는 세션을 API 호스트의 HttpOnly·Secure·SameSite=Lax `__Host-` 쿠키로 옮기고 localStorage에는 계정 표시만 남긴다. 쿠키로 오는 쓰기 요청은 허용 출처 검사(CSRF), 빠른 대전 소켓은 10분짜리 대전 전용 토큰. 옛 주소·로컬·시험은 기존 토큰 방식 유지. 게스트 키는 여전히 localStorage(계정 권한 없음) |
 | S-3 | Low | 계정 삭제 때 순위표 정리가 최근 400일의 공식 도전 기록 날짜까지만 돈다(`history` 상한). 서비스 시작이 2026-11이라 2027-12까지는 영향 없음 | 후속 수정 항목(별도 작은 PR, 서버 코드라 high 독립 검증) |
-| S-4 | Low | 관리자 외 API 응답에 `X-Content-Type-Options` 등 방어 헤더가 없다(JSON·`no-store`라 영향 작음) | CSP 작업에 묶음 |
+| S-4 | Low → 수정 | 관리자 외 API 응답에 `X-Content-Type-Options`가 없었다 | API 응답에 `nosniff` 추가(D-1482 묶음) |
 | S-5 | Low(알려진) | GitHub Actions가 태그(`@v4`) 고정, SHA 고정 아님(SEC-14) | 변경 없음, Dependabot 유지 |
 | S-6 | 정보 | 오프라인 보상은 "사람이 했는지"를 증명하지 못하고 일일 한도·티켓 예산이 실제 상한(코드 주석 명시) | 광고 보상·결제와 연결하지 않는 한 유지. **광고 시청 보상을 오프라인 보상과 같은 한도 모델로 만들면 안 됨** |
 
-미확인(이 환경 한계): Cloudflare 대시보드 설정(로그 보관·토큰 권한), 운영자 Google 2단계 인증, GitHub 보호 규칙, 이메일 라우팅(privacy@ 주소가 실제로 받는지), 실서비스 응답 헤더. 확인 방법은 §6.
+미확인(이 환경 한계): Cloudflare 대시보드 설정(로그 보관·토큰 권한), 운영자 Google 2단계 인증, GitHub 보호 규칙, 이메일 라우팅(privacy@ 주소가 실제로 받는지), 실서비스 응답 헤더(사이트 본체는 curl로 확인함: HSTS·nosniff·CSP Report-Only 있음). 확인 방법은 §6.
 
 ## 5. 광고·결제 도입 전에 방침·약관에서 바꿀 곳(광고 트랙에 전달)
 

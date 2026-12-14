@@ -1,4 +1,5 @@
 import { authHeader, session } from "../identity/account-client";
+import { credentialsFor } from "../identity/session-mode";
 import type { DailyStep, DailyView } from "./game";
 import type { RankedEntry, Visibility } from "./ranking";
 import type { ActionKey, PuzzleKey, PuzzleQuestion, PuzzleResult } from "./puzzles/types";
@@ -42,6 +43,7 @@ async function call<T>(server: string, path: string, body?: unknown): Promise<T>
       method: body === undefined ? "GET" : "POST",
       headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), ...authHeader() },
       body: body === undefined ? undefined : JSON.stringify(body),
+      ...credentialsFor(server),
     });
   } catch {
     throw new DailyError("NETWORK", "서버에 연결할 수 없어요. 연결되면 같은 상태에서 이어서 할 수 있어요.", 0);

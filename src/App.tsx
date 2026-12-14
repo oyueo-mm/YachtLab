@@ -17,7 +17,7 @@ import { usePuzzleShell } from "./daily/puzzle-shell";
 import { ImportantNotice } from "./shell/ImportantNotice";
 import { ActivityVisible } from "./shell/activity-visible";
 import { addNotice, dropNotices, noticesFor, type PendingNotice } from "./match-result/reward-notices";
-import { completeSignIn, session } from "./identity/account-client";
+import { completeSignIn, session, upgradeSessionToCookie } from "./identity/account-client";
 import { linkGuestWallet } from "./identity/guest-link";
 import { startRecordSync } from "./records-sync/sync";
 import { peekResume } from "./shell/login-resume";
@@ -252,6 +252,10 @@ export default function App() {
     return () => window.removeEventListener("yachtlab-session", sync);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // D-1482: on the official site an older session (bearer token in localStorage) moves into the HttpOnly cookie once.
+  useEffect(() => {
+    void upgradeSessionToCookie(onlineServer);
+  }, [onlineServer]);
   // Coming back from Google sign-in (#login=… / #login-error=…): finish it, then show the profile.
   useEffect(() => {
     void completeSignIn(onlineServer).then(async (r) => {

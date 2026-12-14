@@ -1,4 +1,5 @@
-import { api, session } from "./account-client";
+import { api, authHeader, session } from "./account-client";
+import { credentialsFor } from "./session-mode";
 
 /**
  * Friends & invites API (members only). Players are addressed by friend code ("YL…"); recent opponents and
@@ -63,7 +64,7 @@ export function presenceGoodbye(server: string) {
   const s = session();
   if (!s) return;
   try {
-    void fetch(server.replace(/\/$/, "") + "/api/me/presence", { method: "POST", keepalive: true, headers: { "content-type": "application/json", authorization: "Bearer " + s }, body: JSON.stringify({ device: tabId(), state: "offline" }) }).catch(() => undefined);
+    void fetch(server.replace(/\/$/, "") + "/api/me/presence", { method: "POST", keepalive: true, headers: { "content-type": "application/json", ...authHeader() }, body: JSON.stringify({ device: tabId(), state: "offline" }), ...credentialsFor(server) }).catch(() => undefined);
   } catch {
     /* best effort: the 2.5-minute TTL ends it anyway */
   }

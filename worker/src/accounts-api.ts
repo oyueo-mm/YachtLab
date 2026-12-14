@@ -1,4 +1,5 @@
 import { readJsonObject } from "./limits";
+import { issueSocketToken } from "./socket-token";
 import { drawPool, type DrawPool, type DrawReceipt, type DrawStatus } from "../../src/economy/live/draw";
 import type { ReviewMatch } from "../../src/review/model";
 import type { MatchReceipt } from "../../src/economy/live/receipt";
@@ -237,9 +238,54 @@ function cookieValue(request: Request, name: string) {
 /** SEC-1: declared length and streamed bytes are capped before anything is parsed (see limits.ts). */
 const body = (request: Request, max: number) => readJsonObject(request, max);
 
+/**
+ * COMMERCIALIZATION-1 C (D-1482): a session can also live in an HttpOnly cookie, so a script running on the page (a
+ * third-party ad script, or any injected script) cannot read it. The cookie belongs to this API host (`__Host-` prefix: no
+ * Domain, Path=/, Secure) and is sent only by a page of the SAME SITE (yachtdicelab.app → api.yachtdicelab.app, SameSite=Lax).
+ * The old address (github.io, another site) cannot use it and keeps the bearer token, which still works everywhere.
+ * An `Authorization: Bearer` header wins over the cookie.
+ */
+export const SESSION_COOKIE = "__Host-yl_sess";
+const SESSION_COOKIE_MAX_AGE_S = 30 * 86_400; // = SESSION_TTL_MS (account.ts)
+export const sessionCookieHeader = (token: string | null) =>
+  `${SESSION_COOKIE}=${token ?? ""}; Path=/; Max-Age=${token ? SESSION_COOKIE_MAX_AGE_S : 0}; HttpOnly; Secure; SameSite=Lax`;
+function cookieOf(request: Request, name: string): string {
+  for (const part of (request.headers.get("cookie") ?? "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+  }
+  return "";
+}
+/** The session credential a request carries and how: the bearer header first, then the cookie. */
+export function sessionCredential(request: Request): { token: string; via: "bearer" | "cookie" } | null {
+  const header = request.headers.get("authorization");
+  if (header) return { token: header.replace(/^Bearer\s+/i, ""), via: "bearer" };
+  const cookie = cookieOf(request, SESSION_COOKIE);
+  return cookie ? { token: cookie, via: "cookie" } : null;
+}
+/** Public suffixes under which unrelated parties host sites: never "the same site" as the API host. */
+const SHARED_SUFFIXES = new Set(["workers.dev", "github.io", "pages.dev", "vercel.app", "netlify.app"]);
+/**
+ * May a page at `origin` hold the cookie session of the API at `apiHost`? Only an https page whose host shares the API
+ * host's registrable domain (the last two labels), and never on a shared hosting suffix. This is the browser's own
+ * "same site" rule, so a cookie set here is one the browser will also send back.
+ */
+export function cookieSessionAllowed(origin: string | null, apiHost: string): boolean {
+  if (!origin) return false;
+  try {
+    const o = new URL(origin);
+    if (o.protocol !== "https:" || o.port) return false;
+    const reg = (h: string) => h.toLowerCase().split(".").slice(-2).join(".");
+    const suffix = reg(apiHost);
+    return !SHARED_SUFFIXES.has(suffix) && reg(o.hostname) === suffix && o.hostname.split(".").length >= 2;
+  } catch {
+    return false;
+  }
+}
+
 /** The signed-in user of this request, or null (no / invalid / expired session). */
 export async function sessionUser(request: Request, b: AccountBackends): Promise<SessionUser | null> {
-  const m = SESSION.exec((request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""));
+  const m = SESSION.exec(sessionCredential(request)?.token ?? "");
   if (!m) return null;
   const user = b.user(m[1]);
   if (user.authenticateStanding) {
@@ -261,6 +307,12 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
   const path = url.pathname;
   const method = request.method;
   const fail = (status: number, code: string, message: string) => reply(status, { error: { code, message } });
+  /** A 401 for a request that carried a (now invalid) cookie session also drops the cookie, so a signed-out browser is not stuck on the member path. */
+  const unauthenticated = () => {
+    const res = fail(401, "UNAUTHENTICATED", "로그인이 필요해요.");
+    if (sessionCredential(request)?.via === "cookie") res.headers.append("set-cookie", sessionCookieHeader(null));
+    return res;
+  };
 
   if (path === "/api/auth/config" && method === "GET") return reply(200, { google: !!cfg });
 
@@ -339,6 +391,12 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     const user = b.user(m[1]);
     const secret = await user.exchange(m[2], cs);
     if (!secret) return fail(401, "LOGIN_EXPIRED", "로그인이 만료되었어요. 다시 로그인해 주세요.");
+    // D-1482: a page of the same site asks for a cookie session; the token then never reaches page scripts. Any other page keeps the token.
+    if (input.cookie === true && cookieSessionAllowed(request.headers.get("origin"), url.hostname)) {
+      const res = reply(200, { session: null, cookie: true, userId: m[1], profile: await user.me() });
+      res.headers.append("set-cookie", sessionCookieHeader(`s1.${m[1]}.${secret}`));
+      return res;
+    }
     return reply(200, { session: `s1.${m[1]}.${secret}`, profile: await user.me() });
   }
 
@@ -347,7 +405,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     const id = decodeURIComponent(path.slice("/api/profiles/".length));
     if (!USER_ID.test(id)) return fail(404, "NOT_FOUND", "프로필을 찾을 수 없어요.");
     // SOC-1: a signed-in caller is known (blocks, friends-only pins); anonymous callers see public pins only.
-    const viewer = request.headers.get("authorization") ? await sessionUser(request, b) : null;
+    const viewer = sessionCredential(request) ? await sessionUser(request, b) : null;
     // D-142: the block check applies whatever SOCIAL_V2 says; only the pins (SOC-1 showcase) follow the flag.
     const profile = await b.user(id).publicProfile(viewer?.userId ?? null);
     if (profile && b.socialV2 === false) delete (profile as { pins?: unknown }).pins;
@@ -396,9 +454,9 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
       const { ok: _ok, ...rest } = r;
       return reply(200, rest);
     };
-    if (request.headers.get("authorization")) {
+    if (sessionCredential(request)) {
       const who = await sessionUser(request, b);
-      if (!who) return fail(401, "UNAUTHENTICATED", "로그인이 필요해요.");
+      if (!who) return unauthenticated();
       const u = b.user(who.userId);
       if (!u.offlineTickets || !u.submitOffline) return fail(404, "OFFLINE_OFF", "오프라인 보상은 아직 준비 중이에요.");
       if (path === "/api/play/release") return u.releaseOffline ? done(await u.releaseOffline(input.ticketIds)) : fail(404, "NOT_FOUND", "없는 주소입니다.");
@@ -420,7 +478,7 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
 
   /* ---------------- signed-in routes ---------------- */
   const me = await sessionUser(request, b);
-  if (!me) return fail(401, "UNAUTHENTICATED", "로그인이 필요해요.");
+  if (!me) return unauthenticated();
   if (await b.limited("me:" + me.userId, 120)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
   const user = b.user(me.userId);
   if (path === "/api/me" && method === "GET") return reply(200, { profile: { ...(await user.me()), ...(b.isAdmin?.(me.userId) ? { admin: true } : {}) } });
@@ -464,6 +522,19 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
   if (method !== "POST") return fail(404, "NOT_FOUND", "없는 주소입니다.");
   // ADMIN-1: a suspended account may still read, sign out and delete itself — nothing else.
   if (me.suspended && path !== "/api/me/logout" && path !== "/api/me/logout-all" && path !== "/api/me/delete") return fail(403, "SUSPENDED", SUSPENDED_MESSAGE);
+  // D-1482: move a bearer session into the HttpOnly cookie (once, from the official site). Needs the bearer itself, so a cookie cannot mint a cookie.
+  if (path === "/api/me/session/cookie" && method === "POST") {
+    const credential = sessionCredential(request);
+    if (credential?.via !== "bearer" || !cookieSessionAllowed(request.headers.get("origin"), url.hostname)) return fail(400, "COOKIE_NOT_AVAILABLE", "이 주소에서는 쿠키 세션을 쓸 수 없어요.");
+    const res = reply(200, { ok: true });
+    res.headers.append("set-cookie", sessionCookieHeader(credential.token));
+    return res;
+  }
+  // D-1482: the quick-match socket's ten-minute token (see socket-token.ts). Not for suspended or restricted accounts.
+  if (path === "/api/me/socket-token" && method === "POST") {
+    if (me.restricted) return fail(403, "RESTRICTED", SUSPENDED_MESSAGE);
+    return reply(200, await issueSocketToken(cfg.secret, me.userId, Date.now()));
+  }
   if (path === "/api/me/rewards/attendance" || path === "/api/me/rewards/claim" || path === "/api/me/rewards/redeem") {
     if (!user.rewards) return fail(404, "RETENTION_OFF", "출석·연속 활동 보상은 아직 준비 중이에요.");
     const input = await body(request, 1024);
@@ -609,19 +680,24 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     const result = await user.importRecords(records as MatchRecord[], guestId ? "guest-import" : "device", guestId);
     return "error" in result ? fail(400, "IMPORT", result.error) : reply(200, result);
   }
+  // D-1482: the cookie is cleared with the session, whatever way the request was authenticated.
+  const cleared = (res: Response) => {
+    res.headers.append("set-cookie", sessionCookieHeader(null));
+    return res;
+  };
   if (path === "/api/me/logout") {
     await user.logout(me.secret);
-    return reply(200, { ok: true });
+    return cleared(reply(200, { ok: true }));
   }
   if (path === "/api/me/logout-all") {
     await user.logoutAll();
-    return reply(200, { ok: true });
+    return cleared(reply(200, { ok: true }));
   }
   if (path === "/api/me/delete") {
     if ((await body(request, 256)).confirm !== "DELETE") return fail(400, "CONFIRM", "삭제 확인이 필요해요.");
     const guests = await user.deleteAccount();
     await Promise.all(guests.map((g) => b.guest(g).release(me.userId).catch(() => undefined)));
-    return reply(200, { ok: true });
+    return cleared(reply(200, { ok: true }));
   }
   return fail(404, "NOT_FOUND", "없는 주소입니다.");
 }

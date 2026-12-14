@@ -53,10 +53,16 @@ export function inlineScriptHashes(html) {
 }
 
 /**
- * SECURITY-2 P-7 (SEC-1-06): the Content-Security-Policy of the site, sent as REPORT-ONLY first. Nothing is blocked and there
- * is no report endpoint (no collection, no personal data); violations show in the browser console and in
- * `scripts/site/csp-probe.mjs`. It becomes enforcing in a later PR after a clean probe and a live check.
+ * SECURITY-2 P-7 (SEC-1-06): the Content-Security-Policy of the site. It was sent as REPORT-ONLY first; COMMERCIALIZATION-1 C
+ * (D-1481) enforces it after a measured run: the same UI specs pass with and without the header, and `scripts/site/csp-probe.mjs`
+ * (now also playing a game and opening the review) reports nothing. There is no report endpoint (no collection, no personal data).
+ *
+ * `script-src` carries 'wasm-unsafe-eval': the game review and the strong AI build a WebAssembly table in a Web Worker
+ * (src/product-ai, src/research-v6/wasm-pmf.ts). Without it an enforced policy makes the review fail to start (measured, D-1481).
+ * It allows compiling WebAssembly only, never `eval` or `new Function`, so it does not weaken the script policy.
  * `style-src` keeps 'unsafe-inline' because the app sets inline styles (React `style=` attributes and one <style> block).
+ * A third-party script (an ad provider) is NOT allowed here: adding one is part of the ad activation PR and must be listed
+ * host by host (script-src, frame-src, img-src, connect-src), see docs/legal/DATA-FLOW-INVENTORY-2026-12.md §5.
  */
 export function cspReportOnly({ apiUrl, legacyOrigin, scriptHashes = [], labUrl }) {
   const api = new URL(apiUrl);
@@ -64,7 +70,7 @@ export function cspReportOnly({ apiUrl, legacyOrigin, scriptHashes = [], labUrl 
   const lab = labUrl ? ` https://${new URL(labUrl).host} wss://${new URL(labUrl).host}` : "";
   return [
     "default-src 'self'",
-    `script-src 'self' ${scriptHashes.join(" ")}`.trim(),
+    `script-src 'self' 'wasm-unsafe-eval' ${scriptHashes.join(" ")}`.trim(),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
@@ -79,9 +85,9 @@ export function cspReportOnly({ apiUrl, legacyOrigin, scriptHashes = [], labUrl 
   ].join("; ");
 }
 
-export function headersFile({ legacyOrigin, indexable, csp }) {
+export function headersFile({ legacyOrigin, indexable, csp, reportOnly = false }) {
   const security = [
-    ...(csp ? [`  Content-Security-Policy-Report-Only: ${csp}`] : []),
+    ...(csp ? [`  ${reportOnly ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy"}: ${csp}`] : []),
     "  X-Content-Type-Options: nosniff",
     "  Referrer-Policy: strict-origin-when-cross-origin",
     "  X-Frame-Options: SAMEORIGIN",
@@ -159,7 +165,8 @@ function main() {
   const scriptHashes = new Set();
   for (const file of walk(out)) if (/\.html$/i.test(file)) for (const h of inlineScriptHashes(readFileSync(file, "utf8"))) scriptHashes.add(h);
   const csp = cspReportOnly({ apiUrl, labUrl: labUrl || undefined, legacyOrigin: cfg.legacyOrigin, scriptHashes: [...scriptHashes].sort() });
-  writeFileSync(path.join(out, "_headers"), headersFile({ legacyOrigin: cfg.legacyOrigin, indexable, csp }));
+  // CSP_REPORT_ONLY=1 turns the policy back into report-only (a quick, reversible way back if a page ever breaks).
+  writeFileSync(path.join(out, "_headers"), headersFile({ legacyOrigin: cfg.legacyOrigin, indexable, csp, reportOnly: process.env.CSP_REPORT_ONLY === "1" }));
 
   // The server address must be in the app, and the old address must not be left in any page the player or a crawler reads.
   const left = [];
