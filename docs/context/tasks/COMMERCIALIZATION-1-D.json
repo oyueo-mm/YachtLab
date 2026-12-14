@@ -31,13 +31,15 @@
   "model_assignment": {
     "tier": "sonnet-medium",
     "rationale": "일반 감사·소규모 스크립트",
-    "verified": "unverifiable"
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
   },
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-14T12:10:00Z",
+  "updated_at": "2026-12-14T11:55:04Z",
   "next_steps": [
     "병합 뒤 Usage watch 수동 실행으로 실제 API 응답 검증, 행 쓰기 지표 추가",
     "Chrome 연결 뒤 Cloudflare 사용량·지출 한도·최신 웹 통계 재확인"
