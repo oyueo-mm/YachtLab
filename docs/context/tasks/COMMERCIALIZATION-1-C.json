@@ -8,7 +8,7 @@
   "prs": [
     664
   ],
-  "last_success_step": "#664 병합(1f91a3f). 광고 동의 UI·공개 전 남은 항목 문서 작성, 시험 통과",
+  "last_success_step": "#671 병합. 운영 CORS 장애 확인, 핫픽스 작성",
   "approvals": [
     {
       "item": "운영자 실명·공식 개인정보 문의 주소·시행일=공개일",
@@ -27,12 +27,12 @@
     "detail": "공개 전 OWNER 확인 항목은 DATA-FLOW-INVENTORY §6"
   },
   "next_steps": [
-    "광고 동의 PR 독립 검증·병합",
-    "privacy@ 수신 확인·LEGAL_* 변수 등록(Chrome 연결 시 직접, 아니면 OWNER)",
-    "수동 Worker 승인 묶음(#664 허브 release-guard:auth) 배포 뒤 실서비스 로그인·쿠키 기술 검증",
-    "PLAY_STATS 활성화 PR에서 STATS_CONSENT_MODE=opt-in 전환",
-    "광고 공급자 확정 시 방침 2·3·7·8항·약관 제4조·CSP 허용 호스트",
-    "탈퇴 시 순위표 정리 400일 상한 제거(S-3)"
+    "핫픽스 병합·Pages 배포 뒤 실서비스 /api/features·로그인 재확인",
+    "수동 Worker 릴리스(D-1482 포함) 반영 뒤 cookieSessionsLive 켜는 PR",
+    "privacy@ 수신·LEGAL_* 변수",
+    "PLAY_STATS 활성화 PR에서 opt-in 전환",
+    "광고 공급자 확정 시 방침·CSP 갱신",
+    "탈퇴 시 순위표 정리 400일 상한(S-3)"
   ],
   "model_assignment": {
     "tier": "sonnet-medium",
@@ -61,6 +61,11 @@
       "id": "D-1483",
       "what": "광고 동의 UI(슬롯 안 1회 질문, 기본 거부, 동등 버튼, 14세 이상 문구, 설정 철회) 기능 꺼짐 상태로 구현",
       "why": "코디네이터 12-14 15:10 지시, 광고 활성화 게이트 1"
+    },
+    {
+      "id": "D-1484",
+      "what": "쿠키 세션 클라이언트 요청을 Worker 릴리스 뒤에만 켜는 핫픽스",
+      "why": "클라이언트가 먼저 배포돼 구버전 Worker와 CORS 충돌, 운영 API 차단(12-14 16:44Z)"
     }
   ],
   "metrics": {
@@ -85,5 +90,5 @@
   ],
   "cycle": "COMMERCIALIZATION-1",
   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeHiuKgdNjL9QSC2Q5T332Na",
-  "updated_at": "2026-12-14T16:14:32Z"
+  "updated_at": "2026-12-14T16:47:13Z"
 }
