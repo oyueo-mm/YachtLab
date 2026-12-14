@@ -9,7 +9,7 @@
 | # | 흐름 | 저장 위치 | 식별성 | 근거 코드 | 방침 | 비고 |
 |---|---|---|---|---|---|---|
 | 1 | Google 로그인 | Worker(USERS DO) | 가명(`u_`+SHA-256 일부), 이메일·이름·사진 없음 | `oidc.ts` `scope: "openid"`, `userIdFor` | ✅ | 10분 HttpOnly 쿠키(`__Host-yl_oidc`)만 사용, 제3자 쿠키 없음 |
-| 2 | 로그인 세션 | Worker는 해시만, 브라우저 localStorage에 원문 | 가명 | `account.ts` `sha256(session)` | ✅ | 30일, 계정당 20개. 브라우저 저장은 XSS·제3자 스크립트에 노출됨(§4 S-2) |
+| 2 | 로그인 세션 | Worker는 해시만, 공식 사이트는 HttpOnly 쿠키, 그 밖은 localStorage 원문 | 가명 | `account.ts` `sha256(session)` | ✅ | 30일, 계정당 20개. 쿠키 이전으로 S-2 처리(D-1482), 처리방침 3·4·8항에 쿠키 반영 |
 | 3 | 닉네임·프로필·친구·차단 | USERS·FRIENDS DO, 친구 코드 색인 | 가명+자유 입력 닉네임 | `friends.ts` `names` | ✅ | 탈퇴 정리 큐로 상대 쪽 행까지 삭제 |
 | 4 | 온라인 대전·리뷰·전적 | HUB·USERS DO | 가명+닉네임 | `hub.ts`, `index.ts` | ✅ | 채팅은 정해진 문구·이모티콘만(자유 입력 없음) → 채팅 내용 보관 위험 낮음 |
 | 5 | **오늘의 요트·오늘의 퍼즐** | USERS DO(도전·퍼즐 답), 날짜별 DAILY_BOARDS DO(닉네임·점수·공개 범위) | 가명+닉네임 | `daily.ts` `entries`·`participants`·`best_entries` | ⚠️→✅ | **방침·약관에 전혀 없었음.** 3·4·6·5항과 약관 제4조에 추가. 탈퇴 시 순위표 행 삭제 확인(`deleteAccount`) |

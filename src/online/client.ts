@@ -3,6 +3,7 @@ import { validateNickname } from "../identity/nickname";
 import type { OnlineAction } from "./protocol";
 import { authHeader, session } from "../identity/account-client";
 import { credentialsFor, isCookieSession } from "../identity/session-mode";
+import { t } from "../i18n";
 import { guest } from "../identity/local";
 import type { PlayerView } from "./server-engine";
 import type { AiSeat, ApiError, HoldState, JoinResponse, LobbyState, RematchOp, RematchState, RoomSummary, SeatCheck, SeriesSummary, ServerMessage, SpectateState } from "./wire";
@@ -421,7 +422,7 @@ export class QuickMatch {
       if (this.done) return;
       this.socketSession = await this.sessionForSocket();
       // a cookie session that could not get its token must not queue as a guest by accident
-      if (this.auth && !this.socketSession) return this.end("SESSION_EXPIRED", "로그인이 만료됐어요. 로그인 상태를 확인해 주세요.");
+      if (this.auth && !this.socketSession) return this.end("SESSION_EXPIRED", t("login.err.expired"));
       if (this.done || ws.readyState !== WebSocket.OPEN) return;
       ws.send(JSON.stringify({
         t: this.pending.cancelling && this.background ? "cancel" : "queue",

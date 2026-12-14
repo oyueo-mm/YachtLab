@@ -11,6 +11,7 @@ export const loginKo = {
   "login.err.storage": "이 브라우저가 로그인 정보를 저장하지 못했어요. 사생활 보호 모드와 저장소 차단을 끄고 다시 시도해 주세요. (오류 storage)",
   "login.err.network": "로그인 서버에 연결하지 못했어요. 연결을 확인하고 다시 시도해 주세요. (오류 network)",
   "login.err.startStorage": "이 브라우저에서는 로그인을 시작할 수 없어요. 사생활 보호 모드나 쿠키·저장소 차단을 끄고 다시 시도해 주세요.",
+  "login.err.expired": "로그인이 만료됐어요. 로그인 상태를 확인해 주세요.",
   "login.ok": "로그인했어요.",
   "login.openBrowser": "기본 브라우저로 열기",
   "inapp.title": "기본 브라우저에서 열어 주세요",
