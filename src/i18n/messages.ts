@@ -7,6 +7,7 @@ import { quickKo } from "./quick";
 import { sendKo } from "./send-ko";
 import { socialShopKo } from "./social-shop";
 import { drawKo } from "./draw";
+import { adsKo } from "./ads";
 import { shareKo } from "./share";
 import { loginKo } from "./login";
 import { boardSplitKo } from "./board-split";
@@ -28,6 +29,7 @@ export const ko = {
   ...reviewSummaryKo,
   ...reviewMultiKo,
   ...drawKo,
+  ...adsKo,
   ...shareKo,
   ...loginKo,
   ...boardSplitKo,
