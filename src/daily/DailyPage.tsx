@@ -177,9 +177,8 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
       {!today ? <p className="econ-note" role="status">불러오는 중…</p> : (
         <>
           <SharedChallenge today={today.date} now={Date.now() + skew} member={member} onPlay={(d) => void openArchive(d)} />
-          <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onPractice={() => void openOfficial("practice")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} />
+          <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onPractice={() => void openOfficial("practice")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} onChallenge={() => startChallenge(newChallengeId(), null)} />
           {today.ranking && <RankingPanel server={server} date={today.date} member={member} extras={!!today.extras} visibility={today.me?.visibility ?? null} onVisibility={reload} reloadKey={today.me?.official?.status ?? ""} />}
-          <ChallengeStart onStart={() => startChallenge(newChallengeId(), null)} />
           <button type="button" className="text-button daily-archive-link" onClick={() => setScreen({ kind: "archive" })}><History size={15} aria-hidden="true" /> {t("daily.home.past")}</button>
         </>
       )}
@@ -209,7 +208,7 @@ function SharedChallenge({ today, now, member, onPlay }: { today: string; now: n
 }
 
 /** Home cards: 오늘의 도전 and 오늘의 퍼즐 (exported for the shell owner to place on the lobby). */
-export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra, onPuzzles, onSignIn }: { today: api.Today; member: boolean; onOfficial: () => void; onPractice: () => void; onExtra?: (mode: "extra1" | "extra2") => void; onPuzzles: () => void; onSignIn: () => void }) {
+export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra, onPuzzles, onSignIn, onChallenge }: { today: api.Today; member: boolean; onOfficial: () => void; onPractice: () => void; onExtra?: (mode: "extra1" | "extra2") => void; onPuzzles: () => void; onSignIn: () => void; onChallenge?: () => void }) {
   const o = today.me?.official ?? null;
   const solved = today.me?.puzzleResults ?? [];
   const reward = today.rewards?.enabled ? today.rewards : null;
@@ -267,6 +266,18 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra,
           <button className="primary" disabled={!today.puzzles.length} onClick={onPuzzles}>{puzzlesDone ? t("daily.home.viewResult") : solved.length > 0 ? t("daily.home.puzzleContinue") : "퍼즐 풀기"}</button>
         </footer>
       </article>
+      {onChallenge && (
+        <article className="daily-card daily-challenge" aria-labelledby="daily-card-challenge">
+          <header className="daily-card-head">
+            <h2 id="daily-card-challenge"><Swords size={18} aria-hidden="true" /> 같은 주사위로 겨루기</h2>
+            <p>가입 없이 바로 해요</p>
+          </header>
+          <div className="daily-card-body">
+            <p>한 판 하고 점수를 링크로 보내면, 친구가 같은 주사위로 도전해요. 기록은 남지 않아요.</p>
+          </div>
+          <footer className="daily-card-foot"><button className="primary" onClick={onChallenge}>도전장 만들기</button></footer>
+        </article>
+      )}
     </div>
   );
 }
@@ -366,16 +377,6 @@ function ChallengeInvite({ target, onStart, onClose }: { target: number | null; 
         <button className="secondary" onClick={onClose}>닫기</button>
       </div>
     </aside>
-  );
-}
-
-function ChallengeStart({ onStart }: { onStart: () => void }) {
-  return (
-    <section className="daily-shared daily-challenge" aria-labelledby="daily-challenge-title">
-      <h2 id="daily-challenge-title"><Swords size={18} aria-hidden="true" /> 같은 주사위로 겨루기</h2>
-      <p>가입 없이 한 판 하고 점수를 링크로 보내면, 친구가 같은 주사위로 도전해요. 기록은 남지 않아요.</p>
-      <div className="daily-card-actions"><button className="primary" onClick={onStart}>도전장 만들기</button></div>
-    </section>
   );
 }
 
