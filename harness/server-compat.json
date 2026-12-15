@@ -1,0 +1,7 @@
+{
+  "_": "Client/server compatibility probe (scripts/ci/compat-probe.mjs, HARNESS-ENGINEERING-1 H-016). Read-only GET/OPTIONS against the live servers on every Pages deploy.",
+  "origin": "https://yachtdicelab.app",
+  "site": "https://yachtdicelab.app/",
+  "servers": ["https://yachtlab-online.hoho96385210.workers.dev", "https://api.yachtdicelab.app"],
+  "expect": { "signIn": true, "quickMatch": true, "ads": false }
+}
