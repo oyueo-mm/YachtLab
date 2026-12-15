@@ -31,28 +31,31 @@ for (const width of [1280, 390, 320] as const) {
     const page = await ctx.newPage();
     await page.goto(`${ORIGIN}/YachtLab/?online-server=${encodeURIComponent(worker.url)}#daily`);
     const cards = page.locator(".daily-card");
-    await expect(cards).toHaveCount(2, { timeout: 20_000 });
+    await expect(cards).toHaveCount(3, { timeout: 20_000 }); // 오늘의 도전 · 오늘의 퍼즐 · 같은 주사위로 겨루기(X06b)
     await expect(page.locator(".daily-records")).toHaveCount(0);
     await expect(page.locator(".daily-archive")).toHaveCount(0);
     const box = async (sel: string, i: number) => (await cards.nth(i).locator(sel).first().boundingBox())!;
-    const [a, b] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
+    const a = await cards.nth(0).boundingBox();
     if (width >= 800) {
       // side by side: same height, same top, title / divider / bottom button on the same Y, same button height
-      expect(Math.abs(a!.height - b!.height)).toBeLessThanOrEqual(1);
-      expect(Math.abs(a!.y - b!.y)).toBeLessThanOrEqual(1);
-      for (const sel of ["h2", ".daily-card-body", ".daily-card-foot", ".daily-card-foot > button"]) {
-        const [x, y] = [await box(sel, 0), await box(sel, 1)];
-        expect(Math.abs(x.y - y.y), sel + " y").toBeLessThanOrEqual(1);
-        expect(Math.abs(x.height - y.height) <= 1 || sel === ".daily-card-body", sel + " height").toBeTruthy();
+      for (const i of [1, 2]) {
+        const b = await cards.nth(i).boundingBox();
+        expect(Math.abs(a!.height - b!.height)).toBeLessThanOrEqual(1);
+        expect(Math.abs(a!.y - b!.y)).toBeLessThanOrEqual(1);
+        for (const sel of ["h2", ".daily-card-body", ".daily-card-foot", ".daily-card-foot > button"]) {
+          const [x, y] = [await box(sel, 0), await box(sel, i)];
+          expect(Math.abs(x.y - y.y), sel + " y").toBeLessThanOrEqual(1);
+          expect(Math.abs(x.height - y.height) <= 1 || sel === ".daily-card-body", sel + " height").toBeTruthy();
+        }
+        const [x, y] = [await box(".daily-card-foot > button", 0), await box(".daily-card-foot > button", i)];
+        expect(Math.abs(x.height - y.height)).toBeLessThanOrEqual(1);
       }
-      const [x, y] = [await box(".daily-card-foot > button", 0), await box(".daily-card-foot > button", 1)];
-      expect(Math.abs(x.height - y.height)).toBeLessThanOrEqual(1);
     }
     for (const b of await page.locator(".daily-card-foot > button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await page.getByRole("button", { name: "지난 도전" }).click();
     await expect(page.locator(".daily-archive")).toBeVisible();
     await page.getByRole("button", { name: /오늘의 요트로/ }).click();
-    await expect(cards).toHaveCount(2);
+    await expect(cards).toHaveCount(3);
   });
 }

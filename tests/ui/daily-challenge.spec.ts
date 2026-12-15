@@ -97,5 +97,5 @@ test("도전장 만들기: 링크 없이 시작해 한 판을 마치면 점수�
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   const url = new URL(/https?:\/\/\S+/.exec(copied)?.[0] ?? "");
   expect(url.searchParams.get("ch")).toMatch(/^[a-z2-9]{8}$/);
-  expect([...url.searchParams.keys()].sort()).toEqual(["ch", "t", "utm_campaign", "utm_medium", "utm_source"]);
+  expect([...url.searchParams.keys()].sort()).toEqual(["ch", "t", "utm_campaign", "utm_content", "utm_medium", "utm_source"]);
 });
