@@ -66,6 +66,7 @@ export function runFacts(run, jobs) {
     runner: jobs.reduce((s, j) => s + dur(j), 0),
     queue: created.length ? Math.max(0, ...created) : NaN,
     shardSpan: shards.length ? (Math.max(...shards.map((j) => Date.parse(j.completed_at))) - Math.min(...shards.map((j) => Date.parse(j.started_at)))) / 60000 : NaN,
+    shards: shards.length,
     shardMax: sd.length ? Math.max(...sd) : NaN, shardMin: sd.length ? Math.min(...sd) : NaN,
     unit: ran(unit) ? dur(unit) : NaN, build: ran(build) ? dur(build) : NaN,
     scope: ran(scope) ? dur(scope) : NaN,

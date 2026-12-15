@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, CircleHelp, History, Puzzle, Trophy, Users } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDays, CircleHelp, History, Puzzle, Share2, Swords, Trophy, Users } from "lucide-react";
 import { t } from "../i18n";
 import { useCoach } from "../ui/Coach";
 import "../ui/coach.css";
@@ -7,7 +7,7 @@ import { DailyTutorial } from "./DailyTutorial";
 import { isVisibility, type Visibility } from "./ranking";
 import { serverFeatures } from "../online/client";
 import { useNickname } from "../identity/display-name";
-import { sharedDailyDate } from "./calendar";
+import { archiveDates, sharedDailyDate } from "./calendar";
 import { archiveDriver, saveArchiveResult } from "./archive";
 import * as api from "./client";
 import type { DailyView } from "./game";
@@ -15,6 +15,9 @@ import DailyGame, { type Driver } from "./DailyGame";
 import { DailyArchive } from "./DailyArchive";
 import DailyPuzzles from "./DailyPuzzles";
 import { DailyShareButton } from "./DailyShare";
+import { challengeDriver, challengeLabel, challengeOutcome, challengeShareText, challengeUrl, newChallengeId, parseChallenge } from "./challenge";
+import { copyText, shareStatName } from "../share/image-share";
+import { trackFeature } from "../analytics/play-stats";
 import { LEVEL_LABELS, type PuzzleLevel } from "./puzzles/types";
 import { AI_REFERENCE_SCORE } from "./DailyProfileStats";
 import "./daily.css";
@@ -24,7 +27,8 @@ import "./daily.css";
  * server reports `features.daily` (production: off). Placing its cards on the home lobby and in the
  * common navigation is left to the shell owner (01): `DailyHomeCards` is exported for that.
  */
-type Screen = { kind: "home" } | { kind: "game"; driver: Driver; initial: Pick<api.AttemptView, "status" | "ranked" | "state"> } | { kind: "puzzles"; date: string; closed: boolean } | { kind: "archive" };
+type ChallengeRun = { id: string; target: number | null; nonce: number };
+type Screen = { kind: "home" } | { kind: "game"; driver: Driver; initial: Pick<api.AttemptView, "status" | "ranked" | "state">; challenge?: ChallengeRun } | { kind: "puzzles"; date: string; closed: boolean } | { kind: "archive" };
 
 const commitKey = "yachtlab-daily-commitments";
 function rememberCommitment(date: string, c: string) {
@@ -84,6 +88,10 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
   const [tick, setTick] = useState(0);
   const [officialDone, setOfficialDone] = useState<DailyView | null>(null);
   const member = api.signedIn();
+  // X06b: a friend's challenge link (?ch=…&t=…) — opened without signing in, played in this browser, nothing recorded.
+  const challengeLink = useMemo(() => parseChallenge(location.search), []);
+  const [inviteClosed, setInviteClosed] = useState(false);
+  const [challengeDone, setChallengeDone] = useState<DailyView | null>(null);
   const reload = () => setTick((n) => n + 1);
   // DAILY-TUTORIAL-1: opens once on the first visit and from the 사용법 button / settings help. A friend's shared-result
   // link keeps its own purpose (the challenge named in the link), so it never opens the guide by itself.
@@ -120,16 +128,31 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
       setError(e instanceof Error ? e.message : String(e));
     }
   };
+  const startChallenge = (id: string, target: number | null) => {
+    const run = challengeDriver(id);
+    const nonce = Date.now();
+    setError("");
+    setChallengeDone(null);
+    setInviteClosed(true);
+    setScreen({
+      kind: "game", challenge: { id, target, nonce }, initial: { status: "playing", ranked: false, state: run.view() },
+      driver: { mode: "challenge", date: challengeLabel(id), step: async (_seq, step) => ({ attempt: { status: "playing", ranked: false, state: run.step(step) } }) },
+    });
+  };
   const finished = (driver: Driver, v: DailyView) => {
     if (driver.mode === "archive") saveArchiveResult({ date: driver.date, score: v.score, at: Date.now() });
     if (driver.mode === "official") setOfficialDone(v);
+    if (driver.mode === "challenge") setChallengeDone(v);
   };
 
   if (screen.kind === "game")
     return (
       <>
-        <DailyGame key={screen.driver.mode + screen.driver.date + screen.initial.state.seq} driver={screen.driver} initial={screen.initial} name={nickname || "나"}
+        <DailyGame key={screen.driver.mode + screen.driver.date + screen.initial.state.seq + (screen.challenge?.nonce ?? "")} driver={screen.driver} initial={screen.initial} name={nickname || "나"}
           onFinished={(v) => finished(screen.driver, v)} onExit={() => { setScreen({ kind: "home" }); setOfficialDone(null); reload(); }} />
+        {screen.challenge && challengeDone && (
+          <ChallengeAfter run={screen.challenge} view={challengeDone} onRetry={() => startChallenge(screen.challenge!.id, screen.challenge!.target)} onNew={() => startChallenge(newChallengeId(), null)} />
+        )}
         {screen.driver.mode === "official" && (officialDone || screen.initial.state.done) && (
           <OfficialAfter server={server} date={screen.driver.date} view={officialDone ?? screen.initial.state} ranked={screen.initial.ranked} onPractice={() => { setOfficialDone(null); void openOfficial("practice"); }} />
         )}
@@ -150,11 +173,13 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
       </div>
       {tour.open && <DailyTutorial rewards={today?.rewards ?? null} ranking={!!today?.ranking} onClose={tour.close} />}
       {error && <p role="alert" className="error">{error}</p>}
+      {challengeLink && !inviteClosed && <ChallengeInvite target={challengeLink.target} onStart={() => startChallenge(challengeLink.id, challengeLink.target)} onClose={() => setInviteClosed(true)} />}
       {!today ? <p className="econ-note" role="status">불러오는 중…</p> : (
         <>
-          <SharedChallenge today={today.date} onPlay={(d) => void openArchive(d)} />
+          <SharedChallenge today={today.date} now={Date.now() + skew} member={member} onPlay={(d) => void openArchive(d)} />
           <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onPractice={() => void openOfficial("practice")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} />
           {today.ranking && <RankingPanel server={server} date={today.date} member={member} extras={!!today.extras} visibility={today.me?.visibility ?? null} onVisibility={reload} reloadKey={today.me?.official?.status ?? ""} />}
+          <ChallengeStart onStart={() => startChallenge(newChallengeId(), null)} />
           <button type="button" className="text-button daily-archive-link" onClick={() => setScreen({ kind: "archive" })}><History size={15} aria-hidden="true" /> {t("daily.home.past")}</button>
         </>
       )}
@@ -163,16 +188,20 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
 }
 
 /** DAILY-2: a friend's result link names a day. Today's day is the card below; a closed day replays in this browser (no ranking, no request per step). */
-function SharedChallenge({ today, onPlay }: { today: string; onPlay: (date: string) => void }) {
+function SharedChallenge({ today, now, member, onPlay }: { today: string; now: number; member: boolean; onPlay: (date: string) => void }) {
   const [dismissed, setDismissed] = useState(false);
   const date = useMemo(() => sharedDailyDate(location.search), []);
   if (!date || dismissed || date > today) return null;
   const isToday = date === today;
+  // GROWTH-FIRST X06a: today's dice stay secret until the day closes, and the official run needs a sign-in. A visitor who is not
+  // signed in could meet a wall right at the friend's link, so the last closed day (public key, plays in this browser) is one tap away.
+  const taste = isToday && !member ? archiveDates(now, 1)[0] ?? null : null;
   return (
     <aside className="daily-shared" role="note">
-      <p>친구가 {date.slice(5).replace("-", "/")} 오늘의 요트 결과를 공유했어요. {isToday ? "아래 오늘의 도전에서 같은 주사위로 겨뤄 보세요." : "그날의 같은 주사위로 지금 다시 해볼 수 있어요."}</p>
+      <p>친구가 {date.slice(5).replace("-", "/")} 오늘의 요트 결과를 공유했어요. {isToday ? (taste ? "오늘의 도전은 로그인하면 같은 주사위로 겨룰 수 있어요. 가입 없이 어제의 도전부터 해볼 수 있어요." : "아래 오늘의 도전에서 같은 주사위로 겨뤄 보세요.") : "그날의 같은 주사위로 지금 다시 해볼 수 있어요."}</p>
       <div className="daily-card-actions">
         {!isToday && <button className="primary" onClick={() => onPlay(date)}>그날의 도전 해보기</button>}
+        {taste && <button className="primary" onClick={() => onPlay(taste)}>어제의 도전 해보기</button>}
         <button className="secondary" onClick={() => setDismissed(true)}>닫기</button>
       </div>
     </aside>
@@ -327,6 +356,62 @@ function RankingPanel({ server, date, member, extras, visibility, onVisibility, 
 export { AI_REFERENCE_SCORE };
 
 /** Shown under a finished official game: server score, AI reference (personal), share, practice. */
+/** X06b: a friend's challenge link. The same dice for everyone who opens it, no sign-in, nothing recorded. */
+function ChallengeInvite({ target, onStart, onClose }: { target: number | null; onStart: () => void; onClose: () => void }) {
+  return (
+    <aside className="daily-shared daily-challenge" role="note" aria-label="친구의 도전장">
+      <p>{target === null ? "친구가 도전장을 보냈어요." : `친구가 ${target}점으로 도전장을 보냈어요.`} 같은 주사위로 가입 없이 겨뤄 보세요.</p>
+      <div className="daily-card-actions">
+        <button className="primary" onClick={onStart}><Swords size={16} aria-hidden="true" /> 도전 시작</button>
+        <button className="secondary" onClick={onClose}>닫기</button>
+      </div>
+    </aside>
+  );
+}
+
+function ChallengeStart({ onStart }: { onStart: () => void }) {
+  return (
+    <section className="daily-shared daily-challenge" aria-labelledby="daily-challenge-title">
+      <h2 id="daily-challenge-title"><Swords size={18} aria-hidden="true" /> 같은 주사위로 겨루기</h2>
+      <p>가입 없이 한 판 하고 점수를 링크로 보내면, 친구가 같은 주사위로 도전해요. 기록은 남지 않아요.</p>
+      <div className="daily-card-actions"><button className="primary" onClick={onStart}>도전장 만들기</button></div>
+    </section>
+  );
+}
+
+function ChallengeAfter({ run, view, onRetry, onNew }: { run: ChallengeRun; view: DailyView; onRetry: () => void; onNew: () => void }) {
+  const [note, setNote] = useState("");
+  const box = useRef<HTMLElement | null>(null);
+  // the result sits under the game: bring it into view so the send button is the first thing seen
+  useEffect(() => { box.current?.scrollIntoView({ block: "center" }); }, []);
+  const outcome = challengeOutcome(view.score, run.target);
+  const send = async () => {
+    const text = challengeShareText(view.score, run.target, challengeUrl(run.id, view.score));
+    const nav = navigator as Navigator & { share?: (data: { text: string }) => Promise<void> };
+    if (typeof nav.share === "function") {
+      try {
+        await nav.share({ text });
+        trackFeature(shareStatName("share", true));
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+      }
+    }
+    const ok = await copyText(text);
+    trackFeature(shareStatName("copy", ok));
+    setNote(ok ? "도전장 링크를 복사했어요. 친구에게 붙여넣어 보내세요." : "복사하지 못했어요. 주소창의 링크를 직접 복사해 주세요.");
+  };
+  return (
+    <section ref={box} className="daily-after daily-challenge-after" aria-label="도전장 결과">
+      <p><strong>{view.score}점</strong>{run.target !== null && <> · 친구 {run.target}점 {outcome === "win" ? "이겼어요" : outcome === "lose" ? "졌어요" : "동점이에요"}</>}</p>
+      <button className="primary" onClick={() => void send()}><Share2 size={16} aria-hidden="true" /> {run.target === null ? "친구에게 도전장 보내기" : "친구에게 다시 도전장 보내기"}</button>
+      <button className="secondary" onClick={onRetry}>같은 주사위로 다시</button>
+      <button className="secondary" onClick={onNew}>새 도전장</button>
+      {note && <p className="daily-rank-note" role="status">{note}</p>}
+    </section>
+  );
+}
+
 function OfficialAfter({ server, date, view, ranked, onPractice }: { server: string; date: string; view: DailyView; ranked: boolean; onPractice: () => void }) {
   const [rank, setRank] = useState<api.RankingPage | null>(null);
   const [rankingOn, setRankingOn] = useState(false);
