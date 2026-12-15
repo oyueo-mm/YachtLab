@@ -6919,9 +6919,9 @@
     666
    ],
    "head": null,
-   "updatedAt": "2026-12-15T01:13:54Z",
-   "lastStep": "#673 병합(D-1349, 27f7513). OWNER 12-15 요구로 D-1530(호환 게이트·배포 뒤 검증·자동 롤백, 사건 H-016) 구현·시험 통과, PR 대기",
-   "nextStep": "D-1530 PR 독립 검증·병합",
+   "updatedAt": "2026-12-15T02:00:20Z",
+   "lastStep": "#675 병합(D-1530, 708cf42, 독립 검증 pass). 첫 실배포에서 공식 사이트(deploy-site.yml)가 게이트 밖임을 발견(H-017) → D-1531 구현·시험 통과, PR 대기",
+   "nextStep": "D-1531 PR 독립 검증·병합",
    "remaining": 5,
    "remainingFirst": [
     "병합 뒤 새 스레드에서 Hook 실동작 확인(echo $HARNESS_PROBE_TOKEN)",
@@ -14198,8 +14198,14 @@
   ]
  },
  "decisions": {
-  "total": 658,
+  "total": 659,
   "latest": [
+   {
+    "n": 1531,
+    "id": "D-1531",
+    "title": "호환 게이트를 공식 도메인 배포 경로(deploy-site.yml)에도 적용하고, 두 경로가 각자 자기 주소를 검증하게 한다",
+    "file": "docs/context/decisions/D-1531.md"
+   },
    {
     "n": 1530,
     "id": "D-1530",
@@ -14433,12 +14439,6 @@
     "id": "D-1343",
     "title": "HARNESS-ENGINEERING-1 후속: OWNER 승인의 증거는 계정이 아니라 보호된 채널(Environment 승인을 거친 워크플로 체크 런)로 삼고, Code Owners 필수 제안은 철회한다",
     "file": "docs/context/decisions/D-1343.md"
-   },
-   {
-    "n": 1342,
-    "id": "D-1342",
-    "title": "HARNESS-ENGINEERING-1: 권한 확대·승인 규칙 약화·신규 비용 가능성은 OWNER 승인 표식(YACHTLAB-OWNER-APPROVAL) 없이 병합하지 않고, 하네스·정책 파일 변경은 high로 올린다",
-    "file": "docs/context/decisions/D-1342.md"
    }
   ],
   "legacyCount": 431
