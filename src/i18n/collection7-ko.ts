@@ -4,7 +4,7 @@
  */
 export const COLLECTION7_KO = {
   family: { celestial: "천국·지옥" },
-  name: { heaven: "천국", hell: "지옥", heavenWing: "천상의 날개", hellEmber: "심연의 업화" },
+  name: { heaven: "천국", hell: "지옥", heavenWing: "천사", hellEmber: "악마" },
   /** [Lv.2, Lv.3] effect text per item id (dice-fx.ts / board-fx.ts show them in the shop and the inventory). */
   fx: {
     "dice.heaven_wing": ["하얀 깃털과 금빛이 따라와요", "착지하면 빛의 고리가 번지고 깃털이 흩날려요"],
@@ -18,7 +18,7 @@ export const COLLECTION7_KO = {
   },
   /** The two collections meet: a heaven die on the hell board and a hell die on the heaven board (presentation only). */
   cross: {
-    heavenOnHell: "천국 주사위가 지옥 보드에 닿으면 금빛이 균열을 타고 흘러 균열이 아물고 봉인이 금색으로 켜져요",
-    hellOnHeaven: "지옥 주사위가 천국 보드에 닿으면 대리석이 그을려 불씨 균열이 번지고 깃털이 타요",
+    heavenOnHell: "천사 주사위가 지옥 보드판에 닿으면 금빛이 균열을 타고 흘러 균열이 아물고 봉인이 금색으로 켜져요",
+    hellOnHeaven: "악마 주사위가 천국 보드판에 닿으면 대리석이 그을려 불씨 균열이 번지고 깃털이 타요",
   },
 };

@@ -24,10 +24,10 @@ export const CELESTIAL_VARIANT_TEXT: Record<string, { name: string; note: string
   ],
 };
 /** The dice collection the dice on the table are imagined to belong to (no dice catalogue entry exists yet): the synergy and the cross synergy. */
-export const AFFINITY_LABEL = ["주사위 조합 없음", "천국 주사위", "지옥 주사위"] as const;
+export const AFFINITY_LABEL = ["주사위 조합 없음", "천사 주사위", "악마 주사위"] as const;
 export const AFFINITY_NOTE: Record<string, string[]> = {
-  "board.heaven": ["", "같은 테마 시너지: 빛의 파문과 후광이 더 커져요", "교차 시너지: 지옥 주사위가 닿은 대리석이 그을려 불씨 균열이 번지고 깃털이 타요"],
-  "board.hell": ["", "교차 시너지: 천국 주사위의 금빛에 균열이 아물고 봉인이 금색으로 켜져요", "같은 테마 시너지: 균열이 더 사납게 달아올라요"],
-  "board.heaven.v1": ["", "같은 테마 시너지: 빛의 파문과 후광이 더 커져요", "교차 시너지: 지옥 주사위가 닿은 대리석에 불씨 균열이 번지고 빛이 붉게 물들어요"],
-  "board.hell.v1": ["", "교차 시너지: 천국 주사위의 금빛이 균열을 타고 흐르고 봉인이 금색으로 켜져요", "같은 테마 시너지: 균열이 더 사납게 달아올라요"],
+  "board.heaven": ["", "같은 테마 시너지: 빛의 파문과 후광이 더 커져요", "교차 시너지: 악마 주사위가 닿은 대리석이 그을려 불씨 균열이 번지고 깃털이 타요"],
+  "board.hell": ["", "교차 시너지: 천사 주사위의 금빛에 균열이 아물고 봉인이 금색으로 켜져요", "같은 테마 시너지: 균열이 더 사납게 달아올라요"],
+  "board.heaven.v1": ["", "같은 테마 시너지: 빛의 파문과 후광이 더 커져요", "교차 시너지: 악마 주사위가 닿은 대리석에 불씨 균열이 번지고 빛이 붉게 물들어요"],
+  "board.hell.v1": ["", "교차 시너지: 천사 주사위의 금빛이 균열을 타고 흐르고 봉인이 금색으로 켜져요", "같은 테마 시너지: 균열이 더 사납게 달아올라요"],
 };

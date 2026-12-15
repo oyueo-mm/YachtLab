@@ -54,8 +54,8 @@ describe("the four products", () => {
   });
   it("the dice carry the existing looks (marble wings, abyssal embers); the sparkle and the pulse come with the levels", () => {
     const w = itemById("dice.heaven_wing")!, h = itemById("dice.hell_ember")!;
-    expect(w.name).toBe("천상의 날개");
-    expect(h.name).toBe("심연의 업화");
+    expect(w.name).toBe("천사"); // renamed from "천상의 날개" (OWNER 12-15, CELESTIAL-INFERNAL-4); ids, prices and odds unchanged
+    expect(h.name).toBe("악마"); // renamed from "심연의 업화"
     expect(lookAt(w, 1).dice).toMatchObject({ face: "#f3eee0", pattern: "celestial", accent: "#c9a23c", finish: "gloss" });
     expect(lookAt(h, 1).dice).toMatchObject({ face: "#0d0912", pattern: "infernal", accent: "#ff6a2a", finish: "gloss" });
     expect(lookAt(w, 1).dice?.glow).toBeUndefined();
@@ -82,7 +82,7 @@ describe("the four products", () => {
 });
 
 describe("two independent collections and the cross synergy", () => {
-  it("heaven = 천상의 날개 + 천국, hell = 심연의 업화 + 지옥; the items belong to no other collection", () => {
+  it("heaven = 천사 + 천국, hell = 악마 + 지옥; the items belong to no other collection", () => {
     const heaven = COLLECTIONS.find((c) => c.id === "heaven")!, hell = COLLECTIONS.find((c) => c.id === "hell")!;
     expect([heaven.dice, heaven.boards]).toEqual([["dice.heaven_wing"], ["board.heaven"]]);
     expect([hell.dice, hell.boards]).toEqual([["dice.hell_ember"], ["board.hell"]]);
