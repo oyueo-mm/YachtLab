@@ -14,7 +14,7 @@
     564
   ],
   "head": null,
-  "last_success_step": "2차: 화면 분할·청크 실패 복구·자체 로더(#564, 병합), 병합 PR 재측정과 Shadow·투기 트리 연구 문서(D-1205)",
+  "last_success_step": "12-15 재측정: 보고서 6절 채움(헤드라인 wall·Runner는 개선되지 않음, 원인 분석 포함)",
   "tests": [
     {
       "name": "vitest tests/ci-*.test.ts tests/context-*.test.ts (로컬)",
@@ -37,7 +37,7 @@
     "DEVOPS-6"
   ],
   "remaining": [
-    "병합 일주일 뒤 ci-baseline 재측정과 보고서 6절 채우기",
+    "후보(미구현): 긴 시험 파일 분할로 샤드 한도 낮추기, 시험 총량 관리 — 별도 판단",
     "미해결 플레이크(재현 불가): profile-next1 스크롤 복원 경합, rewards-mobile",
     "OWNER 후보: 조직 이전(Merge Queue), 투기 병합 트리용 쓰기 권한(보안 검증 필요)"
   ],
@@ -78,8 +78,6 @@
     }
   ],
   "next_steps": [
-    "병합 일주일 뒤 `ci-baseline.mjs --days 6`으로 전후 비교",
-    "후속 플레이크 PR을 하나씩(병합 뒤 다음)",
     "OWNER 승인 대기 항목은 최종 보고에 묶어 전달"
   ],
   "metrics": {
@@ -118,5 +116,5 @@
     },
     "checkpoint": "2차: 지연 로딩 구현·전후 실측 완료, PR 전"
   },
-  "updated_at": "2026-12-08T05:50:28Z"
+  "updated_at": "2026-12-15T10:07:43Z"
 }
