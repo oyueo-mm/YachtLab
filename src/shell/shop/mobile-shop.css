@@ -213,7 +213,7 @@ dialog.modal.item-detail.item-detail-v2 {
 }
 @media (max-width: 340px) { .items-hub .cat-nav button { font-size: 11px; } }
 @media (orientation: landscape) and (max-height: 520px) {
-  .items-hub .shop-layout { grid-template-columns: 156px minmax(0, 1fr); gap: 12px; }
+  .items-hub .shop-layout { grid-template-columns: 132px minmax(0, 1fr); gap: 10px; }
   .items-hub .shop-side:not(.inv-side) { position: sticky; top: 52px; max-height: calc(100dvh - 60px); overflow-y: auto; margin: 0; padding: 0; background: none; backdrop-filter: none; scrollbar-width: none; }
   .items-hub .shop-side:not(.inv-side) .cat-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; overflow: visible; mask-image: none; padding: 0; }
   .items-hub .shop-side:not(.inv-side) .cat-nav button, .items-hub .shop-side:not(.inv-side) .cat-nav button:last-child {
@@ -240,4 +240,14 @@ dialog.modal.item-detail.item-detail-v2 {
 @media (orientation: landscape) and (max-height: 520px) {
   .items-hub .promo-dots { display: none; }
   .items-hub .promo-count { display: block; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* the carousel now shares its row with the category rail: a lower strip keeps the first products on screen */
+  .items-hub .promo .promo-slide { padding: 8px 16px; }
+  .items-hub .promo .promo-art { height: 84px; }
+  .items-hub .promo .promo-copy { gap: 4px; }
+  .items-hub .promo .promo-copy p { display: none; }
+  .items-hub .promo .promo-copy h2 { font-size: 18px; }
+  .items-hub .promo .promo-actions { flex-wrap: nowrap; margin-top: 2px; }
+  .items-hub .promo .promo-actions button { min-height: 40px; padding-inline: 10px; font-size: 13px; white-space: nowrap; }
 }
