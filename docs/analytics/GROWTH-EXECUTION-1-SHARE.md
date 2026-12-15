@@ -13,3 +13,14 @@
 
 ## 아직 안 되는 것
 D1·D7·D30 코호트(복귀 간격만), 매칭 성공률·가입 전후 이탈의 클라이언트 지표(서버 `signups`·방 기록 기반 별도 조사 필요). PLAY_STATS는 처리방침 공개 전까지 꺼짐이라 실수치 없음.
+
+## PLAY_STATS 활성화 조건 (2026-12-15 점검, 운영 `/api/features` `playStats:false` 직접 확인)
+순서대로 모두 충족해야 켠다. 1·2는 OWNER 몫, 3~5는 Claude 몫이다.
+
+1. 처리방침 공개: Actions 변수 `LEGAL_RELEASE`·`LEGAL_OPERATOR_NAME`·`LEGAL_PRIVACY_OFFICER`·`LEGAL_CONTACT_EMAIL`·`LEGAL_EFFECTIVE_DATE`(deploy-site.yml)를 채워 사이트를 재배포. 지금은 비어 있어 `LEGAL_RELEASED=false`. 실명은 저장소에 쓰지 않는다.
+2. 법적 요건: 개인정보위 회신(12-22 예정) 확인. 회신 전에도 opt-in 전환은 가능하지만 켜는 시점은 OWNER 판단.
+3. **동의 방식을 코드에서 opt-in으로 전환**: `src/analytics/consent.ts`의 `STATS_CONSENT_MODE`가 지금 `"opt-out"`(설정 기본 켜짐)이다. OWNER 12-05 결정은 기본 꺼짐 opt-in이므로 켜기 전에 반드시 `"opt-in"`으로 바꿔 배포해야 한다(그렇지 않으면 켜는 순간 기본 수집이 된다). 동의 카드·철회·관리자 "동의 표본" 표시는 이미 구현돼 있다. consent 변경은 개인정보 high 위험 PR로 독립 검증.
+4. Worker `PLAY_STATS = "on"`(wrangler.toml 변경, 수동 Worker 승인 1회). 켜면 `/api/features`의 `playStats`가 true.
+5. 켠 뒤 확인: 첫 방문 동의 카드, 거부 시 전송 0건, 동의 후 `visit`·`utm`·`acq.first_game`·`game.*`·`share.*`·`invite.*` 집계 도착, 관리자 행동 통계에 "동의 표본" 표기.
+
+주의: opt-in이면 표본은 동의한 이용자뿐이라 절대 수치가 아니라 비율·추세로만 해석한다. 홍보 유입 전환은 `utm.cmp`→`acq.first_game`→`game.finish`→`visit|return`→`share.*` 순.
