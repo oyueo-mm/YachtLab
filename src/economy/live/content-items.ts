@@ -305,7 +305,7 @@ export const COLLECTION4_BOARDS: ContentItem[] = [
 
 /**
  * CELESTIAL-INFERNAL-3 (OWNER 2026-12-14, catalog revision 12): 천국·지옥 컬렉션. Two mythic boards (the lab's second-pass direction A of each theme) and two mythic dice
- * (대리석 날개 → "천상의 날개", 심연의 불씨 → "심연의 업화"); always on sale (no season, not limited). Prices and upgrade costs are the mythic tier's (no economy change).
+ * (대리석 날개 → "천사"(was "천상의 날개"), 심연의 불씨 → "악마"(was "심연의 업화"); renamed 12-15); always on sale (no season, not limited). Prices and upgrade costs are the mythic tier's (no economy change).
  * They join the standard draw pool as wave 2 (DRAW_POOL_WAVES in draw.ts): the hand and tier odds, the 250 price and the refunds do not change.
  */
 const NEW12 = { rev: 12 };
