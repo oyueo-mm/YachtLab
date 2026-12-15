@@ -1,15 +1,15 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 250,
-  "active": 145,
+  "tasks": 251,
+  "active": 146,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 50,
    "verify": 73,
    "merge": 8,
-   "research": 12,
+   "research": 13,
    "live": 4,
    "abandoned": 1
   }
@@ -7536,6 +7536,67 @@
    ]
   },
   {
+   "id": "LANG-EN-1",
+   "goal": "OWNER-FEEDBACK-1216 §11: 영어 우선 다국어 서비스. 기존 i18n 조사, 영어 사전, 로케일 선택, 단계 계획",
+   "cycle": "GROWTH-ACTIVATE-1",
+   "track": "LANG-EN-1",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": null,
+   "risk": null,
+   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeS365GJxzjVX86pBxhWjkAX",
+   "branch": "claude/project-thread-p6kkf1",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-15T20:05:33Z",
+   "lastStep": "E0: 로케일 9종·선택 순서·영어 691키·시험·계획 문서",
+   "nextStep": "E0 PR 독립 검증·병합",
+   "remaining": 6,
+   "remainingFirst": [
+    "E0 PR 독립 검증·병합",
+    "E1 공통 셸 이전",
+    "E2 핵심 플레이 이전"
+   ],
+   "dependsOn": [],
+   "wait": {
+    "kind": "dependency",
+    "detail": "E0 PR 독립 검증·병합 뒤 E1~E3 스레드 분할",
+    "action": null,
+    "since": null
+   },
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "약관·처리방침 영어본 공개",
+     "state": "pending"
+    },
+    {
+     "item": "원어민 검수 외주 비용",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "영어 우선, 선택 가능 언어·자동 감지·선택기 공개는 출시 기준 충족까지 닫음"
+   ]
+  },
+  {
    "id": "LEGAL-1",
    "goal": "출시 법률·운영 정책 요건을 의무·조건부 의무·권장·전문가 확인으로 정리하고, 현재 기능에 맞춘 처리방침·이용약관·운영 정책 초안을 만든다(공개는 OWNER 승인)",
    "cycle": "MASTER-ROADMAP",
@@ -14388,6 +14449,32 @@
    {
     "state": "prep",
     "category": "legal",
+    "action": "약관·처리방침 영어본 공개",
+    "detail": "별도 승인(OWNER)",
+    "tasks": [
+     "LANG-EN-1"
+    ],
+    "sources": [
+     "tasks/LANG-EN-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
+    "category": "other",
+    "action": "원어민 검수 외주 비용",
+    "detail": "OWNER 승인 필요",
+    "tasks": [
+     "LANG-EN-1"
+    ],
+    "sources": [
+     "tasks/LANG-EN-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
+    "category": "legal",
     "action": "처리방침 최종 공개",
     "detail": "법률 문서 공개는 OWNER 승인 대상. 정책 화면 이식 PR이 준비되면 한 번에 요청",
     "tasks": [
@@ -14654,8 +14741,14 @@
   ]
  },
  "decisions": {
-  "total": 674,
+  "total": 675,
   "latest": [
+   {
+    "n": 1560,
+    "id": "D-1560",
+    "title": "다국어는 영어를 첫 완성 언어로 하고, 로케일 9종 구조를 지금 정의하되 선택 가능한 언어(SELECTABLE_LOCALES)와 자동 감지(AUTO_DETECT_LOCALES)는 영어 출시 기준(LANGUAGE-ROLLOUT §3)을 충족할 때까지 꺼 둔다. 언어 선택기는 LANGUAG",
+    "file": "docs/context/decisions/D-1560.md"
+   },
    {
     "n": 1552,
     "id": "D-1552",
@@ -14889,12 +14982,6 @@
     "id": "D-1381",
     "title": "대리석 컬렉션(흰·흑 대리석 주사위 + 대리석 보드판)과 크리스마스 컬렉션을 정식 컬렉션으로 등록하고 전용 시너지 연출을 둔다(COLLECTION-6).",
     "file": "docs/context/decisions/D-1381.md"
-   },
-   {
-    "n": 1380,
-    "id": "D-1380",
-    "title": "기간 한정 판매를 당분간 적용하지 않는다: 크리스마스 컬렉션을 상시 판매로 전환하고, OWNER가 따로 요청하기 전까지 신규 기간 한정 상품을 도입하지 않는다(COLLECTION-6).",
-    "file": "docs/context/decisions/D-1380.md"
    }
   ],
   "legacyCount": 431
