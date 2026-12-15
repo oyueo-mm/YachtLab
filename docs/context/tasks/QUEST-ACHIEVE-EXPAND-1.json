@@ -32,9 +32,13 @@
   ],
   "approvals": [
     {
-      "what": "패키지 B·후보 규모·월간 ×0.5 코인만·오프라인 승리 퀘스트 보류·교체 1회",
-      "by": "OWNER",
+      "item": "패키지 B·후보 규모·월간 ×0.5 코인만·오프라인 승리 퀘스트 보류·교체 1회 유지(방향)",
+      "state": "approved",
       "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeP14qebpHoNvL4vVWCFgDrX"
+    },
+    {
+      "item": "구현 후 Worker 배포(D-143 수동 승인)·정책 승인 기록",
+      "state": "pending"
     }
   ],
   "next_steps": [
