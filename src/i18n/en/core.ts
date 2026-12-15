@@ -104,6 +104,7 @@ export const enCore: Messages = {
   "daily.home.puzzleDesc": "One try per difficulty each day",
   "daily.home.rewardRanked": "Completion reward · official {official} · bonus {extra1} · bonus {extra2} coins (max {max} per day)",
   "daily.home.rewardPlain": "Finish the game for {n} coins (regardless of score)",
+  "daily.home.publicNote": "Official records are public with your nickname, score and rank.",
   "daily.home.viewResult": "View result",
   "daily.home.puzzleContinue": "Continue",
   "daily.home.past": "Past challenges",

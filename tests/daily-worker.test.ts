@@ -99,7 +99,7 @@ describe("오늘의 요트 (wrangler dev + 가짜 로컬 로그인)", () => {
     await call(worker, c, "/api/me/nickname", { nickname: "씨" });
 
     // practice before the official attempt is locked (no way to learn the day's dice first)
-    expect((await call(worker, a, "/api/daily/start", { date: DATE, mode: "practice" })).body.error.code).toBe("PRACTICE_LOCKED");
+    expect((await call(worker, a, "/api/daily/start", { date: DATE, mode: "practice" })).body.error.code).toBe("PRACTICE_OFF");
     // other dates: future refused, a past (already closed) date cannot be started officially
     expect((await call(worker, a, "/api/daily/start", { date: "2026-12-04", mode: "official" })).body.error.code).toBe("DAILY_NOT_OPEN");
     expect((await call(worker, a, "/api/daily/start", { date: "2026-12-01", mode: "official" })).body.error.code).toBe("DAILY_CLOSED");
@@ -134,18 +134,12 @@ describe("오늘의 요트 (wrangler dev + 가짜 로컬 로그인)", () => {
     // a finished attempt cannot continue, and starting again returns the finished attempt
     expect((await call(worker, a, "/api/daily/start", { date: DATE, mode: "official" })).body).toMatchObject({ created: false, attempt: { status: "finished" } });
 
-    // practice after the official: same tape, limited, not ranked
+    // same-day practice is off (OWNER-FEEDBACK-1216): one official challenge a day, before and after it
     const p = await call(worker, a, "/api/daily/start", { date: DATE, mode: "practice" });
-    expect(p.status).toBe(200);
-    expect(p.body.attempt.ranked).toBe(false);
+    expect(p.status).toBe(403);
+    expect(p.body.error.code).toBe("PRACTICE_OFF");
     const firstOfficialRoll = s1.body.attempt.state.dice;
-    expect(p.body.attempt.state.dice).toEqual(firstOfficialRoll);
-    await playThrough(worker, a, "practice", p.body.attempt.state);
-    expect((await call(worker, a, "/api/daily/start", { date: DATE, mode: "practice" })).status).toBe(200);
-    // the 2nd practice is resumed by start; finishing it and starting a 3rd exceeds DAILY_PRACTICE_PER_DAY=2
-    const p2 = await call(worker, a, `/api/daily/attempt?date=${DATE}&mode=practice`);
-    await playThrough(worker, a, "practice", p2.body.attempt.state);
-    expect((await call(worker, a, "/api/daily/start", { date: DATE, mode: "practice" })).body.error.code).toBe("PRACTICE_LIMIT");
+    expect(firstOfficialRoll).toHaveLength(5);
 
     // B and C play too
     const sb = await call(worker, b, "/api/daily/start", { date: DATE, mode: "official" });
@@ -214,7 +208,7 @@ describe("오늘의 요트 (wrangler dev + 가짜 로컬 로그인)", () => {
     const verified = replayLog(DATE, key, rev.body.log)!;
     expect(total(verified.card)).toBe(endA.score); // anyone can re-check the official score
     expect((await call(closed, a, "/api/daily/start", { date: DATE, mode: "official" })).body).toMatchObject({ attempt: { status: "finished" } });
-    expect((await call(closed, b, "/api/daily/start", { date: DATE, mode: "practice" })).body.error.code).toBe("DAILY_CLOSED");
+    expect((await call(closed, b, "/api/daily/start", { date: DATE, mode: "practice" })).body.error.code).toBe("PRACTICE_OFF");
     expect((await call(closed, null, `/api/daily/ranking?date=${DATE}`)).status).toBe(410); // D-141
     const pzClosed = await call(closed, b, `/api/daily/puzzles?date=${DATE}`);
     expect(pzClosed.body.puzzles.every((x: any) => x.key !== null)).toBe(true);

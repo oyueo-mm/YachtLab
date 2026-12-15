@@ -1,3 +1,4 @@
+import { VISIBILITY_FIXED_MESSAGE } from "../../src/i18n/daily";
 import { addDays, closesAt, dayPhase, DAILY_EPOCH, DAILY_RULES, daysBetween, isDailyDate, kstDate } from "../../src/daily/calendar";
 import { commitmentOf } from "../../src/daily/tape";
 import { toHex } from "../../src/daily/sha256";
@@ -174,7 +175,7 @@ async function cachedPage(deps: DailyDeps, date: string, kind: BoardKind, offset
   if (pageCache.size > 500) for (const [k, v] of pageCache) if (deps.now() - v.at > 300_000) pageCache.delete(k);
   return value;
 }
-const publicEntry = (e: BoardEntry & { rank: number }, me?: string): RankedEntry => ({ rank: e.rank, nickname: e.nickname, score: e.score, finishedAt: e.finishedAt, yacht: e.yacht, bonus: e.bonus, ...(me && e.userId === me ? { me: true as const } : {}) });
+const publicEntry = (e: BoardEntry & { rank: number }, me?: string): RankedEntry => ({ rank: e.rank, nickname: e.nickname, score: e.score, ...(me && e.userId === me ? { me: true as const } : {}) });
 const kindParam = (deps: DailyDeps, v: unknown): BoardKind => (v === "best" && deps.extras ? "best" : "first");
 
 /*
@@ -246,7 +247,7 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
     const mine = me ? (await deps.board(date).entriesFor([me.userId], kind))[0] : undefined;
     if (mine && !entries.some((e) => e.me) && mine.rank >= offset + 1 && (mine.rank <= offset + limit || entries.length < limit)) {
       entries.push(publicEntry(mine, me!.userId));
-      entries.sort((x, y) => x.rank - y.rank || x.finishedAt - y.finishedAt);
+      entries.sort((x, y) => x.rank - y.rank);
     }
     return deps.reply(200, { date, kind, rules: DAILY_RULES, final: dayPhase(date, now) === "closed", total: Math.max(page.total, mine?.rank ?? 0), offset, limit, entries, me: mine ? publicEntry(mine, me!.userId) : null, hiddenCount: page.entries.length - entries.length },
       me ? "private, no-store" : `public, max-age=${dayPhase(date, now) === "closed" ? 300 : 15}`);
@@ -367,11 +368,8 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
 
   if (path === "/api/daily/visibility" && method === "POST") {
     if (!deps.ranking) return fail(deps, 410, "RANKING_REMOVED", RANKING_REMOVED);
-    const input = await readJson();
-    if (!isVisibility(input.visibility)) return fail(deps, 400, "INVALID_COMMAND", "공개 범위를 다시 골라 주세요.");
-    const v = await u.dailyVisibility(input.visibility);
-    await Promise.all([today, addDays(today, -1)].map((d) => deps.board(d).setVisibility(me.userId, v))).catch(() => undefined);
-    return deps.reply(200, { visibility: v });
+    // OWNER-FEEDBACK-1216: new official records are always public; the setting is gone and old records keep their range.
+    return fail(deps, 410, "VISIBILITY_FIXED", VISIBILITY_FIXED_MESSAGE);
   }
 
 

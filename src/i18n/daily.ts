@@ -56,6 +56,7 @@ export const dailyKo = {
   "daily.home.puzzleDesc": "난이도마다 하루 1번",
   "daily.home.rewardRanked": "완료 보상 · 공식 {official} · 추가 {extra1} · 추가 {extra2}코인(하루 최대 {max})",
   "daily.home.rewardPlain": "끝까지 마치면 {n}코인(점수와 무관)",
+  "daily.home.publicNote": "공식 기록은 닉네임·점수·순위로 공개돼요.",
   "daily.home.viewResult": "결과 보기",
   "daily.home.puzzleContinue": "이어서 풀기",
   "daily.home.past": "지난 도전",
@@ -83,3 +84,7 @@ export const retryMessages = {
   tooEarly: "광고 시청이 끝나지 않았어요.",
   noTicket: "다시 도전 정보를 찾을 수 없어요.",
 } as const;
+/** Server answer when same-day practice is requested (OWNER-FEEDBACK-1216). Lives here so the worker adds no hard-coded Hangul. */
+export const DAILY_PRACTICE_OFF_MESSAGE = "오늘의 요트는 하루 한 번만 도전할 수 있어요.";
+/** Server answer to the removed range setting (OWNER-FEEDBACK-1216). */
+export const VISIBILITY_FIXED_MESSAGE = "오늘의 요트 기록은 공개로 고정돼요.";

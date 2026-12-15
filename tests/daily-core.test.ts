@@ -163,6 +163,20 @@ describe("서버 판정 게임", () => {
 
 describe("DailyPlayStore (계정 객체 SQLite)", () => {
   const limits = { practicePerDay: 2 };
+  it("공개 범위 고정: 배포 전에 시작한 기록은 당시 범위, 이후 시작한 기록은 공개 (소급 공개 없음)", () => {
+    const store = new DailyPlayStore(sqlite());
+    store.init();
+    store.setVisibility("private"); // the range this player had chosen before the setting was removed
+    // an attempt that started before the change has no range row: it keeps what was chosen
+    store.start(DATE, "official", key, T0, { ranked: true, limits });
+    const db = (store as unknown as { sql: DailySql }).sql;
+    db.exec("DELETE FROM daily_attempt_range");
+    expect(store.rangeFor(DATE, "official")).toBe("private");
+    // an attempt started after the change is public, whatever the old choice was
+    const next = addDays(DATE, 1);
+    store.start(next, "official", key, closesAt(DATE) + 1000, { ranked: true, limits });
+    expect(store.rangeFor(next, "official")).toBe("public");
+  });
   it("공식 도전은 하루 한 번: 다시 시작하면 같은 시도, 연습은 공식 완료 후에만", () => {
     const store = new DailyPlayStore(sqlite());
     store.init();
