@@ -1,0 +1,692 @@
+{
+  "evaluation": [
+    {
+      "asset": "base",
+      "score": 1,
+      "hardFail": false,
+      "checks": [
+        {
+          "id": "not-blank",
+          "score": 1,
+          "pass": true,
+          "value": 19.215,
+          "note": "Brightness varies across the picture",
+          "hard": true
+        },
+        {
+          "id": "exposure",
+          "score": 1,
+          "pass": true,
+          "value": 0,
+          "note": "Share of crushed blacks / blown whites",
+          "hard": false
+        },
+        {
+          "id": "sharpness",
+          "score": 1,
+          "pass": true,
+          "value": 43.928,
+          "note": "Fine detail (low = blurred)",
+          "hard": false
+        },
+        {
+          "id": "centre-calm",
+          "score": 1,
+          "pass": true,
+          "value": 0.842,
+          "note": "Detail in the middle (where dice land) relative to the edges; at most about 1",
+          "hard": false
+        },
+        {
+          "id": "palette",
+          "score": 1,
+          "pass": true,
+          "value": 11.673,
+          "note": "Distance of the direction's colours from what the picture contains (Lab)",
+          "hard": false
+        }
+      ]
+    },
+    {
+      "asset": "shell-a",
+      "score": 1,
+      "hardFail": false,
+      "checks": [
+        {
+          "id": "coverage",
+          "score": 1,
+          "pass": true,
+          "value": 0.719,
+          "note": "Opaque share of the picture box (not empty, not filling the box)",
+          "hard": true
+        },
+        {
+          "id": "key-clean",
+          "score": 1,
+          "pass": true,
+          "value": 0,
+          "note": "Background key colour left in the object",
+          "hard": false
+        },
+        {
+          "id": "margin",
+          "score": 1,
+          "pass": true,
+          "value": 2,
+          "note": "Transparent margin of at least 2 px",
+          "hard": true
+        },
+        {
+          "id": "single-object",
+          "score": 1,
+          "pass": true,
+          "value": 1,
+          "note": "Separate parts (specks mean the cut-out failed)",
+          "hard": false
+        },
+        {
+          "id": "soft-edge",
+          "score": 1,
+          "pass": true,
+          "value": 0.03,
+          "note": "Share of half-transparent pixels",
+          "hard": false
+        },
+        {
+          "id": "sharpness",
+          "score": 1,
+          "pass": true,
+          "value": 4236.669,
+          "note": "Fine detail",
+          "hard": false
+        },
+        {
+          "id": "style-match",
+          "score": 1,
+          "pass": true,
+          "value": 7.176,
+          "note": "Colour distance from the direction's concept picture (Lab)",
+          "hard": false
+        }
+      ]
+    },
+    {
+      "asset": "shell-b",
+      "score": 1,
+      "hardFail": false,
+      "checks": [
+        {
+          "id": "coverage",
+          "score": 1,
+          "pass": true,
+          "value": 0.65,
+          "note": "Opaque share of the picture box (not empty, not filling the box)",
+          "hard": true
+        },
+        {
+          "id": "key-clean",
+          "score": 1,
+          "pass": true,
+          "value": 0,
+          "note": "Background key colour left in the object",
+          "hard": false
+        },
+        {
+          "id": "margin",
+          "score": 1,
+          "pass": true,
+          "value": 2,
+          "note": "Transparent margin of at least 2 px",
+          "hard": true
+        },
+        {
+          "id": "single-object",
+          "score": 1,
+          "pass": true,
+          "value": 1,
+          "note": "Separate parts (specks mean the cut-out failed)",
+          "hard": false
+        },
+        {
+          "id": "soft-edge",
+          "score": 1,
+          "pass": true,
+          "value": 0.036,
+          "note": "Share of half-transparent pixels",
+          "hard": false
+        },
+        {
+          "id": "sharpness",
+          "score": 1,
+          "pass": true,
+          "value": 4089.228,
+          "note": "Fine detail",
+          "hard": false
+        },
+        {
+          "id": "style-match",
+          "score": 1,
+          "pass": true,
+          "value": 11.367,
+          "note": "Colour distance from the direction's concept picture (Lab)",
+          "hard": false
+        }
+      ]
+    },
+    {
+      "asset": "starfish-a",
+      "score": 0.973,
+      "hardFail": false,
+      "checks": [
+        {
+          "id": "coverage",
+          "score": 1,
+          "pass": true,
+          "value": 0.455,
+          "note": "Opaque share of the picture box (not empty, not filling the box)",
+          "hard": true
+        },
+        {
+          "id": "key-clean",
+          "score": 1,
+          "pass": true,
+          "value": 0,
+          "note": "Background key colour left in the object",
+          "hard": false
+        },
+        {
+          "id": "margin",
+          "score": 1,
+          "pass": true,
+          "value": 2,
+          "note": "Transparent margin of at least 2 px",
+          "hard": true
+        },
+        {
+          "id": "single-object",
+          "score": 1,
+          "pass": true,
+          "value": 1,
+          "note": "Separate parts (specks mean the cut-out failed)",
+          "hard": false
+        },
+        {
+          "id": "soft-edge",
+          "score": 1,
+          "pass": true,
+          "value": 0.03,
+          "note": "Share of half-transparent pixels",
+          "hard": false
+        },
+        {
+          "id": "sharpness",
+          "score": 1,
+          "pass": true,
+          "value": 6163.857,
+          "note": "Fine detail",
+          "hard": false
+        },
+        {
+          "id": "style-match",
+          "score": 0.81,
+          "pass": true,
+          "value": 28.181,
+          "note": "Colour distance from the direction's concept picture (Lab)",
+          "hard": false
+        }
+      ]
+    },
+    {
+      "asset": "coral-a",
+      "score": 1,
+      "hardFail": false,
+      "checks": [
+        {
+          "id": "coverage",
+          "score": 1,
+          "pass": true,
+          "value": 0.524,
+          "note": "Opaque share of the picture box (not empty, not filling the box)",
+          "hard": true
+        },
+        {
+          "id": "key-clean",
+          "score": 1,
+          "pass": true,
+          "value": 0,
+          "note": "Background key colour left in the object",
+          "hard": false
+        },
+        {
+          "id": "margin",
+          "score": 1,
+          "pass": true,
+          "value": 2,
+          "note": "Transparent margin of at least 2 px",
+          "hard": true
+        },
+        {
+          "id": "single-object",
+          "score": 1,
+          "pass": true,
+          "value": 1,
+          "note": "Separate parts (specks mean the cut-out failed)",
+          "hard": false
+        },
+        {
+          "id": "soft-edge",
+          "score": 1,
+          "pass": true,
+          "value": 0.027,
+          "note": "Share of half-transparent pixels",
+          "hard": false
+        },
+        {
+          "id": "sharpness",
+          "score": 1,
+          "pass": true,
+          "value": 9938.652,
+          "note": "Fine detail",
+          "hard": false
+        },
+        {
+          "id": "style-match",
+          "score": 1,
+          "pass": true,
+          "value": 20.785,
+          "note": "Colour distance from the direction's concept picture (Lab)",
+          "hard": false
+        }
+      ]
+    },
+    {
+      "asset": "seagrass-a",
+      "score": 0.949,
+      "hardFail": false,
+      "checks": [
+        {
+          "id": "coverage",
+          "score": 1,
+          "pass": true,
+          "value": 0.234,
+          "note": "Opaque share of the picture box (not empty, not filling the box)",
+          "hard": true
+        },
+        {
+          "id": "key-clean",
+          "score": 1,
+          "pass": true,
+          "value": 0,
+          "note": "Background key colour left in the object",
+          "hard": false
+        },
+        {
+          "id": "margin",
+          "score": 1,
+          "pass": true,
+          "value": 2,
+          "note": "Transparent margin of at least 2 px",
+          "hard": true
+        },
+        {
+          "id": "single-object",
+          "score": 1,
+          "pass": true,
+          "value": 1,
+          "note": "Separate parts (specks mean the cut-out failed)",
+          "hard": false
+        },
+        {
+          "id": "soft-edge",
+          "score": 1,
+          "pass": true,
+          "value": 0.048,
+          "note": "Share of half-transparent pixels",
+          "hard": false
+        },
+        {
+          "id": "sharpness",
+          "score": 1,
+          "pass": true,
+          "value": 16056.588,
+          "note": "Fine detail",
+          "hard": false
+        },
+        {
+          "id": "style-match",
+          "score": 0.64,
+          "pass": true,
+          "value": 33.996,
+          "note": "Colour distance from the direction's concept picture (Lab)",
+          "hard": false
+        }
+      ]
+    },
+    {
+      "asset": "fish-tropical-a",
+      "score": 0.9,
+      "hardFail": false,
+      "checks": [
+        {
+          "id": "coverage",
+          "score": 1,
+          "pass": true,
+          "value": 0.236,
+          "note": "Opaque share of the picture box (not empty, not filling the box)",
+          "hard": true
+        },
+        {
+          "id": "key-clean",
+          "score": 1,
+          "pass": true,
+          "value": 0,
+          "note": "Background key colour left in the object",
+          "hard": false
+        },
+        {
+          "id": "margin",
+          "score": 1,
+          "pass": true,
+          "value": 2,
+          "note": "Transparent margin of at least 2 px",
+          "hard": true
+        },
+        {
+          "id": "single-object",
+          "score": 1,
+          "pass": true,
+          "value": 2,
+          "note": "Separate parts (specks mean the cut-out failed)",
+          "hard": false
+        },
+        {
+          "id": "soft-edge",
+          "score": 1,
+          "pass": true,
+          "value": 0.027,
+          "note": "Share of half-transparent pixels",
+          "hard": false
+        },
+        {
+          "id": "sharpness",
+          "score": 1,
+          "pass": true,
+          "value": 7257.498,
+          "note": "Fine detail",
+          "hard": false
+        },
+        {
+          "id": "style-match",
+          "score": 1,
+          "pass": true,
+          "value": 19.997,
+          "note": "Colour distance from the direction's concept picture (Lab)",
+          "hard": false
+        },
+        {
+          "id": "frame-drift",
+          "score": 0,
+          "pass": false,
+          "value": 0.098,
+          "note": "Shift of the body between poses (share of the frame diagonal)"
+        },
+        {
+          "id": "frame-size",
+          "score": 1,
+          "pass": true,
+          "value": 0.987,
+          "note": "Smallest pose area against the largest (size must not jump)"
+        },
+        {
+          "id": "loop-seam",
+          "score": 1,
+          "pass": true,
+          "value": 0.626,
+          "note": "Change from the last frame to the first against the average change (a jump shows as a high ratio)"
+        }
+      ]
+    },
+    {
+      "asset": "turtle",
+      "score": 0.789,
+      "hardFail": false,
+      "checks": [
+        {
+          "id": "coverage",
+          "score": 1,
+          "pass": true,
+          "value": 0.226,
+          "note": "Opaque share of the picture box (not empty, not filling the box)",
+          "hard": true
+        },
+        {
+          "id": "key-clean",
+          "score": 1,
+          "pass": true,
+          "value": 0,
+          "note": "Background key colour left in the object",
+          "hard": false
+        },
+        {
+          "id": "margin",
+          "score": 1,
+          "pass": true,
+          "value": 2,
+          "note": "Transparent margin of at least 2 px",
+          "hard": true
+        },
+        {
+          "id": "single-object",
+          "score": 0,
+          "pass": false,
+          "value": 9,
+          "note": "Separate parts (specks mean the cut-out failed)",
+          "hard": false
+        },
+        {
+          "id": "soft-edge",
+          "score": 1,
+          "pass": true,
+          "value": 0.017,
+          "note": "Share of half-transparent pixels",
+          "hard": false
+        },
+        {
+          "id": "sharpness",
+          "score": 1,
+          "pass": true,
+          "value": 5553.584,
+          "note": "Fine detail",
+          "hard": false
+        },
+        {
+          "id": "style-match",
+          "score": 1,
+          "pass": true,
+          "value": 16.453,
+          "note": "Colour distance from the direction's concept picture (Lab)",
+          "hard": false
+        },
+        {
+          "id": "frame-drift",
+          "score": 0,
+          "pass": false,
+          "value": 0.11,
+          "note": "Shift of the body between poses (share of the frame diagonal)"
+        },
+        {
+          "id": "frame-size",
+          "score": 0.89,
+          "pass": true,
+          "value": 0.818,
+          "note": "Smallest pose area against the largest (size must not jump)"
+        },
+        {
+          "id": "loop-seam",
+          "score": 1,
+          "pass": true,
+          "value": 0.626,
+          "note": "Change from the last frame to the first against the average change (a jump shows as a high ratio)"
+        }
+      ]
+    },
+    {
+      "asset": "caustics",
+      "score": 1,
+      "hardFail": false,
+      "checks": [
+        {
+          "id": "not-blank",
+          "score": 1,
+          "pass": true,
+          "value": 17.114,
+          "note": "Brightness varies across the picture",
+          "hard": true
+        },
+        {
+          "id": "exposure",
+          "score": 1,
+          "pass": true,
+          "value": 0.004,
+          "note": "Share of crushed blacks / blown whites",
+          "hard": false
+        },
+        {
+          "id": "low-contrast",
+          "score": 1,
+          "pass": true,
+          "value": 17.114,
+          "note": "Overlays stay soft so the board stays readable",
+          "hard": false
+        },
+        {
+          "id": "seamless",
+          "score": 1,
+          "pass": true,
+          "value": 0.251,
+          "note": "Wrap seam compared with neighbouring columns",
+          "hard": false
+        },
+        {
+          "id": "style-match",
+          "score": 1,
+          "pass": true,
+          "value": 4.349,
+          "note": "Colour distance from the direction's concept picture (Lab)",
+          "hard": false
+        }
+      ]
+    },
+    {
+      "asset": "foam",
+      "score": 1,
+      "hardFail": false,
+      "checks": [
+        {
+          "id": "not-blank",
+          "score": 1,
+          "pass": true,
+          "value": 14.883,
+          "note": "Brightness varies across the picture",
+          "hard": true
+        },
+        {
+          "id": "exposure",
+          "score": 1,
+          "pass": true,
+          "value": 0.003,
+          "note": "Share of crushed blacks / blown whites",
+          "hard": false
+        },
+        {
+          "id": "low-contrast",
+          "score": 1,
+          "pass": true,
+          "value": 14.883,
+          "note": "Overlays stay soft so the board stays readable",
+          "hard": false
+        },
+        {
+          "id": "seamless",
+          "score": 1,
+          "pass": true,
+          "value": 0.093,
+          "note": "Wrap seam compared with neighbouring columns",
+          "hard": false
+        },
+        {
+          "id": "style-match",
+          "score": 1,
+          "pass": true,
+          "value": 2.681,
+          "note": "Colour distance from the direction's concept picture (Lab)",
+          "hard": false
+        }
+      ]
+    },
+    {
+      "asset": "bubble",
+      "score": 0.3,
+      "hardFail": true,
+      "checks": [
+        {
+          "id": "coverage",
+          "score": 0.34,
+          "pass": false,
+          "value": 0.027,
+          "note": "Opaque share of the picture box (not empty, not filling the box)",
+          "hard": true
+        },
+        {
+          "id": "key-clean",
+          "score": 1,
+          "pass": true,
+          "value": 0,
+          "note": "Background key colour left in the object",
+          "hard": false
+        },
+        {
+          "id": "margin",
+          "score": 1,
+          "pass": true,
+          "value": 2,
+          "note": "Transparent margin of at least 2 px",
+          "hard": true
+        },
+        {
+          "id": "single-object",
+          "score": 0,
+          "pass": false,
+          "value": 16,
+          "note": "Separate parts (specks mean the cut-out failed)",
+          "hard": false
+        },
+        {
+          "id": "soft-edge",
+          "score": 1,
+          "pass": true,
+          "value": 0.07,
+          "note": "Share of half-transparent pixels",
+          "hard": false
+        },
+        {
+          "id": "style-match",
+          "score": 1,
+          "pass": true,
+          "value": 12.143,
+          "note": "Colour distance from the direction's concept picture (Lab)",
+          "hard": false
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "ok": true,
+    "errors": [],
+    "warnings": [],
+    "textureMB": 22.8,
+    "bytes": 424820,
+    "images": 15
+  },
+  "judge": null
+}
