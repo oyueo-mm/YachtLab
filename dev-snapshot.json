@@ -2286,11 +2286,10 @@
    "updatedAt": "2026-12-13T12:00:00Z",
    "lastStep": "정식 상품 4종 등록·장면 승격·폴백·시너지·풀 확장·시험 갱신",
    "nextStep": "이름 변경 PR 병합",
-   "remaining": 3,
+   "remaining": 2,
    "remainingFirst": [
-    "보드판 아트 개선 비교안(연구실)",
-    "시너지 연출 개선 비교안",
-    "실기기 GPU 성능(미측정)"
+    "PR 병합, OWNER가 연구실에서 개선안 선택(채택 시 별도 결정)",
+    "실기기 GPU·WebGL2 성능 미측정"
    ],
    "dependsOn": [],
    "wait": {
@@ -14198,7 +14197,7 @@
   ]
  },
  "decisions": {
-  "total": 661,
+  "total": 662,
   "latest": [
    {
     "n": 1531,
@@ -14301,6 +14300,12 @@
     "id": "D-1430",
     "title": "가산수 정원 보드판은 Claude가 직접 재설계한다(BOARD-ART-REBUILD-3 §2). 갈퀴 줄·동심원·돌·이끼·낙엽을 한 셰이더로 그리고, 모래는 높이와 변위 두 채널의 시뮬레이션으로 주사위에 반응한다.",
     "file": "docs/context/decisions/D-1430.md"
+   },
+   {
+    "n": 1427,
+    "id": "D-1427",
+    "title": "CELESTIAL-INFERNAL-4: 천국·지옥 3차 개선안을 연구실 비교안(.r3, 각 3안)으로 둔다",
+    "file": "docs/context/decisions/D-1427.md"
    },
    {
     "n": 1426,
@@ -14433,12 +14438,6 @@
     "id": "D-1346",
     "title": "HARNESS-ENGINEERING-1 후속: OWNER 승인 PR은 병합 큐 맨 뒤에 두고, 최종 head에서만 승인을 요청하며, 요청이 열린 동안 늦게 온 PR의 갱신·병합을 보류한다",
     "file": "docs/context/decisions/D-1346.md"
-   },
-   {
-    "n": 1345,
-    "id": "D-1345",
-    "title": "HARNESS-ENGINEERING-1 후속: 에이전트는 플랫폼·승인 버튼(Approve·Allow·Review·Deployment approval)을 누르지 않는다",
-    "file": "docs/context/decisions/D-1345.md"
    }
   ],
   "legacyCount": 431
