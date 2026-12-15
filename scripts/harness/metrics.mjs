@@ -76,6 +76,9 @@ export function githubMetrics(prCount) {
     if (r.ownerGates.length) gated++;
     if (r.protectedTouched.length) protectedPrs++;
   }
+  // DEVOPS-7 follow-up (D-1207): shard table health from the last full-lane runs (imbalance p50 vs the 3 min rule)
+  const shj = sh("node", ["scripts/ci/shard-health.mjs", "check", "--json", "--runs", "20"], 180000);
+  if (shj) { try { const j = JSON.parse(shj.replace(/^::warning.*$/gm, "")); out.ci_shards = { status: j.health.status, runs: j.health.n, imbalance_p50_min: j.health.imbalance.p50, shard_span_p50_min: j.health.shardSpan.p50, table_coverage_pct: j.coverage.share, table_age_days: j.coverage.ageDays, reasons: j.health.reasons }; } catch { /* unmeasured */ } }
   out.engine_on_merged_prs = { sampled: mergedList.length - readFail, read_failed: readFail, low, medium, high, with_owner_gates: gated, touching_protected_paths: protectedPrs, note: "새 정책을 과거 병합 PR에 적용한 가정 분류(당시에는 존재하지 않던 규칙)." };
   return out;
 }
@@ -109,6 +112,7 @@ export function toMarkdown(m) {
     const g = m.github; L.push("", "## GitHub", `- 병합 PR 표본 ${g.delivery.merged_prs_sampled}건: 열림→병합 p50 ${g.delivery.open_to_merge_min.p50}분 · CI p50 ${g.delivery.ci_min.p50}분 p90 ${g.delivery.ci_min.p90}분 · 병합→Pages p50 ${g.delivery.merge_to_pages_min.p50}분`, `- CI 낭비: 취소 ${Math.round(g.delivery.ci_waste.cancelled_share * 1000) / 10}% · 실패 ${Math.round(g.delivery.ci_waste.failed_share * 1000) / 10}%(PR 실행 ${g.delivery.ci_waste.runs}회)`);
     if (g.delivery.merge_stalls) L.push(`- 병합 정체 대리 지표(proxy, 정당한 대기 포함): CI 통과→병합 ${g.delivery.merge_stalls.threshold_min}분 초과 ${g.delivery.merge_stalls.green_to_merge_over}/${g.delivery.merge_stalls.of}건 · 병합 간격 60분 초과 ${g.delivery.merge_stalls.merge_gaps_over_60min}회 · CI 통과→병합 p50 ${g.delivery.ci_green_to_merge_min?.p50 ?? "미측정"}분 p90 ${g.delivery.ci_green_to_merge_min?.p90 ?? "미측정"}분 · 최악 ${(g.delivery.merge_stalls.worst_green_to_merge ?? []).join(", ") || "없음"}`);
     for (const [k, v] of Object.entries(g.proxies ?? {})) L.push(`- ${k}: ${v.value}${v.unit} [${v.kind}] ${v.means}`);
+    if (g.ci_shards) L.push(`- CI 샤드 시간표(shard-health): ${g.ci_shards.status} · 전체 실행 ${g.ci_shards.runs}건 불균형 p50 ${g.ci_shards.imbalance_p50_min ?? "미측정"}분(기준 3분) · 샤드 구간 p50 ${g.ci_shards.shard_span_p50_min ?? "미측정"}분 · 등록 ${g.ci_shards.table_coverage_pct}%${g.ci_shards.reasons.length ? ` · ${g.ci_shards.reasons.join("; ")}` : ""}`);
     L.push(`- 새 정책을 과거 병합 PR에 적용(가정): ${JSON.stringify(g.engine_on_merged_prs)}`);
   } else L.push("", "## GitHub", "- 조회하지 않음 또는 실패");
   L.push("", "## 미측정", ...m.unmeasured.map((x) => `- ${x}`));
