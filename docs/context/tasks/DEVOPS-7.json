@@ -15,7 +15,7 @@
     692
   ],
   "head": null,
-  "last_success_step": "12-15 2차: wall 증가 원인(샤드 구간·낡은 시간표)·시간표 재생성(PR #692, D-1206) + 하네스 연결(shard-health: 감지·안전 갱신·전후 비교, D-1207)",
+  "last_success_step": "12-15 3시간 실측: 시간표 갱신 후에도 가장 느린 샤드 14.8분 그대로(샤드별 속도 편차 최대 40%) → 샤드 12개(D-1208, PR 대기), compare는 병합 뒤 전체 실행 8건부터",
   "tests": [
     {
       "name": "vitest tests/ci-*.test.ts tests/context-*.test.ts (로컬)",
@@ -38,7 +38,7 @@
     "DEVOPS-6"
   ],
   "remaining": [
-    "PR #692 병합 뒤 `shard-health.mjs compare`로 전후 대조(전체 실행 8건부터, 예측 불균형 1~2분·최장 샤드 −2분 안팎)",
+    "12샤드 PR 병합 뒤 `shard-health.mjs compare`(전 8샤드 15.8분/wall 17.8분 대비)와 `ci-baseline` 대기열 p90 확인, 나쁘면 8로 되돌림",
     "후보(미구현): 그래픽 전용 worker 1개 job 분리, 샤드 10개, 긴 시험 파일 분할 — 재측정 뒤 판단",
     "미해결 플레이크(재현 불가): profile-next1 스크롤 복원 경합, rewards-mobile",
     "OWNER 후보: 조직 이전(Merge Queue), 투기 병합 트리용 쓰기 권한(보안 검증 필요)"
@@ -75,6 +75,10 @@
     {
       "what": "tests/move-worker.test.ts 분당 한도 시험을 1분 창 시작 직후에 실행(한도·단언·워커 코드 불변)",
       "why": "Worker 속도 제한이 고정 1분 창이라 12번 요청이 창 경계에 걸리면 카운터가 초기화돼 마지막 2건이 429가 아닌 201(CI 플레이크, 12-15 unit 1회 실패)"
+    },
+    {
+      "what": "브라우저 샤드 8→12(D-1208)",
+      "why": "갱신 후 실측에서 가장 느린 샤드가 그대로(샤드 속도 편차 ±40%), 모의 15.7→10.9분, Runner +4%"
     }
   ],
   "approvals": [
@@ -126,5 +130,5 @@
     },
     "checkpoint": "2차: 지연 로딩 구현·전후 실측 완료, PR 전"
   },
-  "updated_at": "2026-12-15T12:07:08Z"
+  "updated_at": "2026-12-15T15:11:26Z"
 }
