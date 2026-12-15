@@ -13,6 +13,7 @@ import { COLLECTION2_KO as C2 } from "../../i18n/collection2-ko";
 import { COLLECTION3_KO as C3 } from "../../i18n/collection3-ko";
 import { COLLECTION4_KO as C4 } from "../../i18n/collection4-ko";
 import { COLLECTION5_KO as C5 } from "../../i18n/collection5-ko";
+import { COLLECTION7_KO as C7 } from "../../i18n/collection7-ko";
 import type { DiceLook } from "../../dice3d/dice-look";
 
 export type FxShape = "confetti" | "star" | "heart" | "bubble" | "petal" | "snow" | "leaf" | "note" | "spark" | "coin" | "bolt" | "ribbon" | "galaxy" | "rainbow";
@@ -302,4 +303,19 @@ export const COLLECTION4_BOARDS: ContentItem[] = [
   B("neon_grid", "legendary", C4.name.neonGrid, C4.family.neon, "#0a0618", "bd-neongrid", { ...boardUp("bd-neongrid bd-lv2", "bd-neongrid bd-lv3"), ...NEW10, ...OFF_SALE11 }),
 ];
 
-export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...COLLECTION2_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...COLLECTION2_BOARDS, ...COLLECTION2_ARCADE_NAUT_DICE, ...COLLECTION2_ARCADE_NAUT_BOARDS, ...COLLECTION2_INK_DICE, ...COLLECTION2_INK_BOARDS, ...COLLECTION4_DICE, ...COLLECTION5_SEA_DICE, ...COLLECTION4_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];
+/**
+ * CELESTIAL-INFERNAL-3 (OWNER 2026-12-14, catalog revision 12): 천국·지옥 컬렉션. Two mythic boards (the lab's second-pass direction A of each theme) and two mythic dice
+ * (대리석 날개 → "천상의 날개", 심연의 불씨 → "심연의 업화"); always on sale (no season, not limited). Prices and upgrade costs are the mythic tier's (no economy change).
+ * They join the standard draw pool as wave 2 (DRAW_POOL_WAVES in draw.ts): the hand and tier odds, the 250 price and the refunds do not change.
+ */
+const NEW12 = { rev: 12 };
+export const COLLECTION7_DICE: ContentItem[] = [
+  D("heaven_wing", "mythic", C7.name.heavenWing, C7.family.celestial, { face: "#f3eee0", pip: "#3a2f10", edge: "#d9c38a", pattern: "celestial", accent: "#c9a23c", finish: "gloss" }, { ...glowUp("#ffe9a0", "shimmer"), ...NEW12 }),
+  D("hell_ember", "mythic", C7.name.hellEmber, C7.family.celestial, { face: "#0d0912", pip: "#ffb25a", edge: "#5a1a22", pattern: "infernal", accent: "#ff6a2a", finish: "gloss" }, { ...glowUp("#ff5a2a", "pulse"), ...NEW12 }),
+];
+export const COLLECTION7_BOARDS: ContentItem[] = [
+  B("heaven", "mythic", C7.name.heaven, C7.family.celestial, "#7fb4ff", "bd-heaven", { ...boardUp("bd-heaven bd-lv2", "bd-heaven bd-lv3"), ...NEW12 }),
+  B("hell", "mythic", C7.name.hell, C7.family.celestial, "#3a0c26", "bd-hell", { ...boardUp("bd-hell bd-lv2", "bd-hell bd-lv3"), ...NEW12 }),
+];
+
+export const CONTENT_ITEMS: ContentItem[] = [...CONTENT_DICE, ...COLLECTION_DICE, ...COLLECTION2_DICE, ...CONTENT_BOARDS, ...COLLECTION_BOARDS, ...COLLECTION2_BOARDS, ...COLLECTION2_ARCADE_NAUT_DICE, ...COLLECTION2_ARCADE_NAUT_BOARDS, ...COLLECTION2_INK_DICE, ...COLLECTION2_INK_BOARDS, ...COLLECTION4_DICE, ...COLLECTION5_SEA_DICE, ...COLLECTION4_BOARDS, ...COLLECTION7_DICE, ...COLLECTION7_BOARDS, ...CONTENT_BUBBLES, ...CONTENT_PROFILES, ...CONTENT_NAMEFX, ...CONTENT_FX, ...CONTENT_TITLES];

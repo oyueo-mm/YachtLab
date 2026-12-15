@@ -9,10 +9,12 @@
   "branch": "claude/project-thread-n8y5tz",
   "prs": [
     619,
-    627
+    627,
+    658,
+    666
   ],
   "head": null,
-  "last_success_step": "#627 병합(dc4921a). 승인 채널 실동작 확인(#657 시험 실행 run 49241756612 성공, 체크 런 인정 확인) → mode check-only 전환. D-1346(병합 순서·승인 창)·D-1347(정체 감시) 후속 PR 작성(시험 통과, PR 대기)",
+  "last_success_step": "#666 병합(D-1348). D-1349 릴리스 순서 검사 구현·시험 통과, PR 대기",
   "tests": [
     {
       "name": "vitest tests/harness.test.ts + ci-delivery (로컬)",
@@ -27,14 +29,11 @@
   ],
   "depends_on": [],
   "remaining": [
-    "전체 vitest·tsc·task-state·decisions 검사 후 PR 생성, 독립 검증(high, 보안·경제 검증 스레드) 요청",
     "병합 뒤 새 스레드에서 Hook 실동작 확인(echo $HARNESS_PROBE_TOKEN)",
     "병합 7일 뒤 같은 명령으로 지표 재측정해 개선 전후 비교",
     "AGENTS.md §15는 PR #618이 추가: 병합 순서에 따라 같은 파일 끝부분 충돌 해소 필요",
-    "후속 PR: #619 병합 뒤 claude/project-thread-n8y5tz를 main에서 다시 시작해 wip/harness-2 커밋을 올림(독립 검증 high, OWNER 표식 1회)",
-    "OWNER가 'Harness owner approval' 워크플로를 실제로 1회 실행해 동작 확인 뒤 ownerApproval.mode를 check-only로 상향(승인 워크플로는 미검증)",
     "OWNER 제안: 프로젝트 지침에 start.mjs 한 줄, 환경 중복 정리, 토큰 없는 Workers AI 바인딩(Code Owners 필수화는 철회)",
-    "후속 PR 3: D-1346·D-1347(병합 큐 규칙·정체 감시)(로컬 wip/harness-3, #627 병합 뒤 올림)"
+    "후속 PR 4(D-1348): 독립 검증·병합, 병합 담당에게 주·백업 쌍 인계(audit)"
   ],
   "decisions": [
     {
@@ -90,6 +89,16 @@
       "what": "병합 정체 감지(stall-watch)·30분 스케줄 잡·안전한 단일 복구·재시도 상한·정체 지표, 병합 스레드 send_later 점검 규칙",
       "why": "병합 전담 약 47분 유휴(H-012), 백그라운드 루프는 턴 종료 시 멈춤",
       "ref": "D-1347"
+    },
+    {
+      "what": "병합 점검 예약을 주·백업 한 쌍으로(merge-rearm.mjs plan/audit), GitHub schedule 하루 1~2회 실측, 최소 권한 확대 원칙 least-permission-expansion + permission-request.mjs + .claude 네트워크·샌드박스 변경 게이트",
+      "why": "OWNER 12-14 요구 6(스케줄 지연 보완·세션 종료 복구·누락·중복 점검)과 권한 확대 최소 범위 지시(H-013)",
+      "ref": "D-1348"
+    },
+    {
+      "what": "수동 Worker 릴리스 + 클라이언트 변경 PR의 릴리스 순서 선언(Release-order: gated|server-compatible) 검사, 새 서버 전용 변경은 gated만",
+      "why": "12-14 운영 API 장애(#664 클라이언트가 수동 Worker보다 먼저 Pages 배포, H-015)",
+      "ref": "D-1349"
     }
   ],
   "approvals": [
@@ -100,8 +109,8 @@
     }
   ],
   "next_steps": [
-    "후속 PR 독립 검증·병합",
-    "병합 뒤 stall 점검 첫 실행·지표 확인",
+    "D-1349 PR 독립 검증·병합, 열린 수동 Worker PR(#665)에 선언 안내",
+    "병합 담당 쌍 첫 장애 복구 경로 확인",
     "병합 7일 뒤 metrics 재측정"
   ],
   "model_assignment": {
@@ -115,5 +124,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-14T08:16:33Z"
+  "updated_at": "2026-12-14T17:23:18Z"
 }

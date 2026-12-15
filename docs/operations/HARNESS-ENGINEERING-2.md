@@ -86,3 +86,30 @@ HARNESS-ENGINEERING-1(D-1340~1342) 후속. 결정 D-1343(승인 채널), D-1344(
 | 우회 금지 | OWNER 승인·검증·CI·승인 창은 건드리지 않음 | |
 
 병합 스레드는 큐가 비기 전에 턴을 끝낼 때 `send_later`로 다음 점검을 예약한다(간격을 늘리고 변화 없으면 중단). 시험: `tests/harness-stall-watch.test.ts`.
+
+### 9-1. 병합 점검 예약: 주·백업 한 쌍(D-1348, 사건 H-013)
+
+| 질문(OWNER 12-14 요구 6) | 답 | 한계 |
+|---|---|---|
+| GitHub 스케줄 지연을 어떻게 보완하나 | `schedule`은 이 저장소에서 하루 1~2회만 돌았다(실측). 안전망으로 쓰지 않고 병합 담당의 자체 예약이 주 수단이다 | 스케줄 잡은 보조(수동 실행 `workflow_dispatch`는 정상, 12-14 run 49254403550) |
+| 담당 세션이 끝나도 복구되나 | 주 예약(자기 세션) + 25분 뒤 새 세션을 여는 백업 예약. 주 예약이 점검을 끝내면 백업을 지우고 다음 쌍을 건다. 주 세션이 사라지면 백업이 열려 `stall-watch check`·`recover --apply` 한 단계를 하고 스스로 주 예약이 된다 | 새 세션이 실제로 열려 복구하는 경로, 끝난 세션으로 간 예약의 플랫폼 동작은 **미검증** |
+| 예약 누락·중복 | `merge-rearm.mjs audit --triggers <list_triggers 결과 파일>`: primary-missing·primary-duplicate(가장 이른 것만 남기고 삭제 목록)·primary-overdue·backup-missing·backup-duplicate·backup-orphan·backup-too-early | 예약 도구는 에이전트만 쓸 수 있어 점검은 에이전트가 파일을 저장해 돌린다 |
+| 중복 실행 | 백업은 살아 있는 주 예약이 보이면 아무것도 하지 않고 지운다. 복구 한 단계는 5분 활동 시 건너뜀·시간당 3회 상한 | 같은 순간 겹치면 한 번은 중복 갱신될 수 있음(상한이 막음) |
+| 비용 | 건강한 경로는 백업이 돌지 않아 0. 백업이 열릴 때만 새 세션 1회 | 사용량(구독) 소모, 별도 과금 없음 |
+
+운용: 병합 담당이 깨어날 때 `node scripts/ci/merge-rearm.mjs plan --attempt <변화 없으면 +1, 있으면 0> [--session <자기 세션 id>]`로 쌍을 만들고 `create_trigger`로 건다(주: 기본, 백업: `create_new_session_on_fire`). 큐가 비면 `--queue-empty`로 아무것도 걸지 않는다. 끝낸 병합 담당은 교체 전에 `audit`로 예약 상태를 인계한다.
+
+## 10. 권한 확대 요청 양식(D-1348, 원칙 `least-permission-expansion`)
+
+OWNER 12-14: 법령 원문 조사처럼 네트워크 권한이 필요해 보여도 ① 기존 권한으로 가능한 대체 경로(이미 허용된 호스트의 공식 미러·API, Claude in Chrome 읽기, OWNER 제공 자료)를 먼저 시도하고 ② 불가할 때만 아래 항목을 모두 적어 요청한다. 전체 인터넷 허용·샌드박스 해제·불필요한 파일·시크릿·저장소 권한 확대는 요청하지 않는다.
+
+- 종류(network·environment·secret·repository)와 목적, 읽기 전용(`access: read-only`)
+- 대상: 구체 호스트(예: `www.law.go.kr`; 와일드카드는 `*.law.go.kr`처럼 세 단계 이상만, 최대 8개) 또는 secret·repository의 최소 범위
+- 적용 기간(`until`: 끝나는 시각 또는 `session`), 다른 작업에 미치는 영향, 복구 방법(어디서 무엇을 끄는지)
+- 먼저 시도한 대체 경로와 결과(`alternativesTried`)
+
+`node scripts/harness/permission-request.mjs example`이 양식을, `check <파일>`이 검사와 OWNER용 요청문을 낸다. 이 검사는 승인을 대신하지 않는다: 플랫폼 환경 설정은 OWNER가 하고, `.claude/settings*.json`의 허용 도메인·샌드박스 변경은 `permission-expansion` 게이트(보호된 승인 채널)를 거친다.
+
+## 11. 릴리스 순서 선언(D-1349, 사건 H-015)
+
+12-14 운영 API 장애(#664): 수동 Worker 대상 PR의 클라이언트가 Pages로 먼저 나가 구버전 Worker와 CORS가 충돌했다. `merge-readiness`는 이제 수동 Worker 릴리스 + 클라이언트 변경 PR에 설명 한 줄 `Release-order: gated|server-compatible`을 요구한다(`scripts/ci/release-order.mjs`). 새 서버에서만 동작하는 변경(credentials include·쿠키·CORS 헤더 가정)은 `gated`만 허용된다. Pages를 보류하지 않는 이유: 수동 Worker 승인 대기가 독립적인 프론트엔드 배포를 막으면 안 된다(AGENTS §8). 선언이 사실인지는 독립 검증 담당이 diff로 읽는다(기계는 존재와 알려진 위험 패턴만 본다).

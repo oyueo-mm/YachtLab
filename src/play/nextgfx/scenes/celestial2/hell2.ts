@@ -630,7 +630,7 @@ void main(){
 }`;
 
 export const hell2Scene = () =>
-  celScene("board.hell2", UPDATE, DRAW, (rt, sp) => {
+  celScene("board.hell", UPDATE, DRAW, (rt, sp) => {
     // a landing sets the nearest cracks alight (the heat then crawls along the network) and lights the seal nearby; the chains rattle
     for (const im of rt.input.takeImpacts()) {
       const s = im.s;

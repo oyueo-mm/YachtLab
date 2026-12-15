@@ -474,7 +474,7 @@ void main(){
 }`;
 
 export const hellScene = () =>
-  celScene("board.hell", UPDATE, DRAW, (rt, sp) => {
+  celScene("board.hell.v1", UPDATE, DRAW, (rt, sp) => {
     // a landing: heat into the nearest cracks and seal lines, embers, a shock for the chains
     for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.1 + 0.05 * im.s, (im.kind === "land" ? 1 : 0.7) * Math.min(1, 0.6 + im.s * 0.4), 0.9, 0.5 + 0.5 * im.s, 0.8 * im.s);
     // a die at rest keeps a glowing brand and feeds the seal

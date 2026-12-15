@@ -314,6 +314,23 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
       win: { sound: "bell" },
     },
   },
+  "board.heaven": {
+    lv2: TEXT["board.heaven"][0], lv3: TEXT["board.heaven"][1],
+    // the WebGL2 scene (src/play/nextgfx/scenes/celestial2) and its Canvas2D twin (celestial-overlay.ts) draw every visual; the profile carries the accent sounds and a soft gold glow of the big moments
+    react: {
+      land: { sound: "chime" },
+      grand: { burst: [e("petal", ["#ffffff", "#fff3c4", "#ffe9a0"], 14, { speed: [30, 90], gravity: 30, life: [0.9, 1.5], size: [2, 4], spin: 5, drag: 0.4 })], ring: [ring("#ffe9a0", 70, { width: 2, life: 1.1, glow: true })], sound: "chime" },
+      win: { burst: [e("petal", ["#ffffff", "#ffe9a0"], 24, { speed: [40, 120], gravity: 30, life: [1, 1.8], size: [2, 4.4], spin: 5, drag: 0.4 })], ring: [ring("#ffe9a0", 90, { width: 2.4, life: 1.3, glow: true })], sound: "bell" },
+    },
+  },
+  "board.hell": {
+    lv2: TEXT["board.hell"][0], lv3: TEXT["board.hell"][1],
+    react: {
+      land: { sound: "fire" },
+      grand: { burst: [e("ember", ["#ffcf45", "#ff6a29", "#dc3725"], 16, { speed: [30, 100], gravity: -40, life: [0.7, 1.2], size: [1.8, 3.4], glow: true })], ring: [ring("#ff6a2a", 70, { width: 2, life: 1, glow: true })], sound: "fire" },
+      win: { burst: [e("ember", ["#ffd27a", "#ff6a29"], 26, { speed: [40, 130], gravity: -30, life: [0.9, 1.6], size: [1.8, 4], glow: true })], ring: [ring("#ff6a2a", 90, { width: 2.4, life: 1.2, glow: true })], sound: "bell" },
+    },
+  },
 };
 
 export const boardFx = (id: string | undefined | null): BoardFxProfile | null => (id ? BOARD_FX[id] ?? null : null);

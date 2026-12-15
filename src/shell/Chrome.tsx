@@ -1,11 +1,13 @@
 import { localeTag } from "../i18n/locale";
 import { t } from "../i18n";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useCountUp } from "../feedback/feedback";
 import { Backpack, Coins, Dices, Gem, Globe, History, ListChecks, LogIn, LogOut, Maximize, Menu, Minimize, Settings, Store, UserRound, UsersRound, X } from "lucide-react";
 import { WalletSheet } from "./wallet/WalletSheet";
 import { diceRenderer, sfxAudible, updateSettings, useSettings, webglAvailable, type DiceQuality, type FxQuality, type Settings as AppSettings } from "../settings";
 import { statsSwitchOn, writeConsent } from "../analytics/consent";
+import { readAdConsent, subscribeAdConsent, writeAdConsent } from "../ads/consent";
+import { adManager } from "../ads/runtime";
 import { Segmented, Select, Sheet, Slider, Switch } from "../ui/kit";
 import { openShortcutHelp } from "../ui/shortcuts";
 import { resetAllSplits } from "../ui/board-split";
@@ -82,6 +84,7 @@ function Row({ title, note, children }: { title: string; note?: string; children
  */
 export function SettingsDialog({ open, onClose, inGame = false }: { open: boolean; onClose: () => void; inGame?: boolean }) {
   const settings = useSettings();
+  const adsOn = useSyncExternalStore(subscribeAdConsent, () => readAdConsent() === "granted", () => false);
   const systemReduced = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const canRender3d = !open || webglAvailable();
   const [splitReset, setSplitReset] = useState(false);
@@ -171,6 +174,11 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
           <Row title="이용 통계 보내기" note="경기 수·모드·점수 구간 같은 합계만 보내요(국가는 서버가 나라 단위로만 셈). 이름·기기 식별자·정확한 위치는 보내지 않아요. 끄면 이 기기에 모아 둔 통계도 지워요">
             <Switch label="이용 통계 보내기" checked={statsSwitchOn(settings.usageStats)} onChange={(v) => { writeConsent(v ? "granted" : "declined"); updateSettings({ usageStats: v }); if (!v) setServerEnabled(false); else void resumePlayStats(); }} />
           </Row>
+          {adManager.configured && (
+            <Row title={t("ads.settings.title")} note={t("ads.settings.note")}>
+              <Switch label={t("ads.settings.title")} checked={adsOn} onChange={(v) => writeAdConsent(v ? "granted" : "declined")} />
+            </Row>
+          )}
           <LegalNav className="settings-legal" onNavigate={onClose} />
         </section>
         {!coarse && (

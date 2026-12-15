@@ -16,11 +16,13 @@ import { EconomyStore, type EconSql } from "../worker/src/economy";
  * The pool before this change (GACHA-POOL-2) is pinned in tests/gacha-pool-2.test.ts (`pool2: true`).
  * GACHA-POOL-3@2 (OWNER 12-03: expand the pool together with new products): the eight garden/cafe/arcade/nautical dice and boards join
  * the pool (wave 1, DRAW_POOL_WAVES). The GACHA-POOL-3@1 pool (43 items, a Worker released before the wave) is `waves: 0`.
+ * GACHA-POOL-3@3 (CELESTIAL-INFERNAL-3, OWNER 12-14): the four 천국·지옥 mythic items join (wave 2): the mythic tier goes from 5 to 9 items. The table of the Worker
+ * released before it is `pool6` (today's tiers, one wave fewer).
  */
 const IN = Date.parse("2026-12-10T12:00:00+09:00");
 // COLLECTION-6: the Christmas season has no end any more. OUT is "no server clock" (the base table without the merged season), used to pin the pre-season tables.
 const OUT = undefined as unknown as number;
-type Opt = { now?: number; pool2?: boolean; waves?: number };
+type Opt = { now?: number; pool2?: boolean; pool6?: boolean; waves?: number };
 const sizes = (o: Opt = {}) => DRAW_TIERS.map((t) => drawItems("standard", t, o).length);
 const all = (o: Opt = {}) => DRAW_TIERS.flatMap((t) => drawItems("standard", t, o));
 const hasShopPath = (i: ItemDef, now: number) => isOnSale(i) && priceOf(i, "coins") !== null && (!i.season || seasonActive(i.season, now));
@@ -33,20 +35,26 @@ describe("the pool: dice and boards only", () => {
     for (const now of [undefined, IN, OUT]) for (const i of all({ now })) expect(["dice", "board"], i.id).toContain(i.category);
   });
   it("pool sizes per tier: outside the Christmas window 51 items, inside 53 (the holly die and the snowy-pier board); 43 / 45 before the new-product wave", () => {
-    expect(sizes({ now: OUT })).toEqual([11, 14, 13, 8, 5]); // ART-NEXT-GENERATION-1: 바다 보드판, BOARD-TUNING-2: 아케이드 보드판 에픽 → 전설
-    expect(sizes()).toEqual([11, 14, 13, 8, 5]);
-    expect(sizes({ now: IN })).toEqual([11, 14, 14, 8, 6]);
+    expect(sizes({ now: OUT })).toEqual([11, 14, 13, 8, 9]); // ART-NEXT-GENERATION-1: 바다 보드판, BOARD-TUNING-2: 아케이드 보드판 에픽 → 전설, CELESTIAL-INFERNAL-3: 천국·지옥 신화 4종
+    expect(sizes()).toEqual([11, 14, 13, 8, 9]);
+    expect(sizes({ now: IN })).toEqual([11, 14, 14, 8, 10]);
+    expect(sizes({ now: OUT, pool6: true })).toEqual([11, 14, 13, 8, 5]); // before the 천국·지옥 wave
+    expect(sizes({ now: IN, pool6: true })).toEqual([11, 14, 14, 8, 6]);
     expect(sizes({ now: OUT, waves: 0 })).toEqual([10, 10, 12, 6, 5]);
     expect(sizes({ now: IN, waves: 0 })).toEqual([10, 10, 13, 6, 6]);
     const inside = new Set(all({ now: IN }).map((i) => i.id)), outside = new Set(all({ now: OUT }).map((i) => i.id));
     expect([...inside].filter((id) => !outside.has(id)).sort()).toEqual(["board.christmas", "dice.christmas"]);
     expect(sizes({ now: OUT, pool2: true })).toEqual([47, 47, 44, 25, 11]); // the pool of GACHA-POOL-2 for comparison
   });
-  it("the new-product wave: exactly the eight garden/cafe/arcade/nautical items join, every one has a shop price too, the older shop-only series stay out", () => {
-    const wave = DRAW_POOL_WAVES[0].ids;
-    expect(wave.length).toBe(8);
+  it("the new-product waves: the eight garden/cafe/arcade/nautical items, then the four 천국·지옥 mythic items; every one has a shop price too, the older shop-only series stay out", () => {
+    const wave = [...DRAW_POOL_WAVES[0].ids, ...DRAW_POOL_WAVES[1].ids];
+    expect(DRAW_POOL_WAVES[0].ids.length).toBe(8);
+    expect(DRAW_POOL_WAVES[1].ids).toEqual(["dice.heaven_wing", "dice.hell_ember", "board.heaven", "board.hell"]);
+    for (const id of DRAW_POOL_WAVES[1].ids) expect(itemById(id)!.tier, id).toBe("mythic");
     const now = all({ now: OUT }).map((i) => i.id), before = new Set(all({ now: OUT, waves: 0 }).map((i) => i.id));
     expect(now.filter((id) => !before.has(id)).sort()).toEqual([...wave].sort());
+    const beforeCelestial = new Set(all({ now: OUT, pool6: true }).map((i) => i.id));
+    expect(now.filter((id) => !beforeCelestial.has(id)).sort()).toEqual([...DRAW_POOL_WAVES[1].ids].sort());
     for (const id of wave) {
       const i = itemById(id)!;
       expect(i.drawExcluded, id).toBeFalsy();
@@ -130,13 +138,18 @@ describe("probabilities, price and refunds", () => {
     expect(chance("dice.ink", OUT)).toBeCloseTo(3000 / 7776 / 14, 12);
     expect(chance("board.sea_chart", OUT)).toBeCloseTo(1260 / 7776 / 13, 12);
     expect(chance("dice.royal", OUT)).toBeCloseTo(390 / 7776 / 8, 12);
-    expect(chance("dice.lava", OUT)).toBeCloseTo(6 / 7776 / 5, 12);
-    expect(chance("dice.lava", IN)).toBeCloseTo(6 / 7776 / 6, 12);
+    expect(chance("dice.lava", OUT)).toBeCloseTo(6 / 7776 / 9, 12); // CELESTIAL-INFERNAL-3: the mythic tier holds 9 items (was 5), the tier chance is unchanged
+    expect(chance("dice.lava", IN)).toBeCloseTo(6 / 7776 / 10, 12);
+    expect(chance("dice.heaven_wing", OUT)).toBeCloseTo(6 / 7776 / 9, 12);
+    expect(chance("board.hell", OUT)).toBeCloseTo(6 / 7776 / 9, 12);
     expect(chance("dice.mint", OUT, "pool3")).toBeCloseTo(3120 / 7776 / 10, 12);
   });
   it("odds versions are pinned (the previous generations are recognised, the new one differs)", () => {
-    expect(drawOdds("standard", undefined, { now: OUT }).version).toBe("odds1-0bd5ba45"); // BOARD-TUNING-2 §4: 아케이드 보드판 전설 (odds1-620b2403 with 바다 only)
-    expect(drawOdds("standard", undefined, { now: IN }).version).toBe("odds1-0af5c00c");
+    expect(drawOdds("standard", undefined, { now: OUT }).version).toBe("odds1-42b4c6f5"); // CELESTIAL-INFERNAL-3: 천국·지옥 신화 4종 (odds1-0bd5ba45 before)
+    expect(drawOdds("standard", undefined, { now: IN }).version).toBe("odds1-34ce821a");
+    expect(drawOdds("standard", undefined, { now: OUT, pool6: true }).version).toBe("odds1-0bd5ba45"); // the table of the Worker live before the 천국·지옥 wave: BOARD-TUNING-2 §4: 아케이드 보드판 전설
+    expect(drawOdds("standard", undefined, { now: IN, pool6: true }).version).toBe("odds1-0af5c00c");
+    expect(clientOdds("standard", "odds1-0bd5ba45", OUT)).toMatchObject({ previousPool: true, previous: "pool6" });
     expect(drawOdds("standard", undefined, { now: OUT, pool5: true }).version).toBe("odds1-620b2403"); // the table of the Worker live before the 아케이드 change
     expect(drawOdds("standard", undefined, { now: IN, pool5: true }).version).toBe("odds1-690bb07a");
     expect(clientOdds("standard", "odds1-620b2403", OUT)).toMatchObject({ previousPool: true, previous: "pool5" });
@@ -164,9 +177,14 @@ describe("a Worker that is not released with this change yet (Pages first)", () 
   });
   it("the odds view of the previous generations lists their own items; tier chances are the same", () => {
     const cur = oddsView("standard", false, OUT), p3 = oddsView("standard", "pool3", OUT), p2 = oddsView("standard", "pool2", OUT), p1 = oddsView("standard", true, OUT);
-    expect(cur.tiers.map((t) => t.items.length)).toEqual([11, 14, 13, 8, 5]);
+    expect(cur.tiers.map((t) => t.items.length)).toEqual([11, 14, 13, 8, 9]);
     expect(p3.tiers.map((t) => t.items.length)).toEqual([10, 10, 12, 6, 5]);
     expect(p3.tiers.map((t) => t.chance)).toEqual(cur.tiers.map((t) => t.chance));
+    // the Worker before the 천국·지옥 wave: today's tiers without the four new items; tier chances unchanged
+    const p6 = oddsView("standard", "pool6", OUT);
+    expect(p6.tiers.map((t) => t.items.length)).toEqual([11, 14, 13, 8, 5]);
+    expect(p6.tiers.map((t) => t.chance)).toEqual(cur.tiers.map((t) => t.chance));
+    expect(p6.tiers.flatMap((t) => t.items).map((i) => i.id)).not.toContain("board.heaven");
     expect(p2.tiers.map((t) => t.items.length)).toEqual([47, 47, 44, 25, 11]);
     expect(p1.tiers.map((t) => t.items.length)).toEqual([59, 47, 44, 28, 12]);
     expect(p2.tiers.map((t) => t.chance)).toEqual(cur.tiers.map((t) => t.chance));
