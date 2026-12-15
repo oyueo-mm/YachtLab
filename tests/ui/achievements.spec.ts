@@ -4,7 +4,8 @@ import { ACHIEVEMENTS_V2 } from "../../src/economy/live/achievements-v2";
 import { ACHIEVEMENTS } from "../../src/economy/live/config";
 
 /** Server achievements (38 + 93) plus the 9 device-record ones shown on this device only. */
-const TOTAL = ACHIEVEMENTS.length + ACHIEVEMENTS_V2.filter((a) => a.verify === "device").length;
+// retired (server AI) achievements are hidden while locked: 143 + 34 new - 8 retired
+const TOTAL = ACHIEVEMENTS.filter((a) => !a.retired).length + ACHIEVEMENTS_V2.filter((a) => a.verify === "device").length;
 
 /**
  * ACHIEVE (D-277~D-279): 업적 수집 화면. The server is a `page.route` stub (economy snapshot, features, pins);
@@ -62,7 +63,7 @@ async function open(page: Page, socialV2 = false, extra = "") {
 test("업적: 전체 진행률·받은 보상·단계별 시리즈·숨김 업적·카테고리/상태 필터", async ({ page }) => {
   await open(page);
   const panel = page.getByRole("tabpanel", { name: "업적" });
-  expect(TOTAL).toBe(143);
+  expect(TOTAL).toBe(143 + 34 - 8);
   await expect(panel.getByText(`달성 ${EARNED.length} / ${TOTAL}`)).toBeVisible();
   const match = panel.locator('[data-unit="series:match"]');
   await expect(match).toContainText("경기 완료");
@@ -129,7 +130,7 @@ test("업적 143개: 새 8분류·숨김 유지·기기 기록 표시와 보상 
   await open(page);
   const panel = page.getByRole("tabpanel", { name: "업적" });
   await expect(panel.getByText("난이도별 AI 승리는 기기 기록으로 보여 줘요(보상 없음", { exact: false })).toBeVisible();
-  await expect(panel.getByText(`달성 ${EARNED.length} / 143`)).toBeVisible();
+  await expect(panel.getByText(`달성 ${EARNED.length} / ${TOTAL}`)).toBeVisible();
   const chips = panel.getByRole("group", { name: "업적 카테고리" }).getByRole("button");
   await expect(chips).toHaveText([/^전체/, /^누적 플레이/, /^AI 도전/, /^전략·실력/, /^주사위·행운/, /^온라인·친선/, /^수집·강화/, /^꾸준한 활동/, /^숨김/]);
   await chips.filter({ hasText: "AI 도전" }).click();
