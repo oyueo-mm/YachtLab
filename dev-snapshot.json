@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 244,
-  "active": 139,
+  "tasks": 245,
+  "active": 140,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 46,
-   "verify": 71,
+   "verify": 72,
    "merge": 8,
    "research": 12,
    "live": 4,
@@ -6899,6 +6899,50 @@
     "초대 링크에 UTM 부착, 공유 어휘 추가",
     "캠페인·소재는 등록부 코드(c###·k###)만 집계"
    ]
+  },
+  {
+   "id": "GROWTH-EXECUTION-1-SHARE",
+   "goal": "GROWTH-EXECUTION-1 §7: 공유·초대·재방문 흐름 점검과 측정 보강(경제·개인정보 불변) + PLAY_STATS 동의 opt-in 전환(우선 작업)",
+   "cycle": "GROWTH-EXECUTION-1",
+   "track": "GROWTH-EXECUTION-1",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeVtyRXWRsYMwGyxiVxs7NHG",
+   "branch": "claude/project-thread-ndh49p",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-15T05:20:00Z",
+   "lastStep": "opt-in 전환·카드 서버 게이트·시험 추가, 전체 vitest 2712 통과",
+   "nextStep": "PR·CI·독립 검증(medium)",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR #682 위험도 high 독립 검증(개인정보)",
+    "처리방침 공개·개인정보위 회신 뒤 Worker PLAY_STATS on(수동 승인)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 4
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "default",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": []
   },
   {
    "id": "HARNESS-ENGINEERING-1",
