@@ -1,0 +1,28 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SHOP-UX-1",
+  "goal": "상점 전체화면 미리보기 쇼케이스화(감상/상세), 모바일 카테고리 그리드·가로 레일·전환 바, 가로모드 상점 §4",
+  "cycle": "SHOP-UX",
+  "track": "UX",
+  "status": "in_progress",
+  "thread": "Redesign shop preview as showcase",
+  "branch": "claude/project-thread-eu1pff",
+  "prs": [],
+  "head": null,
+  "last_success_step": "쇼케이스·카테고리 구현, 설계 문서 SHOP-UX-1.md, D-1441",
+  "tests": [],
+  "depends_on": [],
+  "remaining": [
+    "기존 상점 시험 회귀 확인",
+    "320~768·가로 점검(가로 넘침·터치 크기)",
+    "독립 검증, PR"
+  ],
+  "decisions": [
+    { "what": "D-1441 감상/상세 쇼케이스, 카테고리 아이콘 그리드·레일, 타임라인+자동 데모 채택(B안)", "why": "OWNER 12-15 상점 UX 지시, 설계 비교는 docs/ux/SHOP-UX-1.md §6" }
+  ],
+  "approvals": [],
+  "model_assignment": { "tier": "sonnet-medium", "rationale": "일반 UI/UX 개발", "verified": "unverifiable", "model": "claude-sonnet-5-5", "effort": "medium" },
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "next_steps": ["시험 회귀 확인 후 PR(ready), 독립 검증 요청"],
+  "updated_at": "2026-12-15T11:10:00Z"
+}
