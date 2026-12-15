@@ -7,15 +7,39 @@
   "status": "in_progress",
   "thread": "Grow search traffic with SEO and GEO",
   "branch": "claude/project-thread-n4zs0o",
-  "prs": [659],
+  "prs": [
+    659,
+    681
+  ],
   "head": null,
-  "last_success_step": "실서비스 점검, Organization JSON-LD, 성장 실험 계획 문서",
-  "tests": [{ "name": "vitest tests/seo", "result": "pass" }],
+  "last_success_step": "Search Console 실측 기준선·주간 비교 스크립트·수집 경로 문서",
+  "tests": [
+    {
+      "name": "vitest tests/seo",
+      "result": "pass"
+    }
+  ],
   "depends_on": [],
-  "remaining": ["콘솔 28일 값 Chrome 수집(재연결 시)", "기존 페이지 보강", "영상 소재 제작", "채널 게시 승인"],
-  "decisions": [{ "what": "새 추적 없이 기존 UTM·콘솔 사용", "why": "개인정보 수집 확대 없이 유입 측정" }],
+  "remaining": [
+    "Bing API 키 발급(로그인 후)·수집기",
+    "네이버 대체 경로",
+    "주간 보고서 비공개 저장 단계",
+    "AI 서비스 인용 표본"
+  ],
+  "decisions": [
+    {
+      "what": "새 추적 없이 기존 UTM·콘솔 사용",
+      "why": "개인정보 수집 확대 없이 유입 측정"
+    }
+  ],
   "approvals": [],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "next_steps": ["PR #659 CI 통과 확인", "광고 트랙 콘텐츠와 대조 후 페이지 보강"],
-  "updated_at": "2026-12-14T12:14:08Z"
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "PR #659 CI 통과 확인",
+    "광고 트랙 콘텐츠와 대조 후 페이지 보강"
+  ],
+  "updated_at": "2026-12-15T05:37:32Z"
 }
