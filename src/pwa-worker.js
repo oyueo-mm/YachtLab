@@ -10,7 +10,14 @@ const optionalFiles = new Set(OPTIONAL_ASSETS.map((file) => new URL(file, scope)
 
 self.addEventListener("install", (event) => {
   // Use one consistent build. A failed install leaves the previous worker/cache in place.
-  const requests = [shell, ...staticFiles].map((url) => new Request(url, { cache: "reload", credentials: "omit" }));
+  // The HTML entries are requested like a page navigation (Accept: text/html). Cloudflare Web Analytics is injected into HTML
+  // responses only for such requests, and an injected response carries no ETag. A copy fetched without that header is stored
+  // in the HTTP cache under the page's own URL with the plain ETag, so every later navigation revalidates to a 304 and the
+  // browser reuses that copy without the beacon (HTML-BEACON-1).
+  const htmlEntries = new Set([shell, guideFile]);
+  const requests = [shell, ...staticFiles].map((url) => new Request(url, htmlEntries.has(url)
+    ? { cache: "reload", credentials: "omit", headers: { Accept: "text/html,application/xhtml+xml" } }
+    : { cache: "reload", credentials: "omit" }));
   event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(requests)).catch(async (error) => {
     await caches.delete(cacheName);
     throw error;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain ESM scripts without types
-import { diagnose, deployChain, retryCapReached, render, DEFAULTS } from "../scripts/ci/stall-watch.mjs";
+import { diagnose, deployChain, retryCapReached, render, DEFAULTS, collectionStatus, renderCollection, COLLECTION } from "../scripts/ci/stall-watch.mjs";
 // @ts-expect-error plain ESM scripts without types
 import { planQueue } from "../scripts/ci/merge-queue.mjs";
 
@@ -70,5 +70,41 @@ describe("retry cap (no endless branch updates)", () => {
     expect(retryCapReached([commit(5), commit(20)], NOW).capped).toBe(false);
     expect(retryCapReached([commit(5), commit(20), commit(40)], NOW).capped).toBe(true);
     expect(retryCapReached([commit(5), commit(120), commit(200), { message: "fix: x", date: ago(1) }], NOW)).toMatchObject({ recent: 1, capped: false });
+  });
+});
+
+/** D-1521: the read-only Cloudflare analytics collection is watched too, because GitHub delays and drops scheduled runs. */
+describe("web statistics collection watch", () => {
+  const run = (hoursAgo: number, o: Record<string, any> = {}) => {
+    const t = new Date(NOW - hoursAgo * 3600e3).toISOString();
+    return { created_at: t, updated_at: t, status: "completed", conclusion: "success", event: "schedule", ...o };
+  };
+  const status = (runs: any[]) => collectionStatus(runs, { now: NOW });
+  it("a recent success is healthy, an overdue one is stale and may be started by hand", () => {
+    expect(status([run(5)])).toMatchObject({ state: "ok", recoverable: false });
+    expect(status([run(COLLECTION.staleHours + 1)])).toMatchObject({ state: "stale", recoverable: true, ageHours: 13 });
+    expect(status([])).toMatchObject({ state: "unknown", recoverable: true });
+  });
+  it("never starts a second run while one is on its way or one was just started", () => {
+    const stale = run(20);
+    expect(status([run(0.5, { status: "in_progress", conclusion: null }), stale])).toMatchObject({ state: "stale", recoverable: false, blockedBy: "실행이 이미 진행 중" });
+    expect(status([run(1, { event: "workflow_dispatch", conclusion: "failure" }), stale]).recoverable).toBe(false);
+    // a queued run that never started for many hours is not "on its way"
+    expect(status([run(9, { status: "queued", conclusion: null }), stale]).recoverable).toBe(true);
+  });
+  it("caps manual runs per day", () => {
+    const manual = [4, 7, 10, 13, 16, 19].map((h) => run(h, { event: "workflow_dispatch", conclusion: "cancelled" }));
+    expect(status([...manual, run(30)])).toMatchObject({ state: "stale", recoverable: false });
+    expect(status([...manual, run(30)]).blockedBy).toMatch(/상한/);
+  });
+  it("a collection that keeps failing is reported, not retried", () => {
+    const c = status([run(2, { conclusion: "failure" }), run(6, { conclusion: "failure" }), run(30)]);
+    expect(c).toMatchObject({ state: "failing", recoverable: false, failedInRow: 2 });
+    expect(renderCollection(c)).toContain("실패 반복");
+    expect(status([run(2, { conclusion: "failure" }), run(6)])).toMatchObject({ state: "ok" });
+  });
+  it("renders a healthy and a delayed state in Korean", () => {
+    expect(renderCollection(status([run(5)]))).toContain("정상");
+    expect(renderCollection(status([run(20)]))).toContain("지연");
   });
 });

@@ -26,7 +26,7 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR 병합, OWNER가 연구실에서 개선안 선택(채택 시 별도 결정)",
+    "PR 병합·Pages 배포",
     "실기기 GPU·WebGL2 성능 미측정"
   ],
   "decisions": [
@@ -69,6 +69,11 @@
       "what": "천국·지옥 3차 개선안(.r3, 각 3안)을 연구실 비교안으로 추가, 운영 상품은 덮어쓰지 않음. 시너지 4조합을 같은 필드(uAff)로 재질 변화로 표현",
       "why": "OWNER 12-15 cmsg_012b5mPN1bhJJ1JNbsYDmRxeFhVafvPLsjEP8wx5XDgrYU",
       "ref": "D-1427"
+    },
+    {
+      "what": "운영 천국·지옥 디자인 유지, 연출·효과만 개선(효과 전용 층 fx4.ts, Lv.1 픽셀 동일). 2·3차 시안은 연구실 기록으로 보존",
+      "why": "OWNER 12-15 05:08 cmsg_012b5mPN1bhJJ1JNbsYDmRxe7P9k2XV61sR9fFu5p7SRid",
+      "ref": "D-1428"
     }
   ],
   "approvals": [
