@@ -59,3 +59,6 @@ export const dailyKo = {
   "daily.archive.puzzles": "퍼즐",
   "daily.archive.note": "지난 도전은 공개된 그날의 주사위로 이 기기에서 연습해요. 공식 기록과 보상에는 들어가지 않아요.",
 } as const;
+
+/** Server answer when same-day practice is requested (OWNER-FEEDBACK-1216). Lives here so the worker adds no hard-coded Hangul. */
+export const DAILY_PRACTICE_OFF_MESSAGE = "오늘의 요트는 하루 한 번만 도전할 수 있어요.";

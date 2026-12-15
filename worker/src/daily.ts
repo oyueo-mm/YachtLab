@@ -1,4 +1,5 @@
 import { categories, total, upper } from "../../src/engine";
+import { DAILY_PRACTICE_OFF_MESSAGE } from "../../src/i18n/daily";
 import { closesAt, dayPhase, dayStart, DAILY_RULES, isDailyDate, kstDate } from "../../src/daily/calendar";
 import { applyStep, DailyRuleError, finalScore, newDailyState, parseStep, replayLog, sameStep, viewOf, type DailyState, type DailyStep, type DailyView } from "../../src/daily/game";
 import { deriveDayKey, type DayKey } from "../../src/daily/tape";
@@ -93,6 +94,8 @@ export class DailyPlayStore {
         return { ok: true as const, attempt: this.viewRow(this.row(date, "official")!, now), created: true };
       }
       if (mode !== "practice" && !isExtra(mode)) return err(400, "INVALID_COMMAND", "알 수 없는 도전 종류예요.");
+      // OWNER-FEEDBACK-1216: the day's official challenge is the only attempt; same-day practice is off (0 per day).
+      if (mode === "practice" && opts.limits.practicePerDay <= 0) return err(403, "PRACTICE_OFF", DAILY_PRACTICE_OFF_MESSAGE);
       if (phase === "closed") return err(409, "DAILY_CLOSED", "지난 날짜는 브라우저에서 바로 연습할 수 있어요.");
       const official = this.row(date, "official");
       const officialView = official && this.viewRow(official, now);

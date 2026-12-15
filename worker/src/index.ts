@@ -670,8 +670,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return dayKeyFor(secrets.secretFor(date), date);
   }
   private dailyLimits() {
-    const n = Number(this.env.DAILY_PRACTICE_PER_DAY ?? 5);
-    return { practicePerDay: Number.isInteger(n) && n >= 0 ? n : 5, extras: dailyExtrasOn(this.env) ? 2 : 0 };
+    // OWNER-FEEDBACK-1216: one official challenge a day, no same-day practice (the DAILY_PRACTICE_PER_DAY variable is no longer read).
+    return { practicePerDay: 0, extras: dailyExtrasOn(this.env) ? 2 : 0 };
   }
   /**
    * After a finished official attempt (retried on later calls): 1) the ranking board, 2) the C5

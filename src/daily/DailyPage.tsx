@@ -50,16 +50,45 @@ function knownCommitment(date: string): string | null {
   }
 }
 
-function useCountdown(to: number | null, skew: number) {
+/** Time left until `to` (server clock). Refreshes once a minute: nothing on this screen needs seconds. */
+function useTimeLeft(to: number | null, skew: number) {
   const [now, setNow] = useState(Date.now() + skew);
   useEffect(() => {
     setNow(Date.now() + skew);
-    const t = setInterval(() => setNow(Date.now() + skew), 30_000);
+    const t = setInterval(() => setNow(Date.now() + skew), 60_000);
     return () => clearInterval(t);
   }, [skew]);
-  if (!to) return "";
-  const left = Math.max(0, to - now);
-  return `${Math.floor(left / 3600_000)}시간 ${Math.floor((left % 3600_000) / 60_000)}분`;
+  return to ? Math.max(0, to - now) : null;
+}
+
+const DAY_MS = 24 * 3600_000;
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+/**
+ * OWNER-FEEDBACK-1216: the day's date as a small calendar tile and the time left as a bar that drains over the day
+ * (a plain "2026-12-16 · 다음 도전까지 5시간" line did not show how much of the day is left).
+ */
+export function DailyClock({ date, left }: { date: string; left: number | null }) {
+  const [, m, d] = date.split("-").map(Number);
+  const weekday = WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]; // `date` is already the KST calendar day
+  const hours = left === null ? 0 : Math.floor(left / 3600_000);
+  const minutes = left === null ? 0 : Math.floor((left % 3600_000) / 60_000);
+  const remaining = left === null ? 1 : Math.min(1, left / DAY_MS);
+  return (
+    <div className="daily-clock">
+      <time className="daily-date-tile" dateTime={date} aria-label={`${m}월 ${d}일 ${weekday}요일`}>
+        <small>{m}월</small>
+        <strong>{d}</strong>
+        <small>{weekday}</small>
+      </time>
+      {left !== null && (
+        <div className="daily-left" role="timer" aria-label={t("daily.home.next", { time: `${hours}시간 ${minutes}분` })}>
+          <span className="daily-left-text">다음 도전까지 <strong>{hours}시간 {minutes}분</strong></span>
+          <span className="daily-left-bar" aria-hidden="true"><i style={{ width: `${Math.round(remaining * 100)}%` }} /></span>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function DailyPage({ server, go }: { server: string | null; go: (route: "profile" | "home") => void }) {
@@ -105,7 +134,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
   }, [server, tick, member]);
   // Server clock (date boundaries are decided there): the device clock may be wrong or in another zone.
   const skew = today ? today.now - Date.now() : 0;
-  const countdown = useCountdown(today ? Date.parse(today.nextDate + "T00:00:00+09:00") : null, skew);
+  const left = useTimeLeft(today ? Date.parse(today.nextDate + "T00:00:00+09:00") : null, skew);
 
   const serverDriver = (date: string, mode: api.Mode): Driver => ({ mode, date, step: (seq, step) => api.play(server, date, mode, seq, step) });
   const openOfficial = async (mode: api.Mode) => {
@@ -154,7 +183,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
           <ChallengeAfter run={screen.challenge} view={challengeDone} onRetry={() => startChallenge(screen.challenge!.id, screen.challenge!.target)} onNew={() => startChallenge(newChallengeId(), null)} />
         )}
         {screen.driver.mode === "official" && (officialDone || screen.initial.state.done) && (
-          <OfficialAfter server={server} date={screen.driver.date} view={officialDone ?? screen.initial.state} ranked={screen.initial.ranked} onPractice={() => { setOfficialDone(null); void openOfficial("practice"); }} />
+          <OfficialAfter date={screen.driver.date} view={officialDone ?? screen.initial.state} />
         )}
       </>
     );
@@ -168,7 +197,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
     <section className="econ-page daily-page" aria-labelledby="daily-title">
       <div className="econ-head">
         <h1 id="daily-title"><CalendarDays size={22} aria-hidden="true" /> 오늘의 요트</h1>
-        {today && <span className="daily-date">{today.date} · {t("daily.home.next", { time: countdown })}</span>}
+        {today && <DailyClock date={today.date} left={left} />}
         {today && <button type="button" className="text-button items-help" onClick={tour.start}><CircleHelp size={16} aria-hidden="true" /> {t("dt.button")}</button>}
       </div>
       {tour.open && <DailyTutorial rewards={today?.rewards ?? null} ranking={!!today?.ranking} onClose={tour.close} />}
@@ -177,7 +206,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
       {!today ? <p className="econ-note" role="status">불러오는 중…</p> : (
         <>
           <SharedChallenge today={today.date} now={Date.now() + skew} member={member} onPlay={(d) => void openArchive(d)} />
-          <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onPractice={() => void openOfficial("practice")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} onChallenge={() => startChallenge(newChallengeId(), null)} />
+          <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} onChallenge={() => startChallenge(newChallengeId(), null)} />
           {today.ranking && <RankingPanel server={server} date={today.date} member={member} extras={!!today.extras} visibility={today.me?.visibility ?? null} onVisibility={reload} reloadKey={today.me?.official?.status ?? ""} />}
           <button type="button" className="text-button daily-archive-link" onClick={() => setScreen({ kind: "archive" })}><History size={15} aria-hidden="true" /> {t("daily.home.past")}</button>
         </>
@@ -208,7 +237,7 @@ function SharedChallenge({ today, now, member, onPlay }: { today: string; now: n
 }
 
 /** Home cards: 오늘의 도전 and 오늘의 퍼즐 (exported for the shell owner to place on the lobby). */
-export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra, onPuzzles, onSignIn, onChallenge }: { today: api.Today; member: boolean; onOfficial: () => void; onPractice: () => void; onExtra?: (mode: "extra1" | "extra2") => void; onPuzzles: () => void; onSignIn: () => void; onChallenge?: () => void }) {
+export function DailyHomeCards({ today, member, onOfficial, onExtra, onPuzzles, onSignIn, onChallenge }: { today: api.Today; member: boolean; onOfficial: () => void; onExtra?: (mode: "extra1" | "extra2") => void; onPuzzles: () => void; onSignIn: () => void; onChallenge?: () => void }) {
   const o = today.me?.official ?? null;
   const solved = today.me?.puzzleResults ?? [];
   const reward = today.rewards?.enabled ? today.rewards : null;
@@ -232,7 +261,6 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra,
               <p className="daily-score"><strong>{o.state.score}</strong>점 <span className="daily-badge daily-badge-official">{o.status === "finished" ? "공식 기록" : "시간 종료"}</span></p>
               <div className="daily-card-actions">
                 {o.status === "finished" && <DailyShareButton input={{ date: today.date, score: o.state.score, card: o.state.card }} />}
-                <button className="secondary" disabled={!today.me?.practiceLeft} onClick={onPractice}>같은 주사위로 연습 ({today.me?.practiceLeft ?? 0}회 남음)</button>
               </div>
               {today.extras && onExtra && <ExtraAttempts today={today} onExtra={onExtra} />}
             </>
@@ -346,7 +374,6 @@ function RankingPanel({ server, date, member, extras, visibility, onVisibility, 
         </ol>
       ) : <p className="econ-note">{tab === "friends" ? "오늘 도전한 친구가 아직 없어요." : "아직 기록이 없어요. 첫 기록을 남겨 보세요."}</p>}
       {tab === "all" && page && page.offset + page.limit < page.total && <button className="secondary" onClick={() => void more()}>더 보기</button>}
-      <p className="daily-rank-note">{kind === "first" ? "첫 공식 도전의 점수예요." : "공식 도전과 추가 도전 중 가장 높은 점수예요."} 같은 점수는 같은 순위이고, 순위에 따른 보상은 없어요.</p>
       {member && visibility && (
         <label className="daily-visibility">내 기록 공개 범위
           <select value={visibility} onChange={(e) => isVisibility(e.target.value) && api.setVisibility(server, e.target.value).then(onVisibility)}>
@@ -422,26 +449,11 @@ function ChallengeAfter({ run, view, onRetry, onNew }: { run: ChallengeRun; view
   );
 }
 
-function OfficialAfter({ server, date, view, ranked, onPractice }: { server: string; date: string; view: DailyView; ranked: boolean; onPractice: () => void }) {
-  const [rank, setRank] = useState<api.RankingPage | null>(null);
-  const [rankingOn, setRankingOn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    // the server already wrote the official result to the board before it answered the last step
-    api.ranking(server, date, "first", 0, 1).then((r) => { if (live) { setRank(r); setRankingOn(true); } }).catch(() => undefined);
-    return () => { live = false; };
-  }, [server, date]);
+function OfficialAfter({ date, view }: { date: string; view: DailyView }) {
+  // The finished board stays on screen above; this bar only carries the share button.
   return (
     <section className="daily-after" aria-label="공식 도전 결과">
-      <p><strong>{view.score}점</strong> · 오늘의 공식 기록</p>
-      {rankingOn && (
-        rank?.me ? <p className="daily-me-rank" role="status">오늘 {rank.me.rank}위 / {rank.total}명</p>
-          : <p className="daily-rank-note" role="status">{ranked ? "순위를 불러오는 중이에요." : "오늘 처음 가입해서 내일부터 순위에 올라요."}</p>
-      )}
-      <p className="daily-rank-note">참고: AI(DP Expert)는 같은 방식의 주사위에서 평균 약 {AI_REFERENCE_SCORE}점이에요.</p>
       <DailyShareButton input={{ date, score: view.score, card: view.card }} />
-      <button className="secondary" onClick={onPractice}>같은 주사위로 연습</button>
     </section>
   );
 }
-
