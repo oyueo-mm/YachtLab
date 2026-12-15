@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 247,
-  "active": 142,
+  "tasks": 248,
+  "active": 143,
   "byStage": {
    "done": 93,
    "deploy": 9,
-   "dev": 48,
+   "dev": 49,
    "verify": 72,
    "merge": 8,
    "research": 12,
@@ -11544,6 +11544,53 @@
    ]
   },
   {
+   "id": "SHOP-UX-1",
+   "goal": "상점 전체화면 미리보기 쇼케이스화(감상/상세), 모바일 카테고리 그리드·가로 레일·전환 바, 가로모드 상점 §4",
+   "cycle": "SHOP-UX",
+   "track": "UX",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Redesign shop preview as showcase",
+   "branch": "claude/project-thread-eu1pff",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-15T11:10:00Z",
+   "lastStep": "쇼케이스·카테고리 구현, 설계 문서 SHOP-UX-1.md, D-1441",
+   "nextStep": "시험 회귀 확인 후 PR(ready), 독립 검증 요청",
+   "remaining": 3,
+   "remainingFirst": [
+    "기존 상점 시험 회귀 확인",
+    "320~768·가로 점검(가로 넘침·터치 크기)",
+    "독립 검증, PR"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 0,
+    "fail": 0,
+    "total": 0
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "D-1441 감상/상세 쇼케이스, 카테고리 아이콘 그리드·레일, 타임라인+자동 데모 채택(B안)"
+   ]
+  },
+  {
    "id": "SOCIAL-CATALOG-3",
    "goal": "기존 이모티콘 13종·채팅 23종 판매 종료(소유자 보호), 판매 종료 상태 분리, 뽑기·경제 영향 분석",
    "cycle": "SOCIAL-REFINE",
@@ -14511,7 +14558,7 @@
   ]
  },
  "decisions": {
-  "total": 671,
+  "total": 672,
   "latest": [
    {
     "n": 1552,
@@ -14640,6 +14687,12 @@
     "file": "docs/context/decisions/D-1450.md"
    },
    {
+    "n": 1441,
+    "id": "D-1441",
+    "title": "상점 전체화면 미리보기를 \"감상 모드(자동 장면 타임라인) + 상세 모드(수동 조작)\"의 쇼케이스로 바꾸고, 모바일 상점 카테고리는 아이콘 그리드(세로)·좌측 레일(가로)과 스크롤 중 전환 바로 바꾼다. 가격·등급·확률·보유·경제는 변경하지 않는다.",
+    "file": "docs/context/decisions/D-1441.md"
+   },
+   {
     "n": 1440,
     "id": "D-1440",
     "title": "상점 상세의 꾸미기 미리보기에 인게임 크기 체험 모드(\"크게 체험하기\")를 클라이언트 기능으로 추가한다(SHOP-PREVIEW-NEXT-1).",
@@ -14746,12 +14799,6 @@
     "id": "D-1380",
     "title": "기간 한정 판매를 당분간 적용하지 않는다: 크리스마스 컬렉션을 상시 판매로 전환하고, OWNER가 따로 요청하기 전까지 신규 기간 한정 상품을 도입하지 않는다(COLLECTION-6).",
     "file": "docs/context/decisions/D-1380.md"
-   },
-   {
-    "n": 1370,
-    "id": "D-1370",
-    "title": "네이버 IndexNow가 사이트 루트만 담은 목록을 422 \"Invalid urls\"로 거부하므로, 그 엔드포인트에서는 루트를 가장 최근에 바뀐 다른 사이트맵 URL과 함께 보낸다(SEO-INDEXNOW-2).",
-    "file": "docs/context/decisions/D-1370.md"
    }
   ],
   "legacyCount": 431
