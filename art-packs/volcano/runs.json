@@ -4,7 +4,7 @@
   "runs": [
     {
       "id": "r001",
-      "at": "2026-12-14T12:53:15.922Z",
+      "at": "2026-12-15T14:12:00.138Z",
       "theme": "volcano",
       "provider": {
         "concept": "cf-flux1-schnell",
@@ -51,52 +51,445 @@
         }
       ],
       "counts": {
-        "generated": 10,
+        "generated": 32,
         "retries": 1,
         "failed": 1,
         "judgeCalls": 0
       },
-      "neurons": 1391.46,
+      "neurons": 3304.66,
       "usd": 0,
-      "candidates": [],
-      "note": "run stopped at a limit: Free quota guard: 9000 neurons in 24 hours would be passed.",
+      "candidates": [
+        {
+          "pack": "r001-C1",
+          "direction": "C",
+          "concept": {
+            "seed": 0,
+            "score": 0.903
+          },
+          "seed": 783342084,
+          "score": 0.954,
+          "consistency": 0.923,
+          "judge": null,
+          "checks": [
+            {
+              "id": "not-blank",
+              "pass": true,
+              "value": 34.536,
+              "score": 1
+            },
+            {
+              "id": "exposure",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "sharpness",
+              "pass": true,
+              "value": 103.254,
+              "score": 1
+            },
+            {
+              "id": "centre-calm",
+              "pass": true,
+              "value": 0.837,
+              "score": 1
+            },
+            {
+              "id": "palette",
+              "pass": true,
+              "value": 22.242,
+              "score": 0.87
+            },
+            {
+              "id": "coverage",
+              "pass": true,
+              "value": 0.304,
+              "score": 1
+            },
+            {
+              "id": "key-clean",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "margin",
+              "pass": true,
+              "value": 2,
+              "score": 1
+            },
+            {
+              "id": "single-object",
+              "pass": false,
+              "value": 6,
+              "score": 0.4
+            },
+            {
+              "id": "soft-edge",
+              "pass": false,
+              "value": 0.46,
+              "score": 0
+            },
+            {
+              "id": "style-match",
+              "pass": true,
+              "value": 36.404,
+              "score": 0.56
+            },
+            {
+              "id": "frame-drift",
+              "pass": true,
+              "value": 0.002,
+              "score": 1
+            },
+            {
+              "id": "frame-size",
+              "pass": true,
+              "value": 0.987,
+              "score": 1
+            },
+            {
+              "id": "loop-seam",
+              "pass": true,
+              "value": 1.002,
+              "score": 1
+            },
+            {
+              "id": "low-contrast",
+              "pass": true,
+              "value": 14.925,
+              "score": 1
+            },
+            {
+              "id": "seamless",
+              "pass": true,
+              "value": 0.209,
+              "score": 1
+            }
+          ],
+          "textureMB": 20.2,
+          "bytes": 345054,
+          "images": 14,
+          "usd": 0,
+          "status": "candidate",
+          "render": {
+            "at": "2026-12-15T14:13:12.114Z",
+            "ok": true,
+            "software": true,
+            "errors": 0,
+            "textureMB": 20.217119140625,
+            "drawCalls": 13,
+            "viewports": [
+              {
+                "name": "pc",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              },
+              {
+                "name": "phone",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              },
+              {
+                "name": "phone-landscape",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              }
+            ]
+          }
+        },
+        {
+          "pack": "r001-B1",
+          "direction": "B",
+          "concept": {
+            "seed": 0,
+            "score": 0.903
+          },
+          "seed": 1755161586,
+          "score": 0.949,
+          "consistency": 0.841,
+          "judge": null,
+          "checks": [
+            {
+              "id": "not-blank",
+              "pass": true,
+              "value": 15.564,
+              "score": 1
+            },
+            {
+              "id": "exposure",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "sharpness",
+              "pass": true,
+              "value": 56.442,
+              "score": 1
+            },
+            {
+              "id": "centre-calm",
+              "pass": true,
+              "value": 1.154,
+              "score": 0.64
+            },
+            {
+              "id": "palette",
+              "pass": true,
+              "value": 23.695,
+              "score": 0.82
+            },
+            {
+              "id": "coverage",
+              "pass": true,
+              "value": 0.514,
+              "score": 1
+            },
+            {
+              "id": "key-clean",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "margin",
+              "pass": true,
+              "value": 2,
+              "score": 1
+            },
+            {
+              "id": "single-object",
+              "pass": false,
+              "value": 6,
+              "score": 0.4
+            },
+            {
+              "id": "soft-edge",
+              "pass": true,
+              "value": 0.191,
+              "score": 0.54
+            },
+            {
+              "id": "style-match",
+              "pass": false,
+              "value": 60.939,
+              "score": 0
+            },
+            {
+              "id": "frame-drift",
+              "pass": true,
+              "value": 0.001,
+              "score": 1
+            },
+            {
+              "id": "frame-size",
+              "pass": false,
+              "value": 0.681,
+              "score": 0.44
+            },
+            {
+              "id": "loop-seam",
+              "pass": true,
+              "value": 0.996,
+              "score": 1
+            },
+            {
+              "id": "low-contrast",
+              "pass": true,
+              "value": 14.148,
+              "score": 1
+            },
+            {
+              "id": "seamless",
+              "pass": true,
+              "value": 0.21,
+              "score": 1
+            }
+          ],
+          "textureMB": 20,
+          "bytes": 300303,
+          "images": 14,
+          "usd": 0,
+          "status": "candidate",
+          "render": {
+            "at": "2026-12-15T14:14:15.452Z",
+            "ok": true,
+            "software": true,
+            "errors": 0,
+            "textureMB": 19.959326171875002,
+            "drawCalls": 12,
+            "viewports": [
+              {
+                "name": "pc",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              },
+              {
+                "name": "phone",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              },
+              {
+                "name": "phone-landscape",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              }
+            ]
+          }
+        },
+        {
+          "pack": "r001-A1",
+          "direction": "A",
+          "concept": {
+            "seed": 0,
+            "score": 0.88
+          },
+          "seed": 2020076107,
+          "score": 0.948,
+          "consistency": 0.844,
+          "judge": null,
+          "checks": [
+            {
+              "id": "not-blank",
+              "pass": true,
+              "value": 34.893,
+              "score": 1
+            },
+            {
+              "id": "exposure",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "sharpness",
+              "pass": true,
+              "value": 63.763,
+              "score": 1
+            },
+            {
+              "id": "centre-calm",
+              "pass": true,
+              "value": 0.987,
+              "score": 0.88
+            },
+            {
+              "id": "palette",
+              "pass": false,
+              "value": 34.003,
+              "score": 0.5
+            },
+            {
+              "id": "coverage",
+              "pass": true,
+              "value": 0.52,
+              "score": 1
+            },
+            {
+              "id": "key-clean",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "margin",
+              "pass": true,
+              "value": 2,
+              "score": 1
+            },
+            {
+              "id": "single-object",
+              "pass": false,
+              "value": 6,
+              "score": 0.4
+            },
+            {
+              "id": "soft-edge",
+              "pass": true,
+              "value": 0.191,
+              "score": 0.54
+            },
+            {
+              "id": "style-match",
+              "pass": false,
+              "value": 53.051,
+              "score": 0.06
+            },
+            {
+              "id": "frame-drift",
+              "pass": true,
+              "value": 0.001,
+              "score": 1
+            },
+            {
+              "id": "frame-size",
+              "pass": true,
+              "value": 0.714,
+              "score": 0.55
+            },
+            {
+              "id": "loop-seam",
+              "pass": true,
+              "value": 0.997,
+              "score": 1
+            },
+            {
+              "id": "low-contrast",
+              "pass": true,
+              "value": 14.993,
+              "score": 1
+            },
+            {
+              "id": "seamless",
+              "pass": true,
+              "value": 0.202,
+              "score": 1
+            }
+          ],
+          "textureMB": 20.2,
+          "bytes": 362982,
+          "images": 14,
+          "usd": 0,
+          "status": "candidate",
+          "render": {
+            "at": "2026-12-15T14:15:19.289Z",
+            "ok": true,
+            "software": true,
+            "errors": 0,
+            "textureMB": 20.2282421875,
+            "drawCalls": 13,
+            "viewports": [
+              {
+                "name": "pc",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              },
+              {
+                "name": "phone",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              },
+              {
+                "name": "phone-landscape",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              }
+            ]
+          }
+        }
+      ],
       "calls": [
-        [
-          "cf-flux1-schnell",
-          1024,
-          640,
-          0,
-          "concept-A0",
-          109.4,
-          "ok"
-        ],
-        [
-          "cf-flux1-schnell",
-          1024,
-          640,
-          0,
-          "concept-A1",
-          109.4,
-          "ok"
-        ],
-        [
-          "cf-flux1-schnell",
-          1024,
-          640,
-          0,
-          "concept-B0",
-          109.4,
-          "ok"
-        ],
-        [
-          "cf-flux1-schnell",
-          1024,
-          640,
-          0,
-          "concept-B1",
-          109.4,
-          "ok"
-        ],
         [
           "cf-flux1-schnell",
           1024,
@@ -107,12 +500,66 @@
           "ok"
         ],
         [
-          "cf-flux1-schnell",
-          1024,
-          640,
-          0,
-          "concept-C1",
-          109.4,
+          "cf-flux2-klein-4b",
+          768,
+          448,
+          1,
+          "ember-pool",
+          63.2,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          1,
+          "lavabomb-1",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          2,
+          "lavabomb-2",
+          40.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          320,
+          1,
+          "smoke",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          320,
+          1,
+          "heat",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          1,
+          "ember",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          1,
+          "ash",
+          34.6,
           "ok"
         ],
         [
@@ -150,6 +597,96 @@
           "obsidian-a",
           34.6,
           "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          768,
+          448,
+          1,
+          "ember-pool",
+          63.2,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          1,
+          "lavabomb-1",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          2,
+          "lavabomb-2",
+          40.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          2048,
+          1280,
+          1,
+          "base",
+          349.8,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          576,
+          1024,
+          1,
+          "spire-a",
+          120.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          832,
+          1024,
+          1,
+          "spire-b",
+          120.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          448,
+          1,
+          "obsidian-a",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          768,
+          448,
+          1,
+          "ember-pool",
+          63.2,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          1,
+          "lavabomb-1",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          2,
+          "lavabomb-2",
+          40.5,
+          "ok"
         ]
       ],
       "failures": {
@@ -160,12 +697,35 @@
           }
         },
         "base": {
-          "attempts": 1,
-          "checks": {}
+          "attempts": 3,
+          "checks": {
+            "palette": 1
+          }
         },
         "sprite": {
-          "attempts": 3,
-          "checks": {}
+          "attempts": 12,
+          "checks": {
+            "soft-edge": 1
+          }
+        },
+        "actor": {
+          "attempts": 6,
+          "checks": {
+            "style-match": 4
+          }
+        },
+        "overlay": {
+          "attempts": 2,
+          "checks": {
+            "seamless": 2
+          }
+        },
+        "particle": {
+          "attempts": 2,
+          "checks": {
+            "single-object": 1,
+            "style-match": 1
+          }
         }
       }
     }
