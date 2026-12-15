@@ -15,9 +15,14 @@ export type Caps = {
 };
 
 let cached: Caps | null = null;
+/** A context that could not be created may be a moment's refusal (too many contexts alive), not the device: it is remembered briefly, not for the tab. */
+let refusedAt = -Infinity;
+let refused: Caps | null = null;
+const REFUSAL_MS = 4000;
 /** One throw-away context: WebGL2 with render-to-half-float, the two things every simulation here needs. */
 export function probeCaps(): Caps {
   if (cached) return cached;
+  if (refused && performance.now() - refusedAt < REFUSAL_MS) return refused;
   const fail = (reason: string, renderer = ""): Caps => (cached = { ok: false, reason, renderer, software: false, maxTexture: 0 });
   if (typeof document === "undefined") return fail("Not a browser.");
   const canvas = document.createElement("canvas");
@@ -27,7 +32,12 @@ export function probeCaps(): Caps {
   } catch {
     gl = null;
   }
-  if (!gl) return fail("WebGL2 is not available.");
+  if (!gl) {
+    // WebGL2 is missing altogether (permanent) or the browser refused one more context (temporary): only a refusal on a browser that has WebGL2 is retried
+    if (typeof WebGL2RenderingContext === "undefined") return fail("WebGL2 is not available.");
+    refusedAt = performance.now();
+    return (refused = { ok: false, reason: "The WebGL2 context could not be created.", renderer: "", software: false, maxTexture: 0 });
+  }
   const dbg = gl.getExtension("WEBGL_debug_renderer_info");
   const renderer = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
   const hasFloat = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));

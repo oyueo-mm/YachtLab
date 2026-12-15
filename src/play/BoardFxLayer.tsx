@@ -15,7 +15,7 @@ import { attachFallbackFloor } from "./board-fallback-floor";
 import { addFxLoad, fxTierParams, onFxTier } from "../fx-quality";
 import { TrayCanvas, type TrayPainter } from "./tray-canvas";
 import { hasCelestialOverlay, mountCelestialOverlay } from "./celestial-overlay";
-import { nextBoardFailed, nextBoardWanted, markNextBoardFailed } from "./next-board-rollout";
+import { clearNextBoardFailure, isTransientBoardFailure, markNextBoardFailed, nextBoardFailed, nextBoardWanted } from "./next-board-rollout";
 
 /**
  * Living board layer (A1, 2026-11-27). ONE canvas inside the tray surface, under the dice canvas and
@@ -38,6 +38,11 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
   // ENGINE-NEXT-3: boards rebuilt on the WebGL2 base (src/play/nextgfx) replace the Canvas2D scene of this layer; the Canvas2D scene is
   // the fallback (no WebGL2, software renderer, shader error, lost context) and keeps the shared particles, rings and sounds either way.
   const [, retry] = useState(0);
+  // OWNER-FEEDBACK-1216 §3: a context the browser took away (too many contexts, a rotation, a visit to another app) is not the device's limit: the layer
+  // tries the WebGL2 scene again, twice, instead of leaving the board on the static fallback for the rest of the session.
+  const retries = useRef(0);
+  const retryTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(retryTimer.current), []);
   const next = !legacy && nextBoardWanted(itemId) && !nextBoardFailed(itemId);
   // ART-RESET-1: a board with a WebGL2 scene shows that scene from Lv.1 (still), like the redrawn art boards; the level only adds movement and reactions.
   const art = isArtBoard(itemId) || hasCreatures(itemId ?? "") || (next && hasNextScene(itemId));
@@ -71,6 +76,14 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
       const fail = (why: string) => {
         if (dead) return;
         markNextBoardFailed(itemId, why);
+        section.dataset.boardGl = "fallback";
+        section.dataset.boardGlWhy = why.slice(0, 80);
+        if (isTransientBoardFailure(why) && retries.current < 2) {
+          retries.current++;
+          window.clearTimeout(retryTimer.current);
+          // the Canvas2D scene covers the wait; after a moment the failure is cleared and the effect builds the WebGL2 scene again
+          retryTimer.current = window.setTimeout(() => { clearNextBoardFailure(itemId); retry((n) => n + 1); }, 1500 * retries.current);
+        }
         retry((n) => n + 1);
       };
       import("./next-board-mount").then((m) => {
@@ -87,7 +100,12 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
             try {
               gl = m.mountNextBoard(tray, itemId, shownRef.current, fail);
               if (!gl) fail("no-scene");
-              else gl.setLevel(shownRef.current);
+              else {
+                gl.setLevel(shownRef.current);
+                section.dataset.boardGl = "live";
+                retries.current = 0;
+                delete section.dataset.boardGlWhy;
+              }
             } catch (e) {
               fail(e instanceof Error ? e.message : String(e));
             }
@@ -102,6 +120,8 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
       detach();
       live.current = null;
       delete section.dataset.boardFx;
+      delete section.dataset.boardGl;
+      delete section.dataset.boardGlWhy;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemId, buildLevel, budget <= 0, host, profile, next]);
