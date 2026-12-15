@@ -1,0 +1,61 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PUZZLE-4",
+  "goal": "오늘의 퍼즐 3→4문제(후보 B, 경제 시뮬레이션·정책 승인 기록 준비)와 보상형 광고 기반 오답 재도전(모의 광고 전용). 실광고 활성화 금지",
+  "track": "OWNER-FEEDBACK-1216",
+  "cycle": "OWNER-FEEDBACK-1216",
+  "status": "in_progress",
+  "thread": "Expand daily puzzle to four",
+  "branch": "claude/project-thread-uqkmvl",
+  "prs": [],
+  "head": null,
+  "last_success_step": "서버·클라이언트 구현, 단위·Worker·UI 시험 통과",
+  "tests": [
+    {
+      "name": "tests/daily-puzzle4.test.ts, daily-puzzle-retry.test.ts, daily-puzzle-retry-worker.test.ts, ui/puzzle-ad-retry.spec.ts",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR CI·독립 검증(high: 지급 구현·정책 승인 기록)",
+    "OWNER: 후보 B·단가·활성화 날짜 승인 → DAILY_PUZZLE_SLOT4_FROM 설정 PR + 수동 Worker 승인",
+    "실광고 전환은 별도 게이트(문서 PUZZLE-AD-RETRY)"
+  ],
+  "decisions": [
+    {
+      "what": "후보 B(쉬움·보통·보통·어려움), 추가 보통 문제는 단가 20 유지, 기능은 null로 꺼진 채 병합",
+      "why": "OWNER 지시: B 우선 검토, 확정은 경제 시뮬레이션과 OWNER 승인. 평균 증가는 +8~15라 단가 상향은 OWNER 결정",
+      "ref": "D-1560"
+    },
+    {
+      "what": "재도전은 퍼즐당 1회·하루 2회·정답 시 기존 단가 1회, 모의 영수증, 루프백 APP_URL에서만",
+      "why": "실광고 금지·이중 수령 방지·MONETIZATION-1 모의 규칙과 동일",
+      "ref": "D-1561"
+    }
+  ],
+  "approvals": [],
+  "wait": {
+    "kind": "user_action",
+    "detail": "OWNER: 후보 B·추가 문제 단가·활성화 날짜 승인, 수동 Worker 승인 1회",
+    "action": "Worker 수동 승인(worker-production-approval) 클릭 및 후보 B·단가·활성화 날짜 결정"
+  },
+  "blocked_by": null,
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "PR 생성·CI",
+    "독립 검증",
+    "OWNER 승인 요청(묶음)"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 기능·경제 연동 구현(AGENTS §7)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "default"
+  },
+  "updated_at": "2026-12-15T20:10:55Z"
+}

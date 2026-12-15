@@ -47,6 +47,8 @@ export class DailyPlayStore {
       this.sql.exec("ALTER TABLE daily_attempts ADD COLUMN activity INTEGER NOT NULL DEFAULT 0");
     this.sql.exec("CREATE TABLE IF NOT EXISTS daily_practice (date TEXT PRIMARY KEY, games INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS daily_puzzles (puzzle_id TEXT PRIMARY KEY, date TEXT NOT NULL, answer TEXT NOT NULL, correct INTEGER NOT NULL, value REAL, best REAL NOT NULL, at INTEGER NOT NULL)");
+    // PUZZLE-AD-RETRY: one row per puzzle that was offered a rewarded-ad retry (issued → claimed after the ad → used by the one retry answer)
+    this.sql.exec("CREATE TABLE IF NOT EXISTS daily_puzzle_retry (puzzle_id TEXT PRIMARY KEY, date TEXT NOT NULL, ticket TEXT NOT NULL, issued_at INTEGER NOT NULL, claimed_at INTEGER, answered_at INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS daily_prefs (id INTEGER PRIMARY KEY CHECK (id = 1), visibility TEXT NOT NULL)");
   }
 
@@ -199,13 +201,59 @@ export class DailyPlayStore {
       `SELECT * FROM daily_puzzles WHERE puzzle_id IN (${ids.map(() => "?").join(",")})`, ...ids).toArray();
     return rows.map((r) => ({ puzzleId: r.puzzle_id, answer: r.answer, correct: !!r.correct, value: r.value, bestValue: r.best, loss: r.value === null ? null : Math.max(0, r.best - r.value), at: r.at }));
   }
-  /** First answer is final: a later submission returns the stored result (`first: false`). */
-  answerPuzzle(date: string, result: PuzzleResult): { result: PuzzleResult; first: boolean } {
+  /**
+   * First answer is final: a later submission returns the stored result (`first: false`) — except ONE retry per puzzle after a wrong
+   * first answer, only once the rewarded ad was claimed (`retryClaim`). The retry answer replaces the stored (wrong) result and consumes the ticket.
+   */
+  answerPuzzle(date: string, result: PuzzleResult): { result: PuzzleResult; first: boolean; retried?: boolean } {
     return this.sql.transaction(() => {
       const existing = this.puzzleResults([result.puzzleId])[0];
-      if (existing) return { result: existing, first: false };
+      if (existing) {
+        const row = existing.correct ? undefined : this.retryRow(result.puzzleId);
+        if (!row || row.claimed_at === null || row.answered_at !== null) return { result: existing, first: false };
+        this.sql.exec("UPDATE daily_puzzles SET answer = ?, correct = ?, value = ?, best = ?, at = ? WHERE puzzle_id = ?", result.answer, result.correct ? 1 : 0, result.value, result.bestValue, result.at, result.puzzleId);
+        this.sql.exec("UPDATE daily_puzzle_retry SET answered_at = ? WHERE puzzle_id = ?", result.at, result.puzzleId);
+        return { result, first: false, retried: true };
+      }
       this.sql.exec("INSERT INTO daily_puzzles (puzzle_id, date, answer, correct, value, best, at) VALUES (?, ?, ?, ?, ?, ?, ?)", result.puzzleId, date, result.answer, result.correct ? 1 : 0, result.value, result.bestValue, result.at);
       return { result, first: true };
+    });
+  }
+  private retryRow(puzzleId: string) {
+    return this.sql.exec<{ puzzle_id: string; date: string; ticket: string; issued_at: number; claimed_at: number | null; answered_at: number | null }>("SELECT * FROM daily_puzzle_retry WHERE puzzle_id = ?", puzzleId).toArray()[0];
+  }
+  /** Retry state per puzzle and how many retry tickets this account has opened on `date`. */
+  retryInfo(date: string, ids: string[]): { states: Record<string, "issued" | "claimed" | "used">; opened: number } {
+    const opened = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM daily_puzzle_retry WHERE date = ?", date).toArray()[0]?.n ?? 0;
+    const states: Record<string, "issued" | "claimed" | "used"> = {};
+    for (const id of ids.slice(0, 10)) {
+      const r = this.retryRow(id);
+      if (r) states[id] = r.answered_at !== null ? "used" : r.claimed_at !== null ? "claimed" : "issued";
+    }
+    return { states, opened };
+  }
+  /** Open (or re-read) the retry ticket of a puzzle that was answered wrong. Idempotent while unused; never past the per-day cap. */
+  retryStart(date: string, puzzleId: string, ticket: string, now: number, perDay: number): { ok: true; ticket: string; state: "issued" | "claimed" } | { ok: false; code: "NOT_RETRYABLE" | "ALREADY_USED" | "LIMIT" } {
+    return this.sql.transaction(() => {
+      const res = this.puzzleResults([puzzleId])[0];
+      if (!res || res.correct) return { ok: false as const, code: "NOT_RETRYABLE" as const };
+      const row = this.retryRow(puzzleId);
+      if (row) return row.answered_at !== null ? { ok: false as const, code: "ALREADY_USED" as const } : { ok: true as const, ticket: row.ticket, state: row.claimed_at !== null ? ("claimed" as const) : ("issued" as const) };
+      if (this.retryInfo(date, []).opened >= perDay) return { ok: false as const, code: "LIMIT" as const };
+      this.sql.exec("INSERT INTO daily_puzzle_retry (puzzle_id, date, ticket, issued_at) VALUES (?, ?, ?, ?)", puzzleId, date, ticket, now);
+      return { ok: true as const, ticket, state: "issued" as const };
+    });
+  }
+  /** The ad was watched: only the issued ticket, and not before `minWatchMs` after it was issued. Idempotent. */
+  retryClaim(puzzleId: string, ticket: string, now: number, minWatchMs: number): { ok: true } | { ok: false; code: "NO_TICKET" | "TOO_EARLY" | "ALREADY_USED" } {
+    return this.sql.transaction(() => {
+      const row = this.retryRow(puzzleId);
+      if (!row || row.ticket !== ticket) return { ok: false as const, code: "NO_TICKET" as const };
+      if (row.answered_at !== null) return { ok: false as const, code: "ALREADY_USED" as const };
+      if (row.claimed_at !== null) return { ok: true as const };
+      if (now - row.issued_at < minWatchMs) return { ok: false as const, code: "TOO_EARLY" as const };
+      this.sql.exec("UPDATE daily_puzzle_retry SET claimed_at = ? WHERE puzzle_id = ?", now, puzzleId);
+      return { ok: true as const };
     });
   }
   puzzleSummary() {
