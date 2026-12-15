@@ -141,7 +141,7 @@ async function cachedPage(deps: DailyDeps, date: string, kind: BoardKind, offset
   if (pageCache.size > 500) for (const [k, v] of pageCache) if (deps.now() - v.at > 300_000) pageCache.delete(k);
   return value;
 }
-const publicEntry = (e: BoardEntry & { rank: number }, me?: string): RankedEntry => ({ rank: e.rank, nickname: e.nickname, score: e.score, finishedAt: e.finishedAt, yacht: e.yacht, bonus: e.bonus, ...(me && e.userId === me ? { me: true as const } : {}) });
+const publicEntry = (e: BoardEntry & { rank: number }, me?: string): RankedEntry => ({ rank: e.rank, nickname: e.nickname, score: e.score, ...(me && e.userId === me ? { me: true as const } : {}) });
 const kindParam = (deps: DailyDeps, v: unknown): BoardKind => (v === "best" && deps.extras ? "best" : "first");
 
 /*
@@ -213,7 +213,7 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
     const mine = me ? (await deps.board(date).entriesFor([me.userId], kind))[0] : undefined;
     if (mine && !entries.some((e) => e.me) && mine.rank >= offset + 1 && (mine.rank <= offset + limit || entries.length < limit)) {
       entries.push(publicEntry(mine, me!.userId));
-      entries.sort((x, y) => x.rank - y.rank || x.finishedAt - y.finishedAt);
+      entries.sort((x, y) => x.rank - y.rank);
     }
     return deps.reply(200, { date, kind, rules: DAILY_RULES, final: dayPhase(date, now) === "closed", total: Math.max(page.total, mine?.rank ?? 0), offset, limit, entries, me: mine ? publicEntry(mine, me!.userId) : null, hiddenCount: page.entries.length - entries.length },
       me ? "private, no-store" : `public, max-age=${dayPhase(date, now) === "closed" ? 300 : 15}`);

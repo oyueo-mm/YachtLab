@@ -364,9 +364,9 @@ function RankingPanel({ server, date, member, extras, reloadKey }: { server: str
       {rows.length ? (
         <ol className="daily-rank-list">
           {rows.map((e, i) => (
-            <li key={i + e.nickname + e.finishedAt} className={e.me ? "me" : ""}>
+            <li key={i + e.nickname} className={e.me ? "me" : ""}>
               <span className="rank">{e.rank}</span>
-              <span className="name">{e.nickname}{e.yacht ? " ⭐" : ""}</span>
+              <span className="name">{e.nickname}</span>
               <span className="score">{e.score}점</span>
               {"globalRank" in e && <small>전체 {(e as { globalRank: number }).globalRank}위</small>}
             </li>

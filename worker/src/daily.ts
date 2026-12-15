@@ -48,6 +48,8 @@ export class DailyPlayStore {
       this.sql.exec("ALTER TABLE daily_attempts ADD COLUMN activity INTEGER NOT NULL DEFAULT 0");
     this.sql.exec("CREATE TABLE IF NOT EXISTS daily_practice (date TEXT PRIMARY KEY, games INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS daily_puzzles (puzzle_id TEXT PRIMARY KEY, date TEXT NOT NULL, answer TEXT NOT NULL, correct INTEGER NOT NULL, value REAL, best REAL NOT NULL, at INTEGER NOT NULL)");
+    // OWNER-FEEDBACK-1216: attempts started after the range setting was removed are public; one started before keeps the range chosen then (daily_prefs)
+    this.sql.exec("CREATE TABLE IF NOT EXISTS daily_attempt_range (date TEXT NOT NULL, mode TEXT NOT NULL, visibility TEXT NOT NULL, PRIMARY KEY (date, mode))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS daily_prefs (id INTEGER PRIMARY KEY CHECK (id = 1), visibility TEXT NOT NULL)");
   }
 
@@ -63,6 +65,11 @@ export class DailyPlayStore {
   visibility(): Visibility {
     const v = this.sql.exec<{ visibility: string }>("SELECT visibility FROM daily_prefs WHERE id = 1").toArray()[0]?.visibility;
     return isVisibility(v) ? v : "public";
+  }
+  /** Range a finished attempt is published with: "public" when it started after the setting was removed, else the range chosen before. */
+  rangeFor(date: string, mode: Mode): Visibility {
+    const v = this.sql.exec<{ visibility: string }>("SELECT visibility FROM daily_attempt_range WHERE date = ? AND mode = ?", date, mode).toArray()[0]?.visibility;
+    return isVisibility(v) ? v : this.visibility();
   }
   setVisibility(v: Visibility) {
     this.sql.exec("INSERT INTO daily_prefs (id, visibility) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET visibility = excluded.visibility", v);
@@ -91,6 +98,7 @@ export class DailyPlayStore {
         if (phase !== "open") return err(409, "DAILY_CLOSED", "이 날짜의 공식 도전은 끝났어요. 지난 도전으로 연습할 수 있어요.");
         const state = newDailyState(date, key);
         this.sql.exec("INSERT INTO daily_attempts (date, rules, mode, state, status, started_at, ranked) VALUES (?, ?, 'official', ?, 'playing', ?, ?)", date, DAILY_RULES, JSON.stringify(state), now, opts.ranked ? 1 : 0);
+        this.sql.exec("INSERT OR IGNORE INTO daily_attempt_range (date, mode, visibility) VALUES (?, 'official', 'public')", date);
         return { ok: true as const, attempt: this.viewRow(this.row(date, "official")!, now), created: true };
       }
       if (mode !== "practice" && !isExtra(mode)) return err(400, "INVALID_COMMAND", "알 수 없는 도전 종류예요.");
@@ -111,6 +119,7 @@ export class DailyPlayStore {
         }
         // activity = 1: only the official attempt is a C5 activity day
         this.sql.exec("INSERT INTO daily_attempts (date, rules, mode, state, status, started_at, ranked, activity) VALUES (?, ?, ?, ?, 'playing', ?, ?, 1)", date, DAILY_RULES, mode, JSON.stringify(newDailyState(date, key)), now, opts.ranked ? 1 : 0);
+        this.sql.exec("INSERT OR IGNORE INTO daily_attempt_range (date, mode, visibility) VALUES (?, ?, 'public')", date, mode);
         return { ok: true as const, attempt: this.viewRow(this.row(date, mode)!, now), created: true };
       }
       const current = this.row(date, "practice");

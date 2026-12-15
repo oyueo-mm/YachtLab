@@ -102,6 +102,8 @@ describe("DAILY-2 C안 (DAILY_RANKING=on, wrangler dev)", () => {
     expect((await call(worker, a, "/api/daily/visibility", { visibility: "private" })).status).toBe(410);
     const others = await call(worker, b, `/api/daily/ranking?date=${DATE}&kind=best&limit=19`);
     expect(others.body.entries.some((e: any) => e.nickname === "에이")).toBe(true);
+    // minimal public fields: nickname, score and rank only
+    for (const e of others.body.entries) expect(Object.keys(e).filter((k) => k !== "me").sort()).toEqual(["nickname", "rank", "score"]);
     expect((await call(worker, a, "/api/daily/ranking/friends?date=" + DATE + "&kind=best")).status).toBe(200);
   }, 240_000);
 });
