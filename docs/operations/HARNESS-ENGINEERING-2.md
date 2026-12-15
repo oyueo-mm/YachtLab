@@ -113,3 +113,31 @@ OWNER 12-14: 법령 원문 조사처럼 네트워크 권한이 필요해 보여�
 ## 11. 릴리스 순서 선언(D-1349, 사건 H-015)
 
 12-14 운영 API 장애(#664): 수동 Worker 대상 PR의 클라이언트가 Pages로 먼저 나가 구버전 Worker와 CORS가 충돌했다. `merge-readiness`는 이제 수동 Worker 릴리스 + 클라이언트 변경 PR에 설명 한 줄 `Release-order: gated|server-compatible`을 요구한다(`scripts/ci/release-order.mjs`). 새 서버에서만 동작하는 변경(credentials include·쿠키·CORS 헤더 가정)은 `gated`만 허용된다. Pages를 보류하지 않는 이유: 수동 Worker 승인 대기가 독립적인 프론트엔드 배포를 막으면 안 된다(AGENTS §8). 선언이 사실인지는 독립 검증 담당이 diff로 읽는다(기계는 존재와 알려진 위험 패턴만 본다).
+
+## 12. 서버·클라이언트 호환 게이트와 자동 롤백(D-1530, 사건 H-016)
+
+OWNER 12-15: 프런트엔드가 Worker보다 먼저 나가 온라인 서비스가 멈추는 일이 다시 없게 한다. D-1349의 선언은 사람의 약속이라, **실제 서버와 대조하는 기계 검사**를 Pages 배포에 넣었다(결정 [D-1530](../context/decisions/D-1530.md)).
+
+| 단계 | 하는 일 | 실패하면 |
+|---|---|---|
+| 빌드 | `compat-probe.mjs stamp`가 `client-contract.json`에 커밋 SHA 기록 | 빌드 실패 |
+| 배포 전 게이트 | 계약과 기본 검사(`/healthz`, CORS 사전요청, `/api/features`: signIn·quickMatch 켜짐, ads 꺼짐)를 라이브 Worker 2곳에 읽기 전용으로 대조 | **deploy 단계 미실행**(명백한 비호환만) |
+| 배포 뒤 검증 | 라이브 사이트가 이 커밋을 서빙할 때까지 대기 후 같은 검사 | 마지막 검증 빌드(`pages-last-good`)를 다시 배포하고 실행을 실패로 표시 |
+| 판정 | compatible / incompatible / inconclusive(네트워크·5xx) | inconclusive는 막지도 되돌리지도 않음 |
+
+- 계약 토큰: `credentialedCors`, `feature:<이름>`. 기본 꺼짐 플래그를 켜는 후속 PR은 계약에 토큰을 추가해야 하고(시험이 `cookieSessionsLive`와 묶음), 그러면 Worker가 준비되기 전에는 게이트가 Pages 배포를 막는다. 즉 "Worker 릴리스 뒤 후속 PR에서 켬"이 선언이 아니라 기계 검사가 된다.
+- Worker 승인 대기 중에도 로그인·온라인 대전·상점의 기반(토큰이 실리는 CORS, `signIn`, `quickMatch`)을 모든 Pages 배포가 라이브 Worker로 확인한다. 광고 OFF는 `ads === false` 기대값. 기대값 변경은 `harness/server-compat.json`(high 위험).
+- 실제 한 판 검사(`online-live-check`)는 Worker 릴리스 뒤·수동 실행 때만 돈다. 배포마다 방과 지갑을 쓰지 않기 위함이며, 로그인한 계정 흐름(세션·구매)은 프로브가 실행하지 않는다.
+- 새 권한 없음: 배포 작업에 읽기 전용 `contents`·`actions`만 추가했다. 롤백의 재배포는 실서비스에서 아직 실행된 적이 없다(미검증, 첫 사용 또는 같은 빌드 재배포 시험 전까지).
+- 시험: `tests/harness-compat-probe.test.ts`(12-14 장애 재현: 크리덴셜 요구 클라이언트 + 구 Worker = incompatible, 새 Worker = compatible, 구 Worker + 요구 없는 클라이언트 = compatible, inconclusive 비차단, 빌드 대기), `tests/harness-release-order.test.ts`.
+
+### 12-1. 두 배포 경로(D-1531, 사건 H-017)
+
+첫 실배포에서 드러난 사실: 사용자가 쓰는 `yachtdicelab.app`은 `deploy-site.yml`(Cloudflare 정적 에셋 Worker)이 배포하고, `deploy.yml`의 GitHub Pages는 구주소 이전용 빌드다. 게이트·검증·복원은 **두 경로 모두**에 있고 각자 자기 주소를 검증한다.
+
+| 경로 | 게이트(배포 전) | 검증 대상 | 마지막 검증 산출물 |
+|---|---|---|---|
+| `deploy.yml` (github.io) | 빌드 아티팩트 `github-pages`의 계약 | `https://oyueo-mm.github.io/YachtLab/client-contract.json`의 `build` = 커밋 SHA | `pages-last-good` |
+| `deploy-site.yml` (공식) | 자격 증명 없는 단계가 `wrangler deploy` 앞에서 `dist-site` 계약 검사 | `https://yachtdicelab.app/client-contract.json`의 `build` = `version.json`의 빌드 id | `site-last-good` |
+
+복원 대상은 이 저장소 `main` 실행이 만든 산출물만 쓴다(`head_branch`·`head_repository_id` 확인). 공식 경로의 복원은 기존 배포 명령·토큰·승인 환경을 그대로 쓰고 읽기 전용 `actions: read`만 더했다. 마지막 검증 산출물은 첫 `compatible` 검증 뒤에 생긴다.

@@ -52,3 +52,11 @@ describe("merge-readiness carries the check", () => {
     expect(ready.waiting.map((w: any) => w.code)).not.toContain("release-order-missing");
   });
 });
+
+describe("H-016: a client that declares a server requirement is not 'server-compatible'", () => {
+  const contract = f("public/client-contract.json", '@@\n+  "requires": ["credentialedCors"]');
+  it("adding a requirement to the client contract needs 'gated' when a manual Worker release is in the same PR", () => {
+    expect(codes(check([workerManual, contract], "Release-order: server-compatible"))).toEqual(["release-order-hazard"]);
+    expect(codes(check([workerManual, contract], "Release-order: gated"))).toEqual([]);
+  });
+});

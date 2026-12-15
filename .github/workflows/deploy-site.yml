@@ -116,6 +116,10 @@ jobs:
       - name: Retain previous deployments' assets
         if: steps.flag.outputs.build == 'true'
         run: node scripts/seo/retain-assets.mjs dist-site --site "$(node -p "require('./site/site.config.json').siteUrl")" || echo "::warning::asset retention skipped"
+      # H-016: the client says what it needs from the live servers (public/client-contract.json) and which build it is.
+      - name: Stamp the client contract with this build id
+        if: steps.flag.outputs.build == 'true'
+        run: node scripts/ci/compat-probe.mjs stamp --dir dist-site --from-version
       - name: Pack
         id: pack
         if: steps.flag.outputs.build == 'true'
@@ -140,6 +144,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      # H-016: read only, to find and download the last verified site build (artifact site-last-good).
+      actions: read
     steps:
       - name: Never retry a release
         run: |
@@ -184,6 +190,14 @@ jobs:
           [ "$actual" = "$EXPECTED" ] || { echo "archive hash mismatch"; exit 1; }
           mkdir dist-site && tar -C dist-site -xzf "$RUNNER_TEMP/site-release/site.tgz"
           test -f dist-site/index.html && test -f dist-site/version.json
+      # H-016 (OWNER 12-15): this is the build players use (yachtdicelab.app). The 12-14 outage came from a client published before
+      # the server it needed. The gate runs without any Cloudflare credential: a definite incompatibility with the live servers
+      # fails the job, so the deploy step never runs. Network errors and 5xx are "inconclusive" and never block (compat-probe.mjs).
+      - name: Gate - the new client against the live servers (H-016)
+        if: steps.switch.outputs.enabled == 'true'
+        run: |
+          set -o pipefail
+          node scripts/ci/compat-probe.mjs gate --dir dist-site | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Deploy (static assets only)
         if: steps.switch.outputs.enabled == 'true'
         env:
@@ -206,3 +220,66 @@ jobs:
           else
             echo "::warning::https://yachtdicelab.app does not serve $want yet (domain not attached or still propagating)"
           fi
+      # H-016: judge the live official site again once it serves this build. Definite incompatibility restores the last verified
+      # build through the same deploy command and fails the run; "inconclusive" neither rolls back nor updates the last verified build.
+      - name: Verify - the live site and the live servers (H-016)
+        id: verify
+        if: steps.switch.outputs.enabled == 'true'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          want=$(cat "$RUNNER_TEMP/site-release/build.txt")
+          node scripts/ci/compat-probe.mjs verify --dir dist-site --build "$want" --site https://yachtdicelab.app/ | tee "$RUNNER_TEMP/verify.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Remember this build as the last verified one
+        if: steps.verify.outcome == 'success'
+        run: |
+          if head -1 "$RUNNER_TEMP/verify.txt" | grep -qx "compat-probe: compatible"; then
+            mkdir -p "$RUNNER_TEMP/last-good"
+            cp "$RUNNER_TEMP/site-release/site.tgz" "$RUNNER_TEMP/site-release/build.txt" "$RUNNER_TEMP/last-good/"
+            sha256sum "$RUNNER_TEMP/last-good/site.tgz" | cut -d' ' -f1 > "$RUNNER_TEMP/last-good/site.tgz.sha256"
+            echo "keep=yes" >> "$GITHUB_ENV"
+          else
+            echo "Not kept as last verified build: the probe could not decide."
+          fi
+      - uses: actions/upload-artifact@v7
+        if: steps.verify.outcome == 'success' && env.keep == 'yes'
+        with:
+          name: site-last-good
+          path: ${{ runner.temp }}/last-good
+          retention-days: 30
+      - name: Rollback - find the last verified build
+        id: previous
+        if: steps.verify.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          row=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=site-last-good&per_page=20" \
+            --jq ".artifacts | map(select(.expired == false and .workflow_run.head_branch == \"main\" and .workflow_run.head_repository_id == .workflow_run.repository_id and .workflow_run.id != ($GITHUB_RUN_ID | tonumber))) | .[0].workflow_run.id // empty")
+          echo "run_id=$row" >> "$GITHUB_OUTPUT"
+          if [ -z "$row" ]; then echo "::error::No verified site build to roll back to (site-last-good missing or expired)."; fi
+      - uses: actions/download-artifact@v8
+        if: steps.verify.outcome == 'failure' && steps.previous.outputs.run_id != ''
+        with:
+          name: site-last-good
+          path: ${{ runner.temp }}/previous
+          run-id: ${{ steps.previous.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Rollback - unpack the last verified build
+        if: steps.verify.outcome == 'failure' && steps.previous.outputs.run_id != ''
+        run: |
+          [ "$(sha256sum "$RUNNER_TEMP/previous/site.tgz" | cut -d' ' -f1)" = "$(cat "$RUNNER_TEMP/previous/site.tgz.sha256")" ] || { echo "last verified archive hash mismatch"; exit 1; }
+          rm -rf dist-site && mkdir dist-site && tar -C dist-site -xzf "$RUNNER_TEMP/previous/site.tgz"
+          test -f dist-site/index.html && test -f dist-site/version.json
+      - name: Rollback - publish the last verified build
+        id: rollback
+        if: steps.verify.outcome == 'failure' && steps.previous.outputs.run_id != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.WORKER_PRODUCTION_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.WORKER_PRODUCTION_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npx wrangler deploy --config site/wrangler.toml --name yachtdicelab-site --message "site rollback to $(cat "$RUNNER_TEMP/previous/build.txt") r:${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}"
+      - name: Fail the run after a verification failure (H-016)
+        if: steps.verify.outcome == 'failure'
+        run: |
+          echo "::error::The deployed client is incompatible with the live servers. Rolled back: ${{ steps.rollback.outcome }}."
+          exit 1
