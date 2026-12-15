@@ -191,7 +191,7 @@
         "status": "proposed",
         "date": "2026-12-15",
         "by": "claude",
-        "ref": "Proposed by Claude (D-219), PUZZLE-4/PUZZLE-AD-RETRY (D-1560, D-1561). OWNER adopted the daily puzzle set 쉬움/보통/보통/어려움 with 10/20/20/35 coins, all-clear bonus +30 kept, max 115 per day, activation target 2026-12-17 KST, existing dates keep their records and rewards, in message cmsg_012b5mPN1bhJJ1JNbsYDmRxeSc7VmdxYqbZnT4UeYafbEJ (2026-12-15T20:23:15Z, via coordinator relay); the extra 보통 pays like the first. The same change carries the mock-only DAILY_PUZZLE_RETRY constants (no real ad; real ads keep their own approval gates). Simulation docs/economy/PUZZLE-4-SIMULATION.md. Counts as approved only once the owner approves a manual release whose review shows this entry."
+        "ref": "Proposed by Claude (D-219), PUZZLE-4/PUZZLE-AD-RETRY (D-1570, D-1571). OWNER adopted the daily puzzle set 쉬움/보통/보통/어려움 with 10/20/20/35 coins, all-clear bonus +30 kept, max 115 per day, activation target 2026-12-17 KST, existing dates keep their records and rewards, in message cmsg_012b5mPN1bhJJ1JNbsYDmRxeSc7VmdxYqbZnT4UeYafbEJ (2026-12-15T20:23:15Z, via coordinator relay); the extra 보통 pays like the first. The same change carries the mock-only DAILY_PUZZLE_RETRY constants (no real ad; real ads keep their own approval gates). Simulation docs/economy/PUZZLE-4-SIMULATION.md. Counts as approved only once the owner approves a manual release whose review shows this entry."
       }
     ],
     "economy": [
