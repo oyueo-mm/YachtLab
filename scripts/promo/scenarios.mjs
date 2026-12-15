@@ -11,6 +11,16 @@ const LOOKS = {
   heaven: { board: "board.heaven", boardLv: 3, dice: "dice.heaven_wing" },
   hell: { board: "board.hell", boardLv: 3, dice: "dice.hell_ember" },
   volcano: { board: "board.volcano", boardLv: 3 },
+  // 꾸미기 쇼케이스(정지 이미지용): 테마가 맞는 보드판+주사위 짝. 소유 여부와 무관한 로컬 own-look 설정이라 계정·서버에 영향이 없다.
+  lava: { board: "board.volcano", boardLv: 3, dice: "dice.lava" },
+  deepsea: { board: "board.deep_sea", boardLv: 3, dice: "dice.sea_pearl" },
+  ink: { board: "board.ink_landscape", boardLv: 3, dice: "dice.ink_hanji" },
+  neon: { board: "board.neon_grid", boardLv: 3, dice: "dice.neon_cyan" },
+  sakura: { board: "board.sakura", boardLv: 3, dice: "dice.sakura" },
+  gold: { board: "board.gold_vault", boardLv: 3, dice: "dice.gold_ruby" },
+  marble: { board: "board.marble", boardLv: 3, dice: "dice.marble_white" },
+  space: { board: "board.space", boardLv: 3, dice: "dice.galaxy" },
+  storm: { board: "board.storm", boardLv: 3, dice: "dice.thunder" },
   classic: undefined,
 };
 const look = LOOKS[opt("look", "heaven")];
@@ -104,7 +114,21 @@ async function macroRollTall(rig) {
   await rig.shoot(2600);
 }
 
+/** 쇼케이스: 보드 열을 한 번 굴려 착지까지만(정지 이미지·카드 추출용). 시드 1864의 첫 굴림은 6·6·6·5·6이다. */
+async function showcaseRoll(rig) {
+  const { page } = rig;
+  rig.mark("establish");
+  await rig.shoot(300);
+  rig.mark("roll1");
+  rig.ref();
+  await page.locator(".roll-button").click();
+  await page.mouse.move(4, 4);
+  await rig.settle(200);
+  await rig.shoot(3800, (u, v) => (v < 120 ? 1 : v < 900 ? 0.5 : 1));
+}
+
 const scenarios = {
+  "showcase-tall": { seed: 1864, run: showcaseRoll, fmt: TALL, clip: TALL_CLIP },
   "last-die": { seed: 1864, run: lastDie },
   "last-die-tall": { seed: 1864, run: lastDie, fmt: TALL, clip: TALL_CLIP },
   "macro-roll": { seed: SEED.yacht, run: macroRoll },
