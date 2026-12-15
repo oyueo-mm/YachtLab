@@ -41,8 +41,10 @@ function useCount(to: number, animate: boolean) {
   return shown;
 }
 
-export function PuzzleRewardPopup({ state, hasNext, allCleared = false, onContinue, onNext, onBack, onRetry }: {
+export function PuzzleRewardPopup({ state, hasNext, allCleared = false, onContinue, onNext, onBack, onRetry, onAdRetry }: {
   state: RewardPopupState; hasNext: boolean; allCleared?: boolean; onContinue: () => void; onNext: () => void; onBack?: () => void; onRetry: () => void;
+  /** PUZZLE-AD-RETRY: set only when the server offers a retry after this wrong answer (test ads). */
+  onAdRetry?: () => void;
 }) {
   const motion = motionLevel();
   const total = state.kind === "paid" ? state.coins : state.kind === "all" ? state.coins + state.bonus : 0;
@@ -100,6 +102,7 @@ export function PuzzleRewardPopup({ state, hasNext, allCleared = false, onContin
         </div>
         <div className="daily-reward-actions">
           {state.kind === "unconfirmed" && <button type="button" className="secondary" disabled={state.retry === "busy"} onClick={onRetry}>{state.retry === "busy" ? t("daily.reward.retrying") : t("daily.reward.retry")}</button>}
+          {state.kind === "wrong" && onAdRetry && <button type="button" className="secondary" onClick={onAdRetry}>{t("daily.retry.button")}</button>}
           {plain ? (
             hasNext
               ? <button type="button" className="primary" ref={primary} onClick={onNext}>{t("daily.reward.next")}</button>

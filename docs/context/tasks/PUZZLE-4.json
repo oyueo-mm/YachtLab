@@ -1,0 +1,65 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PUZZLE-4",
+  "goal": "오늘의 퍼즐 3→4문제(후보 B, 경제 시뮬레이션·정책 승인 기록 준비)와 보상형 광고 기반 오답 재도전(모의 광고 전용). 실광고 활성화 금지",
+  "track": "OWNER-FEEDBACK-1216",
+  "cycle": "OWNER-FEEDBACK-1216",
+  "status": "in_progress",
+  "thread": "Expand daily puzzle to four",
+  "branch": "claude/project-thread-uqkmvl",
+  "prs": [],
+  "head": null,
+  "last_success_step": "OWNER 확정(B안 10/20/20/35·+30·115·12-17) 반영: 활성화 날짜, 실제 Worker 4문제 통합 시험, 은행 잔여 감시, 재도전 키 비공개",
+  "tests": [
+    {
+      "name": "tests/daily-puzzle4.test.ts, daily-puzzle-retry.test.ts, daily-puzzle-retry-worker.test.ts, ui/puzzle-ad-retry.spec.ts",
+      "result": "pass"
+    },
+    {
+      "name": "tests/daily-puzzle4-worker.test.ts, daily-bank-runway.test.ts",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR CI·독립 검증(high: 지급 구현·정책 승인 기록)",
+    "OWNER: 후보 B·단가·활성화 날짜 승인 → DAILY_PUZZLE_SLOT4_FROM 설정 PR + 수동 Worker 승인",
+    "실광고 전환은 별도 게이트(문서 PUZZLE-AD-RETRY)"
+  ],
+  "decisions": [
+    {
+      "what": "후보 B 10/20/20/35·+30·최대 115, 활성화 목표 2026-12-17 KST(OWNER 확정)",
+      "why": "OWNER 12-15 20:23Z 확정 메시지; 추가 보통도 20코인, 통합 수급 평가는 별도",
+      "ref": "D-1570"
+    },
+    {
+      "what": "재도전은 퍼즐당 1회·하루 2회·정답 시 기존 단가 1회, 모의 영수증, 루프백 APP_URL에서만",
+      "why": "실광고 금지·이중 수령 방지·MONETIZATION-1 모의 규칙과 동일",
+      "ref": "D-1571"
+    }
+  ],
+  "approvals": [],
+  "wait": {
+    "kind": "user_action",
+    "detail": "독립 검증 후 정책 승인 기록 대조·수동 Worker 승인 클릭 (활성화 12-17 KST 목표, 늦으면 날짜 조정 PR)",
+    "action": "worker-production-approval 승인 클릭"
+  },
+  "blocked_by": null,
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "PR 생성·CI",
+    "독립 검증",
+    "OWNER 승인 요청(묶음)"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 기능·경제 연동 구현(AGENTS §7)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "default"
+  },
+  "updated_at": "2026-12-15T20:26:49Z"
+}

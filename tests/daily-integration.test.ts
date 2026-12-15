@@ -179,11 +179,11 @@ describe("C5 dailyContentDone 연동점", () => {
 
 describe("퍼즐 소진 대응", () => {
   const last = lastScheduledDate();
-  it("예약이 끝난 뒤에도 매일 3문제(다시 보는 퍼즐), 원래 답 기록과 분리된 ID", () => {
+  it("예약이 끝난 뒤에도 매일 3~4문제(다시 보는 퍼즐, 4문제 날은 PUZZLE-4 이후 날짜), 원래 답 기록과 분리된 ID", () => {
     expect(last).toBe("2027-02-22");
     for (const d of [addDays(last, 1), addDays(last, 2), addDays(last, 400)]) {
       const list = puzzlesOf(d);
-      expect(list.map((p) => p.level)).toEqual(["intro", "normal", "advanced"]);
+      expect([["intro", "normal", "advanced"], ["intro", "normal", "normal", "advanced"]]).toContainEqual(list.map((p) => p.level));
       for (const p of list) {
         expect(p.id.startsWith(`rerun:${d}:`)).toBe(true);
         expect(p.title).toContain("다시 보는 퍼즐");
