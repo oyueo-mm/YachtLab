@@ -1,0 +1,24 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "CRANE-INIT-STABLE-1",
+  "goal": "OWNER-FEEDBACK-1216 §9: 인형뽑기 첫 진입·첫 뽑기에서 캡슐이 겹치고 튀는 문제 안정화(물리 유지, 외형·손맛·연출·경제 불변)",
+  "cycle": "OWNER-FEEDBACK-1216",
+  "track": "CRANE",
+  "status": "in_progress",
+  "thread": "Stabilize crane capsules on first load",
+  "branch": "claude/project-thread-2q7ihx",
+  "prs": [],
+  "last_success_step": "원인 재현·수정: 집게(kinematic) 속도가 내부 스텝 적분 위치에서 되먹임되어 ±1500까지 진동, 느린 첫 프레임(dt 1/20)에서 더미 전체가 41칸 이동. 내부 스텝마다 집게를 head까지 균등 이동·일치 속도로 구동하도록 수정, vitest 통과",
+  "tests": [
+    { "name": "tests/gacha-crane.test.ts", "result": "pass", "note": "46 통과, 새 시험은 수정 전 코드에서 실패(이동 0.20) 확인" },
+    { "name": "브라우저 프로브(연구실 manual tick, 소프트웨어 렌더링)", "result": "pass", "note": "dt 1/20·1/30·1/60·1/144 각 3초: 수정 전 이동 41~118, 수정 후 0.00. 에뮬레이션만, 실기기 미확인" }
+  ],
+  "depends_on": [],
+  "decisions": ["더미(굽은 pile) 데이터·마찰·반발·충돌체는 건드리지 않고 집게 구동만 고침: 원인이 더미 배치가 아니라 집게 속도였음"],
+  "approvals": [],
+  "model_assignment": { "tier": "sonnet-medium", "model": "sonnet", "effort": "medium", "verified": "unverifiable", "rationale": "일반 버그 수정, 실제 실행 모델은 확인 불가(unverifiable)" },
+  "next_steps": ["PR·CI·독립 검증·병합"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "remaining": ["실기기 확인은 OWNER 몫(VERIFY-SPLIT)"],
+  "updated_at": "2026-12-15T20:10:00Z"
+}
