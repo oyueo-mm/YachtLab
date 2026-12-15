@@ -7,22 +7,38 @@
   "status": "in_progress",
   "thread": "Redesign shop preview as showcase",
   "branch": "claude/project-thread-eu1pff",
-  "prs": [],
-  "head": null,
-  "last_success_step": "쇼케이스·카테고리 구현, 설계 문서 SHOP-UX-1.md, D-1441",
+  "prs": [
+    694
+  ],
+  "head": "ebbc1ec",
+  "last_success_step": "#694 병합·배포 성공(ebbc1ec). SHOP-UX-2 후속(가로 상세) 구현",
   "tests": [],
   "depends_on": [],
   "remaining": [
-    "기존 상점 시험 회귀 확인",
-    "320~768·가로 점검(가로 넘침·터치 크기)",
-    "독립 검증, PR"
+    "후속 PR(가로 상세 레이아웃) 검증·병합",
+    "인벤토리 가로 레일(보류, 카드 클릭 가림 문제)",
+    "PLAY_STATS 켜진 뒤 성장 지표 측정"
   ],
   "decisions": [
-    { "what": "D-1441 감상/상세 쇼케이스, 카테고리 아이콘 그리드·레일, 타임라인+자동 데모 채택(B안)", "why": "OWNER 12-15 상점 UX 지시, 설계 비교는 docs/ux/SHOP-UX-1.md §6" }
+    {
+      "what": "D-1441 감상/상세 쇼케이스, 카테고리 아이콘 그리드·레일, 타임라인+자동 데모 채택(B안)",
+      "why": "OWNER 12-15 상점 UX 지시, 설계 비교는 docs/ux/SHOP-UX-1.md §6"
+    }
   ],
   "approvals": [],
-  "model_assignment": { "tier": "sonnet-medium", "rationale": "일반 UI/UX 개발", "verified": "unverifiable", "model": "claude-sonnet-5-5", "effort": "medium" },
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "next_steps": ["시험 회귀 확인 후 PR(ready), 독립 검증 요청"],
-  "updated_at": "2026-12-15T11:10:00Z"
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 UI/UX 개발",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "후속 PR 병합"
+  ],
+  "updated_at": "2026-12-15T14:04:08Z"
 }
