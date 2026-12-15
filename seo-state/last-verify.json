@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-15T13:38:30.401Z",
+  "checkedAt": "2026-12-15T14:35:58.153Z",
   "base": "https://yachtdicelab.app/",
   "entries": [
     {
@@ -8,7 +8,7 @@
     },
     {
       "loc": "https://yachtdicelab.app/guide/",
-      "lastmod": "2026-12-06"
+      "lastmod": "2026-12-15"
     },
     {
       "loc": "https://yachtdicelab.app/research/",
@@ -76,8 +76,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/guide/",
-      "lastmod": "2026-12-06",
-      "fingerprint": "4591309996dfaf6a",
+      "lastmod": "2026-12-15",
+      "fingerprint": "0fa067dd681f265e",
       "status": 200,
       "title": "요트다이스 규칙·하는 법 | 12칸 족보와 점수 계산 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/guide/",
@@ -223,8 +223,8 @@
     "https://yachtdicelab.app/icons/app-192.png": 200,
     "https://yachtdicelab.app/manifest.webmanifest": 200,
     "https://yachtdicelab.app/icons/apple-touch-icon.png": 200,
-    "https://yachtdicelab.app/assets/index-BC6uupDU.css": 200,
-    "https://yachtdicelab.app/assets/index-B6Ye9gwr.js": 200,
+    "https://yachtdicelab.app/assets/index-BckEotdB.css": 200,
+    "https://yachtdicelab.app/assets/index-nLAcKh3r.js": 200,
     "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
     "https://yachtdicelab.app/site/page.css": 200,
     "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,
