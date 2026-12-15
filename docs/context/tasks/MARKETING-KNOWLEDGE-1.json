@@ -7,9 +7,11 @@
   "status": "review",
   "thread": "Build pro-level promo video craft",
   "branch": "claude/project-thread-g6r7se",
-  "prs": [],
+  "prs": [
+    689
+  ],
   "head": null,
-  "last_success_step": "정지 이미지·GIF·게시 문안 초안(OVERNIGHT-1 §5)",
+  "last_success_step": "꾸미기 쇼케이스 촬영·카드(OVERNIGHT-1 §5 후속), PR #689 병합 뒤 새 PR",
   "tests": [
     {
       "name": "scripts/promo/qc.py 최종 A·B 객관 점검(재생·규격·프레임 간격·소리 크기·안전 영역)",
@@ -49,6 +51,10 @@
     },
     {
       "name": "정지 이미지 11장·GIF 3종 육안 프레임 점검(겹침·잘림 수정 후), cards.py 실행",
+      "result": "pass"
+    },
+    {
+      "name": "쇼케이스 11종 촬영·카드 육안 프레임 점검(번호·고지 겹침 수정 후)",
       "result": "pass"
     }
   ],
@@ -107,7 +113,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-15T12:27:00Z",
+  "updated_at": "2026-12-15T18:07:24Z",
   "next_steps": [
     "PR #689 병합 후 새 소재(AI 도전·친구 대전·꾸미기 쇼케이스) 촬영",
     "OWNER: 소리·카드 취향·게시 승인"
