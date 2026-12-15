@@ -68,6 +68,11 @@ describe("/api/move: 일회용 암호문 보관함", () => {
     for (const path of ["/api/move", "/api/move/take", "/api/move/" + "A".repeat(22)]) expect((await fetch(worker.url + path, { headers: { origin: OLD } })).status).not.toBe(200);
   });
   it("분당 저장 한도(10회)를 넘으면 429, 한 발신자가 동시에 맡길 수 있는 수(5)를 넘으면 503", async () => {
+    // The Worker counts per fixed one-minute window (floor(now / 60 s)). Twelve requests that straddle a window edge
+    // see the counter reset and the last two get 201 instead of 429 (CI flake, 12-15). Start the run just after an edge
+    // so every request lands in one window; the limit and the assertions are unchanged.
+    const toNextWindow = 60_000 - (Date.now() % 60_000);
+    if (toNextWindow < 15_000) await new Promise((r) => setTimeout(r, toNextWindow + 50));
     const same = { "cf-connecting-ip": "10.9.9.9", origin: OLD, "content-type": "application/json" };
     const save = async () => fetch(worker.url + "/api/move", { method: "POST", headers: same, body: JSON.stringify({ blob: BLOB }) });
     const codes: number[] = [];
@@ -78,7 +83,7 @@ describe("/api/move: 일회용 암호문 보관함", () => {
     }
     expect(codes.slice(0, 10).every((c) => c === 201)).toBe(true);
     expect(codes.slice(10)).toEqual([429, 429]);
-  });
+  }, 45_000);
   it("한 발신자가 보관함을 채워도 다른 발신자는 계속 맡길 수 있다", async () => {
     const as = (ip: string) => ({ "cf-connecting-ip": ip, origin: OLD, "content-type": "application/json" });
     const save = (ip: string) => fetch(worker.url + "/api/move", { method: "POST", headers: as(ip), body: JSON.stringify({ blob: BLOB }) });
