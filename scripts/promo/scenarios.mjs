@@ -1,0 +1,117 @@
+// 홍보 영상 촬영 시나리오 (MARKETING-KNOWLEDGE-1). 프레임 고정 촬영(step-record.mjs)으로 실제 게임 화면만 찍는다.
+// 사용: npx vite --host 127.0.0.1 --port 5173 &   그리고
+//   node scripts/promo/scenarios.mjs last-die --out /mnt/project-files/promo-2/raw [--dsf 3] [--look heaven|hell|classic]
+// 시나리오는 시드 고정 "재현 연출"이다. 평균적인 플레이·확률을 대표하지 않으며, 영상 안과 캡션에 그렇게 밝힌다.
+import { stepFilm } from "./step-record.mjs";
+import { args, opt, SEED } from "./lib.mjs";
+
+const OUT = opt("out", "/tmp/promo-raw");
+const DSF = Number(opt("dsf", 3));
+const LOOKS = {
+  heaven: { board: "board.heaven", boardLv: 3, dice: "dice.heaven_wing" },
+  hell: { board: "board.hell", boardLv: 3, dice: "dice.hell_ember" },
+  volcano: { board: "board.volcano", boardLv: 3 },
+  classic: undefined,
+};
+const look = LOOKS[opt("look", "heaven")];
+
+/**
+ * 시드 1864(엔진 시뮬레이션으로 탐색, 솔로): 1굴림 6·6·6·5·6 → 6 네 개를 고정 → 2굴림 마지막 주사위 4(실패) → 3굴림(마지막) 6 → 요트.
+ * 보여 주는 것: 상황(네 개의 6) → 목표(마지막 한 개) → 행동(고정·굴림) → 긴장(첫 시도 실패 뒤 마지막 기회) → 결과(요트).
+ * 주사위 id: 0,1,2,4가 6, 3이 5. 단축키 설정을 꺼 주사위 위 번호 배지가 뜨지 않게 하고, 고정은 마우스로 누르고, 굴림은 버튼을 눌러(눌린 주사위에 포커스가 남아 스페이스가 고정을 뒤집는다) 마우스를 구석으로 치워 툴팁을 막는다.
+ * 속도 램프: 굴림은 실제로 0.8초 안팎이라 충돌 구간만 느리게(0.35~0.18배) 촬영한다. 슬로모션은 가상 시계를 느리게 진행한 것이라 프레임이 부드럽다.
+ */
+const slow = (a, b, mid, tail) => (u, v) => (v < a ? 1 : v < b ? mid : tail);
+async function lastDie(rig) {
+  const { page } = rig;
+  rig.mark("establish");
+  await rig.shoot(700);
+  // 1굴림: 충돌 구간(가상 0.3~0.85초)을 느리게
+  rig.mark("roll1");
+  rig.ref();
+  await page.locator(".roll-button").click();
+  await page.mouse.move(4, 4);
+  await rig.settle(200);
+  await rig.shoot(2900, slow(300, 880, 0.38, 1));
+  // 네 개의 6 고정(id 0,1,2,4)
+  rig.mark("hold");
+  for (const id of [0, 1, 2, 4]) { await rig.clickDie(id); await page.mouse.move(4, 4); await rig.shoot(180); }
+  await rig.shoot(900);
+  // 2굴림(실패: 4가 나온다)
+  rig.mark("roll2");
+  rig.ref();
+  await page.locator(".roll-button").click();
+  await page.mouse.move(4, 4);
+  await rig.settle(200);
+  await rig.shoot(2100, slow(250, 700, 0.45, 1));
+  await rig.shoot(500);
+  // 3굴림(마지막): 충돌마다 느리게, 마지막 구르기는 가장 느리게
+  rig.mark("roll3");
+  rig.ref();
+  await page.locator(".roll-button").click();
+  await page.mouse.move(4, 4);
+  await rig.settle(200);
+  await rig.shoot(3300, (u, v) => (v < 180 ? 1 : v < 450 ? 0.35 : v < 760 ? 0.16 : 1));
+  rig.mark("yacht");
+  await rig.shoot(1200);
+  // 요트 기록
+  rig.mark("record");
+  await page.locator('[data-category="yacht"] .score-option').first().click();
+  await page.mouse.move(4, 4);
+  await rig.settle(200);
+  await rig.shoot(3000);
+}
+
+/** 보드 굴림 매크로: 한 번 굴려 충돌·착지를 슬로모션으로(소리 중심 시제품용). 시드 563은 첫 굴림 요트. */
+async function macroRoll(rig) {
+  const { page } = rig;
+  rig.mark("establish");
+  await rig.shoot(500);
+  rig.mark("roll1");
+  rig.ref();
+  await page.locator(".roll-button").click();
+  await page.mouse.move(4, 4);
+  await rig.settle(200);
+  await rig.shoot(3600, (u, v) => (v < 120 ? 1 : v < 420 ? 0.3 : v < 900 ? 0.22 : 1));
+  await rig.shoot(500);
+}
+
+/**
+ * 세로 전용 촬영(portrait-tall): 게임의 태블릿 세로 폭(768 CSS px)에서는 게임 보드가 왼쪽의 세로로 긴 열(약 398×720, 9:16에 가까움)로 놓이고
+ * 점수표는 오른쪽 열에 붙는다. 이 화면을 구역(clip)만 찍으면 흐린 배경 없이 실제 보드 아트가 프레임을 채우고,
+ * 기록 장면에서는 카메라를 오른쪽 점수표 열로 옮겨 +50이 채워지는 모습을 같은 화면에서 이어 찍을 수 있다. 레이아웃은 게임이 원래 제공하는 것이고 합성하지 않는다.
+ */
+const TALL = { vw: 768, vh: 1100, w: 1080, h: 1920, mobile: true };
+const TALL_CLIP = { x: 12, y: 70, width: 745, height: 820 };
+
+async function macroRollTall(rig) {
+  const { page } = rig;
+  rig.mark("establish");
+  await rig.shoot(300);
+  rig.mark("roll1");
+  rig.ref();
+  await page.locator(".roll-button").click();
+  await page.mouse.move(4, 4);
+  await rig.settle(200);
+  await rig.shoot(3600, (u, v) => (v < 120 ? 1 : v < 420 ? 0.3 : v < 900 ? 0.22 : 1));
+  rig.mark("result");
+  await rig.shoot(2200);
+}
+
+const scenarios = {
+  "last-die": { seed: 1864, run: lastDie },
+  "last-die-tall": { seed: 1864, run: lastDie, fmt: TALL, clip: TALL_CLIP },
+  "macro-roll": { seed: SEED.yacht, run: macroRoll },
+  // 시드 563: 첫 굴림에 다섯 개가 모두 같은 눈(요트). 세로 전용 구역 촬영, 지옥 보드. 요트 말풍선까지 보이도록 결과 뒤 1.5초를 더 찍는다.
+  "macro-roll-tall": { seed: SEED.yacht, run: macroRollTall, fmt: TALL, clip: TALL_CLIP, look: "hell" },
+};
+
+const which = args.filter((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"));
+for (const name of which.length ? which : Object.keys(scenarios)) {
+  const sc = scenarios[name];
+  if (!sc) { console.error("unknown scenario", name); process.exitCode = 1; continue; }
+  const t0 = Date.now();
+  const lookName = sc.look ?? opt("look", "heaven");
+  const tl = await stepFilm({ name: `${name}-${lookName}`, outDir: OUT, look: sc.look ? LOOKS[sc.look] : look, seed: sc.seed ?? SEED.yacht, dsf: DSF, fmt: sc.fmt, clip: sc.clip, settings: { aiSpeed: "fast", shortcuts: false } }, sc.run);
+  console.log(`${name}: ${tl.frames.length} frames (${(tl.frames.length / tl.fps).toFixed(1)}s) · fx ${tl.fx.length} · ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+}
