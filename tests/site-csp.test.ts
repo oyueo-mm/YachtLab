@@ -12,7 +12,7 @@ describe("SECURITY-2 P-7: site CSP (enforced, D-1481)", () => {
 
   it("allows only the site, its API host and the old address; no inline script, no objects, no framing", () => {
     const csp = cspReportOnly({ apiUrl: "https://api.yachtdicelab.app", legacyOrigin: "https://oyueo-mm.github.io", scriptHashes: ["'sha256-x'"] });
-    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval' 'sha256-x'");
+    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com/beacon.min.js/ 'sha256-x'");
     // 'wasm-unsafe-eval' compiles WebAssembly only (the review and strong AI run it in a Worker); JS eval and inline scripts stay refused.
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-(inline|eval)'/);
     expect(csp).toContain("connect-src 'self' https://api.yachtdicelab.app wss://api.yachtdicelab.app https://oyueo-mm.github.io");
@@ -39,7 +39,15 @@ describe("SECURITY-2 P-7: site CSP (enforced, D-1481)", () => {
     expect(headersFile({ legacyOrigin: "https://oyueo-mm.github.io", indexable: false })).not.toContain("Content-Security-Policy");
   });
 
-  it("allows no third-party host: a provider must be added deliberately, host by host", () => {
+  it("D-1486 the only third-party script is Cloudflare Web Analytics' beacon, by path prefix: no wildcard, no other host, connect-src unchanged", () => {
+    const csp = cspReportOnly({ apiUrl: "https://api.yachtdicelab.app", legacyOrigin: "https://oyueo-mm.github.io" });
+    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com/beacon.min.js/");
+    expect(csp).not.toMatch(/\*/);
+    expect(csp.match(/https:\/\/[a-z0-9.-]+/g)!.filter((h: string) => !/yachtdicelab\.app|oyueo-mm\.github\.io/.test(h))).toEqual(["https://static.cloudflareinsights.com"]);
+    expect(csp.split("; ").find((d: string) => d.startsWith("connect-src"))).not.toMatch(/cloudflareinsights/);
+  });
+
+  it("allows no ad host: a provider must be added deliberately, host by host", () => {
     const csp = cspReportOnly({ apiUrl: "https://api.yachtdicelab.app", legacyOrigin: "https://oyueo-mm.github.io" });
     expect(csp).not.toMatch(/googlesyndication|doubleclick|googletagmanager|adservice/);
     expect(csp).toContain("img-src 'self' data: blob:");

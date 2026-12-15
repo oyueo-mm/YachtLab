@@ -12,7 +12,11 @@
  *           Definite incompatibility ⇒ exit 1 ⇒ the deploy step never runs (no outage, nothing to roll back).
  *   verify  AFTER the deploy: wait until the live site serves this build, then probe the same contract again. Definite
  *           incompatibility ⇒ exit 1 ⇒ the workflow restores the last verified build (pages-last-good).
- *   stamp   build step: writes the commit into `client-contract.json` so "which build is live" can be checked.
+ *   stamp   build step: writes the build id into `client-contract.json` (--build <id>, or --from-version to take the
+ *           "build" of the site's own version.json) so "which build is live" can be checked.
+ *
+ * Two deploy paths carry the client (found 12-15 on the first real run): GitHub Pages (deploy.yml, the old address) and the
+ * official domain's static-assets Worker (deploy-site.yml). Both run gate → deploy → verify, each against its own site URL.
  *   check   no network: validates a contract file's shape (used by tests).
  *
  * Verdicts: compatible | incompatible (definite: wrong CORS header, missing feature, unexpected value) | inconclusive
@@ -28,6 +32,8 @@ import { fileURLToPath } from "node:url";
 
 export const CONTRACT_FILE = "client-contract.json";
 const TOKEN = /^(credentialedCors|feature:[A-Za-z][A-Za-z0-9]{0,40})$/;
+// The Pages build is stamped with the commit sha, the official site's version.json carries "<sha7>-<base36 time>".
+const BUILD_ID = /^[0-9a-f]{7,40}(-[a-z0-9]{1,16})?$/;
 const REQUEST_HEADERS = "content-type, authorization";
 
 /** Is the contract file well formed? Returns a list of problems (empty = fine). */
@@ -37,7 +43,7 @@ export function contractProblems(contract) {
   if (contract.schema !== 1) out.push("schema must be 1");
   if (!Array.isArray(contract.requires)) out.push("requires must be an array");
   else for (const t of contract.requires) if (typeof t !== "string" || !TOKEN.test(t)) out.push(`unknown requirement token: ${JSON.stringify(t)}`);
-  if (contract.build !== undefined && !/^[0-9a-f]{7,40}$/.test(String(contract.build))) out.push("build must be a commit sha");
+  if (contract.build !== undefined && !BUILD_ID.test(String(contract.build))) out.push("build must be a commit sha or the site's build id (<sha>-<suffix>)");
   return out;
 }
 
@@ -186,7 +192,8 @@ async function main(argv) {
   const here = fileURLToPath(new URL("../../", import.meta.url));
   if (cmd === "stamp") {
     const dir = opt("dir");
-    const build = opt("build");
+    const build = rest.includes("--from-version") ? JSON.parse(readFileSync(join(dir, "version.json"), "utf8")).build : opt("build");
+    if (!BUILD_ID.test(String(build))) throw new Error(`not a build id: ${JSON.stringify(build)}`);
     const { contract, problems } = readContract(dir);
     if (problems.length) throw new Error(problems.join("; "));
     writeFileSync(join(dir, CONTRACT_FILE), JSON.stringify({ ...contract, build }, null, 2) + "\n");
@@ -199,10 +206,11 @@ async function main(argv) {
     return problems.length ? 1 : 0;
   }
   if (cmd !== "gate" && cmd !== "verify") {
-    console.error("usage: compat-probe.mjs gate --dir <build dir> | verify --dir <build dir> --build <sha> | stamp --dir <dir> --build <sha> | check [--dir public]");
+    console.error("usage: compat-probe.mjs gate --dir <build dir> | verify --dir <build dir> --build <id> [--site <url>] | stamp --dir <dir> (--build <id> | --from-version) | check [--dir public]");
     return 2;
   }
   const config = loadConfig(opt("config", join(here, "harness/server-compat.json")));
+  if (opt("site") && !/^https:\/\/[A-Za-z0-9._\/-]+\/$/.test(opt("site"))) throw new Error("--site must be an https URL ending in /");
   const { contract: local, problems: shape } = readContract(opt("dir"));
   if (shape.length) {
     console.log(renderReport("incompatible", [], shape.map((p) => `    ✗ ${p}`)));
@@ -211,7 +219,7 @@ async function main(argv) {
   let contract = local;
   const extra = [];
   if (cmd === "verify") {
-    const live = await waitForBuild({ site: config.site, build: opt("build"), tries: Number(opt("tries", 12)), delayMs: Number(opt("delay-ms", 15_000)) });
+    const live = await waitForBuild({ site: opt("site", config.site), build: opt("build"), tries: Number(opt("tries", 12)), delayMs: Number(opt("delay-ms", 15_000)) });
     if (live.problems) {
       // The site never showed this build: the deploy may be slow or the CDN stale. Not a compatibility finding.
       console.log(renderReport("inconclusive", [], live.problems.map((p) => `    ? ${p}`)));

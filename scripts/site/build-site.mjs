@@ -61,16 +61,21 @@ export function inlineScriptHashes(html) {
  * (src/product-ai, src/research-v6/wasm-pmf.ts). Without it an enforced policy makes the review fail to start (measured, D-1481).
  * It allows compiling WebAssembly only, never `eval` or `new Function`, so it does not weaken the script policy.
  * `style-src` keeps 'unsafe-inline' because the app sets inline styles (React `style=` attributes and one <style> block).
- * A third-party script (an ad provider) is NOT allowed here: adding one is part of the ad activation PR and must be listed
+ * D-1486 (OWNER 12-15): the one third-party script allowed is Cloudflare Web Analytics' beacon, which Cloudflare injects into pages
+ * of the proxied site (`https://static.cloudflareinsights.com/beacon.min.js/<id>`). It is allowed by that path prefix only, no
+ * wildcard and no whole host. For a proxied site the beacon reports to `https://<this site>/cdn-cgi/rum`, which `connect-src 'self'`
+ * already covers, so nothing else is opened. The privacy policy names it (3·7·8항).
+ * Any other third-party script (an ad provider) is NOT allowed here: adding one is part of the ad activation PR and must be listed
  * host by host (script-src, frame-src, img-src, connect-src), see docs/legal/DATA-FLOW-INVENTORY-2026-12.md §5.
  */
+const CF_BEACON = "https://static.cloudflareinsights.com/beacon.min.js/";
 export function cspReportOnly({ apiUrl, legacyOrigin, scriptHashes = [], labUrl }) {
   const api = new URL(apiUrl);
   // TEST-LAB (D-945): the isolated lab Worker is reached only by the test-lab console's pages (same origin as the site).
   const lab = labUrl ? ` https://${new URL(labUrl).host} wss://${new URL(labUrl).host}` : "";
   return [
     "default-src 'self'",
-    `script-src 'self' 'wasm-unsafe-eval' ${scriptHashes.join(" ")}`.trim(),
+    `script-src 'self' 'wasm-unsafe-eval' ${CF_BEACON} ${scriptHashes.join(" ")}`.trim(),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
