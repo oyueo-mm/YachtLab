@@ -154,7 +154,12 @@ export function puzzleById(id: string): Puzzle | null {
   return original ? rerun(m[1], original) : null;
 }
 /** Days of scheduled (non-re-run) puzzles left after `today` (ops warning below 14). */
-export const puzzleRunway = (today: string) => Math.max(0, daysBetween(today, lastScheduledDate()));
+const slot4Dates = Object.keys(slot4Bank.schedule).sort();
+/** Scheduled days left: the main bank, and the 4th-puzzle overlay too once it is active (the shorter one counts). */
+export const puzzleRunway = (today: string) => {
+  const last = slot4Active(today) && slot4Dates.length ? [lastScheduledDate(), slot4Dates[slot4Dates.length - 1]].sort()[0] : lastScheduledDate();
+  return Math.max(0, daysBetween(today, last));
+};
 const keyView = (k: PuzzleKey) => ({ best: k.best, values: k.values, unit: k.unit, explanation: k.explanation, ...(k.expected ? { expected: k.expected } : {}), ...(k.duel ? { duel: k.duel } : {}), model: k.model });
 
 /* ---------------------------------------------------------------- ranking cache ---------------------------------------------------------------- */

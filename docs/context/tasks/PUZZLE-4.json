@@ -9,10 +9,14 @@
   "branch": "claude/project-thread-uqkmvl",
   "prs": [],
   "head": null,
-  "last_success_step": "서버·클라이언트 구현, 단위·Worker·UI 시험 통과",
+  "last_success_step": "OWNER 확정(B안 10/20/20/35·+30·115·12-17) 반영: 활성화 날짜, 실제 Worker 4문제 통합 시험, 은행 잔여 감시, 재도전 키 비공개",
   "tests": [
     {
       "name": "tests/daily-puzzle4.test.ts, daily-puzzle-retry.test.ts, daily-puzzle-retry-worker.test.ts, ui/puzzle-ad-retry.spec.ts",
+      "result": "pass"
+    },
+    {
+      "name": "tests/daily-puzzle4-worker.test.ts, daily-bank-runway.test.ts",
       "result": "pass"
     }
   ],
@@ -24,8 +28,8 @@
   ],
   "decisions": [
     {
-      "what": "후보 B(쉬움·보통·보통·어려움), 추가 보통 문제는 단가 20 유지, 기능은 null로 꺼진 채 병합",
-      "why": "OWNER 지시: B 우선 검토, 확정은 경제 시뮬레이션과 OWNER 승인. 평균 증가는 +8~15라 단가 상향은 OWNER 결정",
+      "what": "후보 B 10/20/20/35·+30·최대 115, 활성화 목표 2026-12-17 KST(OWNER 확정)",
+      "why": "OWNER 12-15 20:23Z 확정 메시지; 추가 보통도 20코인, 통합 수급 평가는 별도",
       "ref": "D-1560"
     },
     {
@@ -37,8 +41,8 @@
   "approvals": [],
   "wait": {
     "kind": "user_action",
-    "detail": "OWNER: 후보 B·추가 문제 단가·활성화 날짜 승인, 수동 Worker 승인 1회",
-    "action": "Worker 수동 승인(worker-production-approval) 클릭 및 후보 B·단가·활성화 날짜 결정"
+    "detail": "독립 검증 후 정책 승인 기록 대조·수동 Worker 승인 클릭 (활성화 12-17 KST 목표, 늦으면 날짜 조정 PR)",
+    "action": "worker-production-approval 승인 클릭"
   },
   "blocked_by": null,
   "metrics": {
@@ -57,5 +61,5 @@
     "model": "claude-sonnet-5-5",
     "effort": "default"
   },
-  "updated_at": "2026-12-15T20:10:55Z"
+  "updated_at": "2026-12-15T20:26:49Z"
 }

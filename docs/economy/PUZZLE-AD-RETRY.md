@@ -8,6 +8,9 @@ OWNER-FEEDBACK-1216 §8. **실광고·실제 경제 반영은 하지 않는다.*
 3. 모의 광고 창이 `minWatchMs`(3초) 이상 표시된 뒤 `POST /api/daily/puzzles/retry/claim`(티켓 + 모의 영수증 `mock-receipt:<ticket>`). 서버는 티켓 발급 후 `minWatchMs`가 지나기 전 요청을 `TOO_EARLY`로 거절한다.
 4. 같은 퍼즐에 한 번만 더 답할 수 있다(`/answer`, 응답에 `retried: true`). 맞히면 그 난이도 코인을 **한 번만** 받는다(지급 ID `daily-puzzle:<날짜>:<난이도>` 동일 → 이중 수령 불가). 틀려도 재도전은 소모되고 더는 없다.
 
+## 정답 키 공개 순서
+재도전이 남아 있는 동안 오답 퍼즐의 **정답 키는 보내지 않는다**(응답·목록 모두 `key: null`). 키는 재도전을 쓴 뒤, `retry/forfeit`로 포기한 뒤, 오늘 재도전 상한을 다 쓴 뒤, 날이 닫힌 뒤에만 열린다. 서버가 이 순서를 강제한다(보안 검증 소견 반영). 그렇지 않으면 재도전이 "광고→코인 전환"이 된다.
+
 ## 서버 보장 (worker/src/daily.ts, daily-api.ts)
 - 티켓 상태는 `issued → claimed → used`, 퍼즐당 한 행(`daily_puzzle_retry`). 같은 티켓 재요청은 멱등, 사용한 티켓은 `ALREADY_USED`.
 - 맞힌 퍼즐·지난 날짜·재방문(rerun) 퍼즐·정지 계정·로그인 없음은 거절. 하루 상한 초과는 `LIMIT`(429).

@@ -39,10 +39,9 @@ export const DAILY_PUZZLE_REWARDS = { intro: 10, normal: 20, advanced: 35, allCl
 /**
  * PUZZLE-4 (OWNER-FEEDBACK-1216 §7): from this KST date the day has FOUR puzzles (쉬움·보통·보통·어려움 = candidate B): a second 보통
  * (`<date>-normal2`, paid like the first 보통, 20 coins) from src/daily/puzzles/slot4-bank.json. Max per day 10+20+20+35+30 = 115 (was 95).
- * `null` = off: nothing changes. Turning it on adds coin issuance, so it needs the OWNER's policy approval record
- * (docs/operations/policy-approvals.json, DAILY-PUZZLE-4) and a manual Worker release; never switch it on before that. Earlier dates keep exactly their three puzzles.
+ * `null` = off: nothing changes. OWNER confirmed 쉬움/보통/보통/어려움 = 10/20/20/35 + 30 (max 115) with activation target 2026-12-17 KST (cmsg_012b5mPN1bhJJ1JNbsYDmRxeSc7VmdxYqbZnT4UeYafbEJ); it takes effect with the approved manual Worker release. If that release is late, move this date later in a PR (a date already past shows the 4th puzzle at once). Earlier dates keep exactly their three puzzles.
  */
-export const DAILY_PUZZLE_SLOT4_FROM: string | null = null;
+export const DAILY_PUZZLE_SLOT4_FROM: string | null = "2026-12-17";
 /**
  * PUZZLE-AD-RETRY (OWNER-FEEDBACK-1216 §8): after a WRONG first answer a member may, by choice, watch one rewarded ad and answer the SAME
  * puzzle once more. Per puzzle one retry, per account and date at most `perDay` (ad frequency cap). A correct retry pays the puzzle's normal

@@ -14,10 +14,12 @@ const dates = Object.keys(slot4.schedule).sort();
 const FROM = "2026-12-17";
 
 describe("PUZZLE-4 4번째 퍼즐 은행", () => {
-  it("꺼져 있으면(기본) 어떤 날짜도 3문제 그대로다", () => {
-    expect(DAILY_PUZZLE_SLOT4_FROM).toBeNull();
-    for (const d of Object.keys(main.schedule)) expect(puzzlesOf(d).length).toBe(3);
-    expect(slot4Active("2026-12-20")).toBe(false);
+  it("활성화 날짜(OWNER 12-17 KST) 전 날짜는 3문제 그대로, 그날부터 4문제", () => {
+    expect(DAILY_PUZZLE_SLOT4_FROM).toBe("2026-12-17");
+    for (const d of Object.keys(main.schedule)) expect(puzzlesOf(d).length).toBe(d < "2026-12-17" ? 3 : 4);
+    expect(slot4Active("2026-12-16")).toBe(false);
+    expect(slot4Active("2026-12-17")).toBe(true);
+    expect(slot4Active("2026-12-20", null)).toBe(false); // off switch
   });
   it("켜면 시작일부터 쉬움·보통·보통·어려움 4문제, 시작일 전 날짜는 그대로 3문제", () => {
     expect(dates[0]).toBe(FROM);

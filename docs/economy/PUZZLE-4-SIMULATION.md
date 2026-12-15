@@ -1,6 +1,6 @@
 # PUZZLE-4 · 오늘의 퍼즐 4문제 확대와 코인 수급 시뮬레이션
 
-OWNER-FEEDBACK-1216 §7(OWNER 12-16 04:58 KST)의 요구를 구현하고 정리한 문서다. **정책 확정은 OWNER 승인 항목**이며, 이 PR은 기능을 꺼진 채(`DAILY_PUZZLE_SLOT4_FROM = null`)로 싣는다.
+OWNER-FEEDBACK-1216 §7(OWNER 12-16 04:58 KST)의 요구를 구현하고 정리한 문서다. **정책 확정은 OWNER 승인 항목**이며, 이 PR은 기능을 꺼진 채(후보 B로 **OWNER가 확정**했다(12-15 20:23Z, cmsg_012b5mPN1bhJJ1JNbsYDmRxeSc7VmdxYqbZnT4UeYafbEJ): 10/20/20/35, 전체 클리어 +30, 하루 최대 115, 활성화 목표 `DAILY_PUZZLE_SLOT4_FROM = "2026-12-17"`(KST). 정책 승인·수동 Worker 승인이 선행하며 늦으면 날짜를 늦춘다. 아래 후보 비교는 근거로 남긴다.
 
 ## 구성 후보와 보상 상한
 
@@ -37,8 +37,8 @@ OWNER-FEEDBACK-1216 §7(OWNER 12-16 04:58 KST)의 요구를 구현하고 정리�
 - 품질 검증(`tests/daily-puzzle4.test.ts`): 확률 문제 제외, 모든 후보 정확(exact) 키, 최적 행동 1~3개, 오답이 존재하고 손실 > 0, 기존 두 은행과 지문 중복 없음, 하루 안 유형 중복 ≤ 2일, 모든 합법 행동 평가.
 - 풀이 가능성: 정답은 DP 정확 계산(기존 `solver.ts`)의 최적 행동이며 모든 최적 행동을 정답으로 인정한다.
 
-## OWNER 확인 항목
+## 남은 확인 항목
 
-1. 후보 B 확정 여부, 추가 보통 문제의 단가(현행 20 유지 vs 상향).
-2. 활성화 날짜(`DAILY_PUZZLE_SLOT4_FROM`, 운영 은행은 12-17부터 있음).
+1. (확정됨) 후보 B, 추가 보통 20코인, 활성화 12-17.
+2. 주간 퀘스트·월간 도전·업적 확대·광고 재도전을 합친 통합 수급 평가(별도 작업).
 3. 승인 시 `docs/operations/policy-approvals.json`의 `daily` 항목(이 PR이 제안 기록을 추가)과 수동 Worker 배포 승인 1회.
