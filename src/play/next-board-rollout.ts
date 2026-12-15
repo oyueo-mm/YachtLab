@@ -38,9 +38,35 @@ export function nextBoardWanted(id?: string | null): boolean {
   if (o === "all") return NEXT_BOARD_SCENES.includes(id);
   return NEXT_BOARD_ROLLOUT.has(id);
 }
-export const nextBoardFailed = (id?: string | null) => !!id && failed.has(id);
+/**
+ * A failure is permanent for the tab when the device cannot do it (no WebGL2, no half-float targets, a software renderer, a shader that does not
+ * compile) and temporary when the browser merely took the context away (too many contexts at once, a lost context after a rotation or a background
+ * visit). A temporary failure ends after RETRY_MS, so the next preview of the board gets its WebGL2 scene again instead of the static fallback for the
+ * rest of the session (OWNER-FEEDBACK-1216 §3).
+ */
+export const NEXT_BOARD_RETRY_MS = 8000;
+export const isTransientBoardFailure = (why: string) => /context was lost|context could not be created|too many (active )?(webgl )?contexts/i.test(why);
+const failedAt = new Map<string, number>();
+export const nextBoardFailed = (id?: string | null) => {
+  if (!id || !failed.has(id)) return false;
+  if (!isTransientBoardFailure(failed.get(id) ?? "") || performance.now() - (failedAt.get(id) ?? 0) < NEXT_BOARD_RETRY_MS) return true;
+  failed.delete(id);
+  failedAt.delete(id);
+  publish();
+  return false;
+};
 export const nextBoardFailure = (id: string) => failed.get(id);
+function publish() {
+  if (typeof window !== "undefined") (window as unknown as { __yachtlabNextBoardFailed?: Record<string, string> }).__yachtlabNextBoardFailed = Object.fromEntries(failed);
+}
 export function markNextBoardFailed(id: string, why: string) {
   failed.set(id, why);
-  if (typeof window !== "undefined") (window as unknown as { __yachtlabNextBoardFailed?: Record<string, string> }).__yachtlabNextBoardFailed = Object.fromEntries(failed);
+  failedAt.set(id, performance.now());
+  publish();
+}
+/** The board may try its WebGL2 scene again (a temporary failure that has not expired yet, retried by the layer itself). */
+export function clearNextBoardFailure(id: string) {
+  failed.delete(id);
+  failedAt.delete(id);
+  publish();
 }
