@@ -417,6 +417,8 @@ jobs:
       # credentialed requests went live before the manual Worker release). The Pages build carries client-contract.json; this
       # job checks it against the live servers, read-only (scripts/ci/compat-probe.mjs, harness/server-compat.json).
       #   gate   before the deploy: a definite incompatibility fails the job, so the deploy step below never runs.
+      #   (This job publishes the GitHub Pages build, the old address. The official domain is deployed by deploy-site.yml,
+      #   which runs the same gate and verify against https://yachtdicelab.app/.)
       #   verify after the deploy: once the live site serves this commit, probe again; a definite incompatibility restores the
       #          last verified build (artifact pages-last-good) and fails the run (stall-watch and the merge thread see it red).
       # Network errors and 5xx are "inconclusive": they never block a deploy or trigger a rollback.
@@ -448,7 +450,7 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
-          node scripts/ci/compat-probe.mjs verify --dir "$RUNNER_TEMP/site" --build "$GITHUB_SHA" | tee "$RUNNER_TEMP/verify.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/compat-probe.mjs verify --dir "$RUNNER_TEMP/site" --build "$GITHUB_SHA" --site https://oyueo-mm.github.io/YachtLab/ | tee "$RUNNER_TEMP/verify.txt" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Remember this build as the last verified one
         if: steps.verify.outcome == 'success'
         run: |
@@ -469,7 +471,7 @@ jobs:
         if: steps.verify.outcome == 'failure'
         run: |
           row=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=pages-last-good&per_page=20" \
-            --jq ".artifacts | map(select(.expired == false and .workflow_run.id != ($GITHUB_RUN_ID | tonumber))) | .[0].workflow_run.id // empty")
+            --jq ".artifacts | map(select(.expired == false and .workflow_run.head_branch == \"main\" and .workflow_run.head_repository_id == .workflow_run.repository_id and .workflow_run.id != ($GITHUB_RUN_ID | tonumber))) | .[0].workflow_run.id // empty")
           echo "run_id=$row" >> "$GITHUB_OUTPUT"
           if [ -z "$row" ]; then echo "::error::No verified build to roll back to (pages-last-good missing or expired). Restore by reverting the client change on main."; fi
       - uses: actions/download-artifact@v8

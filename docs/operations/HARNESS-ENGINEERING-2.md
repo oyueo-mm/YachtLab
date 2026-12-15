@@ -130,3 +130,14 @@ OWNER 12-15: 프런트엔드가 Worker보다 먼저 나가 온라인 서비스�
 - 실제 한 판 검사(`online-live-check`)는 Worker 릴리스 뒤·수동 실행 때만 돈다. 배포마다 방과 지갑을 쓰지 않기 위함이며, 로그인한 계정 흐름(세션·구매)은 프로브가 실행하지 않는다.
 - 새 권한 없음: 배포 작업에 읽기 전용 `contents`·`actions`만 추가했다. 롤백의 재배포는 실서비스에서 아직 실행된 적이 없다(미검증, 첫 사용 또는 같은 빌드 재배포 시험 전까지).
 - 시험: `tests/harness-compat-probe.test.ts`(12-14 장애 재현: 크리덴셜 요구 클라이언트 + 구 Worker = incompatible, 새 Worker = compatible, 구 Worker + 요구 없는 클라이언트 = compatible, inconclusive 비차단, 빌드 대기), `tests/harness-release-order.test.ts`.
+
+### 12-1. 두 배포 경로(D-1531, 사건 H-017)
+
+첫 실배포에서 드러난 사실: 사용자가 쓰는 `yachtdicelab.app`은 `deploy-site.yml`(Cloudflare 정적 에셋 Worker)이 배포하고, `deploy.yml`의 GitHub Pages는 구주소 이전용 빌드다. 게이트·검증·복원은 **두 경로 모두**에 있고 각자 자기 주소를 검증한다.
+
+| 경로 | 게이트(배포 전) | 검증 대상 | 마지막 검증 산출물 |
+|---|---|---|---|
+| `deploy.yml` (github.io) | 빌드 아티팩트 `github-pages`의 계약 | `https://oyueo-mm.github.io/YachtLab/client-contract.json`의 `build` = 커밋 SHA | `pages-last-good` |
+| `deploy-site.yml` (공식) | 자격 증명 없는 단계가 `wrangler deploy` 앞에서 `dist-site` 계약 검사 | `https://yachtdicelab.app/client-contract.json`의 `build` = `version.json`의 빌드 id | `site-last-good` |
+
+복원 대상은 이 저장소 `main` 실행이 만든 산출물만 쓴다(`head_branch`·`head_repository_id` 확인). 공식 경로의 복원은 기존 배포 명령·토큰·승인 환경을 그대로 쓰고 읽기 전용 `actions: read`만 더했다. 마지막 검증 산출물은 첫 `compatible` 검증 뒤에 생긴다.

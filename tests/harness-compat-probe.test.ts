@@ -154,3 +154,43 @@ describe("deploy.yml wiring (the gate really sits in front of the deploy)", () =
     expect(job.slice(at("actions/checkout@v7"), at("actions/checkout@v7") + 120)).toContain("persist-credentials: false");
   });
 });
+
+describe("the official domain's deploy path (deploy-site.yml) has the same gate, verify and restore", () => {
+  const yml = readFileSync(".github/workflows/deploy-site.yml", "utf8");
+  const release = yml.slice(yml.indexOf("\n  release:\n"));
+  const at = (needle: string) => release.indexOf(needle);
+  it("the build stamps the contract before the archive is packed (the hash covers it)", () => {
+    expect(yml.indexOf("compat-probe.mjs stamp --dir dist-site --from-version")).toBeGreaterThan(0);
+    expect(yml.indexOf("compat-probe.mjs stamp")).toBeLessThan(yml.indexOf("- name: Pack"));
+  });
+  it("order: verify archive → gate → wrangler deploy → public check → verify → last good → rollback", () => {
+    const order = ["Verify and unpack the archive", "compat-probe.mjs gate --dir dist-site", "npx wrangler deploy --config site/wrangler.toml --name yachtdicelab-site --message \"site git", "- name: Public check", "compat-probe.mjs verify --dir dist-site", "name: site-last-good", "Rollback - find the last verified build", "Rollback - publish the last verified build"].map(at);
+    expect(order.every((i) => i > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+  it("the gate step carries no Cloudflare credential", () => {
+    const gate = release.slice(at("Gate - the new client"), at("- name: Deploy (static assets only)"));
+    expect(gate).not.toMatch(/CLOUDFLARE|secrets\./);
+    expect(gate).toContain("set -o pipefail");
+  });
+  it("only read access is added to the credentialed job; the rollback reuses the same secrets and deploy command", () => {
+    const perms = release.slice(release.indexOf("permissions:"), release.indexOf("steps:"));
+    expect([...perms.matchAll(/^\s+([a-z-]+): (read|write)$/gm)].map((m) => `${m[1]}:${m[2]}`).sort()).toEqual(["actions:read", "contents:read"]);
+    expect(release).toContain("secrets.WORKER_PRODUCTION_API_TOKEN");
+    expect(release).toMatch(/exit 1\s*$/);
+  });
+  it("last-good artifacts are taken only from this repository's main (a PR workflow cannot plant one)", () => {
+    for (const text of [yml, readFileSync(".github/workflows/deploy.yml", "utf8")]) expect(text).toContain('.workflow_run.head_branch == \\"main\\" and .workflow_run.head_repository_id == .workflow_run.repository_id');
+  });
+  it("the Pages job verifies the address it publishes to, not the official domain", () => {
+    expect(readFileSync(".github/workflows/deploy.yml", "utf8")).toContain("--site https://oyueo-mm.github.io/YachtLab/");
+  });
+});
+
+describe("build ids", () => {
+  it("accepts a commit sha and the official site's '<sha7>-<time>' id, nothing else", () => {
+    expect(contractProblems({ schema: 1, requires: [], build: "346e907-mxnlbufj" })).toEqual([]);
+    expect(contractProblems({ schema: 1, requires: [], build: "main" })).toHaveLength(1);
+    expect(contractProblems({ schema: 1, requires: [], build: "346e907; rm -rf /" })).toHaveLength(1);
+  });
+});
