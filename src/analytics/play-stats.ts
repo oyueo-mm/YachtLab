@@ -235,6 +235,9 @@ export async function flushStats(server: string | null, opts: { force?: boolean;
 
 let statsServer: string | null = null;
 let serverOn = false;
+/** The server's PLAY_STATS answer (false until /api/features replied). The consent card must not appear while it is off. */
+export const serverStatsOn = () => serverOn;
+export const SERVER_STATS_EVENT = "yachtlab:playstats-server";
 
 /**
  * App start: remember the server's answer, and (with a server) listen for the page being hidden / the network coming
@@ -244,6 +247,7 @@ let serverOn = false;
 export function startPlayStats(server: string | null, enabled: boolean): () => void {
   statsServer = server;
   serverOn = enabled;
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(SERVER_STATS_EVENT));
   setServerEnabled(enabled);
   if (!server) return () => {};
   trackVisit();
