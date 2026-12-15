@@ -11,6 +11,7 @@
 .daily-score { color: var(--ink) !important; }
 .daily-score strong { font-size: 28px; margin-right: 2px; }
 .daily-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); }
+.daily-badge-challenge { background: var(--soft); color: var(--muted); }
 .daily-badge-official { background: color-mix(in srgb, var(--red) 12%, #fff); color: var(--red-deep); }
 .daily-badge-cell { display: flex; flex-direction: column; gap: 2px; }
 .daily-badge-cell small { color: var(--muted); font-size: 11px; }

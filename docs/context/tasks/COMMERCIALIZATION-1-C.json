@@ -27,8 +27,8 @@
     "detail": "공개 전 OWNER 확인 항목은 DATA-FLOW-INVENTORY §6"
   },
   "next_steps": [
-    "핫픽스 병합·Pages 배포 뒤 실서비스 /api/features·로그인 재확인",
-    "수동 Worker 릴리스(D-1482 포함) 반영 뒤 cookieSessionsLive 켜는 PR",
+    "D-1485·D-1486 PR 독립 검증·병합·사이트 배포 뒤 실서비스 비콘·로그인·온라인·상점·광고 OFF 재확인",
+    "OWNER 실제 Google 로그인 1회로 쿠키 세션 확인",
     "privacy@ 수신·LEGAL_* 변수",
     "PLAY_STATS 활성화 PR에서 opt-in 전환",
     "광고 공급자 확정 시 방침·CSP 갱신",
@@ -66,6 +66,16 @@
       "id": "D-1484",
       "what": "쿠키 세션 클라이언트 요청을 Worker 릴리스 뒤에만 켜는 핫픽스",
       "why": "클라이언트가 먼저 배포돼 구버전 Worker와 CORS 충돌, 운영 API 차단(12-14 16:44Z)"
+    },
+    {
+      "id": "D-1485",
+      "what": "쿠키 세션 사용 여부를 클라이언트가 /healthz 프로브로 직접 확인(D-1484 수동 스위치 대체)",
+      "why": "배포 순서가 어긋나도 구버전 서버에서 자동으로 토큰 방식 유지, 사람 개입 제거"
+    },
+    {
+      "id": "D-1486",
+      "what": "사이트 CSP script-src에 Cloudflare Web Analytics 비콘 경로 접두사만 허용, 방침 3·7·8항 갱신",
+      "why": "OWNER 12-15 01:15Z A안 결정, 관리자 웹 통계 수집 복구"
     }
   ],
   "metrics": {
@@ -85,10 +95,10 @@
   "head": null,
   "depends_on": [],
   "remaining": [
-    "독립 검증·병합",
+    "D-1485·D-1486 독립 검증·병합",
     "S-1~S-3 후속"
   ],
   "cycle": "COMMERCIALIZATION-1",
   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeHiuKgdNjL9QSC2Q5T332Na",
-  "updated_at": "2026-12-14T16:47:13Z"
+  "updated_at": "2026-12-15T01:20:00Z"
 }

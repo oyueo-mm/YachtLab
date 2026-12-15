@@ -22,6 +22,9 @@ describe("contract", () => {
     expect(utmPart("result_card", UTM_MEDIUMS)).toBe("result_card");
     expect(validKey("utm|share|01012345678")).toBe(false);
   });
+  it("keeps the invite and share funnel keys valid (GROWTH-EXECUTION-1)", () => {
+    for (const f of ["invite.sent", "invite.opened", "game.first", "share.share.ok", "share.copy.ok", "share.copy.fail"]) expect(validKey(statKey("feature", f, "guest"))).toBe(true);
+  });
   it("accepts only closed-vocabulary keys", () => {
     expect(validKey(statKey("game.finish", "ai", "2", "3", "win", "guest"))).toBe(true);
     expect(validKey("game.finish|ai|2|3|win|홍길동")).toBe(false);
@@ -189,6 +192,26 @@ describe("device queue", () => {
     m.setServerEnabled(false);
     m.trackFeature("review.open", t0);
     expect(store.get("yachtlab.playstats.v1")).toBeUndefined();
+  });
+  it("opt-in: nothing is recorded before consent, a decline or a withdrawal; recording starts only after agreeing", async () => {
+    const m = await load();
+    const c = await import("../src/analytics/consent");
+    let decision: "granted" | "declined" | null = null;
+    m.setOptOutSource(() => c.statsOptedOut(true, "opt-in", decision));
+    m.setServerEnabled(true);
+    m.trackVisit(t0);
+    m.trackFeature("review.open", t0);
+    expect(JSON.stringify(store.get("yachtlab.playstats.v1") ?? "")).not.toContain("review.open");
+    decision = "declined";
+    m.trackFeature("review.open", t0);
+    expect(JSON.stringify(store.get("yachtlab.playstats.v1") ?? "")).not.toContain("review.open");
+    decision = "granted";
+    m.setServerEnabled(true);
+    m.trackFeature("review.open", t0);
+    expect(store.get("yachtlab.playstats.v1")).toContain("review.open");
+    decision = null; // withdrawn: the device queue is cleared
+    m.setServerEnabled(true);
+    expect(store.get("yachtlab.playstats.v1") ?? "").not.toContain("review.open");
   });
   it("folds events into counters, drops days older than 14, and clears on opt-out", async () => {
     const m = await load();

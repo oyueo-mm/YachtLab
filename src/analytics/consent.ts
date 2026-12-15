@@ -1,15 +1,15 @@
 /**
  * Usage-statistics consent mode (ANALYTICS-2/3, prepared for the PIPC answer; docs/legal/LEGAL-OPTIONS-2026-12-02.md §B).
  *
- *  - "opt-out" (current): counters are collected while the settings switch "이용 통계 보내기" is on (default on).
- *  - "opt-in": nothing is collected until the player agrees (default off, nothing stored or sent before the
+ *  - "opt-out" (not used; kept for reference): counters are collected while the settings switch "이용 통계 보내기" is on (default on).
+ *  - "opt-in" (current, OWNER 12-05 decision, in force since GROWTH-EXECUTION-1): nothing is collected until the player agrees (default off, nothing stored or sent before the
  *    decision, agreement is recorded on this device and can be withdrawn in the settings at any time).
  *
  * Switching the mode is this one constant. In opt-in mode a switch value of `true` saved earlier is ignored
  * until the player agrees again, so nobody is counted by an old default.
  */
 export type StatsConsentMode = "opt-out" | "opt-in";
-export const STATS_CONSENT_MODE: StatsConsentMode = "opt-out";
+export const STATS_CONSENT_MODE: StatsConsentMode = "opt-in";
 
 export const CONSENT_KEY = "yachtlab.statsConsent.v1";
 export type ConsentDecision = "granted" | "declined" | null;

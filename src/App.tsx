@@ -18,6 +18,7 @@ import { ImportantNotice } from "./shell/ImportantNotice";
 import { ActivityVisible } from "./shell/activity-visible";
 import { addNotice, dropNotices, noticesFor, type PendingNotice } from "./match-result/reward-notices";
 import { completeSignIn, session, upgradeSessionToCookie } from "./identity/account-client";
+import { probeCookieSupport } from "./identity/session-mode";
 import { linkGuestWallet } from "./identity/guest-link";
 import { startRecordSync } from "./records-sync/sync";
 import { peekResume } from "./shell/login-resume";
@@ -254,7 +255,7 @@ export default function App() {
   }, []);
   // D-1482: on the official site an older session (bearer token in localStorage) moves into the HttpOnly cookie once.
   useEffect(() => {
-    void upgradeSessionToCookie(onlineServer);
+    void probeCookieSupport(onlineServer).then(() => upgradeSessionToCookie(onlineServer));
   }, [onlineServer]);
   // Coming back from Google sign-in (#login=… / #login-error=…): finish it, then show the profile.
   useEffect(() => {

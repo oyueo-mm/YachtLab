@@ -22,7 +22,7 @@
 
 ## 2. 구조 (Search Console 비공개 수집 패턴 재사용)
 
-1. `.github/workflows/cloudflare-analytics.yml` — 매일 04:47 KST, main 한정(`schedule`·`workflow_dispatch`), PR·workflow_run에서는 실행되지 않는다. 토큰은 수집 단계에만 환경 변수로 전달된다. 설정이 없으면 알림만 남기고 끝난다.
+1. `.github/workflows/cloudflare-analytics.yml` — 3시간마다(D-1521, 이전 매일 04:47 KST), main 한정(`schedule`·`workflow_dispatch`), PR·workflow_run에서는 실행되지 않는다. 토큰은 수집 단계에만 환경 변수로 전달된다. 설정이 없으면 알림만 남기고 끝난다.
 2. `scripts/analytics/cloudflare-analytics.mjs` — GraphQL 수집. 항목별로 독립 실패하고 오류는 분류(`no-access`·`unsupported-field`·`range`·`rate-limit`…)만 남긴다. 긴 기간이 거절되면 28→7→1일로 줄여 실제 기간을 기록한다. 경로의 식별자처럼 보이는 부분은 `:id`로 가리고 쿼리 문자열은 저장하지 않는다. 완료된 UTC 날짜만 모은다.
 3. `scripts/analytics/publish-cloudflare-analytics.mjs` — 기존 비공개 데이터 저장소(`SEO_DATA_REPOSITORY`)의 `seo-state/cloudflare-analytics.json`에 저장. 저장소가 Private인지 확인하고, 토큰 모양 문자열이 있으면 거부하며, 일별 이력을 최대 400일까지 누적한다(API는 한정된 기간만 주기 때문). 공개 Actions 로그에는 고정 문구만 출력한다.
 4. `worker/src/admin/web-analytics.ts` — `GET /api/admin/web-analytics`(`stats.read`, 읽기 전용, 15분 캐시). Worker는 Cloudflare 자격 증명이 없고 기존 읽기 전용 토큰으로 비공개 저장소만 읽는다. **새 Worker 시크릿·변수가 없어** 수동 Worker 승인 대상이 늘지 않는다.
@@ -77,3 +77,10 @@
 | D1·D7·D14·D30 리텐션 | **불가**(개인 기록 없음). 재방문 시점 분포만 제공하고 한계를 화면에 적음 |
 | 사람 수·고유 브라우저 수 | **불가**. 방문은 기기·날짜당 1 |
 | 중복·새로고침·다중 탭·백그라운드·로그인 전후 | 기존 계약이 방문 일 1회, 포그라운드 시간만 집계, 회원/비회원은 이벤트 시점 상태로 구분 — 로그인 전후로 같은 사람이 둘로 셀 수 있음(명시) |
+
+## 8. 갱신 중단 조사와 수정 (D-1521, 12-15)
+
+- 주 원인: 서비스 워커 설치 요청이 `Accept: text/html` 없이 `index.html`을 받아 HTTP 캐시의 홈 항목이 비콘 없는 복사본(+일반 ETag)이 되고, 재방문 탐색은 304로 이를 재사용했다. Cloudflare는 문서 요청에만 비콘을 넣고 넣은 응답은 ETag가 없다. 수정은 `src/pwa-worker.js`의 HTML 설치 요청 헤더, 시험은 `tests/pwa-worker-beacon.test.ts`.
+- 12-14 16:14Z~D-1486 배포 구간은 CSP가 비콘을 막아 수집분이 없다. 복원 수단이 없다(요청이 발생하지 않음).
+- `rum.live`: 최근 48시간 시간별 조회·방문, 진행 중인 시간 포함, 일별 합계와 섞지 않음. 화면 "방문·유입" 상단.
+- 확인 방법: 배포 뒤 재방문 탐색에서 `static.cloudflareinsights.com/beacon.min.js/…`와 `/cdn-cgi/rum` 전송, 워크플로 수동 실행 뒤 스냅샷의 `rum.live.hours`에 새 시간대.

@@ -1,14 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { needsConsentPrompt, writeConsent } from "../analytics/consent";
-import { resumePlayStats, setServerEnabled } from "../analytics/play-stats";
+import { SERVER_STATS_EVENT, resumePlayStats, serverStatsOn, setServerEnabled } from "../analytics/play-stats";
 import { updateSettings } from "../settings";
 import { t } from "../i18n";
 import "./stats-consent.css";
 
-/** Opt-in mode only (STATS_CONSENT_MODE): asks once, on the home screen. Renders nothing in the current opt-out mode. */
+/** Opt-in mode only (STATS_CONSENT_MODE): asks once, on the home screen. Renders nothing in opt-out mode or while the server's PLAY_STATS is off. */
 export default function StatsConsentCard({ active }: { active: boolean }) {
   const [open, setOpen] = useState(needsConsentPrompt);
-  if (!open || !active) return null;
+  // The question only makes sense while the server collects at all (PLAY_STATS on): no card while it is off or not yet known.
+  const [serverOn, setServerOn] = useState(serverStatsOn);
+  useEffect(() => {
+    const sync = () => setServerOn(serverStatsOn());
+    window.addEventListener(SERVER_STATS_EVENT, sync);
+    sync();
+    return () => window.removeEventListener(SERVER_STATS_EVENT, sync);
+  }, []);
+  if (!open || !active || !serverOn) return null;
   const decide = (granted: boolean) => {
     writeConsent(granted ? "granted" : "declined");
     updateSettings({ usageStats: granted });

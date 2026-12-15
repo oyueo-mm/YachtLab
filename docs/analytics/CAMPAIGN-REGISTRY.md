@@ -11,5 +11,19 @@
 | c001 | 캠페인 | 웹게임 디렉터리·소개 사이트 무료 등록 | dreamboat, slowden | 사용 중(D-5 승인 범위: 무료 등록) |
 | k001 | 소재 | Dreamboat 등록 페이지 링크 | dreamboat | 사용 중 |
 | k002 | 소재 | SlowDen 등록 페이지 링크 | slowden | 사용 중 |
+| c002 | 캠페인 | 숏폼 영상 시딩(쇼츠·릴스·틱톡) | youtube, instagram, tiktok | 준비(게시 전, OWNER 승인 대기) |
+| c003 | 캠페인 | 개발·커뮤니티 소개 글(1회성) | geeknews, hackernews, disquiet, reddit, boardlife, cafe, everytime | 준비(게시 전, OWNER 승인·규정 확인 대기) |
+| c004 | 캠페인 | 지인 코호트(직접 공유) | friend, invite | 준비(X01, OWNER가 직접 전달) |
+| c005 | 캠페인 | 기타 무료 웹게임 플랫폼 등록 | other | 준비(게시 전, OWNER 승인 대기) |
+| k003 | 소재 | 숏폼 10초: 천국 보드판 요트 | youtube, instagram, tiktok | 준비 |
+| k004 | 소재 | 숏폼: 지옥 보드판 요트 | youtube, instagram, tiktok | 준비 |
+| k005 | 소재 | 숏폼: 기본 주사위 요트 | youtube, instagram, tiktok | 준비 |
+| k006 | 소재 | 숏폼: AI 대전 도전 | youtube, instagram, tiktok | 준비 |
+| k007 | 소재 | 숏폼 30초: 하이라이트(AI 대전·보드판) | youtube, instagram, tiktok | 준비 |
+| k008 | 소재 | 숏폼 15초: 천국 대 지옥 | youtube, instagram, tiktok | 준비 |
+| k009 | 소재 | 개발 이야기 글(확률 계산·AI 연구) | geeknews, hackernews, disquiet, reddit | 준비 |
+| k010 | 소재 | 보드게임 커뮤니티 소개 글 | boardlife, cafe, everytime | 준비 |
+| k011 | 소재 | 웹게임 플랫폼 등록 페이지 링크 | other | 준비 |
+| k012 | 소재 | 지인 코호트 직접 공유 링크 | friend | 준비([X01](../growth/EXPERIMENT-REGISTER.md)) |
 
 링크: `?utm_source=dreamboat&utm_medium=referral&utm_campaign=c001&utm_content=k001`, `?utm_source=slowden&utm_medium=referral&utm_campaign=c001&utm_content=k002`. PLAY_STATS가 꺼져 있는 동안 자체 통계는 수집되지 않으며, 유입은 Cloudflare 참조 도메인으로 확인한다.

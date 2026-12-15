@@ -29,6 +29,8 @@ export const HAZARDS = [
   { id: "credentials-include", re: /credentials\s*:\s*["']include["']|withCredentials\s*[:=]\s*true/, text: "credentials 포함 요청(서버 CORS 변경 필요)" },
   { id: "cookie-access", re: /document\.cookie\b/, text: "쿠키 직접 접근(서버 쿠키 발급 필요)" },
   { id: "cors-header", re: /Access-Control-[A-Za-z-]+/, text: "CORS 헤더 가정" },
+  // H-016: the client declares what it needs from the live server (public/client-contract.json); the Pages deploy gate checks it.
+  { id: "contract-requires", re: /"(credentialedCors|feature:[A-Za-z0-9]+)"/, text: "client-contract.json에 서버 요구 선언 추가" },
 ];
 
 const DECL = /^\s*(?:[-*]\s*)?release-order\s*:\s*(gated|server-compatible)\b/im;

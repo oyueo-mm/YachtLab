@@ -7,7 +7,7 @@ import DrawPanel from "./DrawPanel";
 import { DrawOddsCard } from "./draw/DrawOddsViews";
 import { COLLECTIONS, collectionProgress, collectionsOf, synergyOf } from "../economy/live/collections";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Backpack, Check, CircleHelp, Coins, Dices, Gem, RotateCcw, Star, Search, SlidersHorizontal, Sparkles, Store, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Award, Backpack, Check, CircleHelp, Coins, Compass, Dices, Gem, Grid2x2, MessageCircle, MessageSquareText, Signature, Smile, UserRound, RotateCcw, Star, Search, SlidersHorizontal, Sparkles, Store, Trash2, X } from "lucide-react";
 import { Coach, useCoach, type CoachStep } from "../ui/Coach";
 import { INVENTORY_STEPS } from "../ui/feature-guides";
 import { DUPLICATE_COINS_BY_TIER } from "../economy/live/draw";
@@ -274,6 +274,38 @@ function GroupChips({ category, value, onChange, counts }: { category: ItemCateg
   );
 }
 
+/** SHOP-UX-1: every category has an icon, so a phone shows them as a grid (icon + short name) instead of a hidden sideways row. */
+const CATEGORY_ICON: Record<ItemCategory, typeof Dices> = { dice: Dices, board: Grid2x2, emote: Smile, chat: MessageCircle, bubble: MessageSquareText, profile: UserRound, nameFx: Signature, fx: Sparkles, title: Award };
+
+/**
+ * SHOP-UX-1: while the category grid is scrolled out of sight on a phone, a slim bar keeps the current category one tap away;
+ * it opens the same grid, so changing category never needs a scroll back to the top. It takes no layout space (zero-height sticky host).
+ */
+function CategoryDock({ watch, value, onChange, counts, all }: { watch: React.RefObject<HTMLElement | null>; value: ItemCategory | null; onChange: (c: ItemCategory) => void; counts: Partial<Record<ItemCategory, number>>; all: () => void }) {
+  const [gone, setGone] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const el = watch.current;
+    if (!el || typeof IntersectionObserver !== "function") return;
+    const io = new IntersectionObserver(([e]) => { setGone(!e.isIntersecting); if (e.isIntersecting) setOpen(false); }, { rootMargin: "-56px 0px 0px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [watch]);
+  if (!gone) return null;
+  const label = value ? categoryLabel(value) : "둘러보기";
+  const Icon = value ? CATEGORY_ICON[value] : Compass;
+  return (
+    <div className="cat-dock-host">
+      <div className="cat-dock">
+        <button type="button" className="cat-dock-bar" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <Icon size={18} aria-hidden="true" /> <b>{label}</b> <span>카테고리 바꾸기</span>
+        </button>
+        {open && <CategoryTabs value={value} counts={counts} label="상품군 바꾸기" onChange={(c) => { setOpen(false); onChange(c); }} all={() => { setOpen(false); all(); }} />}
+      </div>
+    </div>
+  );
+}
+
 /** Category navigation shared by the shop (with 둘러보기) and the inventory: a vertical sidebar on wide screens, a swipeable chip row on phones. */
 function CategoryTabs({ value, onChange, counts, all, label = "상품군" }: { value: ItemCategory | null; onChange: (c: ItemCategory) => void; counts?: Partial<Record<ItemCategory, number>>; all?: () => void; label?: string }) {
   const keys = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -289,13 +321,17 @@ function CategoryTabs({ value, onChange, counts, all, label = "상품군" }: { v
   };
   return (
     <div className="item-tabs cat-nav" role="tablist" aria-label={label} aria-orientation="vertical" onKeyDown={keys}>
-      {all && <button type="button" role="tab" aria-selected={value === null} tabIndex={value === null ? 0 : -1} className={value === null ? "active" : ""} onClick={all}>둘러보기</button>}
-      {CATEGORIES.map((c) => (
-        <button key={c.id} type="button" role="tab" aria-selected={value === c.id} tabIndex={value === c.id || (!all && value === null) ? 0 : -1} className={value === c.id ? "active" : ""} onClick={() => onChange(c.id)}>
-          {c.label}
-          {counts?.[c.id] !== undefined && <small>{counts[c.id]}</small>}
-        </button>
-      ))}
+      {all && <button type="button" role="tab" aria-selected={value === null} tabIndex={value === null ? 0 : -1} className={value === null ? "active" : ""} onClick={all}><Compass size={20} aria-hidden="true" /><span className="cat-name">둘러보기</span></button>}
+      {CATEGORIES.map((c) => {
+        const Icon = CATEGORY_ICON[c.id];
+        return (
+          <button key={c.id} type="button" role="tab" aria-selected={value === c.id} tabIndex={value === c.id || (!all && value === null) ? 0 : -1} className={value === c.id ? "active" : ""} onClick={() => onChange(c.id)}>
+            <Icon size={20} aria-hidden="true" />
+            <span className="cat-name">{c.label}</span>
+            {counts?.[c.id] !== undefined && <small>{counts[c.id]}</small>}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -358,7 +394,7 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
         <div className="item-detail-body">
           <div className="item-detail-stage">
             {/* Lv.1~3 sit right under the preview, the chosen level's words once below them (D-240). */}
-            <ItemStage item={item} level={level} replay={replay}
+            <ItemStage item={item} level={level} replay={replay} actions={children(level)}
               levels={<LevelTabs item={item} level={level} setLevel={setLevel} unlocked={unlocked} onReplay={replayLevel} />} />
           </div>
           <div className="item-detail-info">
@@ -449,8 +485,7 @@ function GuestDraw({ server, go }: { server: string | null; go: Go }) {
 }
 
 /** True on phone-width screens (the detail filters then open as a bottom sheet). */
-function useNarrow() {
-  const query = "(max-width: 760px)";
+function useNarrow(query = "(max-width: 760px)") {
   const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia(query).matches);
   useEffect(() => {
     if (typeof matchMedia !== "function") return;
@@ -517,8 +552,12 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const [askLogin, setAskLogin] = useState<string | null>(null);
   const [starter, setStarter] = useState<ItemDef | null>(null);
   const top = useRef<HTMLDivElement>(null);
+  const side = useRef<HTMLElement>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const narrow = useNarrow();
+  // SHOP-UX-1: on a phone (portrait) and on a short landscape screen the categories come first and the carousel sits inside the product column.
+  const shortLandscape = useNarrow("(orientation: landscape) and (max-height: 520px)");
+  const promoInMain = narrow || shortLandscape;
   const member = walletReady(server);
   const owned = ownedMap(snap);
   const wallet = snap?.wallet ?? { coins: 0, gems: 0 };
@@ -656,11 +695,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const ownedIds = new Set(owned.keys());
   const activeCollection = q.collection !== "all" ? COLLECTIONS.find((x) => x.id === q.collection) : null;
   if (!active) return null;
-  return (
-    <section className="shop-page" role="tabpanel" aria-label="상품" ref={page}>
-      {guestWallet(server) && <GuestWalletNote server={server} go={go} />}
-      {!member && <p className="econ-note shop-guest-note">구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.</p>}
-      {browsing && (
+    const promo = browsing && (
         <PromoCarousel slides={promoSlides()} unavailable={(id) => { const i = itemById(id); return !i || preparing(i); }}
           onCollection={(c) => {
             if (c) {
@@ -669,12 +704,19 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
             } else document.getElementById("shop-picks")?.scrollIntoView({ block: "start", behavior: "smooth" });
           }}
           onItem={(id) => setOpen(itemById(id))} />
-      )}
+      );
+  return (
+    <section className="shop-page" role="tabpanel" aria-label="상품" ref={page}>
+      {guestWallet(server) && <GuestWalletNote server={server} go={go} />}
+      {!member && <p className="econ-note shop-guest-note">구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.</p>}
+      {!promoInMain && promo}
       <div className="shop-layout" ref={top}>
-        <aside className="shop-side" aria-label="상품 카테고리">
+        <aside className="shop-side" aria-label="상품 카테고리" ref={side}>
           <CategoryTabs value={q.category} onChange={pickCategory} counts={counts} all={() => pickCategory(null)} />
         </aside>
         <div className="shop-main">
+          {narrow && <CategoryDock watch={side} value={q.category} onChange={pickCategory} counts={counts} all={() => pickCategory(null)} />}
+          {promoInMain && promo}
           <div className="shop-toolbar" ref={toolbar}>
             <SearchBox value={q.text} onChange={set("text")} label="상품 이름·테마 검색" />
             <div className="econ-filters">

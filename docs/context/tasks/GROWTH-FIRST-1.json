@@ -1,0 +1,83 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GROWTH-FIRST-1",
+  "goal": "사용자 확보 최우선 성장 총괄: 지표 재정의, 사례·프레임워크 연구, 채널 비교, 실험 등록부, 제품 성장 루프 점검",
+  "cycle": "GROWTH-FIRST",
+  "track": "GROWTH",
+  "status": "in_progress",
+  "thread": "Grow real players with growth experiments",
+  "branch": "claude/project-thread-aryost",
+  "prs": [
+    688
+  ],
+  "head": null,
+  "last_success_step": "OWNER 후속: 채널 확대·유료 채널·X06 설계 문서와 X06a 구현",
+  "tests": [
+    {
+      "name": "decisions.mjs check",
+      "result": "pass"
+    },
+    {
+      "name": "playwright daily-tutorial 공유 링크 2건(모바일)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "COMMERCIALIZATION-1-E",
+    "GROWTH-EXECUTION-1-SHARE",
+    "PROMO-PACKAGE-1",
+    "MARKETING-KNOWLEDGE-1"
+  ],
+  "remaining": [
+    "OWNER 지인 코호트 공유(X01), 게시·계정 승인(X03~X05)",
+    "관리자 콘솔 기준선(신규 회원·DAU) 읽기: OWNER 패스키 로그인",
+    "Skribbl.io·Cookie Clicker·Chess.com 사례 조사 보완",
+    "PLAY_STATS 활성화 뒤 전환·재방문 첫 읽기",
+    "X06b 독립 검증(구현·시험 완료)",
+    "X07 앱인토스 출시 문서 잔여 읽기(게임위 회신 뒤)",
+    "X08 포털 라이트 빌드 제작 여부 OWNER 결정(크기 실측 완료)"
+  ],
+  "decisions": [
+    {
+      "what": "D-1550 성과 지표를 실제 플레이 사용자로 재조정, 신호 없는 실험 2주 중단",
+      "why": "OWNER GROWTH-FIRST 12-15"
+    },
+    {
+      "what": "PLAY_STATS 활성화를 기다리지 않고 서버 지표·Cloudflare 참조·시차 실험으로 시작",
+      "why": "활성화는 법적·OWNER 게이트 뒤이고 규모가 작아 채널 단위 판단이 먼저"
+    },
+    {
+      "what": "D-1551 도전장 단계(X06a→b→c), 유료 광고 보류, 포털 보류, 앱인토스는 게임위 회신 뒤",
+      "why": "OWNER 12-15 10:33Z 지시"
+    },
+    {
+      "what": "D-1552 포털은 규정 우회 없이 별도 제품 실험으로만, 라이트 빌드는 설계·측정만, X06b 도전장 구현",
+      "why": "OWNER 12-15 10:49Z 지시"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "외부 게시·계정·유료 홍보",
+      "state": "pending",
+      "ref": "docs/growth/PROMO-PACKAGE-1/OWNER-APPROVAL.md"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "조사·계획 문서",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "PR #690 CI·독립 검증(X06a·X06b, medium)",
+    "OWNER X01 공유 결과 기록",
+    "게임위 회신 뒤 앱인토스 출시 문서 마저 읽기(X07)",
+    "상점·가로 개선 전후 2주 비교(§10)"
+  ],
+  "updated_at": "2026-12-15T11:00:14Z"
+}
