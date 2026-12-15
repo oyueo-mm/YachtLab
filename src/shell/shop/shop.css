@@ -436,3 +436,9 @@ dialog.modal.shop-filter-sheet::backdrop { background: #251c1c88; }
 .exp-side .stage-together { background: transparent; border: 0; padding: 0; }
 .exp-side .stage-together-title { display: none; }
 .exp-side .stage-together .stage-pair, .exp-side .stage-together .stage-pair-own { background: #ffffff0f; border-color: #ffffff2a; }
+
+/* OWNER-FEEDBACK-1216: a board card keeps the board's own 16:10 landscape picture (no square crop, no stretch); dice keep the 4:3 stage. */
+.items-hub .item-card[data-cat="board"] .item-card-art { aspect-ratio: 16 / 10; overflow: hidden; }
+.items-hub .item-card[data-cat="board"] .item-card-art .item-thumb { width: 100%; }
+.items-hub .item-card[data-cat="board"] .item-card-art .board-sample { width: 100%; max-width: none; height: 100%; border-radius: inherit; }
+.items-hub .item-card[data-cat="board"] .item-card-art .board-sample .die-icon { width: 22%; height: auto; max-width: 30px; }

@@ -233,7 +233,7 @@ function wears(loadout: Loadout | null | undefined, i: ItemDef) {
  */
 function ItemCard({ item, owned, level, badge, price, equipped, action, onOpen, preparing = false, fresh = false, favorite }: { item: ItemDef; owned: boolean; level: number; badge?: string; price?: React.ReactNode; equipped?: boolean; action?: React.ReactNode; onOpen: () => void; preparing?: boolean; fresh?: boolean; /** Inventory only: undefined = no star, otherwise the toggle. */ favorite?: { on: boolean; toggle: () => void } }) {
   return (
-    <li className={"item-card tier-" + item.tier + (owned ? " owned" : "") + (equipped ? " equipped" : "")} data-item={item.id}>
+    <li className={"item-card tier-" + item.tier + (owned ? " owned" : "") + (equipped ? " equipped" : "")} data-item={item.id} data-cat={item.category}>
       <button type="button" className="item-card-button" onClick={onOpen} aria-label={`${item.name} 자세히`}>
         <span className="item-card-art">
           <ItemThumb item={item} level={level} size={76} />
@@ -554,6 +554,19 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const top = useRef<HTMLDivElement>(null);
   const side = useRef<HTMLElement>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  // OWNER-FEEDBACK-1216: on a short landscape screen the two panes fill what is left under the header; their height needs the real offset
+  // of the layout (it differs with the header height and notes above), so it is measured, not guessed.
+  useEffect(() => {
+    const el = top.current;
+    if (!el || !active) return;
+    const set = () => el.style.setProperty("--shop-top", `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`);
+    set();
+    window.addEventListener("resize", set);
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(set) : null;
+    const head = document.querySelector(".items-head");
+    if (ro && head) ro.observe(head);
+    return () => { window.removeEventListener("resize", set); ro?.disconnect(); };
+  }, [active]);
   const narrow = useNarrow();
   // SHOP-UX-1: on a phone (portrait) and on a short landscape screen the categories come first and the carousel sits inside the product column.
   const shortLandscape = useNarrow("(orientation: landscape) and (max-height: 520px)");
@@ -740,7 +753,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
               <ShopDetailFilters q={q} set={set} member={member} />
             </ShopFilterSheet>
           )}
-          {(isFiltered(q) || q.category) && (
+          {isFiltered(q) && (
             <p className="shop-result-summary" role="status" aria-live="polite">
               검색 결과 <b>{results.length}개</b>{appliedCount > 0 && <> · 필터 {appliedCount}개 적용</>}
             </p>

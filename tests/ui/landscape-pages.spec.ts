@@ -105,9 +105,21 @@ test("상점: 짧은 가로는 낮은 배너, 검색 아래 한 줄 필터, 더 
     expect((await rect(page, ".promo")).height, `${at} 배너 높이`).toBeLessThanOrEqual(size.height * 0.55);
     await page.locator(".items-hub .cat-nav button").nth(1).click();
     const filters = await page.locator(".shop-toolbar .econ-filters > *").evaluateAll((list) => list.map((e) => Math.round(e.getBoundingClientRect().top)));
-    expect(new Set(filters).size, `${at} 필터 줄 수`).toBeLessThanOrEqual(size.width > 700 ? 1 : 2);
+    expect(new Set(filters).size, `${at} 필터 줄 수`).toBe(1);
     const cols = await page.locator(".item-grid.shop-grid-full > *").evaluateAll((list) => new Set(list.slice(0, 12).map((e) => Math.round(e.getBoundingClientRect().top))).size && list.filter((e) => Math.abs(e.getBoundingClientRect().top - list[0].getBoundingClientRect().top) < 2).length);
-    expect(cols, `${at} 카드 열`).toBeGreaterThanOrEqual(size.width > 800 ? 5 : 4);
+    expect(cols, `${at} 주사위 카드 열(OWNER 12-16: 4열 기본)`).toBe(4);
+    // categories are one column and the two panes scroll on their own (the page itself does not scroll on the shop)
+    const tabs = await page.locator(".shop-side .cat-nav button").evaluateAll((list) => new Set(list.map((e) => Math.round(e.getBoundingClientRect().left))).size);
+    expect(tabs, `${at} 카테고리 1열`).toBe(1);
+    const panes = await page.evaluate(() => ["shop-side", "shop-main"].map((c) => { const el = document.querySelector("." + c) as HTMLElement; return { c, scroll: el.scrollHeight > el.clientHeight, y: getComputedStyle(el).overflowY, o: getComputedStyle(el).overscrollBehaviorY }; }));
+    for (const pane of panes) { expect(pane.y, `${at} ${pane.c} 독립 스크롤`).toBe("auto"); expect(pane.o).toBe("contain"); }
+    expect(panes[0].scroll, `${at} 카테고리 목록이 낮은 화면에서 스크롤`).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1), `${at} 쪽 전체는 스크롤하지 않음`).toBe(true);
+    await page.locator(".shop-side .cat-nav button").nth(2).click();
+    const boardCols = await page.locator(".item-grid.shop-grid-full > *").evaluateAll((list) => list.filter((e) => Math.abs(e.getBoundingClientRect().top - list[0].getBoundingClientRect().top) < 2).length);
+    expect(boardCols, `${at} 보드판 카드 열`).toBe(3);
+    const art = await page.locator('.item-card[data-cat="board"] .item-card-art').first().boundingBox();
+    expect(art!.width / art!.height, `${at} 보드판 썸네일은 가로 비율(16:10)`).toBeGreaterThan(1.5);
     expect(await overflow(page), at).toBeLessThanOrEqual(0);
   }
 });
