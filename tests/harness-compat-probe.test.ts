@@ -141,4 +141,16 @@ describe("deploy.yml wiring (the gate really sits in front of the deploy)", () =
     expect(job).toContain("steps.verify.outcome == 'failure'");
     expect(job).toMatch(/exit 1\s*$/);
   });
+  it("every step that pipes the probe sets pipefail first (a run step has no pipefail by default: tee would hide exit 1)", () => {
+    const lines = job.split("\n");
+    const piped = lines.map((l, i) => (/compat-probe\.mjs (gate|verify)/.test(l) && /\|\s*tee/.test(l) ? i : -1)).filter((i) => i >= 0);
+    expect(piped.length).toBe(2);
+    for (const i of piped) {
+      const stepStart = lines.slice(0, i).map((l, k) => (/^\s+- (name|uses):/.test(l) ? k : -1)).filter((k) => k >= 0).pop() as number;
+      expect(lines.slice(stepStart, i).join("\n")).toContain("set -o pipefail");
+    }
+  });
+  it("the checkout does not keep the token", () => {
+    expect(job.slice(at("actions/checkout@v7"), at("actions/checkout@v7") + 120)).toContain("persist-credentials: false");
+  });
 });

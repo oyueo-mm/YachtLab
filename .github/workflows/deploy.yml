@@ -422,6 +422,7 @@ jobs:
       # Network errors and 5xx are "inconclusive": they never block a deploy or trigger a rollback.
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           sparse-checkout: |
             scripts/ci/compat-probe.mjs
             harness/server-compat.json
@@ -435,7 +436,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/site"
           tar -xf "$RUNNER_TEMP/pages-tar/artifact.tar" -C "$RUNNER_TEMP/site"
       - name: Gate - the new client against the live servers (H-016)
-        run: node scripts/ci/compat-probe.mjs gate --dir "$RUNNER_TEMP/site" | tee -a "$GITHUB_STEP_SUMMARY"
+        # A run step without `shell:` has no pipefail: without it the pipe would hide the probe's exit 1 behind tee's 0.
+        run: |
+          set -o pipefail
+          node scripts/ci/compat-probe.mjs gate --dir "$RUNNER_TEMP/site" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
