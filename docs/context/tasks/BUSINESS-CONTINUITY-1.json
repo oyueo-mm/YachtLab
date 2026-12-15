@@ -17,6 +17,7 @@
   "wait": {
     "kind": "user_action",
     "note": "OWNER가 설계 검토 후 단계(P1~P5) 착수 여부 결정",
+    "action": "설계 문서 검토 후 착수 여부 회신",
     "detail": "공개 문서 §7 열린 항목 5개와 비공개 보고서 OWNER 결정 목록"
   },
   "next_steps": [
