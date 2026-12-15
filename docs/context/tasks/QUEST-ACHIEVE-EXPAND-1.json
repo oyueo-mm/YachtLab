@@ -1,0 +1,47 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "QUEST-ACHIEVE-EXPAND-1",
+  "goal": "OWNER-FEEDBACK-1216 §10 주간 퀘스트·업적 확장: 전수 조사, 후보 설계, 주간·월간 발행량 시뮬레이션(확정은 OWNER 승인)",
+  "cycle": "OWNER-FEEDBACK-1216",
+  "track": "F 경제",
+  "status": "review",
+  "thread": "Expand weekly quests and achievements",
+  "branch": "claude/project-thread-ga42sx",
+  "prs": [],
+  "head": null,
+  "last_success_step": "조사·후보·시뮬레이션·문서 작성(코드 변경 없음, 운영 값 불변)",
+  "tests": [
+    {
+      "name": "npx tsx scripts/economy/quest-expand-1-sim.ts (평가 시드 6401~6403, 유형당 시드당 40명)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "OWNER 승인 항목 5건(패키지·월간 단가·업적 목록·오프라인 승리 퀘스트·교체 횟수)",
+    "승인 뒤 구현·독립 검증(경제·보안)·수동 Worker 승인"
+  ],
+  "decisions": [
+    {
+      "what": "권장 패키지 B(주간 풀 확대 + 월간 ×0.5 + 신규 업적 34종), 보상 단가 불변",
+      "why": "증가분이 라이트 사용자에게 몰리고 4시간+ 사용자는 주간 상한으로 거의 불변",
+      "ref": "docs/economy/QUEST-ACHIEVE-EXPAND-1.md §5, D-1500(제안)"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "OWNER 패키지 선택 대기"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "effort": "medium",
+    "model": "claude-sonnet-5-5",
+    "verified": "unverifiable",
+    "rationale": "조사·시뮬레이션 문서화(코드 변경 없음)"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-15T20:10:52Z"
+}

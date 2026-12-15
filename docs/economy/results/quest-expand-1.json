@@ -1,0 +1,2010 @@
+{
+ "seeds": [
+  6401,
+  6402,
+  6403
+ ],
+ "usersPerSeed": 40,
+ "weekly": [
+  {
+   "id": "w.play15",
+   "period": "weekly",
+   "d": 0,
+   "family": "play",
+   "label": "경기 15회 완료",
+   "cur": true
+  },
+  {
+   "id": "w.days5",
+   "period": "weekly",
+   "d": 0,
+   "family": "days",
+   "label": "5일 플레이",
+   "cur": true
+  },
+  {
+   "id": "w.days4",
+   "period": "weekly",
+   "d": 0,
+   "family": "days",
+   "label": "4일 플레이",
+   "cur": true
+  },
+  {
+   "id": "w.full8",
+   "period": "weekly",
+   "d": 0,
+   "family": "full",
+   "label": "풀 하우스 8회",
+   "cur": true,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.any25",
+   "period": "weekly",
+   "d": 1,
+   "family": "play",
+   "label": "아무 모드 경기 25회",
+   "cur": true
+  },
+  {
+   "id": "w.win7",
+   "period": "weekly",
+   "d": 1,
+   "family": "win",
+   "label": "7승",
+   "cur": true,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.yacht2",
+   "period": "weekly",
+   "d": 1,
+   "family": "yacht",
+   "label": "요트 2회",
+   "cur": true,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.large8",
+   "period": "weekly",
+   "d": 1,
+   "family": "large",
+   "label": "라지 스트레이트 8회",
+   "cur": true,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.win12",
+   "period": "weekly",
+   "d": 2,
+   "family": "win",
+   "label": "12승",
+   "cur": true,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.yacht4",
+   "period": "weekly",
+   "d": 2,
+   "family": "yacht",
+   "label": "요트 4회",
+   "cur": true,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.mode3",
+   "period": "weekly",
+   "d": 0,
+   "family": "modes",
+   "label": "서로 다른 모드 3종 경기",
+   "cur": false
+  },
+  {
+   "id": "w.ai3",
+   "period": "weekly",
+   "d": 0,
+   "family": "ai",
+   "label": "AI 대전 3회 완료",
+   "cur": false,
+   "needs": [
+    "ai",
+    "offAi"
+   ]
+  },
+  {
+   "id": "w.solo5",
+   "period": "weekly",
+   "d": 0,
+   "family": "solo",
+   "label": "1인 플레이 5회",
+   "cur": false,
+   "needs": [
+    "solo"
+   ]
+  },
+  {
+   "id": "w.friend2",
+   "period": "weekly",
+   "d": 0,
+   "family": "friend",
+   "label": "친구 대전 2회 완료",
+   "cur": false,
+   "needs": [
+    "friend"
+   ]
+  },
+  {
+   "id": "w.dy3",
+   "period": "weekly",
+   "d": 0,
+   "family": "daily",
+   "label": "오늘의 요트 3일 도전",
+   "cur": false
+  },
+  {
+   "id": "w.pz5",
+   "period": "weekly",
+   "d": 0,
+   "family": "daily",
+   "label": "오늘의 퍼즐 5문제 정답",
+   "cur": false
+  },
+  {
+   "id": "w.small6",
+   "period": "weekly",
+   "d": 0,
+   "family": "small",
+   "label": "스몰 스트레이트 6회",
+   "cur": false,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.upper2",
+   "period": "weekly",
+   "d": 1,
+   "family": "upper",
+   "label": "상단 보너스 2회",
+   "cur": false,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.s180x2",
+   "period": "weekly",
+   "d": 1,
+   "family": "score",
+   "label": "180점 이상 2회",
+   "cur": false,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.sp4",
+   "period": "weekly",
+   "d": 1,
+   "family": "special",
+   "label": "서로 다른 족보 4종 달성",
+   "cur": false,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.win3",
+   "period": "weekly",
+   "d": 1,
+   "family": "win",
+   "label": "3승",
+   "cur": false,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.rand8",
+   "period": "weekly",
+   "d": 1,
+   "family": "random",
+   "label": "빠른 대전 8회 완료",
+   "cur": false,
+   "needs": [
+    "random"
+   ]
+  },
+  {
+   "id": "w.off1",
+   "period": "weekly",
+   "d": 1,
+   "family": "offwin",
+   "label": "오프라인 어려움 이상 AI에게 1승",
+   "cur": false,
+   "needs": [
+    "offAi"
+   ],
+   "opt": true
+  },
+  {
+   "id": "w.off3",
+   "period": "weekly",
+   "d": 2,
+   "family": "offwin",
+   "label": "오프라인 어려움 이상 AI에게 3승",
+   "cur": false,
+   "needs": [
+    "offAi"
+   ],
+   "opt": true
+  },
+  {
+   "id": "w.pzclr2",
+   "period": "weekly",
+   "d": 1,
+   "family": "daily",
+   "label": "오늘의 퍼즐 전부 정답 2일",
+   "cur": false
+  },
+  {
+   "id": "w.s220",
+   "period": "weekly",
+   "d": 2,
+   "family": "score",
+   "label": "220점 이상 1회",
+   "cur": false,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.s200x3",
+   "period": "weekly",
+   "d": 2,
+   "family": "score",
+   "label": "200점 이상 3회",
+   "cur": false,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.upper4",
+   "period": "weekly",
+   "d": 2,
+   "family": "upper",
+   "label": "상단 보너스 4회",
+   "cur": false,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.sp5",
+   "period": "weekly",
+   "d": 2,
+   "family": "special",
+   "label": "한 주에 5가지 족보를 모두 달성",
+   "cur": false,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  },
+  {
+   "id": "w.streak3",
+   "period": "weekly",
+   "d": 2,
+   "family": "win",
+   "label": "빠른 대전 3연승",
+   "cur": false,
+   "needs": [
+    "random",
+    "friend",
+    "ai"
+   ]
+  }
+ ],
+ "monthly": [
+  {
+   "id": "m.days12",
+   "period": "monthly",
+   "d": 0,
+   "family": "days",
+   "label": "12일 플레이"
+  },
+  {
+   "id": "m.play40",
+   "period": "monthly",
+   "d": 0,
+   "family": "play",
+   "label": "경기 40회 완료"
+  },
+  {
+   "id": "m.dy10",
+   "period": "monthly",
+   "d": 0,
+   "family": "daily",
+   "label": "오늘의 요트 10일 도전"
+  },
+  {
+   "id": "m.mode4",
+   "period": "monthly",
+   "d": 1,
+   "family": "modes",
+   "label": "서로 다른 모드 4종 경기"
+  },
+  {
+   "id": "m.win15",
+   "period": "monthly",
+   "d": 1,
+   "family": "win",
+   "label": "15승"
+  },
+  {
+   "id": "m.pzclr8",
+   "period": "monthly",
+   "d": 1,
+   "family": "daily",
+   "label": "오늘의 퍼즐 전부 정답 8일"
+  },
+  {
+   "id": "m.s180x8",
+   "period": "monthly",
+   "d": 1,
+   "family": "score",
+   "label": "180점 이상 8회"
+  },
+  {
+   "id": "m.upper10",
+   "period": "monthly",
+   "d": 2,
+   "family": "upper",
+   "label": "상단 보너스 10회"
+  },
+  {
+   "id": "m.s220x3",
+   "period": "monthly",
+   "d": 2,
+   "family": "score",
+   "label": "220점 이상 3회"
+  },
+  {
+   "id": "m.yacht6",
+   "period": "monthly",
+   "d": 2,
+   "family": "yacht",
+   "label": "요트 6회"
+  },
+  {
+   "id": "m.s250",
+   "period": "monthly",
+   "d": 2,
+   "family": "score",
+   "label": "250점 이상 1회"
+  }
+ ],
+ "weeklyPay": [
+  {
+   "c": 75,
+   "g": 2
+  },
+  {
+   "c": 110,
+   "g": 3
+  },
+  {
+   "c": 145,
+   "g": 5
+  }
+ ],
+ "weeklyAll": {
+  "coins": 75,
+  "gems": 5
+ },
+ "monthlyBase": [
+  {
+   "c": 100,
+   "g": 2
+  },
+  {
+   "c": 160,
+   "g": 4
+  },
+  {
+   "c": 260,
+   "g": 6
+  }
+ ],
+ "monthlyAll": {
+  "c": 120,
+  "g": 6
+ },
+ "rows": [
+  {
+   "id": "m5",
+   "label": "하루 5분(주 4일)",
+   "users": 120,
+   "liveYear": {
+    "match": 4577,
+    "questAll": 3653,
+    "ach": 2638,
+    "total": 10868
+   },
+   "weekly": {
+    "q0": {
+     "coins": 1038,
+     "gems": 27.7
+    },
+    "q1": {
+     "coins": 1428,
+     "gems": 39.4
+    },
+    "q1o": {
+     "coins": 1324,
+     "gems": 36.3
+    }
+   },
+   "monthly": {
+    "1": {
+     "coins": 784,
+     "gems": 17.5,
+     "allClearMonths": 0
+    },
+    "0.5": {
+     "coins": 392,
+     "gems": 8.8,
+     "allClearMonths": 0
+    },
+    "1.5": {
+     "coins": 1176,
+     "gems": 26.3,
+     "allClearMonths": 0
+    }
+   },
+   "newAchievementsYear1": {
+    "coins": 645,
+    "gems": 48
+   },
+   "completion": {
+    "w.play15": 0,
+    "w.days5": 0.372,
+    "w.days4": 0.66,
+    "w.full8": 0,
+    "w.any25": 0,
+    "w.win7": 0,
+    "w.yacht2": 0.015,
+    "w.large8": 0,
+    "w.win12": 0,
+    "w.yacht4": 0,
+    "w.mode3": 0.486,
+    "w.ai3": 0.413,
+    "w.solo5": 0,
+    "w.friend2": 0,
+    "w.dy3": 0.115,
+    "w.pz5": 0.343,
+    "w.small6": 0.008,
+    "w.upper2": 0.069,
+    "w.s180x2": 0.008,
+    "w.sp4": 0.375,
+    "w.win3": 0.055,
+    "w.rand8": 0,
+    "w.off1": 0.024,
+    "w.off3": 0,
+    "w.pzclr2": 0.055,
+    "w.s220": 0.006,
+    "w.s200x3": 0,
+    "w.upper4": 0.001,
+    "w.sp5": 0.066,
+    "w.streak3": 0.027
+   }
+  },
+  {
+   "id": "m10",
+   "label": "하루 10분",
+   "users": 120,
+   "liveYear": {
+    "match": 6076,
+    "questAll": 4961,
+    "ach": 3231,
+    "total": 14268
+   },
+   "weekly": {
+    "q0": {
+     "coins": 1447,
+     "gems": 38.6
+    },
+    "q1": {
+     "coins": 2205,
+     "gems": 60.7
+    },
+    "q1o": {
+     "coins": 2133,
+     "gems": 58.5
+    }
+   },
+   "monthly": {
+    "1": {
+     "coins": 1112,
+     "gems": 24.7,
+     "allClearMonths": 0
+    },
+    "0.5": {
+     "coins": 556,
+     "gems": 12.4,
+     "allClearMonths": 0
+    },
+    "1.5": {
+     "coins": 1667,
+     "gems": 37.1,
+     "allClearMonths": 0
+    }
+   },
+   "newAchievementsYear1": {
+    "coins": 905,
+    "gems": 67
+   },
+   "completion": {
+    "w.play15": 0,
+    "w.days5": 0.596,
+    "w.days4": 0.843,
+    "w.full8": 0,
+    "w.any25": 0,
+    "w.win7": 0,
+    "w.yacht2": 0.025,
+    "w.large8": 0,
+    "w.win12": 0,
+    "w.yacht4": 0,
+    "w.mode3": 0.652,
+    "w.ai3": 0.635,
+    "w.solo5": 0,
+    "w.friend2": 0,
+    "w.dy3": 0.382,
+    "w.pz5": 0.663,
+    "w.small6": 0.043,
+    "w.upper2": 0.117,
+    "w.s180x2": 0.012,
+    "w.sp4": 0.503,
+    "w.win3": 0.12,
+    "w.rand8": 0.004,
+    "w.off1": 0.035,
+    "w.off3": 0,
+    "w.pzclr2": 0.149,
+    "w.s220": 0.008,
+    "w.s200x3": 0,
+    "w.upper4": 0.002,
+    "w.sp5": 0.113,
+    "w.streak3": 0.054
+   }
+  },
+  {
+   "id": "m20",
+   "label": "하루 20분",
+   "users": 120,
+   "liveYear": {
+    "match": 11877,
+    "questAll": 10686,
+    "ach": 4897,
+    "total": 27460
+   },
+   "weekly": {
+    "q0": {
+     "coins": 2471,
+     "gems": 66.8
+    },
+    "q1": {
+     "coins": 5547,
+     "gems": 164.3
+    },
+    "q1o": {
+     "coins": 5425,
+     "gems": 159.7
+    }
+   },
+   "monthly": {
+    "1": {
+     "coins": 2833,
+     "gems": 67.2,
+     "allClearMonths": 1.14
+    },
+    "0.5": {
+     "coins": 1416,
+     "gems": 33.6,
+     "allClearMonths": 1.14
+    },
+    "1.5": {
+     "coins": 4249,
+     "gems": 100.8,
+     "allClearMonths": 1.14
+    }
+   },
+   "newAchievementsYear1": {
+    "coins": 1813,
+    "gems": 133
+   },
+   "completion": {
+    "w.play15": 0.295,
+    "w.days5": 0.745,
+    "w.days4": 0.926,
+    "w.full8": 0.066,
+    "w.any25": 0.002,
+    "w.win7": 0.035,
+    "w.yacht2": 0.201,
+    "w.large8": 0.089,
+    "w.win12": 0,
+    "w.yacht4": 0.014,
+    "w.mode3": 0.909,
+    "w.ai3": 0.938,
+    "w.solo5": 0.009,
+    "w.friend2": 0,
+    "w.dy3": 0.688,
+    "w.pz5": 0.897,
+    "w.small6": 0.509,
+    "w.upper2": 0.627,
+    "w.s180x2": 0.353,
+    "w.sp4": 0.892,
+    "w.win3": 0.554,
+    "w.rand8": 0.152,
+    "w.off1": 0.298,
+    "w.off3": 0.004,
+    "w.pzclr2": 0.517,
+    "w.s220": 0.141,
+    "w.s200x3": 0.016,
+    "w.upper4": 0.174,
+    "w.sp5": 0.489,
+    "w.streak3": 0.23
+   }
+  },
+  {
+   "id": "m30",
+   "label": "하루 30분",
+   "users": 120,
+   "liveYear": {
+    "match": 15807,
+    "questAll": 15479,
+    "ach": 5281,
+    "total": 36568
+   },
+   "weekly": {
+    "q0": {
+     "coins": 3980,
+     "gems": 109.5
+    },
+    "q1": {
+     "coins": 7732,
+     "gems": 237.9
+    },
+    "q1o": {
+     "coins": 7408,
+     "gems": 224.7
+    }
+   },
+   "monthly": {
+    "1": {
+     "coins": 4347,
+     "gems": 111,
+     "allClearMonths": 3.58
+    },
+    "0.5": {
+     "coins": 2174,
+     "gems": 55.5,
+     "allClearMonths": 3.58
+    },
+    "1.5": {
+     "coins": 6521,
+     "gems": 166.4,
+     "allClearMonths": 3.58
+    }
+   },
+   "newAchievementsYear1": {
+    "coins": 2581,
+    "gems": 189
+   },
+   "completion": {
+    "w.play15": 0.709,
+    "w.days5": 0.746,
+    "w.days4": 0.926,
+    "w.full8": 0.234,
+    "w.any25": 0.102,
+    "w.win7": 0.142,
+    "w.yacht2": 0.317,
+    "w.large8": 0.297,
+    "w.win12": 0.002,
+    "w.yacht4": 0.032,
+    "w.mode3": 0.956,
+    "w.ai3": 0.979,
+    "w.solo5": 0.035,
+    "w.friend2": 0,
+    "w.dy3": 0.811,
+    "w.pz5": 0.95,
+    "w.small6": 0.779,
+    "w.upper2": 0.79,
+    "w.s180x2": 0.514,
+    "w.sp4": 0.951,
+    "w.win3": 0.763,
+    "w.rand8": 0.419,
+    "w.off1": 0.401,
+    "w.off3": 0.015,
+    "w.pzclr2": 0.614,
+    "w.s220": 0.191,
+    "w.s200x3": 0.039,
+    "w.upper4": 0.342,
+    "w.sp5": 0.63,
+    "w.streak3": 0.336
+   }
+  },
+  {
+   "id": "m60",
+   "label": "하루 1시간",
+   "users": 120,
+   "liveYear": {
+    "match": 34403,
+    "questAll": 40560,
+    "ach": 9261,
+    "total": 84223
+   },
+   "weekly": {
+    "q0": {
+     "coins": 15646,
+     "gems": 541.6
+    },
+    "q1": {
+     "coins": 17798,
+     "gems": 634.9
+    },
+    "q1o": {
+     "coins": 17051,
+     "gems": 601.9
+    }
+   },
+   "monthly": {
+    "1": {
+     "coins": 7433,
+     "gems": 208.2,
+     "allClearMonths": 11.35
+    },
+    "0.5": {
+     "coins": 3717,
+     "gems": 104.1,
+     "allClearMonths": 11.35
+    },
+    "1.5": {
+     "coins": 11150,
+     "gems": 312.3,
+     "allClearMonths": 11.35
+    }
+   },
+   "newAchievementsYear1": {
+    "coins": 3661,
+    "gems": 267
+   },
+   "completion": {
+    "w.play15": 0.996,
+    "w.days5": 0.92,
+    "w.days4": 0.983,
+    "w.full8": 0.981,
+    "w.any25": 0.939,
+    "w.win7": 0.903,
+    "w.yacht2": 0.924,
+    "w.large8": 0.979,
+    "w.win12": 0.5,
+    "w.yacht4": 0.646,
+    "w.mode3": 0.999,
+    "w.ai3": 1,
+    "w.solo5": 0.366,
+    "w.friend2": 0,
+    "w.dy3": 0.961,
+    "w.pz5": 0.994,
+    "w.small6": 0.999,
+    "w.upper2": 0.999,
+    "w.s180x2": 0.997,
+    "w.sp4": 1,
+    "w.win3": 0.996,
+    "w.rand8": 0.99,
+    "w.off1": 0.868,
+    "w.off3": 0.345,
+    "w.pzclr2": 0.929,
+    "w.s220": 0.834,
+    "w.s200x3": 0.813,
+    "w.upper4": 0.988,
+    "w.sp5": 0.981,
+    "w.streak3": 0.711
+   }
+  },
+  {
+   "id": "m120",
+   "label": "하루 2시간",
+   "users": 120,
+   "liveYear": {
+    "match": 60777,
+    "questAll": 53868,
+    "ach": 11632,
+    "total": 126277
+   },
+   "weekly": {
+    "q0": {
+     "coins": 20922,
+     "gems": 773.7
+    },
+    "q1": {
+     "coins": 20886,
+     "gems": 772.1
+    },
+    "q1o": {
+     "coins": 20403,
+     "gems": 750.3
+    }
+   },
+   "monthly": {
+    "1": {
+     "coins": 7662,
+     "gems": 215.4,
+     "allClearMonths": 11.95
+    },
+    "0.5": {
+     "coins": 3831,
+     "gems": 107.7,
+     "allClearMonths": 11.95
+    },
+    "1.5": {
+     "coins": 11493,
+     "gems": 323.1,
+     "allClearMonths": 11.95
+    }
+   },
+   "newAchievementsYear1": {
+    "coins": 3885,
+    "gems": 283
+   },
+   "completion": {
+    "w.play15": 1,
+    "w.days5": 0.975,
+    "w.days4": 0.996,
+    "w.full8": 1,
+    "w.any25": 1,
+    "w.win7": 1,
+    "w.yacht2": 0.999,
+    "w.large8": 1,
+    "w.win12": 0.996,
+    "w.yacht4": 0.991,
+    "w.mode3": 1,
+    "w.ai3": 1,
+    "w.solo5": 0,
+    "w.friend2": 0.995,
+    "w.dy3": 0.988,
+    "w.pz5": 0.999,
+    "w.small6": 1,
+    "w.upper2": 1,
+    "w.s180x2": 1,
+    "w.sp4": 1,
+    "w.win3": 1,
+    "w.rand8": 1,
+    "w.off1": 0.971,
+    "w.off3": 0.702,
+    "w.pzclr2": 0.962,
+    "w.s220": 0.989,
+    "w.s200x3": 0.997,
+    "w.upper4": 1,
+    "w.sp5": 1,
+    "w.streak3": 0.945
+   }
+  },
+  {
+   "id": "m240",
+   "label": "하루 4시간 이상",
+   "users": 120,
+   "liveYear": {
+    "match": 93216,
+    "questAll": 57581,
+    "ach": 12204,
+    "total": 163000
+   },
+   "weekly": {
+    "q0": {
+     "coins": 21055,
+     "gems": 779.8
+    },
+    "q1": {
+     "coins": 21053,
+     "gems": 779.7
+    },
+    "q1o": {
+     "coins": 21050,
+     "gems": 779.5
+    }
+   },
+   "monthly": {
+    "1": {
+     "coins": 7680,
+     "gems": 216,
+     "allClearMonths": 12
+    },
+    "0.5": {
+     "coins": 3840,
+     "gems": 108,
+     "allClearMonths": 12
+    },
+    "1.5": {
+     "coins": 11520,
+     "gems": 324,
+     "allClearMonths": 12
+    }
+   },
+   "newAchievementsYear1": {
+    "coins": 3899,
+    "gems": 284
+   },
+   "completion": {
+    "w.play15": 1,
+    "w.days5": 0.996,
+    "w.days4": 1,
+    "w.full8": 1,
+    "w.any25": 1,
+    "w.win7": 1,
+    "w.yacht2": 1,
+    "w.large8": 1,
+    "w.win12": 1,
+    "w.yacht4": 1,
+    "w.mode3": 1,
+    "w.ai3": 1,
+    "w.solo5": 0,
+    "w.friend2": 1,
+    "w.dy3": 0.999,
+    "w.pz5": 1,
+    "w.small6": 1,
+    "w.upper2": 1,
+    "w.s180x2": 1,
+    "w.sp4": 1,
+    "w.win3": 1,
+    "w.rand8": 1,
+    "w.off1": 1,
+    "w.off3": 0.996,
+    "w.pzclr2": 0.997,
+    "w.s220": 1,
+    "w.s200x3": 1,
+    "w.upper4": 1,
+    "w.sp5": 1,
+    "w.streak3": 1
+   }
+  },
+  {
+   "id": "off",
+   "label": "오프라인만(AI·1인·로컬)",
+   "users": 120,
+   "liveYear": {
+    "match": 17023,
+    "questAll": 8901,
+    "ach": 2606,
+    "total": 28530
+   },
+   "weekly": {
+    "q0": {
+     "coins": 3278,
+     "gems": 87.8
+    },
+    "q1": {
+     "coins": 5920,
+     "gems": 159.5
+    },
+    "q1o": {
+     "coins": 6995,
+     "gems": 198.8
+    }
+   },
+   "monthly": {
+    "1": {
+     "coins": 1166,
+     "gems": 23.6,
+     "allClearMonths": 0
+    },
+    "0.5": {
+     "coins": 583,
+     "gems": 11.8,
+     "allClearMonths": 0
+    },
+    "1.5": {
+     "coins": 1749,
+     "gems": 35.4,
+     "allClearMonths": 0
+    }
+   },
+   "newAchievementsYear1": {
+    "coins": 921,
+    "gems": 69
+   },
+   "completion": {
+    "w.play15": 0.923,
+    "w.days5": 0.761,
+    "w.days4": 0.934,
+    "w.full8": 0,
+    "w.any25": 0.498,
+    "w.win7": 0,
+    "w.yacht2": 0,
+    "w.large8": 0,
+    "w.win12": 0,
+    "w.yacht4": 0,
+    "w.mode3": 0.903,
+    "w.ai3": 0.999,
+    "w.solo5": 0.82,
+    "w.friend2": 0,
+    "w.dy3": 0.527,
+    "w.pz5": 0.803,
+    "w.small6": 0,
+    "w.upper2": 0,
+    "w.s180x2": 0,
+    "w.sp4": 0,
+    "w.win3": 0,
+    "w.rand8": 0,
+    "w.off1": 0.657,
+    "w.off3": 0.098,
+    "w.pzclr2": 0.42,
+    "w.s220": 0,
+    "w.s200x3": 0,
+    "w.upper4": 0,
+    "w.sp5": 0,
+    "w.streak3": 0
+   }
+  },
+  {
+   "id": "quick",
+   "label": "빠른 대전만",
+   "users": 120,
+   "liveYear": {
+    "match": 38376,
+    "questAll": 47225,
+    "ach": 9178,
+    "total": 94779
+   },
+   "weekly": {
+    "q0": {
+     "coins": 19769,
+     "gems": 723.6
+    },
+    "q1": {
+     "coins": 18575,
+     "gems": 667.7
+    },
+    "q1o": {
+     "coins": 18670,
+     "gems": 672
+    }
+   },
+   "monthly": {
+    "1": {
+     "coins": 6435,
+     "gems": 172,
+     "allClearMonths": 7.59
+    },
+    "0.5": {
+     "coins": 3217,
+     "gems": 86,
+     "allClearMonths": 7.59
+    },
+    "1.5": {
+     "coins": 9652,
+     "gems": 258,
+     "allClearMonths": 7.59
+    }
+   },
+   "newAchievementsYear1": {
+    "coins": 2898,
+    "gems": 213
+   },
+   "completion": {
+    "w.play15": 0.996,
+    "w.days5": 0.846,
+    "w.days4": 0.967,
+    "w.full8": 0.999,
+    "w.any25": 0.945,
+    "w.win7": 0.992,
+    "w.yacht2": 0.99,
+    "w.large8": 0.999,
+    "w.win12": 0.921,
+    "w.yacht4": 0.927,
+    "w.mode3": 0,
+    "w.ai3": 0,
+    "w.solo5": 0,
+    "w.friend2": 0,
+    "w.dy3": 0.581,
+    "w.pz5": 0.845,
+    "w.small6": 1,
+    "w.upper2": 1,
+    "w.s180x2": 1,
+    "w.sp4": 1,
+    "w.win3": 1,
+    "w.rand8": 1,
+    "w.off1": 0,
+    "w.off3": 0,
+    "w.pzclr2": 0.648,
+    "w.s220": 0.96,
+    "w.s200x3": 0.973,
+    "w.upper4": 0.999,
+    "w.sp5": 0.998,
+    "w.streak3": 0.931
+   }
+  },
+  {
+   "id": "w1",
+   "label": "주 1회(토요일)",
+   "users": 120,
+   "liveYear": {
+    "match": 3882,
+    "questAll": 2791,
+    "ach": 2151,
+    "total": 8825
+   },
+   "weekly": {
+    "q0": {
+     "coins": 61,
+     "gems": 1.7
+    },
+    "q1": {
+     "coins": 1060,
+     "gems": 30.8
+    },
+    "q1o": {
+     "coins": 1041,
+     "gems": 29.8
+    }
+   },
+   "monthly": {
+    "1": {
+     "coins": 392,
+     "gems": 9.8,
+     "allClearMonths": 0
+    },
+    "0.5": {
+     "coins": 196,
+     "gems": 4.9,
+     "allClearMonths": 0
+    },
+    "1.5": {
+     "coins": 589,
+     "gems": 14.7,
+     "allClearMonths": 0
+    }
+   },
+   "newAchievementsYear1": {
+    "coins": 625,
+    "gems": 47
+   },
+   "completion": {
+    "w.play15": 0.004,
+    "w.days5": 0,
+    "w.days4": 0,
+    "w.full8": 0.001,
+    "w.any25": 0,
+    "w.win7": 0,
+    "w.yacht2": 0.035,
+    "w.large8": 0.001,
+    "w.win12": 0,
+    "w.yacht4": 0,
+    "w.mode3": 0.434,
+    "w.ai3": 0.372,
+    "w.solo5": 0,
+    "w.friend2": 0,
+    "w.dy3": 0,
+    "w.pz5": 0,
+    "w.small6": 0.024,
+    "w.upper2": 0.168,
+    "w.s180x2": 0.072,
+    "w.sp4": 0.458,
+    "w.win3": 0.085,
+    "w.rand8": 0.003,
+    "w.off1": 0.123,
+    "w.off3": 0,
+    "w.pzclr2": 0,
+    "w.s220": 0.05,
+    "w.s200x3": 0,
+    "w.upper4": 0.011,
+    "w.sp5": 0.135,
+    "w.streak3": 0.035
+   }
+  }
+ ],
+ "achievements": [
+  {
+   "id": "dy.1",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 1일 도전 완료",
+   "E": 2,
+   "key": "dy",
+   "count": 1,
+   "coins": 14,
+   "gems": 1,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "dy.7",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 7일 도전 완료",
+   "E": 9,
+   "key": "dy",
+   "count": 7,
+   "coins": 35,
+   "gems": 3,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "dy.30",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 30일 도전 완료",
+   "E": 35,
+   "key": "dy",
+   "count": 30,
+   "coins": 63,
+   "gems": 5,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 0.98
+   }
+  },
+  {
+   "id": "dy.100",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 100일 도전 완료",
+   "E": 120,
+   "key": "dy",
+   "count": 100,
+   "coins": 112,
+   "gems": 8,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0.96,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "dy.250",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 250일 도전 완료",
+   "E": 350,
+   "key": "dy",
+   "count": 250,
+   "coins": 196,
+   "gems": 14,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0,
+    "m60": 0.45,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 0,
+    "w1": 0
+   }
+  },
+  {
+   "id": "dy.s200.1",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 200점 이상 1회",
+   "E": 8,
+   "key": "dyS200",
+   "count": 1,
+   "coins": 28,
+   "gems": 2,
+   "reachedShare": {
+    "m5": 0.76,
+    "m10": 0.75,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 0.97
+   }
+  },
+  {
+   "id": "dy.s200.20",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 200점 이상 20회",
+   "E": 120,
+   "key": "dyS200",
+   "count": 20,
+   "coins": 112,
+   "gems": 8,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.02,
+    "m30": 0.16,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 0.98,
+    "w1": 0
+   }
+  },
+  {
+   "id": "pz.1",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 1문제 정답",
+   "E": 2,
+   "key": "pz",
+   "count": 1,
+   "coins": 14,
+   "gems": 1,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "pz.10",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 10문제 정답",
+   "E": 14,
+   "key": "pz",
+   "count": 10,
+   "coins": 42,
+   "gems": 3,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "pz.50",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 50문제 정답",
+   "E": 60,
+   "key": "pz",
+   "count": 50,
+   "coins": 84,
+   "gems": 6,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "pz.200",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 200문제 정답",
+   "E": 230,
+   "key": "pz",
+   "count": 200,
+   "coins": 161,
+   "gems": 12,
+   "reachedShare": {
+    "m5": 0.44,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "pz.600",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 600문제 정답",
+   "E": 700,
+   "key": "pz",
+   "count": 600,
+   "coins": 280,
+   "gems": 20,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.13,
+    "m30": 0.93,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 0.04,
+    "w1": 0
+   }
+  },
+  {
+   "id": "pz.clr.1",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 전부 정답 1일",
+   "E": 4,
+   "key": "pzClear",
+   "count": 1,
+   "coins": 21,
+   "gems": 2,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "pz.clr.10",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 전부 정답 10일",
+   "E": 40,
+   "key": "pzClear",
+   "count": 10,
+   "coins": 63,
+   "gems": 5,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "pz.clr.50",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 전부 정답 50일",
+   "E": 170,
+   "key": "pzClear",
+   "count": 50,
+   "coins": 140,
+   "gems": 10,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0.01,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "pz.clr.150",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 전부 정답 150일",
+   "E": 520,
+   "key": "pzClear",
+   "count": 150,
+   "coins": 238,
+   "gems": 17,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 0,
+    "w1": 0
+   }
+  },
+  {
+   "id": "mode.all",
+   "group": "모드 체험",
+   "label": "모든 모드(빠른 대전·친구·서버 AI·오프라인 AI·1인·로컬) 한 번씩 완료",
+   "E": 30,
+   "key": "modes6",
+   "count": 1,
+   "coins": 56,
+   "gems": 4,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0,
+    "m60": 0,
+    "m120": 0,
+    "m240": 0,
+    "off": 0,
+    "quick": 0,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sp.small.25",
+   "group": "족보",
+   "label": "스몰 스트레이트 25회",
+   "E": 30,
+   "key": "small",
+   "count": 25,
+   "coins": 56,
+   "gems": 4,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "sp.small.250",
+   "group": "족보",
+   "label": "스몰 스트레이트 250회",
+   "E": 260,
+   "key": "small",
+   "count": 250,
+   "coins": 168,
+   "gems": 12,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sp.four.10",
+   "group": "족보",
+   "label": "포커 10회",
+   "E": 25,
+   "key": "four",
+   "count": 10,
+   "coins": 56,
+   "gems": 4,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "sp.four.100",
+   "group": "족보",
+   "label": "포커 100회",
+   "E": 220,
+   "key": "four",
+   "count": 100,
+   "coins": 154,
+   "gems": 11,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.33,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sp.large.250",
+   "group": "족보",
+   "label": "라지 스트레이트 250회",
+   "E": 300,
+   "key": "large",
+   "count": 250,
+   "coins": 182,
+   "gems": 13,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.11,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sp.full.250",
+   "group": "족보",
+   "label": "풀 하우스 250회",
+   "E": 280,
+   "key": "full",
+   "count": 250,
+   "coins": 175,
+   "gems": 13,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.01,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sc.180.25",
+   "group": "점수",
+   "label": "180점 이상 25회",
+   "E": 60,
+   "key": "s180",
+   "count": 25,
+   "coins": 84,
+   "gems": 6,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0.25
+   }
+  },
+  {
+   "id": "sc.180.100",
+   "group": "점수",
+   "label": "180점 이상 100회",
+   "E": 230,
+   "key": "s180",
+   "count": 100,
+   "coins": 161,
+   "gems": 12,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0.17,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sc.220.5",
+   "group": "점수",
+   "label": "220점 이상 5회",
+   "E": 70,
+   "key": "s220",
+   "count": 5,
+   "coins": 91,
+   "gems": 7,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.92,
+    "m30": 0.99,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0.16
+   }
+  },
+  {
+   "id": "sc.220.25",
+   "group": "점수",
+   "label": "220점 이상 25회",
+   "E": 330,
+   "key": "s220",
+   "count": 25,
+   "coins": 189,
+   "gems": 14,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sc.upper.25",
+   "group": "점수",
+   "label": "상단 보너스 25회",
+   "E": 60,
+   "key": "upper",
+   "count": 25,
+   "coins": 84,
+   "gems": 6,
+   "reachedShare": {
+    "m5": 0.41,
+    "m10": 0.88,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0.98
+   }
+  },
+  {
+   "id": "sc.upper.50",
+   "group": "점수",
+   "label": "상단 보너스 50회",
+   "E": 130,
+   "key": "upper",
+   "count": 50,
+   "coins": 119,
+   "gems": 9,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0.01,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0.03
+   }
+  },
+  {
+   "id": "mo.all.1",
+   "group": "꾸준한 도전",
+   "label": "월간 퀘스트 모두 완료 1개월",
+   "E": 60,
+   "key": "moAll",
+   "count": 1,
+   "coins": 84,
+   "gems": 6,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.72,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "mo.all.6",
+   "group": "꾸준한 도전",
+   "label": "월간 퀘스트 모두 완료 6개월",
+   "E": 360,
+   "key": "moAll",
+   "count": 6,
+   "coins": 196,
+   "gems": 14,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0.16,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 0.92,
+    "w1": 0
+   }
+  },
+  {
+   "id": "mo.all.12",
+   "group": "꾸준한 도전",
+   "label": "월간 퀘스트 모두 완료 12개월",
+   "E": 700,
+   "key": "moAll",
+   "count": 12,
+   "coins": 280,
+   "gems": 20,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0,
+    "m60": 0.53,
+    "m120": 0.95,
+    "m240": 1,
+    "off": 0,
+    "quick": 0,
+    "w1": 0
+   }
+  },
+  {
+   "id": "mo.any.3",
+   "group": "꾸준한 도전",
+   "label": "월간 퀘스트 3개 완료",
+   "E": 45,
+   "key": "moAny",
+   "count": 3,
+   "coins": 70,
+   "gems": 5,
+   "reachedShare": {
+    "m5": 0.99,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 0.43
+   }
+  },
+  {
+   "id": "mo.any.12",
+   "group": "꾸준한 도전",
+   "label": "월간 퀘스트 12개 완료",
+   "E": 200,
+   "key": "moAny",
+   "count": 12,
+   "coins": 147,
+   "gems": 11,
+   "reachedShare": {
+    "m5": 0.01,
+    "m10": 0.15,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0.5,
+    "quick": 1,
+    "w1": 0
+   }
+  }
+ ],
+ "liveQuestIds": [
+  "w.play15",
+  "w.days5",
+  "w.any25",
+  "w.days4",
+  "w.full8",
+  "w.win7",
+  "w.yacht2",
+  "w.large8",
+  "w.win12",
+  "w.yacht4"
+ ]
+}
