@@ -252,3 +252,27 @@
     gap: 8px;
   }
 }
+
+/* ---------- MOBILE-LANDSCAPE-1: 인형뽑기 기계는 화면 높이 안에 들어오게 ----------
+   The claw machine's joystick and button live at the bottom of its canvas. At 88vh it started below
+   the page title and tabs, so on a 320–412px tall phone the controls were off screen. The machine
+   keeps its canvas, physics and controls untouched; only the host box is sized to what is left of the
+   screen, and in the two-column layout it stays pinned while the odds column scrolls. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root:root .items-hub .draw-panel .crane-shop {
+    --crane-shop-h: clamp(190px, calc(var(--content-height) - 100px), 460px);
+  }
+  :root:root .items-hub .draw-panel .crane-shop .crane-host,
+  :root:root .items-hub .draw-panel .crane-shop-host {
+    min-height: 0;
+  }
+  :root:root .items-hub .crane-shop .crane-ten {
+    min-height: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 640px) {
+  :root:root .items-hub .draw-panel:not(.draw-guest) .draw-stage-col:has(.crane-shop) {
+    position: sticky;
+    top: calc(var(--shell-top-space) + 8px);
+  }
+}

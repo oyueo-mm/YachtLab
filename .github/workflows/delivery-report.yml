@@ -84,3 +84,31 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node scripts/ci/stall-watch.mjs check
+
+  # DEVOPS-7 follow-up (D-1207): weekly, read-only. Is the browser-shard time table still balancing the shards (imbalance
+  # p50 vs the 3 min rule, spec coverage, spec growth), and what did the last table refresh change? It only writes the job
+  # summary and a warning annotation; it cannot refresh anything (a refresh is a data PR an agent folds into a product PR).
+  shard-health:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 0 * * 1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Shard time table health and before/after
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          node scripts/ci/shard-health.mjs check --runs 30 > "$RUNNER_TEMP/health.md"
+          node scripts/ci/shard-health.mjs compare --runs 60 > "$RUNNER_TEMP/compare.md" || true
+          grep -v '^::' "$RUNNER_TEMP/health.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -v '^::' "$RUNNER_TEMP/compare.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep '^::' "$RUNNER_TEMP/health.md" || true
