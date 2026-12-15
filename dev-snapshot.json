@@ -2285,16 +2285,17 @@
    "head": null,
    "updatedAt": "2026-12-13T12:00:00Z",
    "lastStep": "정식 상품 4종 등록·장면 승격·폴백·시너지·풀 확장·시험 갱신",
-   "nextStep": "PR 독립 검증(고위험: 경제·draw)·병합",
-   "remaining": 2,
+   "nextStep": "이름 변경 PR 병합",
+   "remaining": 3,
    "remainingFirst": [
-    "실기기 GPU 성능 측정(미측정; 에뮬레이션만)",
-    "SEO·GEO는 OWNER 지시 전까지 시작 안 함"
+    "보드판 아트 개선 비교안(연구실)",
+    "시너지 연출 개선 비교안",
+    "실기기 GPU 성능(미측정)"
    ],
    "dependsOn": [],
    "wait": {
     "kind": "ci",
-    "detail": "PR #665 독립 검증과 병합",
+    "detail": "이름 변경 PR 검증·병합",
     "action": null,
     "since": null
    },
@@ -2319,8 +2320,8 @@
      "state": "approved"
     },
     {
-     "item": "뽑기 풀 변경: 수동 Worker 승인(worker-production-approval) 클릭",
-     "state": "pending"
+     "item": "#665 뽑기 풀 변경 수동 Worker 승인",
+     "state": "approved"
     }
    ],
    "tests": {
@@ -13694,19 +13695,6 @@
    },
    {
     "state": "prep",
-    "category": "worker",
-    "action": "뽑기 풀 변경: 수동 Worker 승인(worker-production-approval) 클릭",
-    "detail": null,
-    "tasks": [
-     "CELESTIAL-INFERNAL-1"
-    ],
-    "sources": [
-     "tasks/CELESTIAL-INFERNAL-1.json approvals"
-    ],
-    "since": null
-   },
-   {
-    "state": "prep",
     "category": "decision",
     "action": "AdSense 가입·약관 동의·실광고 활성화",
     "detail": "docs/commercialization/ADS-ACTIVATION-GATES.md §3",
@@ -14210,7 +14198,7 @@
   ]
  },
  "decisions": {
-  "total": 657,
+  "total": 658,
   "latest": [
    {
     "n": 1530,
@@ -14295,6 +14283,12 @@
     "id": "D-1430",
     "title": "가산수 정원 보드판은 Claude가 직접 재설계한다(BOARD-ART-REBUILD-3 §2). 갈퀴 줄·동심원·돌·이끼·낙엽을 한 셰이더로 그리고, 모래는 높이와 변위 두 채널의 시뮬레이션으로 주사위에 반응한다.",
     "file": "docs/context/decisions/D-1430.md"
+   },
+   {
+    "n": 1426,
+    "id": "D-1426",
+    "title": "CELESTIAL-INFERNAL-4: 주사위 이름을 \"천사\"·\"악마\"로 통일하고 보드판 아트는 연구실 비교안으로 개선한다",
+    "file": "docs/context/decisions/D-1426.md"
    },
    {
     "n": 1425,
@@ -14445,12 +14439,6 @@
     "id": "D-1342",
     "title": "HARNESS-ENGINEERING-1: 권한 확대·승인 규칙 약화·신규 비용 가능성은 OWNER 승인 표식(YACHTLAB-OWNER-APPROVAL) 없이 병합하지 않고, 하네스·정책 파일 변경은 high로 올린다",
     "file": "docs/context/decisions/D-1342.md"
-   },
-   {
-    "n": 1341,
-    "id": "D-1341",
-    "title": "HARNESS-ENGINEERING-1: Project 스레드에서는 Hook·권한 규칙이 적용되지 않으므로 강제는 시작 skill·CI·병합 검사가 맡고 Hook은 추가 방어선으로 둔다",
-    "file": "docs/context/decisions/D-1341.md"
    }
   ],
   "legacyCount": 431
