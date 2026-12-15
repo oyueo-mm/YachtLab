@@ -12,6 +12,14 @@ export const dailyKo = {
   "daily.reward.next": "다음 난이도 풀기",
   "daily.reward.continue": "계속하기",
   "daily.reward.wrong": "아쉬워요",
+  "daily.retry.button": "광고 보고 다시 도전",
+  "daily.retry.adLabel": "테스트 광고",
+  "daily.retry.adTag": "테스트 광고 · 실제 광고 아님",
+  "daily.retry.adCount": "{n}초 뒤 다시 도전할 수 있어요",
+  "daily.retry.adDone": "완료",
+  "daily.retry.close": "닫기",
+  "daily.retry.ready": "다시 도전! 한 번만 더 답할 수 있어요.",
+  "daily.retry.left": "오늘 {n}번 남음 · 선택 사항이에요",
   "daily.reward.again": "이 난이도는 내일 다시 도전할 수 있어요",
   "daily.reward.toChallenge": "오늘의 도전하러 가기",
   "daily.reward.back": "돌아가기",
@@ -61,6 +69,21 @@ export const dailyKo = {
   "daily.archive.note": "지난 도전은 공개된 그날의 주사위로 이 기기에서 연습해요. 공식 기록과 보상에는 들어가지 않아요.",
 } as const;
 
+/** PUZZLE-AD-RETRY: Worker error messages (kept here with the other daily texts). */
+export const retryMessages = {
+  notFound: "없는 주소예요.",
+  rate: "잠시 후 다시 시도해 주세요.",
+  invalid: "요청 형식이 올바르지 않아요.",
+  closed: "지난 퍼즐은 다시 도전할 수 없어요.",
+  login: "로그인이 필요해요.",
+  suspended: "이 계정은 지금 사용할 수 없어요.",
+  limit: "오늘은 다시 도전을 모두 썼어요.",
+  used: "이미 다시 도전한 문제예요.",
+  notRetryable: "다시 도전할 수 없는 문제예요.",
+  badReceipt: "광고 시청 확인이 올바르지 않아요.",
+  tooEarly: "광고 시청이 끝나지 않았어요.",
+  noTicket: "다시 도전 정보를 찾을 수 없어요.",
+} as const;
 /** Server answer when same-day practice is requested (OWNER-FEEDBACK-1216). Lives here so the worker adds no hard-coded Hangul. */
 export const DAILY_PRACTICE_OFF_MESSAGE = "오늘의 요트는 하루 한 번만 도전할 수 있어요.";
 /** Server answer to the removed range setting (OWNER-FEEDBACK-1216). */
