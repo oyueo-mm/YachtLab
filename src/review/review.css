@@ -373,6 +373,8 @@
 .review-overview .review-moment-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 @media (max-width: 900px) {
   .review-overview { grid-template-columns: minmax(0, 1fr); }
+  /* OWNER-FEEDBACK-1216: on one column the key scenes come right after the summary; the long loss breakdown follows. */
+  .review-overview > [data-review-slot="moments"] { order: -1; }
 }
 /* Detailed view on one column: the replay player stays above the long action timeline (as before D-288). */
 @media (max-width: 760px) {
