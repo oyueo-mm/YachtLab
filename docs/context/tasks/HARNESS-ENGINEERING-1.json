@@ -14,7 +14,7 @@
     666
   ],
   "head": null,
-  "last_success_step": "#666 병합(D-1348). D-1349 릴리스 순서 검사 구현·시험 통과, PR 대기",
+  "last_success_step": "#673 병합(D-1349, 27f7513). OWNER 12-15 요구로 D-1530(호환 게이트·배포 뒤 검증·자동 롤백, 사건 H-016) 구현·시험 통과, PR 대기",
   "tests": [
     {
       "name": "vitest tests/harness.test.ts + ci-delivery (로컬)",
@@ -99,6 +99,10 @@
       "what": "수동 Worker 릴리스 + 클라이언트 변경 PR의 릴리스 순서 선언(Release-order: gated|server-compatible) 검사, 새 서버 전용 변경은 gated만",
       "why": "12-14 운영 API 장애(#664 클라이언트가 수동 Worker보다 먼저 Pages 배포, H-015)",
       "ref": "D-1349"
+    },
+    {
+      "what": "D-1530: Pages 배포 전 호환 게이트(compat-probe + client-contract.json), 배포 뒤 라이브 빌드 확인, pages-last-good 자동 복원",
+      "why": "OWNER 12-15: 12-14 장애(클라이언트가 Worker보다 먼저 나감)를 선언이 아닌 기계 판정으로 막기. 새 쓰기 권한 없이 읽기 전용 프로브만 쓰고, Pages 보류는 AGENTS §8 때문에 쓰지 않음"
     }
   ],
   "approvals": [
@@ -109,9 +113,12 @@
     }
   ],
   "next_steps": [
-    "D-1349 PR 독립 검증·병합, 열린 수동 Worker PR(#665)에 선언 안내",
+    "D-1530 PR 독립 검증·병합",
+    "병합 뒤 첫 Pages 배포에서 게이트·검증 통과 확인(H-016 mitigated→structural), pages-last-good 생성 확인",
+    "롤백 재배포 경로는 실서비스 미검증: 같은 빌드 재배포로 확인할지 결정",
+    "Worker 런 49357963507 배포 후 실서비스 검증은 개인정보·보안 스레드 담당",
     "병합 담당 쌍 첫 장애 복구 경로 확인",
-    "병합 7일 뒤 metrics 재측정"
+    "병합 7일 뒤(12-21) metrics 재측정"
   ],
   "model_assignment": {
     "tier": "sonnet-medium",
@@ -124,5 +131,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-14T17:23:18Z"
+  "updated_at": "2026-12-15T01:13:54Z"
 }

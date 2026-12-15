@@ -233,6 +233,10 @@ jobs:
       - name: Retain previous deployments' assets
         if: github.event_name != 'pull_request'
         run: node scripts/seo/retain-assets.mjs dist-pages
+      # H-016: record which commit this build is, so the post-deploy check can tell the live site serves it.
+      - name: Stamp the client contract with this commit
+        if: github.event_name != 'pull_request'
+        run: node scripts/ci/compat-probe.mjs stamp --dir dist-pages --build "$GITHUB_SHA"
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
@@ -400,10 +404,100 @@ jobs:
     permissions:
       pages: write
       id-token: write
+      # H-016: read only. Lists and downloads the artifacts of this workflow (the build to judge, the last verified build).
+      contents: read
+      actions: read
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
+      # H-016 (OWNER 12-15): a client must never be published ahead of the server it needs (12-14 outage: a client that sent
+      # credentialed requests went live before the manual Worker release). The Pages build carries client-contract.json; this
+      # job checks it against the live servers, read-only (scripts/ci/compat-probe.mjs, harness/server-compat.json).
+      #   gate   before the deploy: a definite incompatibility fails the job, so the deploy step below never runs.
+      #   verify after the deploy: once the live site serves this commit, probe again; a definite incompatibility restores the
+      #          last verified build (artifact pages-last-good) and fails the run (stall-watch and the merge thread see it red).
+      # Network errors and 5xx are "inconclusive": they never block a deploy or trigger a rollback.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci/compat-probe.mjs
+            harness/server-compat.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages-tar
+      - name: Unpack the build to judge
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          tar -xf "$RUNNER_TEMP/pages-tar/artifact.tar" -C "$RUNNER_TEMP/site"
+      - name: Gate - the new client against the live servers (H-016)
+        # A run step without `shell:` has no pipefail: without it the pipe would hide the probe's exit 1 behind tee's 0.
+        run: |
+          set -o pipefail
+          node scripts/ci/compat-probe.mjs gate --dir "$RUNNER_TEMP/site" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
+      - name: Verify - the live site and the live servers (H-016)
+        id: verify
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node scripts/ci/compat-probe.mjs verify --dir "$RUNNER_TEMP/site" --build "$GITHUB_SHA" | tee "$RUNNER_TEMP/verify.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Remember this build as the last verified one
+        if: steps.verify.outcome == 'success'
+        run: |
+          if head -1 "$RUNNER_TEMP/verify.txt" | grep -qx "compat-probe: compatible"; then
+            mkdir -p "$RUNNER_TEMP/last-good" && cp "$RUNNER_TEMP/pages-tar/artifact.tar" "$RUNNER_TEMP/last-good/artifact.tar"
+            echo "keep=yes" >> "$GITHUB_ENV"
+          else
+            echo "Not kept as last verified build: the probe could not decide."
+          fi
+      - uses: actions/upload-artifact@v7
+        if: steps.verify.outcome == 'success' && env.keep == 'yes'
+        with:
+          name: pages-last-good
+          path: ${{ runner.temp }}/last-good/artifact.tar
+          retention-days: 30
+      - name: Rollback - find the last verified build
+        id: previous
+        if: steps.verify.outcome == 'failure'
+        run: |
+          row=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=pages-last-good&per_page=20" \
+            --jq ".artifacts | map(select(.expired == false and .workflow_run.id != ($GITHUB_RUN_ID | tonumber))) | .[0].workflow_run.id // empty")
+          echo "run_id=$row" >> "$GITHUB_OUTPUT"
+          if [ -z "$row" ]; then echo "::error::No verified build to roll back to (pages-last-good missing or expired). Restore by reverting the client change on main."; fi
+      - uses: actions/download-artifact@v8
+        if: steps.verify.outcome == 'failure' && steps.previous.outputs.run_id != ''
+        with:
+          name: pages-last-good
+          path: ${{ runner.temp }}/previous-tar
+          run-id: ${{ steps.previous.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Rollback - unpack the last verified build
+        if: steps.verify.outcome == 'failure' && steps.previous.outputs.run_id != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/previous-site"
+          tar -xf "$RUNNER_TEMP/previous-tar/artifact.tar" -C "$RUNNER_TEMP/previous-site"
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.verify.outcome == 'failure' && steps.previous.outputs.run_id != ''
+        with:
+          name: github-pages-rollback
+          path: ${{ runner.temp }}/previous-site
+          include-hidden-files: true
+      - name: Rollback - publish the last verified build
+        id: rollback
+        if: steps.verify.outcome == 'failure' && steps.previous.outputs.run_id != ''
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-rollback
+      - name: Fail the run after a verification failure (H-016)
+        if: steps.verify.outcome == 'failure'
+        run: |
+          echo "::error::The deployed client is incompatible with the live servers. Rolled back: ${{ steps.rollback.outcome }}."
+          exit 1
