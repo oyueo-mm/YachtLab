@@ -32,6 +32,7 @@ export class CranePhysics {
   hits: Hit[] = [];
   private seed: number;
   private clawShapes = 4;
+  private clawHead: { x: number; y: number; z: number } | null = null;
 
   constructor(seed: number, count: number, colorOf: (i: number) => number, pile?: PileState) {
     this.seed = seed >>> 0;
@@ -156,13 +157,23 @@ export class CranePhysics {
 
   /** Fixed-step advance. `tips` = world positions of the three fingertips. */
   step(dt: number, head: { x: number; y: number; z: number }, tips: { x: number; y: number; z: number }[]) {
-    const c = this.claw; const px = c.position.x, py = c.position.y, pz = c.position.z;
-    c.position.set(head.x, head.y, head.z);
-    c.velocity.set((head.x - px) / Math.max(dt, 1e-3), (head.y - py) / Math.max(dt, 1e-3), (head.z - pz) / Math.max(dt, 1e-3));
+    const c = this.claw;
+    // OWNER-FEEDBACK-1216 §9: the claw is kinematic, so cannon moves it by velocity*dt in every inner step. The old code set position = head and
+    // velocity = (head - lastPosition)/dt, but lastPosition was already pushed along by the previous frame's inner steps; that fed back, and the claw's
+    // velocity swung to +-1500 and its inner steps jumped 12-25 units (a slow first frame sent the whole pile flying). Now every inner step moves the claw by
+    // exactly its share of the way to the head, with the matching velocity, so it ends on the head and a capsule it touches gets the claw's real speed.
+    const prev = this.clawHead; const jump = !prev || Math.hypot(head.x - prev.x, head.y - prev.y, head.z - prev.z) > 6; // first frame, or a deliberate teleport (the +40 parking offset)
     for (let i = 0; i < 3; i++) { const t = tips[i]; if (t) c.shapeOffsets[i + 1].set(t.x - head.x, t.y - head.y, t.z - head.z); }
-    c.updateBoundingRadius(); c.aabbNeedsUpdate = true;
-    // finer fixed steps and a speed cap: a flick from the claw can no longer tunnel or send a capsule across the cage
-    this.world.step(1 / 120, dt, 8);
+    c.updateBoundingRadius();
+    const from = jump ? head : prev!; this.clawHead = { x: head.x, y: head.y, z: head.z };
+    const n = Math.max(1, Math.min(8, Math.ceil(dt * 120))), h = dt / n;
+    for (let i = 1; i <= n; i++) {
+      const f = i / n, tx = from.x + (head.x - from.x) * f, ty = from.y + (head.y - from.y) * f, tz = from.z + (head.z - from.z) * f;
+      if (i === 1) c.position.set(from.x, from.y, from.z);
+      c.velocity.set((tx - c.position.x) / h, (ty - c.position.y) / h, (tz - c.position.z) / h); c.aabbNeedsUpdate = true;
+      this.world.step(h);
+    }
+    c.position.set(head.x, head.y, head.z); c.velocity.setZero();
     for (const k of this.capsules) {
       if (k.held || k === this.delivering) continue; const v = k.body.velocity, w = k.body.angularVelocity;
       const sp = v.length(); if (sp > MAX_SPEED) v.scale(MAX_SPEED / sp, v); const sw = w.length(); if (sw > MAX_SPIN) w.scale(MAX_SPIN / sw, w);
