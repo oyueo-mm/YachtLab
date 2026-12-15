@@ -123,7 +123,9 @@ function fullLaneRuns(repo, want) {
       if (!["pull_request", "schedule", "push"].includes(run.event) || run.head_branch === "automation/context-sync") continue;
       const jobs = ghGet(`repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`).jobs ?? [];
       const shards = jobs.filter((j) => /^browser \(\d+\)$/.test(j.name) && j.conclusion === "success");
-      if (shards.length >= 6 && jobs.some((j) => j.name === "unit" && j.conclusion === "success")) picked.push({ run, shards, jobs });
+      // the `inputs` lane runs the shard jobs too, but only the smoke specs (about a minute): not a full-suite measurement
+      const longest = Math.max(0, ...shards.map((j) => (Date.parse(j.completed_at) - Date.parse(j.started_at)) / 60000));
+      if (shards.length >= 6 && longest >= 5 && jobs.some((j) => j.name === "unit" && j.conclusion === "success")) picked.push({ run, shards, jobs });
       if (picked.length >= want) break;
     }
   }

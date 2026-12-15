@@ -15,6 +15,8 @@
 | c003 | 캠페인 | 개발·커뮤니티 소개 글(1회성) | geeknews, hackernews, disquiet, reddit, boardlife, cafe, everytime | 준비(게시 전, OWNER 승인·규정 확인 대기) |
 | c004 | 캠페인 | 지인 코호트(직접 공유) | friend, invite | 준비(X01, OWNER가 직접 전달) |
 | c005 | 캠페인 | 기타 무료 웹게임 플랫폼 등록 | other | 준비(게시 전, OWNER 승인 대기) |
+| c006 | 캠페인 | 도전장 링크 공유 체인(X06b, 이용자가 친구에게 직접 전달) | share | 사용 중(코드 `src/daily/challenge.ts`) |
+| k013 | 소재 | 도전장 링크(같은 주사위 도전) | share | 사용 중 |
 | k003 | 소재 | 숏폼 10초: 천국 보드판 요트 | youtube, instagram, tiktok | 준비 |
 | k004 | 소재 | 숏폼: 지옥 보드판 요트 | youtube, instagram, tiktok | 준비 |
 | k005 | 소재 | 숏폼: 기본 주사위 요트 | youtube, instagram, tiktok | 준비 |

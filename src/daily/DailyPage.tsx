@@ -177,9 +177,8 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
       {!today ? <p className="econ-note" role="status">불러오는 중…</p> : (
         <>
           <SharedChallenge today={today.date} now={Date.now() + skew} member={member} onPlay={(d) => void openArchive(d)} />
-          <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onPractice={() => void openOfficial("practice")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} />
+          <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onPractice={() => void openOfficial("practice")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} onChallenge={() => startChallenge(newChallengeId(), null)} />
           {today.ranking && <RankingPanel server={server} date={today.date} member={member} extras={!!today.extras} visibility={today.me?.visibility ?? null} onVisibility={reload} reloadKey={today.me?.official?.status ?? ""} />}
-          <ChallengeStart onStart={() => startChallenge(newChallengeId(), null)} />
           <button type="button" className="text-button daily-archive-link" onClick={() => setScreen({ kind: "archive" })}><History size={15} aria-hidden="true" /> {t("daily.home.past")}</button>
         </>
       )}
@@ -209,7 +208,7 @@ function SharedChallenge({ today, now, member, onPlay }: { today: string; now: n
 }
 
 /** Home cards: 오늘의 도전 and 오늘의 퍼즐 (exported for the shell owner to place on the lobby). */
-export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra, onPuzzles, onSignIn }: { today: api.Today; member: boolean; onOfficial: () => void; onPractice: () => void; onExtra?: (mode: "extra1" | "extra2") => void; onPuzzles: () => void; onSignIn: () => void }) {
+export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra, onPuzzles, onSignIn, onChallenge }: { today: api.Today; member: boolean; onOfficial: () => void; onPractice: () => void; onExtra?: (mode: "extra1" | "extra2") => void; onPuzzles: () => void; onSignIn: () => void; onChallenge?: () => void }) {
   const o = today.me?.official ?? null;
   const solved = today.me?.puzzleResults ?? [];
   const reward = today.rewards?.enabled ? today.rewards : null;
@@ -267,6 +266,18 @@ export function DailyHomeCards({ today, member, onOfficial, onPractice, onExtra,
           <button className="primary" disabled={!today.puzzles.length} onClick={onPuzzles}>{puzzlesDone ? t("daily.home.viewResult") : solved.length > 0 ? t("daily.home.puzzleContinue") : "퍼즐 풀기"}</button>
         </footer>
       </article>
+      {onChallenge && (
+        <article className="daily-card daily-challenge" aria-labelledby="daily-card-challenge">
+          <header className="daily-card-head">
+            <h2 id="daily-card-challenge"><Swords size={18} aria-hidden="true" /> 같은 주사위로 겨루기</h2>
+            <p>가입 없이 바로 해요</p>
+          </header>
+          <div className="daily-card-body">
+            <p>한 판 하고 점수를 링크로 보내면, 친구가 같은 주사위로 도전해요. 기록은 남지 않아요.</p>
+          </div>
+          <footer className="daily-card-foot"><button className="primary" onClick={onChallenge}>도전장 만들기</button></footer>
+        </article>
+      )}
     </div>
   );
 }
@@ -369,22 +380,20 @@ function ChallengeInvite({ target, onStart, onClose }: { target: number | null; 
   );
 }
 
-function ChallengeStart({ onStart }: { onStart: () => void }) {
-  return (
-    <section className="daily-shared daily-challenge" aria-labelledby="daily-challenge-title">
-      <h2 id="daily-challenge-title"><Swords size={18} aria-hidden="true" /> 같은 주사위로 겨루기</h2>
-      <p>가입 없이 한 판 하고 점수를 링크로 보내면, 친구가 같은 주사위로 도전해요. 기록은 남지 않아요.</p>
-      <div className="daily-card-actions"><button className="primary" onClick={onStart}>도전장 만들기</button></div>
-    </section>
-  );
-}
-
 function ChallengeAfter({ run, view, onRetry, onNew }: { run: ChallengeRun; view: DailyView; onRetry: () => void; onNew: () => void }) {
   const [note, setNote] = useState("");
   const box = useRef<HTMLElement | null>(null);
   // the result sits under the game: bring it into view so the send button is the first thing seen
   useEffect(() => { box.current?.scrollIntoView({ block: "center" }); }, []);
   const outcome = challengeOutcome(view.score, run.target);
+  // X06c: the expected-score DP strategy on the same dice, computed here after the game (its table loads on demand; no result, no error shown if it cannot)
+  const [ai, setAi] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    setAi(null);
+    import("./challenge-ai").then((m) => m.challengeAiScore(run.id)).then((n) => { if (live) setAi(n); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [run.id, run.nonce]);
   const send = async () => {
     const text = challengeShareText(view.score, run.target, challengeUrl(run.id, view.score));
     const nav = navigator as Navigator & { share?: (data: { text: string }) => Promise<void> };
@@ -404,6 +413,7 @@ function ChallengeAfter({ run, view, onRetry, onNew }: { run: ChallengeRun; view
   return (
     <section ref={box} className="daily-after daily-challenge-after" aria-label="도전장 결과">
       <p><strong>{view.score}점</strong>{run.target !== null && <> · 친구 {run.target}점 {outcome === "win" ? "이겼어요" : outcome === "lose" ? "졌어요" : "동점이에요"}</>}</p>
+      {ai !== null && <p className="daily-challenge-ai" aria-live="polite">{t(view.score > ai ? "daily.challenge.aiWin" : view.score === ai ? "daily.challenge.aiDraw" : "daily.challenge.aiLose", { ai })}</p>}
       <button className="primary" onClick={() => void send()}><Share2 size={16} aria-hidden="true" /> {run.target === null ? "친구에게 도전장 보내기" : "친구에게 다시 도전장 보내기"}</button>
       <button className="secondary" onClick={onRetry}>같은 주사위로 다시</button>
       <button className="secondary" onClick={onNew}>새 도전장</button>

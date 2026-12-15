@@ -76,6 +76,8 @@ describe("shard time table safety and health (DEVOPS-7 follow-up, D-1207)", () =
     expect(assessHealth({ facts: run(1, 10), shards: 8, cov: ok }).status).toBe("ok");
     expect(assessHealth({ facts: run(5, 3), shards: 8, cov: ok }).status).toBe("insufficient-data");
     expect(assessHealth({ facts: [...run(5, 10)].map((f) => ({ ...f, shards: 6 })), shards: 8, cov: ok }).n).toBe(0);
+    // an inputs/smoke-lane run (shards of about a minute) is not a full-suite run and must not dilute the numbers
+    expect(assessHealth({ facts: [...run(5, 10), ...Array.from({ length: 10 }, () => fact(0.2, { shardMax: 1.2 }))], shards: 8, cov: ok }).imbalance.p50).toBe(5);
   });
   it("compares only runs after the refresh on the same shard count against the recorded before-snapshot", () => {
     const measured = { at: "2026-12-15T12:00:00Z", shards: 8, predictedMaxSec: 669, before: { imbalanceP50: 4.8, shardMaxP50: 14.7, shardSpanP50: 16.9, wallP50: 16.3 } };
@@ -89,6 +91,14 @@ describe("shard time table safety and health (DEVOPS-7 follow-up, D-1207)", () =
     expect(compareAfter({ facts: old, measured }).status).toBe("insufficient-data");
     expect(compareAfter({ facts: after, measured: { ...measured, before: undefined } }).status).toBe("no-record");
     expect(compareAfter({ facts: after, measured, since: "2026-12-16T12:00:00Z" }).status).toBe("insufficient-data");
+  });
+  it("the browser matrix lists exactly shards 1..SHARDS, so no shard (and none of its spec files) is silently left out", async () => {
+    const { readFileSync } = await import("node:fs");
+    const yml = readFileSync(".github/workflows/deploy.yml", "utf8");
+    const n = workflowShards(yml);
+    const m = /shard:\s*\[([^\]]+)\]/.exec(yml);
+    expect(m).not.toBeNull();
+    expect((m as RegExpExecArray)[1].split(",").map((x) => Number(x.trim()))).toEqual(Array.from({ length: n }, (_, i) => i + 1));
   });
   it("is wired: the weekly report runs shard-health and the start brief prints the table state", async () => {
     const { readFileSync } = await import("node:fs");
