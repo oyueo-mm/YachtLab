@@ -39,6 +39,7 @@ export const shopExperienceKo = {
   "shopexp.change.board.win": "승리 연출",
   "shopexp.set": "함께하면 더 좋아요",
   "shopexp.together": "내 것과 함께 보기",
+  "shopexp.together.title": "함께 보기",
   "shopexp.levels": "단계별 모습",
   "shopexp.scenes": "장면",
   "shopexp.detail.moments": "족보 연출",
