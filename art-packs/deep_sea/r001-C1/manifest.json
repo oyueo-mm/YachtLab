@@ -1,0 +1,373 @@
+{
+  "lighting": {
+    "strength": 0.35,
+    "ambient": 0.6,
+    "specular": 0.2,
+    "emissive": 1,
+    "key": {
+      "angle": 135,
+      "height": 0.8,
+      "intensity": 0.4,
+      "color": [
+        0.8,
+        0.95,
+        1
+      ],
+      "drift": 0.15
+    }
+  },
+  "reactions": {
+    "ripple": {
+      "amplitude": 0.01,
+      "speed": 0.5,
+      "wavelength": 0.09,
+      "decay": 1.6
+    },
+    "glow": 0.8
+  },
+  "refraction": {
+    "amplitude": 0.004,
+    "speed": 0.4,
+    "scale": 7,
+    "minLevel": 2
+  },
+  "fog": {
+    "color": [
+      0.06,
+      0.16,
+      0.26
+    ],
+    "amount": 0.5
+  },
+  "moments": {
+    "straight": {
+      "duration": 3,
+      "spawn": [
+        "fish-small-a"
+      ]
+    },
+    "yacht": {
+      "duration": 4,
+      "glow": 1.4,
+      "spawn": [
+        "whale"
+      ],
+      "overlay": "shafts"
+    },
+    "win": {
+      "duration": 5,
+      "glow": 1.2,
+      "spawn": [
+        "whale",
+        "fish-small-a"
+      ]
+    }
+  },
+  "format": "yachtlab-art-pack/1",
+  "id": "deep_sea.r001-C1",
+  "theme": "deep_sea",
+  "name": "심해 층층이 종이 공예 (r001-C1)",
+  "license": "AI 생성 시안(Cloudflare Workers AI · FLUX.2 klein 4B (reference pictures), 2026-12-14). FLUX.2 klein 4B: Apache-2.0 model licence (Black Forest Labs), served by Cloudflare Workers AI. OWNER 선택 전 후보이며 운영 보드판에는 연결하지 않음",
+  "credit": "ART-PIPELINE-1 r001 방향 C 시드 783342084 · 맵은 그림에서 자동 계산",
+  "aspect": 1.6,
+  "images": {
+    "base": "base.webp",
+    "coral-a": "coral-a.webp",
+    "coral-b": "coral-b.webp",
+    "rock-a": "rock-a.webp",
+    "seaweed-a": "seaweed-a.webp",
+    "seaweed-b": "seaweed-b.webp",
+    "fish-small-a": "fish-small-a.webp",
+    "jelly-a": "jelly-a.webp",
+    "whale": "whale.webp",
+    "caustics": "caustics.webp",
+    "shafts": "shafts.webp",
+    "bubble": "bubble.webp",
+    "depth": "depth.webp",
+    "roughness": "roughness.webp",
+    "emissive": "emissive.webp",
+    "interact": "interact.webp"
+  },
+  "base": "base",
+  "maps": {
+    "depth": "depth",
+    "roughness": "roughness",
+    "emissive": "emissive",
+    "interact": "interact",
+    "interactDefault": 0
+  },
+  "sprites": [
+    {
+      "x": 0.09,
+      "y": 0.97,
+      "w": 0.13,
+      "z": 2,
+      "react": {
+        "push": 0.05,
+        "radius": 0.2,
+        "tilt": 3
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "coral-a",
+      "image": "coral-a"
+    },
+    {
+      "x": 0.91,
+      "y": 0.96,
+      "w": 0.1,
+      "z": 2,
+      "react": {
+        "push": 0.04,
+        "radius": 0.18,
+        "tilt": 2
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "coral-b",
+      "image": "coral-b"
+    },
+    {
+      "x": 0.18,
+      "y": 0.99,
+      "w": 0.09,
+      "z": 1,
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.35
+      },
+      "id": "rock-a",
+      "image": "rock-a"
+    },
+    {
+      "x": 0.05,
+      "y": 1,
+      "w": 0.07,
+      "z": 3,
+      "bend": {
+        "amp": 0.06,
+        "speed": 1.1,
+        "phase": 0
+      },
+      "react": {
+        "push": 0.06,
+        "radius": 0.2,
+        "tilt": 4
+      },
+      "id": "seaweed-a",
+      "image": "seaweed-a"
+    },
+    {
+      "x": 0.95,
+      "y": 1,
+      "w": 0.06,
+      "z": 3,
+      "bend": {
+        "amp": 0.05,
+        "speed": 0.9,
+        "phase": 1.7
+      },
+      "react": {
+        "push": 0.06,
+        "radius": 0.2,
+        "tilt": 4
+      },
+      "id": "seaweed-b",
+      "image": "seaweed-b"
+    }
+  ],
+  "actors": [
+    {
+      "size": 0.05,
+      "every": [
+        8,
+        15
+      ],
+      "speed": [
+        0.08,
+        0.14
+      ],
+      "speedVar": 0.4,
+      "turn": 2.2,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.5,
+        1
+      ],
+      "opacityByDepth": [
+        0.5,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.5
+      },
+      "group": {
+        "count": [
+          4,
+          8
+        ],
+        "spread": 0.06,
+        "gap": 0.04
+      },
+      "maxConcurrent": 2,
+      "minLevel": 2,
+      "layer": "back",
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "fish-small-a",
+      "image": "fish-small-a",
+      "sheet": {
+        "cols": 4,
+        "rows": 2,
+        "frames": 8,
+        "fps": 9
+      }
+    },
+    {
+      "size": 0.06,
+      "every": [
+        20,
+        35
+      ],
+      "speed": [
+        0.02,
+        0.04
+      ],
+      "speedVar": 0.3,
+      "turn": 1.2,
+      "depth": [
+        0.3,
+        0.9
+      ],
+      "scaleByDepth": [
+        0.5,
+        1
+      ],
+      "opacityByDepth": [
+        0.5,
+        0.95
+      ],
+      "facing": "heading",
+      "path": {
+        "from": "bottom",
+        "curve": 0.3
+      },
+      "maxConcurrent": 1,
+      "minLevel": 2,
+      "avoid": {
+        "radius": 0.3,
+        "strength": 1.5
+      },
+      "id": "jelly-a",
+      "image": "jelly-a",
+      "sheet": {
+        "cols": 4,
+        "rows": 2,
+        "frames": 8,
+        "fps": 5
+      }
+    },
+    {
+      "size": 0.22,
+      "every": [
+        40,
+        70
+      ],
+      "speed": [
+        0.025,
+        0.04
+      ],
+      "speedVar": 0.2,
+      "turn": 0.6,
+      "depth": [
+        0.2,
+        0.5
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.5,
+        0.8
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.3
+      },
+      "maxConcurrent": 1,
+      "minLevel": 3,
+      "layer": "back",
+      "avoid": {
+        "radius": 0.3,
+        "strength": 0.8
+      },
+      "id": "whale",
+      "image": "whale",
+      "sheet": {
+        "cols": 4,
+        "rows": 2,
+        "frames": 8,
+        "fps": 4
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "kind": "rise",
+      "count": 18,
+      "size": 0.012,
+      "speed": 0.05,
+      "area": [
+        0,
+        0.4,
+        1,
+        1
+      ],
+      "sway": 0.02,
+      "opacity": 0.6,
+      "minLevel": 2,
+      "id": "bubble",
+      "image": "bubble"
+    }
+  ],
+  "overlays": [
+    {
+      "blend": "add",
+      "opacity": 0.35,
+      "scroll": [
+        0.01,
+        0.006
+      ],
+      "scale": 1.6,
+      "minLevel": 2,
+      "id": "caustics",
+      "image": "caustics",
+      "tile": true
+    },
+    {
+      "blend": "add",
+      "opacity": 0.25,
+      "minLevel": 2,
+      "minQuality": "mid",
+      "id": "shafts",
+      "image": "shafts"
+    }
+  ]
+}
