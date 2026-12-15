@@ -1,6 +1,7 @@
 // 홍보 녹화·촬영 공용: 인자, 브라우저 실행, 장착 모습·시드 고정 세션 (GROWTH-EXECUTION-1 §5)
 import fs from "node:fs";
 import { chromium } from "@playwright/test";
+import { AUDIO_TAP } from "./cast.mjs";
 
 export const args = process.argv.slice(2);
 export const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
@@ -13,13 +14,14 @@ export const SEED = { yacht: 563, full: 20, large: 29, four: 45 };
 export const PORTRAIT = { vw: 540, vh: 960, w: 1080, h: 1920 };
 export const WIDE = { vw: 960, vh: 540, w: 1920, h: 1080 };
 
-export async function session(browser, fmt, { look, seed, settings = {} } = {}) {
+export async function session(browser, fmt, { look, seed, settings = {}, sound = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: fmt.vw, height: fmt.vh }, deviceScaleFactor: fmt.w / fmt.vw, locale: "ko-KR", isMobile: fmt === PORTRAIT, hasTouch: fmt === PORTRAIT });
   const page = await ctx.newPage();
   await page.route(/workers\.dev|api\.yachtdicelab|\/api\//, (r) => r.abort());
-  await page.addInitScript(([l, s, st]) => {
+  if (sound) await page.addInitScript(AUDIO_TAP);
+  await page.addInitScript(([l, s, st, snd]) => {
     localStorage.setItem("yachtlab.visited.v1", "1");
-    localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ muted: true, fxQuality: "low", ...st }));
+    localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ muted: !snd, fxQuality: "low", ...(snd ? { sfx: true, volume: 0.9, bgm: true, bgmVolume: 0.25 } : {}), ...st }));
     localStorage.setItem("yachtlab.nextgfx", "all");
     if (l) {
       const u = "u_" + "a".repeat(22);
@@ -30,9 +32,9 @@ export async function session(browser, fmt, { look, seed, settings = {} } = {}) 
       const o = crypto.getRandomValues.bind(crypto);
       crypto.getRandomValues = (a) => { if (a instanceof Uint32Array && a.length === 1) { a[0] = s; return a; } return o(a); };
     }
-  }, [look, seed, settings]);
+  }, [look, seed, settings, sound]);
   return { ctx, page };
 }
 
 
-export const launch = () => chromium.launch({ executablePath: CHROME, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"] });
+export const launch = () => chromium.launch({ executablePath: CHROME, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });

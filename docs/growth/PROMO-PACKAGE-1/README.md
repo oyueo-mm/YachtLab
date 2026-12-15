@@ -13,9 +13,9 @@
 ## 2. 소재 목록(`/mnt/project-files/promo-1/`)
 | 파일 | 규격 | 길이 | 내용 | 소재 코드 |
 |---|---|---|---|---|
-| shorts/short-10s-yacht-heaven.mp4 | 1080×1920 | 약 9초 | 천국 보드판·천사 주사위로 요트 달성 | k003 |
-| shorts/short-15s-heaven-vs-hell.mp4 | 1080×1920 | 약 15초 | 천국 → 지옥, 같은 요트 | k008 |
-| shorts/short-30s-highlights.mp4 | 1080×1920 | 약 29초 | AI 대전 → 기본 요트 → 보드판 4종 | k007 |
+| shorts/short-10s-yacht-heaven.mp4 | 1080×1920 | 10초 | 천국 보드판·천사 주사위로 요트 달성 | k003 |
+| shorts/short-15s-heaven-vs-hell.mp4 | 1080×1920 | 15초 | 천국 → 지옥, 같은 요트 | k008 |
+| shorts/short-30s-highlights.mp4 | 1080×1920 | 30초 | AI 대전 → 기본 요트 → 보드판 4종 | k007 |
 | video/yacht-heaven-9x16.mp4 · yacht-hell-9x16.mp4 · yacht-classic-9x16.mp4 | 1080×1920 | 약 10초 | 자막 없는 원본 녹화 | k003~k005 |
 | video/ai-challenge-9x16.mp4 | 1080×1920 | 약 33초 | 홈 → AI 대전 설정 → 실제 AI와 3턴 | k006 |
 | video/board-*.mp4 | 1080×1920 | 5~6초 | 보드판 Lv.3 굴림(천국·지옥·심해·화산·벚꽃·대리석) | k007 |
@@ -23,7 +23,7 @@
 | images/ | 1080×1920, 1080×1350, 1920×1080 | - | 홈·AI 대전 설정·요트 장면(천국·지옥·기본)·보드판 6종 스틸 | - |
 | images/thumb-heaven-*.png | 1280×720, 1200×630 | - | 썸네일(실제 화면 위 제목 띠만 추가) | - |
 
-원본 녹화는 자막 없이 보존한다. 플랫폼별 자막·음원은 게시 직전에 OWNER 계정에서 얹을 수 있다. **음원은 없다(무음).** 자체 효과음 합성이 필요하면 후속 작업이다.
+원본 녹화는 자막 없이 보존한다. 플랫폼별 자막·음원은 게시 직전에 OWNER 계정에서 얹을 수 있다. **소리는 게임이 실제로 내는 합성 효과음과 BGM을 그대로 녹음해 넣었다**(CDP로 Web Audio 출력을 탭해 MediaRecorder로 녹음, `cast.mjs`). 외부 음원·샘플·내레이션이 없어 저작권 문제가 없다([LICENSES](../../audio/LICENSES.md)). 귀로 듣는 품질 판단은 OWNER 몫이고 에이전트는 신호가 있고 영상과 맞물리는지(파형·시점)만 확인했다.
 
 ## 3. 다시 만드는 법
 ```
@@ -38,8 +38,10 @@ node scripts/promo/record-images.mjs --out /mnt/project-files/promo-1           
 ## 4. 문서
 - [CHANNEL-PACKAGES](CHANNEL-PACKAGES.md): 채널별 최신 조건·적합성·비용·준비 상태·게시 문안·UTM 링크
 - [COPY](COPY.md): 한국어·영어 소개문, 플랫폼별 게시 문안, 해시태그
+- [AUTOMATION](AUTOMATION.md): 계정 개설·게시 자동화 공식 수단 조사
+- [FINAL-REVIEW](FINAL-REVIEW.md): 게시 전 한 번에 확인할 소재·문안·대상
 - [OWNER-APPROVAL](OWNER-APPROVAL.md): OWNER가 한 번에 결정할 항목
 
 ## 5. 검증 수준
 - 확인: 녹화 11개·숏폼 3편·스틸을 프레임으로 직접 대조(요트 팝업 '요트! +50', 보드판 렌더, 한글 자막). 첫 프레임의 로딩 장면은 잘라냈다.
-- 한계: 소프트웨어 렌더러 녹화(실기기 프레임·화질 미확인), 무음, 플랫폼 업로드 규격은 공식 확인한 것만 [확인]으로 표시(CHANNEL-PACKAGES). 시드 고정 첫 굴림 요트 장면은 연출용이며 평균 플레이가 아니다.
+- 한계: 소프트웨어 렌더러 녹화(실기기 프레임·화질 미확인), 플랫폼 업로드 규격은 공식 확인한 것만 [확인]으로 표시(CHANNEL-PACKAGES). 시드 고정 첫 굴림 요트 장면은 연출용이며 평균 플레이가 아니다.

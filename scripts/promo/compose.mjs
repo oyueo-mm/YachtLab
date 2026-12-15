@@ -22,29 +22,31 @@ function build(name, segs, { endCard = true } = {}) {
     const last = endCard && i === segs.length - 1;
     const card = last ? `,drawtext=fontfile=${FONT}:text='${esc("무료 · 가입 없이 바로 시작")}':fontsize=60:fontcolor=white:x=(w-text_w)/2:y=70:enable='gte(t,${(t - 2).toFixed(2)})',drawtext=fontfile=${FONT}:text='yachtdicelab.app':fontsize=76:fontcolor=0xffd86b:x=(w-text_w)/2:y=140:enable='gte(t,${(t - 2).toFixed(2)})'` : "";
     const cap = `drawtext=fontfile=${FONT}:text='${esc(s.l1)}':fontsize=72:fontcolor=white:x=(w-text_w)/2:y=48${last ? `:enable='lt(t,${(t - 2).toFixed(2)})'` : ""},drawtext=fontfile=${FONT}:text='${esc(s.l2 ?? "")}':fontsize=48:fontcolor=0xc9d6ff:x=(w-text_w)/2:y=150${last ? `:enable='lt(t,${(t - 2).toFixed(2)})'` : ""}`;
+    parts.push(`[${i}:a]aresample=48000,asetpts=PTS-STARTPTS[a${i}]`);
     parts.push(`[${i}:v]scale=945:1680:flags=lanczos,pad=1080:1920:67:240:color=0x0e1b3d,setsar=1,fps=30,${cap}${card}[v${i}]`);
   });
-  const filter = `${parts.join(";")};${segs.map((_, i) => `[v${i}]`).join("")}concat=n=${segs.length}:v=1:a=0[out]`;
+  const total = segs.reduce((a, s, i) => a + Math.min(s.t, dur(`${V}/${s.file}.mp4`) - s.ss), 0);
+  const filter = `${parts.join(";")};${segs.map((_, i) => `[v${i}][a${i}]`).join("")}concat=n=${segs.length}:v=1:a=1[out][araw];[araw]afade=t=out:st=${(total - 0.7).toFixed(2)}:d=0.7,loudnorm=I=-16:TP=-1.5:LRA=11[aout]`;
   const out = `${OUTD}/${name}.mp4`;
-  const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", ...inputs, "-filter_complex", filter, "-map", "[out]", "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], { stdio: "inherit" });
+  const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", ...inputs, "-filter_complex", filter, "-map", "[out]", "-map", "[aout]", "-c:a", "aac", "-b:a", "160k", "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], { stdio: "inherit" });
   console.log(r.status === 0 ? `${name}: ${dur(out).toFixed(1)}s` : `${name}: 실패`);
 }
 
 const has = (n) => fs.existsSync(`${V}/${n}.mp4`);
-if (has("yacht-heaven-9x16")) build("short-10s-yacht-heaven", [{ file: "yacht-heaven-9x16", ss: 0.15, t: 10, l1: "마지막 턴, 요트!", l2: "천국 보드판 · 천사 주사위" }]);
+if (has("yacht-heaven-9x16")) build("short-10s-yacht-heaven", [{ file: "yacht-heaven-9x16", ss: 0, t: 10, l1: "마지막 턴, 요트!", l2: "천국 보드판 · 천사 주사위" }]);
 if (has("yacht-heaven-9x16") && has("yacht-hell-9x16"))
   build("short-15s-heaven-vs-hell", [
-    { file: "yacht-heaven-9x16", ss: 0.15, t: 7.5, l1: "천국에서 요트!", l2: "천국 보드판 · 천사 주사위" },
-    { file: "yacht-hell-9x16", ss: 0.15, t: 7.5, l1: "지옥에서도 요트!", l2: "지옥 보드판 · 악마 주사위" },
+    { file: "yacht-heaven-9x16", ss: 0, t: 7.5, l1: "천국에서 요트!", l2: "천국 보드판 · 천사 주사위" },
+    { file: "yacht-hell-9x16", ss: 0, t: 7.5, l1: "지옥에서도 요트!", l2: "지옥 보드판 · 악마 주사위" },
   ]);
 if (["ai-challenge-9x16", "yacht-classic-9x16", "board-heaven-9x16", "board-hell-9x16", "board-deep_sea-9x16", "board-volcano-9x16"].every(has))
   build("short-30s-highlights", [
-    { file: "ai-challenge-9x16", ss: 0.15, t: 11, l1: "AI와 한 판 붙어볼까?", l2: "5단계 난이도 · 가입 없이" },
-    { file: "yacht-classic-9x16", ss: 0.15, t: 6, l1: "기본 주사위로도 요트!", l2: "12칸 요트다이스" },
-    { file: "board-heaven-9x16", ss: 0.15, t: 3.2, l1: "천국 보드판", l2: "구름과 빛이 움직이는 배경" },
-    { file: "board-hell-9x16", ss: 0.15, t: 3.2, l1: "지옥 보드판", l2: "용암이 흐르는 배경" },
-    { file: "board-deep_sea-9x16", ss: 0.15, t: 3, l1: "심해 보드판", l2: "굴릴수록 살아나는 배경" },
-    { file: "board-volcano-9x16", ss: 0.15, t: 3.6, l1: "화산 보드판", l2: "친구와 대전도 가능" },
+    { file: "ai-challenge-9x16", ss: 0, t: 11, l1: "AI와 한 판 붙어볼까?", l2: "5단계 난이도 · 가입 없이" },
+    { file: "yacht-classic-9x16", ss: 0, t: 6, l1: "기본 주사위로도 요트!", l2: "12칸 요트다이스" },
+    { file: "board-heaven-9x16", ss: 0, t: 3.2, l1: "천국 보드판", l2: "구름과 빛이 움직이는 배경" },
+    { file: "board-hell-9x16", ss: 0, t: 3.2, l1: "지옥 보드판", l2: "용암이 흐르는 배경" },
+    { file: "board-deep_sea-9x16", ss: 0, t: 3, l1: "심해 보드판", l2: "굴릴수록 살아나는 배경" },
+    { file: "board-volcano-9x16", ss: 0, t: 3.6, l1: "화산 보드판", l2: "친구와 대전도 가능" },
   ]);
 
 // 스틸: 주사위가 멈춘 장면을 녹화본에서 뽑는다(게임 화면 그대로, 자르기·줄이기만). 썸네일은 위에 제목 띠만 얹는다.

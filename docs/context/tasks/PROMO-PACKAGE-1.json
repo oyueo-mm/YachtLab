@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-1djwde",
   "prs": [],
   "head": null,
-  "last_success_step": "클립 11개·숏폼 3편·스틸·썸네일 제작, 채널 조사·문안·승인 요청 문서 작성",
+  "last_success_step": "소리 포함 숏폼 3편·AUTOMATION·FINAL-REVIEW 작성",
   "tests": [
     {
       "name": "node --check scripts/promo/*.mjs",
@@ -22,8 +22,9 @@
   "remaining": [
     "OWNER 승인 후 게시(계정·규정 확인은 OWNER)",
     "itch.io용 상대 경로 빌드 시험(보류 추천)",
-    "무음 영상용 자체 효과음",
-    "PLAY_STATS 켜진 뒤 채널별 전환 측정"
+    "PLAY_STATS 켜진 뒤 채널별 전환 측정",
+    "OWNER가 소리·영상 직접 확인",
+    "Chrome 연결 시 업로드 폼 채우기 보조(게시 클릭은 OWNER, OWNER 승인 뒤)"
   ],
   "decisions": [
     {
@@ -53,7 +54,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-15T05:40:00Z",
+  "updated_at": "2026-12-15T06:10:00Z",
   "next_steps": [
     "PR 병합",
     "OWNER 승인 대기"

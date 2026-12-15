@@ -4,25 +4,28 @@
 // 클립은 시드 고정(tests/ui/helpers.ts SEEDS)으로 재현된다. 네트워크 API는 막고 보관된 모습(own-look)만 장착한다.
 import fs from "node:fs";
 import { OUT, BASE, only, SEED, PORTRAIT, WIDE, session, launch } from "./lib.mjs";
-import { startCast, encode } from "./cast.mjs";
+import { startCast, encode, startAudio, stopAudio } from "./cast.mjs";
 
 async function film(name, fmt, opts, script, trim) {
   // 소프트웨어 렌더러 녹화는 가끔 클릭 시간 초과가 나므로 새 브라우저로 최대 3번 시도하고, 성공한 녹화만 저장한다.
   for (let attempt = 1; attempt <= 3; attempt++) {
     const browser = await launch();
-    const { ctx, page } = await session(browser, fmt, opts);
+    const { ctx, page } = await session(browser, fmt, { ...opts, sound: true });
     const dir = `/tmp/promo-frames/${name}`;
     let cast = null;
     // 장면이 준비된 뒤에만 녹화를 시작한다(로딩 화면을 영상에 넣지 않는다).
-    const begin = async () => { cast = await startCast(page, dir); };
+    let audioStart = 0;
+    const begin = async () => { cast = await startCast(page, dir); audioStart = await startAudio(page); };
     const t0 = Date.now();
     let failure = null;
     try { await script(page, begin); } catch (e) { failure = e; }
     const frames = cast ? await cast.stop() : [];
+    const audioFiles = cast ? await stopAudio(page, dir).catch(() => []) : [];
     await ctx.close(); await browser.close();
     if (!failure && frames.length) {
       fs.mkdirSync(`${OUT}/video`, { recursive: true });
-      encode(dir, frames, `${OUT}/video/${name}.mp4`, { w: fmt.w, h: fmt.h, trim: trim ?? [1.2, 1e9] });
+      encode(dir, frames, `${OUT}/video/${name}.mp4`, { w: fmt.w, h: fmt.h, trim: trim ?? [1.35, 1e9], audio: { files: audioFiles, startedAt: audioStart } });
+      console.log(`  audio tracks: ${audioFiles.length}`);
       console.log(`${name}: ${frames.length} frames, ${((Date.now() - t0) / 1000).toFixed(1)}s`);
       return;
     }

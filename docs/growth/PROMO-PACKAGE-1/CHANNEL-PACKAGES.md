@@ -25,7 +25,7 @@
   - 쇼츠 `?utm_source=youtube&utm_medium=video&utm_campaign=c002&utm_content=k003`
   - 릴스 `?utm_source=instagram&utm_medium=video&utm_campaign=c002&utm_content=k003`
   - 틱톡 `?utm_source=tiktok&utm_medium=video&utm_campaign=c002&utm_content=k003` (k004~k008은 content만 바꿈)
-- 주의: 음원 없음(무음). 외부 음악 사용 시 해당 플랫폼 음원 라이브러리만. 광고성 과장·"무조건" 같은 표현 금지. 가짜 후기·다중 계정·구매 조회수 금지.
+- 소리: 게임 자체 합성 효과음·BGM(저작권 문제 없음). 외부 음악을 추가하려면 해당 플랫폼 음원 라이브러리만. 광고성 과장·"무조건" 같은 표현 금지. 가짜 후기·다중 계정·구매 조회수 금지.
 - 인스타 프로필 링크(이미 홍보 시작 기록 있음, growth-activate-1)는 `utm_medium=social&utm_campaign=c002`.
 
 ## GeekNews Show GN (c003 / k009) — [확인 news.hada.io/guidelines]
