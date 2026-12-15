@@ -1,0 +1,79 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "MARKETING-KNOWLEDGE-1",
+  "goal": "OWNER 12-15: 전문 마케팅·영상 제작 지식 기반(원칙·전략·플레이북·품질표·브랜드·레퍼런스·실험 틀) + 하네스 연결 + 콘셉트 시제품 영상(재생 가능)",
+  "cycle": "GROWTH-EXECUTION-1",
+  "track": "PROMO",
+  "status": "review",
+  "thread": "Build pro-level promo video craft",
+  "branch": "claude/project-thread-g6r7se",
+  "prs": [],
+  "head": null,
+  "last_success_step": "문서 01~07·README·PROTOTYPES·skill·결정 D-1540 작성, 최종 A·B 렌더 및 객관 점검 통과(독립 평가 63/60, 목표 85 미달)",
+  "tests": [
+    {
+      "name": "scripts/promo/qc.py 최종 A·B 객관 점검(재생·규격·프레임 간격·소리 크기·안전 영역)",
+      "result": "pass"
+    },
+    {
+      "name": "Chromium <video> 재생(A, 1080x1920 진행 확인)",
+      "result": "pass"
+    },
+    {
+      "name": "node --check scripts/promo/*.mjs; python3 -m py_compile scripts/promo/*.py",
+      "result": "pass"
+    },
+    {
+      "name": "독립 평가(별도 하위 에이전트) 내부 목표 85점",
+      "result": "fail"
+    }
+  ],
+  "depends_on": [
+    "PROMO-PACKAGE-1"
+  ],
+  "remaining": [
+    "구도 근본 개선: 세로 비율 전용 촬영 카메라(연구실)와 결과 뒤 구간 추가 촬영",
+    "OWNER가 시제품 영상을 직접 보고 방향 선택·주관 승인",
+    "독립 검증(.claude/·CONTEXT.md 변경은 high)",
+    "레퍼런스 분석 확대(현재 8편, 목표 20~30편)",
+    "게시·계정·유료 홍보는 OWNER 승인 뒤 (OWNER-APPROVAL.md)",
+    "승인 뒤 실험 기록(07) 운영"
+  ],
+  "decisions": [
+    {
+      "what": "D-1540 홍보 영상 제작 기준(프레임 고정 촬영·보드 주인공 구도·합성음·품질표 85점·독립 평가·OWNER 주관 승인)",
+      "why": "OWNER 12-15 기존 영상 품질 불만족, 지식 기반 필요"
+    },
+    {
+      "what": "소스 학습은 WebFetch 요약 추출로 하고 한계를 문서에 명시, 분석하지 않은 레퍼런스는 인용 금지",
+      "why": "일반 네트워크 403, 원문 전체 직접 열람 불가, OWNER 지침(실제 영상 접근 못 하면 분석 완료 표시 금지)"
+    },
+    {
+      "what": "영상 파일은 저장소 밖 /mnt/project-files/promo-2",
+      "why": "용량, 공개 저장소에는 도구·문서만"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "영상 방향 선택·주관 승인, 외부 게시·계정·유료 홍보",
+      "state": "pending",
+      "ref": "docs/growth/PROMO-PACKAGE-1/OWNER-APPROVAL.md"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 제작·조사(스레드 시작 지시에 모델 명시 없음)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-15T07:50:00Z",
+  "next_steps": [
+    "PR 열고 독립 검증",
+    "OWNER 시제품 확인"
+  ]
+}
