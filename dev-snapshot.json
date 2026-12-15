@@ -1,15 +1,15 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 246,
-  "active": 141,
+  "tasks": 247,
+  "active": 142,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 46,
    "verify": 73,
    "merge": 8,
-   "research": 12,
+   "research": 13,
    "live": 4,
    "abandoned": 1
   }
@@ -6943,6 +6943,64 @@
    "milestone": null,
    "targetDate": null,
    "decisions": []
+  },
+  {
+   "id": "GROWTH-FIRST-1",
+   "goal": "사용자 확보 최우선 성장 총괄: 지표 재정의, 사례·프레임워크 연구, 채널 비교, 실험 등록부, 제품 성장 루프 점검",
+   "cycle": "GROWTH-FIRST",
+   "track": "GROWTH",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": null,
+   "risk": null,
+   "thread": "Grow real players with growth experiments",
+   "branch": "claude/project-thread-aryost",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-15T10:09:38Z",
+   "lastStep": "GROWTH-FIRST-1 계획·실험 등록부·D-1550 작성",
+   "nextStep": "PR 병합(문서·low)",
+   "remaining": 5,
+   "remainingFirst": [
+    "OWNER 지인 코호트 공유(X01), 게시·계정 승인(X03~X05)",
+    "관리자 콘솔 기준선(신규 회원·DAU) 읽기: OWNER 패스키 로그인",
+    "Skribbl.io·Cookie Clicker·Chess.com 사례 조사 보완"
+   ],
+   "dependsOn": [
+    "COMMERCIALIZATION-1-E",
+    "GROWTH-EXECUTION-1-SHARE",
+    "PROMO-PACKAGE-1",
+    "MARKETING-KNOWLEDGE-1"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "외부 게시·계정·유료 홍보",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "D-1550 성과 지표를 실제 플레이 사용자로 재조정, 신호 없는 실험 2주 중단",
+    "PLAY_STATS 활성화를 기다리지 않고 서버 지표·Cloudflare 참조·시차 실험으로 시작"
+   ]
   },
   {
    "id": "HARNESS-ENGINEERING-1",
@@ -14112,6 +14170,19 @@
    },
    {
     "state": "prep",
+    "category": "other",
+    "action": "외부 게시·계정·유료 홍보",
+    "detail": "docs/growth/PROMO-PACKAGE-1/OWNER-APPROVAL.md",
+    "tasks": [
+     "GROWTH-FIRST-1"
+    ],
+    "sources": [
+     "tasks/GROWTH-FIRST-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "external",
     "action": "Ruleset Code Owners 필수화·토큰 없는 Workers AI 바인딩·지침 갱신·환경 정리",
     "detail": "문서 §6 제안",
@@ -14431,8 +14502,14 @@
   ]
  },
  "decisions": {
-  "total": 665,
+  "total": 666,
   "latest": [
+   {
+    "n": 1550,
+    "id": "D-1550",
+    "title": "마케팅의 최상위 목표를 \"실제 플레이하는 사용자 확보\"로 두고, 영상·SEO·GEO·디자인·지식 구축은 그 수단으로 우선순위를 재조정한다. 모든 성장 활동은 실험 등록부에 가설·예상·실측을 분리해 기록하고, 신호가 없는 방법은 2주 안에 중단하며, 영상 내부 품질 점수(85)는 참고 기",
+    "file": "docs/context/decisions/D-1550.md"
+   },
    {
     "n": 1540,
     "id": "D-1540",
@@ -14666,12 +14743,6 @@
     "id": "D-1350",
     "title": "자연 보드판(심해·바다·숲·초원·꽃밭)의 생물을 셰이더 도형이 아니라 그려진 스프라이트와 곡선 경로 시뮬레이션으로 바꾼다(NATURE-CREATURES-1).",
     "file": "docs/context/decisions/D-1350.md"
-   },
-   {
-    "n": 1349,
-    "id": "D-1349",
-    "title": "HARNESS-ENGINEERING-1 후속: 수동 Worker 릴리스와 클라이언트 변경이 한 PR에 있으면 릴리스 순서를 선언하게 하고, 새 서버에서만 동작하는 변경은 기본 꺼짐으로 강제한다",
-    "file": "docs/context/decisions/D-1349.md"
    }
   ],
   "legacyCount": 431
