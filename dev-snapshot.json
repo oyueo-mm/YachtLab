@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 241,
-  "active": 136,
+  "tasks": 242,
+  "active": 137,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 45,
-   "verify": 69,
+   "verify": 70,
    "merge": 8,
    "research": 12,
    "live": 4,
@@ -2169,6 +2169,60 @@
     "결과창에 개인 전적 저장 줄과, 서버 확인 결과별로 퀘스트·업적 반영 여부를 함께 표시. 승리·점수·족보 퀘스트/업적은 온라인 전용임을 안내. duplicate 응답은 '이미 반영",
     "오프라인 보상이 켜져 있으면 퀘스트 카드 중 승리·점수·족보 퀘스트에 '온라인 경기만' 표시"
    ]
+  },
+  {
+   "id": "BUSINESS-CONTINUITY-1",
+   "goal": "다중 운영자 지원·단일 장애 지점·운영 대시보드·독립 운영 시험 설계(COMMERCIALIZATION-1 후속 트랙, 조사·설계만)",
+   "cycle": "COMMERCIALIZATION-1",
+   "track": "COMMERCIALIZATION-1",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeHYUa6mVJeqVhBSCMXiYgrj",
+   "branch": "claude/project-thread-sru6s2",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-15T01:29:01Z",
+   "lastStep": "공개 설계 문서 docs/operations/MULTI-OPERATOR-DESIGN.md 작성. 법률·가족·일정 내용은 비공개 문서로 분리",
+   "nextStep": "외부 계정 현황 확인 항목 회수(공개 문서 §7)",
+   "remaining": 2,
+   "remainingFirst": [
+    "독립 검증(문서 low 위험)",
+    "OWNER 검토"
+   ],
+   "dependsOn": [],
+   "wait": {
+    "kind": "user_action",
+    "detail": "공개 문서 §7 열린 항목 5개와 비공개 보고서 OWNER 결정 목록",
+    "action": "설계 문서 검토 후 착수 여부 회신",
+    "since": null
+   },
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "운영자 추가·권한 확대·조직 전환·계약·사업자등록 등 실행",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 0,
+    "fail": 0,
+    "total": 0
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "default",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": []
   },
   {
    "id": "CAFE-1",
@@ -13396,6 +13450,32 @@
      "tasks/ANALYTICS-1.json wait"
     ],
     "since": "2026-11-30T11:08:00Z"
+   },
+   {
+    "state": "now",
+    "category": "decision",
+    "action": "설계 문서 검토 후 착수 여부 회신",
+    "detail": "공개 문서 §7 열린 항목 5개와 비공개 보고서 OWNER 결정 목록",
+    "tasks": [
+     "BUSINESS-CONTINUITY-1"
+    ],
+    "sources": [
+     "tasks/BUSINESS-CONTINUITY-1.json wait"
+    ],
+    "since": null
+   },
+   {
+    "state": "now",
+    "category": "legal",
+    "action": "운영자 추가·권한 확대·조직 전환·계약·사업자등록 등 실행",
+    "detail": "OWNER 승인 전 실행하지 않음",
+    "tasks": [
+     "BUSINESS-CONTINUITY-1"
+    ],
+    "sources": [
+     "tasks/BUSINESS-CONTINUITY-1.json approvals"
+    ],
+    "since": null
    },
    {
     "state": "now",
