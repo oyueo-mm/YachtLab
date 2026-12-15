@@ -7,7 +7,7 @@ import { NextGfx, QUALITY, type Level, type QualityName, type Snapshot } from ".
 import { probeCaps } from "../../play/nextgfx/gl";
 import { loadArt } from "../../play/nextgfx/art";
 import { NEXT_BOARDS as NEXT_SCENES, LAB_COMPARE_BOARDS } from "../../play/nextgfx/scenes";
-import { LAB_PROTOTYPE_BOARDS } from "../../play/nextgfx/scenes/lab-prototypes";
+import { LAB_PROPOSAL_BOARDS, LAB_PROTOTYPE_BOARDS } from "../../play/nextgfx/scenes/lab-prototypes";
 import { BOARD_TEXT, MOMENT_VARIANT_TEXT, QUALITY_LABEL } from "./labtext";
 import { AFFINITY_LABEL, AFFINITY_NOTE, CELESTIAL_TEXT, CELESTIAL_VARIANT_TEXT } from "./celestial-text";
 import { affinity } from "../../play/nextgfx/scenes/celestial/affinity";
@@ -18,10 +18,10 @@ import { MOMENT_VARIANT_IDS, setMomentVariant } from "../../play/nextgfx/variant
 import { creatureVariant, setCreatureVariant, type CreatureVariant } from "../../play/nextgfx/creatures/variant";
 import { paintStats } from "../../play/nextgfx/creatures/layer";
 
-const SCENES = [...NEXT_SCENES, ...LAB_COMPARE_BOARDS, ...LAB_PROTOTYPE_BOARDS];
+const SCENES = [...NEXT_SCENES, ...LAB_COMPARE_BOARDS, ...LAB_PROTOTYPE_BOARDS, ...LAB_PROPOSAL_BOARDS];
 const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...(BOARD_TEXT[b.id] ?? CELESTIAL_TEXT[b.id]) }));
 // the heaven and hell boards (product and first-pass drafts) get the lab dice chips, the collection chips and the Canvas2D twin
-const PROTOTYPE_IDS = new Set([...LAB_PROTOTYPE_BOARDS.map((b) => b.id), "board.heaven", "board.hell"]);
+const PROTOTYPE_IDS = new Set([...LAB_PROTOTYPE_BOARDS.map((b) => b.id), ...LAB_PROPOSAL_BOARDS.map((b) => b.id), "board.heaven", "board.hell"]);
 import "./nextgfx.css";
 
 /**
