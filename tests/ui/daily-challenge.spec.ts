@@ -63,6 +63,8 @@ for (const [width, height] of [[390, 800], [320, 640], [844, 390], [1280, 900]] 
     const after = page.getByRole("region", { name: "도전장 결과" });
     await expect(after).toBeVisible({ timeout: 20_000 });
     await expect(after).toContainText("친구 180점");
+    // X06c: the expected-score strategy's score on the same dice shows up after its table has loaded (no server request)
+    await expect(after.locator(".daily-challenge-ai")).toContainText(/같은 주사위로 (AI는 \d+점|AI도 \d+점)/, { timeout: 30_000 });
     await noHorizontalScroll(page);
     await page.screenshot({ path: testInfo.outputPath(`after-${width}x${height}.png`) });
     const finalText = await page.locator(".daily-final").innerText();
