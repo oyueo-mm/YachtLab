@@ -224,7 +224,7 @@ export class DailyPlayStore {
   }
   /** Retry state per puzzle and how many retry tickets this account has opened on `date`. */
   retryInfo(date: string, ids: string[]): { states: Record<string, "issued" | "claimed" | "used">; opened: number } {
-    const opened = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM daily_puzzle_retry WHERE date = ?", date).toArray()[0]?.n ?? 0;
+    const opened = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM daily_puzzle_retry WHERE date = ? AND ticket <> 'forfeit'", date).toArray()[0]?.n ?? 0;
     const states: Record<string, "issued" | "claimed" | "used"> = {};
     for (const id of ids.slice(0, 10)) {
       const r = this.retryRow(id);
@@ -242,6 +242,17 @@ export class DailyPlayStore {
       if (this.retryInfo(date, []).opened >= perDay) return { ok: false as const, code: "LIMIT" as const };
       this.sql.exec("INSERT INTO daily_puzzle_retry (puzzle_id, date, ticket, issued_at) VALUES (?, ?, ?, ?)", puzzleId, date, ticket, now);
       return { ok: true as const, ticket, state: "issued" as const };
+    });
+  }
+  /** Give the retry up (or it is not wanted): the puzzle's answer key may be shown from now on. Idempotent; never opens a ticket slot. */
+  retryForfeit(date: string, puzzleId: string, now: number): { ok: true } | { ok: false; code: "NOT_RETRYABLE" } {
+    return this.sql.transaction(() => {
+      const res = this.puzzleResults([puzzleId])[0];
+      if (!res || res.correct) return { ok: false as const, code: "NOT_RETRYABLE" as const };
+      const row = this.retryRow(puzzleId);
+      if (!row) this.sql.exec("INSERT INTO daily_puzzle_retry (puzzle_id, date, ticket, issued_at, answered_at) VALUES (?, ?, 'forfeit', ?, ?)", puzzleId, date, now, now);
+      else if (row.answered_at === null) this.sql.exec("UPDATE daily_puzzle_retry SET answered_at = ? WHERE puzzle_id = ?", now, puzzleId);
+      return { ok: true as const };
     });
   }
   /** The ad was watched: only the issued ticket, and not before `minWatchMs` after it was issued. Idempotent. */

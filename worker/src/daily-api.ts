@@ -60,6 +60,7 @@ export type DailyUserApi = {
   /** PUZZLE-AD-RETRY (optional for test fakes). */
   dailyRetryInfo?(date: string, ids: string[]): Promise<{ states: Record<string, "issued" | "claimed" | "used">; opened: number }>;
   dailyRetryStart?(date: string, puzzleId: string, perDay: number): Promise<ReturnType<DailyPlayStore["retryStart"]>>;
+  dailyRetryForfeit?(date: string, puzzleId: string): Promise<ReturnType<DailyPlayStore["retryForfeit"]>>;
   dailyRetryClaim?(puzzleId: string, ticket: string, minWatchMs: number): Promise<ReturnType<DailyPlayStore["retryClaim"]>>;
   dailyLog(date: string): Promise<unknown>;
   dailyPracticeLeft(date: string): Promise<number>;
@@ -112,6 +113,16 @@ export type DailyDeps = {
   reply(status: number, body: unknown, cache?: string): Response;
 };
 
+/**
+ * PUZZLE-AD-RETRY: while a wrong puzzle can still be retried the answer key is NOT sent (otherwise a retry would just be ad → coins).
+ * It opens once the retry is used or given up, when no retry is left today, or when the day closes.
+ */
+export const retryKeyHidden = (info: { states: Record<string, string>; opened: number } | null, puzzleId: string, correct: boolean) => {
+  if (!info || correct) return false;
+  const st = info.states[puzzleId];
+  if (st === "used") return false;
+  return st === "issued" || st === "claimed" || info.opened < DAILY_PUZZLE_RETRY.perDay;
+};
 const fail = (deps: DailyDeps, status: number, code: string, message: string, extra: Record<string, unknown> = {}) => deps.reply(status, { error: { code, message }, ...extra });
 const MODES: readonly Mode[] = ["official", "practice", "extra1", "extra2"];
 
@@ -259,7 +270,7 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
       ...(info ? { retry: { mode: deps.puzzleRetry, perDay: DAILY_PUZZLE_RETRY.perDay, left: Math.max(0, DAILY_PUZZLE_RETRY.perDay - info.opened), minWatchMs: DAILY_PUZZLE_RETRY.minWatchMs } } : {}),
       puzzles: list.map((p) => {
         const result = results.find((r) => r.puzzleId === p.id) ?? null;
-        return { question: questionOf(p), result, key: result || closed ? keyView(p.key) : null, ...(info && result && (!result.correct || info.states[p.id]) ? { retry: info.states[p.id] ?? "available" } : {}) };
+        return { question: questionOf(p), result, key: closed || (result && !retryKeyHidden(info, p.id, result.correct)) ? keyView(p.key) : null, ...(info && result && (!result.correct || info.states[p.id]) ? { retry: info.states[p.id] ?? "available" } : {}) };
       }),
     }, viewer ? "private, no-store" : closed ? "public, max-age=3600" : "public, max-age=60");
   }
@@ -281,11 +292,13 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
     if (deps.limited("daily:" + viewer.userId, 150)) return fail(deps, 429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
     const stored = await deps.user(viewer.userId).dailyAnswer(date, { puzzleId: p.id, answer: input.answer, ...g, at: now });
     if (stored.first) await deps.board(date).puzzleAnswered(p.id, stored.result.correct).catch(() => undefined);
-    return deps.reply(200, { result: stored.result, first: stored.first, ...(stored.retried ? { retried: true } : {}), recorded: true, key: keyView(p.key), reward: stored.reward ?? null });
+    const u0 = deps.user(viewer.userId);
+    const hide = !!deps.puzzleRetry && !stored.result.correct && !!u0.dailyRetryInfo && retryKeyHidden(await u0.dailyRetryInfo(date, [p.id]).catch(() => null), p.id, false);
+    return deps.reply(200, { result: stored.result, first: stored.first, ...(stored.retried ? { retried: true } : {}), recorded: true, key: hide ? null : keyView(p.key), reward: stored.reward ?? null });
   }
 
   // PUZZLE-AD-RETRY: start = open a ticket for one wrong puzzle, claim = the (test) ad was watched; the retry itself is a normal /answer
-  if ((path === "/api/daily/puzzles/retry/start" || path === "/api/daily/puzzles/retry/claim") && method === "POST") {
+  if ((path === "/api/daily/puzzles/retry/start" || path === "/api/daily/puzzles/retry/claim" || path === "/api/daily/puzzles/retry/forfeit") && method === "POST") {
     if (!deps.puzzleRetry) return fail(deps, 404, "NOT_FOUND", retryMessages.notFound);
     if (deps.limited("daily-rt:" + (await deps.clientKey()), 30)) return fail(deps, 429, "RATE_LIMITED", retryMessages.rate);
     const input = await readJson();
@@ -297,7 +310,13 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
     if (!viewer) return fail(deps, 401, "UNAUTHENTICATED", retryMessages.login);
     if (viewer.suspended) return fail(deps, 403, "SUSPENDED", retryMessages.suspended);
     const u = deps.user(viewer.userId);
-    if (!u.dailyRetryStart || !u.dailyRetryClaim || deps.limited("daily:" + viewer.userId, 150)) return fail(deps, 429, "RATE_LIMITED", retryMessages.rate);
+    if (!u.dailyRetryStart || !u.dailyRetryClaim || !u.dailyRetryForfeit || deps.limited("daily:" + viewer.userId, 150)) return fail(deps, 429, "RATE_LIMITED", retryMessages.rate);
+    if (path.endsWith("/forfeit")) {
+      if (!u.dailyRetryForfeit) return fail(deps, 404, "NOT_FOUND", retryMessages.notFound);
+      const f = await u.dailyRetryForfeit(date, p.id);
+      if (!f.ok) return fail(deps, 409, f.code, retryMessages.notRetryable);
+      return deps.reply(200, { ok: true, key: keyView(p.key) }, "private, no-store");
+    }
     if (path.endsWith("/start")) {
       const r = await u.dailyRetryStart(date, p.id, DAILY_PUZZLE_RETRY.perDay);
       if (!r.ok) return fail(deps, r.code === "LIMIT" ? 429 : 409, r.code, r.code === "LIMIT" ? retryMessages.limit : r.code === "ALREADY_USED" ? retryMessages.used : retryMessages.notRetryable);

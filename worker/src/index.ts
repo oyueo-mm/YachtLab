@@ -811,6 +811,9 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   async dailyRetryStart(date: string, puzzleId: string, perDay: number) {
     return this.dailyStore.retryStart(date, puzzleId, crypto.randomUUID(), Date.now(), perDay);
   }
+  async dailyRetryForfeit(date: string, puzzleId: string) {
+    return this.dailyStore.retryForfeit(date, puzzleId, Date.now());
+  }
   async dailyRetryClaim(puzzleId: string, ticket: string, minWatchMs: number) {
     return this.dailyStore.retryClaim(puzzleId, ticket, Date.now(), minWatchMs);
   }

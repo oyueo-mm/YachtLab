@@ -46,7 +46,8 @@ test("오답 → 광고 보고 다시 도전 → 한 번 더 답하면 끝", asy
   const probe = await fakeLogin(worker.url, idp, "retry-ui-probe", ORIGIN);
   const list = await api(session, `/api/daily/puzzles?date=${DATE}`);
   const q = list.puzzles[0].question;
-  const key = (await api(probe, "/api/daily/puzzles/answer", { date: DATE, puzzleId: q.id, answer: anyAnswer(q) })).key;
+  const first = await api(probe, "/api/daily/puzzles/answer", { date: DATE, puzzleId: q.id, answer: anyAnswer(q) });
+  const key = first.key ?? (await api(probe, "/api/daily/puzzles/retry/forfeit", { date: DATE, puzzleId: q.id })).key;
   // a wrong first answer (made before the screen opens, as after a reload)
   await api(session, "/api/daily/puzzles/answer", { date: DATE, puzzleId: q.id, answer: key.values.find((v: any) => !key.best.includes(v.key)).key });
   const page = await visitor(browser, session);

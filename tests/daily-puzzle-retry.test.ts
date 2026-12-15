@@ -4,7 +4,7 @@ import { dayStart } from "../src/daily/calendar";
 import { DAILY_PUZZLE_RETRY, mockRetryReceipt } from "../src/daily/contract";
 import { grade, type PuzzleResult } from "../src/daily/puzzles/types";
 import { DailyPlayStore, type DailySql } from "../worker/src/daily";
-import { handleDailyRoute, puzzlesOf, type DailyDeps, type DailyUserApi } from "../worker/src/daily-api";
+import { handleDailyRoute, retryKeyHidden, puzzlesOf, type DailyDeps, type DailyUserApi } from "../worker/src/daily-api";
 
 /** PUZZLE-AD-RETRY: a wrong puzzle may be answered once more after a (test) rewarded ad; tickets, caps and replays. */
 function sqlite(db = new DatabaseSync(":memory:")): DailySql {
@@ -91,6 +91,28 @@ describe("재도전 저장소", () => {
   });
 });
 
+describe("재도전 포기·키 공개 순서", () => {
+  it("포기하면 재도전이 사라지고 하루 상한 칸을 쓰지 않는다", () => {
+    const s = fresh();
+    s.answerPuzzle(DATE, answerOf(ps[0], false));
+    expect(s.retryForfeit(DATE, ps[0].id, T0)).toEqual({ ok: true });
+    expect(s.retryForfeit(DATE, ps[0].id, T0)).toEqual({ ok: true });
+    expect(s.retryStart(DATE, ps[0].id, "t", T0, 2)).toEqual({ ok: false, code: "ALREADY_USED" });
+    expect(s.retryInfo(DATE, [ps[0].id])).toEqual({ states: { [ps[0].id]: "used" }, opened: 0 });
+    expect(s.retryForfeit(DATE, ps[1].id, T0)).toEqual({ ok: false, code: "NOT_RETRYABLE" });
+  });
+  it("키는 재도전이 남아 있는 동안만 숨긴다", () => {
+    const info = (states: Record<string, string>, opened: number) => ({ states, opened });
+    expect(retryKeyHidden(null, "p", false)).toBe(false);
+    expect(retryKeyHidden(info({}, 0), "p", false)).toBe(true);
+    expect(retryKeyHidden(info({}, 0), "p", true)).toBe(false);
+    expect(retryKeyHidden(info({ p: "issued" }, 2), "p", false)).toBe(true);
+    expect(retryKeyHidden(info({ p: "claimed" }, 2), "p", false)).toBe(true);
+    expect(retryKeyHidden(info({ p: "used" }, 0), "p", false)).toBe(false);
+    expect(retryKeyHidden(info({}, DAILY_PUZZLE_RETRY.perDay), "p", false)).toBe(false);
+  });
+});
+
 describe("재도전 경로", () => {
   const store = fresh();
   let nowMs = T0;
@@ -100,6 +122,7 @@ describe("재도전 경로", () => {
     dailyRetryInfo: async (d: string, ids: string[]) => store.retryInfo(d, ids),
     dailyRetryStart: async (d: string, id: string, per: number) => store.retryStart(d, id, "ticket-1", nowMs, per),
     dailyRetryClaim: async (id: string, tk: string, ms: number) => store.retryClaim(id, tk, nowMs, ms),
+    dailyRetryForfeit: async (d: string, id: string) => store.retryForfeit(d, id, nowMs),
   } as unknown as DailyUserApi;
   const deps = (mode: "mock" | null, signedIn = true): DailyDeps => ({
     secretFor: () => "s".repeat(40), now: () => nowMs, rewards: true, puzzleRetry: mode,
@@ -122,10 +145,12 @@ describe("재도전 경로", () => {
   it("오답 → 시작 → 너무 이른 완료 거절 → 완료 → 같은 문제를 다시 풀면 정답이 인정된다", async () => {
     const d = deps("mock");
     const p = ps[1];
-    await call(d, "/api/daily/puzzles/answer", { date: DATE, puzzleId: p.id, answer: wrong(p) });
+    const first = await call(d, "/api/daily/puzzles/answer", { date: DATE, puzzleId: p.id, answer: wrong(p) });
+    expect(first.body.key).toBeNull();
     const list0 = await call(d, `/api/daily/puzzles?date=${DATE}`);
     expect(list0.body.retry).toMatchObject({ mode: "mock", perDay: DAILY_PUZZLE_RETRY.perDay, left: DAILY_PUZZLE_RETRY.perDay });
     expect(list0.body.puzzles.find((x: any) => x.question.id === p.id).retry).toBe("available");
+    expect(list0.body.puzzles.find((x: any) => x.question.id === p.id).key).toBeNull();
     const started = await call(d, "/api/daily/puzzles/retry/start", { date: DATE, puzzleId: p.id });
     expect(started.status).toBe(200);
     const early = await call(d, "/api/daily/puzzles/retry/claim", { date: DATE, puzzleId: p.id, ticket: "ticket-1", receipt: mockRetryReceipt("ticket-1") });
@@ -136,6 +161,7 @@ describe("재도전 경로", () => {
     expect((await call(d, "/api/daily/puzzles/retry/claim", { date: DATE, puzzleId: p.id, ticket: "ticket-1", receipt: mockRetryReceipt("ticket-1") })).status).toBe(200);
     const retry = await call(d, "/api/daily/puzzles/answer", { date: DATE, puzzleId: p.id, answer: p.key.best[0] });
     expect(retry.body).toMatchObject({ first: false, retried: true, result: { correct: true } });
+    expect(retry.body.key).not.toBeNull();
     const list1 = await call(d, `/api/daily/puzzles?date=${DATE}`);
     expect(list1.body.puzzles.find((x: any) => x.question.id === p.id)).toMatchObject({ result: { correct: true }, retry: "used" });
     expect(list1.body.retry.left).toBe(DAILY_PUZZLE_RETRY.perDay - 1);

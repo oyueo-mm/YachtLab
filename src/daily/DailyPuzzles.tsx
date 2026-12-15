@@ -121,7 +121,7 @@ function PuzzleCard({ server, date, closed, item, rewards, retry, onRetryLeft, a
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const cardRef = useRef<HTMLDivElement>(null);
-  const answered = !!item.result && !!item.key;
+  const answered = !!item.result; // the key may be withheld while a retry is open (PUZZLE-AD-RETRY)
   // PUZZLE-AD-RETRY: a wrong puzzle whose test ad was watched may be answered ONE more time
   const retryReady = answered && !item.result!.correct && item.retry === "claimed";
   const retryOffer = !!retry && answered && !item.result!.correct && !retryReady && item.retry !== "used" && (item.retry === "issued" || retry.left > 0);

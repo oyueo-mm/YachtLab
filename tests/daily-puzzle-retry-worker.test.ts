@@ -28,6 +28,12 @@ const call = async (w: LocalWorker, session: string | null, path: string, body?:
 };
 const anyAnswer = (q: any) => (q.objective === "probability" ? "o:" + q.choices[0].id : q.position.rollsLeft > 0 ? "k:" : "s:" + categories.find((c) => q.position.card[c] === undefined));
 const coins = async (w: LocalWorker, s: string) => { const b = (await call(w, s, "/api/me/economy")).body; return (b.wallet ?? b.snapshot?.wallet ?? b.economy?.wallet)?.coins as number; };
+/** The key is withheld after a wrong first answer while a retry is open; a throw-away probe gives the retry up to read it. */
+const probeKey = async (probe: string, id: string, q: any) => {
+  const r = await call(on, probe, "/api/daily/puzzles/answer", { date: DATE, puzzleId: id, answer: anyAnswer(q) });
+  if (r.body.key) return r.body.key;
+  return (await call(on, probe, "/api/daily/puzzles/retry/forfeit", { date: DATE, puzzleId: id })).body.key;
+};
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("PUZZLE-AD-RETRY (테스트 광고)", () => {
@@ -45,13 +51,15 @@ describe("PUZZLE-AD-RETRY (테스트 광고)", () => {
     // the keys come from a throw-away account
     const probe = await fakeLogin(on.url, idp, "retry-probe", ORIGIN, "198.51.100.43");
     const keys: Record<string, any> = {};
-    for (const it of list.body.puzzles) keys[it.question.id] = (await call(on, probe, "/api/daily/puzzles/answer", { date: DATE, puzzleId: it.question.id, answer: anyAnswer(it.question) })).body.key;
+    for (const it of list.body.puzzles) keys[it.question.id] = await probeKey(probe, it.question.id, it.question);
     const start = await coins(on, s);
     const [a, b, c] = list.body.puzzles.map((x: any) => x.question);
     const wrongOf = (id: string) => keys[id].values.find((v: any) => !keys[id].best.includes(v.key)).key;
     // b: wrong first
     const w = await call(on, s, "/api/daily/puzzles/answer", { date: DATE, puzzleId: b.id, answer: wrongOf(b.id) });
     expect(w.body.result.correct).toBe(false);
+    expect(w.body.key).toBeNull(); // the answer is not revealed while a retry is open
+    expect((await call(on, s, `/api/daily/puzzles?date=${DATE}`)).body.puzzles.find((x: any) => x.question.id === b.id).key).toBeNull();
     expect(await coins(on, s)).toBe(start);
     // answering again before any ad changes nothing
     expect((await call(on, s, "/api/daily/puzzles/answer", { date: DATE, puzzleId: b.id, answer: keys[b.id].best[0] })).body.result.correct).toBe(false);
@@ -65,6 +73,7 @@ describe("PUZZLE-AD-RETRY (테스트 광고)", () => {
     // the retry: correct → normal coins once
     const r = await call(on, s, "/api/daily/puzzles/answer", { date: DATE, puzzleId: b.id, answer: keys[b.id].best[0] });
     expect(r.body).toMatchObject({ first: false, retried: true, result: { correct: true } });
+    expect(r.body.key).not.toBeNull();
     expect(r.body.reward?.coins).toBe(DAILY_PUZZLE_REWARDS[b.level as "normal"]);
     const dup = await call(on, s, "/api/daily/puzzles/answer", { date: DATE, puzzleId: b.id, answer: keys[b.id].best[0] });
     expect(dup.body.reward ?? null).toBeNull();
@@ -82,7 +91,7 @@ describe("PUZZLE-AD-RETRY (테스트 광고)", () => {
     const list = await call(on, s, `/api/daily/puzzles?date=${DATE}`);
     const probe = await fakeLogin(on.url, idp, "retry-probe2", ORIGIN, "198.51.100.45");
     const q = list.body.puzzles[0].question;
-    const key = (await call(on, probe, "/api/daily/puzzles/answer", { date: DATE, puzzleId: q.id, answer: anyAnswer(q) })).body.key;
+    const key = await probeKey(probe, q.id, q);
     const wrong = key.values.find((v: any) => !key.best.includes(v.key)).key;
     const start = await coins(on, s);
     await call(on, s, "/api/daily/puzzles/answer", { date: DATE, puzzleId: q.id, answer: wrong });
@@ -92,6 +101,7 @@ describe("PUZZLE-AD-RETRY (테스트 광고)", () => {
     const r = await call(on, s, "/api/daily/puzzles/answer", { date: DATE, puzzleId: q.id, answer: wrong });
     expect(r.body).toMatchObject({ retried: true, result: { correct: false } });
     expect(r.body.reward ?? null).toBeNull();
+    expect(r.body.key).not.toBeNull(); // spent retry: the key opens
     expect((await call(on, s, "/api/daily/puzzles/retry/start", { date: DATE, puzzleId: q.id })).body.error.code).toBe("ALREADY_USED");
     expect(await coins(on, s)).toBe(start);
   }, 240_000);
