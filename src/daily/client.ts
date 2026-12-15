@@ -2,6 +2,7 @@ import { authHeader, session } from "../identity/account-client";
 import { credentialsFor } from "../identity/session-mode";
 import type { DailyStep, DailyView } from "./game";
 import type { RankedEntry, Visibility } from "./ranking";
+import { mockRetryReceipt } from "./contract";
 import type { ActionKey, PuzzleKey, PuzzleQuestion, PuzzleResult } from "./puzzles/types";
 
 /** Client of /api/daily (LIVE-1). Errors keep the server's current attempt so the page can resync. */
@@ -28,7 +29,10 @@ export type History = {
 export type PuzzleRewards = { enabled: boolean; intro: number; normal: number; advanced: number; allClear: number; challenge?: { official: number; extra1: number; extra2: number } };
 /** Coins the server paid for THIS answer (null: none, a repeat, or rewards off). */
 export type PuzzleReward = { coins: number; allClear: number };
-export type PuzzleItem = { question: PuzzleQuestion; result: PuzzleResult | null; key: (Omit<PuzzleKey, "best"> & { best: ActionKey[] }) | null };
+/** PUZZLE-AD-RETRY: per puzzle, after a wrong answer ("available" = no ticket yet, "claimed" = the ad was watched, one answer left, "used" = spent). */
+export type PuzzleRetryState = "available" | "issued" | "claimed" | "used";
+export type PuzzleRetryInfo = { mode: "mock"; perDay: number; left: number; minWatchMs: number };
+export type PuzzleItem = { question: PuzzleQuestion; result: PuzzleResult | null; key: (Omit<PuzzleKey, "best"> & { best: ActionKey[] }) | null; retry?: PuzzleRetryState };
 
 export class DailyError extends Error {
   constructor(readonly code: string, message: string, readonly status: number, readonly attempt?: AttemptView) {
@@ -60,9 +64,11 @@ export const play = (server: string, date: string, mode: Mode, seq: number, step
 export const attempt = (server: string, date: string, mode: Mode) => call<{ attempt: AttemptView | null }>(server, `/api/daily/attempt?date=${date}&mode=${mode}`);
 export const history = (server: string) => call<History>(server, "/api/daily/history");
 export const reveal = (server: string, date: string) => call<{ date: string; key: string; commitment: string; log: DailyStep[] | null }>(server, `/api/daily/reveal?date=${date}`);
-export const puzzles = (server: string, date: string) => call<{ date: string; closed: boolean; rewards?: PuzzleRewards; puzzles: PuzzleItem[] }>(server, `/api/daily/puzzles?date=${date}`);
+export const puzzles = (server: string, date: string) => call<{ date: string; closed: boolean; rewards?: PuzzleRewards; retry?: PuzzleRetryInfo; puzzles: PuzzleItem[] }>(server, `/api/daily/puzzles?date=${date}`);
 export const answer = (server: string, date: string, puzzleId: string, answer: ActionKey) =>
-  call<{ result: PuzzleResult; first: boolean; recorded: boolean; key: PuzzleItem["key"]; reward?: PuzzleReward | null }>(server, "/api/daily/puzzles/answer", { date, puzzleId, answer });
+  call<{ result: PuzzleResult; first: boolean; retried?: boolean; recorded: boolean; key: PuzzleItem["key"]; reward?: PuzzleReward | null }>(server, "/api/daily/puzzles/answer", { date, puzzleId, answer });
+export const retryStart = (server: string, date: string, puzzleId: string) => call<{ ticket: string; state: "issued" | "claimed"; minWatchMs: number }>(server, "/api/daily/puzzles/retry/start", { date, puzzleId });
+export const retryClaim = (server: string, date: string, puzzleId: string, ticket: string) => call<{ ok: true }>(server, "/api/daily/puzzles/retry/claim", { date, puzzleId, ticket, receipt: mockRetryReceipt(ticket) });
 
 export type RankingPage = { date: string; kind: BoardKind; final: boolean; total: number; offset: number; limit: number; entries: RankedEntry[]; me: RankedEntry | null; hiddenCount: number };
 export type FriendsRanking = { date: string; kind: BoardKind; final: boolean; entries: (RankedEntry & { globalRank: number })[]; friends: number };

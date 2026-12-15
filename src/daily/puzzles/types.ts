@@ -141,3 +141,17 @@ export const questionOf = (p: Puzzle): PuzzleQuestion => ({
   id: p.id, level: p.level, kind: p.kind, objective: p.objective, title: p.title, prompt: p.prompt,
   ...(p.position ? { position: p.position } : {}), ...(p.choices ? { choices: p.choices } : {}), method: p.method, source: p.source,
 });
+
+/**
+ * 4th daily puzzle overlay (PUZZLE-4, src/daily/puzzles/slot4-bank.json). Adds ONE extra 보통 puzzle per date (`schedule[date]`
+ * = its id) next to the date's existing puzzles; the main and duel banks are never modified. Shown only from
+ * `DAILY_PUZZLE_SLOT4_FROM` (src/daily/contract.ts) — `from` here is just the first date the overlay has an entry for.
+ */
+export type Slot4Bank = {
+  format: 1;
+  rules: string;
+  generator: { version: string; seed: number; dpSha256: string; generatedFrom: string; mainBankFingerprint: string };
+  from: string;
+  schedule: Record<string, string>;
+  puzzles: Record<string, Puzzle>;
+};
