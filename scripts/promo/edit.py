@@ -81,11 +81,12 @@ def apply_hierarchy(img, edl, t, cropinfo, tl):
     """dim_above: 원본 y(px) 위쪽을 어둡게·흐리게(점수표·메뉴). 키프레임 amount(0~1)."""
     spec = edl.get("dim_above")
     if not spec: return img
-    k = keyed(spec["keys"], t, ["amount", "blur"])
+    keyed_y = "y" in spec["keys"][0]  # 키프레임마다 경계 y를 바꿀 수 있다(보드 위 가장자리 ↔ 점수표 위)
+    k = keyed(spec["keys"], t, ["amount", "blur"] + (["y"] if keyed_y else []))
     if k["amount"] <= 0.003: return img
     x0, y0, cw, ch = cropinfo
     scale = H / ch
-    y_edge = (spec["y"] - y0) * scale  # 출력 좌표
+    y_edge = ((k["y"] if keyed_y else spec["y"]) - y0) * scale  # 출력 좌표
     soft = spec.get("soft", 140)
     ys = np.arange(H, dtype=np.float32)
     mask = np.clip((y_edge - ys) / soft + 0.5, 0, 1)  # 위쪽 1, 아래쪽 0

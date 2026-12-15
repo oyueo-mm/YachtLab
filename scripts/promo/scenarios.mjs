@@ -84,10 +84,26 @@ async function macroRoll(rig) {
 const TALL = { vw: 768, vh: 1100, w: 1080, h: 1920, mobile: true };
 const TALL_CLIP = { x: 12, y: 70, width: 745, height: 820 };
 
+async function macroRollTall(rig) {
+  const { page } = rig;
+  rig.mark("establish");
+  await rig.shoot(300);
+  rig.mark("roll1");
+  rig.ref();
+  await page.locator(".roll-button").click();
+  await page.mouse.move(4, 4);
+  await rig.settle(200);
+  await rig.shoot(3600, (u, v) => (v < 120 ? 1 : v < 420 ? 0.3 : v < 900 ? 0.22 : 1));
+  rig.mark("result");
+  await rig.shoot(2200);
+}
+
 const scenarios = {
   "last-die": { seed: 1864, run: lastDie },
   "last-die-tall": { seed: 1864, run: lastDie, fmt: TALL, clip: TALL_CLIP },
   "macro-roll": { seed: SEED.yacht, run: macroRoll },
+  // 시드 563: 첫 굴림에 다섯 개가 모두 같은 눈(요트). 세로 전용 구역 촬영, 지옥 보드. 요트 말풍선까지 보이도록 결과 뒤 1.5초를 더 찍는다.
+  "macro-roll-tall": { seed: SEED.yacht, run: macroRollTall, fmt: TALL, clip: TALL_CLIP, look: "hell" },
 };
 
 const which = args.filter((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"));
@@ -95,6 +111,7 @@ for (const name of which.length ? which : Object.keys(scenarios)) {
   const sc = scenarios[name];
   if (!sc) { console.error("unknown scenario", name); process.exitCode = 1; continue; }
   const t0 = Date.now();
-  const tl = await stepFilm({ name: `${name}-${opt("look", "heaven")}`, outDir: OUT, look, seed: sc.seed ?? SEED.yacht, dsf: DSF, fmt: sc.fmt, clip: sc.clip, settings: { aiSpeed: "fast", shortcuts: false } }, sc.run);
+  const lookName = sc.look ?? opt("look", "heaven");
+  const tl = await stepFilm({ name: `${name}-${lookName}`, outDir: OUT, look: sc.look ? LOOKS[sc.look] : look, seed: sc.seed ?? SEED.yacht, dsf: DSF, fmt: sc.fmt, clip: sc.clip, settings: { aiSpeed: "fast", shortcuts: false } }, sc.run);
   console.log(`${name}: ${tl.frames.length} frames (${(tl.frames.length / tl.fps).toFixed(1)}s) · fx ${tl.fx.length} · ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 }
