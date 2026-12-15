@@ -17,6 +17,9 @@ export function useNickname(): string {
     const sync = () => setName(savedName());
     window.addEventListener("yachtlab-nickname", sync);
     window.addEventListener("storage", sync);
+    // A name saved between the first render (which read it) and this effect fired its event with nobody listening: on a
+    // starved CI machine that gap lasted seconds and the join went out under the generated default ("요트러9083").
+    sync();
     return () => {
       window.removeEventListener("yachtlab-nickname", sync);
       window.removeEventListener("storage", sync);
