@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 248,
-  "active": 143,
+  "tasks": 249,
+  "active": 144,
   "byStage": {
    "done": 93,
    "deploy": 9,
-   "dev": 49,
+   "dev": 50,
    "verify": 72,
    "merge": 8,
    "research": 12,
@@ -3293,6 +3293,51 @@
     "보드 장면·시너지·3D 광택을 프레임 시계 하나와 트레이 캔버스 하나로 통합",
     "복합 장착 부하 합이 크면 보통 사양 기기에서 품질 한 단계 낮춰 시작",
     "복합 장착 성능 기준을 영구 정책으로 기록(래칫)"
+   ]
+  },
+  {
+   "id": "CRANE-INIT-STABLE-1",
+   "goal": "OWNER-FEEDBACK-1216 §9: 인형뽑기 첫 진입·첫 뽑기에서 캡슐이 겹치고 튀는 문제 안정화(물리 유지, 외형·손맛·연출·경제 불변)",
+   "cycle": "OWNER-FEEDBACK-1216",
+   "track": "CRANE",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Stabilize crane capsules on first load",
+   "branch": "claude/project-thread-2q7ihx",
+   "prs": [],
+   "head": "0dc3276",
+   "updatedAt": "2026-12-15T20:10:00Z",
+   "lastStep": "원인 재현·수정: 집게(kinematic) 속도가 내부 스텝 적분 위치에서 되먹임되어 ±1500까지 진동, 느린 첫 프레임(dt 1/20)에서 더미 전체가 41칸 이동. 내부 스텝마다 집게를 head까지 균등 이동·일치 속도로 구동하도록 수정, vitest 통과",
+   "nextStep": "PR·CI·독립 검증·병합",
+   "remaining": 1,
+   "remainingFirst": [
+    "실기기 확인은 OWNER 몫(VERIFY-SPLIT)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "더미 데이터·마찰·반발·충돌체는 두고 집게 구동만 고침"
    ]
   },
   {
