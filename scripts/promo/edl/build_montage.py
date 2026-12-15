@@ -8,7 +8,7 @@ import json, os, sys
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/edl"
 os.makedirs(OUT, exist_ok=True)
-OFF = 6.1  # merge-raw.py가 알려 주는 B_OFFSET(매크로 촬영 길이)
+OFF = 7.9  # merge-raw.py가 알려 주는 B_OFFSET(매크로 촬영 길이; 12-15 5차 촬영에서 6.1 → 7.9로 늘어남, 몽타주 영상은 6.1 촬영본으로 만들었다)
 L = lambda s: s + OFF
 D1 = 3.7   # 컷(지옥→천국) 시각
 SEGS = [(0.38, 3.6, 0, 2.5),                      # 지옥 보드 첫 굴림(슬로모션은 촬영에 구워짐), 착지 3.61

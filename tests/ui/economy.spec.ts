@@ -121,6 +121,8 @@ test("상점: 가로 상품 목록·상품군 탭·등급/가격 필터·업적 
   await expect(page.getByRole("tab", { name: "둘러보기" })).toHaveAttribute("aria-selected", "true");
   const diceSection = page.getByRole("region", { name: "주사위" });
   const rail = diceSection.getByRole("list", { name: "주사위 상품" });
+  // SHOP-UX: the category grid sits above the rails on a phone, so the rail grows in idle time until it is scrolled near (ShopRail); scroll to it like a player.
+  await rail.scrollIntoViewIfNeeded();
   await expect(rail.locator(".item-card")).toHaveCount(45); // (CELESTIAL-INFERNAL-3: +2 rev-12 mythic dice, 천상의 날개 and 심연의 업화) (COLLECTION-6: +1 always-on Christmas die) 29 launch dice + 5 of the 2026-11-27 collection (shown as "판매 준비 중" on an older server) + 2 COLLECTION-2 dice (rev 7) + 2 rev-8 rare dice (arcade, nautical) + 1 rev-9 epic die (ink) + 2 rev-10 legendary dice (gold ruby, neon cyan) + 1 rev-11 epic die (sea pearl); the ACHIEVE-2 reward die is achievement-only and not listed
   await diceSection.getByRole("button", { name: "주사위 다음 상품" }).click();
   await expect.poll(() => rail.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);

@@ -1,0 +1,8 @@
+{
+  "enabled": false,
+  "links": [
+    ["privacy", "개인정보 처리방침", "Privacy policy"],
+    ["terms", "이용약관", "Terms"],
+    ["contact", "문의", "Contact"]
+  ]
+}

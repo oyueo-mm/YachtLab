@@ -93,6 +93,7 @@ export function PromoCarousel({ slides, onCollection, onItem, unavailable }: {
       </div>
       <div className="promo-controls">
         <button type="button" className="icon-button" aria-label="이전 슬라이드" onClick={() => go(index - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
+        <span className="promo-count" aria-hidden="true">{index + 1} / {slides.length}</span>
         <div className="promo-dots">
           {slides.map((s, n) => (
             <button key={s.id} type="button" aria-label={`${n + 1}번째 슬라이드: ${s.title}`} aria-current={n === index ? "true" : undefined} onClick={() => go(n)} style={{ "--col": s.color } as React.CSSProperties} />

@@ -189,3 +189,90 @@ dialog.modal.item-detail.item-detail-v2 {
   .items-hub .item-grid.shop-grid-full, .items-hub .inv-main .item-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   .items-hub .shop-layout, .items-hub .inv-layout { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
 }
+
+/* ---------- SHOP-UX-1: categories you can see all at once ----------
+   Icon + short name on every category. Phones in portrait (and tablets) get a grid, a short landscape phone gets a left rail
+   with a two-column grid of the same buttons, so nothing hides in a sideways scroll row. */
+.items-hub .cat-nav button { display: flex; align-items: center; gap: 8px; }
+.items-hub .cat-nav .cat-name { margin-right: auto; }
+.items-hub .cat-nav button svg { flex: none; }
+@media (max-width: 1000px) and (orientation: portrait), (max-width: 1000px) and (min-height: 521px) {
+  .items-hub .shop-side, .items-hub .inv-side { position: static; background: none; backdrop-filter: none; margin-inline: 0; padding: 0; }
+  .items-hub .cat-nav {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)); gap: 6px; overflow: visible; mask-image: none; padding: 0;
+  }
+  .items-hub .cat-nav button, .items-hub .cat-nav button:last-child {
+    flex-direction: column; justify-content: center; gap: 3px; min-height: 62px; padding: 6px 2px; margin: 0; border-radius: 14px; text-align: center; font-size: 12px; line-height: 1.15; word-break: keep-all;
+  }
+  .items-hub .cat-nav .cat-name { margin: 0; }
+  .items-hub .cat-nav small { display: none; }
+  .items-hub .cat-nav button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+}
+@media (max-width: 1000px) and (orientation: portrait) {
+  .items-hub .cat-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 340px) { .items-hub .cat-nav button { font-size: 11px; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .items-hub .shop-layout { grid-template-columns: 132px minmax(0, 1fr); gap: 10px; }
+  .items-hub .shop-side:not(.inv-side) { position: sticky; top: 52px; max-height: calc(100dvh - 60px); overflow-y: auto; margin: 0; padding: 0; background: none; backdrop-filter: none; scrollbar-width: none; }
+  .items-hub .shop-side:not(.inv-side) .cat-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; overflow: visible; mask-image: none; padding: 0; }
+  .items-hub .shop-side:not(.inv-side) .cat-nav button, .items-hub .shop-side:not(.inv-side) .cat-nav button:last-child {
+    flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; margin: 0; border-radius: 12px; font-size: 12px; line-height: 1.1; word-break: keep-all; text-align: center;
+  }
+  .items-hub .shop-side:not(.inv-side) .cat-nav .cat-name { margin: 0; }
+  .items-hub .shop-side:not(.inv-side) .cat-nav small { display: none; }
+  .items-hub .shop-side:not(.inv-side) .cat-nav button.active { background: var(--ink); color: #fff; }
+}
+.promo-count { display: none; min-width: 52px; text-align: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .items-hub .promo-dots { display: none; }
+  .items-hub .promo-count { display: block; }
+  /* the category grid comes first on a phone; the carousel is a shorter, secondary strip under it */
+  .items-hub .promo-slide { padding-block: 12px 8px; }
+  .items-hub .promo-art { height: 84px; }
+  .items-hub .promo-copy p { display: none; }
+}
+.cat-dock-host { position: sticky; top: 56px; z-index: 12; height: 0; overflow: visible; margin-bottom: -12px; }
+.cat-dock { background: rgba(255, 255, 255, .97); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 18px #0002; backdrop-filter: blur(8px); padding: 2px; }
+.cat-dock-bar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+.cat-dock-bar span { margin-left: auto; font-size: 12px; color: var(--muted); }
+.cat-dock .cat-nav { padding: 4px 4px 6px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .items-hub .promo-dots { display: none; }
+  .items-hub .promo-count { display: block; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* the carousel now shares its row with the category rail: a lower strip keeps the first products on screen */
+  .items-hub .promo .promo-slide { padding: 8px 16px; }
+  .items-hub .promo .promo-art { height: 84px; }
+  .items-hub .promo .promo-copy { gap: 4px; }
+  .items-hub .promo .promo-copy p { display: none; }
+  .items-hub .promo .promo-copy h2 { font-size: 18px; }
+  .items-hub .promo .promo-actions { flex-wrap: nowrap; margin-top: 2px; }
+  .items-hub .promo .promo-actions button { min-height: 40px; padding-inline: 10px; font-size: 13px; white-space: nowrap; }
+}
+
+/* ---------- SHOP-UX-2: short landscape detail = a tall preview on the left, level / scenes / facts / buy on the right ----------
+   The old layout stacked level tabs and scene buttons under a 160px preview and left the right half empty. */
+@media (orientation: landscape) and (max-height: 520px) {
+  dialog.modal.item-detail.item-detail-v2[open] {
+    --stage-h: clamp(150px, calc(var(--app-height, 100dvh) - 96px), 380px);
+    grid-template-columns: minmax(0, 1.25fr) minmax(250px, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .item-detail-v2 .item-detail-stage, .item-detail-v2 .item-stage { display: contents; }
+  .item-detail-v2 .stage-preview { grid-column: 1; grid-row: 2 / 5; padding: 0 0 12px max(16px, env(safe-area-inset-left, 0px)); min-width: 0; }
+  .item-detail-v2 .stage-controls { grid-column: 2; grid-row: 2; gap: 6px; padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0; }
+  .item-detail-v2 .item-detail-info { grid-column: 2; grid-row: 3; align-content: start; }
+  .item-detail-v2 > .item-detail-actions { grid-row: 4; }
+  .item-detail-v2 .stage-actions.stage-moments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .item-detail-v2 .stage-actions.stage-moments > .primary { grid-column: 1 / -1; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 800px) {
+  .item-detail-v2 .stage-actions.stage-moments { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .item-detail-v2 .stage-actions.stage-moments > .primary { grid-column: auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 799px) {
+  /* a narrow right column has room for the throw only; every scene (and the timeline) is one tap away in "크게 체험하기" */
+  .item-detail-v2 .stage-actions.stage-moments > :not(.primary) { display: none; }
+}
