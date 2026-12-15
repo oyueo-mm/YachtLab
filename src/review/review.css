@@ -366,15 +366,13 @@
 .review-slot-summary { display: grid; gap: 8px; min-width: 0; }
 .review-slot-summary > .review-match { margin: 0; }
 .review-shell > .review-status { margin: 0; }
-.review-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.review-overview { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: start; }
 .review-overview.single { grid-template-columns: minmax(0, 1fr); }
 .review-slot { min-width: 0; }
 .review-slot > .review-moments, .review-slot > .review-detail-totals { margin: 0; }
 .review-overview .review-moment-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 @media (max-width: 900px) {
   .review-overview { grid-template-columns: minmax(0, 1fr); }
-  /* OWNER-FEEDBACK-1216: on one column the key scenes come right after the summary; the long loss breakdown follows. */
-  .review-overview > [data-review-slot="moments"] { order: -1; }
 }
 /* Detailed view on one column: the replay player stays above the long action timeline (as before D-288). */
 @media (max-width: 760px) {
@@ -479,5 +477,5 @@ html.review-open, html.review-open body { overflow: hidden; }
   .review-position .review-scene-controls { position: sticky; top: 0; z-index: 2; background: #fff; margin: 0 0 6px; padding-block: 2px 4px; border-bottom: 1px solid var(--line); }
   .review-position > .review-section-title { margin-bottom: 4px; }
   .review-scene-why { min-height: 0; }
-  .review-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .review-overview { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px; }
 }
