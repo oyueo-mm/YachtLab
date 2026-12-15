@@ -17,6 +17,8 @@ type Rum = {
   totals: { pageviews: number; visits: number; sampleInterval: number | null };
   daily: { date: string; pageviews: number; visits: number | null; sampleInterval: number | null }[];
   hourly: { hour: string; pageviews: number }[] | null;
+  /** Last 48 hours up to the collection time; the hour in `partialHour` is still running. Absent in older snapshots. */
+  live?: { from: string; to: string; partialHour: string; hours: { hour: string; pageviews: number; visits: number | null }[]; totals: { pageviews: number; visits: number } } | null;
   referers: Counted[] | null; paths: Counted[] | null; countries: Counted[] | null; devices: Counted[] | null; browsers: Counted[] | null; os: Counted[] | null;
   vitals: Quantiles | null; performance: Quantiles | null;
 };
@@ -36,6 +38,20 @@ const mb = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : `${(b / 1e6
 const pct = (v: number | null) => (v === null ? "—" : `${(v * 100).toFixed(1)}%`);
 const DOW = ["월", "화", "수", "목", "금", "토", "일"];
 const cats = (rows: Counted[] | null | undefined): Cat[] | null => (rows ? rows.map((r) => ({ label: r.key || "(없음)", value: r.count })) : null);
+
+const STALE_HOURS = 30;
+/** Hours since the snapshot was written; null when the time cannot be read. */
+export function snapshotAgeHours(generatedAt: string, now: number): number | null {
+  const t = Date.parse(generatedAt);
+  return Number.isFinite(t) ? Math.max(0, (now - t) / 3_600_000) : null;
+}
+/** "2026-12-15T09:00:00Z" → "12-15 18시" (KST). */
+export function kstHourLabel(utcHour: string): string {
+  const t = Date.parse(utcHour);
+  if (!Number.isFinite(t)) return utcHour;
+  const k = new Date(t + 9 * 3_600_000).toISOString();
+  return `${k.slice(5, 10)} ${k.slice(11, 13)}시`;
+}
 
 /** UTC hour → KST day-of-week (월=0) × hour matrix. */
 export function kstHeat(hourly: { hour: string; pageviews: number }[]): number[][] {
@@ -77,17 +93,19 @@ export function WebAnalytics({ ctx }: { ctx: Ctx }) {
   const heat = useMemo(() => (d?.rum?.hourly ? kstHeat(d.rum.hourly) : null), [d]);
   return (
     <>
-      <PageHeader title="웹 통계" description="Cloudflare가 집계한 방문·페이지 조회·웹 성능과 HTTP 요청이에요. 하루 한 번 자동으로 모으고, 값은 샘플링 추정이며 UTC 기준 완료된 날만 나와요."
+      <PageHeader title="웹 통계" description="Cloudflare가 집계한 방문·페이지 조회·웹 성능과 HTTP 요청이에요. 자동으로 여러 번 모으고, 값은 샘플링 추정이에요. 일별 값은 UTC 기준 완료된 날만, 최근 48시간은 진행 중인 시간까지 나와요."
         meta={<UpdatedAt at={at} basis={d ? `수집 ${d.generatedAt.slice(0, 16).replace("T", " ")}Z` : "수집 전"} />}
         actions={<Button icon="refresh" loading={loading && !!data} onClick={reload}>새로고침</Button>} />
       {error && !data ? <ErrorState message={error} onRetry={reload} />
         : !data ? <Loading rows={6} />
-        : !d ? <EmptyState title="아직 수집한 데이터가 없어요" body="Cloudflare API 토큰을 설정하면 ‘Cloudflare Analytics’ 워크플로가 매일 04:47 KST에 모아서 여기에 보여줘요(수동 실행 가능)." />
+        : !d ? <EmptyState title="아직 수집한 데이터가 없어요" body="Cloudflare API 토큰을 설정하면 ‘Cloudflare Analytics’ 워크플로가 3시간마다 모아서 여기에 보여줘요(수동 실행 가능)." />
         : (
           <>
             <Callout tone="warn" title="이 숫자는 순수 외부 이용자 수가 아니에요">
               운영자 본인·개발 테스트·자동 검사·지인 방문이 섞여 있고 Cloudflare 집계로는 나눌 수 없어요. 방문 수는 사람 수가 아니며 회원·자체 통계와 합치지 않아요.
             </Callout>
+            {(() => { const age = snapshotAgeHours(d.generatedAt, at ?? Date.now()); return age !== null && age > STALE_HOURS
+              ? <Callout tone="warn" title="수집이 오래 멈춰 있어요">마지막 수집이 약 {Math.floor(age)}시간 전이에요. ‘Cloudflare Analytics’ 워크플로 실행 기록을 확인해야 해요.</Callout> : null; })()}
             {d.errors.length > 0 && <Callout tone="warn" title="일부 항목을 수집하지 못했어요">{d.errors.join(" · ")}</Callout>}
             <Tabs<Tab> value={tab} onChange={setTab} label="웹 통계 구분" tabs={[{ value: "visits", label: "방문·유입" }, { value: "http", label: "HTTP 요청" }, { value: "perf", label: "웹 성능" }, { value: "about", label: "집계 기준" }]} />
             {tab === "visits" && <Visits rum={d.rum} history={d.history?.rum} heat={heat} />}
@@ -96,6 +114,19 @@ export function WebAnalytics({ ctx }: { ctx: Ctx }) {
             {tab === "about" && <About d={d} />}
           </>
         )}
+    </>
+  );
+}
+
+function LiveHours({ live }: { live: NonNullable<Rum["live"]> }) {
+  return (
+    <>
+      <StatGrid>
+        <StatCard label="최근 48시간 페이지 조회" value={nf.format(live.totals.pageviews)} hint={`${kstHourLabel(live.from)} ~ 수집 시각(KST)`} />
+        <StatCard label="최근 48시간 방문" value={nf.format(live.totals.visits)} />
+      </StatGrid>
+      <TimeChart title="최근 48시간 시간별 페이지 조회" subtitle={`KST · ${kstHourLabel(live.partialHour)}시는 진행 중이라 값이 더 늘 수 있어요`} unit="회" kind="bar"
+        series={[{ id: "live", name: "페이지 조회", points: live.hours.map((h) => ({ key: kstHourLabel(h.hour) + (h.hour === live.partialHour ? "(진행 중)" : ""), value: h.pageviews, state: "ok" as const })) }]} csvName="cloudflare-최근48시간" />
     </>
   );
 }
@@ -111,6 +142,7 @@ function Visits({ rum, history, heat }: { rum: Rum | null; history?: Rum["daily"
         <StatCard label="방문" value={nf.format(rum.totals.visits)} help="다른 사이트나 직접 진입으로 시작한 페이지 조회예요. 사람 수가 아니에요." />
         <StatCard label="샘플링 간격(평균)" value={si === null ? "—" : String(si)} hint={si && si > 1 ? "추정치" : "전수"} />
       </StatGrid>
+      {rum.live && rum.live.hours.length > 0 && <LiveHours live={rum.live} />}
       <TimeChart title="일별 페이지 조회·방문" subtitle={`UTC 일 기준${history && history.length > rum.daily.length ? ` · 누적 ${history.length}일` : ""}`} unit="회" kind="line"
         series={[{ id: "pv", name: "페이지 조회", points: series.map((r) => ({ key: r.date, value: r.pageviews, state: "ok" as const })) }, { id: "v", name: "방문", slot: 1, points: series.map((r) => ({ key: r.date, value: r.visits, state: r.visits === null ? "none" as const : "ok" as const })) }]} csvName="cloudflare-일별-방문" />
       {heat
