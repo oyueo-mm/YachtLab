@@ -249,7 +249,7 @@ export type SimInput = {
    */
   qualityTries?: number;
   /** Current resting place of moving dice (re-rolls start from there instead of the tray edge). */
-  starts?: Record<number, { x: number; z: number; quat?: Quat }>;
+  starts?: Record<number, { x: number; z: number; quat?: Quat; /** Height of the die's centre when it is not resting (a throw planned again in mid-air). */ y?: number }>;
   /**
    * GACHA-FUN-2 (direct throw): the player's own release. Per die, where it left the hand (tray units, y = height of
    * the die's centre) and how fast (dice-edges per second). Clamped here (`clampLaunch`), so no gesture can send a die
@@ -667,7 +667,7 @@ export function simulateThrow(input: SimInput, prepared?: PreparedThrow | null):
     const from = input.starts?.[d.id];
     if (from?.quat) {
       const lc = input.launch?.[d.id];
-      const p0: Vec3 = lc ? [lc.x, lc.y, lc.z] : [from.x, 0.5, from.z];
+      const p0: Vec3 = lc ? [lc.x, lc.y, lc.z] : [from.x, from.y ?? 0.5, from.z];
       for (let k = 0; k < Math.min(BLEND_FRAMES, visual.length); k++) {
         const t = (k + 1) / (BLEND_FRAMES + 1),
           e = t * t * (3 - 2 * t);
