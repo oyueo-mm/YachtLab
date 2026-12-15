@@ -42,10 +42,10 @@ import "./play/multi-table.css";
 import "./social/feed-scale.css";
 import "./ui/board-split.css";
 import "./ui/touch-targets.css";
-import { captureAttribution } from "./analytics/attribution";
+import { captureAttribution, parseTouch } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 import { watchInstall } from "./pwa/install";
-import { setOptOutSource, startPlayStats } from "./analytics/play-stats";
+import { setOptOutSource, startPlayStats, trackFeature } from "./analytics/play-stats";
 import { statsOptedOut } from "./analytics/consent";
 import { captureTrafficClass, excludedFromStats } from "./analytics/traffic-class";
 import { getSettings } from "./settings";
@@ -84,6 +84,7 @@ void preboot().then(() => {
   // Classify the visit before campaign attribution writes its first storage entry.
   registerVisit();
   // Campaign links: remember first/latest utm_* on this device and tidy the address bar (D-065).
+  const landing = parseTouch(location.search);
   captureAttribution();
   // ANALYTICS-2 (D-614): anonymous counters, only while the server's PLAY_STATS flag is on and the player has not opted out.
   // D-1171: the operator's own devices (?traffic=internal) and automated browsers (navigator.webdriver) report nothing.
@@ -91,7 +92,11 @@ void preboot().then(() => {
   setOptOutSource(() => statsOptedOut(getSettings().usageStats) || excludedFromStats());
   {
     const statsServer = onlineServerUrl();
-    if (statsServer) void serverFeatures(statsServer).then((f) => startPlayStats(statsServer, f.playStats === true), () => startPlayStats(statsServer, false));
+    if (statsServer) void serverFeatures(statsServer).then((f) => {
+      startPlayStats(statsServer, f.playStats === true);
+      // GROWTH-EXECUTION-1: the invite funnel's "opened" step (invite.sent → invite.opened → game.first); only a link carrying utm_source=invite, counted once per page load.
+      if (landing?.source === "invite") trackFeature("invite.opened");
+    }, () => startPlayStats(statsServer, false));
   }
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
