@@ -36,6 +36,7 @@ export const HEALTH = {
   minCoverage: 0.9,    // share of spec files with a timing
   specGrowth: 0.1,     // spec files added since the table was measured (share)
   maxAgeDays: 21,      // a table older than this is flagged as a notice, never as the only reason to refresh
+  fullShardMin: 5,     // the `inputs`/smoke lanes also run the shard jobs, but for ~1 min: not a full-suite run
   minRuns: 8,          // fewer comparable runs than this: "insufficient data", no verdict
 };
 
@@ -62,7 +63,7 @@ export function coverage(files, timings, measured, now = Date.now()) {
 
 /** Facts of full-lane successful runs on the current shard count only (runs on another count are not comparable). */
 export function comparable(facts, shards) {
-  return facts.filter((f) => f.lane === "full" && f.conclusion === "success" && f.shards === shards && Number.isFinite(f.shardMax));
+  return facts.filter((f) => f.lane === "full" && f.conclusion === "success" && f.shards === shards && f.shardMax >= HEALTH.fullShardMin);
 }
 
 /** Pure. Judge the table from run facts: refresh is due when coverage/growth says so or the imbalance p50 is over the rule. */
