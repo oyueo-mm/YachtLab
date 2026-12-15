@@ -457,7 +457,7 @@ export function ItemsPage({ server, go, route }: { server: string | null; go: Go
         <button type="button" role="tab" aria-selected={route === "draw"} onClick={() => route !== "draw" && go("draw")}><Dices size={15} aria-hidden="true" />뽑기</button>
         <button type="button" role="tab" aria-selected={route === "inventory"} onClick={() => route !== "inventory" && go("inventory")}><Backpack size={15} aria-hidden="true" />인벤토리</button>
       </div>
-      {(route !== "inventory" || member) && <button type="button" className="text-button items-help" onClick={tour.start}><CircleHelp size={16} /> {route === "draw" ? "뽑기 사용법" : route === "inventory" ? "인벤토리 사용법" : "상점 사용법"}</button>}
+      {(route !== "inventory" || member) && <button type="button" className="text-button items-help" onClick={tour.start} aria-label={route === "draw" ? "뽑기 사용법" : route === "inventory" ? "인벤토리 사용법" : "상점 사용법"}><CircleHelp size={16} /> <span className="items-help-text">{route === "draw" ? "뽑기 사용법" : route === "inventory" ? "인벤토리 사용법" : "상점 사용법"}</span></button>}
     </div>
     <Coach label="상점" steps={SHOP_STEPS(member)} open={route === "shop" && shopTour.open} onClose={shopTour.close} />
     <Coach label="뽑기" steps={DRAW_STEPS(member)} open={route === "draw" && drawTour.open} onClose={drawTour.close} />

@@ -304,3 +304,24 @@ dialog.modal.item-detail.item-detail-v2 {
   :root:root .items-hub.hub-shop .shop-toolbar .shop-detail-toggle { padding-inline: 10px; white-space: nowrap; }
   :root:root .items-hub.hub-shop { padding-top: 4px; }
 }
+
+/* ---------- OWNER-FEEDBACK-1216 §1: phone portrait — less chrome above the products ----------
+   The title and the "사용법" text go (the tabs say where you are, the ? button keeps its label for screen readers), the grade / sort /
+   filter controls share one row, and the guest note sits tight under the tabs. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .items-hub.hub-shop .items-head { flex-wrap: nowrap; gap: 8px; }
+  .items-hub.hub-shop .items-head h1 { display: none; }
+  .items-hub.hub-shop .items-head .hub-tabs { flex: 1 1 auto; min-width: 0; }
+  .items-hub.hub-shop .items-head .items-help { flex: none; min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
+  .items-hub.hub-shop .items-head .items-help-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .items-hub.hub-shop .shop-guest-note { margin: 0; font-size: 13px; }
+  .items-hub.hub-shop .shop-toolbar .econ-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
+  .items-hub.hub-shop .shop-toolbar .econ-filters > * { min-width: 0; width: auto; }
+  .items-hub.hub-shop .shop-toolbar .shop-detail-toggle { grid-column: auto; width: auto; padding-inline: 10px; white-space: nowrap; }
+  .items-hub.hub-shop .shop-toolbar .econ-filters select { font-size: 14px; padding-inline: 8px 24px; }
+  /* the carousel is a slim strip, not a screen: the art shrinks and the blurb goes */
+  .items-hub.hub-shop .promo-slide { padding: 10px 14px 8px; gap: 2px; }
+  .items-hub.hub-shop .promo-art { height: 64px; }
+  .items-hub.hub-shop .promo-copy h2 { font-size: 18px; }
+  .items-hub.hub-shop .promo-copy .promo-kicker, .items-hub.hub-shop .promo-copy small { display: none; }
+}
