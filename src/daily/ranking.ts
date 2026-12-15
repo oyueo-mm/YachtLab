@@ -13,7 +13,7 @@ export const VISIBILITIES: readonly Visibility[] = ["public", "friends", "privat
 export const isVisibility = (v: unknown): v is Visibility => typeof v === "string" && (VISIBILITIES as readonly string[]).includes(v);
 
 export type BoardEntry = { userId: string; nickname: string; score: number; finishedAt: number; visibility: Visibility; yacht: boolean; bonus: boolean };
-export type RankedEntry = { rank: number; nickname: string; score: number; finishedAt: number; yacht: boolean; bonus: boolean; me?: true };
+export type RankedEntry = { rank: number; nickname: string; score: number; me?: true };
 
 export const boardName = (rules: string, date: string) => `daily:${rules}:${date}`;
 
