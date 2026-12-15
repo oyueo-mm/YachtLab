@@ -7,7 +7,7 @@ import { DailyTutorial } from "./DailyTutorial";
 import { isVisibility, type Visibility } from "./ranking";
 import { serverFeatures } from "../online/client";
 import { useNickname } from "../identity/display-name";
-import { sharedDailyDate } from "./calendar";
+import { archiveDates, sharedDailyDate } from "./calendar";
 import { archiveDriver, saveArchiveResult } from "./archive";
 import * as api from "./client";
 import type { DailyView } from "./game";
@@ -152,7 +152,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
       {error && <p role="alert" className="error">{error}</p>}
       {!today ? <p className="econ-note" role="status">불러오는 중…</p> : (
         <>
-          <SharedChallenge today={today.date} onPlay={(d) => void openArchive(d)} />
+          <SharedChallenge today={today.date} now={Date.now() + skew} member={member} onPlay={(d) => void openArchive(d)} />
           <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onPractice={() => void openOfficial("practice")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} />
           {today.ranking && <RankingPanel server={server} date={today.date} member={member} extras={!!today.extras} visibility={today.me?.visibility ?? null} onVisibility={reload} reloadKey={today.me?.official?.status ?? ""} />}
           <button type="button" className="text-button daily-archive-link" onClick={() => setScreen({ kind: "archive" })}><History size={15} aria-hidden="true" /> {t("daily.home.past")}</button>
@@ -163,16 +163,20 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
 }
 
 /** DAILY-2: a friend's result link names a day. Today's day is the card below; a closed day replays in this browser (no ranking, no request per step). */
-function SharedChallenge({ today, onPlay }: { today: string; onPlay: (date: string) => void }) {
+function SharedChallenge({ today, now, member, onPlay }: { today: string; now: number; member: boolean; onPlay: (date: string) => void }) {
   const [dismissed, setDismissed] = useState(false);
   const date = useMemo(() => sharedDailyDate(location.search), []);
   if (!date || dismissed || date > today) return null;
   const isToday = date === today;
+  // GROWTH-FIRST X06a: today's dice stay secret until the day closes, and the official run needs a sign-in. A visitor who is not
+  // signed in could meet a wall right at the friend's link, so the last closed day (public key, plays in this browser) is one tap away.
+  const taste = isToday && !member ? archiveDates(now, 1)[0] ?? null : null;
   return (
     <aside className="daily-shared" role="note">
-      <p>친구가 {date.slice(5).replace("-", "/")} 오늘의 요트 결과를 공유했어요. {isToday ? "아래 오늘의 도전에서 같은 주사위로 겨뤄 보세요." : "그날의 같은 주사위로 지금 다시 해볼 수 있어요."}</p>
+      <p>친구가 {date.slice(5).replace("-", "/")} 오늘의 요트 결과를 공유했어요. {isToday ? (taste ? "오늘의 도전은 로그인하면 같은 주사위로 겨룰 수 있어요. 가입 없이 어제의 도전부터 해볼 수 있어요." : "아래 오늘의 도전에서 같은 주사위로 겨뤄 보세요.") : "그날의 같은 주사위로 지금 다시 해볼 수 있어요."}</p>
       <div className="daily-card-actions">
         {!isToday && <button className="primary" onClick={() => onPlay(date)}>그날의 도전 해보기</button>}
+        {taste && <button className="primary" onClick={() => onPlay(taste)}>어제의 도전 해보기</button>}
         <button className="secondary" onClick={() => setDismissed(true)}>닫기</button>
       </div>
     </aside>
