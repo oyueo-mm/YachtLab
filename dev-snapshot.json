@@ -2288,7 +2288,7 @@
    "nextStep": "이름 변경 PR 병합",
    "remaining": 2,
    "remainingFirst": [
-    "PR 병합, OWNER가 연구실에서 개선안 선택(채택 시 별도 결정)",
+    "PR 병합·Pages 배포",
     "실기기 GPU·WebGL2 성능 미측정"
    ],
    "dependsOn": [],
@@ -14316,7 +14316,7 @@
   ]
  },
  "decisions": {
-  "total": 663,
+  "total": 664,
   "latest": [
    {
     "n": 1531,
@@ -14425,6 +14425,12 @@
     "id": "D-1430",
     "title": "가산수 정원 보드판은 Claude가 직접 재설계한다(BOARD-ART-REBUILD-3 §2). 갈퀴 줄·동심원·돌·이끼·낙엽을 한 셰이더로 그리고, 모래는 높이와 변위 두 채널의 시뮬레이션으로 주사위에 반응한다.",
     "file": "docs/context/decisions/D-1430.md"
+   },
+   {
+    "n": 1428,
+    "id": "D-1428",
+    "title": "CELESTIAL-INFERNAL-5: 운영 천국·지옥 디자인을 유지하고 연출·효과만 개선한다",
+    "file": "docs/context/decisions/D-1428.md"
    },
    {
     "n": 1427,
@@ -14551,12 +14557,6 @@
     "id": "D-1348",
     "title": "HARNESS-ENGINEERING-1 후속: 병합 점검 예약을 주·백업 한 쌍으로 걸어 담당 세션이 사라져도 이어지게 하고, 권한 확대는 대체 경로를 먼저 시도한 최소 범위 요청만 한다",
     "file": "docs/context/decisions/D-1348.md"
-   },
-   {
-    "n": 1347,
-    "id": "D-1347",
-    "title": "HARNESS-ENGINEERING-1 후속: 병합 정체를 GitHub 사실만으로 감지·구분하고, 30분 간격 스케줄 점검과 안전한 단일 복구 단계로 사람이 확인하지 않아도 되게 한다",
-    "file": "docs/context/decisions/D-1347.md"
    }
   ],
   "legacyCount": 431
