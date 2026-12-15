@@ -12,13 +12,18 @@
  *   recover [--apply]             for an agent session with its own credentials: the ONE guarded safe step (same step
  *                                 as `merge-watch.mjs drain`), never more than a cap per hour, never twice at once.
  *
+ * HOURLY-LIVE-1 (D-1521): the same tool also watches the read-only `Cloudflare Analytics` collection, because GitHub delays
+ * and drops scheduled runs here. `check` reports a collection that has not succeeded for `staleHours` (or keeps failing);
+ * `recover --apply` starts ONE manual run of that workflow in `collect` mode (a read-only call to Cloudflare that rewrites
+ * the private snapshot), never while a run is in flight, never twice within `dispatchGapHours`, never above a daily cap.
+ *
  * It never approves, merges around a gate, skips a verification or touches an OWNER approval: the step it can take is the
  * queue head's `update-branch` or `enable auto-merge`, which merge-readiness already allows. The GitHub Actions token cannot
  * start CI on a branch update (D-671), so the scheduled job only detects; recovery is an agent's job.
  */
 import { loadOpen, drainStep } from "./merge-watch.mjs";
 import { planQueue, primaryCause, isOwnerGated } from "./merge-queue.mjs";
-import { ghGetAsync } from "./delivery-api.mjs";
+import { ghGetAsync, ghWrite } from "./delivery-api.mjs";
 
 export const DEFAULTS = {
   idleMin: 15,      // the queue head needs an agent step and nothing happened on the PR for this long
@@ -31,6 +36,45 @@ export const DEFAULTS = {
   actedMin: 5,      // activity on the PR this recently means somebody is already working on it
   retryCapPerHour: 3,
 };
+
+export const COLLECTION = {
+  workflow: "cloudflare-analytics.yml",
+  staleHours: 12,        // schedule slots are 3 hours apart and GitHub delays them by hours; beyond this a run is overdue
+  inFlightHours: 2,      // a queued or running run younger than this counts as on its way
+  dispatchGapHours: 3,   // at most one manual run per this window
+  dispatchCapPerDay: 6,
+};
+
+/**
+ * Pure. Is the Cloudflare analytics collection keeping up? `runs` = workflow runs of COLLECTION.workflow (any event).
+ * Never recoverable while something is in flight or a manual run was just started; a failing collection is reported, not
+ * retried (a retry does not fix a revoked token or an API change).
+ */
+export function collectionStatus(runs, { now = Date.now(), th = {} } = {}) {
+  const t = { ...COLLECTION, ...th };
+  const hoursAgo = (iso) => (now - Date.parse(iso)) / 3600e3;
+  const sorted = [...(runs ?? [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const done = sorted.filter((r) => r.status === "completed");
+  const lastSuccess = done.find((r) => r.conclusion === "success");
+  const ageHours = lastSuccess ? Math.round(hoursAgo(lastSuccess.updated_at ?? lastSuccess.created_at) * 10) / 10 : null;
+  let failedInRow = 0;
+  for (const r of done) { if (r.conclusion === "success") break; if (r.conclusion === "failure" || r.conclusion === "timed_out") failedInRow += 1; }
+  const inFlight = sorted.some((r) => r.status !== "completed" && hoursAgo(r.created_at) < t.inFlightHours);
+  const manual = sorted.filter((r) => r.event === "workflow_dispatch");
+  const recentManual = manual.some((r) => hoursAgo(r.created_at) < t.dispatchGapHours);
+  const manualToday = manual.filter((r) => hoursAgo(r.created_at) < 24).length;
+  const base = { lastSuccessAt: lastSuccess?.updated_at ?? null, ageHours, inFlight, failedInRow };
+  if (failedInRow >= 2) return { ...base, state: "failing", recoverable: false, note: `최근 실행 ${failedInRow}회 연속 실패(재실행으로 풀리지 않음, 로그 확인)` };
+  if (ageHours !== null && ageHours <= t.staleHours) return { ...base, state: "ok", recoverable: false };
+  const state = ageHours === null ? "unknown" : "stale";
+  const blocked = inFlight ? "실행이 이미 진행 중" : recentManual ? `최근 ${t.dispatchGapHours}시간 안에 수동 실행함` : manualToday >= t.dispatchCapPerDay ? `하루 수동 실행 상한 ${t.dispatchCapPerDay}회` : null;
+  return { ...base, state, recoverable: !blocked, note: ageHours === null ? "성공한 실행 기록 없음" : `마지막 성공이 ${ageHours}시간 전`, ...(blocked ? { blockedBy: blocked } : {}) };
+}
+
+export function renderCollection(c) {
+  if (c.state === "ok") return `- 웹 통계 수집: 정상(마지막 성공 ${c.ageHours}시간 전${c.inFlight ? ", 실행 중" : ""})`;
+  return `- **웹 통계 수집 ${c.state === "failing" ? "실패 반복" : "지연"}** ${c.note}${c.blockedBy ? ` → 대기: ${c.blockedBy}` : c.recoverable ? " (안전한 자동 복구 가능: stall-watch recover --apply)" : " (자동 복구 없음, 담당에게 전달)"}`;
+}
 
 const MAIN_MERGE = /^Merge (branch 'main'|remote-tracking branch 'origin\/main')/;
 const mins = (now, t) => (t ? Math.round((now - Date.parse(t)) / 60000) : null);
@@ -134,6 +178,13 @@ async function lastMerges(repo) {
   return closed.filter((p) => p.merged_at).map((p) => ({ number: p.number, merged_at: p.merged_at, merge_commit_sha: p.merge_commit_sha })).sort((a, b) => b.merged_at.localeCompare(a.merged_at));
 }
 
+async function collectionRuns(repo) {
+  try {
+    const r = await ghGetAsync(`repos/${repo}/actions/workflows/${COLLECTION.workflow}/runs?per_page=30`, { maxPages: 1 });
+    return r.workflow_runs ?? [];
+  } catch { return null; } // unreadable: "미측정", never "정상"
+}
+
 async function mainRuns(repo) {
   try {
     const r = await ghGetAsync(`repos/${repo}/actions/runs?branch=main&event=push&per_page=50`, { maxPages: 1 });
@@ -155,15 +206,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const runs = await mainRuns(repo);
   const recent = merges.filter((m) => now - Date.parse(m.merged_at) < 3 * 3600e3);
   const chain = runs ? deployChain(recent, runs, { now, th }) : [];
+  const cRuns = await collectionRuns(repo);
+  const coll = cRuns ? collectionStatus(cRuns, { now }) : null;
 
   if (cmd === "check") {
-    if (args.includes("--json")) console.log(JSON.stringify({ ...d, deploy: chain, deployChecked: runs !== null }, null, 2));
-    else { const text = render(d, chain) + (runs === null ? "\n- 배포 실행 조회 불가: 배포 연결은 미측정" : ""); console.log(text); if (process.env.GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + "\n"); }
+    const collBad = coll !== null && coll.state !== "ok";
+    if (args.includes("--json")) console.log(JSON.stringify({ ...d, deploy: chain, deployChecked: runs !== null, collection: coll }, null, 2));
+    else { const text = render(d, chain) + (runs === null ? "\n- 배포 실행 조회 불가: 배포 연결은 미측정" : "") + "\n" + (coll ? renderCollection(coll) : "- 웹 통계 수집 실행 조회 불가: 미측정"); console.log(text); if (process.env.GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + "\n"); }
     for (const s of d.stalled) console.log(`::error::병합 정체 #${s.number} ${s.kind} ${s.minutes ?? "?"}분`);
     for (const c of chain) console.log(`::error::배포 이상 #${c.number} ${c.kind}`);
-    process.exit(d.stalled.length || chain.length ? 1 : 0);
+    if (collBad) console.log(`::error::웹 통계 수집 ${coll.state} ${coll.note}`);
+    process.exit(d.stalled.length || chain.length || collBad ? 1 : 0);
   } else if (cmd === "recover") {
     const apply = args.includes("--apply");
+    if (coll?.recoverable) {
+      if (!apply) console.log(`웹 통계 수집 복구 대기: ${coll.note} → ${COLLECTION.workflow} 수동 실행(collect) 가능(--apply)`);
+      else { ghWrite("POST", `repos/${repo}/actions/workflows/${COLLECTION.workflow}/dispatches`, { ref: "main", "inputs[mode]": "collect" }); console.log(`웹 통계 수집 수동 실행을 시작함(${coll.note})`); }
+    } else if (coll && coll.state !== "ok") console.log(`웹 통계 수집 ${coll.state}: ${coll.note}${coll.blockedBy ? `(${coll.blockedBy})` : ""} — 자동 복구 없음`);
     const target = d.stalled.find((s) => s.recoverable);
     if (!target) { console.log(`복구할 정체 없음${d.stalled.length ? "(자동 복구가 없는 정체는 담당에게 전달)" : ""}`); process.exit(0); }
     const hr = results.find((r) => r.number === target.number);

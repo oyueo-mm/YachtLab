@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-c2opq8",
   "prs": [],
   "head": null,
-  "last_success_step": "원인 재현(서비스 워커 HTML 설치 요청 → HTTP 캐시에 비콘 없는 홈 복사본 → 304 재사용), 수정·단위 시험 통과",
+  "last_success_step": "수집 지연 감지·수동 복구(stall-watch), 부분 응답 가드 구현·단위 시험 통과, 수동 복구 실행 2회로 12-14 데이터 확보",
   "tests": [
     {
       "name": "tests/pwa-worker-beacon.test.ts, tests/cloudflare-analytics.test.ts",
@@ -35,6 +35,11 @@
       "what": "최근 48시간(진행 중 시간 포함)을 rum.live로 따로 수집하고 일별 합계에는 넣지 않음, 수집 주기 3시간",
       "why": "완료된 UTC 날짜만 모아 화면이 1~2일 뒤처졌고 GitHub 일정 실행이 하루 1회·8~13시간 지연됨",
       "ref": "D-1521"
+    },
+    {
+      "what": "stall-watch가 웹 통계 수집 지연(12시간)·반복 실패를 감지하고 지연일 때만 workflow_dispatch(collect)로 복구, 부분 응답은 재시도 후 폐기·직전 값 이어붙임",
+      "why": "GitHub 일정 실행이 하루 1회·수 시간 지연되고, 12-15 수동 실행 1회가 오류 없이 빈 일별 시계열을 만들었음",
+      "ref": "D-1521"
     }
   ],
   "approvals": [],
@@ -56,5 +61,5 @@
     "model": "claude-sonnet-5-5",
     "effort": "default"
   },
-  "updated_at": "2026-12-15T05:43:53Z"
+  "updated_at": "2026-12-15T06:03:50Z"
 }

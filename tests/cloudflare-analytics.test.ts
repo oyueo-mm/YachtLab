@@ -96,6 +96,36 @@ describe("cloudflare analytics collector", () => {
     expect(out.rum.totals.pageviews).toBe(300);
   });
 
+  it("repeats a partial RUM answer (empty daily series while hourly has views) and never publishes it as zero visits", async () => {
+    let dailyCalls = 0;
+    const flaky = api((q) => {
+      if (q.includes("accounts(") && q.includes("dimensions { date }")) { dailyCalls += 1; if (dailyCalls === 1) return ok({ viewer: { accounts: [{ rows: [] }] } }); }
+      return undefined;
+    });
+    const slept: number[] = [];
+    const out = await cf.collect({ fetchFn: flaky.f, token: TOKEN, cfg: CFG, now: NOW, sleep: async (ms: number) => { slept.push(ms); } });
+    expect(slept).toEqual([cf.RUM_RETRY_MS]);
+    expect(out.rum.daily).toHaveLength(2);
+    expect(out.rum.totals.pageviews).toBe(300);
+    expect(out.errors).toEqual([]);
+
+    const broken = api((q) => (q.includes("accounts(") && q.includes("dimensions { date }") ? ok({ viewer: { accounts: [{ rows: [] }] } }) : undefined));
+    const bad = await cf.collect({ fetchFn: broken.f, token: TOKEN, cfg: CFG, now: NOW, sleep: async () => undefined });
+    expect(bad.rum).toBeNull();
+    expect(bad.errors).toContain("rum: inconsistent (daily series empty while hourly has page views)");
+    expect(bad.http).not.toBeNull();
+  });
+
+  it("a section that was not collected keeps the previous snapshot's values and says so", () => {
+    const previous = { schema: CF_SCHEMA, host: "yachtdicelab.app", generatedAt: "2026-12-05T08:00:00Z", errors: [], rum: { daily: [{ date: "2026-12-04", pageviews: 9 }] }, http: { daily: [] } };
+    const current = { schema: CF_SCHEMA, host: "yachtdicelab.app", generatedAt: "2026-12-06T08:00:00Z", errors: ["rum: inconsistent"], rum: null, http: { daily: [{ date: "2026-12-05", requests: 1 }] } };
+    const merged = withHistory(current, previous);
+    expect(merged.rum).toBe(previous.rum);
+    expect(merged.carriedOver).toEqual(["rum"]);
+    expect(merged.history.rum.map((r: { date: string }) => r.date)).toEqual(["2026-12-04"]);
+    expect(withHistory({ ...current, rum: { daily: [] } }, previous).carriedOver).toBeUndefined();
+  });
+
   it("keeps the daily data when the live window cannot be read", async () => {
     const a = api((q) => (q.includes("datetimeHour") && q.includes('datetime_lt:"2026-12-06T09:00:00Z"') ? gqlErr("unknown field") : undefined));
     const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: Date.parse("2026-12-06T08:25:00Z") });

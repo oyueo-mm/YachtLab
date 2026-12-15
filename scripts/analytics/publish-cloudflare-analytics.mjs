@@ -28,8 +28,13 @@ export function mergeDaily(...lists) {
 }
 
 export function withHistory(current, previous) {
+  // A section that could not be collected keeps the previous snapshot's values (its error stays in `errors`), so a failed run
+  // never blanks the admin screen; `carriedOver` names what is old.
+  const carriedOver = ["rum", "http"].filter((k) => !current[k] && previous?.[k]);
   return {
     ...current,
+    ...Object.fromEntries(carriedOver.map((k) => [k, previous[k]])),
+    ...(carriedOver.length ? { carriedOver } : {}),
     history: {
       rum: mergeDaily(previous?.history?.rum, previous?.rum?.daily, current.rum?.daily),
       http: mergeDaily(previous?.history?.http, previous?.http?.daily, current.http?.daily),

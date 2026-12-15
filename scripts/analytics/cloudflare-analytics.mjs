@@ -154,6 +154,13 @@ async function withWindow(now, run) {
 const RUM = "rumPageloadEventsAdaptiveGroups";
 const rumScope = (cfg, w) => ({ AND: [...timeFilter(w), cfg.siteTag ? { siteTag: cfg.siteTag } : { requestHost: cfg.host }] });
 
+export const RUM_RETRIES = 2;
+export const RUM_RETRY_MS = 20_000;
+/** Pure. Page views in the hourly series but no daily rows: the API returned a partial answer. */
+export function rumInconsistent(rum) {
+  return !!rum && (rum.daily?.length ?? 0) === 0 && (rum.hourly ?? []).some((h) => h.pageviews > 0);
+}
+
 export const LIVE_HOURS = 48;
 /** Hourly page views of the last 48 hours up to `now`; the final hour is incomplete (`partialHour`). */
 export async function collectLive(fetchFn, token, cfg, now, ctx, metrics) {
@@ -294,11 +301,22 @@ export async function verifyAccess(fetchFn, token, cfg, now = Date.now()) {
   return result;
 }
 
-export async function collect({ fetchFn = fetch, token, cfg, now = Date.now() }) {
+export async function collect({ fetchFn = fetch, token, cfg, now = Date.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   validateConfig(cfg);
   const errors = [];
   const section = async (name, f) => { try { return await f(); } catch (e) { errors.push(`${name}: ${e instanceof ApiError ? `${e.kind}${e.detail ? ` (${e.detail})` : ""}` : "error"}`); return null; } };
-  const [rum, http] = await Promise.all([section("rum", () => collectRum(fetchFn, token, cfg, now, errors)), section("http", () => collectHttp(fetchFn, token, cfg, now, errors))]);
+  // A run on 12-15 got HTTP 200 and no error but an EMPTY daily series (and empty device/OS/vitals lists) while the hourly series
+  // held 140 rows; a rerun two minutes later was complete. Such a result is not published as "zero visits": the RUM
+  // collection is repeated (RUM_RETRIES, `sleep` between), and if it stays inconsistent it is dropped with a recorded reason so
+  // the stored snapshot (and its daily history) is never overwritten with zeros.
+  const rumOnce = async () => { const e = []; const r = await section("rum", () => collectRum(fetchFn, token, cfg, now, e)); return { r, e }; };
+  const httpP = section("http", () => collectHttp(fetchFn, token, cfg, now, errors));
+  let got = await rumOnce();
+  for (let i = 0; i < RUM_RETRIES && got.r && rumInconsistent(got.r); i += 1) { await sleep(RUM_RETRY_MS); got = await rumOnce(); }
+  let rum = got.r;
+  errors.push(...got.e);
+  if (rum && rumInconsistent(rum)) { errors.push("rum: inconsistent (daily series empty while hourly has page views)"); rum = null; }
+  const http = await httpP;
   return {
     schema: SCHEMA, generatedAt: new Date(now).toISOString(), host: cfg.host,
     source: { rum: "Cloudflare Web Analytics (GraphQL rumPageloadEventsAdaptiveGroups)", http: "Cloudflare zone analytics (GraphQL httpRequestsAdaptiveGroups)" },
