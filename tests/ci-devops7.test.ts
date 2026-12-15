@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain ESM script without types
-import { balance, mergeRuns, parseRunLogs, workflowShards } from "../scripts/ci/refresh-timings.mjs";
+import { assessRefresh, balance, mergeRuns, parseRunLogs, workflowShards } from "../scripts/ci/refresh-timings.mjs";
 // @ts-expect-error plain ESM script without types
 import { shardWall, GFX_SPECS } from "../scripts/ci/shard-plan.mjs";
 // @ts-expect-error plain ESM script without types
@@ -39,6 +39,62 @@ describe("shard time table refresh (DEVOPS-7)", () => {
     expect([...wall].sort((x: number, y: number) => x - y)).toEqual([40, 60]);
     expect(workflowShards("env:\n  SHARDS: 8\n")).toBe(8);
     expect(workflowShards()).toBeGreaterThanOrEqual(6);
+  });
+});
+
+// @ts-expect-error plain ESM script without types
+import { assessHealth, compareAfter, coverage } from "../scripts/ci/shard-health.mjs";
+
+describe("shard time table safety and health (DEVOPS-7 follow-up, D-1207)", () => {
+  const files = Array.from({ length: 10 }, (_, i) => `f${i}.spec.ts`);
+  const t = (n: number) => Object.fromEntries(files.slice(0, n).map((f, i) => [f, 100 + i * 10]));
+  it("refuses a refresh on too few runs, low coverage or an implausible total, and accepts a good one", () => {
+    const old = t(10);
+    const good = Object.fromEntries(files.map((f, i) => [f, i === 0 ? 400 : 100 + i * 10]));
+    expect(assessRefresh({ files, old, merged: good, shards: 3, runs: 5 }).ok).toBe(true);
+    expect(assessRefresh({ files, old, merged: good, shards: 3, runs: 2 }).reasons.join()).toContain("runs");
+    expect(assessRefresh({ files, old: {}, merged: t(5), shards: 3, runs: 5 }).reasons.join()).toContain("coverage");
+    const huge = Object.fromEntries(files.map((f) => [f, 1000]));
+    expect(assessRefresh({ files, old, merged: huge, shards: 3, runs: 5 }).reasons.join()).toContain("outside");
+  });
+  it("calls a refresh that changes nothing a noop instead of a data PR", () => {
+    const old = t(10);
+    const r = assessRefresh({ files, old, merged: old, shards: 3, runs: 5 });
+    expect(r.ok).toBe(true);
+    expect(r.noop).toBe(true);
+  });
+  it("flags a table that misses spec files, grew stale or whose shards are unbalanced", () => {
+    const c = coverage(files, t(5), { at: "2026-11-01T00:00:00Z", specFiles: 8 }, Date.parse("2026-12-15T00:00:00Z"));
+    expect(c.refresh).toBe(true);
+    expect(c.missing).toHaveLength(5);
+    expect(c.notices.join()).toContain("days old");
+    const ok = coverage(files, t(10), { at: "2026-12-14T00:00:00Z", specFiles: 10 }, Date.parse("2026-12-15T00:00:00Z"));
+    expect(ok.refresh).toBe(false);
+    const fact = (imb: number, o = {}) => ({ lane: "full", conclusion: "success", shards: 8, shardMax: 10 + imb, shardMin: 10, shardSpan: 11, wall: 15, createdAt: "2026-12-16T00:00:00Z", ...o });
+    const run = (imb: number, n: number) => Array.from({ length: n }, () => fact(imb));
+    expect(assessHealth({ facts: run(5, 10), shards: 8, cov: ok }).status).toBe("refresh");
+    expect(assessHealth({ facts: run(1, 10), shards: 8, cov: ok }).status).toBe("ok");
+    expect(assessHealth({ facts: run(5, 3), shards: 8, cov: ok }).status).toBe("insufficient-data");
+    expect(assessHealth({ facts: [...run(5, 10)].map((f) => ({ ...f, shards: 6 })), shards: 8, cov: ok }).n).toBe(0);
+  });
+  it("compares only runs after the refresh on the same shard count against the recorded before-snapshot", () => {
+    const measured = { at: "2026-12-15T12:00:00Z", shards: 8, predictedMaxSec: 669, before: { imbalanceP50: 4.8, shardMaxP50: 14.7, shardSpanP50: 16.9, wallP50: 16.3 } };
+    const fact = (at: string, imb: number, max: number) => ({ lane: "full", conclusion: "success", shards: 8, shardMax: max, shardMin: max - imb, shardSpan: max + 0.2, wall: max + 2, createdAt: at });
+    const after = Array.from({ length: 9 }, () => fact("2026-12-16T00:00:00Z", 1.5, 12.5));
+    const old = Array.from({ length: 9 }, () => fact("2026-12-14T00:00:00Z", 5, 15));
+    const r = compareAfter({ facts: [...after, ...old], measured });
+    expect(r.n).toBe(9);
+    expect(r.status).toBe("improved");
+    expect(r.delta.imbalanceP50).toBeCloseTo(-3.3, 1);
+    expect(compareAfter({ facts: old, measured }).status).toBe("insufficient-data");
+    expect(compareAfter({ facts: after, measured: { ...measured, before: undefined } }).status).toBe("no-record");
+    expect(compareAfter({ facts: after, measured, since: "2026-12-16T12:00:00Z" }).status).toBe("insufficient-data");
+  });
+  it("is wired: the weekly report runs shard-health and the start brief prints the table state", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync(".github/workflows/delivery-report.yml", "utf8")).toContain("scripts/ci/shard-health.mjs check");
+    expect(readFileSync("scripts/harness/start.mjs", "utf8")).toContain("shard-health");
+    expect(readFileSync("scripts/harness/metrics.mjs", "utf8")).toContain("shard-health.mjs");
   });
 });
 

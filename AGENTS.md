@@ -151,7 +151,7 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 
 - 비용은 추측하지 않고 `node scripts/ci/ci-baseline.mjs`로 잰다(wall·Runner 분·샤드 불균형·브랜치당 전체 실행 수). 측정하지 못한 값은 미측정으로 적는다. CI 변경은 전후를 같은 도구로 비교한다.
 - 브라우저 스위트는 CI 비용의 대부분이다. 문서·작업 기록·`tests/*.test.ts`만 바뀐 후속 커밋·갱신은 `inputs` 레인(Vitest·빌드 전체 + 스모크)이라 전체 실행이 다시 돌지 않는다(`scripts/ci/inputs-reuse.mjs`). 이 허용 목록을 넓히려면 그 경로를 브라우저 시험과 빌드가 읽지 않는다는 증명과 독립 검증이 필요하다.
-- 샤드 시간표는 `node scripts/ci/refresh-timings.mjs --apply`로 갱신한다(시험이 크게 늘거나 샤드 불균형이 3분을 넘을 때. 정기 데이터 PR은 병합 큐를 막으므로 만들지 않는다).
+- 샤드 시간표는 낡지 않게 하네스가 본다(D-1207): 시작 브리핑이 등록 비율·측정 시점을 보여 주고, 매주 `Delivery report`의 `shard-health` 잡이 실제 실행으로 불균형(p50 3분 초과)·등록 비율·spec 증가를 판정하며, `node scripts/ci/shard-health.mjs check|compare`로 직접 본다. 갱신이 필요하면 `node scripts/ci/shard-health.mjs refresh --apply`(보호 장치 통과 시에만 씀, 최근 9회 중앙값)를 **다음 제품 PR에 묶는다.** 정기 데이터 PR은 병합 큐를 막으므로 만들지 않는다. 갱신 PR은 `scripts/ci/**`·시간표 변경이라 high 위험이고, 병합 뒤 `compare`로 전후를 확인한다.
 - 영향도 기반 정식 병합 검사는 하지 않는다(공용 번들 69%, D-1202). 재개 조건은 D-1202.
 - 시험 최적화는 검증 의미를 유지한다: 타임아웃 확대·assertion 삭제·실패 무시 금지, 대기는 이벤트 기반으로, AI 대전 시험은 연출 시점을 단언하지 않을 때만 설정의 "AI 행동 속도: 빠르게"를 쓴다.
 - `deploy.yml`·`scripts/ci/**`·`playwright-timings.json` 변경은 high 위험(독립 검증). Merge Queue·strict 해제·유료 Runner·투기 브랜치용 쓰기 권한은 OWNER 승인 없이 도입하지 않는다(D-1203).
