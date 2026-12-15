@@ -26,8 +26,9 @@
   ],
   "depends_on": [],
   "remaining": [
-    "실기기 GPU 성능 측정(미측정; 에뮬레이션만)",
-    "SEO·GEO는 OWNER 지시 전까지 시작 안 함"
+    "보드판 아트 개선 비교안(연구실)",
+    "시너지 연출 개선 비교안",
+    "실기기 GPU 성능(미측정)"
   ],
   "decisions": [
     {
@@ -59,6 +60,11 @@
       "what": "4종을 일반 뽑기 풀 신화에 파동 3으로 합류(신화 5→9), 확률표 odds1-42b4c6f5, 이전 표 pool6 인식",
       "why": "OWNER 12-03 신상품과 함께 풀 확대 + 12-14 신화 정책 파생",
       "ref": "D-1425"
+    },
+    {
+      "what": "주사위 표시 이름을 천사·악마로 변경(id·가격·확률 불변), 보드판 아트 개선은 연구실 비교안",
+      "why": "OWNER 12-15 cmsg_012b5mPN1bhJJ1JNbsYDmRxeFhVafvPLsjEP8wx5XDgrYU",
+      "ref": "D-1426"
     }
   ],
   "approvals": [
@@ -68,14 +74,15 @@
       "by": "OWNER cmsg_012b5mPN1bhJJ1JNbsYDmRxeL97VQDZTUoDKtKmehE8Xqm"
     },
     {
-      "item": "뽑기 풀 변경: 수동 Worker 승인(worker-production-approval) 클릭",
-      "state": "pending"
+      "item": "#665 뽑기 풀 변경 수동 Worker 승인",
+      "state": "approved",
+      "by": "Worker 런 49357963507로 운영 배포됨(코디네이터 확인)"
     }
   ],
   "next_steps": [
-    "PR 독립 검증(고위험: 경제·draw)·병합",
-    "병합 뒤 Worker 수동 승인 1회(다른 승인과 묶음)",
-    "배포 뒤 확률표 버전·상점 4종·뽑기 확인(기술 검증)"
+    "이름 변경 PR 병합",
+    "연구실 아트 개선 비교안 제작·검증",
+    "OWNER 선택 대기"
   ],
   "delivery": {
     "priority": "P2",
@@ -101,7 +108,7 @@
   },
   "wait": {
     "kind": "ci",
-    "detail": "PR #665 독립 검증과 병합"
+    "detail": "이름 변경 PR 검증·병합"
   },
   "metrics": {
     "owner_questions": 0,
