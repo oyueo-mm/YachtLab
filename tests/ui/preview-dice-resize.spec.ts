@@ -7,7 +7,10 @@ import { returningVisitorState } from "./visitor";
  * or lay on top of one another. A throw is simulated for the tray it starts in; when the tray changes size in die edges while the dice are in the air
  * (a turn of the phone, a bar sliding away) the rest of the throw has to be planned again for the new tray. Headless Chromium + SwiftShader.
  */
-const MAX_SPEED = 30;
+// die edges per second a die can honestly travel (tests/dice-reflow-continuity.test.ts pins the tracks: fixed frame rate, first frame at the drawn pose, no step above 36/s)
+const MAX_SPEED = 36;
+const WINDOW_MS = 60;
+const SAMPLE_SLACK_MS = 17; // the sampler may show the pose of the frame before its own
 type Frame = { t: number; d: [number, number, number, number, number, number][]; pd: number[] | null; tray: number[] | null; b: { W: number; trayH: number } | null };
 
 async function openDie(page: Page) {
@@ -54,8 +57,6 @@ for (const [from, to] of [
       const frames = await page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
       const resizeAt = await page.evaluate(() => (window as unknown as { __resizeAt: number }).__resizeAt);
       let outside = 0;
-      let jump = 0;
-      let prev: Frame | null = null;
       for (const f of frames) {
         if (!f.pd || !f.tray || !f.b) continue;
         const size = (f.pd[2] - f.pd[0]) / f.b.W;
@@ -65,13 +66,19 @@ for (const [from, to] of [
           const py = f.pd[1] + d[2] * size;
           // a die that was past the new edge glides in during the first frames of the new toss: the tray is checked from 400 ms after the resize
           if (f.t > resizeAt + 400) outside = Math.max(outside, f.tray[0] - px, px - f.tray[2], f.tray[1] - py, py - f.tray[3]);
-          const before = prev?.d.find((p) => p[0] === d[0]);
-          // A die moves at most MAX_SPEED die edges per second (the fastest flight measured is ~20): what a frame shows beyond that distance for the time
-          // since the previous frame is a jump. A loaded runner draws few frames, so a plain per-frame distance would flag a fast but honest flight.
-          if (before && prev && !before[5]) jump = Math.max(jump, Math.hypot(d[1] - before[1], d[2] - before[2]) - (MAX_SPEED * (f.t - prev.t)) / 1000);
         }
-        prev = f;
       }
+      // A die moves at most MAX_SPEED die edges per second (a toss is ~25-30), so between two samples WINDOW_MS apart it can only have gone MAX_SPEED*time. The sampler runs in its own animation callback, so one sample can show the pose of the frame before it: a single step is
+      // not a speed (it was 0 or twice the real one); a window of several frames is. More than that budget inside a window is a jump; the fine continuity of the new toss is pinned on the tracks themselves.
+      let jump = 0;
+      const byDie = new Map<number, { t: number; x: number; z: number }[]>();
+      for (const f of frames) for (const d of f.d) if (!d[5]) byDie.set(d[0], [...(byDie.get(d[0]) ?? []), { t: f.t, x: d[1], z: d[2] }]);
+      for (const s of byDie.values())
+        for (let i = 0, j = 1; i < s.length; i++) {
+          j = Math.max(j, i + 1);
+          while (j < s.length - 1 && s[j].t - s[i].t < WINDOW_MS) j++;
+          if (j < s.length && s[j].t - s[i].t >= WINDOW_MS) jump = Math.max(jump, Math.hypot(s[j].x - s[i].x, s[j].z - s[i].z) - (MAX_SPEED * (s[j].t - s[i].t + SAMPLE_SLACK_MS)) / 1000);
+        }
       expect(frames.length).toBeGreaterThan(20);
       // a die centre never leaves the tray (no tolerance: 0.5 die edge is the physics' own wall margin), and no die jumps between two frames
       expect(outside, "주사위 중심이 판 밖으로 나갔다(px)").toBeLessThanOrEqual(1);
