@@ -1,3 +1,4 @@
+import { VISIBILITY_FIXED_MESSAGE } from "../../src/i18n/daily";
 import { addDays, closesAt, dayPhase, DAILY_EPOCH, DAILY_RULES, daysBetween, isDailyDate, kstDate } from "../../src/daily/calendar";
 import { commitmentOf } from "../../src/daily/tape";
 import { toHex } from "../../src/daily/sha256";
@@ -294,11 +295,8 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
 
   if (path === "/api/daily/visibility" && method === "POST") {
     if (!deps.ranking) return fail(deps, 410, "RANKING_REMOVED", RANKING_REMOVED);
-    const input = await readJson();
-    if (!isVisibility(input.visibility)) return fail(deps, 400, "INVALID_COMMAND", "공개 범위를 다시 골라 주세요.");
-    const v = await u.dailyVisibility(input.visibility);
-    await Promise.all([today, addDays(today, -1)].map((d) => deps.board(d).setVisibility(me.userId, v))).catch(() => undefined);
-    return deps.reply(200, { visibility: v });
+    // OWNER-FEEDBACK-1216: new official records are always public; the setting is gone and old records keep their range.
+    return fail(deps, 410, "VISIBILITY_FIXED", VISIBILITY_FIXED_MESSAGE);
   }
 
 

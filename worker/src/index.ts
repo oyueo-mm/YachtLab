@@ -699,9 +699,9 @@ export class UserStore extends DurableObject<Env> implements UserApi {
           await board.count(`score.${Math.floor(score / 25) * 25}`); // anonymous distribution for the operator report
           await board.count("score.sum", score);
           // DAILY-NEXT-1: never write a row to a day that is already closed (no retroactive registration of old records)
-          if (rankingOn && dayPhase(a.date, this.dailyNow()) !== "closed") await board.submit(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.visibility()));
+          if (rankingOn && dayPhase(a.date, this.dailyNow()) !== "closed") await board.submit(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, "public"));
         }
-        if (rankingOn && dailyExtrasOn(this.env)) await board.submitBest(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.visibility()));
+        if (rankingOn && dailyExtrasOn(this.env)) await board.submitBest(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, "public"));
       },
       // C5 (#140) adds UserStore.dailyContentDone; until then the sink is absent and this is a no-op
       activity: async (a) => {

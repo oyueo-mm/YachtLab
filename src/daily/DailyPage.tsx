@@ -4,7 +4,6 @@ import { t } from "../i18n";
 import { useCoach } from "../ui/Coach";
 import "../ui/coach.css";
 import { DailyTutorial } from "./DailyTutorial";
-import { isVisibility, type Visibility } from "./ranking";
 import { serverFeatures } from "../online/client";
 import { useNickname } from "../identity/display-name";
 import { archiveDates, sharedDailyDate } from "./calendar";
@@ -207,7 +206,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
         <>
           <SharedChallenge today={today.date} now={Date.now() + skew} member={member} onPlay={(d) => void openArchive(d)} />
           <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} onChallenge={() => startChallenge(newChallengeId(), null)} />
-          {today.ranking && <RankingPanel server={server} date={today.date} member={member} extras={!!today.extras} visibility={today.me?.visibility ?? null} onVisibility={reload} reloadKey={today.me?.official?.status ?? ""} />}
+          {today.ranking && <RankingPanel server={server} date={today.date} member={member} extras={!!today.extras} reloadKey={today.me?.official?.status ?? ""} />}
           <button type="button" className="text-button daily-archive-link" onClick={() => setScreen({ kind: "archive" })}><History size={15} aria-hidden="true" /> {t("daily.home.past")}</button>
         </>
       )}
@@ -267,6 +266,7 @@ export function DailyHomeCards({ today, member, onOfficial, onExtra, onPuzzles, 
           )}
         </div>
         <footer className="daily-card-foot">
+          {member && !o && <p className="daily-rank-note">{t("daily.home.publicNote")}</p>}
           {!member ? <button className="primary" onClick={onSignIn}>로그인하고 도전하기</button>
             : !o ? <button className="primary" onClick={onOfficial}>공식 도전 시작</button>
             : o.status === "playing" ? <button className="primary" onClick={onOfficial}>이어서 하기 · 라운드 {Math.min(12, o.state.round)}</button>
@@ -330,7 +330,7 @@ function ExtraAttempts({ today, onExtra }: { today: api.Today; onExtra: (mode: "
 }
 
 /** DAILY-2 (C안): the two boards of the day — 첫 도전 (first official result) and 최고 기록 (best of official + extras). */
-function RankingPanel({ server, date, member, extras, visibility, onVisibility, reloadKey }: { server: string; date: string; member: boolean; extras: boolean; visibility: Visibility | null; onVisibility: () => void; reloadKey: string }) {
+function RankingPanel({ server, date, member, extras, reloadKey }: { server: string; date: string; member: boolean; extras: boolean; reloadKey: string }) {
   const [kind, setKind] = useState<api.BoardKind>("first");
   const [tab, setTab] = useState<"all" | "friends">("all");
   const [page, setPage] = useState<api.RankingPage | null>(null);
@@ -374,15 +374,6 @@ function RankingPanel({ server, date, member, extras, visibility, onVisibility, 
         </ol>
       ) : <p className="econ-note">{tab === "friends" ? "오늘 도전한 친구가 아직 없어요." : "아직 기록이 없어요. 첫 기록을 남겨 보세요."}</p>}
       {tab === "all" && page && page.offset + page.limit < page.total && <button className="secondary" onClick={() => void more()}>더 보기</button>}
-      {member && visibility && (
-        <label className="daily-visibility">내 기록 공개 범위
-          <select value={visibility} onChange={(e) => isVisibility(e.target.value) && api.setVisibility(server, e.target.value).then(onVisibility)}>
-            <option value="public">전체 공개</option>
-            <option value="friends">친구에게만</option>
-            <option value="private">나만 보기</option>
-          </select>
-        </label>
-      )}
     </section>
   );
 }
