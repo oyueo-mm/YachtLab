@@ -1,0 +1,49 @@
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { describe, expect, it } from "vitest";
+
+/**
+ * HTML-BEACON-1: the service worker must request the HTML entries like a page navigation. Cloudflare injects the Web
+ * Analytics beacon only into responses for requests that accept text/html, and an injected response has no ETag. A copy
+ * the worker fetched without that header lands in the browser's HTTP cache with the plain ETag, later navigations
+ * revalidate to a 304 and reuse it, and the returning visitor never loads the beacon (measured on the live site, 12-15).
+ */
+function installRequests() {
+  const source = readFileSync(new URL("../src/pwa-worker.js", import.meta.url), "utf8");
+  const listeners: Record<string, (event: unknown) => void> = {};
+  const captured: { url: string; init: { cache?: string; headers?: Record<string, string> } }[] = [];
+  const sandbox = {
+    BUILD: "test-build",
+    ASSETS: ["assets/index-abc.js", "assets/index-abc.css", "guide/index.html"],
+    OPTIONAL_ASSETS: ["assets/ReviewPage-abc.js"],
+    URL,
+    Promise,
+    Response: class {},
+    self: {
+      registration: { scope: "https://yachtdicelab.app/" },
+      addEventListener: (type: string, fn: (event: unknown) => void) => { listeners[type] = fn; },
+    },
+    Request: class { constructor(public url: string, public init: { cache?: string; headers?: Record<string, string> } = {}) { captured.push({ url, init }); } },
+    caches: { open: async () => ({ addAll: async () => undefined }), delete: async () => true, keys: async () => [], match: async () => undefined },
+  };
+  vm.runInNewContext(source, sandbox);
+  let pending: Promise<unknown> = Promise.resolve();
+  listeners.install({ waitUntil: (p: Promise<unknown>) => { pending = p; } });
+  return pending.then(() => captured);
+}
+
+describe("service worker install requests (HTML-BEACON-1)", () => {
+  it("asks for the HTML entries as documents so the analytics beacon is injected", async () => {
+    const requests = await installRequests();
+    const html = requests.filter((r) => r.url.endsWith("/index.html"));
+    expect(html.map((r) => r.url).sort()).toEqual(["https://yachtdicelab.app/guide/index.html", "https://yachtdicelab.app/index.html"]);
+    for (const r of html) {
+      expect(r.init.headers?.Accept).toMatch(/^text\/html/);
+      expect(r.init.cache).toBe("reload");
+    }
+  });
+  it("leaves script and style assets with the default Accept header", async () => {
+    const requests = await installRequests();
+    for (const r of requests.filter((x) => /\.(js|css)$/.test(x.url))) expect(r.init.headers).toBeUndefined();
+  });
+});

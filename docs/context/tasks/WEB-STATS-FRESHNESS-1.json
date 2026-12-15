@@ -1,0 +1,60 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "WEB-STATS-FRESHNESS-1",
+  "goal": "관리자 웹 통계가 갱신되지 않는 P0 운영 버그의 원인 제거: 재방문자에게 Cloudflare 비콘이 안 실리는 문제, 수집 주기·일 단위 지연. 완료 조건은 배포 뒤 실제 신규 방문이 관리자 화면(수집 파일)에 반영되는 것",
+  "track": "WEB-STATS",
+  "cycle": "COMMERCIALIZATION-1",
+  "status": "in_progress",
+  "thread": "Fix admin web stats not updating",
+  "branch": "claude/project-thread-c2opq8",
+  "prs": [],
+  "head": null,
+  "last_success_step": "원인 재현(서비스 워커 HTML 설치 요청 → HTTP 캐시에 비콘 없는 홈 복사본 → 304 재사용), 수정·단위 시험 통과",
+  "tests": [
+    {
+      "name": "tests/pwa-worker-beacon.test.ts, tests/cloudflare-analytics.test.ts",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "CF-ANALYTICS-1"
+  ],
+  "remaining": [
+    "PR CI·독립 검증·병합",
+    "사이트 배포 뒤 실서비스: 재방문 탐색에서 비콘 로드·/cdn-cgi/rum 전송 확인",
+    "Cloudflare Analytics 수동 실행 뒤 수집 파일에 신규 시간대 반영 확인(관리자 화면 대조는 OWNER 패스키 세션 필요)",
+    "누락 구간(12-14 16:14Z~12-15 CSP 차단) 복구 가능성 정리 보고"
+  ],
+  "decisions": [
+    {
+      "what": "서비스 워커가 HTML 항목(index.html·guide/index.html)을 Accept: text/html로 설치 요청",
+      "why": "Cloudflare는 문서 요청에만 비콘을 넣고 넣은 응답은 ETag가 없다. 헤더 없는 설치 요청이 비콘 없는 복사본·ETag를 HTTP 캐시에 남겨 재방문 탐색이 304로 그 복사본을 재사용함(라이브에서 재현)",
+      "ref": "D-1521"
+    },
+    {
+      "what": "최근 48시간(진행 중 시간 포함)을 rum.live로 따로 수집하고 일별 합계에는 넣지 않음, 수집 주기 3시간",
+      "why": "완료된 UTC 날짜만 모아 화면이 1~2일 뒤처졌고 GitHub 일정 실행이 하루 1회·8~13시간 지연됨",
+      "ref": "D-1521"
+    }
+  ],
+  "approvals": [],
+  "wait": null,
+  "blocked_by": null,
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "PR 생성·CI",
+    "독립 검증(YACHTLAB-VERIFY)",
+    "병합·사이트 배포·실서비스 확인"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 버그 수정·원인 조사(AGENTS §7)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "default"
+  },
+  "updated_at": "2026-12-15T05:43:53Z"
+}

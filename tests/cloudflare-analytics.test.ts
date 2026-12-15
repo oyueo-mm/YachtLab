@@ -5,7 +5,7 @@ import * as cf from "../scripts/analytics/cloudflare-analytics.mjs";
 import { mergeDaily, publishCloudflareAnalytics, warningsFor, withHistory } from "../scripts/analytics/publish-cloudflare-analytics.mjs";
 import { CF_SCHEMA, loadWebAnalytics, resetWebAnalyticsCache, webAnalyticsRoutes } from "../worker/src/admin/web-analytics";
 import { buildReport } from "../worker/src/admin/report";
-import { groupQuantiles, kstHeat } from "../src/admin/screens/WebAnalytics";
+import { groupQuantiles, kstHeat, kstHourLabel, snapshotAgeHours } from "../src/admin/screens/WebAnalytics";
 
 /** CF-ANALYTICS-1: collection with a stubbed GraphQL API, sections failing independently, no credential in any output. */
 const TOKEN = "cfut_SECRET_TOKEN_VALUE_123";
@@ -81,6 +81,27 @@ describe("cloudflare analytics collector", () => {
     expect(JSON.stringify(out)).not.toContain(ZONE);
     // complete UTC days only: the filter ends at today's midnight, exclusive
     expect(a.queries.some((c) => c.q.includes('datetime_lt:"2026-12-06T00:00:00Z"'))).toBe(true);
+  });
+
+  it("adds the last 48 hours including the running hour without touching the daily totals (HOURLY-LIVE-1)", async () => {
+    const a = api();
+    const now = Date.parse("2026-12-06T08:25:00Z");
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now });
+    expect(out.errors).toEqual([]);
+    expect(out.rum.live).toMatchObject({ from: "2026-12-04T09:00:00Z", to: "2026-12-06T08:25:00Z", partialHour: "2026-12-06T08:00:00Z" });
+    expect(out.rum.live.hours).toHaveLength(2);
+    expect(out.rum.live.totals).toEqual({ pageviews: 100, visits: 50 });
+    // the live window ends with the running hour, the daily one still ends at midnight
+    expect(a.queries.some((c) => c.q.includes('datetime_geq:"2026-12-04T09:00:00Z"') && c.q.includes('datetime_lt:"2026-12-06T09:00:00Z"'))).toBe(true);
+    expect(out.rum.totals.pageviews).toBe(300);
+  });
+
+  it("keeps the daily data when the live window cannot be read", async () => {
+    const a = api((q) => (q.includes("datetimeHour") && q.includes('datetime_lt:"2026-12-06T09:00:00Z"') ? gqlErr("unknown field") : undefined));
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: Date.parse("2026-12-06T08:25:00Z") });
+    expect(out.rum.live).toBeNull();
+    expect(out.rum.daily).toHaveLength(2);
+    expect(out.errors.some((e: string) => e.startsWith("rum.live"))).toBe(true);
   });
 
   it("masks ids in paths before they are stored and merges the masked rows", async () => {
@@ -218,6 +239,11 @@ describe("admin web analytics route and report", () => {
 });
 
 describe("web analytics screen helpers", () => {
+  it("labels live hours in KST and measures how stale a snapshot is", () => {
+    expect(kstHourLabel("2026-12-14T16:00:00Z")).toBe("12-15 01시");
+    expect(snapshotAgeHours("2026-12-14T08:46:23.434Z", Date.parse("2026-12-15T14:46:23Z"))).toBeCloseTo(30, 0);
+    expect(snapshotAgeHours("not a date", 0)).toBeNull();
+  });
   it("maps UTC hours to KST weekday and hour", () => {
     const g = kstHeat([{ hour: "2026-12-05T15:00:00Z", pageviews: 30 }]); // Sat 15:00 UTC = Sun 00:00 KST
     expect(g[6]![0]).toBe(30);

@@ -154,6 +154,21 @@ async function withWindow(now, run) {
 const RUM = "rumPageloadEventsAdaptiveGroups";
 const rumScope = (cfg, w) => ({ AND: [...timeFilter(w), cfg.siteTag ? { siteTag: cfg.siteTag } : { requestHost: cfg.host }] });
 
+export const LIVE_HOURS = 48;
+/** Hourly page views of the last 48 hours up to `now`; the final hour is incomplete (`partialHour`). */
+export async function collectLive(fetchFn, token, cfg, now, ctx, metrics) {
+  const hour = 3600_000;
+  const end = Math.floor(now / hour) * hour + hour; // exclusive: the end of the running hour
+  const from = end - LIVE_HOURS * hour;
+  const w = { from: iso(from), to: iso(end) };
+  const rows = await grouped(fetchFn, token, "rum.live", ctx, { node: RUM, filter: rumScope(cfg, w), dims: ["datetimeHour"], order: "datetimeHour_ASC", limit: LIVE_HOURS + 2, metrics });
+  const hours = rows.map((r) => ({ hour: String(r.dimensions?.datetimeHour ?? ""), pageviews: num(r.count), visits: r.sum?.visits === undefined ? null : num(r.sum.visits), sampleInterval: si(r) }));
+  return {
+    from: w.from, to: iso(now), partialHour: iso(end - hour), hours,
+    totals: { pageviews: hours.reduce((a, h) => a + h.pageviews, 0), visits: hours.reduce((a, h) => a + (h.visits ?? 0), 0) },
+  };
+}
+
 export async function collectRum(fetchFn, token, cfg, now, errors) {
   const ctx = { scope: "account", id: cfg.account };
   const metrics = "sum { visits } avg { sampleInterval }";
@@ -167,13 +182,16 @@ export async function collectRum(fetchFn, token, cfg, now, errors) {
     dim("countryName", 30), dim("deviceType", 8), dim("userAgentBrowser", 12), dim("userAgentOS", 12),
     guard("hourly", async () => (await grouped(fetchFn, token, "rum.hourly", ctx, { node: RUM, filter: rumScope(cfg, hourW), dims: ["datetimeHour"], order: "datetimeHour_ASC", limit: HOURLY_DAYS * 24 + 24, metrics })).map((r) => ({ hour: String(r.dimensions?.datetimeHour ?? ""), pageviews: num(r.count), visits: r.sum?.visits === undefined ? null : num(r.sum.visits), sampleInterval: si(r) }))),
   ]);
+  // HOURLY-LIVE-1: the daily series holds complete UTC days only, so it trails by one to two days. The last 48 hours,
+  // including the hour still running, are collected on their own and shown as in-progress (never added to the daily totals).
+  const live = await guard("live", () => collectLive(fetchFn, token, cfg, now, ctx, metrics));
   const daily = dailyRun.value.map((r) => { const m = metricRow(r, "date"); return { date: m.key.slice(0, 10), pageviews: m.count, visits: m.visits, sampleInterval: m.sampleInterval }; });
   const sampled = daily.map((d) => ({ count: d.pageviews, sampleInterval: d.sampleInterval }));
   return {
     range: { from: w.fromDate, to: w.toDate, days: w.days, timezone: "UTC" },
     hourlyRange: hourly ? { from: hourW.fromDate, to: hourW.toDate, days: hourW.days } : null,
     totals: { pageviews: daily.reduce((a, d) => a + d.pageviews, 0), visits: daily.reduce((a, d) => a + (d.visits ?? 0), 0), sampleInterval: weightedSi(sampled) },
-    daily, hourly, referers, paths, countries, devices, browsers, os,
+    daily, hourly, live, referers, paths, countries, devices, browsers, os,
     vitals: await guard("vitals", () => collectQuantiles(fetchFn, token, cfg, w, "rumWebVitalsEventsAdaptiveGroups", /^(lcp|inp|cls|largestContentfulPaint|interactionToNextPaint|cumulativeLayoutShift)/i)),
     performance: await guard("performance", () => collectQuantiles(fetchFn, token, cfg, w, "rumPerformanceEventsAdaptiveGroups", /./)),
   };
@@ -286,7 +304,7 @@ export async function collect({ fetchFn = fetch, token, cfg, now = Date.now() })
     source: { rum: "Cloudflare Web Analytics (GraphQL rumPageloadEventsAdaptiveGroups)", http: "Cloudflare zone analytics (GraphQL httpRequestsAdaptiveGroups)" },
     notes: [
       "Counts are estimates: adaptive datasets are sampled and each series carries its sampleInterval.",
-      "Dates are UTC days; only complete days are collected.",
+      "Dates are UTC days; the daily series holds complete days only. `rum.live` adds the last 48 hours including the running hour (in progress, not part of the daily totals).",
       "Web Analytics does not log query strings, so UTM parameters are not available here.",
       "Cloudflare data cannot separate the owner, tests or CI from other visitors.",
     ],
