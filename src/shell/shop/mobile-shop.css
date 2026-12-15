@@ -251,3 +251,28 @@ dialog.modal.item-detail.item-detail-v2 {
   .items-hub .promo .promo-actions { flex-wrap: nowrap; margin-top: 2px; }
   .items-hub .promo .promo-actions button { min-height: 40px; padding-inline: 10px; font-size: 13px; white-space: nowrap; }
 }
+
+/* ---------- SHOP-UX-2: short landscape detail = a tall preview on the left, level / scenes / facts / buy on the right ----------
+   The old layout stacked level tabs and scene buttons under a 160px preview and left the right half empty. */
+@media (orientation: landscape) and (max-height: 520px) {
+  dialog.modal.item-detail.item-detail-v2[open] {
+    --stage-h: clamp(150px, calc(var(--app-height, 100dvh) - 96px), 380px);
+    grid-template-columns: minmax(0, 1.25fr) minmax(250px, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .item-detail-v2 .item-detail-stage, .item-detail-v2 .item-stage { display: contents; }
+  .item-detail-v2 .stage-preview { grid-column: 1; grid-row: 2 / 5; padding: 0 0 12px max(16px, env(safe-area-inset-left, 0px)); min-width: 0; }
+  .item-detail-v2 .stage-controls { grid-column: 2; grid-row: 2; gap: 6px; padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0; }
+  .item-detail-v2 .item-detail-info { grid-column: 2; grid-row: 3; align-content: start; }
+  .item-detail-v2 > .item-detail-actions { grid-row: 4; }
+  .item-detail-v2 .stage-actions.stage-moments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .item-detail-v2 .stage-actions.stage-moments > .primary { grid-column: 1 / -1; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 800px) {
+  .item-detail-v2 .stage-actions.stage-moments { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .item-detail-v2 .stage-actions.stage-moments > .primary { grid-column: auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 799px) {
+  /* a narrow right column has room for the throw only; every scene (and the timeline) is one tap away in "크게 체험하기" */
+  .item-detail-v2 .stage-actions.stage-moments > :not(.primary) { display: none; }
+}
