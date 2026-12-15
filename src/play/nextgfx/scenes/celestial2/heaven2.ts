@@ -3,6 +3,7 @@ import { celScene } from "../celestial/base";
 import { glslConst, glslVec3 } from "../celestial/layout";
 import { FL2, HEAVEN2, HEAVEN2_HERO, HEAVEN2_ISLES, HZ2 } from "./layout2";
 import { KIT2 } from "./glsl2";
+import { HEAVEN_FX } from "./fx4";
 
 /**
  * 천국 2차 (CELESTIAL-INFERNAL-2, admin-lab prototype): the first pass kept for comparison, this one painted as one illustration.
@@ -45,7 +46,7 @@ const isleF = glslConst("ISF", HEAVEN2_ISLES.map((i) => [i.tree, i.garden, i.fal
 const pal = (k: keyof (typeof HEAVEN2.pal)[0]) => `mix(${glslVec3(HEAVEN2.pal[0][k])}, ${glslVec3(HEAVEN2.pal[1][k])}, V)`;
 
 const DRAW = `${DRAW_HEAD}
-uniform float uAff;
+uniform float uAff, uLv;
 ${KIT2}
 ${isles}
 ${isleF}
@@ -687,6 +688,7 @@ vec3 bigFx(vec3 col, vec2 q, float k, float age, float kind){
   return col;
 }
 
+${HEAVEN_FX}
 void main(){
   px = max(fwidth(vUv.y) * 1.1, 1e-4);
   V = step(.5, uVar);
@@ -742,6 +744,7 @@ void main(){
     col = mix(col, vec3(dot(col, vec3(.33))) * vec3(.9, .72, .74), heat * .45 * step(FL, q.y));
   }
   col = bigFx(col, q, uBig, uBigAge, uBig > 0. ? uBigKind : 0.);
+  col = heavenFx(col, q, grad);
   vec2 vq = vUv - .5;
   col *= 1. - smoothstep(.5, 1.05, length(vq * vec2(1.05, 1.15))) * .16;
   o = vec4(clamp(col, 0., 1.), 1.);
