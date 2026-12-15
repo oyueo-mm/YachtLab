@@ -1,4 +1,4 @@
-import { localeTag } from "../i18n/locale";
+import { LANGUAGE_PICKER_PUBLIC, LOCALE_NAMES, SELECTABLE_LOCALES, chooseLocale, getLocale, localeTag, type Locale } from "../i18n/locale";
 import { t } from "../i18n";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useCountUp } from "../feedback/feedback";
@@ -50,8 +50,8 @@ export function FullscreenToggle() {
     <button
       type="button"
       className="icon-button shell-icon shell-fullscreen"
-      aria-label={active ? "전체 화면 종료" : "전체 화면"}
-      title={active ? "전체 화면 종료" : "전체 화면"}
+      aria-label={active ? t("shell.fullscreen.exit") : t("shell.fullscreen")}
+      title={active ? t("shell.fullscreen.exit") : t("shell.fullscreen")}
       onClick={() => {
         if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
         else void document.documentElement.requestFullscreen().catch(() => undefined);
@@ -62,8 +62,8 @@ export function FullscreenToggle() {
   );
 }
 
-const qualityLabel: Record<DiceQuality, string> = { auto: "자동", "3d-high": "고화질", "3d": "성능 우선", "2.5d": "간단 (2.5D)" };
-const fxLabel: Record<FxQuality, string> = { auto: "자동", high: "높음", low: "낮음" };
+const qualityLabel = (): Record<DiceQuality, string> => ({ auto: t("shell.opt.auto"), "3d-high": t("shell.quality.high"), "3d": t("shell.quality.perf"), "2.5d": t("shell.quality.simple") });
+const fxLabel = (): Record<FxQuality, string> => ({ auto: t("shell.opt.auto"), high: t("shell.fx.high"), low: t("shell.fx.low") });
 const percent = (v: number) => `${Math.round(v)}%`;
 
 function Row({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
@@ -96,25 +96,25 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
     unlockAudio();
   };
   return (
-    <Sheet open={open} onClose={onClose} title="설정" className="settings-dialog">
-      <div className="settings-content" role="region" aria-label="설정 항목" tabIndex={0} data-select-viewport>
+    <Sheet open={open} onClose={onClose} title={t("shell.settings")} className="settings-dialog">
+      <div className="settings-content" role="region" aria-label={t("shell.settings.items")} tabIndex={0} data-select-viewport>
         <section className="settings-group" aria-labelledby="settings-sound">
-          <h3 id="settings-sound">사운드</h3>
-          <Row title="전체 음소거" note="효과음과 배경 음악을 모두 꺼요 (M)">
-            <Switch label="전체 음소거" checked={settings.muted} onChange={(v) => set({ muted: v })} />
+          <h3 id="settings-sound">{t("shell.sound")}</h3>
+          <Row title={t("shell.mute")} note={t("shell.mute.note")}>
+            <Switch label={t("shell.mute")} checked={settings.muted} onChange={(v) => set({ muted: v })} />
           </Row>
-          <Row title="효과음">
-            <Switch label="효과음" checked={settings.sfx} disabled={settings.muted} onChange={(v) => set({ sfx: v })} />
+          <Row title={t("shell.sfx")}>
+            <Switch label={t("shell.sfx")} checked={settings.sfx} disabled={settings.muted} onChange={(v) => set({ sfx: v })} />
           </Row>
-          <Row title="효과음 음량">
-            <Slider label="효과음 음량" value={Math.round(settings.volume * 100)} step={5} format={percent}
+          <Row title={t("shell.sfx.volume")}>
+            <Slider label={t("shell.sfx.volume")} value={Math.round(settings.volume * 100)} step={5} format={percent}
               disabled={settings.muted || !settings.sfx} onChange={(v) => set({ volume: v / 100 })} />
           </Row>
-          <Row title="배경 음악" note="상황에 맞는 잔잔한 음악 (B)">
-            <Switch label="배경 음악" checked={settings.bgm} disabled={settings.muted} onChange={(v) => set({ bgm: v })} />
+          <Row title={t("shell.bgm")} note={t("shell.bgm.note")}>
+            <Switch label={t("shell.bgm")} checked={settings.bgm} disabled={settings.muted} onChange={(v) => set({ bgm: v })} />
           </Row>
-          <Row title="배경 음악 음량">
-            <Slider label="배경 음악 음량" value={Math.round(settings.bgmVolume * 100)} step={5} format={percent}
+          <Row title={t("shell.bgm.volume")}>
+            <Slider label={t("shell.bgm.volume")} value={Math.round(settings.bgmVolume * 100)} step={5} format={percent}
               disabled={settings.muted || !settings.bgm} onChange={(v) => set({ bgmVolume: v / 100 })} />
           </Row>
           <button type="button" className="secondary settings-preview" disabled={!sfxAudible(settings)}
@@ -125,26 +125,32 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
               playSfx("impact", { delay: 0.3, intensity: 0.45 });
               playSfx("settle", { delay: 0.42, intensity: 0.4 });
             }}>
-            효과음 미리 듣기
+            {t("shell.sfx.preview")}
           </button>
         </section>
         <section className="settings-group" aria-labelledby="settings-screen">
-          <h3 id="settings-screen">화면</h3>
-          <Row title="주사위 애니메이션 품질" note={canRender3d ? undefined : "이 브라우저는 3D를 지원하지 않아 2.5D로 표시해요"}>
-            <Select label="주사위 애니메이션 품질" value={settings.diceQuality} onChange={(v) => updateSettings({ diceQuality: v })}
-              options={(Object.keys(qualityLabel) as DiceQuality[]).map((q) => ({ value: q, label: qualityLabel[q], disabled: q.startsWith("3d") && !canRender3d }))} />
+          <h3 id="settings-screen">{t("shell.screen")}</h3>
+          <Row title={t("shell.dice.quality")} note={canRender3d ? undefined : t("shell.dice.no3d")}>
+            <Select label={t("shell.dice.quality")} value={settings.diceQuality} onChange={(v) => updateSettings({ diceQuality: v })}
+              options={(Object.keys(qualityLabel()) as DiceQuality[]).map((q) => ({ value: q, label: qualityLabel()[q], disabled: q.startsWith("3d") && !canRender3d }))} />
           </Row>
-          <Row title="효과 품질" note="주사위·보드·이모티콘 입자 수">
-            <Segmented label="효과 품질" value={settings.fxQuality} onChange={(v) => updateSettings({ fxQuality: v })}
-              options={(Object.keys(fxLabel) as FxQuality[]).map((q) => ({ value: q, label: fxLabel[q] }))} />
+          <Row title={t("shell.fx.quality")} note={t("shell.fx.note")}>
+            <Segmented label={t("shell.fx.quality")} value={settings.fxQuality} onChange={(v) => updateSettings({ fxQuality: v })}
+              options={(Object.keys(fxLabel()) as FxQuality[]).map((q) => ({ value: q, label: fxLabel()[q] }))} />
           </Row>
-          <Row title="모션 간단히" note="짧고 가벼운 2.5D 연출, 움직이는 배경 정지">
-            <Switch label="모션 간단히" checked={settings.reducedEffects} onChange={(v) => updateSettings({ reducedEffects: v })} />
+          <Row title={t("shell.motion")} note={t("shell.motion.note")}>
+            <Switch label={t("shell.motion")} checked={settings.reducedEffects} onChange={(v) => updateSettings({ reducedEffects: v })} />
           </Row>
-          <Row title="세로 화면 배치" note="폰 세로 경기 화면: 점수판 함께는 점수판 전체와 주사위를 한 화면에, 주사위 크게는 점수판을 버튼으로 열어요. 게임 중에 바꿔도 경기는 그대로예요">
-            <Segmented label="세로 화면 배치" value={settings.portraitLayout} onChange={(v) => updateSettings({ portraitLayout: v })}
-              options={[{ value: "sheet", label: "점수판 함께" }, { value: "dice", label: "주사위 크게" }]} />
+          <Row title={t("shell.portrait")} note={t("shell.portrait.note")}>
+            <Segmented label={t("shell.portrait")} value={settings.portraitLayout} onChange={(v) => updateSettings({ portraitLayout: v })}
+              options={[{ value: "sheet", label: t("shell.portrait.sheet") }, { value: "dice", label: t("shell.portrait.dice") }]} />
           </Row>
+          {(LANGUAGE_PICKER_PUBLIC || getLocale() !== "ko") && (
+            <Row title={t("settings.language.title")} note={t("settings.language.note")}>
+              <Select label={t("settings.language.title")} value={getLocale()} onChange={(v) => chooseLocale(v as Locale)}
+                options={SELECTABLE_LOCALES.map((l) => ({ value: l, label: LOCALE_NAMES[l] }))} />
+            </Row>
+          )}
           <Row title={t("settings.aiReactions.title")} note={t("settings.aiReactions.note")}>
             <Segmented label={t("settings.aiReactions.title")} value={settings.aiReactions} onChange={(v) => updateSettings({ aiReactions: v })}
               options={[{ value: "off", label: t("settings.aiReactions.off") }, { value: "few", label: t("settings.aiReactions.few") }, { value: "normal", label: t("settings.aiReactions.normal") }]} />
@@ -154,25 +160,25 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
               {splitReset ? t("split.reset.done") : t("split.reset.button")}
             </button>
           </Row>
-          <Row title="상대 아이템 효과" note="상대가 장착한 애니메이션·효과음">
-            <Switch label="상대 아이템 효과" checked={settings.opponentFx} onChange={(v) => updateSettings({ opponentFx: v })} />
+          <Row title={t("shell.opponentFx")} note={t("shell.opponentFx.note")}>
+            <Switch label={t("shell.opponentFx")} checked={settings.opponentFx} onChange={(v) => updateSettings({ opponentFx: v })} />
           </Row>
           <p className="settings-note" data-renderer={renderer}>
             {systemReduced
-              ? "기기의 '동작 줄이기'가 켜져 있어 주사위가 움직이지 않고 바로 결과를 보여 줘요."
+              ? t("shell.render.sysReduced")
               : renderer === "2.5d"
-                ? "2.5D 주사위 연출을 사용 중이에요."
+                ? t("shell.render.25d")
                 : renderer === "3d-high"
                   ? settings.diceQuality === "auto"
-                    ? "3D 물리 주사위를 선명하게 그리고, 기기가 버거워하면 자동으로 가볍게 바꿔요."
-                    : "3D 물리 주사위(고화질)를 사용 중이에요."
-                  : "3D 물리 주사위(성능 우선)를 사용 중이에요."}
+                    ? t("shell.render.autoHigh")
+                    : t("shell.render.high")
+                  : t("shell.render.perf")}
           </p>
         </section>
         <section className="settings-group" aria-labelledby="settings-privacy">
-          <h3 id="settings-privacy">개인정보</h3>
-          <Row title="이용 통계 보내기" note="경기 수·모드·점수 구간 같은 합계만 보내요(국가는 서버가 나라 단위로만 셈). 이름·기기 식별자·정확한 위치는 보내지 않아요. 끄면 이 기기에 모아 둔 통계도 지워요">
-            <Switch label="이용 통계 보내기" checked={statsSwitchOn(settings.usageStats)} onChange={(v) => { writeConsent(v ? "granted" : "declined"); updateSettings({ usageStats: v }); if (!v) setServerEnabled(false); else void resumePlayStats(); }} />
+          <h3 id="settings-privacy">{t("shell.privacy")}</h3>
+          <Row title={t("shell.stats")} note={t("shell.stats.note")}>
+            <Switch label={t("shell.stats")} checked={statsSwitchOn(settings.usageStats)} onChange={(v) => { writeConsent(v ? "granted" : "declined"); updateSettings({ usageStats: v }); if (!v) setServerEnabled(false); else void resumePlayStats(); }} />
           </Row>
           {adManager.configured && (
             <Row title={t("ads.settings.title")} note={t("ads.settings.note")}>
@@ -183,24 +189,24 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
         </section>
         {!coarse && (
           <section className="settings-group" aria-labelledby="settings-keys">
-            <h3 id="settings-keys">조작</h3>
-            <Row title="키보드 단축키" note="Space 굴리기 · 1~5 고정 · ? 도움말">
-              <Switch label="키보드 단축키" checked={settings.shortcuts} onChange={(v) => updateSettings({ shortcuts: v })} />
+            <h3 id="settings-keys">{t("shell.controls")}</h3>
+            <Row title={t("shell.shortcuts")} note={t("shell.shortcuts.note")}>
+              <Switch label={t("shell.shortcuts")} checked={settings.shortcuts} onChange={(v) => updateSettings({ shortcuts: v })} />
             </Row>
           </section>
         )}
         {installOffer && (
           <section className="settings-group" aria-labelledby="settings-app">
-            <h3 id="settings-app">앱</h3>
-            <Row title="앱 설치" note="홈 화면에서 바로 열고 오프라인에서도 AI·로컬 대전">
+            <h3 id="settings-app">{t("shell.app")}</h3>
+            <Row title={t("shell.app.install")} note={t("shell.app.note")}>
               <button type="button" className="secondary" onClick={() => { onClose(); requestInstall(); }}>
-                <Download size={16} aria-hidden="true" /> 설치
+                <Download size={16} aria-hidden="true" /> {t("shell.install")}
               </button>
             </Row>
           </section>
         )}
         <section className="settings-group" aria-labelledby="settings-help">
-          <h3 id="settings-help">도움말</h3>
+          <h3 id="settings-help">{t("shell.help")}</h3>
           {/* ONBOARDING-2: the rules lesson (goal, turn, keep, 12 categories, bonus, winning) with a practice turn. */}
           <button type="button" className="text-button" onClick={() => { onClose(); window.dispatchEvent(new Event(OPEN_SERVICE_INTRO_EVENT)); }}>{t("help.intro")}</button>
           <button type="button" className="text-button" onClick={() => { onClose(); location.hash = "learn"; }}>{t("help.learn")}</button>
@@ -213,22 +219,22 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
               ))}
             </div>
           </>}
-          {!coarse && <button type="button" className="text-button" onClick={() => { onClose(); openShortcutHelp(); }}>단축키 모두 보기</button>}
+          {!coarse && <button type="button" className="text-button" onClick={() => { onClose(); openShortcutHelp(); }}>{t("shell.shortcuts.all")}</button>}
           {inGame && <>
-            <p className="settings-note settings-game-note">규칙·난이도·인원은 게임 화면의 ‘설정 변경’에서 바꿀 수 있어요.</p>
+            <p className="settings-note settings-game-note">{t("shell.game.note")}</p>
             <FullscreenToggle />
           </>}
-          <p className="settings-footnote">변경 사항은 바로 이 브라우저에 저장돼요.</p>
+          <p className="settings-footnote">{t("shell.footnote")}</p>
         </section>
       </div>
     </Sheet>
   );
 }
 
-const groups = [
+const groups = () => [
   // D-316: no offline chooser any more; the AI match is the offline entry the home cards also open first.
-  { label: "게임", items: [["online", "온라인 대전", Globe], ["play-setup", "AI 대전", Dices]] },
-  { label: "활동", items: [["friends", "친구", UsersRound], ["records", "내 기록", History], ["quests", "퀘스트", ListChecks]] },
+  { label: t("shell.nav.game"), items: [["online", t("shell.nav.online"), Globe], ["play-setup", t("shell.nav.ai"), Dices]] },
+  { label: t("shell.nav.activity"), items: [["friends", t("shell.nav.friends"), UsersRound], ["records", t("shell.nav.records"), History], ["quests", t("shell.nav.quests"), ListChecks]] },
 ] as const;
 // MOBILE-S21-1 (D-861): the header icons that step aside on a narrow or enlarged-text phone stay reachable here.
 const shopGroup = () => ({ label: t("nav.group.shop"), items: [["shop", t("nav.shop"), Store], ["inventory", t("nav.inventory"), Backpack]] as const });
@@ -279,12 +285,12 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
   }, [phase, route]);
 
   return <>
-    <button type="button" className="icon-button shell-icon header-menu" aria-label="메뉴" aria-controls={id} aria-expanded={phase === "open"} aria-haspopup="dialog" onClick={() => {
+    <button type="button" className="icon-button shell-icon header-menu" aria-label={t("shell.menu")} aria-controls={id} aria-expanded={phase === "open"} aria-haspopup="dialog" onClick={() => {
       if (dialog.current?.open) return;
       setPhase("open");
       dialog.current?.showModal();
     }}><Menu size={20} aria-hidden="true" />{alerts > 0 && <b className="header-badge menu-alert-dot" aria-hidden="true" />}</button>
-    <dialog id={id} ref={dialog} className="mobile-nav-dialog" data-phase={phase} aria-label="메뉴"
+    <dialog id={id} ref={dialog} className="mobile-nav-dialog" data-phase={phase} aria-label={t("shell.menu")}
       onAnimationEnd={(event) => { if (event.target === event.currentTarget && phase === "closing") finish(); }}
       onCancel={(event) => { event.preventDefault(); close(); }}
       onClick={(event) => { if (event.target === event.currentTarget) close(); }}
@@ -298,30 +304,30 @@ function Sidebar({ route, navigate, profile, server }: { route: Route; navigate:
         if (left > 55 && left > 1.4 * Math.abs(event.clientY - start.y)) close();
       }}>
       <div className="mobile-nav-heading">
-        <strong>메뉴</strong>
-        <button type="button" className="icon-button" aria-label="메뉴 닫기" autoFocus onClick={() => close()}><X size={20} aria-hidden="true" /></button>
+        <strong>{t("shell.menu")}</strong>
+        <button type="button" className="icon-button" aria-label={t("shell.menu.close")} autoFocus onClick={() => close()}><X size={20} aria-hidden="true" /></button>
       </div>
-      <nav className="mobile-nav-links" aria-label="주요 메뉴">
-        {[...groups, shopGroup()].map(({ label, items }) => <section className="sidebar-group" aria-label={label} key={label}>
+      <nav className="mobile-nav-links" aria-label={t("shell.menu.main")}>
+        {[...groups(), shopGroup()].map(({ label, items }) => <section className="sidebar-group" aria-label={label} key={label}>
           <h2>{label}</h2>
           {items.map(([item, title, Icon]) => <button type="button" key={item} aria-current={current === item ? "page" : undefined} onClick={() => close(item)}>
             <Icon size={18} aria-hidden="true" />{title}
-            {item === "friends" && alerts > 0 && <b className="menu-badge" aria-label={`새 알림 ${alerts}개`}>{alerts}</b>}
-            {item === "quests" && (quests?.dailyAll || quests?.weeklyAll) && <b className="menu-badge" aria-label="퀘스트 묶음 완료">✓</b>}
+            {item === "friends" && alerts > 0 && <b className="menu-badge" aria-label={t("shell.alerts.count", { n: alerts })}>{alerts}</b>}
+            {item === "quests" && (quests?.dailyAll || quests?.weeklyAll) && <b className="menu-badge" aria-label={t("shell.quests.done")}>✓</b>}
           </button>)}
           {extra.filter((e) => e.group === label).map((e) => <EntryButton key={e.id} entry={e} current={current} close={close} />)}
         </section>)}
-        {extra.some((e) => e.group === "소식") && <section className="sidebar-group" aria-label="소식">
-          <h2>소식</h2>
+        {extra.some((e) => e.group === "소식") && <section className="sidebar-group" aria-label={t("shell.news")}>
+          <h2>{t("shell.news")}</h2>
           {extra.filter((e) => e.group === "소식").map((e) => <EntryButton key={e.id} entry={e} current={current} close={close} />)}
         </section>}
-        {installOffer && <section className="sidebar-group" aria-label="앱">
-          <h2>앱</h2>
+        {installOffer && <section className="sidebar-group" aria-label={t("shell.app")}>
+          <h2>{t("shell.app")}</h2>
           <button type="button" onClick={() => {
             // The native dialog needs this click; the menu closes behind it.
             requestInstall();
             close();
-          }}><Download size={18} aria-hidden="true" />앱 설치</button>
+          }}><Download size={18} aria-hidden="true" />{t("shell.app.install")}</button>
         </section>}
       </nav>
     </dialog>
@@ -366,23 +372,23 @@ function ProfileMenu({ route, server, profile, navigate, openSettings }: { route
       trigger.current?.focus();
     }
   }}>
-    <button ref={trigger} type="button" className="icon-button shell-icon top-profile-button" aria-label="프로필 메뉴" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+    <button ref={trigger} type="button" className="icon-button shell-icon top-profile-button" aria-label={t("shell.profileMenu")} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
       <PlayerTag name={name} look={look} me compact />
     </button>
     <div id={id} className="top-profile-panel" hidden={!open}>
-      <div className="top-profile-name"><PlayerTag name={name || "게스트"} look={look} me /></div>
-      <button type="button" onClick={() => choose("profile")}><UserRound size={17} aria-hidden="true" /> 내 프로필</button>
+      <div className="top-profile-name"><PlayerTag name={name || t("shell.guest")} look={look} me /></div>
+      <button type="button" onClick={() => choose("profile")}><UserRound size={17} aria-hidden="true" /> {t("shell.profile")}</button>
       {/* UI-3 (D-381): settings moved here from the header — sound, screen, controls, app, help */}
-      <button type="button" onClick={() => { setOpen(false); openSettings(); }}><Settings size={17} aria-hidden="true" /> 설정</button>
+      <button type="button" onClick={() => { setOpen(false); openSettings(); }}><Settings size={17} aria-hidden="true" /> {t("shell.settings")}</button>
       <button type="button" onClick={() => choose("account")}>
         {profile.signedIn ? <UserRound size={17} aria-hidden="true" /> : <LogIn size={17} aria-hidden="true" />}
-        {profile.signedIn ? "계정 설정" : "로그인"}
+        {profile.signedIn ? t("shell.account") : t("shell.signIn")}
       </button>
       {profile.signedIn && server && <button type="button" onClick={() => {
         setOpen(false);
         trigger.current?.focus();
         void signOut(server).catch(() => undefined);
-      }}><LogOut size={17} aria-hidden="true" /> 로그아웃</button>}
+      }}><LogOut size={17} aria-hidden="true" /> {t("shell.signOut")}</button>}
     </div>
   </div>;
 }
@@ -405,7 +411,7 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
 }) {
   const info = routes[route];
   const wallet = profile.snapshot?.wallet;
-  const shopLinks = [{ route: "shop", title: "상점", Icon: Store }, { route: "inventory", title: "인벤토리", Icon: Backpack }] as const;
+  const shopLinks = [{ route: "shop", title: t("nav.shop"), Icon: Store }, { route: "inventory", title: t("nav.inventory"), Icon: Backpack }] as const;
   const compactBalance = new Intl.NumberFormat(localeTag(), { notation: "compact", maximumFractionDigits: 1 });
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
@@ -415,7 +421,7 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
     <header ref={header} className={`shell-top shell-top-${info.shell}`} inert={route === "tutorial"}>
       <div className="shell-top-left">
         <Sidebar route={route} navigate={navigate} profile={profile} server={server} />
-        <button type="button" className="wordmark" aria-label="홈으로" onClick={() => route !== "home" && navigate("home")}>
+        <button type="button" className="wordmark" aria-label={t("shell.home")} onClick={() => route !== "home" && navigate("home")}>
           <img src={`${import.meta.env.BASE_URL}icons/yachtdicelab.svg`} width="32" height="32" alt="" />
           <span>Yacht<b>Dice</b>Lab</span>
         </button>
@@ -429,15 +435,15 @@ export function TopBar({ route, server, profile, navigate, openSettings }: {
         ))}
         <FriendsButton open={friendsOpen} current={route === "friends"} signedIn={profile.signedIn} onOpen={() => setFriendsOpen(true)} />
         {(profile.signedIn || profile.guestWallet) && <button type="button" className="top-wallet" aria-haspopup="dialog" aria-expanded={walletOpen}
-          aria-label={`${profile.guestWallet ? "게스트 지갑" : "내 지갑"} 열기 · 코인 ${wallet?.coins.toLocaleString() ?? "–"} · 보석 ${wallet?.gems.toLocaleString() ?? "–"}`}
-          title="지갑 · 최근 재화 내역" onClick={() => setWalletOpen(true)}>
-          {([{ label: "코인", value: wallet?.coins, Icon: Coins, kind: "coin" }, { label: "보석", value: wallet?.gems, Icon: Gem, kind: "gem" }] as const).map(({ label, value, Icon, kind }) => (
+          aria-label={t(profile.guestWallet ? "shell.wallet.openGuest" : "shell.wallet.open", { coins: wallet?.coins.toLocaleString(localeTag()) ?? "–", gems: wallet?.gems.toLocaleString(localeTag()) ?? "–" })}
+          title={t("shell.wallet.title")} onClick={() => setWalletOpen(true)}>
+          {([{ label: t("shell.coin"), value: wallet?.coins, Icon: Coins, kind: "coin" }, { label: t("shell.gem"), value: wallet?.gems, Icon: Gem, kind: "gem" }] as const).map(({ label, value, Icon, kind }) => (
             <BalanceChip key={kind} kind={kind} label={label} value={value} Icon={Icon} compact={compactBalance} />
           ))}
         </button>}
         {/* UI-3 (D-380·D-381): the header gear became 보관함; during a game the gear stays (sound / screen at hand) */}
         {info.shell === "game"
-          ? <button type="button" className="icon-button shell-icon header-settings" aria-label="설정" title="설정" aria-haspopup="dialog" onClick={openSettings}><Settings size={20} /></button>
+          ? <button type="button" className="icon-button shell-icon header-settings" aria-label={t("shell.settings")} title={t("shell.settings")} aria-haspopup="dialog" onClick={openSettings}><Settings size={20} /></button>
           : <MailboxButton route={route} server={server} signedIn={profile.signedIn} navigate={navigate} />}
         <ProfileMenu route={route} server={server} profile={profile} navigate={navigate} openSettings={openSettings} />
       </div>
@@ -454,9 +460,9 @@ function MailboxButton({ route, server, signedIn, navigate }: { route: Route; se
   const notices = (features as { notices?: unknown } | null)?.notices === true;
   const count = useMailboxBadge(on ? server : null, { notices, member: on && signedIn }, route);
   if (!on) return null;
-  const label = count > 0 ? `보관함 · 새 항목 ${count}개` : "보관함";
+  const label = count > 0 ? t("shell.mailbox.new", { n: count }) : t("shell.mailbox");
   return (
-    <button type="button" className="icon-button shell-icon header-mailbox" aria-label={label} title="보관함"
+    <button type="button" className="icon-button shell-icon header-mailbox" aria-label={label} title={t("shell.mailbox")}
       aria-current={route === "mailbox" ? "page" : undefined} onClick={() => route !== "mailbox" && navigate("mailbox")}>
       <Inbox size={20} aria-hidden="true" />
       {count > 0 && <b className="header-badge" aria-hidden="true">{count > 9 ? "9+" : count}</b>}
@@ -467,9 +473,9 @@ function MailboxButton({ route, server, signedIn, navigate }: { route: Route; se
 export function LabNav({ route, navigate }: { route: Route; navigate: (r: Route) => void }) {
   const items: Route[] = ["lab", ...labTools];
   return (
-    <nav className="lab-nav" aria-label="연구실 메뉴">
+    <nav className="lab-nav" aria-label={t("shell.lab.menu")}>
       <div className="lab-nav-inner">
-        <span className="lab-badge">고급 기능</span>
+        <span className="lab-badge">{t("shell.lab.badge")}</span>
         {items.map((id) => (
           <a
             key={id}
@@ -481,7 +487,7 @@ export function LabNav({ route, navigate }: { route: Route; navigate: (r: Route)
               navigate(id);
             }}
           >
-            {id === "lab" ? "개요" : routes[id].title}
+            {id === "lab" ? t("shell.lab.overview") : routes[id].title}
           </a>
         ))}
       </div>
