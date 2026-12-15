@@ -6,8 +6,8 @@
   "byStage": {
    "done": 93,
    "deploy": 9,
-   "dev": 47,
-   "verify": 73,
+   "dev": 48,
+   "verify": 72,
    "merge": 8,
    "research": 12,
    "live": 4,
@@ -2866,23 +2866,26 @@
    "goal": "사업화 트랙 A: 광고 플랫폼 조사·심사 준비·광고 관리 계층(기본 OFF·모의)·위치 UX·수익 추정, 사업화 마스터 로드맵 소유",
    "cycle": "COMMERCIALIZATION-1",
    "track": "ADS",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "Prepare ad monetization launch",
    "branch": "claude/project-thread-clqbz1",
-   "prs": [],
+   "prs": [
+    663,
+    669
+   ],
    "head": null,
-   "updatedAt": "2026-12-14T12:20:00Z",
-   "lastStep": "홈·내 기록 슬롯 연결(OFF), 모의 광고 모바일·PC 측정, minViewport 규칙",
-   "nextStep": "독립 검증 요청 후 병합",
-   "remaining": 7,
+   "updatedAt": "2026-12-15T12:23:56Z",
+   "lastStep": "#663·#669 병합. 운영 런북·처리방침 입력·심사 점검 갱신(D-1455)",
+   "nextStep": "OWNER 승인·처리방침 공개 대기, 그동안 독립 가능한 조사만",
+   "remaining": 5,
    "remainingFirst": [
-    "원격 비활성화를 Worker 기능 플래그에 연결",
-    "관리자 광고 집계 표시",
-    "AdSense 어댑터·ads.txt(계정 발급 뒤)"
+    "처리방침 공개(트랙 C) 뒤 정적 페이지 푸터 링크",
+    "AdSense 어댑터·ads.txt(OWNER 가입 뒤)",
+    "동의 UI(C)와 지역 CMP 방식 확정"
    ],
    "dependsOn": [
     "MONETIZATION-2",
@@ -2913,7 +2916,8 @@
    "milestone": null,
    "targetDate": null,
    "decisions": [
-    "D-1450~D-1453"
+    "D-1450~D-1453",
+    "D-1455·D-1456"
    ]
   },
   {
@@ -14507,7 +14511,7 @@
   ]
  },
  "decisions": {
-  "total": 670,
+  "total": 671,
   "latest": [
    {
     "n": 1552,
@@ -14616,6 +14620,12 @@
     "id": "D-1480",
     "title": "사업화 전 개인정보·보안 점검(COMMERCIALIZATION-1 트랙 C): 처리방침을 실제 처리와 맞추고 연락처를 빌드 주입 값으로 통일한다.",
     "file": "docs/context/decisions/D-1480.md"
+   },
+   {
+    "n": 1455,
+    "id": "D-1455",
+    "title": "광고 운영 런북과 광고 도입 시 처리방침 입력을 문서로 고정한다(COMMERCIALIZATION-1 트랙 A, D-1456 포함).",
+    "file": "docs/context/decisions/D-1455.md"
    },
    {
     "n": 1454,
@@ -14742,12 +14752,6 @@
     "id": "D-1370",
     "title": "네이버 IndexNow가 사이트 루트만 담은 목록을 422 \"Invalid urls\"로 거부하므로, 그 엔드포인트에서는 루트를 가장 최근에 바뀐 다른 사이트맵 URL과 함께 보낸다(SEO-INDEXNOW-2).",
     "file": "docs/context/decisions/D-1370.md"
-   },
-   {
-    "n": 1360,
-    "id": "D-1360",
-    "title": "수묵 산수 보드판은 Claude가 직접 구현·개선한다(INK-LANDSCAPE-2). 그림은 코드로 굽는 한지 위의 산수(원경·주봉·폭포·소나무·시내), 움직임은 마스크 기반 셰이더와 학 날개 8프레임 아틀라스.",
-    "file": "docs/context/decisions/D-1360.md"
    }
   ],
   "legacyCount": 431
