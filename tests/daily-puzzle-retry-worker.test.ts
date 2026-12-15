@@ -3,6 +3,7 @@ import { startLocalWorker, type LocalWorker } from "./helpers/wrangler";
 import { fakeLogin, startFakeIdp, type FakeIdp } from "./helpers/fake-idp";
 import { categories } from "../src/engine";
 import { dayStart } from "../src/daily/calendar";
+import { ACHIEVEMENTS_V3 } from "../src/economy/live/config";
 import { DAILY_PUZZLE_REWARDS, DAILY_PUZZLE_RETRY, mockRetryReceipt } from "../src/daily/contract";
 
 /** PUZZLE-AD-RETRY in the real Workers runtime: test ad → one more answer → coins once; off by default. */
@@ -81,7 +82,9 @@ describe("PUZZLE-AD-RETRY (테스트 광고)", () => {
     const ra = await call(on, s, "/api/daily/puzzles/answer", { date: DATE, puzzleId: a.id, answer: keys[a.id].best[0] });
     const rc = await call(on, s, "/api/daily/puzzles/answer", { date: DATE, puzzleId: c.id, answer: keys[c.id].best[0] });
     expect([ra, rc].filter((x) => x.body.reward?.allClear > 0)).toHaveLength(1);
-    expect((await coins(on, s)) - start).toBe(95);
+    // 95 of puzzle coins plus the one-time achievements of the first correct answer and the first cleared day (QUEST-ACHIEVE-EXPAND-1)
+    const ach = (id: string) => ACHIEVEMENTS_V3.find((a) => a.id === id)!.coins;
+    expect((await coins(on, s)) - start).toBe(95 + ach("pz.1") + ach("pz.clr.1"));
     // a retry that was used cannot be opened again
     expect((await call(on, s, "/api/daily/puzzles/retry/start", { date: DATE, puzzleId: b.id })).status).toBe(409);
   }, 240_000);
