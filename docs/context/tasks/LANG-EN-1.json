@@ -1,0 +1,79 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "LANG-EN-1",
+  "goal": "OWNER-FEEDBACK-1216 §11: 영어 우선 다국어 서비스. 기존 i18n 조사, 영어 사전, 로케일 선택, 단계 계획",
+  "track": "LANG-EN-1",
+  "status": "in_progress",
+  "branch": "claude/project-thread-p6kkf1",
+  "prs": [],
+  "last_success_step": "E0: 로케일 9종·선택 순서·영어 691키·시험·계획 문서",
+  "approvals": [
+    {
+      "item": "약관·처리방침 영어본 공개",
+      "state": "pending",
+      "ref": "별도 승인(OWNER)"
+    },
+    {
+      "item": "원어민 검수 외주 비용",
+      "state": "pending",
+      "ref": "OWNER 승인 필요"
+    }
+  ],
+  "wait": {
+    "kind": "dependency",
+    "on": [
+      "PR"
+    ],
+    "note": "E1~E3는 E0 병합 뒤 도메인별 스레드로",
+    "detail": "E0 PR 독립 검증·병합 뒤 E1~E3 스레드 분할"
+  },
+  "next_steps": [
+    "E0 PR 독립 검증·병합",
+    "E1 공통 셸 이전",
+    "E2 핵심 플레이 이전",
+    "E3 경제·소셜 이전(high 일부)",
+    "E4 정적 영어 SEO 페이지(SEO 스레드와 조율)",
+    "공개 게이트 해제(LANGUAGE-ROLLOUT §3)"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 개발·번역",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "decisions": [
+    {
+      "id": "D-1560",
+      "what": "영어 우선, 선택 가능 언어·자동 감지·선택기 공개는 출시 기준 충족까지 닫음",
+      "why": "한글 하드코딩 4,204줄이 남아 혼합 화면이 됨"
+    }
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "tests": [
+    {
+      "name": "tests/i18n-english.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "tests/i18n-foundation.test.ts",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "E0 PR 독립 검증·병합",
+    "E1 공통 셸 이전",
+    "E2 핵심 플레이 이전",
+    "E3 경제·소셜 이전(high 일부)",
+    "E4 정적 영어 SEO 페이지(SEO 스레드와 조율)",
+    "공개 게이트 해제(LANGUAGE-ROLLOUT §3)"
+  ],
+  "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeS365GJxzjVX86pBxhWjkAX",
+  "updated_at": "2026-12-15T20:05:33Z",
+  "head": null,
+  "cycle": "GROWTH-ACTIVATE-1"
+}
