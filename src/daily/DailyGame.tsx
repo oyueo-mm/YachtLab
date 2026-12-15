@@ -47,6 +47,8 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
   const [error, setError] = useState("");
   const [rollEvent, setRollEvent] = useState(0);
   const finishedOnce = useRef(initial.state.done);
+  /** Rolls used on the table when the last record was made: the finished board keeps the same dice on the same table. */
+  const lastRolls = useRef(3);
   // Same equipped look as every other game; a missing/failed look is the guest default (own-look).
   const look = useOwnLook();
   const theme = useBoardTheme(equippedBoard(look));
@@ -113,6 +115,7 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
   const record = async (c: Category) => {
     if (!canAct || hidden || view.card[c] !== undefined) return;
     const faces = view.dice;
+    const rollsBefore = view.rolls;
     const next = await send({ t: "score", c });
     if (!next) return;
     // Only a server-confirmed record plays the moment: the recorded points and the faces that were on the
@@ -124,8 +127,13 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
       if (fx) fxUntil.current = performance.now() + fx.ms + 150;
     }
     setView(next);
-    setHeld(0);
-    if (!next.done) setHidden(true); // keep showing the dice that were just scored
+    if (next.done) {
+      // OWNER-FEEDBACK-1216: the last dice stay on the 3D table where they landed (held ones stay on the shelf); no switch to the flat row.
+      lastRolls.current = Math.max(1, rollsBefore);
+    } else {
+      setHeld(0);
+      setHidden(true); // keep showing the dice that were just scored
+    }
   };
   const toggle = (id: number) => {
     if (!canAct || hidden || view.rolls >= 3) return;
@@ -133,9 +141,13 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
   };
 
   const rolls = hidden ? 0 : view.rolls;
+  // A finished game reports 0 rolls (the table would clear). The table keeps showing the last turn's dice instead:
+  // the real landing when the game ended here, or - for a game opened from the record - the recorded faces laid down
+  // in the tray (the server stores no landing positions, and none are made up).
+  const tableRolls = view.done ? lastRolls.current : rolls;
   const game: MultiGame = {
     dice: shown.map((value, id) => ({ id, value, held: !hidden && !!(held & (1 << id)) })),
-    order: [0, 1, 2, 3, 4], cards: [view.card], player: 0, round: Math.min(12, view.round), rolls, done: view.done,
+    order: [0, 1, 2, 3, 4], cards: [view.card], player: 0, round: Math.min(12, view.round), rolls: tableRolls, done: view.done,
     winners: view.done ? [0] : [], seed: 0, rng: [0], actions: view.seq,
   };
   const score = total(view.card);
@@ -179,13 +191,15 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
               <span className="turn-indicator"><i />{view.done ? "도전 종료" : status === "expired" ? "시간 종료" : "오늘의 요트"}</span>
               <span>굴림 <b>{rolls}</b> / 3</span>
             </div>
-            <DiceArea state={game} colors={diceLookOf(look)} material={diceMaterialOf(look)} card={view.card} interactive={canAct && !hidden && view.rolls < 3} animate={playing} rollEvent={rollEvent} onToggle={toggle} />
+            <DiceArea state={game} colors={diceLookOf(look)} material={diceMaterialOf(look)} card={view.card} interactive={canAct && !hidden && view.rolls < 3} animate={playing || view.done} rollEvent={rollEvent} onToggle={toggle} />
             <div className="roll-area">
-              <button className="primary roll-button" disabled={!canAct || (!hidden && (view.rolls >= 3 || held === 31))} onClick={() => void roll()}>
-                <Dices size={20} />
-                {hidden || rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}
-                <span>{3 - rolls}회 남음</span>
-              </button>
+{!view.done && (
+                <button className="primary roll-button" disabled={!canAct || (!hidden && (view.rolls >= 3 || held === 31))} onClick={() => void roll()}>
+                  <Dices size={20} />
+                  {hidden || rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}
+                  <span>{3 - rolls}회 남음</span>
+                </button>
+              )}
               {!hidden && playing && view.rolls === 3 && <p>점수 칸을 선택하세요</p>}
               {!hidden && playing && held === 31 && view.rolls < 3 && <p>다시 굴릴 주사위를 하나 이상 풀어 주세요</p>}
               {status === "expired" && <p role="status">도전 시간이 끝났어요 (한국 시간 자정 + 30분). 공식 기록으로 남지 않아요.</p>}

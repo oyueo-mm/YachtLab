@@ -123,7 +123,7 @@ describe("DAILY-REWARD-1 오늘의 퍼즐 보상", () => {
     // plus the first-day achievement (and the 200+ one when this greedy run scored that high)
     const first = (await coins(on, s)) - start - DAILY_CHALLENGE_REWARDS.official;
     expect([ach("dy.1"), ach("dy.1") + ach("dy.s200.1")]).toContain(first);
-    await play("practice");
+    expect((await call(on, s, "/api/daily/start", { date: DATE, mode: "practice" })).body.error?.code).toBe("PRACTICE_OFF");
     await call(on, s, "/api/daily/today");
     expect((await coins(on, s)) - start - first).toBe(DAILY_CHALLENGE_REWARDS.official); // practice pays nothing
     await play("extra1");
