@@ -1,0 +1,61 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PROMO-PACKAGE-1",
+  "goal": "GROWTH-EXECUTION-1 §5·§6: 실제 게임 화면 자동 녹화 홍보 소재와 채널별 게시 직전 패키지, OWNER 승인 일괄 정리",
+  "cycle": "GROWTH-EXECUTION-1",
+  "track": "PROMO",
+  "status": "review",
+  "thread": "Produce promo assets and channel packages",
+  "branch": "claude/project-thread-1djwde",
+  "prs": [],
+  "head": null,
+  "last_success_step": "클립 11개·숏폼 3편·스틸·썸네일 제작, 채널 조사·문안·승인 요청 문서 작성",
+  "tests": [
+    {
+      "name": "node --check scripts/promo/*.mjs",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "GROWTH-ANALYTICS-2"
+  ],
+  "remaining": [
+    "OWNER 승인 후 게시(계정·규정 확인은 OWNER)",
+    "itch.io용 상대 경로 빌드 시험(보류 추천)",
+    "무음 영상용 자체 효과음",
+    "PLAY_STATS 켜진 뒤 채널별 전환 측정"
+  ],
+  "decisions": [
+    {
+      "what": "캠페인 c002~c005·소재 k003~k011 등록",
+      "why": "기존 등록부 규칙(불투명 코드)과 GROWTH-EXPERIMENTS-1 예약 후보 따름"
+    },
+    {
+      "what": "소재는 저장소 밖 /mnt/project-files/promo-1",
+      "why": "영상 용량, 공개 저장소에는 도구·문서만"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "외부 게시·계정 개설·유료 홍보",
+      "state": "pending",
+      "ref": "docs/growth/PROMO-PACKAGE-1/OWNER-APPROVAL.md"
+    }
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 제작·조사",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-15T05:40:00Z",
+  "next_steps": [
+    "PR 병합",
+    "OWNER 승인 대기"
+  ]
+}
