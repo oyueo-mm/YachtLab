@@ -670,8 +670,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return dayKeyFor(secrets.secretFor(date), date);
   }
   private dailyLimits() {
-    const n = Number(this.env.DAILY_PRACTICE_PER_DAY ?? 5);
-    return { practicePerDay: Number.isInteger(n) && n >= 0 ? n : 5, extras: dailyExtrasOn(this.env) ? 2 : 0 };
+    // OWNER-FEEDBACK-1216: one official challenge a day, no same-day practice (the DAILY_PRACTICE_PER_DAY variable is no longer read).
+    return { practicePerDay: 0, extras: dailyExtrasOn(this.env) ? 2 : 0 };
   }
   /**
    * After a finished official attempt (retried on later calls): 1) the ranking board, 2) the C5
@@ -699,9 +699,9 @@ export class UserStore extends DurableObject<Env> implements UserApi {
           await board.count(`score.${Math.floor(score / 25) * 25}`); // anonymous distribution for the operator report
           await board.count("score.sum", score);
           // DAILY-NEXT-1: never write a row to a day that is already closed (no retroactive registration of old records)
-          if (rankingOn && dayPhase(a.date, this.dailyNow()) !== "closed") await board.submit(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.visibility()));
+          if (rankingOn && dayPhase(a.date, this.dailyNow()) !== "closed") await board.submit(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.rangeFor(a.date, a.mode)));
         }
-        if (rankingOn && dailyExtrasOn(this.env)) await board.submitBest(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.visibility()));
+        if (rankingOn && dailyExtrasOn(this.env)) await board.submitBest(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.rangeFor(a.date, a.mode)));
       },
       // C5 (#140) adds UserStore.dailyContentDone; until then the sink is absent and this is a no-op
       activity: async (a) => {
