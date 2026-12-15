@@ -91,6 +91,24 @@ export function plan(files, timings, shards) {
   return bins.map((b) => ({ total: b.total, files: b.files.sort() }));
 }
 
+/**
+ * Estimated minutes-of-work per shard in seconds of wall time (DEVOPS-7, 2nd analysis): the parallel specs share two workers
+ * (sum / 2), then the WebGL2 and frame-time specs run alone (their measured seconds count in full). `planned` makes the plan,
+ * `actual` is what the files really cost; a file missing from `actual` costs the median of the others. Unlike plan()'s own
+ * `total` (which is the cost the planner balances) this is the wall-clock shape of the shard's "Browser checks" step.
+ */
+export function shardWall(files, planned, actual, shards) {
+  const bins = plan(files, planned, shards);
+  assertPartition(files, bins);
+  const known = files.map((f) => actual[f]).filter(Number.isFinite).sort((a, b) => a - b);
+  const median = known.length ? known[Math.floor(known.length / 2)] : 1;
+  const sec = (f) => (Number.isFinite(actual[f]) ? actual[f] : median);
+  return bins.map((b) => {
+    const sum = (phase) => b.files.filter((f) => phaseOf(f) === phase).reduce((t, f) => t + sec(f), 0);
+    return Math.round(sum("parallel") / 2 + sum("gfx") + sum("perf"));
+  });
+}
+
 /** Throws unless the bins hold every file exactly once and nothing else. */
 export function assertPartition(files, bins) {
   const seen = new Map();

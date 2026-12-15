@@ -346,3 +346,51 @@
     }
   }
 }
+
+/* ==========================================================================
+   MOBILE-LANDSCAPE-1: setup screens (사람 vs AI · 사람 vs 사람).
+   The portrait column put a full-width start button over the third option on a 320–390px tall
+   screen. In landscape the options sit in the wide left column and the start button gets its own
+   column on the right, so nothing overlaps and the primary action stays in thumb reach.
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root:root .page-play-setup.main,
+  :root:root .page-pvp-setup.main {
+    max-width: none;
+    padding-bottom: 16px;
+  }
+  :root:root .setup {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(150px, 24vw, 220px);
+    column-gap: 16px;
+    align-items: start;
+  }
+  :root:root .setup-head {
+    grid-column: 1 / -1;
+    margin-bottom: 6px;
+  }
+  :root:root .setup-body {
+    grid-column: 1;
+    gap: 12px;
+  }
+  :root:root .setup-footer {
+    grid-column: 2;
+    grid-row: 2;
+    position: sticky;
+    top: calc(var(--shell-top-space) + 8px);
+    margin-top: 0;
+    padding: 0 0 calc(8px + env(safe-area-inset-bottom));
+    background: none;
+  }
+  :root:root .level-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  :root:root .level-option {
+    padding: 10px 12px;
+    min-height: var(--touch-min, 44px);
+  }
+  :root:root .name-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

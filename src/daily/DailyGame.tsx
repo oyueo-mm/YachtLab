@@ -26,10 +26,10 @@ import { DailyError, type AttemptView } from "./client";
  * After a score the server already made the next turn's first roll — it stays hidden (the previous dice
  * are shown) until the player presses "주사위 굴리기", so the screen plays like any other game.
  */
-export type GameMode = "official" | "practice" | "archive" | "extra1" | "extra2";
+export type GameMode = "official" | "practice" | "archive" | "challenge" | "extra1" | "extra2";
 export type Driver = { mode: GameMode; date: string; step(seq: number, step: DailyStep): Promise<{ attempt: Pick<AttemptView, "status" | "ranked" | "state"> }> };
 
-const MODE_LABEL: Record<GameMode, string> = { official: "공식 기록", extra1: "추가 도전 1 · 최고 기록", extra2: "추가 도전 2 · 최고 기록", practice: "연습 · 기록 안 됨", archive: "지난 도전 · 이 기기 연습" };
+const MODE_LABEL: Record<GameMode, string> = { official: "공식 기록", extra1: "추가 도전 1 · 최고 기록", extra2: "추가 도전 2 · 최고 기록", practice: "연습 · 기록 안 됨", archive: "지난 도전 · 이 기기 연습", challenge: "도전장 · 기록 안 됨" };
 
 export default function DailyGame({ driver, initial, name, onFinished, onExit }: {
   driver: Driver;
@@ -161,7 +161,7 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
             </div>
             <BonusChip card={view.card} />
             <div className="game-tools solo-tools">
-              <button className="text-button" onClick={onExit} aria-label="나가기" title={driver.mode === "archive" ? "나가기 (진행은 저장되지 않아요)" : "나가기 (진행은 서버에 저장돼요)"}>
+              <button className="text-button" onClick={onExit} aria-label="나가기" title={driver.mode === "archive" || driver.mode === "challenge" ? "나가기 (진행은 저장되지 않아요)" : "나가기 (진행은 서버에 저장돼요)"}>
                 <LogOut size={15} /> <span className="tool-label">나가기</span>
               </button>
             </div>

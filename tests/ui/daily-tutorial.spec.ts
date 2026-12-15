@@ -105,6 +105,21 @@ test("친구가 공유한 오늘의 요트 링크는 안내나 소개를 띄우�
   await expect(page.getByText(/친구가 12\/02 오늘의 요트 결과를 공유했어요/)).toBeVisible();
 });
 
+test("로그인하지 않은 방문자가 오늘 날짜 공유 링크를 열면 가입 없이 어제의 도전을 바로 시작한다", async ({ browser }) => {
+  const page = await browserPage(browser, { fresh: true, width: 390 });
+  const writes: string[] = [];
+  page.on("request", (r) => { if (r.url().startsWith(worker.url) && r.method() !== "GET" && r.method() !== "OPTIONS" && r.url().includes("/api/daily")) writes.push(r.method() + " " + r.url()); });
+  await page.goto(at("daily", `&daily=${DATE}`));
+  const note = page.getByRole("note").filter({ has: page.getByRole("button", { name: "어제의 도전 해보기" }) });
+  await expect(note).toBeVisible();
+  await expect(note.getByRole("button", { name: "어제의 도전 해보기" })).toBeVisible();
+  await noHorizontalScroll(page);
+  await note.getByRole("button", { name: "어제의 도전 해보기" }).click();
+  await expect(page.locator(".daily-cards")).toHaveCount(0);
+  await expect(page.locator(".die-button").first()).toBeVisible();
+  expect(writes).toEqual([]);
+});
+
 test("첫 방문 화면에 서비스 소개가 들어 있고 규칙을 아는 사람은 바로 시작한다", async ({ browser }) => {
   const page = await browserPage(browser, { fresh: true, width: 320 });
   await page.goto("");
