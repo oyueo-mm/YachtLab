@@ -206,7 +206,7 @@
 | | | D-1125~D-1129 | SHOP-PC-1 (PC 상점 상세 레이아웃, D-1125 사용) |
 | | | D-1100~D-1109 | MULTI-REVIEW-1 (3·4인 리뷰 연구, D-1100~D-1104 사용) |
 | | | D-1145~D-1149 | COSMETIC-COLLECTION-2 (신규 주사위·보드판 컬렉션, D-1145 사용) |
-| | | D-1550~D-1559 | GROWTH-FIRST-1 사용자 확보 최우선(D-1550 사용: 성과 지표 재조정·실험 등록부·중단 규칙, [GROWTH-FIRST-1](../growth/GROWTH-FIRST-1.md)) |
+| | | D-1550~D-1559 | GROWTH-FIRST-1 사용자 확보 최우선(D-1550·D-1551 사용: D-1551 도전장 단계·유료 채널 보류·포털 보류; 성과 지표 재조정·실험 등록부·중단 규칙, [GROWTH-FIRST-1](../growth/GROWTH-FIRST-1.md)) |
 | | | D-1450~D-1529 | COMMERCIALIZATION-1 사업화(A 광고 1450~1459, B 행정 1460~1469, C 개인정보 1470~1489(1480 사용), E SEO 1490~1499, F 경제 1500~1509, G 결제·앱·패스 1510~1519, D 비용 1520~1529; [로드맵](../commercialization/COMMERCIALIZATION-1-ROADMAP.md)) |
 | | | D-1000~D-1009 | IOS-COMPAT-1 (iPhone 호환: IOS-AUTH-1 로그인 D-1000~D-1002 사용, IOS-AUDIO-1 소리는 D-1003~ 예약) |
 | | | D-950~D-959 | PASS-INSIGHT-1 (분석 패스·주 3회 무료 상세 리뷰 권한·차감·보안 설계, D-950~D-956 사용) |
