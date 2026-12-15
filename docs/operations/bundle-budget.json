@@ -1,0 +1,6 @@
+{
+  "note": "첫 화면에 정적으로 실리는 JS 합계 예산(바이트). 2026-12-15 main 3ad5809 실측 raw 871089 / gzip 284075 + 약 8% 여유. 예산을 올릴 때는 PR에 근거와 전후 실측을 적는다. 측정: npm run build && node scripts/perf/bundle-size.mjs",
+  "measured": { "raw": 871089, "gzip": 284075, "commit": "3ad5809", "at": "2026-12-15" },
+  "maxRawBytes": 940000,
+  "maxGzipBytes": 307000
+}
