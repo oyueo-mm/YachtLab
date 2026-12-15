@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 249,
-  "active": 144,
+  "tasks": 250,
+  "active": 145,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 50,
-   "verify": 72,
+   "verify": 73,
    "merge": 8,
    "research": 12,
    "live": 4,
@@ -10074,6 +10074,53 @@
     "대상은 visited=new이고 튜토리얼 결과·자동 튜토리얼 기록이 없는 브라우저만. 답(experienced/skipped/completed)은 기존 tutorial-outcom",
     "기존 조작 튜토리얼(Tutorial.tsx)을 lesson 모드로 3단계에 그대로 넣고, 앞뒤에 목표·턴 진행·12족보(TutorialRules)·고르기 퀴즈 3문제·보너스/승리 ",
     "관전 링크·튜토리얼/연습 화면·연구실·관리자·로그인 복귀(#login) 위에는 띄우지 않는다. Esc로 닫히지 않고 명시적 선택·건너뛰기만"
+   ]
+  },
+  {
+   "id": "OWNER-FEEDBACK-1216-PREVIEW-PHYSICS",
+   "goal": "OWNER-FEEDBACK-1216 §2·§3: 상품 미리보기 주사위가 판 밖에서 구르다 멈춘 뒤 안으로 이동하는 문제(P0)와 보드판이 정적 Fallback으로 보이는 문제의 원인 조사·수정",
+   "cycle": "OWNER-FEEDBACK-1216",
+   "track": "PREVIEW-PHYSICS",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Fix dice escaping preview board",
+   "branch": "claude/project-thread-iyjxtu",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-15T20:23:25Z",
+   "lastStep": "던지는 도중 판 크기 변경 재현·수정(시험 수정 전 실패 62px→통과), 일시 WebGL2 실패 재시도, 관련 UI·단위 시험 통과",
+   "nextStep": "PR 독립 검증·병합",
+   "remaining": 2,
+   "remainingFirst": [
+    "실기기에서 크기 변경 외 다른 원인(있다면) 확인",
+    "독립 검증·병합·배포"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 4,
+    "fail": 0,
+    "total": 4
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "던지는 중 판의 주사위 변 단위 크기(W·trayH)가 바뀌면 남은 굴림을 현재 그려진 위치·높이에서 새 판 기준으로 다시 시뮬레이션한다(굴림 종료 때 억지로 끌어들이거나 over",
+    "WebGL2 보드의 컨텍스트 분실·생성 거부는 일시 실패로 보고 8초 뒤 해제, 레이어가 두 번 재시도한다. 장치 한계(소프트웨어 렌더러·half-float 없음·셰이더 오류)는 "
    ]
   },
   {
