@@ -386,6 +386,14 @@ function ChallengeAfter({ run, view, onRetry, onNew }: { run: ChallengeRun; view
   // the result sits under the game: bring it into view so the send button is the first thing seen
   useEffect(() => { box.current?.scrollIntoView({ block: "center" }); }, []);
   const outcome = challengeOutcome(view.score, run.target);
+  // X06c: the expected-score DP strategy on the same dice, computed here after the game (its table loads on demand; no result, no error shown if it cannot)
+  const [ai, setAi] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    setAi(null);
+    import("./challenge-ai").then((m) => m.challengeAiScore(run.id)).then((n) => { if (live) setAi(n); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [run.id, run.nonce]);
   const send = async () => {
     const text = challengeShareText(view.score, run.target, challengeUrl(run.id, view.score));
     const nav = navigator as Navigator & { share?: (data: { text: string }) => Promise<void> };
@@ -405,6 +413,7 @@ function ChallengeAfter({ run, view, onRetry, onNew }: { run: ChallengeRun; view
   return (
     <section ref={box} className="daily-after daily-challenge-after" aria-label="도전장 결과">
       <p><strong>{view.score}점</strong>{run.target !== null && <> · 친구 {run.target}점 {outcome === "win" ? "이겼어요" : outcome === "lose" ? "졌어요" : "동점이에요"}</>}</p>
+      {ai !== null && <p className="daily-challenge-ai" aria-live="polite">{t(view.score > ai ? "daily.challenge.aiWin" : view.score === ai ? "daily.challenge.aiDraw" : "daily.challenge.aiLose", { ai })}</p>}
       <button className="primary" onClick={() => void send()}><Share2 size={16} aria-hidden="true" /> {run.target === null ? "친구에게 도전장 보내기" : "친구에게 다시 도전장 보내기"}</button>
       <button className="secondary" onClick={onRetry}>같은 주사위로 다시</button>
       <button className="secondary" onClick={onNew}>새 도전장</button>

@@ -4,7 +4,7 @@ import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
 /**
  * MOBILE-SHOP (D-240~D-242): the item detail sheet on phones (portrait 320~430px) and low landscape screens.
  * - no horizontal scroll inside the sheet or the page (the collection-note case was 544px wide at 320px)
- * - Lv.1~3 sit right under the preview, the chosen level's words once below them
+ * - Lv.1~3 sit right under the preview (beside it on a low landscape screen), the chosen level's words once below them
  * - the close button and the buy / equip / upgrade buttons stay on screen while the body scrolls
  * - touch targets are at least 44px tall
  */
@@ -76,8 +76,15 @@ test.describe("상품 상세 모바일 레이아웃", () => {
         const preview = dialog.locator(".item-stage > :first-child");
         const tabsBox = (await tabs.boundingBox())!;
         const previewBox = (await preview.boundingBox())!;
-        expect(tabsBox.y).toBeGreaterThanOrEqual(previewBox.y + previewBox.height - 1);
-        expect(tabsBox.y - (previewBox.y + previewBox.height)).toBeLessThan(16);
+        if (size.width > size.height) {
+          // SHOP-UX-2: low landscape puts the levels right beside the (tall) preview, not under a short one.
+          expect(tabsBox.x, `${name}: levels beside the preview`).toBeGreaterThanOrEqual(previewBox.x + previewBox.width - 1);
+          expect(tabsBox.y, `${name}: levels at the preview's top`).toBeLessThan(previewBox.y + previewBox.height / 2);
+          expect(previewBox.height, `${name}: preview height`).toBeGreaterThanOrEqual(size.height * 0.55);
+        } else {
+          expect(tabsBox.y).toBeGreaterThanOrEqual(previewBox.y + previewBox.height - 1);
+          expect(tabsBox.y - (previewBox.y + previewBox.height)).toBeLessThan(16);
+        }
         const moments = dialog.locator(".item-stage .stage-actions").first();
         expect((await moments.boundingBox())!.y).toBeGreaterThan(tabsBox.y);
         await expect(dialog.getByRole("tabpanel")).toHaveCount(1);
