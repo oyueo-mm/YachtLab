@@ -20,7 +20,7 @@ describe("도전장 번호와 링크", () => {
   it("링크는 번호와 점수만 담고, 되돌려 읽으면 같은 값이다", () => {
     const url = new URL(challengeUrl("abcd2345", 187));
     expect(url.hash).toBe("#daily");
-    expect([...url.searchParams.keys()].sort()).toEqual(["ch", "t", "utm_campaign", "utm_medium", "utm_source"]);
+    expect([...url.searchParams.keys()].sort()).toEqual(["ch", "t", "utm_campaign", "utm_content", "utm_medium", "utm_source"]);
     expect(parseChallenge(url.search)).toEqual({ id: "abcd2345", target: 187 });
   });
   it("잘못된 번호·점수는 무시한다", () => {

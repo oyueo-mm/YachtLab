@@ -58,9 +58,9 @@
 - 비용: 현금 0. 개발 시간은 X06a 완료, X06b 소규모 [추정].
 
 ## 6. X06b 구현 결과 (12-15)
-- 코드: `src/daily/challenge.ts`(도전 번호 8자, 공개 상수 HMAC 키, 링크 `?ch=<번호>&t=<점수>#daily`·`utm_source=share&utm_medium=referral&utm_campaign=organic`), `DailyPage`의 도전장 초대·시작·결과 컴포넌트, `DailyGame` 모드 `challenge`("도전장 · 기록 안 됨").
+- 코드: `src/daily/challenge.ts`(도전 번호 8자, 공개 상수 HMAC 키, 링크 `?ch=<번호>&t=<점수>#daily`·`utm_source=share&utm_medium=referral&utm_campaign=c006&utm_content=k013`(등록부 코드. 자유 문구는 집계에서 `other`가 되므로 불투명 코드를 쓴다)), `DailyPage`의 도전장 초대·시작·결과 컴포넌트, `DailyGame` 모드 `challenge`("도전장 · 기록 안 됨").
 - 흐름: 친구가 링크 공유 → 받는 사람이 열면 "친구가 N점으로 도전장을 보냈어요" 카드 → **가입 없이** 같은 주사위 12라운드 → "나 M점 vs 친구 N점" → "새 도전장 보내기"(자기 점수가 담긴 새 링크)·"같은 주사위로 다시". 공유는 `navigator.share` 우선, 없으면 복사.
 - 보상·기록·순위·퀘스트·서버 요청 없음(시험으로 `/api/daily` 비GET 0건 확인). 같은 번호면 같은 주사위, 굴림 수·칸 순서가 달라도 라운드별 첫 눈은 위치로 고정(단위 시험).
 - 시험: `tests/daily-challenge.test.ts`(8), `tests/ui/daily-challenge.spec.ts`(390×800·320×640·844×390·1280×900 끝까지 플레이·복사 링크 검증, 도전장 만들기 흐름), 기존 `daily-tutorial.spec.ts` 공유 링크 2건.
-- 한계: URL의 목표 점수는 위조 가능(표시용). 번호가 공개 상수 키라 사전 계산이 가능하지만 이득이 없는 모드다. 체인 길이·완료율은 **미측정**(PLAY_STATS 닫힌 어휘에 키를 더하지 않았다).
+- 한계: URL의 목표 점수는 위조 가능(표시용). 번호가 공개 상수 키라 사전 계산이 가능하지만 이득이 없는 모드다. PLAY_STATS가 켜지면 `utm.cmp|share|c006|k013`(신규 방문자 수)과 `acq.first_game|share|c006`(첫 판 시작률)로 체인 유입의 첫 판 전환을 읽는다. 체인 길이·완료율은 **미측정**(PLAY_STATS 닫힌 어휘에 키를 더하지 않았다).
 - 읽을 수 있는 신호(지금): Cloudflare 참조·방문 중 `?ch=` 경로(경로별 방문이 보이면), 공유 클릭(`share.*`). 판단은 §4 가설 기준.
