@@ -8,7 +8,6 @@ import type { PlayerView } from "../../online/server-engine";
 import { MULTI_MAX_SEATS, MULTI_MIN_SEATS, type MultiReviewMatch } from "./model";
 import type { SeatState, Step } from "./review";
 
-const missing = t("rm.src.missing");
 
 export const isMultiSource = (value: unknown): value is MultiReviewMatch => !!value && typeof value === "object" && (value as { kind?: string }).kind === "multi";
 
@@ -35,7 +34,7 @@ export function fromOnlineMulti(view: PlayerView, history: readonly OnlineEvent[
   if (n < MULTI_MIN_SEATS || n > MULTI_MAX_SEATS) return t("rm.src.size", { max: MULTI_MAX_SEATS });
   const ordered = [...history].sort((a, b) => a.seq - b.seq);
   if (ordered[0]?.type !== "matchCreated" || ordered.at(-1)?.type !== "matchFinished" ||
-      ordered.some((event, index) => event.seq !== index + ordered[0].seq)) return missing;
+      ordered.some((event, index) => event.seq !== index + ordered[0].seq)) return t("rm.src.missing");
   const ids = view.players.map((player) => player.playerId);
   const simultaneous = view.mode === "simultaneous";
   const cards: Card[] = ids.map(() => ({}));
@@ -59,7 +58,7 @@ export function fromOnlineMulti(view: PlayerView, history: readonly OnlineEvent[
       if (seat >= 0) { out.add(seat); current[seat] = null; }
     } else if (event.type === "diceRolled") {
       const seat = ids.indexOf(event.playerId);
-      if (seat < 0) return missing;
+      if (seat < 0) return t("rm.src.missing");
       const before = current[seat];
       if (before) {
         // The dice kept at this roll are the decision made on `before`.
@@ -73,7 +72,7 @@ export function fromOnlineMulti(view: PlayerView, history: readonly OnlineEvent[
       current[seat] = { dice: event.dice, roll: event.roll, round, sheet: simultaneous ? roundSheet : sheets(cards, out) };
     } else if (event.type === "categoryScored") {
       const seat = ids.indexOf(event.playerId);
-      if (seat < 0) return missing;
+      if (seat < 0) return t("rm.src.missing");
       const before = current[seat];
       if (before) steps.push({
         seat, round: before.round, seats: before.sheet, dice: before.dice, rollsDone: before.roll as 1 | 2 | 3,

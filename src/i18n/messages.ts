@@ -14,6 +14,7 @@ import { boardSplitKo } from "./board-split";
 import { onboardingKo } from "./onboarding";
 import { shopExperienceKo } from "./shop-experience";
 import { questsKo } from "./quests";
+import { shellChromeKo } from "./shell-chrome";
 
 /**
  * Message catalogue. Korean is the source of truth: its keys define `MessageKey`, and every other
@@ -37,6 +38,7 @@ export const ko = {
   ...onboardingKo,
   ...shopExperienceKo,
   ...questsKo,
+  ...shellChromeKo,
   "screen.load.failed": "화면을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
   "screen.load.retry": "다시 불러오기",
   "err.TRY_LATER": "잠시 후 다시 시도해 주세요.",
@@ -50,6 +52,8 @@ export const ko = {
   "stats.consent.body": "경기 수·화면 이용 같은 합계 숫자만 보내 서비스를 개선해요. 이름·기기 식별자·IP는 보내지 않고, 설정에서 언제든 끌 수 있어요.",
   "stats.consent.accept": "동의",
   "stats.consent.decline": "동의 안 함",
+  "settings.language.title": "언어",
+  "settings.language.note": "화면 언어를 바꿔요. 바꾸면 화면을 다시 불러와요",
   "settings.aiReactions.title": "AI 반응",
   "settings.aiReactions.note": "AI 상대가 경기 중 짧은 이모티콘·인사를 보여요. 주사위·AI 수·결과에는 영향이 없어요",
   "settings.aiReactions.off": "끔",
@@ -66,7 +70,18 @@ export type MessageKey = keyof typeof ko;
 export type Messages = Partial<Record<MessageKey, string>>;
 export type Params = Record<string, string | number>;
 
-const catalogues: Record<Locale, Messages> = { ko, en: {}, ja: {} };
+const catalogues: Record<Locale, Messages> = { ko, en: {}, ja: {}, "zh-Hans": {}, "zh-Hant": {}, es: {}, de: {}, fr: {}, pt: {} };
+
+/** Lazy loaders: a locale's catalogue is its own chunk, fetched only when that language is active. */
+const loaders: Partial<Record<Locale, () => Promise<{ default: Messages }>>> = {
+  en: () => import("./en"),
+};
+
+/** Loads and registers the catalogue of `locale` (no-op for Korean and for locales without a catalogue yet). */
+export async function loadLocale(locale: Locale): Promise<void> {
+  const load = loaders[locale];
+  if (load) registerMessages(locale, (await load()).default);
+}
 
 /** Registers (or replaces) the messages of a locale; used by lazily loaded dictionaries. */
 export function registerMessages(locale: Locale, messages: Messages): void {
