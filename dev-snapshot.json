@@ -11550,21 +11550,23 @@
    "track": "UX",
    "status": "in_progress",
    "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "Redesign shop preview as showcase",
    "branch": "claude/project-thread-eu1pff",
-   "prs": [],
-   "head": null,
-   "updatedAt": "2026-12-15T11:10:00Z",
-   "lastStep": "쇼케이스·카테고리 구현, 설계 문서 SHOP-UX-1.md, D-1441",
-   "nextStep": "시험 회귀 확인 후 PR(ready), 독립 검증 요청",
+   "prs": [
+    694
+   ],
+   "head": "ebbc1ec",
+   "updatedAt": "2026-12-15T14:04:08Z",
+   "lastStep": "#694 병합·배포 성공(ebbc1ec). SHOP-UX-2 후속(가로 상세) 구현",
+   "nextStep": "후속 PR 병합",
    "remaining": 3,
    "remainingFirst": [
-    "기존 상점 시험 회귀 확인",
-    "320~768·가로 점검(가로 넘침·터치 크기)",
-    "독립 검증, PR"
+    "후속 PR(가로 상세 레이아웃) 검증·병합",
+    "인벤토리 가로 레일(보류, 카드 클릭 가림 문제)",
+    "PLAY_STATS 켜진 뒤 성장 지표 측정"
    ],
    "dependsOn": [],
    "wait": null,
