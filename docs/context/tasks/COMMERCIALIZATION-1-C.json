@@ -76,6 +76,11 @@
       "id": "D-1486",
       "what": "사이트 CSP script-src에 Cloudflare Web Analytics 비콘 경로 접두사만 허용, 방침 3·7·8항 갱신",
       "why": "OWNER 12-15 01:15Z A안 결정, 관리자 웹 통계 수집 복구"
+    },
+    {
+      "id": "D-1487",
+      "what": "광고 도입 대비 방침·약관 개정 초안 문서(본문은 광고 활성화 묶음에서 시행일을 나눠 변경), 푸터 링크는 SEO 스레드 구현",
+      "why": "코디네이터 12-15 12:24Z 전달, 방침 5행 약속"
     }
   ],
   "metrics": {
@@ -100,5 +105,5 @@
   ],
   "cycle": "COMMERCIALIZATION-1",
   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeHiuKgdNjL9QSC2Q5T332Na",
-  "updated_at": "2026-12-15T01:20:00Z"
+  "updated_at": "2026-12-15T12:26:00Z"
 }
