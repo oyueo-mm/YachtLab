@@ -26,9 +26,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "보드판 아트 개선 비교안(연구실)",
-    "시너지 연출 개선 비교안",
-    "실기기 GPU 성능(미측정)"
+    "PR 병합, OWNER가 연구실에서 개선안 선택(채택 시 별도 결정)",
+    "실기기 GPU·WebGL2 성능 미측정"
   ],
   "decisions": [
     {
@@ -65,6 +64,11 @@
       "what": "주사위 표시 이름을 천사·악마로 변경(id·가격·확률 불변), 보드판 아트 개선은 연구실 비교안",
       "why": "OWNER 12-15 cmsg_012b5mPN1bhJJ1JNbsYDmRxeFhVafvPLsjEP8wx5XDgrYU",
       "ref": "D-1426"
+    },
+    {
+      "what": "천국·지옥 3차 개선안(.r3, 각 3안)을 연구실 비교안으로 추가, 운영 상품은 덮어쓰지 않음. 시너지 4조합을 같은 필드(uAff)로 재질 변화로 표현",
+      "why": "OWNER 12-15 cmsg_012b5mPN1bhJJ1JNbsYDmRxeFhVafvPLsjEP8wx5XDgrYU",
+      "ref": "D-1427"
     }
   ],
   "approvals": [
