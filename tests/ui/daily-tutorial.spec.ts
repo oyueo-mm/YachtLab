@@ -110,7 +110,7 @@ test("로그인하지 않은 방문자가 오늘 날짜 공유 링크를 열면 
   const writes: string[] = [];
   page.on("request", (r) => { if (r.url().startsWith(worker.url) && r.method() !== "GET" && r.method() !== "OPTIONS" && r.url().includes("/api/daily")) writes.push(r.method() + " " + r.url()); });
   await page.goto(at("daily", `&daily=${DATE}`));
-  const note = page.locator(".daily-shared");
+  const note = page.getByRole("note").filter({ has: page.getByRole("button", { name: "어제의 도전 해보기" }) });
   await expect(note).toBeVisible();
   await expect(note.getByRole("button", { name: "어제의 도전 해보기" })).toBeVisible();
   await noHorizontalScroll(page);
