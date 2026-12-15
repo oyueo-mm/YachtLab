@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain ESM script without types
-import { balance, mergeRuns, parseRunLogs } from "../scripts/ci/refresh-timings.mjs";
+import { balance, mergeRuns, parseRunLogs, workflowShards } from "../scripts/ci/refresh-timings.mjs";
+// @ts-expect-error plain ESM script without types
+import { shardWall, GFX_SPECS } from "../scripts/ci/shard-plan.mjs";
 // @ts-expect-error plain ESM script without types
 import { dist, quantile, runFacts, summarize } from "../scripts/ci/ci-baseline.mjs";
 
@@ -27,6 +29,16 @@ describe("shard time table refresh (DEVOPS-7)", () => {
     expect(good.spread).toBeLessThan(bad.spread + 1);
     expect(good.totals.reduce((s: number, x: number) => s + x, 0)).toBe(190);
     expect(bad.totals.reduce((s: number, x: number) => s + x, 0)).toBe(190);
+  });
+  it("estimates a shard's wall time as parallel/2 plus the specs that run alone, with the workflow's real shard count", () => {
+    const gfx = GFX_SPECS[0] as string;
+    const files = [gfx, "a.spec.ts", "b.spec.ts"];
+    const real = { [gfx]: 60, "a.spec.ts": 40, "b.spec.ts": 40 };
+    const wall = shardWall(files, real, real, 2);
+    // gfx counts double in the plan, so it gets a shard to itself: 60 alone; a+b share the other: (40+40)/2
+    expect([...wall].sort((x: number, y: number) => x - y)).toEqual([40, 60]);
+    expect(workflowShards("env:\n  SHARDS: 8\n")).toBe(8);
+    expect(workflowShards()).toBeGreaterThanOrEqual(6);
   });
 });
 

@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ghGet, mapPool } from "./delivery-api.mjs";
-import { assertPartition, plan, specFiles } from "./shard-plan.mjs";
+import { assertPartition, plan, shardWall, specFiles } from "./shard-plan.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TIMINGS = join(root, "scripts/ci/playwright-timings.json");
@@ -60,6 +60,13 @@ export function balance(files, planned, actual, shards) {
   return { totals, spread: Math.max(...totals) - Math.min(...totals) };
 }
 
+/** The shard count deploy.yml really uses (`SHARDS: N` in the workflow env), so the prediction scores the real plan. */
+export function workflowShards(text = readFileSync(join(root, ".github/workflows/deploy.yml"), "utf8")) {
+  const m = /^\s*SHARDS:\s*(\d+)\s*$/m.exec(text);
+  if (!m) throw new Error("SHARDS not found in deploy.yml");
+  return Number(m[1]);
+}
+
 function fullLaneRuns(repo, want) {
   const picked = [];
   for (let page = 1; page <= 6 && picked.length < want; page += 1) {
@@ -68,7 +75,7 @@ function fullLaneRuns(repo, want) {
       if (!["pull_request", "schedule", "push"].includes(run.event) || run.head_branch === "automation/context-sync") continue;
       const jobs = ghGet(`repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`).jobs ?? [];
       const shards = jobs.filter((j) => /^browser \(\d+\)$/.test(j.name) && j.conclusion === "success");
-      if (shards.length >= 6 && jobs.some((j) => j.name === "unit" && j.conclusion === "success")) picked.push({ run, shards });
+      if (shards.length >= 4 && jobs.some((j) => j.name === "unit" && j.conclusion === "success")) picked.push({ run, shards });
       if (picked.length >= want) break;
     }
   }
@@ -87,11 +94,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   });
   const merged = mergeRuns(runs, files);
   const old = JSON.parse(readFileSync(TIMINGS, "utf8")).files ?? {};
-  const before = balance(files, old, merged, 6), after = balance(files, merged, merged, 6);
+  const n = workflowShards();
+  const wall = (planned) => shardWall(files, planned, merged, n);
+  const before = wall(old), after = wall(merged);
+  const spread = (xs) => Math.max(...xs) - Math.min(...xs);
   const covered = files.filter((f) => merged[f] !== undefined).length;
   console.log(`runs used: ${picked.map((p) => p.run.id).join(", ")}`);
   console.log(`spec files: ${files.length}, measured: ${covered}, stale-table coverage: ${files.filter((f) => old[f] !== undefined).length}`);
-  console.log(`6-shard plan scored on the NEW measurements — planned with the old table: ${before.totals.join(" ")} (spread ${before.spread} s); planned with the new table: ${after.totals.join(" ")} (spread ${after.spread} s)`);
+  // wall per shard = parallel specs / 2 workers + gfx and perf specs alone (the real shape of the browser step)
+  console.log(`${n}-shard plan scored on the NEW measurements (est. wall s per shard = parallel/2 + gfx + perf) — planned with the old table: ${before.join(" ")} (max ${Math.max(...before)}, spread ${spread(before)}); planned with the new table: ${after.join(" ")} (max ${Math.max(...after)}, spread ${spread(after)})`);
   if (process.argv.includes("--apply")) {
     const doc = JSON.parse(readFileSync(TIMINGS, "utf8"));
     const keep = Object.fromEntries(files.filter((f) => merged[f] === undefined && old[f] !== undefined).map((f) => [f, old[f]]));
