@@ -95,7 +95,13 @@ async function macroRollTall(rig) {
   await rig.settle(200);
   await rig.shoot(3600, (u, v) => (v < 120 ? 1 : v < 420 ? 0.3 : v < 900 ? 0.22 : 1));
   rig.mark("result");
-  await rig.shoot(2200);
+  await rig.shoot(1400);
+  // 요트 기록 뒤 실제 장면(점수 반영·주사위 귀환)을 이어 찍어 결과 뒤가 정지 화면이 되지 않게 한다
+  rig.mark("record");
+  await page.locator('[data-category="yacht"] .score-option').first().click();
+  await page.mouse.move(4, 4);
+  await rig.settle(200);
+  await rig.shoot(2600);
 }
 
 const scenarios = {

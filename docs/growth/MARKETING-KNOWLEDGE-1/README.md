@@ -42,3 +42,6 @@
 세로 전용 촬영(3차): `node scripts/promo/scenarios.mjs last-die-tall --out /tmp/rawt --dsf 3`(≈3분) → `PROMO_RAW=/tmp/rawt python3 scripts/promo/edl/build_last_die_tall.py /tmp/edl` → sound.py → edit.py → qc.py. 게임의 태블릿 세로 폭(768 CSS px)에서 보드가 세로로 긴 열(약 398×720)로 놓이는 실제 레이아웃을 구역(clip)만 찍는다. 자세한 내용은 PROTOTYPES-2026-12-15.md §3차.
 
 몽타주(4차): `last-die-tall`+`macro-roll-tall` 촬영 → `python3 scripts/promo/merge-raw.py $PROMO_RAW/montage $PROMO_RAW/macro-roll-tall-hell $PROMO_RAW/last-die-tall-heaven` → `PROMO_RAW=… python3 scripts/promo/edl/build_montage.py /tmp/edl` → sound.py → edit.py → qc.py.
+
+가벼운 실험 클립 5종(YACHTLAB-GROWTH-FIRST): [08-LIGHT-CLIPS-1.md](08-LIGHT-CLIPS-1.md) · `python3 scripts/promo/edl/build_light_clips.py`. 영상은 `/mnt/project-files/promo-2/light/`.
+정지 이미지·GIF·게시 문안(OVERNIGHT-1 §5): [09-STILLS-AND-COPY-1.md](09-STILLS-AND-COPY-1.md) · `PROMO_RAW=<촬영 상위 폴더> python3 scripts/promo/cards.py <출력>`. 결과는 `/mnt/project-files/promo-2/cards/`·`gif/`.
