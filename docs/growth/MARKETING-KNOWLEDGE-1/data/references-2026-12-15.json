@@ -1,0 +1,102 @@
+{
+ "measured": "2026-12-15, 사용자 컴퓨터 내장 브라우저, 재생 중 ~30ms 샘플링(컷 근사·상대 dB). 귀로 듣지 않음. 창이 가려지면 신뢰 낮음(quality 표시).",
+ "items": [
+  {
+   "id": "3w-kNLF-8-c",
+   "title": "First Roll Yahtzee of Sixes! #shorts",
+   "channel": "(YouTube Short)",
+   "url": "https://www.youtube.com/watch?v=3w-kNLF-8-c",
+   "dur": 42.9,
+   "nCuts": 0,
+   "asl": 42.9,
+   "cuts": "",
+   "db": "-15,-16,-17,-15,-18,-21,-17,-15,-16,-16,-18,-24,-19,-19,-16,-19,-15,-17,-19,-22,-19,-21,-16,-23,-24,-16,-18,-19,-18,-17,-16,-19,-17,-18,-20,-15,-17,-19,-18,-16,-19,-17,-17",
+   "silences": "21.6-22.0, 34.6-35.0",
+   "notes": "single continuous take: face-cam crop of a man's eyes/forehead on top, a web Yahtzee app (colored square dice, score table) below; no cuts for 43s; the headline claim (first-roll yahtzee of sixes) is the title, the video itself is long and flat; loudness flat -15..-24 dB (continuous voice/talk)"
+  },
+  {
+   "id": "5XtWKzvqJoU",
+   "title": "Yahtzee with Buddies TV Ad (Scopely)",
+   "url": "https://www.youtube.com/watch?v=5XtWKzvqJoU",
+   "dur": 31.0,
+   "nCuts": 19,
+   "asl": 1.55,
+   "firstCut": 0.04,
+   "cuts": "0,0.4,0.6,0.9,1.9,2.2,2.5,9.5,9.8,10.8,11,14.9,15.1,22.4,24.6,24.9,26,26.3,30",
+   "db": "steady -25..-30 dB, dips at 8-10 and 14; final silence",
+   "notes": "fully animated cartoon: smiling dice mascot characters on a European street with trees, a phone showing a red screen and a 'Yahtzee!' banner, sung jingle with burned-in subtitles ('it's time to shape score and shout Yahtzee'). Quick cuts 0-2.5 s (0.3-0.4 s each) then slower scenes. Only one frame viewed (~6 s); sheet overlay not viewable (pane hidden)."
+  },
+  {
+   "id": "9rQm8qyYrSo",
+   "title": "YACHT DICE ON THE FIRST ROLL",
+   "channel": "(YouTube Short)",
+   "url": "https://www.youtube.com/watch?v=9rQm8qyYrSo",
+   "dur": 29.3,
+   "nCuts": 0,
+   "asl": 29.3,
+   "cuts": "",
+   "db": "-29,-24,-20,-27,-30,-45,-35,-26,-27,-18,-17,-17,-20,-28,-18,-17,-17,-32,-20,-25,-35,-21,-29,-17,-28,-30,-16,-20,-37,-37",
+   "silences": "5.25-6.22, 6.51-6.7, 20.1-20.5, 21.1-21.3, 22.2-22.5, 24.9-25.3",
+   "notes": "single continuous take, no cuts. Split screen: red-felt dice tray on top half with dice already rolling at 0.1s; two people (face-cam reaction) on the bottom half; 'Yacht' text label appears at ~17s with five matching dice; loudness lulls between rolls (5.2-6.7s, 20-25s). Sheet viewed.",
+   "views": "검색 결과에서 조회수 미확인(쇼츠 목록은 조회수 필드 없음)"
+  },
+  {
+   "id": "E2AdLWsRuHg",
+   "title": "Dicey Dungeons Launch Trailer (Terry Cavanagh)",
+   "dur": 49.9,
+   "nCuts": 28,
+   "asl": 1.72,
+   "firstCut": 0.23,
+   "views": "119,294 (7 yrs ago, search list)",
+   "notes": "opens on large die at 0.1s, ink-splash cut, Lady Luck character scenes, text 'YOU RECEIVE AN EXTRA DICE!', loudness steady -15..-18 dB"
+  },
+  {
+   "id": "VUyP21iQ_-g",
+   "title": "Balatro - Official Launch Trailer",
+   "channel": "IGN",
+   "url": "https://www.youtube.com/watch?v=VUyP21iQ_-g",
+   "dur": 67.6,
+   "views": "51만(검색 목록, 2026-12-15 확인)",
+   "published": "2년 전",
+   "nCuts": 45,
+   "asl": 1.47,
+   "firstCut": 6.6,
+   "cuts": "6.6,6.9,7.2,7.4,7.7,8,8.6,9.5,10.3,13.7,14.7,15.6,16.5,17.5,19.1,20.5,21,24.1,25.2,26.8,29.4,31.5,32.4,33.6,34,36.1,36.9,37.2,39.3,39.6,39.9,40.8,42.6,43.3,43.9,44.8,45.4,46.7,50.5,52.3,53.2,54,54.9,58.2,67.3",
+   "db": "-17,-19,-21,-21,-18,-17,-18,-21,-17,-17,-19,-18,-19,-17,-21,-17,-20,-19,-19,-19,-18,-19,-18,-22,-17,-18,-18,-17,-19,-19,-18,-19,-19,-22,-17,-20,-19,-25,-28,-18,-21,-17,-20,-19,-18,-18,-19,-20,-20,-22,-20,-19,-18,-17,-18,-19,-15,-21,-16,-25,-20,-19,-23,-24,-26,-30,-34,-45",
+   "notes": "0-6.6s: dark void, animated Joker card character with speech bubble 'Hello!' (character cold open, no gameplay); cut to gameplay UI at 6.6s; sheet frames at 13.5/27/40/54s show card hand close-ups with swirling colored backgrounds; chapter markers in description (intro to jokers 0:00, card enhancements 0:24, special cards 0:39)"
+  },
+  {
+   "id": "YfM8cl_JWr8",
+   "title": "Dice Dreams: Is Kate Beckinsale really a thief? (Dice Dreams ad, 30s)",
+   "url": "https://www.youtube.com/watch?v=YfM8cl_JWr8",
+   "dur": 30.0,
+   "nCuts": 15,
+   "asl": 1.88,
+   "firstCut": 3.8,
+   "cuts": "3.8,5.5,7.8,9.1,10.2,13.7,15.6,16.5,18.3,19.2,20.1,21,22.4,23.6,25.6",
+   "db": "-17..-22 steady until 21s, then dip -37..-29 (21-25s), then loud -15..-16 (final ~5s)",
+   "notes": "celebrity live-action skit: rooftop city night with a costumed actress, behind-the-scenes studio set with child and crew, bottom subtitles; sampled frames (0-24s) show no gameplay at all; playable game appears later or not at all. Sheet viewed (12 frames)"
+  },
+  {
+   "id": "cP6s1ziO4HQ",
+   "title": "Yahtzee Odds: 1 in 1,296 on One Roll, 4.6% in Three #Shorts",
+   "channel": "(YouTube Short)",
+   "url": "https://www.youtube.com/watch?v=cP6s1ziO4HQ",
+   "dur": 61.1,
+   "nCuts": 0,
+   "asl": 61.1,
+   "cuts": "",
+   "db": "-19,-19,-19,-18,-21,-20,-16,-23,-16,-17,-17,-21,-23,-17,-19,-21,-17,-22,-20,-16,-19,-18,-16,-19,-17,-18,-23,-17,-20,-17,-18,-19,-16,-17,-20,-19,-17,-19,-17,-19,-22,-16,-17,-19,-21,-17,-19,-16,-18,-22,-18,-15,-20,-19,-24,-15,-20,-24,-16,-19,-47,-120",
+   "silences": "23 short gaps 0.2-0.6s every ~2.5-3s (voice-over sentence pauses)",
+   "notes": "infographic/animated text, no gameplay: opens at 0.1s on a huge yellow '1 in 1,296' on dark navy with 'A YAHTZEE ON ONE ROLL' sub-line, bold caption bar at the bottom ('Five matching dice in one roll'); numbers-as-hook; narrated voice-over with sentence pauses every ~3s; 6.0s title 'YAHTZEE THE REAL ODDS' with five dice icons; later slides: 7,776 outcomes, ≈46% = 4.6%, full house odds. Content is the strategic/probability curiosity segment."
+  },
+  {
+   "id": "hoSRP-w-5K0",
+   "title": "Peglin Early Access Release Trailer (Red Nexus Games)",
+   "dur": 53.3,
+   "quality": "partial: window hidden, cut detection unreliable (10 cuts, first 13.4s looks undercounted)",
+   "db": "steady -13..-17 dB, silence only at very end",
+   "sheet": "gameplay-dominated (pachinko-roguelike, gameplay UI throughout), thumbnails every ~10s show same playfield with UI panels"
+  }
+ ]
+}

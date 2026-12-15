@@ -14,8 +14,9 @@ export const SEED = { yacht: 563, full: 20, large: 29, four: 45 };
 export const PORTRAIT = { vw: 540, vh: 960, w: 1080, h: 1920 };
 export const WIDE = { vw: 960, vh: 540, w: 1920, h: 1080 };
 
-export async function session(browser, fmt, { look, seed, settings = {}, sound = false } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: fmt.vw, height: fmt.vh }, deviceScaleFactor: fmt.w / fmt.vw, locale: "ko-KR", isMobile: fmt === PORTRAIT, hasTouch: fmt === PORTRAIT });
+export async function session(browser, fmt, { look, seed, settings = {}, sound = false, dsf } = {}) {
+  // dsf: 렌더 배율(기본은 출력 해상도/뷰포트). 프레임 고정 촬영(step-record)은 3배로 찍어 확대 구도에도 화질을 남긴다.
+  const ctx = await browser.newContext({ viewport: { width: fmt.vw, height: fmt.vh }, deviceScaleFactor: dsf ?? fmt.w / fmt.vw, locale: "ko-KR", isMobile: fmt === PORTRAIT || fmt.mobile === true, hasTouch: fmt === PORTRAIT || fmt.mobile === true });
   const page = await ctx.newPage();
   await page.route(/workers\.dev|api\.yachtdicelab|\/api\//, (r) => r.abort());
   if (sound) await page.addInitScript(AUDIO_TAP);
