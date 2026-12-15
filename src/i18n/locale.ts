@@ -28,8 +28,12 @@ export function isLocale(v: unknown): v is Locale {
 export function getLocale(): Locale {
   return current;
 }
+// This module is also compiled without the DOM lib (worker project), so browser globals are reached through a loose view.
+type Browser = { document?: { documentElement: { lang: string } }; localStorage?: { getItem(k: string): string | null; setItem(k: string, v: string): void }; location?: { href: string; replace(u: string): void } };
+const browser = (): Browser => globalThis as unknown as Browser;
 function syncDocument(): void {
-  if (typeof document !== "undefined") document.documentElement.lang = current;
+  const doc = browser().document;
+  if (doc) doc.documentElement.lang = current;
 }
 export function setLocale(next: Locale): void {
   if (!isLocale(next) || next === current) return;
@@ -65,7 +69,7 @@ export function detectLocale(languages: readonly string[], allowed: readonly Loc
 
 function readStored(): Locale | null {
   try {
-    const v = globalThis.localStorage?.getItem(LOCALE_STORAGE_KEY);
+    const v = browser().localStorage?.getItem(LOCALE_STORAGE_KEY);
     return isLocale(v) && SELECTABLE_LOCALES.includes(v) ? v : null;
   } catch {
     return null;
@@ -86,13 +90,14 @@ export function resolveInitialLocale(search: string, languages: readonly string[
 export function chooseLocale(next: Locale): void {
   if (!SELECTABLE_LOCALES.includes(next)) return;
   try {
-    globalThis.localStorage?.setItem(LOCALE_STORAGE_KEY, next);
+    browser().localStorage?.setItem(LOCALE_STORAGE_KEY, next);
   } catch {
     // Storage blocked: the choice lasts only until the next visit.
   }
-  if (typeof location !== "undefined") {
-    const url = new URL(location.href);
+  const loc = browser().location;
+  if (loc) {
+    const url = new URL(loc.href);
     url.searchParams.delete("lang");
-    location.replace(url.toString());
+    loc.replace(url.toString());
   }
 }
