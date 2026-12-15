@@ -3040,17 +3040,18 @@
    "thread": "Grow search traffic with SEO and GEO",
    "branch": "claude/project-thread-n4zs0o",
    "prs": [
-    659
+    659,
+    681
    ],
    "head": null,
-   "updatedAt": "2026-12-14T12:14:08Z",
-   "lastStep": "실서비스 점검, Organization JSON-LD, 성장 실험 계획 문서",
+   "updatedAt": "2026-12-15T05:37:32Z",
+   "lastStep": "Search Console 실측 기준선·주간 비교 스크립트·수집 경로 문서",
    "nextStep": "PR #659 CI 통과 확인",
    "remaining": 4,
    "remainingFirst": [
-    "콘솔 28일 값 Chrome 수집(재연결 시)",
-    "기존 페이지 보강",
-    "영상 소재 제작"
+    "Bing API 키 발급(로그인 후)·수집기",
+    "네이버 대체 경로",
+    "주간 보고서 비공개 저장 단계"
    ],
    "dependsOn": [],
    "wait": null,
