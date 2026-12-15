@@ -20,9 +20,19 @@ test("상점 상세 '크게 체험하기': 하나의 스테이지만 살아 있�
   const box = await exp.locator(".fx-preview").boundingBox();
   const vp = page.viewportSize()!;
   expect(box!.height).toBeGreaterThan(vp.height * 0.4);
+  // the showcase opens in 감상 mode: a scene timeline plays by itself, the manual controls are one tap away in 상세
+  const timeline = exp.getByRole("navigation", { name: "장면 타임라인" });
+  await expect(timeline.getByRole("button", { name: /기본 모습/ })).toHaveAttribute("aria-current", "step");
+  await timeline.getByRole("button", { name: /굴릴 때/ }).click();
+  await expect(timeline.getByRole("button", { name: /굴릴 때/ })).toHaveAttribute("aria-current", "step");
+  await exp.getByRole("button", { name: "다음 장면" }).click();
+  await expect(timeline.getByRole("button", { name: /잘 터질 때/ })).toHaveAttribute("aria-current", "step");
+  await exp.getByRole("button", { name: "일시정지" }).click();
+  await exp.getByRole("button", { name: "상세", exact: true }).click();
   // every moment button is reachable; replaying never throws
   for (const name of ["스몰 스트레이트", "풀 하우스", "요트", "굴리기", "초기화"]) await exp.getByRole("button", { name, exact: true }).first().click();
   await exp.getByRole("button", { name: "라지", exact: true }).click();
+  await exp.getByRole("button", { name: "감상", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(exp).toHaveCount(0);
   await expect(detail).toBeVisible();

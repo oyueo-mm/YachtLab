@@ -1,0 +1,283 @@
+{
+  "lighting": {
+    "strength": 0.2,
+    "ambient": 0.8,
+    "specular": 0.1,
+    "emissive": 1.4,
+    "key": {
+      "angle": 90,
+      "height": 0.9,
+      "intensity": 0.2,
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "drift": 0.15
+    }
+  },
+  "moments": {
+    "yacht": {
+      "duration": 4,
+      "glow": 1.5,
+      "spawn": [
+        "boss"
+      ],
+      "overlay": "crt-glow"
+    },
+    "win": {
+      "duration": 5,
+      "glow": 1.4,
+      "spawn": [
+        "ship-a",
+        "alien-a"
+      ]
+    }
+  },
+  "format": "yachtlab-art-pack/1",
+  "id": "arcade.r001-C1",
+  "theme": "arcade",
+  "name": "아케이드 파스텔 8비트 (r001-C1)",
+  "license": "AI 생성 시안(Cloudflare Workers AI · FLUX.2 klein 4B (reference pictures), 2026-12-15). FLUX.2 klein 4B: Apache-2.0 model licence (Black Forest Labs), served by Cloudflare Workers AI. OWNER 선택 전 후보이며 운영 보드판에는 연결하지 않음",
+  "credit": "ART-PIPELINE-1 r001 방향 C 시드 783342084 · 맵은 그림에서 자동 계산",
+  "aspect": 1.6,
+  "images": {
+    "base": "base.webp",
+    "marquee": "marquee.webp",
+    "coin-stack": "coin-stack.webp",
+    "joystick": "joystick.webp",
+    "ship-a": "ship-a.webp",
+    "alien-a": "alien-a.webp",
+    "boss": "boss.webp",
+    "scanlines": "scanlines.webp",
+    "crt-glow": "crt-glow.webp",
+    "star": "star.webp",
+    "depth": "depth.webp",
+    "roughness": "roughness.webp",
+    "emissive": "emissive.webp",
+    "interact": "interact.webp"
+  },
+  "base": "base",
+  "maps": {
+    "depth": "depth",
+    "roughness": "roughness",
+    "emissive": "emissive",
+    "interact": "interact",
+    "interactDefault": 0
+  },
+  "sprites": [
+    {
+      "x": 0.5,
+      "y": 0.1,
+      "w": 0.2,
+      "z": 2,
+      "id": "marquee",
+      "image": "marquee"
+    },
+    {
+      "x": 0.07,
+      "y": 0.95,
+      "w": 0.06,
+      "z": 2,
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "coin-stack",
+      "image": "coin-stack"
+    },
+    {
+      "x": 0.93,
+      "y": 0.92,
+      "w": 0.06,
+      "z": 2,
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "joystick",
+      "image": "joystick"
+    }
+  ],
+  "actors": [
+    {
+      "size": 0.05,
+      "every": [
+        6,
+        12
+      ],
+      "speed": [
+        0.1,
+        0.18
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 2,
+      "minLevel": 2,
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "ship-a",
+      "image": "ship-a",
+      "sheet": {
+        "cols": 4,
+        "rows": 1,
+        "frames": 4,
+        "fps": 8
+      }
+    },
+    {
+      "size": 0.05,
+      "every": [
+        12,
+        22
+      ],
+      "speed": [
+        0.05,
+        0.09
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 1,
+      "minLevel": 2,
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "alien-a",
+      "image": "alien-a",
+      "sheet": {
+        "cols": 4,
+        "rows": 1,
+        "frames": 4,
+        "fps": 3
+      }
+    },
+    {
+      "size": 0.16,
+      "every": [
+        50,
+        80
+      ],
+      "speed": [
+        0.02,
+        0.035
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 1,
+      "minLevel": 3,
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "boss",
+      "image": "boss",
+      "sheet": {
+        "cols": 4,
+        "rows": 1,
+        "frames": 4,
+        "fps": 3
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "kind": "drift",
+      "count": 24,
+      "size": 0.006,
+      "speed": 0.02,
+      "area": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "sway": 0.02,
+      "opacity": 0.8,
+      "minLevel": 2,
+      "id": "star",
+      "image": "star"
+    }
+  ],
+  "overlays": [
+    {
+      "blend": "multiply",
+      "opacity": 0.25,
+      "scroll": [
+        0,
+        0.004
+      ],
+      "scale": 1.5,
+      "minLevel": 2,
+      "id": "scanlines",
+      "image": "scanlines",
+      "tile": true
+    },
+    {
+      "blend": "add",
+      "opacity": 0.12,
+      "scroll": [
+        0,
+        0
+      ],
+      "scale": 1.5,
+      "minLevel": 2,
+      "id": "crt-glow",
+      "image": "crt-glow"
+    }
+  ]
+}

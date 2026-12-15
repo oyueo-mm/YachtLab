@@ -54,7 +54,8 @@ export function challengeUrl(id: string, score: number, base: string = SITE_URL)
   url.searchParams.set("t", String(Math.max(0, Math.min(MAX_TARGET, Math.round(score)))));
   url.searchParams.set("utm_source", "share");
   url.searchParams.set("utm_medium", "referral");
-  url.searchParams.set("utm_campaign", "organic");
+  url.searchParams.set("utm_campaign", "c006");
+  url.searchParams.set("utm_content", "k013");
   url.hash = "#daily";
   return url.toString();
 }

@@ -204,8 +204,9 @@
   :root:root .items-hub .item-card-art {
     aspect-ratio: 16 / 10;
   }
+  /* SHOP-UX-1: the category rail takes a column, so the cards give back some width (still 4+ per row from 667px) */
   :root:root .items-hub .item-grid.shop-grid-full {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
     gap: 8px;
   }
   :root:root .items-hub .shop-section .shop-rail {
