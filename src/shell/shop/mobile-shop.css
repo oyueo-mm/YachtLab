@@ -295,7 +295,7 @@ dialog.modal.item-detail.item-detail-v2 {
   :root:root .items-hub.hub-shop .items-head h1 { font-size: 18px; }
   :root:root .items-hub.hub-shop .items-head .hub-tabs button { min-height: 36px; padding-block: 4px; }
   :root:root .items-hub.hub-shop .shop-guest-note { display: none; }
-  :root:root .items-hub.hub-shop .shop-layout { grid-template-columns: 124px minmax(0, 1fr); gap: 8px; align-items: stretch; height: calc(var(--app-height) - var(--shop-top, 104px) - var(--safe-bottom) - 4px); }
+  :root:root .items-hub.hub-shop .shop-layout { grid-template-columns: 124px minmax(0, 1fr); gap: 8px; align-items: stretch; height: var(--shop-h, calc(var(--app-height) - var(--shop-top, 104px) - var(--safe-bottom) - 4px)); }
   :root:root .items-hub.hub-shop .shop-side { position: static; max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0 2px 8px 0; scrollbar-width: thin; }
   :root:root .items-hub.hub-shop .shop-side .cat-nav { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   :root:root .items-hub.hub-shop .shop-side .cat-nav button, :root:root .items-hub.hub-shop .shop-side .cat-nav button:last-child {

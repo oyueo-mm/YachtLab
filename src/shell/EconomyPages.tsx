@@ -559,13 +559,24 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   useEffect(() => {
     const el = top.current;
     if (!el || !active) return;
-    const set = () => el.style.setProperty("--shop-top", `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`);
-    set();
-    window.addEventListener("resize", set);
-    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(set) : null;
+    // A forced layout of the whole shop on every resize event stalls the frame a physics preview is animating in (a turn of the phone while
+    // the dice are in the air), so the measurement is debounced and waits while a dialog is open (the page behind it is not visible).
+    let timer = 0;
+    const measure = () => {
+      timer = 0;
+      if (document.querySelector("dialog[open]")) { timer = window.setTimeout(measure, 500); return; }
+      const top = Math.round(el.getBoundingClientRect().top + window.scrollY);
+      el.style.setProperty("--shop-top", `${top}px`);
+      // A pixel height, frozen while a dialog is open: a resize under a product preview must not relayout the panes behind it.
+      el.style.setProperty("--shop-h", `${Math.max(200, window.innerHeight - top - 4)}px`);
+    };
+    const schedule = () => { window.clearTimeout(timer); timer = window.setTimeout(measure, 200); };
+    measure();
+    window.addEventListener("resize", schedule);
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(schedule) : null;
     const head = document.querySelector(".items-head");
     if (ro && head) ro.observe(head);
-    return () => { window.removeEventListener("resize", set); ro?.disconnect(); };
+    return () => { window.clearTimeout(timer); window.removeEventListener("resize", schedule); ro?.disconnect(); };
   }, [active]);
   const narrow = useNarrow();
   // SHOP-UX-1: on a phone (portrait) and on a short landscape screen the categories come first and the carousel sits inside the product column.
