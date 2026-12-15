@@ -10,11 +10,13 @@ import { affinity, onAffinity } from "./affinity";
  */
 class CelScene extends SimScene {
   private unsub: (() => void)[] = [];
+  private rt!: Rt;
   init(rt: Rt) {
     super.init(rt);
+    this.rt = rt;
     this.unsub = [onMomentVariant((id) => { if (id === this.id) rt.invalidate(); }), onAffinity(() => rt.invalidate())];
   }
-  protected bindExtra(p: Prog) { p.f("uAff", affinity.get()); }
+  protected bindExtra(p: Prog) { p.f("uAff", affinity.get()).f("uLv", this.rt.level); }   // uLv: the effect-only layers (celestial2/fx4.ts) show nothing at Lv.1
   dispose() { this.unsub.forEach((f) => f()); this.unsub = []; super.dispose(); }
 }
 export const celScene = (id: string, update: string, draw: string, gather: Gather, gridScale = 1) => new CelScene(id, update, draw, gather, gridScale);

@@ -3,6 +3,7 @@ import { celScene } from "../celestial/base";
 import { glslVec3 } from "../celestial/layout";
 import { HELL2 } from "./layout2";
 import { KIT2 } from "./glsl2";
+import { HELL_FX } from "./fx4";
 
 /**
  * 지옥 2차 (CELESTIAL-INFERNAL-2, admin-lab prototype): the first pass kept for comparison, this one painted as one illustration (see heaven2.ts).
@@ -76,7 +77,7 @@ void main(){
 const pal = (k: keyof (typeof HELL2.pal)[0]) => `mix(${glslVec3(HELL2.pal[0][k])}, ${glslVec3(HELL2.pal[1][k])}, V)`;
 
 const DRAW = `${DRAW_HEAD}
-uniform float uAff;
+uniform float uAff, uLv;
 ${KIT2}
 ${NETWORKS}
 const float HZ = .5;
@@ -508,10 +509,11 @@ vec3 floorCol(vec2 q, float lipY, float charge){
   float heat = fld.r + gFlare;
   float tHeat = uAff > 1.5 ? 1.25 : 1.;
   float breath = .5 + .5 * sin(uT * .8 + plate * 9.) * uMove;
-  vec3 core = magma(.22 + .12 * breath + heat * tHeat * 1.15);
+  float flow = step(1.5, uLv) * (vnoise(tp * 2.4 + vec2(uT * .3, -uT * .45)) - .5);                 // Lv.2: the glow runs along the cracks
+  vec3 core = magma(.22 + .12 * breath + heat * tHeat * 1.15 + flow * .28);
   if (uAff > .5 && uAff < 1.5) core = mix(core, vec3(1., .86, .5) * (.3 + heat), clamp(heat * 1.5 + .25, 0., 1.));
   float sanct = (uAff > .5 && uAff < 1.5) ? clamp(heat * 1.5, 0., .8) : 0.;
-  base += cCrack * halo * (.07 + .5 * heat * tHeat) * (1. - sanct);
+  base += cCrack * halo * (.07 + .5 * heat * tHeat + .06 * flow) * (1. - sanct);
   base = mix(base, core, line * (1. - sanct * .6));
   // the engraved seal: cut lines with a lit lip, kindled by the heat that reaches it
   float sl = sealAt(q, 0.);
@@ -553,6 +555,7 @@ vec3 bigFx(vec3 col, vec2 q, float k, float age, float kind, vec3 H){
   return col;
 }
 
+${HELL_FX}
 void main(){
   px = max(fwidth(vUv.y) * 1.1, 1e-4);
   V = step(.5, uVar);
@@ -563,6 +566,7 @@ void main(){
   eclP = vec2(${HELL2.eclipse[0]} * HW, ${HELL2.eclipse[1]}); eclR = ${HELL2.eclipse[2]};
   vec3 H = V < .5 ? vec3(${HELL2.fort[0]} * HW, HZ, ${HELL2.fort[2]}) : vec3(-.52 * HW, HZ, ${(HELL2.fort[2] * 0.62).toFixed(3)});
   vec2 q = vec2((vUv.x - .5) * uA, vUv.y);
+  q.x += step(1.5, uLv) * step(FL, q.y) * sin(q.y * 160. + uT * 2.4) * .0013 * exp(-abs(q.y - HZ) * 9.);   // Lv.2: the air over the chasm shimmers with heat
   fld = texture(uS, vUv);
   float bk = uBig > 0. ? uBigKind : 0.;
   gOpen = abs(bk - 4.) < .5 ? smoothstep(0., .5, uBigAge) * uBig : 0.;
@@ -621,6 +625,7 @@ void main(){
     }
   }
   col = embers(col, q);
+  col = hellFx(col, q);
   // Lv.3 reactions that are not on the floor: the chains' dust and the shock lightens the air a little
   col += cEmber * shock * .05;
   col = bigFx(col, q, uBig, uBigAge, uBig > 0. ? uBigKind : 0., H);

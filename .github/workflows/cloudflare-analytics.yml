@@ -14,8 +14,10 @@ on:
         options: [collect, verify, introspect]
         default: collect
   schedule:
-    # Daily 04:47 KST, after the UTC day has closed and 30 minutes after the Search Console run.
-    - cron: "47 19 * * *"
+    # Every 3 hours (HOURLY-LIVE-1). GitHub delays and drops scheduled runs on this repository (measured 12-15: one run a day,
+    # eight to thirteen hours after its slot), so a single daily slot left the admin screen a day or more behind. More slots give
+    # more chances for a run to start; each run is read-only on Cloudflare and replaces the snapshot.
+    - cron: "47 */3 * * *"
 permissions: {}
 concurrency:
   group: cloudflare-analytics

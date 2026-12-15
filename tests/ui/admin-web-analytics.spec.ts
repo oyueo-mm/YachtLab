@@ -15,6 +15,8 @@ const DATA = {
     totals: { pageviews: 1230, visits: 410, sampleInterval: 10 },
     daily: [{ date: "2026-12-04", pageviews: 600, visits: 200, sampleInterval: 10 }, { date: "2026-12-05", pageviews: 630, visits: 210, sampleInterval: 10 }],
     hourly: [{ hour: "2026-12-05T15:00:00Z", pageviews: 40 }, { hour: "2026-12-05T16:00:00Z", pageviews: 90 }],
+    live: { from: "2026-12-04T09:00:00Z", to: "2026-12-06T08:25:00Z", partialHour: "2026-12-06T08:00:00Z", totals: { pageviews: 777, visits: 55 },
+      hours: [{ hour: "2026-12-06T06:00:00Z", pageviews: 300, visits: 20 }, { hour: "2026-12-06T07:00:00Z", pageviews: 400, visits: 30 }, { hour: "2026-12-06T08:00:00Z", pageviews: 77, visits: 5 }] },
     referers: counted([["l.instagram.com", 300], ["google.com", 120]]), paths: counted([["/", 800], ["/faq/", 90]]), countries: counted([["South Korea", 1000]]),
     devices: counted([["mobile", 900], ["desktop", 330]]), browsers: counted([["Chrome", 700]]), os: counted([["iOS", 500]]),
     vitals: { events: 120, sampleInterval: 1, quantiles: { lcpP50: 1500, lcpP75: 2100, lcpP90: 3000, clsP75: 0.04, inpP75: 180 } }, performance: null,
@@ -43,6 +45,9 @@ test("collected: caveat, tabs, estimates and an unavailable bot field stated", a
   await startAdmin(page, "웹 통계", "웹 통계");
   await expect(page.getByText("이 숫자는 순수 외부 이용자 수가 아니에요")).toBeVisible();
   await expect(page.getByText("1,230").first()).toBeVisible();
+  await expect(page.getByText("최근 48시간 페이지 조회").first()).toBeVisible();
+  await expect(page.getByText("777").first()).toBeVisible();
+  await expect(page.getByText("수집이 오래 멈춰 있어요")).toBeVisible(); // the fixture snapshot is old by now
   await expect(page.getByText("l.instagram.com").first()).toBeVisible();
   await page.getByRole("tab", { name: "HTTP 요청" }).click();
   await expect(page.getByText("54,000").first()).toBeVisible();
