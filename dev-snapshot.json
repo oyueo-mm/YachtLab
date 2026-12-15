@@ -2933,12 +2933,12 @@
     664
    ],
    "head": null,
-   "updatedAt": "2026-12-14T16:47:13Z",
+   "updatedAt": "2026-12-15T01:20:00Z",
    "lastStep": "#671 병합. 운영 CORS 장애 확인, 핫픽스 작성",
-   "nextStep": "핫픽스 병합·Pages 배포 뒤 실서비스 /api/features·로그인 재확인",
+   "nextStep": "D-1485·D-1486 PR 독립 검증·병합·사이트 배포 뒤 실서비스 비콘·로그인·온라인·상점·광고 OFF 재확인",
    "remaining": 2,
    "remainingFirst": [
-    "독립 검증·병합",
+    "D-1485·D-1486 독립 검증·병합",
     "S-1~S-3 후속"
    ],
    "dependsOn": [],
@@ -14127,7 +14127,7 @@
     "task": "COMMERCIALIZATION-1-C",
     "item": "운영자 실명·공식 개인정보 문의 주소·시행일=공개일",
     "ref": "OWNER 12-14 (총괄 전달)",
-    "at": "2026-12-14T16:47:13Z"
+    "at": "2026-12-15T01:20:00Z"
    },
    {
     "task": "GROWTH-ACTIVATE-1",
@@ -14198,7 +14198,7 @@
   ]
  },
  "decisions": {
-  "total": 659,
+  "total": 661,
   "latest": [
    {
     "n": 1531,
@@ -14235,6 +14235,18 @@
     "id": "D-1490",
     "title": "SEO·GEO 성장은 메타데이터 점검을 넘어 콘텐츠 보강·유입 분석·사용자 확보 실험으로 운영한다(COMMERCIALIZATION-1 트랙 E).",
     "file": "docs/context/decisions/D-1490.md"
+   },
+   {
+    "n": 1486,
+    "id": "D-1486",
+    "title": "사이트 CSP에 Cloudflare Web Analytics 비콘 경로만 허용한다(COMMERCIALIZATION-1 트랙 C).",
+    "file": "docs/context/decisions/D-1486.md"
+   },
+   {
+    "n": 1485,
+    "id": "D-1485",
+    "title": "쿠키 세션 사용 여부를 클라이언트가 서버에 직접 확인한다(자기 확인 프로브, COMMERCIALIZATION-1 트랙 C).",
+    "file": "docs/context/decisions/D-1485.md"
    },
    {
     "n": 1484,
@@ -14427,18 +14439,6 @@
     "id": "D-1345",
     "title": "HARNESS-ENGINEERING-1 후속: 에이전트는 플랫폼·승인 버튼(Approve·Allow·Review·Deployment approval)을 누르지 않는다",
     "file": "docs/context/decisions/D-1345.md"
-   },
-   {
-    "n": 1344,
-    "id": "D-1344",
-    "title": "HARNESS-ENGINEERING-1 후속: Hook이 없는 Project 스레드를 위해 git 훅과 저장소 전수 비밀 검사로 보완 통제를 둔다",
-    "file": "docs/context/decisions/D-1344.md"
-   },
-   {
-    "n": 1343,
-    "id": "D-1343",
-    "title": "HARNESS-ENGINEERING-1 후속: OWNER 승인의 증거는 계정이 아니라 보호된 채널(Environment 승인을 거친 워크플로 체크 런)로 삼고, Code Owners 필수 제안은 철회한다",
-    "file": "docs/context/decisions/D-1343.md"
    }
   ],
   "legacyCount": 431
