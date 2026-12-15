@@ -11,17 +11,22 @@
     709
   ],
   "head": null,
-  "last_success_step": "OWNER 12-16 결정 반영: 후보 확정, 이력 기반 배정, 통합 경제 시뮬레이션(코인·보석·도달 일수) 완료. 코드 변경 없음, 운영 값 불변",
+  "last_success_step": "구현(config·rewards·worker 이벤트·월간 탭·i18n 키)·시험·정책 승인 기록(proposed) 완료, 독립 검증 대기",
   "tests": [
     {
       "name": "npx tsx scripts/economy/quest-expand-1-sim.ts (평가 시드 6401~6403, 유형당 시드당 40명)",
+      "result": "pass"
+    },
+    {
+      "name": "npx vitest run (전체 2,76x건; 관련 시험 갱신 후 재실행)",
       "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "퇴역 업적 8개·\"AI 사냥꾼\" 이관 OWNER 확인",
-    "구현 PR(config·rewards·worker/daily, i18n 키+영어 값)·독립 검증(경제·보안)·정책 승인 기록·수동 Worker 승인"
+    "독립 검증(경제·보안, high)",
+    "수동 Worker 승인(D-143) 링크 안내(병합·배포 가능해진 뒤)",
+    "LANG-EN-1(#710) 병합 뒤 questsEn을 영어 사전에 등록"
   ],
   "decisions": [
     {
@@ -39,10 +44,17 @@
     {
       "item": "구현 후 Worker 배포(D-143 수동 승인)·정책 승인 기록",
       "state": "pending"
+    },
+    {
+      "item": "AI 사냥꾼 아이템 이관·신규 업적 보석 유지·#708 보고만",
+      "state": "approved",
+      "ref": "코디네이터 전달(OWNER 결정, 12-16)"
     }
   ],
   "next_steps": [
-    "OWNER 확인 2건 회신 뒤 구현 PR"
+    "독립 검증 요청",
+    "검증 통과 후 병합 순서 조율(#708·#711·#710과 겹침 확인)",
+    "수동 Worker 승인 링크를 코디네이터에 전달"
   ],
   "model_assignment": {
     "tier": "sonnet-medium",
@@ -55,5 +67,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-15T20:31:40Z"
+  "updated_at": "2026-12-15T20:52:53Z"
 }
