@@ -78,7 +78,7 @@ test("공식 도전 12라운드 → 공식 기록·AI 참고 점수·공유(순�
   // guest: cards, sign-in prompt, the day's ranking (DAILY-NEXT-1, empty state), no official start
   const guest = await visitor(browser, null);
   await guest.goto(at(worker, "daily"));
-  await expect(guest.locator(".daily-date")).toContainText(DATE);
+  await expect(guest.locator(".daily-date-tile")).toHaveAttribute("datetime", DATE);
   await expect(guest.getByRole("button", { name: "로그인하고 도전하기" })).toBeVisible();
   await expect(guest.locator(".daily-ranking")).toBeVisible();
   await expect(guest.getByText("아직 기록이 없어요")).toBeVisible();
@@ -102,9 +102,11 @@ test("공식 도전 12라운드 → 공식 기록·AI 참고 점수·공유(순�
   await expect(page.locator(".daily-game .round strong")).toContainText("2");
   // finish the remaining 11 rounds
   const board = page.getByRole("region", { name: "오늘의 요트 게임 보드" });
+  let tables = 0;
   for (let round = 2; round <= 12; round++) {
     await expect(page.locator(".daily-game .round strong")).toContainText(String(round));
     await board.locator(".roll-button").click();
+    if (round === 12) tables = await board.locator(".dice-table-stage").count();
     await expect(board.locator(".roll-button")).toContainText("2회 남음");
     await page.locator(".daily-game .score-option").first().click();
     await expect(page.locator(".daily-sync")).toHaveCount(0);
@@ -112,18 +114,27 @@ test("공식 도전 12라운드 → 공식 기록·AI 참고 점수·공유(순�
   const noOverflow = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await noOverflow(); // finished game screen
   const after = page.getByRole("region", { name: "공식 도전 결과" });
-  await expect(after).toContainText("공식 기록");
-  await expect(after).toContainText(/AI\(DP Expert\).*평균 약 192점/); // personal reference only
-  await expect(after.getByRole("status")).toContainText("오늘 1위 / 1명"); // DAILY-NEXT-1: the server wrote the official result before the last answer
+  // OWNER-FEEDBACK-1216: the result bar only carries the share button; no repeated score, rank or AI reference line, no practice
+  await expect(after).not.toContainText(/오늘의 공식 기록|오늘 \d+위|DP Expert/);
+  await expect(page.getByRole("button", { name: /같은 주사위로 연습/ })).toHaveCount(0);
+  // the finished board stays on the real table (no flat row)
+  await expect(board.locator(".dice-table-stage")).toHaveCount(tables); // same renderer as the last turn (3D stays 3D)
   await after.getByRole("button", { name: "결과 공유" }).click();
   const share = page.getByRole("dialog", { name: "오늘의 요트 결과 공유" });
-  await expect(share.locator(".daily-share-text")).toContainText(`오늘의 요트 ${DATE}`);
-  await expect(share.locator(".daily-share-text")).not.toContainText(/\d+위/);
+  // OWNER-FEEDBACK-1216: the card, three short actions inside the viewport, no raw text and no long tracking link on screen
+  await expect(share.locator("canvas.daily-share-canvas, img.daily-share-canvas")).toBeVisible();
+  await expect(share).not.toContainText(/utm_|https?:\/\//);
+  await expect(share).not.toContainText(/\d+위/);
+  const links = share.getByRole("button", { name: "링크 복사" });
+  await expect(links).toBeVisible();
+  await expect(links).toBeInViewport({ ratio: 1 });
+  expect(await share.evaluate((d) => d.scrollHeight - d.clientHeight)).toBeLessThanOrEqual(1); // no scrolling inside the sheet
+  await page.screenshot({ path: testInfo.outputPath("daily-share-sheet.png") });
   await share.getByRole("button", { name: "닫기" }).click();
   await page.getByRole("button", { name: "나가기" }).click();
   // home: finished card, practice unlocked, ranking list with my highlighted row, no extra attempts
   await expect(page.locator(".daily-card.is-done")).toBeVisible();
-  await expect(page.getByRole("button", { name: /같은 주사위로 연습/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /같은 주사위로 연습/ })).toHaveCount(0); // one official challenge a day
   await expect(page.locator(".daily-rank-list li.me")).toHaveCount(1);
   await expect(page.locator(".daily-me-rank")).toContainText("내 순위 1위 / 1명");
   await expect(page.locator(".daily-extras")).toHaveCount(0);

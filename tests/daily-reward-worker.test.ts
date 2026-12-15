@@ -118,7 +118,7 @@ describe("DAILY-REWARD-1 오늘의 퍼즐 보상", () => {
     await play("official");
     await call(on, s, "/api/daily/today"); // later calls retry the after-completion steps
     expect((await coins(on, s)) - start).toBe(DAILY_CHALLENGE_REWARDS.official);
-    await play("practice");
+    expect((await call(on, s, "/api/daily/start", { date: DATE, mode: "practice" })).body.error?.code).toBe("PRACTICE_OFF");
     await call(on, s, "/api/daily/today");
     expect((await coins(on, s)) - start).toBe(DAILY_CHALLENGE_REWARDS.official); // practice pays nothing
     await play("extra1");
