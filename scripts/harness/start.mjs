@@ -17,6 +17,8 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPolicy } from "./engine.mjs";
+import { coverage as shardCoverage, readMeasured } from "../ci/shard-health.mjs";
+import { readTimings, specFiles } from "../ci/shard-plan.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const ACTIVE = new Set(["planned", "in_progress", "blocked", "review"]);
@@ -86,6 +88,11 @@ export function brief({ compact = false, hook = false, overlap = null, remote = 
   }
   const open = readIncidents().filter((i) => i.status === "open");
   L.push(`열린 하네스 사건 ${open.length}건` + (open.length ? `: ${open.slice(0, 5).map((i) => `${i.id} ${i.category}`).join(", ")}` : "") + " · 기록: node scripts/harness/incident.mjs add …");
+  try {
+    // CI shard time table (DEVOPS-7, D-1207): offline coverage/age check so a stale table is seen at the start of every thread
+    const c = shardCoverage(specFiles(), readTimings(), readMeasured());
+    L.push(`CI 샤드 시간표: spec ${c.files}개 중 ${c.covered}개 등록${c.ageDays !== null ? `, 측정 ${c.ageDays}일 전` : ""}` + (c.refresh ? ` · 갱신 필요(${c.reasons.join("; ")}): node scripts/ci/shard-health.mjs refresh --apply 를 다음 제품 PR에 묶는다` : " · 정상") + " · 전후 비교: node scripts/ci/shard-health.mjs check|compare");
+  } catch { /* the brief never fails on a side check */ }
   L.push("읽을 곳: CONTEXT.md → docs/context/STATUS.md → POLICIES.md(결정 번호 예약 §3) → LESSONS.md · 하네스 문서 docs/operations/HARNESS-ENGINEERING-1.md");
   if (remote) { const r = sh("node", ["scripts/context/task-state.mjs", "remote"]); L.push("", r ?? "(task-state remote 실행 실패: git fetch 필요)"); }
   if (overlap?.length) {
