@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 243,
-  "active": 138,
+  "tasks": 244,
+  "active": 139,
   "byStage": {
    "done": 93,
    "deploy": 9,
-   "dev": 45,
+   "dev": 46,
    "verify": 71,
    "merge": 8,
    "research": 12,
@@ -12383,6 +12383,57 @@
    "decisions": [
     "레벨 누적, 같은 균열 타일 마스크 열 레이어"
    ]
+  },
+  {
+   "id": "WEB-STATS-FRESHNESS-1",
+   "goal": "관리자 웹 통계가 갱신되지 않는 P0 운영 버그의 원인 제거: 재방문자에게 Cloudflare 비콘이 안 실리는 문제, 수집 주기·일 단위 지연. 완료 조건은 배포 뒤 실제 신규 방문이 관리자 화면(수집 파일)에 반영되는 것",
+   "cycle": "COMMERCIALIZATION-1",
+   "track": "WEB-STATS",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Fix admin web stats not updating",
+   "branch": "claude/project-thread-c2opq8",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-15T06:03:50Z",
+   "lastStep": "수집 지연 감지·수동 복구(stall-watch), 부분 응답 가드 구현·단위 시험 통과, 수동 복구 실행 2회로 12-14 데이터 확보",
+   "nextStep": "PR 생성·CI",
+   "remaining": 4,
+   "remainingFirst": [
+    "PR CI·독립 검증·병합",
+    "사이트 배포 뒤 실서비스: 재방문 탐색에서 비콘 로드·/cdn-cgi/rum 전송 확인",
+    "Cloudflare Analytics 수동 실행 뒤 수집 파일에 신규 시간대 반영 확인(관리자 화면 대조는 OWNER 패스키 세션 필요)"
+   ],
+   "dependsOn": [
+    "CF-ANALYTICS-1"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "default",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "서비스 워커가 HTML 항목(index.html·guide/index.html)을 Accept: text/html로 설치 요청",
+    "최근 48시간(진행 중 시간 포함)을 rum.live로 따로 수집하고 일별 합계에는 넣지 않음, 수집 주기 3시간",
+    "stall-watch가 웹 통계 수집 지연(12시간)·반복 실패를 감지하고 지연일 때만 workflow_dispatch(collect)로 복구, 부분 응답은 재시도 후 폐기·직전 "
+   ]
   }
  ],
  "roadmap": [
@@ -14265,7 +14316,7 @@
   ]
  },
  "decisions": {
-  "total": 662,
+  "total": 663,
   "latest": [
    {
     "n": 1531,
@@ -14278,6 +14329,12 @@
     "id": "D-1530",
     "title": "HARNESS-ENGINEERING-1 후속: Pages 배포는 라이브 서버와의 호환을 읽기 전용으로 확인하고, 명백히 어긋나면 막거나 마지막 검증 빌드로 되돌린다",
     "file": "docs/context/decisions/D-1530.md"
+   },
+   {
+    "n": 1521,
+    "id": "D-1521",
+    "title": "관리자 웹 통계 갱신 중단(P0)의 원인 제거: HTML 설치 요청 헤더, 최근 48시간 구간, 수집 주기 3시간(COMMERCIALIZATION-1 트랙 D 지표).",
+    "file": "docs/context/decisions/D-1521.md"
    },
    {
     "n": 1520,
@@ -14500,12 +14557,6 @@
     "id": "D-1347",
     "title": "HARNESS-ENGINEERING-1 후속: 병합 정체를 GitHub 사실만으로 감지·구분하고, 30분 간격 스케줄 점검과 안전한 단일 복구 단계로 사람이 확인하지 않아도 되게 한다",
     "file": "docs/context/decisions/D-1347.md"
-   },
-   {
-    "n": 1346,
-    "id": "D-1346",
-    "title": "HARNESS-ENGINEERING-1 후속: OWNER 승인 PR은 병합 큐 맨 뒤에 두고, 최종 head에서만 승인을 요청하며, 요청이 열린 동안 늦게 온 PR의 갱신·병합을 보류한다",
-    "file": "docs/context/decisions/D-1346.md"
    }
   ],
   "legacyCount": 431
