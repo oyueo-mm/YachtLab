@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 251,
-  "active": 146,
+  "tasks": 252,
+  "active": 147,
   "byStage": {
    "done": 93,
    "deploy": 9,
-   "dev": 50,
+   "dev": 51,
    "verify": 73,
    "merge": 8,
    "research": 13,
@@ -10395,6 +10395,59 @@
    ]
   },
   {
+   "id": "PUZZLE-4",
+   "goal": "오늘의 퍼즐 3→4문제(후보 B, 경제 시뮬레이션·정책 승인 기록 준비)와 보상형 광고 기반 오답 재도전(모의 광고 전용). 실광고 활성화 금지",
+   "cycle": "OWNER-FEEDBACK-1216",
+   "track": "OWNER-FEEDBACK-1216",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Expand daily puzzle to four",
+   "branch": "claude/project-thread-uqkmvl",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-15T20:26:49Z",
+   "lastStep": "OWNER 확정(B안 10/20/20/35·+30·115·12-17) 반영: 활성화 날짜, 실제 Worker 4문제 통합 시험, 은행 잔여 감시, 재도전 키 비공개",
+   "nextStep": "PR 생성·CI",
+   "remaining": 3,
+   "remainingFirst": [
+    "PR CI·독립 검증(high: 지급 구현·정책 승인 기록)",
+    "OWNER: 후보 B·단가·활성화 날짜 승인 → DAILY_PUZZLE_SLOT4_FROM 설정 PR + 수동 Worker 승인",
+    "실광고 전환은 별도 게이트(문서 PUZZLE-AD-RETRY)"
+   ],
+   "dependsOn": [],
+   "wait": {
+    "kind": "user_action",
+    "detail": "독립 검증 후 정책 승인 기록 대조·수동 Worker 승인 클릭 (활성화 12-17 KST 목표, 늦으면 날짜 조정 PR)",
+    "action": "worker-production-approval 승인 클릭",
+    "since": null
+   },
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "default",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "후보 B 10/20/20/35·+30·최대 115, 활성화 목표 2026-12-17 KST(OWNER 확정)",
+    "재도전은 퍼즐당 1회·하루 2회·정답 시 기존 단가 1회, 모의 영수증, 루프백 APP_URL에서만"
+   ]
+  },
+  {
    "id": "PUZZLE-LAYOUT-1",
    "goal": "오늘의 요트 퍼즐 풀이 화면에서 점수판과 겹치는 정보·불필요 문구를 제거해 레이아웃 간소화(프런트 전용, 보상·서버 무변경) / 2차: 공정성 확인 UI 삭제, 주사위 트레이 sticky(주사위+점수판 동시 표시), 확률 문제 일정 제외",
    "cycle": "GROWTH-2",
@@ -14037,6 +14090,19 @@
    {
     "state": "now",
     "category": "worker",
+    "action": "worker-production-approval 승인 클릭",
+    "detail": "독립 검증 후 정책 승인 기록 대조·수동 Worker 승인 클릭 (활성화 12-17 KST 목표, 늦으면 날짜 조정 PR)",
+    "tasks": [
+     "PUZZLE-4"
+    ],
+    "sources": [
+     "tasks/PUZZLE-4.json wait"
+    ],
+    "since": null
+   },
+   {
+    "state": "now",
+    "category": "worker",
     "action": "worker-production Environment에 LAB_KEY(24자 이상) 저장 → Actions의 Deploy YachtDiceLab test-lab Worker 실행 → 승인",
     "detail": "Lab Worker 첫 배포: 비밀값 LAB_KEY 저장, 워크플로 실행·승인",
     "tasks": [
@@ -14741,8 +14807,20 @@
   ]
  },
  "decisions": {
-  "total": 675,
+  "total": 677,
   "latest": [
+   {
+    "n": 1571,
+    "id": "D-1571",
+    "title": "퍼즐 광고 재도전은 서버 티켓·하루 2회·모의 영수증으로 구현하고, 모의 모드와 루프백 환경에서만 켠다 (PUZZLE-AD-RETRY)",
+    "file": "docs/context/decisions/D-1571.md"
+   },
+   {
+    "n": 1570,
+    "id": "D-1570",
+    "title": "오늘의 퍼즐 4문제 확대는 후보 B(쉬움·보통·보통·어려움)로 구현하되 꺼진 채 싣고, 활성화 날짜는 2026-12-17 KST이며 정책 승인·수동 Worker 배포가 선행한다 (PUZZLE-4)",
+    "file": "docs/context/decisions/D-1570.md"
+   },
    {
     "n": 1560,
     "id": "D-1560",
@@ -14970,18 +15048,6 @@
     "id": "D-1388",
     "title": "해도 보드판(board.sea_chart)을 대항해시대 고지도로 재설계한다(BOARD-ART-REBUILD-3 §1).",
     "file": "docs/context/decisions/D-1388.md"
-   },
-   {
-    "n": 1385,
-    "id": "D-1385",
-    "title": "얼음 보드판 착지 균열은 한 개의 공용 계획(진행 곡선·시각표)으로 WebGL2·Canvas2D·효과음을 함께 움직이고, 0.5~0.9초 동안 끊어 가며 자란다(BOARD-TUNING-2 §6).",
-    "file": "docs/context/decisions/D-1385.md"
-   },
-   {
-    "n": 1381,
-    "id": "D-1381",
-    "title": "대리석 컬렉션(흰·흑 대리석 주사위 + 대리석 보드판)과 크리스마스 컬렉션을 정식 컬렉션으로 등록하고 전용 시너지 연출을 둔다(COLLECTION-6).",
-    "file": "docs/context/decisions/D-1381.md"
    }
   ],
   "legacyCount": 431
