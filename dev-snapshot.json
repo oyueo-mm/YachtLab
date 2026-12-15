@@ -4388,17 +4388,18 @@
     560,
     562,
     563,
-    564
+    564,
+    692
    ],
    "head": null,
-   "updatedAt": "2026-12-15T10:07:43Z",
-   "lastStep": "12-15 재측정: 보고서 6절 채움(헤드라인 wall·Runner는 개선되지 않음, 원인 분석 포함)",
+   "updatedAt": "2026-12-15T11:16:41Z",
+   "lastStep": "12-15 2차: wall 증가 원인(샤드 구간·낡은 시간표)·시간표 재생성(PR #692, D-1206) + 하네스 연결(shard-health: 감지·안전 갱신·전후 비교, D-1207)",
    "nextStep": "OWNER 승인 대기 항목은 최종 보고에 묶어 전달",
-   "remaining": 3,
+   "remaining": 4,
    "remainingFirst": [
-    "후보(미구현): 긴 시험 파일 분할로 샤드 한도 낮추기, 시험 총량 관리 — 별도 판단",
-    "미해결 플레이크(재현 불가): profile-next1 스크롤 복원 경합, rewards-mobile",
-    "OWNER 후보: 조직 이전(Merge Queue), 투기 병합 트리용 쓰기 권한(보안 검증 필요)"
+    "PR #692 병합 뒤 `shard-health.mjs compare`로 전후 대조(전체 실행 8건부터, 예측 불균형 1~2분·최장 샤드 −2분 안팎)",
+    "후보(미구현): 그래픽 전용 worker 1개 job 분리, 샤드 10개, 긴 시험 파일 분할 — 재측정 뒤 판단",
+    "미해결 플레이크(재현 불가): profile-next1 스크롤 복원 경합, rewards-mobile"
    ],
    "dependsOn": [
     "DEVOPS-3",
@@ -4466,13 +4467,13 @@
     604
    ],
    "head": null,
-   "updatedAt": "2026-12-14T15:23:43Z",
+   "updatedAt": "2026-12-15T11:16:41Z",
    "lastStep": "profile-next1:101: #611 CI에서 2/2 실패(새 프로필 방문이 낡은 y=1238로 복원), 로컬 재현 불가, 진단 로그(스크롤 쓰기·scrollTo 호출자) 추가",
    "nextStep": "play-stats 시계 고정 수정 병합 뒤, 시계 +120일 점검에서 나온 잠복 시험(고정 날짜+실제 시계) 분류·정리",
    "remaining": 4,
    "remainingFirst": [
-    "샤드 8 병합 뒤 20건 이상 재측정(wall·대기열 p90)",
-    "그래픽 단독 단계(next-board-prod 5~7분) 직렬 시간 단축 구조 검토",
+    "DEVOPS-7 스레드가 인수(12-15): 시간표 재생성·갱신 도구 수정(D-1206, PR 병합 뒤 샤드 구간 재측정)",
+    "그래픽 단독 단계 직렬 시간 단축 구조 검토: 새 시간표로 8샤드 하한(11.4분)에 근접, 전용 job 분리는 재측정 뒤 판단(보고서 12절)",
     "취소 비중·fx-full-house:34 원인"
    ],
    "dependsOn": [
@@ -14506,7 +14507,7 @@
   ]
  },
  "decisions": {
-  "total": 668,
+  "total": 670,
   "latest": [
    {
     "n": 1552,
