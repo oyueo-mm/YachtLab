@@ -258,13 +258,21 @@ dialog.modal.item-detail.item-detail-v2 {
   dialog.modal.item-detail.item-detail-v2[open] {
     --stage-h: clamp(150px, calc(var(--app-height, 100dvh) - 96px), 380px);
     grid-template-columns: minmax(0, 1.25fr) minmax(250px, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    /* OWNER-FEEDBACK-1216 §4: the dialog has a fixed height, the level / together / scene controls scroll inside their own row and the buy
+       buttons are a row of their own under them (they used to be sticky over the controls). */
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    height: calc(var(--app-height, 100dvh) - 12px); max-height: none; overflow: hidden;
   }
   .item-detail-v2 .item-detail-stage, .item-detail-v2 .item-stage { display: contents; }
   .item-detail-v2 .stage-preview { grid-column: 1; grid-row: 2 / 5; padding: 0 0 12px max(16px, env(safe-area-inset-left, 0px)); min-width: 0; }
-  .item-detail-v2 .stage-controls { grid-column: 2; grid-row: 2; gap: 6px; padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0; }
-  .item-detail-v2 .item-detail-info { grid-column: 2; grid-row: 3; align-content: start; }
-  .item-detail-v2 > .item-detail-actions { grid-row: 4; }
+  .item-detail-v2 .stage-controls { grid-column: 2; grid-row: 2; gap: 6px; padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .item-detail-v2 .item-detail-info { grid-column: 2; grid-row: 3; align-content: start; max-height: 22dvh; overflow-y: auto; }
+  .item-detail-v2 > .item-detail-actions { grid-row: 4; position: static; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
+  /* coin and gem purchase side by side: half the height, so the controls above keep their room */
+  .item-detail-v2 > .item-detail-actions > button:not(.text-button) { flex: 1 1 calc(50% - 4px); min-height: 44px; padding-inline: 8px; font-size: 14px; }
+  .item-detail-v2 .stage-together { padding: 6px; gap: 4px; }
+  .item-detail-v2 .stage-together-title { display: none; }
+  .item-detail-v2 .stage-together .stage-pair, .item-detail-v2 .stage-together .stage-pair-own { min-height: 40px; padding-block: 2px; }
   .item-detail-v2 .stage-actions.stage-moments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .item-detail-v2 .stage-actions.stage-moments > .primary { grid-column: 1 / -1; }
 }

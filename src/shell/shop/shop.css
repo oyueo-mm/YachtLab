@@ -173,19 +173,21 @@
    facts stack in the right column. The wrappers dissolve so the grid can place them; phones keep the
    stacked / low-landscape layouts above (mobile-shop.css). */
 @media (min-width: 761px) and (min-height: 521px) {
-  .modal.item-detail.item-detail-v2 { width: min(1040px, 100%); }
-  .item-detail-v2 .item-detail-body { grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); grid-template-rows: auto auto 1fr; column-gap: 22px; row-gap: 0; align-items: start; }
+  .modal.item-detail.item-detail-v2 { width: min(1120px, 100%); }
+  .item-detail-v2 .item-detail-body { grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); grid-template-rows: auto auto 1fr; column-gap: 22px; row-gap: 0; align-items: start; }
   .item-detail-v2 .item-detail-stage, .item-detail-v2 .item-stage, .item-detail-v2 .item-detail-info { display: contents; }
   .item-detail-v2 .stage-preview { grid-column: 1; grid-row: 1 / span 3; position: sticky; top: 0; }
   .item-detail-v2 .item-detail-status { grid-column: 2; grid-row: 1; order: 0; margin-bottom: 10px; }
   .item-detail-v2 .stage-controls { grid-column: 2; grid-row: 2; margin-bottom: 10px; }
   .item-detail-v2 .item-detail-info > .item-level-note { grid-column: 2; grid-row: 3; margin-bottom: 8px; }
   .item-detail-v2 .item-detail-info > .item-level-note:first-of-type { margin-top: 0; }
-  /* A taller stage: the left column holds the preview alone. */
-  .item-detail-v2 .stage-preview .stage-board { height: clamp(280px, 38dvh, 360px); }
-  .item-detail-v2 .stage-preview .stage-board > .physical-dice { height: calc(clamp(280px, 38dvh, 360px) - 40px) !important; }
-  .item-detail-v2 .stage-preview .stage-feed { min-height: clamp(260px, 38dvh, 360px); display: flex; align-items: center; justify-content: center; }
-  .item-detail-v2 .stage-preview .stage-result { min-height: clamp(260px, 38dvh, 360px); }
+  /* A taller stage: the left column holds the preview alone. OWNER-FEEDBACK-1216 §4: it follows the window height (the product itself
+     gets the room a tall PC window used to leave empty under a 360px stage) and the left column is wider. */
+  .item-detail-v2 { --pv-h: clamp(300px, 56dvh, 580px); }
+  .item-detail-v2 .stage-preview .stage-board { height: var(--pv-h); }
+  .item-detail-v2 .stage-preview .stage-board > .physical-dice { height: calc(var(--pv-h) - 40px) !important; }
+  .item-detail-v2 .stage-preview .stage-feed { min-height: var(--pv-h); display: flex; align-items: center; justify-content: center; }
+  .item-detail-v2 .stage-preview .stage-result { min-height: var(--pv-h); }
   .item-detail-v2 .stage-preview .profile-card-sample { padding: 56px 18px; }
   /* Right column: Lv. tabs as a ladder, the show buttons in two columns. */
   .item-detail-v2 .stage-controls .level-tabs { grid-template-columns: repeat(var(--lv-count, 3), minmax(0, 1fr)); }
