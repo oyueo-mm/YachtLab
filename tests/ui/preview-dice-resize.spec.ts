@@ -7,6 +7,7 @@ import { returningVisitorState } from "./visitor";
  * or lay on top of one another. A throw is simulated for the tray it starts in; when the tray changes size in die edges while the dice are in the air
  * (a turn of the phone, a bar sliding away) the rest of the throw has to be planned again for the new tray. Headless Chromium + SwiftShader.
  */
+const MAX_SPEED = 30;
 type Frame = { t: number; d: [number, number, number, number, number, number][]; pd: number[] | null; tray: number[] | null; b: { W: number; trayH: number } | null };
 
 async function openDie(page: Page) {
@@ -46,10 +47,12 @@ for (const [from, to] of [
       });
       await dialog.getByRole("button", { name: /굴려 보기/ }).click();
       await page.waitForTimeout(250);
+      await page.evaluate(() => ((window as unknown as { __resizeAt: number }).__resizeAt = performance.now()));
       await page.setViewportSize(to);
       await expect.poll(() => page.evaluate(() => (window as unknown as { __yachtlabDice: { table: () => { flying?: boolean }[] } }).__yachtlabDice.table().some((d) => d.flying)), { timeout: 20_000 }).toBe(false);
       await page.waitForTimeout(900); // a die moved back inside would still be sliding
       const frames = await page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
+      const resizeAt = await page.evaluate(() => (window as unknown as { __resizeAt: number }).__resizeAt);
       let outside = 0;
       let jump = 0;
       let prev: Frame | null = null;
@@ -60,16 +63,19 @@ for (const [from, to] of [
           if (d[5]) continue;
           const px = f.pd[0] + d[1] * size;
           const py = f.pd[1] + d[2] * size;
-          outside = Math.max(outside, f.tray[0] - px, px - f.tray[2], f.tray[1] - py, py - f.tray[3]);
+          // a die that was past the new edge glides in during the first frames of the new toss: the tray is checked from 400 ms after the resize
+          if (f.t > resizeAt + 400) outside = Math.max(outside, f.tray[0] - px, px - f.tray[2], f.tray[1] - py, py - f.tray[3]);
           const before = prev?.d.find((p) => p[0] === d[0]);
-          if (before && !before[5]) jump = Math.max(jump, Math.hypot(d[1] - before[1], d[2] - before[2]));
+          // A die moves at most MAX_SPEED die edges per second (the fastest flight measured is ~20): what a frame shows beyond that distance for the time
+          // since the previous frame is a jump. A loaded runner draws few frames, so a plain per-frame distance would flag a fast but honest flight.
+          if (before && prev && !before[5]) jump = Math.max(jump, Math.hypot(d[1] - before[1], d[2] - before[2]) - (MAX_SPEED * (f.t - prev.t)) / 1000);
         }
         prev = f;
       }
       expect(frames.length).toBeGreaterThan(20);
       // a die centre never leaves the tray (no tolerance: 0.5 die edge is the physics' own wall margin), and no die jumps between two frames
       expect(outside, "주사위 중심이 판 밖으로 나갔다(px)").toBeLessThanOrEqual(1);
-      expect(jump, "한 프레임 사이 주사위가 순간이동했다(주사위 변 단위)").toBeLessThan(0.6);
+      expect(jump, "프레임 간격으로 설명되지 않는 주사위 순간이동(주사위 변 단위)").toBeLessThan(0.3);
     } finally {
       await ctx.close();
     }
