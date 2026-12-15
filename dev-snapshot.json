@@ -6965,9 +6965,9 @@
     688
    ],
    "head": null,
-   "updatedAt": "2026-12-15T12:36:51Z",
+   "updatedAt": "2026-12-15T15:20:22Z",
    "lastStep": "OWNER 후속: 채널 확대·유료 채널·X06 설계 문서와 X06a 구현",
-   "nextStep": "PR #699 CI·독립 검증(도전장 코드 c006·k013, 도전장 카드 이동)",
+   "nextStep": "X06c 1차(도전장 AI 점수) PR 검증·병합",
    "remaining": 7,
    "remainingFirst": [
     "OWNER 지인 코호트 공유(X01), 게시·계정 승인(X03~X05)",
