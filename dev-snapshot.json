@@ -6,10 +6,10 @@
   "byStage": {
    "done": 93,
    "deploy": 9,
-   "dev": 46,
+   "dev": 47,
    "verify": 73,
    "merge": 8,
-   "research": 13,
+   "research": 12,
    "live": 4,
    "abandoned": 1
   }
@@ -6950,18 +6950,20 @@
    "cycle": "GROWTH-FIRST",
    "track": "GROWTH",
    "status": "in_progress",
-   "stage": "research",
-   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "Grow real players with growth experiments",
    "branch": "claude/project-thread-aryost",
-   "prs": [],
+   "prs": [
+    688
+   ],
    "head": null,
-   "updatedAt": "2026-12-15T10:09:38Z",
-   "lastStep": "GROWTH-FIRST-1 계획·실험 등록부·D-1550 작성",
-   "nextStep": "PR 병합(문서·low)",
-   "remaining": 5,
+   "updatedAt": "2026-12-15T10:41:34Z",
+   "lastStep": "OWNER 후속: 채널 확대·유료 채널·X06 설계 문서와 X06a 구현",
+   "nextStep": "PR 열기·CI·독립 검증(X06a)",
+   "remaining": 7,
    "remainingFirst": [
     "OWNER 지인 코호트 공유(X01), 게시·계정 승인(X03~X05)",
     "관리자 콘솔 기준선(신규 회원·DAU) 읽기: OWNER 패스키 로그인",
@@ -6985,9 +6987,9 @@
     }
    ],
    "tests": {
-    "pass": 1,
+    "pass": 2,
     "fail": 0,
-    "total": 1
+    "total": 2
    },
    "agent": {
     "tier": "sonnet-medium",
@@ -6999,7 +7001,8 @@
    "targetDate": null,
    "decisions": [
     "D-1550 성과 지표를 실제 플레이 사용자로 재조정, 신호 없는 실험 2주 중단",
-    "PLAY_STATS 활성화를 기다리지 않고 서버 지표·Cloudflare 참조·시차 실험으로 시작"
+    "PLAY_STATS 활성화를 기다리지 않고 서버 지표·Cloudflare 참조·시차 실험으로 시작",
+    "D-1551 도전장 단계(X06a→b→c), 유료 광고 보류, 포털 보류, 앱인토스는 게임위 회신 뒤"
    ]
   },
   {
@@ -14502,8 +14505,14 @@
   ]
  },
  "decisions": {
-  "total": 666,
+  "total": 667,
   "latest": [
+   {
+    "n": 1551,
+    "id": "D-1551",
+    "title": "도전장 링크(X06)를 \"가입 벽 완화(X06a) → 같은 주사위 도전장 모드(X06b, 보상·기록·순위와 분리, 서버 변경 없음) → AI 상대·확장(X06c, 실측 뒤)\" 순서로 진행하고, 유료 광고는 측정·손익분기·OWNER 예산 승인 전에는 시작하지 않으며, 웹게임 포털은 규정 ",
+    "file": "docs/context/decisions/D-1551.md"
+   },
    {
     "n": 1550,
     "id": "D-1550",
@@ -14737,12 +14746,6 @@
     "id": "D-1355",
     "title": "아케이드 보드판(board.arcade_screen)을 오리지널 픽셀 월드로 재구성한다(ARCADE-REBUILD-1).",
     "file": "docs/context/decisions/D-1355.md"
-   },
-   {
-    "n": 1350,
-    "id": "D-1350",
-    "title": "자연 보드판(심해·바다·숲·초원·꽃밭)의 생물을 셰이더 도형이 아니라 그려진 스프라이트와 곡선 경로 시뮬레이션으로 바꾼다(NATURE-CREATURES-1).",
-    "file": "docs/context/decisions/D-1350.md"
    }
   ],
   "legacyCount": 431
