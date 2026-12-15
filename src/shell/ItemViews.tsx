@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import { t } from "../i18n";
 import { Dices, Maximize2, Play } from "lucide-react";
 import { boardStillUrl } from "../play/board-stills";
-import { collectionsOf } from "../economy/live/collections";
+import { collectionItems, collectionsOf } from "../economy/live/collections";
 
 import { EmoteGlyph } from "../play/EmoteGlyph";
 import { CATEGORIES, itemById, lookAt, publicLook, DEFAULT_LOADOUT, type ItemDef, type PublicLook } from "../economy/live/catalog";
@@ -160,7 +160,7 @@ const BUBBLE_LINES = ["안녕하세요!", "대단해요!", "정말요?"].map((te
  * no separate "listen" button. `replay` changing (the same Lv. tab clicked again) plays it again from the
  * start. Closing the dialog unmounts the stage and fades out every sound it started.
  */
-export function ItemStage({ item, level, name = "내 닉네임", partnerId, replay: replayRequest = 0, levels }: { item: ItemDef; level: number; name?: string; partnerId?: string | null; replay?: number; levels?: ReactNode }) {
+export function ItemStage({ item, level, name = "내 닉네임", partnerId, replay: replayRequest = 0, levels, actions }: { item: ItemDef; level: number; name?: string; partnerId?: string | null; replay?: number; levels?: ReactNode; actions?: ReactNode }) {
   const look = lookAt(item, level);
   // Single active stage (preview-registry): the newest stage owns the token; an older one goes static.
   const [token] = useState(claimStage);
@@ -226,6 +226,22 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
     // The pair is shown at the chosen level on both sides (the game uses the lower of the two levels).
     const ownLv = other0(own, partner);
     const lv = (other: ItemDef | null) => (other ? (other === item ? level : ownLv ?? Math.min(level, other.maxLevel)) : 1);
+    const pairSwitches = (
+      <>
+        {collection && (
+          <label className="stage-pair">
+            <input type="checkbox" checked={pair} onChange={(e) => { setPair(e.target.checked); if (e.target.checked) setPairOwn(false); }} />
+            <span><b>{collection.name} 컬렉션 미리보기</b></span>
+          </label>
+        )}
+        {ownChoice && !(collection && (collection.dice.includes(ownChoice.id) || collection.boards.includes(ownChoice.id)) && pair) && (
+          <label className="stage-pair-own">
+            <input type="checkbox" checked={pairOwn && !pair} onChange={(e) => { setPairOwn(e.target.checked); if (e.target.checked) setPair(false); }} />
+            <span><b>내 {ownChoice.category === "board" ? "보드판" : "주사위"}({ownChoice.name})과 함께 보기</b></span>
+          </label>
+        )}
+      </>
+    );
     return (
       <div className="item-stage">
         {/* One stage with the FxPreview interface (FX-1): dice table, board layers, synergy and moments. */}
@@ -234,7 +250,10 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
           {experience ? (
             <>
               <div className="stage-board exp-placeholder" aria-hidden="true" />
-              <ExperienceStage dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} title={item.name} levels={levels} onClose={() => setExperience(false)} />
+              <ExperienceStage dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} title={item.name}
+                subtitle={`${tierLabel(item.tier)} · ${categoryLabel(item.category)}`} levels={levels} actions={actions}
+                collectionName={collection?.name} collectionItems={collection ? collectionItems(collection).map((i) => i.name).slice(0, 6) : undefined}
+                extras={<>{pairSwitches}</>} onClose={() => setExperience(false)} />
             </>
           ) : (
             <PreviewStage ref={stage} dice={diceItem?.id ?? null} diceLevel={lv(diceItem)} board={boardItem?.id ?? null} boardLevel={lv(boardItem)} />
@@ -255,18 +274,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
           {boardItem && <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("bonus")}>상단 보너스 연출</button>}
           <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("win")}>승리 연출</button>
         </div>
-        {collection && (
-          <label className="stage-pair">
-            <input type="checkbox" checked={pair} onChange={(e) => { setPair(e.target.checked); if (e.target.checked) setPairOwn(false); }} />
-            <span><b>{collection.name} 컬렉션 미리보기</b></span>
-          </label>
-        )}
-        {ownChoice && !(collection && (collection.dice.includes(ownChoice.id) || collection.boards.includes(ownChoice.id)) && pair) && (
-          <label className="stage-pair-own">
-            <input type="checkbox" checked={pairOwn && !pair} onChange={(e) => { setPairOwn(e.target.checked); if (e.target.checked) setPair(false); }} />
-            <span><b>내 {ownChoice.category === "board" ? "보드판" : "주사위"}({ownChoice.name})과 함께 보기</b></span>
-          </label>
-        )}
+        {pairSwitches}
         </div>
       </div>
     );

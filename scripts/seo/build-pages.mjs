@@ -12,6 +12,9 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PAGES } from "./pages-content.mjs";
+/** Footer legal links (privacy policy, terms, contact). Off until the policy pages are public (LEGAL_RELEASED): flip
+ * `enabled` in scripts/seo/legal-links.json in the same change that releases them, then run this script. */
+export const LEGAL_LINKS = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "legal-links.json"), "utf8"));
 import { SITE, contentFingerprint, kstDate, renderSitemap } from "./seo-lib.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -85,7 +88,8 @@ ${page.body.trim()}
   <footer class="site-foot">
     ${english ? `<p>YachtDiceLab is a free browser game with 12-category Yacht Dice rules. The project is independent of Hasbro and its Yahtzee® product.</p>
     <p><a href="${up}">Game home</a> · <a href="${up}guide/">Rules</a> · <a href="${up}faq/">FAQ</a> (Korean)</p>` : `<p>YachtDiceLab(요트다이스랩)은 12칸 요트다이스(야추) 규칙을 쓰는 무료 웹 게임입니다. Hasbro의 Yahtzee® 공식 제품이 아니며 제휴 관계가 없습니다.</p>
-    <p><a href="${up}">무료로 플레이</a> · <a href="${up}guide/">규칙</a> · <a href="${up}faq/">자주 묻는 질문</a></p>`}
+    <p><a href="${up}">무료로 플레이</a> · <a href="${up}guide/">규칙</a> · <a href="${up}faq/">자주 묻는 질문</a></p>`}${LEGAL_LINKS.enabled ? `
+    <p>${LEGAL_LINKS.links.map(([hash, ko, en]) => `<a href="${up}#${hash}">${english ? en : ko}</a>`).join(" · ")}</p>` : ""}
   </footer>
 </body>
 </html>

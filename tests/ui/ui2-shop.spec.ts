@@ -54,6 +54,16 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   await expect(slides).toHaveCount(25); // +2 천국·지옥 (CELESTIAL-INFERNAL-3, rev 12); +2 marble·christmas (COLLECTION-6); +1 sea (COLLECTION-5, rev 11); // +2 collections (zen, cafe) +2 (arcade, nautical) +1 (ink), COLLECTION-2; +4 (gold, neon, silver, bronze), COLLECTION-4
   await expect(promo).not.toContainText(/할인|세일|%|묶음/);
   const current = () => promo.locator('.promo-dots [aria-current="true"]').getAttribute("aria-label");
+  // SHOP-UX-1: a portrait phone shows "n / N" instead of the dots (25 dots wrapped over three rows); the arrows still move one by one.
+  const dotsShown = await promo.locator(".promo-dots").isVisible();
+  if (!dotsShown) {
+    await expect(promo.locator(".promo-count")).toHaveText("1 / 25");
+    await promo.getByRole("button", { name: "다음 슬라이드" }).click();
+    await expect(promo.locator(".promo-count")).toHaveText("2 / 25");
+    await promo.getByRole("button", { name: "이전 슬라이드" }).click();
+    await expect(promo.locator(".promo-count")).toHaveText("1 / 25");
+    return;
+  }
   expect(await current()).toMatch(/^1번째/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
   expect(await current()).toMatch(/^2번째.*번개/);

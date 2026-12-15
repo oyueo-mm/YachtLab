@@ -36,8 +36,15 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
     expect(await reaches(page, ".shell-top .top-wallet", 24)).toEqual([]);
 
     await page.goto("#shop");
-    await expect(page.locator(".promo-dots button").first()).toBeVisible();
-    expect(await reaches(page, ".promo-dots button", 24)).toEqual([]);
+    // SHOP-UX-1: a portrait phone shows "n / N" and the arrows instead of 25 dots; the arrows must still be reachable.
+    await expect(page.locator(".promo-controls")).toBeVisible();
+    if (await page.locator(".promo-dots").isVisible()) {
+      await expect(page.locator(".promo-dots button").first()).toBeVisible();
+      expect(await reaches(page, ".promo-dots button", 24)).toEqual([]);
+    } else {
+      await expect(page.locator(".promo-count")).toBeVisible();
+      expect(await reaches(page, ".promo-controls .icon-button", 24)).toEqual([]);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
