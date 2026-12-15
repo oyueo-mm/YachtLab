@@ -79,6 +79,10 @@
     {
       "what": "브라우저 샤드 8→12(D-1208)",
       "why": "갱신 후 실측에서 가장 느린 샤드가 그대로(샤드 속도 편차 ±40%), 모의 15.7→10.9분, Runner +4%"
+    },
+    {
+      "what": "draw-stage3d.spec.ts를 GFX_SPECS(단독 단계)로, useNickname 효과에서 즉시 재동기화(D-1209)",
+      "why": "12샤드 직후 shard 11에서 economy:117[mobile] 3/3 실패(3D 무대의 CPU 독점과 겹침)와 online-bottom-order:17 1회(렌더~효과 사이 이름 이벤트 누락). 타임아웃 상향 없이 원인 제거, 12샤드 유지"
     }
   ],
   "approvals": [
@@ -130,5 +134,5 @@
     },
     "checkpoint": "2차: 지연 로딩 구현·전후 실측 완료, PR 전"
   },
-  "updated_at": "2026-12-15T15:11:26Z"
+  "updated_at": "2026-12-15T16:11:57Z"
 }
