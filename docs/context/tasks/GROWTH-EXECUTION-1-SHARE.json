@@ -1,12 +1,12 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "GROWTH-EXECUTION-1-SHARE",
-  "goal": "GROWTH-EXECUTION-1 §7: 공유·초대·재방문 흐름 점검과 측정 보강(경제·개인정보 불변)",
+  "goal": "GROWTH-EXECUTION-1 §7: 공유·초대·재방문 흐름 점검과 측정 보강(경제·개인정보 불변) + PLAY_STATS 동의 opt-in 전환(우선 작업)",
   "track": "GROWTH-EXECUTION-1",
   "status": "review",
   "branch": "claude/project-thread-ndh49p",
   "prs": [],
-  "last_success_step": "리뷰 카드 링크, 링크 복사 계수, invite.opened 발생 구현·단위 시험 통과",
+  "last_success_step": "opt-in 전환·카드 서버 게이트·시험 추가, 전체 vitest 2712 통과",
   "approvals": [],
   "next_steps": [
     "PR·CI·독립 검증(medium)",
@@ -33,13 +33,21 @@
     {
       "name": "tsc --noEmit",
       "result": "pass"
+    },
+    {
+      "name": "vitest 전체(2712)",
+      "result": "pass"
+    },
+    {
+      "name": "playwright game-shell(기대값 갱신)",
+      "result": "not_run"
     }
   ],
   "head": null,
   "depends_on": [],
   "remaining": [
-    "독립 검증",
-    "코호트·매칭 성공률 지표 조사"
+    "PR #682 위험도 high 독립 검증(개인정보)",
+    "처리방침 공개·개인정보위 회신 뒤 Worker PLAY_STATS on(수동 승인)"
   ],
   "cycle": "GROWTH-EXECUTION-1",
   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeVtyRXWRsYMwGyxiVxs7NHG",

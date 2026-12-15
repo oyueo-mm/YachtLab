@@ -193,6 +193,26 @@ describe("device queue", () => {
     m.trackFeature("review.open", t0);
     expect(store.get("yachtlab.playstats.v1")).toBeUndefined();
   });
+  it("opt-in: nothing is recorded before consent, a decline or a withdrawal; recording starts only after agreeing", async () => {
+    const m = await load();
+    const c = await import("../src/analytics/consent");
+    let decision: "granted" | "declined" | null = null;
+    m.setOptOutSource(() => c.statsOptedOut(true, "opt-in", decision));
+    m.setServerEnabled(true);
+    m.trackVisit(t0);
+    m.trackFeature("review.open", t0);
+    expect(JSON.stringify(store.get("yachtlab.playstats.v1") ?? "")).not.toContain("review.open");
+    decision = "declined";
+    m.trackFeature("review.open", t0);
+    expect(JSON.stringify(store.get("yachtlab.playstats.v1") ?? "")).not.toContain("review.open");
+    decision = "granted";
+    m.setServerEnabled(true);
+    m.trackFeature("review.open", t0);
+    expect(store.get("yachtlab.playstats.v1")).toContain("review.open");
+    decision = null; // withdrawn: the device queue is cleared
+    m.setServerEnabled(true);
+    expect(store.get("yachtlab.playstats.v1") ?? "").not.toContain("review.open");
+  });
   it("folds events into counters, drops days older than 14, and clears on opt-out", async () => {
     const m = await load();
     m.setServerEnabled(true);

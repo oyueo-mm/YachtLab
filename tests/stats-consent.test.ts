@@ -3,10 +3,11 @@ import { needsConsentPrompt, statsOptedOut, statsSwitchOn, STATS_CONSENT_MODE } 
 import { defaultSettings } from "../src/settings";
 
 describe("이용 통계 동의 방식", () => {
-  it("현재는 opt-out(기본 켬)이고 카드가 필요 없다", () => {
-    expect(STATS_CONSENT_MODE).toBe("opt-out");
-    expect(defaultSettings.usageStats).toBe(true);
-    expect(needsConsentPrompt()).toBe(false);
+  it("현재는 opt-in(기본 꺼짐)이고 동의 전에는 수집 0", () => {
+    expect(STATS_CONSENT_MODE).toBe("opt-in");
+    expect(defaultSettings.usageStats).toBe(false);
+    expect(needsConsentPrompt()).toBe(true);
+    expect(statsOptedOut(true, undefined, null)).toBe(true); // an old saved "on" does not count before agreeing
     expect(statsOptedOut(true, "opt-out", null)).toBe(false);
     expect(statsOptedOut(false, "opt-out", null)).toBe(true);
   });
