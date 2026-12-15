@@ -1,0 +1,52 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ONLINE-STABILITY-1",
+  "goal": "Issue #715: 온라인 대전 재접속·유예·턴 제한·연결 끊김 시나리오 회귀 시험과 발견된 결함 수정. 한 명의 연결이 끊겨도 남은 사람이 규칙대로 진행 가능해야 한다",
+  "track": "ONLINE",
+  "cycle": "OVERNIGHT-2",
+  "status": "in_progress",
+  "thread": "Stabilize online matches and continue backlog",
+  "branch": "claude/project-thread-ee0p9v",
+  "prs": [],
+  "head": null,
+  "last_success_step": "시나리오 시험 6건 작성, 결함 1건 재현·수정(host.ts rearm), 온라인 시험 8개 파일 통과",
+  "tests": [
+    {
+      "name": "tests/online-disconnect-scenarios.test.ts + online-host/multi/rematch/resume/ghost/worker/server",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "PR CI",
+    "독립 검증(YACHTLAB-VERIFY, 서버 권위 상태라 high 가능성)",
+    "병합·Worker 자동 배포 뒤 실서비스 확인"
+  ],
+  "decisions": [
+    {
+      "what": "유예가 끝났지만 아무도 없어 보류된 좌석은 누군가 다시 접속하는 즉시 만료로 처리하도록 rearm이 현재 시각 알람을 건다",
+      "why": "양쪽이 함께 끊겼다 한쪽만 돌아오면 다음 무관한 알람(턴 제한 없는 방은 방치 정리)까지 상대 좌석이 정리되지 않아 돌아온 사람이 멈춘 채 기다림",
+      "ref": "Issue #715"
+    }
+  ],
+  "approvals": [],
+  "wait": null,
+  "blocked_by": null,
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "PR 생성",
+    "검증 스레드에 독립 검증 요청(코디네이터 경유)",
+    "관전·재대결 추가 시나리오 점검"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 버그 수정·시험(AGENTS §7)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "default"
+  },
+  "updated_at": "2026-12-15T22:09:59Z"
+}
