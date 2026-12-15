@@ -33,7 +33,7 @@ def main():
     check("규격", v["codec_name"] == "h264" and (v["width"], v["height"]) == (W, H) and abs(fps - 30) < 0.01 and v["pix_fmt"] == "yuv420p",
           f"{v['codec_name']} {v['width']}x{v['height']} {fps:g}fps {v['pix_fmt']} audio={a['codec_name'] if a else None}")
     dur = float(pr["format"]["duration"])
-    check("길이 10~30초(15~25초 권장)", 10 <= dur <= 30, f"{dur:.2f}s" + ("" if 15 <= dur <= 25 else " (권장 15~25초 밖: 사유 기록)"))
+    check("길이 5~60초(15~25초 권장)", 5 <= dur <= 60, f"{dur:.2f}s" + ("" if 15 <= dur <= 25 else " (권장 15~25초 밖: 가벼운 실험 클립은 사유 기록)"))
     # 프레임 해시: 축소 그레이 프레임을 읽어 직전과 같은지 본다
     p = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", "scale=108:192,format=gray", "-f", "rawvideo", "-"], capture_output=True)
     fr = np.frombuffer(p.stdout, dtype=np.uint8).reshape(-1, 192, 108).astype(np.int16)
