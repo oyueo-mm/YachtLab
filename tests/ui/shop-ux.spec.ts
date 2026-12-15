@@ -66,3 +66,28 @@ test("휴대폰 세로: 스크롤하면 카테고리 전환 바가 따라오고 
   await expect(page.getByRole("heading", { name: /^보드판/ }).first()).toBeVisible();
   await expect(page.locator(".cat-dock .cat-nav")).toHaveCount(0);
 });
+
+test("검색·카테고리·정렬은 상세를 열었다 닫아도, 다른 화면에 다녀와도 그대로 남는다", async ({ page }) => {
+  await withMotion(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route(/workers\.dev|\/api\//, (route) => route.abort());
+  await page.goto("#shop");
+  await page.locator(".shop-side").getByRole("tab", { name: /^보드판/ }).click();
+  const search = page.getByRole("searchbox", { name: /상품 이름/ });
+  await search.fill("번개");
+  const summary = page.locator(".shop-result-summary");
+  await expect(summary).toBeVisible();
+  const before = await summary.innerText();
+  await page.locator(".item-card-button").first().click();
+  const detail = page.getByRole("dialog", { name: /상세/ });
+  await expect(detail).toBeVisible();
+  await detail.getByRole("button", { name: /^닫기/ }).first().click();
+  await expect(detail).toHaveCount(0);
+  await expect(search).toHaveValue("번개");
+  await expect(page.getByRole("heading", { name: /^보드판/ }).first()).toBeVisible();
+  expect(await summary.innerText()).toBe(before);
+  // another screen and back: the shop stays mounted with the same query
+  await page.goto("#inventory");
+  await page.goto("#shop");
+  await expect(page.getByRole("searchbox", { name: /상품 이름/ })).toHaveValue("번개");
+});

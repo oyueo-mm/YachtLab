@@ -226,8 +226,10 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
     // The pair is shown at the chosen level on both sides (the game uses the lower of the two levels).
     const ownLv = other0(own, partner);
     const lv = (other: ItemDef | null) => (other ? (other === item ? level : ownLv ?? Math.min(level, other.maxLevel)) : 1);
-    const pairSwitches = (
-      <>
+    const together = !!collection || !!ownChoice;
+    const pairSwitches = together ? (
+      <div className="stage-together" role="group" aria-label={t("shopexp.together.title")}>
+        <span className="stage-together-title">{t("shopexp.together.title")}</span>
         {collection && (
           <label className="stage-pair">
             <input type="checkbox" checked={pair} onChange={(e) => { setPair(e.target.checked); if (e.target.checked) setPairOwn(false); }} />
@@ -240,8 +242,8 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
             <span><b>내 {ownChoice.category === "board" ? "보드판" : "주사위"}({ownChoice.name})과 함께 보기</b></span>
           </label>
         )}
-      </>
-    );
+      </div>
+    ) : null;
     return (
       <div className="item-stage">
         {/* One stage with the FxPreview interface (FX-1): dice table, board layers, synergy and moments. */}
@@ -261,6 +263,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
         </div>
         <div className="stage-controls">
         {levels}
+        {pairSwitches}
         {/* Throws sound by themselves (this die's material on this board's surface): no listen button.
             The match moments sit in the same row as the throw so they are seen at once. The board's
             score reaction is part of the yacht / large straight moments (one button each). */}
@@ -274,7 +277,6 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
           {boardItem && <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("bonus")}>상단 보너스 연출</button>}
           <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("win")}>승리 연출</button>
         </div>
-        {pairSwitches}
         </div>
       </div>
     );
