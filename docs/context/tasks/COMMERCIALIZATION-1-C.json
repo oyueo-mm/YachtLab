@@ -1,0 +1,94 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "COMMERCIALIZATION-1-C",
+  "goal": "사업화 전 개인정보 데이터 흐름 전수 조사·처리방침 실제 일치·보안 점검(COMMERCIALIZATION-1 트랙 C)",
+  "track": "COMMERCIALIZATION-1",
+  "status": "review",
+  "branch": "claude/project-thread-wqtvnj",
+  "prs": [
+    664
+  ],
+  "last_success_step": "#671 병합. 운영 CORS 장애 확인, 핫픽스 작성",
+  "approvals": [
+    {
+      "item": "운영자 실명·공식 개인정보 문의 주소·시행일=공개일",
+      "state": "approved",
+      "ref": "OWNER 12-14 (총괄 전달)"
+    },
+    {
+      "item": "LEGAL_RELEASE 공개 PR·PLAY_STATS 활성화",
+      "state": "pending",
+      "ref": "법률 마커 해소·개인정보위 회신(12-22 예정) 뒤"
+    }
+  ],
+  "wait": {
+    "kind": "external_reply",
+    "note": "개인정보위·문체부 회신, 개인정보 문의 주소 수신 설정 확인",
+    "detail": "공개 전 OWNER 확인 항목은 DATA-FLOW-INVENTORY §6"
+  },
+  "next_steps": [
+    "핫픽스 병합·Pages 배포 뒤 실서비스 /api/features·로그인 재확인",
+    "수동 Worker 릴리스(D-1482 포함) 반영 뒤 cookieSessionsLive 켜는 PR",
+    "privacy@ 수신·LEGAL_* 변수",
+    "PLAY_STATS 활성화 PR에서 opt-in 전환",
+    "광고 공급자 확정 시 방침·CSP 갱신",
+    "탈퇴 시 순위표 정리 400일 상한(S-3)"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 문서·점검",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "default"
+  },
+  "decisions": [
+    {
+      "id": "D-1480",
+      "what": "처리방침을 실제 처리와 일치시키고 연락처를 빌드 주입 값으로 통일",
+      "why": "사업화 지시문 §6, 코드 대조"
+    },
+    {
+      "id": "D-1481",
+      "what": "사이트 CSP 강제 전환 + wasm-unsafe-eval",
+      "why": "광고 전 보안 헤더(OWNER 12-14), 워커 안 wasm이 막히는 것을 시험으로 확인"
+    },
+    {
+      "id": "D-1482",
+      "what": "공식 사이트 세션을 HttpOnly 쿠키로 이전(이중 방식·CSRF 출처 검사·소켓 토큰)",
+      "why": "광고 스크립트의 세션 탈취 차단(OWNER 12-14), S-2"
+    },
+    {
+      "id": "D-1483",
+      "what": "광고 동의 UI(슬롯 안 1회 질문, 기본 거부, 동등 버튼, 14세 이상 문구, 설정 철회) 기능 꺼짐 상태로 구현",
+      "why": "코디네이터 12-14 15:10 지시, 광고 활성화 게이트 1"
+    },
+    {
+      "id": "D-1484",
+      "what": "쿠키 세션 클라이언트 요청을 Worker 릴리스 뒤에만 켜는 핫픽스",
+      "why": "클라이언트가 먼저 배포돼 구버전 Worker와 CORS 충돌, 운영 API 차단(12-14 16:44Z)"
+    }
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "tests": [
+    {
+      "name": "tests/ads-consent.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ads-manager.test.ts",
+      "result": "pass"
+    }
+  ],
+  "head": null,
+  "depends_on": [],
+  "remaining": [
+    "독립 검증·병합",
+    "S-1~S-3 후속"
+  ],
+  "cycle": "COMMERCIALIZATION-1",
+  "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeHiuKgdNjL9QSC2Q5T332Na",
+  "updated_at": "2026-12-14T16:47:13Z"
+}

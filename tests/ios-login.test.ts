@@ -65,6 +65,7 @@ describe("account-client sign-in (browser side)", () => {
   let sess: ReturnType<typeof memory>;
   let loc: { hash: string; pathname: string; search: string; origin: string; assign: ReturnType<typeof vi.fn> };
   let exchanged: unknown[];
+  let answer: (url: string) => unknown;
   const real = globalThis.fetch;
 
   beforeEach(() => {
@@ -73,6 +74,7 @@ describe("account-client sign-in (browser side)", () => {
     sess = memory();
     loc = { hash: "", pathname: "/", search: "", origin: "https://yachtdicelab.app", assign: vi.fn() };
     exchanged = [];
+    answer = () => ({ session: SESSION });
     vi.stubGlobal("localStorage", local);
     vi.stubGlobal("sessionStorage", sess);
     vi.stubGlobal("location", loc);
@@ -83,7 +85,7 @@ describe("account-client sign-in (browser side)", () => {
     vi.stubGlobal("confirm", () => true);
     globalThis.fetch = (async (url: string, init?: { body?: string }) => {
       exchanged.push({ url, body: init?.body ? JSON.parse(init.body) : null });
-      return new Response(JSON.stringify({ session: SESSION }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify(answer(String(url))), { status: 200, headers: { "content-type": "application/json" } });
     }) as typeof fetch;
   });
   afterEach(() => {
@@ -128,11 +130,66 @@ describe("account-client sign-in (browser side)", () => {
     sess.setItem("yachtlab.login.state", "tab-state-" + "x".repeat(20));
     loc.hash = "#login=u_abc.def";
     expect(await completeSignIn("https://api.yachtdicelab.app")).toEqual({ ok: true, message: "로그인했어요." });
-    expect(exchanged).toEqual([{ url: "https://api.yachtdicelab.app/api/auth/exchange", body: { code: "u_abc.def", clientState: "tab-state-" + "x".repeat(20) } }]);
+    expect(exchanged).toEqual([{ url: "https://api.yachtdicelab.app/api/auth/exchange", body: { code: "u_abc.def", clientState: "tab-state-" + "x".repeat(20) } }]); // D-1484: no cookie request until the cookie-capable Worker is live
     expect(session()).toBe(SESSION);
     expect(loc.hash).toBe("#profile");
     expect(sess.map.size).toBe(0);
     expect(local.getItem("yachtlab.login.pending")).toBeNull();
+  });
+
+  it("D-1482 cookie session: the server answers with who signed in, the page keeps only a secret-free marker and sends no Authorization header", async () => {
+    const userId = "u_" + "a".repeat(22);
+    answer = () => ({ session: null, cookie: true, userId });
+    const { completeSignIn, session, authHeader } = await client();
+    const { COOKIE_MARK, isCookieSession, setCookieSessionsLive } = await import("../src/identity/session-mode");
+    setCookieSessionsLive(true);
+    sess.setItem("yachtlab.login.state", "tab-state-" + "x".repeat(20));
+    loc.hash = "#login=u_abc.def";
+    expect(await completeSignIn("https://api.yachtdicelab.app")).toEqual({ ok: true, message: "로그인했어요." });
+    expect(session()).toBe(`s1.${userId}.${COOKIE_MARK}`);
+    expect(isCookieSession(session())).toBe(true);
+    expect(authHeader()).toEqual({});
+    expect(local.map.size ? JSON.stringify([...local.map.values()]) : "").not.toMatch(/b{20}/); // no token material stored
+  });
+
+  it("D-1484 the page asks for a cookie session only once the cookie-capable Worker is live; until then no credentials are sent", async () => {
+    const { completeSignIn } = await client();
+    const mode = await import("../src/identity/session-mode");
+    expect(mode.credentialsFor("https://api.yachtdicelab.app")).toEqual({});
+    sess.setItem("yachtlab.login.state", "tab-state-" + "x".repeat(20));
+    loc.hash = "#login=u_abc.def";
+    await completeSignIn("https://api.yachtdicelab.app");
+    expect(exchanged).toEqual([{ url: "https://api.yachtdicelab.app/api/auth/exchange", body: { code: "u_abc.def", clientState: "tab-state-" + "x".repeat(20) } }]);
+    mode.setCookieSessionsLive(true);
+    expect(mode.credentialsFor("https://api.yachtdicelab.app")).toEqual({ credentials: "include" });
+  });
+
+  it("D-1482 other addresses (old github.io site, local) never ask for a cookie and keep the token", async () => {
+    const { completeSignIn, session, authHeader } = await client();
+    (await import("../src/identity/session-mode")).setCookieSessionsLive(true);
+    loc.origin = "https://oyueo-mm.github.io";
+    sess.setItem("yachtlab.login.state", "tab-state-" + "x".repeat(20));
+    loc.hash = "#login=u_abc.def";
+    expect(await completeSignIn("https://api.yachtdicelab.app")).toMatchObject({ ok: true });
+    expect(exchanged).toEqual([{ url: "https://api.yachtdicelab.app/api/auth/exchange", body: { code: "u_abc.def", clientState: "tab-state-" + "x".repeat(20) } }]);
+    expect(session()).toBe(SESSION);
+    expect(authHeader()).toEqual({ authorization: "Bearer " + SESSION });
+  });
+
+  it("D-1482 an existing token session moves into the cookie once; a failed move keeps the token working", async () => {
+    const { session, upgradeSessionToCookie } = await client();
+    const { COOKIE_MARK, setCookieSessionsLive } = await import("../src/identity/session-mode");
+    setCookieSessionsLive(true);
+    local.setItem("yachtlab.session.v1", SESSION);
+    answer = () => ({ ok: true });
+    expect(await upgradeSessionToCookie("https://api.yachtdicelab.app")).toBe(true);
+    expect(session()).toBe(`s1.${"u_" + "a".repeat(22)}.${COOKIE_MARK}`);
+    expect(await upgradeSessionToCookie("https://api.yachtdicelab.app")).toBe(false); // already a cookie session
+    local.setItem("yachtlab.session.v1", SESSION);
+    globalThis.fetch = (async () => new Response("{}", { status: 400 })) as typeof fetch;
+    expect(await upgradeSessionToCookie("https://api.yachtdicelab.app")).toBe(false);
+    expect(session()).toBe(SESSION);
+    expect(await upgradeSessionToCookie("https://x.hoho.workers.dev")).toBe(false); // not the official site
   });
 
   it("return in a NEW tab (no sessionStorage): the fresh localStorage copy finishes the sign-in; a stale one does not", async () => {

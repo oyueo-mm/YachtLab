@@ -109,3 +109,7 @@ OWNER 12-14: 법령 원문 조사처럼 네트워크 권한이 필요해 보여�
 - 먼저 시도한 대체 경로와 결과(`alternativesTried`)
 
 `node scripts/harness/permission-request.mjs example`이 양식을, `check <파일>`이 검사와 OWNER용 요청문을 낸다. 이 검사는 승인을 대신하지 않는다: 플랫폼 환경 설정은 OWNER가 하고, `.claude/settings*.json`의 허용 도메인·샌드박스 변경은 `permission-expansion` 게이트(보호된 승인 채널)를 거친다.
+
+## 11. 릴리스 순서 선언(D-1349, 사건 H-015)
+
+12-14 운영 API 장애(#664): 수동 Worker 대상 PR의 클라이언트가 Pages로 먼저 나가 구버전 Worker와 CORS가 충돌했다. `merge-readiness`는 이제 수동 Worker 릴리스 + 클라이언트 변경 PR에 설명 한 줄 `Release-order: gated|server-compatible`을 요구한다(`scripts/ci/release-order.mjs`). 새 서버에서만 동작하는 변경(credentials include·쿠키·CORS 헤더 가정)은 `gated`만 허용된다. Pages를 보류하지 않는 이유: 수동 Worker 승인 대기가 독립적인 프론트엔드 배포를 막으면 안 된다(AGENTS §8). 선언이 사실인지는 독립 검증 담당이 diff로 읽는다(기계는 존재와 알려진 위험 패턴만 본다).

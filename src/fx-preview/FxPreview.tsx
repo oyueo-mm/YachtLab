@@ -7,7 +7,7 @@ import { announceScore } from "../score-fx";
 import { isDiceBusy } from "../dice-motion";
 import { BonusPreview } from "../bonus-moment";
 import { itemById, lookAt } from "../economy/live/catalog";
-import { synergyOf } from "../economy/live/collections";
+import { crossSynergyOf, synergyOf } from "../economy/live/collections";
 import { diceMaterial } from "../sound-packs";
 import { bakeBoardFloorNow, boardFloorPending } from "../play/board-art/bake";
 import { boardStillUrl } from "../play/board-stills";
@@ -113,7 +113,7 @@ export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLe
   const look = diceLook ?? (diceItem ? lookAt(diceItem, dLv).dice ?? null : null);
   const material = diceMaterial(diceId ?? undefined, look ?? undefined);
   const theme = boardTheme(boardItem, bLv, motionLevel(settings) === "full");
-  const synergy = synergyOf(diceId ?? undefined, boardId ?? undefined);
+  const synergy = synergyOf(diceId ?? undefined, boardId ?? undefined) ?? crossSynergyOf(diceId ?? undefined, boardId ?? undefined);
 
   // ART-NEXT-GENERATION-1 §6: until the board's current still art is baked the tray shows a plain neutral colour (never an older gradient);
   // the bake starts at once (not at the next idle slot) and the art fades in; the live layer then moves the same picture.

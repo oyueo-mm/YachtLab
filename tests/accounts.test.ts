@@ -4,7 +4,9 @@ import { validateNickname } from "../src/identity/nickname";
 import { computeStats, sanitizeRecord, RULES_ID, type MatchRecord } from "../src/identity/records";
 import { AccountStore, SESSION_TTL_MS, type Sql } from "../worker/src/account";
 import { GOOGLE, b64url, beginLogin, resetJwksCache, sha256, userIdFor, verifyIdToken, type OidcProvider } from "../worker/src/oidc";
-import { authConfig, handleAccountRoute, type AccountBackends, type GuestApi, type UserApi } from "../worker/src/accounts-api";
+import { SOCKET_TOKEN, SOCKET_TOKEN_TTL_S, verifySocketToken } from "../worker/src/socket-token";
+import { COOKIE_MARK, cookieSessionCapable, credentialsFor, isCookieSession, setCookieSessionsLive } from "../src/identity/session-mode";
+import { authConfig, cookieSessionAllowed, handleAccountRoute, type AccountBackends, type GuestApi, type UserApi } from "../worker/src/accounts-api";
 
 /**
  * Phase 4 accounts. Everything here runs against a FAKE OpenID provider (a locally generated RSA key and
@@ -226,11 +228,11 @@ describe("계정 API 흐름 (가짜 Google, 실제 OAuth 아님)", () => {
     const backends: AccountBackends = { user, guest, limited: async () => false, fetcher: idp.fetcher, now: () => now, isAdmin: (u) => admins.has(u) };
     const cfg = authConfig({ GOOGLE_CLIENT_ID: CLIENT_ID, GOOGLE_CLIENT_SECRET: "test-secret", AUTH_SECRET: "k".repeat(40), APP_URL: "https://app.example/YachtLab/" });
     const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
-    const call = async (method: string, path: string, opts: { body?: unknown; session?: string; cookie?: string } = {}) => {
-      const url = new URL("https://worker.example" + path);
+    const call = async (method: string, path: string, opts: { body?: unknown; session?: string; cookie?: string; origin?: string; host?: string } = {}) => {
+      const url = new URL((opts.host ?? "https://worker.example") + path);
       const req = new Request(url, {
         method,
-        headers: { ...(opts.body ? { "content-type": "application/json" } : {}), ...(opts.session ? { authorization: "Bearer " + opts.session } : {}), ...(opts.cookie ? { cookie: opts.cookie } : {}) },
+        headers: { ...(opts.body ? { "content-type": "application/json" } : {}), ...(opts.session ? { authorization: "Bearer " + opts.session } : {}), ...(opts.cookie ? { cookie: opts.cookie } : {}), ...(opts.origin ? { origin: opts.origin } : {}) },
         body: opts.body ? JSON.stringify(opts.body) : undefined,
       });
       return (await handleAccountRoute(req, url, cfg, backends, "client", reply))!;
@@ -251,7 +253,16 @@ describe("계정 API 흐름 (가짜 Google, 실제 OAuth 아님)", () => {
       expect(ex.status).toBe(200);
       return ((await ex.json()) as { session: string }).session;
     };
-    return { call, signIn, idp, users, admins, advance: (ms: number) => (now += ms) };
+    /** Sign-in up to the one-time code (the page then calls /api/auth/exchange itself). */
+    const loginCode = async (sub: string, clientState = "page-state-" + sub.padEnd(20, "x")) => {
+      const start = await call("GET", "/auth/google/start?cs=" + (await sha256(clientState)));
+      const cookie = start.headers.get("set-cookie")!.split(";")[0];
+      const google = new URL(start.headers.get("location")!);
+      idp.setIdToken(async () => idp.sign({ iss: "https://accounts.google.com", aud: CLIENT_ID, sub, iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 600, nonce: google.searchParams.get("nonce") }));
+      const cb = await call("GET", `/auth/google/callback?code=abc&state=${google.searchParams.get("state")}`, { cookie });
+      return { code: cb.headers.get("location")!.split("#login=")[1], clientState };
+    };
+    return { call, signIn, loginCode, idp, users, admins, advance: (ms: number) => (now += ms) };
   }
 
   it("ADMIN-3: /api/me says admin only for an account listed by the server, and never for others", async () => {
@@ -325,6 +336,132 @@ describe("계정 API 흐름 (가짜 Google, 실제 OAuth 아님)", () => {
       else expect(res.status).toBe(404);
     }
     expect(authConfig({ GOOGLE_CLIENT_ID: "x", GOOGLE_CLIENT_SECRET: "y", AUTH_SECRET: "short", APP_URL: "https://a" })).toBeNull();
+  });
+
+  /* ---------------- D-1482: HttpOnly cookie session (official site) ---------------- */
+  const SITE = "https://yachtdicelab.app";
+  const API = "https://api.yachtdicelab.app";
+
+  it("D-1482: 같은 사이트 페이지는 쿠키 세션을 받는다(토큰은 본문에 없고 HttpOnly·Secure·SameSite=Lax·__Host-)", async () => {
+    const { call, loginCode } = await setup();
+    const { code, clientState } = await loginCode("cookie-sub-1");
+    const ex = await call("POST", "/api/auth/exchange", { host: API, origin: SITE, body: { code, clientState, cookie: true } });
+    expect(ex.status).toBe(200);
+    const body = (await ex.json()) as { session: string | null; cookie?: boolean; userId?: string };
+    expect(body.session).toBeNull();
+    expect(body.cookie).toBe(true);
+    expect(body.userId).toBe(await userIdFor("google", "cookie-sub-1"));
+    const set = ex.headers.get("set-cookie")!;
+    expect(set).toMatch(/^__Host-yl_sess=s1\.u_[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43};/);
+    expect(set).toMatch(/Path=\/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax$/);
+    expect(set).not.toMatch(/Domain=/); // host-only cookie
+    // the cookie alone authenticates (no Authorization header), and the bearer header still wins when both are sent
+    const cookie = set.split(";")[0];
+    expect((await call("GET", "/api/me", { host: API, cookie })).status).toBe(200);
+    expect((await call("GET", "/api/me", { host: API, cookie, session: "s1.u_aaaaaaaaaaaaaaaaaaaaaa." + "x".repeat(43) })).status).toBe(401);
+  });
+
+  it("D-1482: 다른 사이트(github.io·workers.dev·http·포트·Origin 없음)는 쿠키를 못 받고 기존처럼 토큰을 받는다", async () => {
+    const { call, loginCode } = await setup();
+    for (const [origin, host] of [
+      ["https://oyueo-mm.github.io", "https://api.github.io"],
+      ["https://x.hoho.workers.dev", "https://y.hoho.workers.dev"],
+      ["http://yachtdicelab.app", API],
+      ["https://yachtdicelab.app:8443", API],
+      ["https://evil-yachtdicelab.app", API],
+      ["https://yachtdicelab.app.evil.com", API],
+      [undefined, API],
+    ] as const) {
+      const { code, clientState } = await loginCode("cookie-sub-2");
+      const ex = await call("POST", "/api/auth/exchange", { host, origin, body: { code, clientState, cookie: true } });
+      const body = (await ex.json()) as { session: string | null };
+      expect(ex.headers.get("set-cookie"), String(origin)).toBeNull();
+      expect(body.session, String(origin)).toMatch(/^s1\.u_/);
+    }
+    // not asking for a cookie: still a token, even from the official site
+    const { code, clientState } = await loginCode("cookie-sub-2");
+    const ex = await call("POST", "/api/auth/exchange", { host: API, origin: SITE, body: { code, clientState } });
+    expect(((await ex.json()) as { session: string }).session).toMatch(/^s1\.u_/);
+    expect(ex.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("D-1482: 기존 토큰을 쿠키로 옮기기는 토큰이 있고 같은 사이트일 때만, 쿠키만으로는 새 쿠키를 못 만든다", async () => {
+    const { call, signIn } = await setup();
+    const session = await signIn("cookie-sub-3");
+    const moved = await call("POST", "/api/me/session/cookie", { host: API, origin: SITE, session });
+    expect(moved.status).toBe(200);
+    const cookie = moved.headers.get("set-cookie")!.split(";")[0];
+    expect(cookie).toBe("__Host-yl_sess=" + session);
+    expect((await call("POST", "/api/me/session/cookie", { host: API, origin: "https://oyueo-mm.github.io", session })).status).toBe(400);
+    expect((await call("POST", "/api/me/session/cookie", { host: API, session })).status).toBe(400); // no Origin
+    expect((await call("POST", "/api/me/session/cookie", { host: API, origin: SITE, cookie })).status).toBe(400); // cookie cannot mint a cookie
+    expect((await call("POST", "/api/me/session/cookie", { host: API, origin: SITE })).status).toBe(401);
+  });
+
+  it("D-1482: 로그아웃·전체 로그아웃·삭제는 쿠키를 지우고, 만료된 쿠키로 401을 받으면 쿠키를 치운다", async () => {
+    const { call, signIn, advance } = await setup();
+    const clearing = /^__Host-yl_sess=; Path=\/; Max-Age=0; HttpOnly; Secure; SameSite=Lax$/;
+    for (const path of ["/api/me/logout", "/api/me/logout-all", "/api/me/delete"]) {
+      const session = await signIn("cookie-sub-4", "state-for-" + path.replace(/\W/g, "") + "-xxxxxx");
+      const moved = await call("POST", "/api/me/session/cookie", { host: API, origin: SITE, session });
+      const cookie = moved.headers.get("set-cookie")!.split(";")[0];
+      const out = await call("POST", path, { host: API, origin: SITE, cookie, body: path.endsWith("delete") ? { confirm: "DELETE" } : undefined });
+      expect(out.status, path).toBe(200);
+      expect(out.headers.get("set-cookie"), path).toMatch(clearing);
+    }
+    const session = await signIn("cookie-sub-5");
+    const cookie = (await call("POST", "/api/me/session/cookie", { host: API, origin: SITE, session })).headers.get("set-cookie")!.split(";")[0];
+    advance(SESSION_TTL_MS + 1000);
+    const stale = await call("GET", "/api/me", { host: API, cookie });
+    expect(stale.status).toBe(401);
+    expect(stale.headers.get("set-cookie")).toMatch(clearing);
+    expect((await call("GET", "/api/me", { host: API })).headers.get("set-cookie")).toBeNull(); // nothing to clear without a cookie
+  });
+
+  it("D-1482: 소켓 토큰은 쿠키 세션으로만 받고, 10분 뒤 만료·위조·다른 키는 거부한다", async () => {
+    const { call, signIn } = await setup();
+    const session = await signIn("cookie-sub-6");
+    const cookie = (await call("POST", "/api/me/session/cookie", { host: API, origin: SITE, session })).headers.get("set-cookie")!.split(";")[0];
+    expect((await call("POST", "/api/me/socket-token", { host: API })).status).toBe(401);
+    const res = await call("POST", "/api/me/socket-token", { host: API, origin: SITE, cookie });
+    expect(res.status).toBe(200);
+    const { token, expiresAt } = (await res.json()) as { token: string; expiresAt: number };
+    const secret = "k".repeat(40);
+    const userId = await userIdFor("google", "cookie-sub-6");
+    expect(SOCKET_TOKEN.test(token)).toBe(true);
+    expect(await verifySocketToken(secret, token, Date.now())).toBe(userId);
+    expect(expiresAt - Date.now()).toBeLessThanOrEqual(SOCKET_TOKEN_TTL_S * 1000);
+    expect(await verifySocketToken(secret, token, expiresAt + 1)).toBeNull(); // expired
+    expect(await verifySocketToken("z".repeat(40), token, Date.now())).toBeNull(); // another key
+    const [w, id, exp, sig] = token.split(".");
+    expect(await verifySocketToken(secret, [w, id, String(Number(exp) + 600), sig].join("."), Date.now())).toBeNull(); // expiry tampered
+    expect(await verifySocketToken(secret, [w, "u_" + "A".repeat(22), exp, sig].join("."), Date.now())).toBeNull(); // another account
+    expect(await verifySocketToken(secret, token.replace(/^w1/, "s1"), Date.now())).toBeNull(); // not a session
+    expect(await verifySocketToken("", token, Date.now())).toBeNull();
+  });
+
+  it("D-1482: 클라이언트 규칙(공식 사이트만 쿠키)이 서버 규칙과 같은 결과를 낸다", () => {
+    expect(cookieSessionCapable(API, SITE)).toBe(false); // D-1484: off until the cookie-capable Worker is live
+    setCookieSessionsLive(true);
+    const cases: Array<[string, string, boolean]> = [
+      [API, SITE, true],
+      [API, "https://www.yachtdicelab.app", true],
+      [API, "https://oyueo-mm.github.io", false],
+      ["https://x.hoho.workers.dev", "https://y.hoho.workers.dev", false],
+      ["http://127.0.0.1:8787", "http://127.0.0.1:5173", false],
+      [API, "http://yachtdicelab.app", false],
+      [API, "https://yachtdicelab.app:8443", false],
+      [API, "https://yachtdicelab.app.evil.com", false],
+    ];
+    for (const [server, page, expected] of cases) {
+      expect(cookieSessionCapable(server, page), `${server} ← ${page}`).toBe(expected);
+      expect(cookieSessionAllowed(page, new URL(server).hostname), `server ${page}`).toBe(expected);
+    }
+    expect(credentialsFor(null)).toEqual({});
+    setCookieSessionsLive(false);
+    expect(isCookieSession("s1.u_" + "a".repeat(22) + "." + COOKIE_MARK)).toBe(true);
+    expect(isCookieSession("s1.u_" + "a".repeat(22) + "." + "x".repeat(43))).toBe(false);
+    expect(isCookieSession(null)).toBe(false);
   });
 });
 

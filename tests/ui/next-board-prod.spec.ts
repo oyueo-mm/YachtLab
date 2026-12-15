@@ -65,7 +65,7 @@ test("끄기 설정(off)이면 롤아웃과 상관없이 Canvas2D", async ({ pag
   await expect(page.locator(".nextgfx-canvas")).toHaveCount(0);
 });
 
-const ROLLED_OUT = ["board.ice", "board.desert", "board.volcano", "board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape", "board.ocean", "board.forest", "board.flower_field", "board.space", "board.neon", "board.aurora", "board.storm", "board.gold_table", "board.marble", "board.cafe", "board.arcade_screen", "board.sea_chart", "board.felt", "board.felt_blue", "board.felt_purple", "board.felt_red", "board.felt_sand", "board.navy", "board.christmas", "board.wood_oak", "board.wood_walnut", "board.leather_brown", "board.leather_black", "board.gold_vault", "board.neon_grid", "board.silver_plate", "board.bronze_plate"];
+const ROLLED_OUT = ["board.ice", "board.desert", "board.volcano", "board.deep_sea", "board.zen_garden", "board.sakura", "board.meadow", "board.ink_landscape", "board.ocean", "board.forest", "board.flower_field", "board.space", "board.neon", "board.aurora", "board.storm", "board.gold_table", "board.marble", "board.cafe", "board.arcade_screen", "board.sea_chart", "board.felt", "board.felt_blue", "board.felt_purple", "board.felt_red", "board.felt_sand", "board.navy", "board.christmas", "board.wood_oak", "board.wood_walnut", "board.leather_brown", "board.leather_black", "board.gold_vault", "board.neon_grid", "board.silver_plate", "board.bronze_plate", "board.heaven", "board.hell"];
 for (const id of ROLLED_OUT) {
   test(`${id}: Lv.3 던지기 뒤에도 WebGL2 보드판이 오류 없이 주사위 아래에 남는다`, async ({ page }) => {
     test.setTimeout(120000);
@@ -89,6 +89,39 @@ for (const id of ROLLED_OUT) {
     });
     expect(top).not.toBe("board");
     expect(await failures(page)).toEqual({});
+    expect(errors).toEqual([]);
+  });
+}
+
+// CELESTIAL-INFERNAL-3: 천국·지옥 keep their living layer on the Canvas2D path (a software renderer is the default in CI: no WebGL2 scene), and a die of the other collection is told apart
+for (const id of ["board.heaven", "board.hell"]) {
+  test(`${id}: WebGL2 없이도 Lv.3에서 Canvas2D 움직임 층이 한 장 얹힌다`, async ({ page }) => {
+    test.setTimeout(120000);
+    await withMotion(page);
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await ownLook(page, { board: id, boardLv: 3 });
+    await page.goto("#solo");
+    await expect(page.locator(".game-board")).toHaveAttribute("data-board-fx", "lv3");
+    await expect(page.locator(".nextgfx-canvas")).toHaveCount(0);
+    await expect(page.locator("canvas.celestial-fb")).toHaveCount(1, { timeout: 30000 });
+    await page.locator(".roll-button").click();
+    await page.waitForTimeout(900);
+    await expect(page.locator("canvas.celestial-fb")).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+}
+for (const [dice, board, kind, label] of [["dice.heaven_wing", "board.hell", "heaven-cross", "교차 시너지(천국 주사위 × 지옥 보드판)"], ["dice.hell_ember", "board.heaven", "hell-cross", "교차 시너지(지옥 주사위 × 천국 보드판)"], ["dice.hell_ember", "board.hell", "hell", "컬렉션 시너지"]] as const) {
+  test(`천국·지옥 ${label}가 켜진다`, async ({ page }) => {
+    test.setTimeout(120000);
+    await withMotion(page);
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await ownLook(page, { board, boardLv: 3, dice, diceLv: 3 });
+    await page.goto("#solo");
+    await expect(page.locator(".game-board")).toHaveAttribute("data-synergy", kind, { timeout: 30000 });
+    await page.locator(".roll-button").click();
+    await page.waitForTimeout(900);
     expect(errors).toEqual([]);
   });
 }

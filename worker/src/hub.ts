@@ -92,7 +92,8 @@ async function hash(text: string) {
   return [...d.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 const TICKET = /^[A-Za-z0-9_-]{22,64}$/;
-const SESSION = /^s1\.u_[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}$/;
+// D-1482: a session bearer (s1.) or, for a cookie session, a short-lived matchmaking token (w1., worker/src/socket-token.ts)
+const SESSION = /^(?:s1\.u_[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}|w1\.u_[A-Za-z0-9_-]{22}\.\d{10}\.[A-Za-z0-9_-]{43})$/;
 
 type Counters = Record<string, number>;
 

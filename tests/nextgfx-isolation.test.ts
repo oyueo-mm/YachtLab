@@ -21,7 +21,11 @@ describe("nextgfx isolation", () => {
   it("loads lazily: only the lab, the board layer's mount module and the layer itself reach the scenes", () => {
     const users = walk(join(__dirname, "../src")).filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("/nextgfx/") && /(from|import\() ?"[^"]*nextgfx\//.test(readFileSync(f, "utf8"))).map((f) => f.replace(/.*\/src\//, "src/")).sort();
     // NATURE-CREATURES-1: the Canvas2D fallback of the nature boards reaches the creatures through one dynamic import (and a type-only import), nothing else
-    expect(users).toEqual(["src/lab/CosmeticsLab.tsx", "src/play/creature-scene.ts", "src/play/next-board-mount.ts"]);
+    // CELESTIAL-INFERNAL-3: the Canvas2D living layer of heaven and hell is one dynamic import too (celestial-overlay.ts)
+    expect(users).toEqual(["src/lab/CosmeticsLab.tsx", "src/play/celestial-overlay.ts", "src/play/creature-scene.ts", "src/play/next-board-mount.ts"]);
+    const ov = readFileSync(join(__dirname, "../src/play/celestial-overlay.ts"), "utf8");
+    expect(ov).toMatch(/import\("\.\/nextgfx\/scenes\/celestial\/fallback"\)/);
+    expect(ov.match(/^import (?!type).*nextgfx\//gm) ?? []).toEqual([]);
     const cs = readFileSync(join(__dirname, "../src/play/creature-scene.ts"), "utf8");
     expect(cs).toMatch(/import\("\.\/nextgfx\/creatures\/canvas"\)/);
     expect(cs.match(/^import (?!type).*nextgfx\//gm) ?? []).toEqual([]);

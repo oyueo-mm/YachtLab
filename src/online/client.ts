@@ -2,6 +2,8 @@ import type { RoomSettings } from "./room";
 import { validateNickname } from "../identity/nickname";
 import type { OnlineAction } from "./protocol";
 import { authHeader, session } from "../identity/account-client";
+import { credentialsFor, isCookieSession } from "../identity/session-mode";
+import { t } from "../i18n";
 import { guest } from "../identity/local";
 import type { PlayerView } from "./server-engine";
 import type { AiSeat, ApiError, HoldState, JoinResponse, LobbyState, RematchOp, RematchState, RoomSummary, SeatCheck, SeriesSummary, ServerMessage, SpectateState } from "./wire";
@@ -203,6 +205,7 @@ async function call<T>(base: string, path: string, body?: unknown): Promise<T> {
       // A signed-in player's seat is linked to the account (the server verifies the session itself).
       headers: body === undefined ? (Object.keys(labHeaders(base)).length ? labHeaders(base) : undefined) : { "content-type": "application/json", ...authHeader(), ...labHeaders(base) },
       body: body === undefined ? undefined : JSON.stringify(body),
+      ...credentialsFor(base),
     });
   } catch {
     throw new OnlineApiError("NETWORK", "서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.");
@@ -380,6 +383,8 @@ export class QuickMatch {
   private attempts = 0;
   private deadline: ReturnType<typeof setTimeout> | undefined;
   private readonly auth = session();
+  /** What the socket's messages carry as `session`: the bearer token, or for a cookie session a ten-minute matchmaking token (D-1482). */
+  private socketSession: string | null = null;
   readonly pending: PendingQuick;
   constructor(
     private readonly base: string,
@@ -397,16 +402,32 @@ export class QuickMatch {
     this.open();
   }
 
+  /** Bearer sessions send themselves; a cookie session first asks for its short-lived matchmaking token (valid for the whole wait). */
+  private async sessionForSocket(): Promise<string | null> {
+    if (!this.auth) return null;
+    if (!isCookieSession(this.auth)) return this.auth;
+    try {
+      const r = await call<{ token: string }>(this.base, "/api/me/socket-token", {});
+      return r.token;
+    } catch {
+      return null;
+    }
+  }
+
   private open() {
     if (this.done) return;
     const ws = new WebSocket(this.base.replace(/^http/, "ws") + "/ws/match");
     this.ws = ws;
-    ws.onopen = () => {
+    ws.onopen = async () => {
       if (this.done) return;
+      this.socketSession = await this.sessionForSocket();
+      // a cookie session that could not get its token must not queue as a guest by accident
+      if (this.auth && !this.socketSession) return this.end("SESSION_EXPIRED", t("login.err.expired"));
+      if (this.done || ws.readyState !== WebSocket.OPEN) return;
       ws.send(JSON.stringify({
         t: this.pending.cancelling && this.background ? "cancel" : "queue",
         name: this.pending.name, ticket: this.pending.ticket, device: deviceId(), spectate: this.pending.spectate,
-        ...(this.auth ? { session: this.auth } : guestSeat(this.base)),
+        ...(this.socketSession ? { session: this.socketSession } : guestSeat(this.base)),
         ...(this.background ? { v: 2 } : {}),
       }));
       this.alive = setInterval(() => {
@@ -427,7 +448,7 @@ export class QuickMatch {
       } else if (m.t === "pairing") {
         this.events.onPairing?.();
       } else if (m.t === "check") {
-        if (!this.pending.cancelling) ws.send(JSON.stringify({ t: "ready", id: m.id, ...(this.auth ? { session: this.auth } : {}) }));
+        if (!this.pending.cancelling) ws.send(JSON.stringify({ t: "ready", id: m.id, ...(this.socketSession ? { session: this.socketSession } : {}) }));
       } else if (m.t === "matched") {
         const match = m as unknown as QuickMatched;
         saveSeat({ ...match, at: Date.now() });
@@ -473,7 +494,7 @@ export class QuickMatch {
     }
     this.pending.cancelling = true;
     savePending(this.pending);
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "cancel", v: 2, ticket: this.pending.ticket, ...(this.auth ? { session: this.auth } : {}) }));
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "cancel", v: 2, ticket: this.pending.ticket, ...(this.socketSession ? { session: this.socketSession } : {}) }));
   }
   /** Preserve the ticket across browser refresh and recoverable network failures. */
   stop() {

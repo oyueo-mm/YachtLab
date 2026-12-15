@@ -7,7 +7,8 @@ import { FLOOR_TOP, HEAVEN, HEAVEN_ISLES, HELL, HELL_CHAINS, HELL_SPIRES, HORIZO
  * Canvas2D twin of the heaven and hell prototypes (CELESTIAL-INFERNAL-1): what a device without WebGL2 (or a software renderer, a shader error, a lost
  * context) shows. It paints the SAME composition from the same layout numbers and palette (layout.ts): one still picture baked once per size, plus a few
  * cheap moving parts (doves, feathers, embers, a breathing crack glow) and one reaction per landing. Only the effects are simplified; the world is the same.
- * (In production the still would be the build-time still of the WebGL2 scene, D-1410; this painter is what the lab compares against until then.)
+ * In the game (CELESTIAL-INFERNAL-3, `overlay`) the floor is the build-time still of the WebGL2 scene (D-1430) and this layer draws only the moving parts and the
+ * landing reactions over it; in the lab it also paints its own floor (the ".v1" drafts) or lays a run-time still (the product boards).
  * Presentation only: reads the cosmetic event bus, never dice values. No random numbers from the platform: a seeded generator keeps every frame reproducible.
  */
 const TAU = Math.PI * 2;
@@ -224,7 +225,7 @@ export class CelestialCanvas {
   private r = rng(7);
   private dirty = true;
   private disposed = false;
-  constructor(private tray: HTMLElement, private id: string, private level: number, private variant: number) {
+  constructor(private tray: HTMLElement, private id: string, private level: number, private variant: number, private overlay = false) {
     this.canvas.className = "board-fx-canvas celestial-fb";
     this.canvas.setAttribute("aria-hidden", "true");
     this.g = this.canvas.getContext("2d")!;
@@ -252,6 +253,8 @@ export class CelestialCanvas {
   private frame(): Frame { return { g: this.g, w: this.w, h: this.h, hw: halfWidth(this.w / this.h) }; }
   private baked() {
     if (this.still) return this.still;
+    // game (overlay): the floor is the build-time still of the real scene laid by the tray (D-1430); this layer draws only the moving parts and reactions
+    if (this.overlay) return null;
     if (this.bake) return this.bake;
     const c = mk(this.w * this.ratio, this.h * this.ratio), g = c.getContext("2d")!;
     g.scale(this.ratio, this.ratio);
@@ -290,7 +293,8 @@ export class CelestialCanvas {
     const f = this.frame();
     g.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-    g.drawImage(this.baked(), 0, 0, w, h);
+    const floor = this.baked();
+    if (floor) g.drawImage(floor, 0, 0, w, h); else g.clearRect(0, 0, w, h);
     const now = performance.now();
     const heaven = this.heaven;
     const aff = affinity.get();
@@ -364,5 +368,5 @@ export class CelestialCanvas {
     this.canvas.remove();
   }
 }
-export const mountCelestialFallback = (tray: HTMLElement, id: string, level: number, variant: number) =>
-  id === "board.heaven" || id === "board.hell" || id === "board.heaven2" || id === "board.hell2" ? new CelestialCanvas(tray, id, level, variant) : null;
+export const mountCelestialFallback = (tray: HTMLElement, id: string, level: number, variant: number, overlay = false) =>
+  id === "board.heaven" || id === "board.hell" || id === "board.heaven.v1" || id === "board.hell.v1" ? new CelestialCanvas(tray, id, level, variant, overlay) : null;

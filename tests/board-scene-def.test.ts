@@ -13,7 +13,7 @@ describe("board base scene definition", () => {
       expect(hasBaseScene(id), id).toBe(true);
       expect(baseArtworkId(id), id).toBe(id);
     }
-    expect(NEXT_BOARD_SCENES.length).toBe(35);
+    expect(NEXT_BOARD_SCENES.length).toBe(37); // CELESTIAL-INFERNAL-3: + 천국, 지옥
     for (const id of NEXT_BOARD_ROLLOUT) expect(hasBaseScene(id), id).toBe(true);
     expect(hasBaseScene("board.deep_sea") && isArtBoard("board.deep_sea")).toBe(true);
   });
