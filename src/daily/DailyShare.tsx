@@ -5,7 +5,8 @@ import { categories, names, upper, type Card } from "../engine";
 import { shareSummary, shareText, type ShareInput } from "./share";
 import { SITE_LABEL, SITE_URL } from "../site";
 import { t } from "../i18n";
-import { copyText } from "../share/image-share";
+import { copyText, shareStatName } from "../share/image-share";
+import { trackFeature } from "../analytics/play-stats";
 import { useCardShare } from "../share/useCardShare";
 
 /** Daily result image (canvas, nothing uploaded) and text. No dice faces are shown (share.ts). */
@@ -92,7 +93,9 @@ function Sheet({ input, onClose }: { input: ShareInput; onClose: () => void }) {
     redrawn();
   }, [input, redrawn]);
   const copy = async () => {
-    s.setNote((await copyText(text)) ? t("share.textCopied") : t("share.copyFail"));
+    const ok = await copyText(text);
+    trackFeature(shareStatName("copy", ok));
+    s.setNote(ok ? t("share.textCopied") : t("share.copyFail"));
   };
   return (
     <dialog ref={dialog} className="modal share-sheet" aria-label="오늘의 요트 결과 공유" onCancel={(e) => { e.preventDefault(); onClose(); }}>

@@ -4,6 +4,7 @@ import { t } from "../../i18n";
 import { unitText } from "../../match-result/result-review";
 import { useCardShare } from "../../share/useCardShare";
 import { Sheet } from "../../ui/kit";
+import { SHARE_URL } from "../../ui/ShareResult";
 import { drawReviewCard, formatAccuracy, formatLuck, reviewShareFileName, type ReviewShareFacts } from "./review-card";
 
 /**
@@ -22,7 +23,7 @@ export function ReviewShareButton({ facts, className = "secondary", label }: { f
 function ReviewShareSheet({ facts, onClose }: { facts: ReviewShareFacts; onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const alt = t("review.share.alt", { accuracy: formatAccuracy(facts.accuracy), luck: formatLuck(facts.luck, unitText(facts.unit)) });
-  const s = useCardShare(canvas, { filename: reviewShareFileName, text: alt });
+  const s = useCardShare(canvas, { filename: reviewShareFileName, text: alt, url: SHARE_URL });
   const { redrawn } = s;
   useEffect(() => {
     if (canvas.current) drawReviewCard(canvas.current, facts);

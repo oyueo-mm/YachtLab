@@ -1,0 +1,22 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GROWTH-EXECUTION-1-SHARE",
+  "goal": "GROWTH-EXECUTION-1 §7: 공유·초대·재방문 흐름 점검과 측정 보강(경제·개인정보 불변)",
+  "track": "GROWTH-EXECUTION-1",
+  "status": "review",
+  "branch": "claude/project-thread-ndh49p",
+  "prs": [],
+  "last_success_step": "리뷰 카드 링크, 링크 복사 계수, invite.opened 발생 구현·단위 시험 통과",
+  "approvals": [],
+  "next_steps": ["PR·CI·독립 검증(medium)", "병합 후 Pages 배포", "PLAY_STATS 켠 뒤 퍼널 실측"],
+  "model_assignment": { "tier": "sonnet-medium", "rationale": "일반 개발", "verified": "unverifiable", "model": "claude-sonnet-5-5", "effort": "default" },
+  "decisions": [],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "tests": ["tests/play-stats.test.ts", "tests/share-image.test.ts", "tests/attribution.test.ts"],
+  "head": null,
+  "depends_on": [],
+  "remaining": ["독립 검증", "코호트·매칭 성공률 지표 조사"],
+  "cycle": "GROWTH-EXECUTION-1",
+  "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeVtyRXWRsYMwGyxiVxs7NHG",
+  "updated_at": "2026-12-15T05:20:00Z"
+}

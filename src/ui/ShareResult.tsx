@@ -5,6 +5,8 @@ import { SITE_LABEL, SITE_URL } from "../site";
 import { t } from "../i18n";
 import { copyText } from "../share/image-share";
 import { useCardShare } from "../share/useCardShare";
+import { trackFeature } from "../analytics/play-stats";
+import { shareStatName } from "../share/image-share";
 
 /**
  * Match result card for sharing (Phase 8.1, D-064): final score, result, yachts, match type, the brand
@@ -120,7 +122,9 @@ function ShareSheet({ facts, onClose }: { facts: ShareFacts; onClose: () => void
     redrawn();
   }, [facts, showNames, redrawn]);
   const copy = async () => {
-    s.setNote((await copyText(SHARE_URL)) ? t("share.linkCopied") : t("share.copyFail") + " " + SHARE_URL);
+    const ok = await copyText(SHARE_URL);
+    trackFeature(shareStatName("copy", ok)); // link copy counts as "share.copy" (no new counter key: the contract is shared with the Worker)
+    s.setNote(ok ? t("share.linkCopied") : t("share.copyFail") + " " + SHARE_URL);
   };
   return (
     // UI-1: the common Sheet (centred modal on PC, bottom sheet on phones, backdrop, Esc, focus return).

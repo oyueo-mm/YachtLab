@@ -22,6 +22,9 @@ describe("contract", () => {
     expect(utmPart("result_card", UTM_MEDIUMS)).toBe("result_card");
     expect(validKey("utm|share|01012345678")).toBe(false);
   });
+  it("keeps the invite and share funnel keys valid (GROWTH-EXECUTION-1)", () => {
+    for (const f of ["invite.sent", "invite.opened", "game.first", "share.share.ok", "share.copy.ok", "share.copy.fail"]) expect(validKey(statKey("feature", f, "guest"))).toBe(true);
+  });
   it("accepts only closed-vocabulary keys", () => {
     expect(validKey(statKey("game.finish", "ai", "2", "3", "win", "guest"))).toBe(true);
     expect(validKey("game.finish|ai|2|3|win|홍길동")).toBe(false);
