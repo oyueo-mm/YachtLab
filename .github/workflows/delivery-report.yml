@@ -84,6 +84,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node scripts/ci/stall-watch.mjs check
+      # PUZZLE-4 follow-up: the daily puzzle banks (main + 4th puzzle) must not run dry; warns below 21 days, fails below 14 or on a gap/duplicate
+      - name: Puzzle bank runway
+        if: ${{ !cancelled() }}
+        run: node scripts/daily/bank-runway.mjs check
 
   # DEVOPS-7 follow-up (D-1207): weekly, read-only. Is the browser-shard time table still balancing the shards (imbalance
   # p50 vs the 3 min rule, spec coverage, spec growth), and what did the last table refresh change? It only writes the job

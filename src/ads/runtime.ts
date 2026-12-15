@@ -17,3 +17,6 @@ export const adManager = new AdManager({
   requireServerOn: mode !== "mock",
   getConsent: readAdConsent,
 });
+
+/** True only in a build made with VITE_ADS_MODE=mock: the rewarded-ad flows (puzzle retry) show their TEST ad. A normal build never has it. */
+export const mockAdsBuild = mode === "mock";
