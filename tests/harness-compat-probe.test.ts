@@ -40,12 +40,17 @@ describe("contract shape", () => {
     writeFileSync(join(dir, CONTRACT_FILE), "{");
     expect(readContract(dir).problems[0]).toMatch(/not valid JSON/);
   });
-  it("TIE TO THE SOURCE: while the client asks for the cookie session by default, the contract must require credentialed CORS", () => {
+  it("TIE TO THE SOURCE: the client sends credentialed requests only to a server that has answered one (D-1485), or the contract must require credentialed CORS", () => {
     const src = readFileSync("src/identity/session-mode.ts", "utf8");
-    const on = /let cookieSessionsLive = true\b/.test(src);
-    expect(/let cookieSessionsLive = (true|false)\b/.test(src)).toBe(true);
     const contract = JSON.parse(readFileSync("public/client-contract.json", "utf8"));
-    if (on) expect(contract.requires).toContain("credentialedCors");
+    const staticallyOn = /let cookieSessionsLive = true\b/.test(src);
+    // the probe design: credentials are attached only where cookieSessionCapable (eligible AND live) holds, and `live` comes
+    // from a credentialed GET /healthz that succeeded (or a test override), never from a default
+    const gated = /credentialsFor = \(server[^)]*\)[^=]*=> \(cookieSessionCapable\(server\)/.test(src);
+    const liveFromProbe = /liveServers\.add\(key\)/.test(src) && /const isLive = \(server: string\) => \(forced !== null \? forced : liveServers\.has/.test(src);
+    expect(src).toContain("export async function probeCookieSupport");
+    if (staticallyOn || !(gated && liveFromProbe)) expect(contract.requires).toContain("credentialedCors");
+    expect(gated && liveFromProbe).toBe(true);
   });
   it("the shipped config names https hosts only", () => {
     expect(loadConfig("harness/server-compat.json").servers.length).toBeGreaterThan(0);
