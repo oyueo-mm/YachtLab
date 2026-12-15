@@ -100,6 +100,16 @@ describe("crane physics (visual only)", () => {
     expect(p.capsules.map((c) => c.body.position.x.toFixed(3))).toEqual(q.capsules.map((c) => c.body.position.x.toFixed(3)));
     p.dispose(); q.dispose();
   });
+  it("a resting pile stays put at every frame rate, even on the very first (slow) frame (OWNER-FEEDBACK-1216 §9)", () => {
+    for (const dt of [1 / 20, 1 / 30, 1 / 60, 1 / 144]) {
+      const p = new CranePhysics(7, 40, (i) => i % 8, PILES[0]); const start = p.capsules.map((c) => c.body.position.clone());
+      const head = { x: -0.6, y: 4.7, z: 0.4 }, tips = [0, 1, 2].map(() => ({ x: head.x, y: head.y - 2, z: head.z }));
+      for (let f = 0; f < Math.round(3 / dt); f++) p.step(dt, head, tips);
+      const moved = Math.max(...p.capsules.map((c, k) => c.body.position.distanceTo(start[k])));
+      expect(moved, "dt=" + dt).toBeLessThan(0.05);
+      expect(p.claw.position.y).toBeCloseTo(head.y, 5);
+    }
+  });
   it("a long run of steps stays finite", () => {
     const p = new CranePhysics(11, 30, (i) => i % 8);
     for (let i = 0; i < 600; i++) p.step(1 / 60, { x: Math.sin(i / 40) * 2, y: 2.5, z: 0 }, [{ x: 0, y: 1.5, z: 0 }, { x: 0.3, y: 1.5, z: 0 }, { x: -0.3, y: 1.5, z: 0 }]);
