@@ -35,7 +35,7 @@ const SYNC_ANIMATIONS = () => {
  * @param {(rig:Rig)=>Promise<void>} script  rig: { page, shoot, skip, mark, press, click, settle }
  */
 export async function stepFilm(o, script) {
-  const { name, outDir, fmt = PORTRAIT, dsf = 3, look, seed, settings, hash = "#solo", fps = 30, quality = 90 } = o;
+  const { name, outDir, fmt = PORTRAIT, dsf = 3, look, seed, settings, hash = "#solo", fps = 30, quality = 90, clip } = o; // clip: 화면 일부만 찍을 때 CSS px 사각형 {x,y,width,height}
   const dir = `${outDir}/${name}`;
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -83,7 +83,7 @@ export async function stepFilm(o, script) {
         await advance(stepMs * sp);
         const idx = frames.length;
         const file = `f${String(idx).padStart(5, "0")}.jpg`;
-        await page.screenshot({ path: `${dir}/${file}`, type: "jpeg", quality });
+        await page.screenshot({ path: `${dir}/${file}`, type: "jpeg", quality, ...(clip ? { clip } : {}) });
         frames.push({ f: file, v: +(vNow - v0).toFixed(2) });
       }
     },
@@ -113,7 +113,7 @@ export async function stepFilm(o, script) {
     return (k - 1 + (v - a.v) / Math.max(b.v - a.v, 1e-6)) / fps;
   };
   for (const e of fx) e.o = outOf(e.v);
-  const timeline = { name, fps, width: fmt.vw * dsf, height: fmt.vh * dsf, frames, marks, fx };
+  const timeline = { name, fps, width: (clip?.width ?? fmt.vw) * dsf, height: (clip?.height ?? fmt.vh) * dsf, fit: clip ? "height" : "box", clip: clip ?? null, view: { w: fmt.vw, h: fmt.vh }, frames, marks, fx };
   fs.writeFileSync(`${dir}/timeline.json`, JSON.stringify(timeline));
   await ctx.close();
   await browser.close();

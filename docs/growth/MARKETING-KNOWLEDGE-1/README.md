@@ -20,7 +20,7 @@
 | 파일 | 역할 |
 |---|---|
 | `step-record.mjs` | **프레임 고정 촬영** — 실제 게임의 가상 시계를 한 프레임씩 진행해 30 fps JPEG를 찍는다(실시간 녹화의 끊김 없음). 속도 램프(슬로모션), 게임 효과 이벤트(충돌·착지 시각) 기록 |
-| `scenarios.mjs` | 촬영 시나리오(`last-die` 마지막 한 개, `macro-roll` 굴림). 시드 고정 재현이며 해당 영상에 그렇게 고지 |
+| `scenarios.mjs` | 촬영 시나리오(`last-die` 마지막 한 개, `last-die-tall` 같은 장면의 세로 전용 구역 촬영, `macro-roll` 굴림). 시드 고정 재현이며 해당 영상에 그렇게 고지 |
 | `edit.py` | 편집 결정 목록(EDL, JSON) → 1080×1920 영상: 카메라 크롭·푸시인, 위계(점수표 흐림/보드 배경), Pretendard 타이포, 끝 카드 |
 | `sound.py` | 합성 사운드 설계(충돌 동기·앰비언스·긴장·정적·성취·음악, 외부 음원 없음), 라우드니스 정규화 |
 | `qc.py` | 객관 점검: 재생·규격·프레임 간격·중복 프레임·소리 크기·안전 영역·끝 카드 |
@@ -38,3 +38,5 @@
 - 레퍼런스 분석은 8편(2편 부분)이며 20~30편 목표에 못 미친다. 귀로 듣지 못했고 컷 수는 근사치다.
 - **소리의 좋고 나쁨, 재미, 예쁨은 에이전트가 판정하지 못한다.** 최종 승인은 OWNER 몫이다.
 - 안전 영역·플랫폼 수치는 제3자 자료(미검증)다.
+
+세로 전용 촬영(3차): `node scripts/promo/scenarios.mjs last-die-tall --out /tmp/rawt --dsf 3`(≈3분) → `PROMO_RAW=/tmp/rawt python3 scripts/promo/edl/build_last_die_tall.py /tmp/edl` → sound.py → edit.py → qc.py. 게임의 태블릿 세로 폭(768 CSS px)에서 보드가 세로로 긴 열(약 398×720)로 놓이는 실제 레이아웃을 구역(clip)만 찍는다. 자세한 내용은 PROTOTYPES-2026-12-15.md §3차.

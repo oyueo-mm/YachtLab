@@ -67,7 +67,12 @@ def src_frame_for(edl, t):
 def camera_box(cam, tl):
     sw, sh = tl["width"], tl["height"]
     z = cam["zoom"]
-    cw, ch = sw / z, sh / z
+    if tl.get("fit") == "height":
+        # 구역 촬영(clip): 원본이 9:16이 아니다. zoom 1 = 원본 높이 전체를 세로로 채우는 9:16 창, 가로는 cx로 좌우 이동(점수표로 이동 등).
+        ch = sh / z
+        cw = ch * W / H
+    else:
+        cw, ch = sw / z, sh / z
     x0 = min(max(cam["cx"] - cw / 2, 0), sw - cw)
     y0 = min(max(cam["cy"] - ch / 2, 0), sh - ch)
     return (x0, y0, x0 + cw, y0 + ch), (x0, y0, cw, ch)

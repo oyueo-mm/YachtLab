@@ -76,8 +76,17 @@ async function macroRoll(rig) {
   await rig.shoot(500);
 }
 
+/**
+ * 세로 전용 촬영(portrait-tall): 게임의 태블릿 세로 폭(768 CSS px)에서는 게임 보드가 왼쪽의 세로로 긴 열(약 398×720, 9:16에 가까움)로 놓이고
+ * 점수표는 오른쪽 열에 붙는다. 이 화면을 구역(clip)만 찍으면 흐린 배경 없이 실제 보드 아트가 프레임을 채우고,
+ * 기록 장면에서는 카메라를 오른쪽 점수표 열로 옮겨 +50이 채워지는 모습을 같은 화면에서 이어 찍을 수 있다. 레이아웃은 게임이 원래 제공하는 것이고 합성하지 않는다.
+ */
+const TALL = { vw: 768, vh: 1100, w: 1080, h: 1920, mobile: true };
+const TALL_CLIP = { x: 12, y: 70, width: 745, height: 820 };
+
 const scenarios = {
   "last-die": { seed: 1864, run: lastDie },
+  "last-die-tall": { seed: 1864, run: lastDie, fmt: TALL, clip: TALL_CLIP },
   "macro-roll": { seed: SEED.yacht, run: macroRoll },
 };
 
@@ -86,6 +95,6 @@ for (const name of which.length ? which : Object.keys(scenarios)) {
   const sc = scenarios[name];
   if (!sc) { console.error("unknown scenario", name); process.exitCode = 1; continue; }
   const t0 = Date.now();
-  const tl = await stepFilm({ name: `${name}-${opt("look", "heaven")}`, outDir: OUT, look, seed: sc.seed ?? SEED.yacht, dsf: DSF, settings: { aiSpeed: "fast", shortcuts: false } }, sc.run);
+  const tl = await stepFilm({ name: `${name}-${opt("look", "heaven")}`, outDir: OUT, look, seed: sc.seed ?? SEED.yacht, dsf: DSF, fmt: sc.fmt, clip: sc.clip, settings: { aiSpeed: "fast", shortcuts: false } }, sc.run);
   console.log(`${name}: ${tl.frames.length} frames (${(tl.frames.length / tl.fps).toFixed(1)}s) · fx ${tl.fx.length} · ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 }

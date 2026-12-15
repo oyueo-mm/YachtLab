@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-g6r7se",
   "prs": [],
   "head": null,
-  "last_success_step": "문서 01~07·README·PROTOTYPES·skill·결정 D-1540 작성, 최종 A·B 렌더 및 객관 점검 통과(독립 평가 63/60, 목표 85 미달)",
+  "last_success_step": "세로 전용 구역 촬영(last-die-tall)+결과 뒤 3.2초 촬영, 11.5초 A·B 재편집, qc·Chromium 재생 통과, 독립 평가 4·5차 A 58/B 64(목표 85 미달), 레퍼런스 확대는 브라우저 연결 끊겨 보류",
   "tests": [
     {
       "name": "scripts/promo/qc.py 최종 A·B 객관 점검(재생·규격·프레임 간격·소리 크기·안전 영역)",
@@ -26,13 +26,21 @@
     {
       "name": "독립 평가(별도 하위 에이전트) 내부 목표 85점",
       "result": "fail"
+    },
+    {
+      "name": "세로 전용 A·B(11.5초) qc.py·Chromium 재생",
+      "result": "pass"
+    },
+    {
+      "name": "독립 평가 세로 전용본 A 58 B 64 (목표 85)",
+      "result": "fail"
     }
   ],
   "depends_on": [
     "PROMO-PACKAGE-1"
   ],
   "remaining": [
-    "구도 근본 개선: 세로 비율 전용 촬영 카메라(연구실)와 결과 뒤 구간 추가 촬영",
+    "85점 도달에는 새 컷 구성·마지막 굴림 클로즈업·15초 이상 확장 필요(PROTOTYPES 3차), 레퍼런스 확대는 브라우저 연결 복구 뒤",
     "OWNER가 시제품 영상을 직접 보고 방향 선택·주관 승인",
     "독립 검증(.claude/·CONTEXT.md 변경은 high)",
     "레퍼런스 분석 확대(현재 8편, 목표 20~30편)",
@@ -51,6 +59,10 @@
     {
       "what": "영상 파일은 저장소 밖 /mnt/project-files/promo-2",
       "why": "용량, 공개 저장소에는 도구·문서만"
+    },
+    {
+      "what": "세로 전용 촬영은 3D 카메라를 바꾸지 않고 게임의 태블릿 세로 레이아웃 구역(clip)을 찍는다",
+      "why": "실제 렌더링 유지(오인 방지), 보드 열이 이미 9:16에 가까움, 폰 폭 분할 막대로는 놀이판이 30px밖에 안 늘어남"
     }
   ],
   "approvals": [
