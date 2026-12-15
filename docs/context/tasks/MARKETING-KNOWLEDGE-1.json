@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-g6r7se",
   "prs": [],
   "head": null,
-  "last_success_step": "5차(GROWTH-FIRST): 가벼운 실험 클립 5종(퀴즈 2·밈 2·소리 1) 렌더·qc·Chromium 재생 통과, 성장 실험 스레드에 소재 공급(게시·계정·비용 없음). 몽타주 4차는 독립 평가 64/64(85 미달)",
+  "last_success_step": "정지 이미지·GIF·게시 문안 초안(OVERNIGHT-1 §5)",
   "tests": [
     {
       "name": "scripts/promo/qc.py 최종 A·B 객관 점검(재생·규격·프레임 간격·소리 크기·안전 영역)",
@@ -45,6 +45,10 @@
     },
     {
       "name": "가벼운 클립 5종 qc.py·Chromium 재생",
+      "result": "pass"
+    },
+    {
+      "name": "정지 이미지 11장·GIF 3종 육안 프레임 점검(겹침·잘림 수정 후), cards.py 실행",
       "result": "pass"
     }
   ],
@@ -103,9 +107,9 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-15T07:50:00Z",
+  "updated_at": "2026-12-15T12:27:00Z",
   "next_steps": [
-    "PR 열고 독립 검증",
-    "OWNER 시제품 확인"
+    "PR #689 병합 후 새 소재(AI 도전·친구 대전·꾸미기 쇼케이스) 촬영",
+    "OWNER: 소리·카드 취향·게시 승인"
   ]
 }
