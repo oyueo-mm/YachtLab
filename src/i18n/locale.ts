@@ -1,13 +1,23 @@
 /**
- * LANG-1 foundation: the active UI locale. Only "ko" is shipped today; "en" and "ja" are reserved so
- * call sites can already go through `localeTag()` / `t()` instead of hard-coding "ko-KR".
- * Design: docs/research/LANG-1.md.
+ * LANG-1/LANG-EN-1: the active UI locale. "ko" is the source language, "en" is the first translated
+ * locale; the other codes are reserved (plan: docs/i18n/LANGUAGE-ROLLOUT.md) so call sites and the
+ * language list never change when they ship. A locale is user-selectable only when it is in
+ * SELECTABLE_LOCALES (a catalogue that is not translated must not be offered).
  */
-export type Locale = "ko" | "en" | "ja";
-export const LOCALES: readonly Locale[] = ["ko", "en", "ja"];
+export type Locale = "ko" | "en" | "ja" | "zh-Hans" | "zh-Hant" | "es" | "de" | "fr" | "pt";
+export const LOCALES: readonly Locale[] = ["ko", "en", "ja", "zh-Hans", "zh-Hant", "es", "de", "fr", "pt"];
 export const DEFAULT_LOCALE: Locale = "ko";
+/** Locales a player may pick today (a language is added here only when its catalogue passes the release checklist). */
+export const SELECTABLE_LOCALES: readonly Locale[] = ["ko", "en"];
+/** First-visit automatic choice from the browser language. Off until English coverage reaches the release bar. */
+export const AUTO_DETECT_LOCALES: readonly Locale[] = [];
 
-const BCP47: Record<Locale, string> = { ko: "ko-KR", en: "en-US", ja: "ja-JP" };
+const BCP47: Record<Locale, string> = { ko: "ko-KR", en: "en-US", ja: "ja-JP", "zh-Hans": "zh-CN", "zh-Hant": "zh-TW", es: "es-ES", de: "de-DE", fr: "fr-FR", pt: "pt-BR" };
+/** Each language written in itself (never translated), for the language picker. */
+export const LOCALE_NAMES: Record<Locale, string> = { ko: "한국어", en: "English", ja: "日本語", "zh-Hans": "简体中文", "zh-Hant": "繁體中文", es: "Español", de: "Deutsch", fr: "Français", pt: "Português" };
+/** The settings language picker is public only once English coverage is release-ready (docs/i18n/LANGUAGE-ROLLOUT.md); until then `?lang=en` previews it. */
+export const LANGUAGE_PICKER_PUBLIC = false;
+export const LOCALE_STORAGE_KEY = "yachtlab.locale";
 
 let current: Locale = DEFAULT_LOCALE;
 const listeners = new Set<() => void>();
@@ -18,9 +28,13 @@ export function isLocale(v: unknown): v is Locale {
 export function getLocale(): Locale {
   return current;
 }
+function syncDocument(): void {
+  if (typeof document !== "undefined") document.documentElement.lang = current;
+}
 export function setLocale(next: Locale): void {
   if (!isLocale(next) || next === current) return;
   current = next;
+  syncDocument();
   for (const l of listeners) l();
 }
 export function subscribeLocale(fn: () => void): () => void {
@@ -30,4 +44,55 @@ export function subscribeLocale(fn: () => void): () => void {
 /** BCP 47 tag for `Intl.*` / `toLocale*String` (ko → "ko-KR", the value the app used before LANG-1). */
 export function localeTag(locale: Locale = current): string {
   return BCP47[locale];
+}
+
+/** Maps one browser language tag ("en-GB", "zh-TW", "pt-PT") to a supported locale, or null. */
+export function matchLanguageTag(tag: string): Locale | null {
+  const t = tag.toLowerCase();
+  if (t.startsWith("zh")) return /hant|-tw|-hk|-mo/.test(t) ? "zh-Hant" : "zh-Hans";
+  const base = t.split("-")[0];
+  return (LOCALES as readonly string[]).includes(base) ? (base as Locale) : null;
+}
+
+/** Picks the first browser language that is both supported and allowed for automatic selection. */
+export function detectLocale(languages: readonly string[], allowed: readonly Locale[] = AUTO_DETECT_LOCALES): Locale | null {
+  for (const tag of languages) {
+    const m = matchLanguageTag(tag);
+    if (m && allowed.includes(m)) return m;
+  }
+  return null;
+}
+
+function readStored(): Locale | null {
+  try {
+    const v = globalThis.localStorage?.getItem(LOCALE_STORAGE_KEY);
+    return isLocale(v) && SELECTABLE_LOCALES.includes(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The locale to start with: `?lang=` (shared links, stored for next time) → the player's saved choice →
+ * automatic detection (first visit only, see AUTO_DETECT_LOCALES) → Korean.
+ */
+export function resolveInitialLocale(search: string, languages: readonly string[]): Locale {
+  const asked = new URLSearchParams(search).get("lang");
+  if (isLocale(asked) && SELECTABLE_LOCALES.includes(asked)) return asked;
+  return readStored() ?? detectLocale(languages) ?? DEFAULT_LOCALE;
+}
+
+/** The player's explicit choice: stored, then the page reloads so every module (Intl objects, fonts) restarts in that language. */
+export function chooseLocale(next: Locale): void {
+  if (!SELECTABLE_LOCALES.includes(next)) return;
+  try {
+    globalThis.localStorage?.setItem(LOCALE_STORAGE_KEY, next);
+  } catch {
+    // Storage blocked: the choice lasts only until the next visit.
+  }
+  if (typeof location !== "undefined") {
+    const url = new URL(location.href);
+    url.searchParams.delete("lang");
+    location.replace(url.toString());
+  }
 }

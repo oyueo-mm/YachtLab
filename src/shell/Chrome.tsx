@@ -1,4 +1,4 @@
-import { localeTag } from "../i18n/locale";
+import { LANGUAGE_PICKER_PUBLIC, LOCALE_NAMES, SELECTABLE_LOCALES, chooseLocale, getLocale, localeTag, type Locale } from "../i18n/locale";
 import { t } from "../i18n";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useCountUp } from "../feedback/feedback";
@@ -145,6 +145,12 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
             <Segmented label="세로 화면 배치" value={settings.portraitLayout} onChange={(v) => updateSettings({ portraitLayout: v })}
               options={[{ value: "sheet", label: "점수판 함께" }, { value: "dice", label: "주사위 크게" }]} />
           </Row>
+          {(LANGUAGE_PICKER_PUBLIC || getLocale() !== "ko") && (
+            <Row title={t("settings.language.title")} note={t("settings.language.note")}>
+              <Select label={t("settings.language.title")} value={getLocale()} onChange={(v) => chooseLocale(v as Locale)}
+                options={SELECTABLE_LOCALES.map((l) => ({ value: l, label: LOCALE_NAMES[l] }))} />
+            </Row>
+          )}
           <Row title={t("settings.aiReactions.title")} note={t("settings.aiReactions.note")}>
             <Segmented label={t("settings.aiReactions.title")} value={settings.aiReactions} onChange={(v) => updateSettings({ aiReactions: v })}
               options={[{ value: "off", label: t("settings.aiReactions.off") }, { value: "few", label: t("settings.aiReactions.few") }, { value: "normal", label: t("settings.aiReactions.normal") }]} />
