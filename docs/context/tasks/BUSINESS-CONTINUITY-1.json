@@ -1,0 +1,44 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BUSINESS-CONTINUITY-1",
+  "goal": "다중 운영자 지원·단일 장애 지점·운영 대시보드·독립 운영 시험 설계(COMMERCIALIZATION-1 후속 트랙, 조사·설계만)",
+  "track": "COMMERCIALIZATION-1",
+  "status": "review",
+  "branch": "claude/project-thread-sru6s2",
+  "prs": [],
+  "last_success_step": "공개 설계 문서 docs/operations/MULTI-OPERATOR-DESIGN.md 작성. 법률·가족·일정 내용은 비공개 문서로 분리",
+  "approvals": [
+    {
+      "item": "운영자 추가·권한 확대·조직 전환·계약·사업자등록 등 실행",
+      "state": "pending",
+      "ref": "OWNER 승인 전 실행하지 않음"
+    }
+  ],
+  "wait": {
+    "kind": "user_action",
+    "note": "OWNER가 설계 검토 후 단계(P1~P5) 착수 여부 결정",
+    "action": "설계 문서 검토 후 착수 여부 회신",
+    "detail": "공개 문서 §7 열린 항목 5개와 비공개 보고서 OWNER 결정 목록"
+  },
+  "next_steps": [
+    "외부 계정 현황 확인 항목 회수(공개 문서 §7)",
+    "Environment 검토자 복수 가능 여부 읽기 전용 실측",
+    "operators.json 스키마(P1)는 OWNER 승인 뒤 high PR"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "문서 조사·설계",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "default"
+  },
+  "decisions": [],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "tests": [],
+  "head": null,
+  "depends_on": [],
+  "remaining": ["독립 검증(문서 low 위험)", "OWNER 검토"],
+  "cycle": "COMMERCIALIZATION-1",
+  "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeHYUa6mVJeqVhBSCMXiYgrj",
+  "updated_at": "2026-12-15T01:29:01Z"
+}
