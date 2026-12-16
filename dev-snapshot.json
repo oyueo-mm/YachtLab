@@ -15120,7 +15120,7 @@
   ]
  },
  "decisions": {
-  "total": 685,
+  "total": 686,
   "latest": [
    {
     "n": 1571,
@@ -15139,6 +15139,12 @@
     "id": "D-1560",
     "title": "다국어는 영어를 첫 완성 언어로 하고, 로케일 9종 구조를 지금 정의하되 선택 가능한 언어(SELECTABLE_LOCALES)와 자동 감지(AUTO_DETECT_LOCALES)는 영어 출시 기준(LANGUAGE-ROLLOUT §3)을 충족할 때까지 꺼 둔다. 언어 선택기는 LANGUAG",
     "file": "docs/context/decisions/D-1560.md"
+   },
+   {
+    "n": 1556,
+    "id": "D-1556",
+    "title": "검색 콘텐츠 페이지의 대표 \"지금 플레이\"를 #quick으로 (QUICK-START-1 후속)",
+    "file": "docs/context/decisions/D-1556.md"
    },
    {
     "n": 1555,
@@ -15355,12 +15361,6 @@
     "id": "D-1425",
     "title": "CELESTIAL-INFERNAL-3: 새 상품 4종은 일반 뽑기 풀(신화)에 파동 3(GACHA-POOL-3@3)으로 합류한다",
     "file": "docs/context/decisions/D-1425.md"
-   },
-   {
-    "n": 1424,
-    "id": "D-1424",
-    "title": "CELESTIAL-INFERNAL-3: 천국·지옥을 정식 상품 4종(보드판 2·주사위 2, 모두 신화, 상시 판매)으로 등록한다",
-    "file": "docs/context/decisions/D-1424.md"
    }
   ],
   "legacyCount": 431
