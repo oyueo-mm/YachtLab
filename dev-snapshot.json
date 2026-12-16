@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 256,
-  "active": 149,
+  "tasks": 257,
+  "active": 150,
   "byStage": {
    "done": 95,
    "deploy": 9,
    "dev": 51,
-   "verify": 74,
+   "verify": 75,
    "merge": 8,
    "research": 13,
    "plan": 1,
@@ -10279,6 +10279,53 @@
    "targetDate": null,
    "decisions": [
     "유예가 끝났지만 아무도 없어 보류된 좌석은 누군가 다시 접속하는 즉시 만료로 처리하도록 rearm이 현재 시각 알람을 건다"
+   ]
+  },
+  {
+   "id": "ONLINE-STABILITY-2",
+   "goal": "OWNER 12-16: 온라인 재접속 수정의 순단·동시 재접속·중복 승리 판정·고의 해제 악용 추가 검증(시험), 실제 버그만 수정",
+   "cycle": "OVERNIGHT-2",
+   "track": "ONLINE",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Stabilize online matches and continue backlog",
+   "branch": "claude/project-thread-ee0p9v",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-16T11:43:55Z",
+   "lastStep": "추가 시나리오 7건 작성, 모두 통과(새 결함 없음)",
+   "nextStep": "PR 병합",
+   "remaining": 1,
+   "remainingFirst": [
+    "PR CI·병합"
+   ],
+   "dependsOn": [
+    "ONLINE-STABILITY-1"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "default",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "결함이 없어 제품 코드는 바꾸지 않고 시험만 추가"
    ]
   },
   {
