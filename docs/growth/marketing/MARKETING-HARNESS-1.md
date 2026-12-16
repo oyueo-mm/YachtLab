@@ -46,3 +46,11 @@
 | 봇 제외 | **제외하지 못한다**. 이 플랜 스키마의 봇 차원 여부는 스냅샷 `bots` 항목에 기록되며(없으면 "no bot dimension"), 있어도 게시판 미리보기 크롤러는 실제 방문과 구분되지 않을 수 있다. 숫자는 상한으로 읽는다 | `probeBots` |
 | 시험 트래픽 | 게시일(`posted_at`) 전의 요청은 채널 결과에 넣지 않고 `testRequests`로 따로 둔다(일별 수집 `http.goLinksDaily`). 아직 게시 전인 채널의 요청은 전부 시험으로 본다. 직접 시험은 등록부에 없는 경로(`/go/test-…`)나 로컬에서 하고, 실제 `/go/<등록 채널>/<k###>/`를 열어 보지 않는다(12-16 확인용으로 몇 건 열었으며 게시 전이라 결과에서 빠진다) | `harness.report` 시험 |
 | 관리자 화면 | 에이전트는 관리자 로그인(Google+패스키)을 못 한다. OWNER가 웹 통계 "짧은 링크 유입" 표가 보이는지 한 번 확인 필요 | — |
+
+## 성장 연구·실행 루프 (D-1554)
+조사·문서는 성과가 아니다. 성과는 요청 수·검색 노출·실제 유입이고, 아래는 그것을 늘릴 실험을 고르고 기록하는 틀이다.
+1. **방법론**: [METHODS-CATALOG](../methods/METHODS-CATALOG.md)(15개, 출처 등급, 판정). 이 제품(월 ~400방문, 사용자 단위 분석 꺼짐)에서 A/B·세그먼트·깔때기 전환은 못 읽는다 → 채택은 Bullseye·성장 루프·공유 카드·콘텐츠·SEO·GEO 위주.
+2. **경쟁 관찰**: [COMPETITOR-PLAY-1216](../methods/COMPETITOR-PLAY-1216.md). 경쟁작에는 일일 퍼즐·출석 같은 재방문 장치가 없고, 첫 판까지 우리 3클릭 대 최소 1클릭, 검색은 규칙·확률 글 허브가 끌어옴.
+3. **백로그**: [EXPERIMENTS.json](EXPERIMENTS.json) X10~X18. `node scripts/marketing/experiments.mjs rank`로 다음 실험(동시 2개 상한), `validate`로 기록 규칙(예상 잠금·$0·결과는 종료 후) 점검, `conclude`로 판정(표본 부족이면 보류).
+4. **주간**: `harness.mjs report`(채널 요청·시험 분리) → `experiments.mjs conclude` → `harness.mjs prioritize`·`experiments.mjs rank`로 다음 주 선정 → OWNER 승인 묶음 갱신.
+5. 우리 개발 자산을 유입 수단으로 쓰는 안: 확률·DP 연구 글(X12), 최적 수 도구(X14), 도전장 경로화(X13), AI 결과 카드는 이미 있음(X06c).
