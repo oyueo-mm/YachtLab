@@ -1,0 +1,702 @@
+[
+ {
+  "url": "https://justuseapp.com/en/app/1206967173/yahtzee-with-buddies-dice/reviews",
+  "status": "ok",
+  "n": 25,
+  "app": "Yahtzee With Buddies",
+  "avg": 4.5,
+  "rating_count": null,
+  "note": "avg shown on page (4.5) is an app-level figure, not per review; per-review stars not shown"
+ },
+ {
+  "url": "https://worldsapps.com/reviews-yahtzee-with-buddies-dice",
+  "status": "ok",
+  "n": 44,
+  "app": "Yahtzee With Buddies",
+  "avg": 4.71,
+  "rating_count": "227.1K global (meta gives 4.50 US)",
+  "note": "review stars not shown; one non-review message excluded"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yahtzee-with-buddies-dice/id1206967173?l=en",
+  "status": "blocked",
+  "n": 0,
+  "app": "Yahtzee With Buddies",
+  "note": "client_error"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id1667402828",
+  "status": "empty",
+  "n": 0,
+  "app": "Yacht - Dice Game",
+  "note": "not enough ratings to display overview"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yachty/id477439020",
+  "status": "ok",
+  "n": 4,
+  "app": "Yachty",
+  "avg": 4.8,
+  "rating_count": "3.6K"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yacht-hd/id400326263",
+  "status": "ok",
+  "n": 3,
+  "app": "Yacht HD",
+  "avg": 5.0,
+  "rating_count": 2
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yacht-free/id381091241",
+  "status": "ok",
+  "n": 4,
+  "app": "Yacht Free",
+  "avg": 4.0,
+  "rating_count": 12
+ },
+ {
+  "url": "https://apps.apple.com/app/id468638702",
+  "status": "ok",
+  "n": 4,
+  "app": "Yatzy Ultimate",
+  "avg": 4.1,
+  "rating_count": 194
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yatzy-master/id6449934837",
+  "status": "ok",
+  "n": 2,
+  "app": "Yatzy Master",
+  "avg": 4.4,
+  "rating_count": 7,
+  "note": "star values not shown on reviews"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yatzy-duels-board-game-addict/id1301950382?l=en-us",
+  "status": "ok",
+  "n": 4,
+  "app": "Yatzy Duels",
+  "avg": 4.3,
+  "rating_count": 23
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id622350345",
+  "status": "empty",
+  "n": 0,
+  "app": "Yacht Game",
+  "avg": 3.0,
+  "rating_count": 2,
+  "note": "aggregate only, no reviews visible"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yatzy-addict/id474425308",
+  "status": "ok",
+  "n": 4,
+  "app": "Yatzy Addict",
+  "avg": 4.2,
+  "rating_count": "9.6K"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id309948735?l=en-us",
+  "status": "ok",
+  "n": 4,
+  "app": "Yatzy US",
+  "avg": 4.6,
+  "rating_count": 241
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id640135436?l=en-us",
+  "status": "ok",
+  "n": 4,
+  "app": "Yatzy Multiplayer",
+  "avg": 4.4,
+  "rating_count": "3.2K"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/farkle-dice/id396337754",
+  "status": "ok",
+  "n": 4,
+  "app": "Farkle Dice",
+  "avg": 3.9,
+  "rating_count": 217
+ },
+ {
+  "url": "https://apps.apple.com/us/app/farkle-deluxe/id1552885107",
+  "status": "ok",
+  "n": 3,
+  "app": "Farkle Deluxe",
+  "avg": 3.4,
+  "rating_count": 5,
+  "note": "page title text reads YAHTZEE"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yazee/id478686644?mt=8&uo=4",
+  "status": "ok",
+  "n": 3,
+  "app": "Yazee",
+  "avg": null,
+  "rating_count": null,
+  "note": "no stars or dates shown"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yatzy-classic-edition/id1407804709?l=en-us",
+  "status": "ok",
+  "n": 4,
+  "app": "Yatzy Classic Edition",
+  "avg": 4.7,
+  "rating_count": "13K"
+ },
+ {
+  "url": "https://apps.apple.com/kr/app/yatzy-%ED%81%B4%EB%9E%98%EC%8B%9D/id1407804709?l=ko",
+  "status": "ok",
+  "n": 0,
+  "app": "Yatzy Classic Edition (KR storefront)",
+  "avg": 4.7,
+  "rating_count": "about 13K",
+  "note": "same 4 reviews as US page, not double-counted"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/dicetown-yatzy/id1582996254?uo=4",
+  "status": "ok",
+  "n": 3,
+  "app": "Dicetown Yatzy",
+  "avg": null,
+  "rating_count": null,
+  "note": "no date/stars shown"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yatzy-with-buddies/id1127362559",
+  "status": "empty",
+  "n": 0,
+  "app": "YATZY with Buddies",
+  "avg": 1.0,
+  "rating_count": 1,
+  "note": "aggregate only"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yachty-deluxe/id493501378",
+  "status": "blocked",
+  "n": 0,
+  "app": "Yachty Deluxe",
+  "note": "client_error on fetch; not retried"
+ },
+ {
+  "url": "https://apps.apple.com/kr/app/yatzy-puzzle-dice-%EC%A3%BC%EC%82%AC%EC%9C%84-%EC%95%BC%EC%B6%94-%EC%A0%84%EB%9E%B5-go/id6447927494",
+  "status": "blocked",
+  "n": 0,
+  "app": "Yatzy Puzzle Dice (KR)",
+  "note": "client_error"
+ },
+ {
+  "url": "https://apps.apple.com/kr/app/%EC%95%BC%ED%8B%B0-%EB%A9%80%ED%8B%B0-%EA%B2%8C%EC%9E%84-%EC%97%90%EB%94%94%EC%85%98/id1387298957",
+  "status": "blocked",
+  "n": 0,
+  "app": "Korean Yatzy app id1387298957 (name not confirmed)",
+  "note": "client_error"
+ },
+ {
+  "url": "https://justuseapp.com (other app mirrors)",
+  "status": "empty",
+  "n": 0,
+  "note": "search returned no fetchable justuseapp review pages for other apps; not fetched"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yachty/id477439020?l=ko",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://apps.apple.com/KR/app/id1407804709",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://apps.apple.com/KR/app/id640135436",
+  "status": "ok",
+  "n": 3
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yatzy-ultimate/id468638702?l=ko",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yahtzee-with-buddies-dice/id1206967173",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://apps.apple.com/kr/app/id1206967173",
+  "status": "ok",
+  "n": 2
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yatzy/id413498712",
+  "status": "ok",
+  "n": 3
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yazee/id478686644?mt=8&uo=4",
+  "status": "ok",
+  "n": 3
+ },
+ {
+  "url": "https://apps.apple.com/us/app/zga-yatzy/id1534985270",
+  "status": "ok",
+  "n": 3
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yacht-hd/id400326263?l=ko",
+  "status": "ok",
+  "n": 3
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yacht-free/id381091241?l=ko",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yatzy-offline/id1215639422",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://apps.apple.com/gb/app/yatzy-hd/id446950616",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://apps.apple.com/app/yatzy-go-classic-dice-game/id6502430790",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id1602149052",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://apps.apple.com/us/app/five-dice/id820715588",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://apps.apple.com/us/app/dicetown-yatzy/id1582996254?uo=4",
+  "status": "ok",
+  "n": 3
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yottayatzy/id1454933125?l=ko",
+  "status": "ok",
+  "n": 1
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id1578150166",
+  "status": "empty",
+  "n": 0,
+  "note": "page read, no written reviews"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id1667402828",
+  "status": "empty",
+  "n": 0,
+  "note": "page read, no written reviews"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yacht-game/id622350345",
+  "status": "empty",
+  "n": 0,
+  "note": "page read, no written reviews"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yacht-classic/id1521094057",
+  "status": "empty",
+  "n": 0,
+  "note": "page read, no written reviews"
+ },
+ {
+  "url": "https://apps.apple.com/dm/app/3d-yacht-dice/id6563146936",
+  "status": "empty",
+  "n": 0,
+  "note": "page read, no written reviews"
+ },
+ {
+  "url": "https://apps.apple.com/kr/app/yatzy-hero/id1532005276",
+  "status": "empty",
+  "n": 0,
+  "note": "page read, no written reviews"
+ },
+ {
+  "url": "https://apps.apple.com/kr/app/yat-zee/id1600994578",
+  "status": "empty",
+  "n": 0,
+  "note": "page read, no written reviews"
+ },
+ {
+  "url": "https://play.google.com/store/apps/details?id=com.n2dev.yacht&hl=en",
+  "status": "blocked",
+  "n": 0,
+  "note": "client_error; package id was constructed by the agent, not confirmed from a listing; hl=ko not tried"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yatzy-puzzle-dice-random-roll/id6447927494",
+  "status": "blocked",
+  "n": 0,
+  "note": "client_error"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yachty-deluxe/id493501378",
+  "status": "blocked",
+  "n": 0,
+  "note": "client_error"
+ },
+ {
+  "url": "https://apps.apple.com/kr/app/id1387298957",
+  "status": "blocked",
+  "n": 0,
+  "note": "client_error (야티 멀티 게임)"
+ },
+ {
+  "url": "https://lounge.onstove.com/view/11535172",
+  "status": "blocked",
+  "n": 0,
+  "note": "not fetched: WebFetch budget exhausted (proxy 403)"
+ },
+ {
+  "url": "https://boardlife.co.kr/game/413/board/info",
+  "status": "blocked",
+  "n": 0,
+  "note": "not fetched: WebFetch budget exhausted (proxy 403)"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yatzy-ultimate-lite/id473630743",
+  "status": "blocked",
+  "n": 0,
+  "note": "not fetched: WebFetch budget exhausted"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yatzy-for-ipad/id1023157926?l=en",
+  "status": "blocked",
+  "n": 0,
+  "note": "not fetched: WebFetch budget exhausted"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/yatzy-just-classic-dice-game/id6452239586",
+  "status": "blocked",
+  "n": 0,
+  "note": "not fetched: WebFetch budget exhausted"
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id1524476197?l=en-us",
+  "status": "blocked",
+  "n": 0,
+  "note": "not fetched: WebFetch budget exhausted"
+ },
+ {
+  "url": "Naver blog/cafe, Tistory, Namu wiki, DC, Brunch, 보드라이프 posts",
+  "status": "blocked",
+  "n": 0,
+  "note": "search returned no usable Korean community post links; no page fetched: WebFetch budget exhausted"
+ },
+ {
+  "url": "https://store.steampowered.com/app/1737690",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://steamcommunity.com/app/1737690/reviews/",
+  "status": "ok",
+  "n": 1
+ },
+ {
+  "url": "https://store.steampowered.com/app/1435540?l=english",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://store.steampowered.com/app/749010",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://store.steampowered.com/app/3848270",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://store.steampowered.com/app/5022760/",
+  "status": "blocked",
+  "n": 0
+ },
+ {
+  "url": "https://www.gamezebo.com/reviews/yahtzee-adventures-review/",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://legacy.prod.metacritic.com/game/ios/yahtzee-adventures",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://legacy.prod.metacritic.com/game/ios/world-series-of-yahtzee",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://www.metacritic.com/game/yatzy-deluxe/",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://www.pocketgamer.com/yahtzee-deluxe/review/",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://www.pocketgamer.com/yahtzee-adventures-international/review/",
+  "status": "blocked",
+  "n": 0
+ },
+ {
+  "url": "https://cubed3.com/review/5955/1/51-worldwide-games-nintendo-switch.html",
+  "status": "ok",
+  "n": 2
+ },
+ {
+  "url": "https://justuseapp.com/en/app/1206967173/yahtzee-with-buddies-dice/reviews",
+  "status": "ok",
+  "n": 25
+ },
+ {
+  "url": "https://www.bestbuy.com/site/reviews/hasbro-yahtzee-electronic-handheld-game-red-black/4544316",
+  "status": "ok",
+  "n": 7
+ },
+ {
+  "url": "https://www.bestbuy.com/site/reviews/clubhouse-games-51-worldwide-classics-nintendo-switch/6408456?page=5",
+  "status": "ok",
+  "n": 21
+ },
+ {
+  "url": "https://www.opencritic.com/game/9569/clubhouse-games-51-worldwide-classics/reviews?sort=date",
+  "status": "ok",
+  "n": 20
+ },
+ {
+  "url": "https://www.commonsensemedia.org/app-reviews/yahtzee-with-buddies-dice",
+  "status": "ok",
+  "n": 3
+ },
+ {
+  "url": "https://www.commonsensemedia.org/app-reviews/yahtzee-with-buddies-dice/user-reviews/adult",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://www.commonsensemedia.org/app-reviews/yahtzee-with-buddies-dice/user-reviews/child",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://www.gamespot.com/reviews/ultimate-yahtzee-review/1900-2532013/",
+  "status": "ok",
+  "n": 3
+ },
+ {
+  "url": "https://grand-screen.com/games/yahtzee-with-buddies-dice-fun/reviews/",
+  "status": "ok",
+  "n": 3
+ },
+ {
+  "url": "https://itch.io/post/15792513",
+  "status": "ok",
+  "n": 2
+ },
+ {
+  "url": "https://itch.io/post/6207024",
+  "status": "ok",
+  "n": 1
+ },
+ {
+  "url": "https://itch.io/post/15793078",
+  "status": "ok",
+  "n": 2
+ },
+ {
+  "url": "https://forum.boardgamearena.com/viewtopic.php?p=68012",
+  "status": "ok",
+  "n": 3
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id946090245",
+  "status": "ok",
+  "n": 1
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id477439020",
+  "status": "ok",
+  "n": 5
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id493501378",
+  "status": "ok",
+  "n": 5
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id1521094057",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://apps.apple.com/us/app/id1578150166",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://apps.apple.com/app/id432750508",
+  "status": "blocked",
+  "n": 0
+ },
+ {
+  "url": "https://old.reddit.com/r/yahtzee/search?q=yacht+dice&restrict_sr=on&sort=top",
+  "status": "blocked",
+  "n": 0
+ },
+ {
+  "url": "https://boardlife.co.kr/game/413/board/info",
+  "status": "blocked",
+  "n": 0
+ },
+ {
+  "url": "https://foony.com/games/yacht",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://www.trustpilot.com/review/crazygames.com?page=2",
+  "status": "ok",
+  "n": 7
+ },
+ {
+  "url": "https://www.crazygames.com/game/yahtzee-online",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://forum.boardgamearena.com/viewtopic.php?p=88136",
+  "status": "ok",
+  "n": 1
+ },
+ {
+  "url": "https://lv.boardgamearena.com/bug?id=87625",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://uk.boardgamearena.com/bug?id=107524",
+  "status": "blocked",
+  "n": 0
+ },
+ {
+  "url": "https://forum.boardgamearena.com/viewtopic.php?p=177690",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://www.commonsensemedia.org/app-reviews/yahtzee-with-buddies-dice",
+  "status": "ok",
+  "n": 0
+ },
+ {
+  "url": "https://nz.trustpilot.com/review/www.scopely.com",
+  "status": "ok",
+  "n": 1
+ },
+ {
+  "url": "https://ca.trustpilot.com/review/outsmarted.app",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://www.influenster.com/reviews/yahtzee-game",
+  "status": "ok",
+  "n": 3
+ },
+ {
+  "url": "https://github.com/dongcheolpark/Yacht_Dice_C/issues",
+  "status": "ok",
+  "n": 6
+ },
+ {
+  "url": "https://github.com/sanshar/dice/issues",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://itch.io/post/6364764",
+  "status": "ok",
+  "n": 1
+ },
+ {
+  "url": "https://itch.io/post/14073177",
+  "status": "ok",
+  "n": 3
+ },
+ {
+  "url": "https://yacht-game.sourceforge.net/",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://apps.apple.com/app/id946090245",
+  "status": "ok",
+  "n": 1
+ },
+ {
+  "url": "https://apps.apple.com/app/id477439020",
+  "status": "ok",
+  "n": 5
+ },
+ {
+  "url": "https://apps.apple.com/app/id440997884",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://apps.apple.com/app/id468638702",
+  "status": "ok",
+  "n": 4
+ },
+ {
+  "url": "https://apps.apple.com/app/id1521094057",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://justuseapp.com/en/app/1206967173/yahtzee-with-buddies-dice/reviews",
+  "status": "ok",
+  "n": 25
+ },
+ {
+  "url": "https://alternativeto.net/software/yatzy",
+  "status": "empty",
+  "n": 0
+ },
+ {
+  "url": "https://gamebrain.co/game/yatzy",
+  "status": "ok",
+  "n": 26
+ },
+ {
+  "url": "https://uk.trustpilot.com/review/dicedreams.com",
+  "status": "blocked",
+  "n": 0
+ },
+ {
+  "url": "https://spectrumcomputing.co.uk/reviews/13896",
+  "status": "blocked",
+  "n": 0
+ }
+]

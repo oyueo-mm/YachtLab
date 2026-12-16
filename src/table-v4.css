@@ -406,9 +406,10 @@
 }
 
 /* ---------- score sheet: all 12 rows, bonus and total visible without its own scroll bar ----------
-   From 700 px tall (1366×768 and up). Shorter landscape screens cannot fit 15 rows at a readable size
-   and keep the previous in-panel scroll (responsive.css). */
-@media (min-width: 761px) and (min-height: 700px) {
+   Row height is chosen so the sheet is as tall as the board beside it (items.css: board = 100dvh - 170px; the stacked sheet is about 12 row heights + 166px of title, header, bonus and total rows).
+   From 560 px tall (a 1366×768 laptop leaves ~650 px of viewport once the browser chrome is gone; rows shrink to 26 px there).
+   Shorter landscape screens cannot fit 15 rows at a readable size and keep the previous in-panel scroll (responsive.css). */
+@media (min-width: 761px) and (min-height: 560px) {
   .shell-game .game-grid > .scoreboard {
     max-height: none;
     overflow: visible;
@@ -429,13 +430,13 @@
   }
   .app-shell .game-grid > .scoreboard tbody th,
   .app-shell .game-grid > .scoreboard tbody td {
-    height: clamp(30px, calc((100dvh - 250px) / 15), 40px);
+    height: clamp(26px, calc((100dvh - 336px) / 12), 66px);
     padding-block: 0;
   }
   .app-shell .game-grid > .scoreboard .score-option,
   .app-shell .game-grid > .scoreboard .fixed-score {
     min-height: 0;
-    height: calc(clamp(30px, calc((100dvh - 250px) / 15), 40px) - 6px);
+    height: calc(clamp(26px, calc((100dvh - 336px) / 12), 66px) - 6px);
   }
   .app-shell .game-grid > .scoreboard .bonus-row th,
   .app-shell .game-grid > .scoreboard .bonus-row td {
@@ -724,4 +725,15 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* UI-UX-1: local multiplayer on a PC: the sheet's rows take the height the board takes (min(66vh, 720px), matte.css), so both columns end on one line.
+   The sheet is ≈12 rows + 151px; the board starts 65px below the sheet because the player strip sits above it. */
+@media (min-width: 1000px) and (min-height: 701px) {
+  :root:root .app-shell .multi-local-game .multi-game-grid > .multi-scores .scoreboard tbody :is(th, td):not([colspan]) {
+    --multi-row: clamp(29px, calc((min(66vh, 720px) - 86px) / 12), 54px);
+  }
+  :root:root .app-shell .multi-local-game .multi-game-grid > .multi-scores .scoreboard tbody tr:not(.section-row):not(.bonus-row):not(.total-row) > :is(th, td) {
+    height: var(--multi-row, 29px);
+  }
 }

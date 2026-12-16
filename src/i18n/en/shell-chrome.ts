@@ -40,7 +40,7 @@ export const enShellChrome: Messages = {
   "shell.render.perf": "Using 3D physics dice (performance first).",
   "shell.privacy": "Privacy",
   "shell.stats": "Send usage stats",
-  "shell.stats.note": "Only totals such as games played, modes and score ranges are sent (the server counts country only at country level). Names, device identifiers and precise location are never sent. Turning this off also clears stats collected on this device.",
+  "shell.stats.note": "Only totals such as games played, modes and score ranges are sent (the server counts country only at country level). Names, device identifiers and precise location are never sent. Only people aged 14 or older can turn this on. Turning this off also clears stats and campaign-link info collected on this device.",
   "shell.controls": "Controls",
   "shell.shortcuts": "Keyboard shortcuts",
   "shell.shortcuts.note": "Space to roll · 1–5 to hold · ? for help",

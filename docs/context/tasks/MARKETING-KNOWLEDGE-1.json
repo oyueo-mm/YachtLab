@@ -56,6 +56,18 @@
     {
       "name": "쇼케이스 11종 촬영·카드 육안 프레임 점검(번호·고지 겹침 수정 후)",
       "result": "pass"
+    },
+    {
+      "name": "게임 매력 영상 5종×한·영 10편 render.py 객관 점검(qc.py) 통과",
+      "result": "pass"
+    },
+    {
+      "name": "Chromium <video> 직접 재생 확인(daily_ko·tour_en 2편, 나머지는 ffprobe·qc.py)",
+      "result": "pass"
+    },
+    {
+      "name": "node --check scripts/promo/*.mjs; python3 -m py_compile scripts/promo/*.py scripts/promo/edl/*.py",
+      "result": "pass"
     }
   ],
   "depends_on": [
@@ -113,9 +125,10 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-15T18:07:24Z",
+  "updated_at": "2026-12-16T14:46:37Z",
   "next_steps": [
-    "PR #689 병합 후 새 소재(AI 도전·친구 대전·꾸미기 쇼케이스) 촬영",
-    "OWNER: 소리·카드 취향·게시 승인"
+    "오늘의 요트·친구 대전 외 추가 소재: 친구 대전은 두 화면 촬영 틀이 필요(다음 후보)",
+    "영어 화면 미리보기(?lang=en)로 영어판 재촬영 여부는 OWNER 선택",
+    "소리·재미·게시 승인은 OWNER(게시·계정은 채널별 최종 승인)"
   ]
 }

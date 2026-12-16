@@ -33,6 +33,11 @@ export function readAttribution(): Attribution {
   }
 }
 
+/** Withdrawal/decline of usage-stats consent: drop the stored first/last campaign touch too (it is only kept for stats). */
+export function clearAttribution(): void {
+  try { localStorage.removeItem(KEY); } catch { /* storage unavailable */ }
+}
+
 /** Record the touch in the current URL (if any) and strip utm_* from the address bar. */
 export function captureAttribution(now = Date.now()): Attribution {
   const current = readAttribution();

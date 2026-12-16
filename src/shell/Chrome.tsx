@@ -5,6 +5,7 @@ import { useCountUp } from "../feedback/feedback";
 import { Backpack, Coins, Dices, Gem, Globe, History, ListChecks, LogIn, LogOut, Maximize, Menu, Minimize, Settings, Store, UserRound, UsersRound, X } from "lucide-react";
 import { WalletSheet } from "./wallet/WalletSheet";
 import { diceRenderer, sfxAudible, updateSettings, useSettings, webglAvailable, type DiceQuality, type FxQuality, type Settings as AppSettings } from "../settings";
+import { clearAttribution } from "../analytics/attribution";
 import { statsSwitchOn, writeConsent } from "../analytics/consent";
 import { readAdConsent, subscribeAdConsent, writeAdConsent } from "../ads/consent";
 import { adManager } from "../ads/runtime";
@@ -178,7 +179,7 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
         <section className="settings-group" aria-labelledby="settings-privacy">
           <h3 id="settings-privacy">{t("shell.privacy")}</h3>
           <Row title={t("shell.stats")} note={t("shell.stats.note")}>
-            <Switch label={t("shell.stats")} checked={statsSwitchOn(settings.usageStats)} onChange={(v) => { writeConsent(v ? "granted" : "declined"); updateSettings({ usageStats: v }); if (!v) setServerEnabled(false); else void resumePlayStats(); }} />
+            <Switch label={t("shell.stats")} checked={statsSwitchOn(settings.usageStats)} onChange={(v) => { writeConsent(v ? "granted" : "declined"); updateSettings({ usageStats: v }); if (!v) { setServerEnabled(false); clearAttribution(); } else void resumePlayStats(); }} />
           </Row>
           {adManager.configured && (
             <Row title={t("ads.settings.title")} note={t("ads.settings.note")}>

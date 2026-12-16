@@ -45,3 +45,4 @@
 
 가벼운 실험 클립 5종(YACHTLAB-GROWTH-FIRST): [08-LIGHT-CLIPS-1.md](08-LIGHT-CLIPS-1.md) · `python3 scripts/promo/edl/build_light_clips.py`. 영상은 `/mnt/project-files/promo-2/light/`.
 정지 이미지·GIF·게시 문안(OVERNIGHT-1 §5): [09-STILLS-AND-COPY-1.md](09-STILLS-AND-COPY-1.md) · `PROMO_RAW=<촬영 상위 폴더> python3 scripts/promo/cards.py <출력>`. 결과는 `/mnt/project-files/promo-2/cards/`·`gif/`. 꾸미기 쇼케이스(갤러리·A/B 카드·조합 11종 타일): `scenarios.mjs showcase-tall --look …` + `scripts/promo/showcase_cards.py`, 결과 `/mnt/project-files/promo-2/showcase/`.
+게임 매력 영상(보드판 투어·인형뽑기·꾸미기·AI 도전·오늘의 요트, 한·영 10편, 12-16): [10-GAMEPLAY-CLIPS-1.md](10-GAMEPLAY-CLIPS-1.md) · 결과 `/mnt/project-files/promo-2/gameplay/`.

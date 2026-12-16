@@ -1,0 +1,247 @@
+{
+  "lighting": {
+    "strength": 0.1,
+    "ambient": 0.95,
+    "specular": 0,
+    "emissive": 0.6,
+    "key": {
+      "angle": 135,
+      "height": 1,
+      "intensity": 0.1,
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "drift": 0.15
+    }
+  },
+  "moments": {
+    "yacht": {
+      "duration": 4,
+      "glow": 1,
+      "spawn": [
+        "crane-flock"
+      ],
+      "overlay": "mist-a"
+    },
+    "win": {
+      "duration": 5,
+      "glow": 0.9,
+      "spawn": [
+        "crane-flock"
+      ]
+    }
+  },
+  "format": "yachtlab-art-pack/1",
+  "id": "ink_landscape.r001-B1",
+  "theme": "ink_landscape",
+  "name": "수묵 산수 담채 산수 (r001-B1)",
+  "license": "AI 생성 시안(Cloudflare Workers AI · FLUX.2 klein 4B (reference pictures), 2026-12-16). FLUX.2 klein 4B: Apache-2.0 model licence (Black Forest Labs), served by Cloudflare Workers AI. OWNER 선택 전 후보이며 운영 보드판에는 연결하지 않음",
+  "credit": "ART-PIPELINE-1 r001 방향 B 시드 1755161586 · 맵은 그림에서 자동 계산",
+  "aspect": 1.6,
+  "images": {
+    "base": "base.webp",
+    "pine-a": "pine-a.webp",
+    "pine-b": "pine-b.webp",
+    "rock-a": "rock-a.webp",
+    "seal": "seal.webp",
+    "crane": "crane.webp",
+    "crane-flock": "crane-flock.webp",
+    "mist-a": "mist-a.webp",
+    "mist-b": "mist-b.webp",
+    "petal": "petal.webp",
+    "depth": "depth.webp",
+    "roughness": "roughness.webp",
+    "emissive": "emissive.webp",
+    "interact": "interact.webp"
+  },
+  "base": "base",
+  "maps": {
+    "depth": "depth",
+    "roughness": "roughness",
+    "emissive": "emissive",
+    "interact": "interact",
+    "interactDefault": 0
+  },
+  "sprites": [
+    {
+      "x": 0.1,
+      "y": 0.12,
+      "w": 0.16,
+      "z": 2,
+      "bend": {
+        "amp": 0.03,
+        "speed": 1,
+        "phase": 0.31
+      },
+      "id": "pine-a",
+      "image": "pine-a"
+    },
+    {
+      "x": 0.9,
+      "y": 0.9,
+      "w": 0.16,
+      "z": 2,
+      "bend": {
+        "amp": 0.03,
+        "speed": 1,
+        "phase": 2.79
+      },
+      "id": "pine-b",
+      "image": "pine-b"
+    },
+    {
+      "x": 0.92,
+      "y": 0.13,
+      "w": 0.09,
+      "z": 2,
+      "id": "rock-a",
+      "image": "rock-a"
+    },
+    {
+      "x": 0.07,
+      "y": 0.93,
+      "w": 0.035,
+      "z": 2,
+      "id": "seal",
+      "image": "seal"
+    }
+  ],
+  "actors": [
+    {
+      "size": 0.08,
+      "every": [
+        20,
+        40
+      ],
+      "speed": [
+        0.04,
+        0.07
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.2,
+        0.6
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 2,
+      "minLevel": 2,
+      "layer": "front",
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "crane",
+      "image": "crane",
+      "sheet": {
+        "cols": 4,
+        "rows": 2,
+        "frames": 8,
+        "fps": 6
+      }
+    },
+    {
+      "size": 0.14,
+      "every": [
+        55,
+        90
+      ],
+      "speed": [
+        0.035,
+        0.06
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 1,
+      "minLevel": 3,
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "crane-flock",
+      "image": "crane-flock",
+      "sheet": {
+        "cols": 4,
+        "rows": 2,
+        "frames": 8,
+        "fps": 6
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "kind": "drift",
+      "count": 10,
+      "size": 0.01,
+      "speed": 0.02,
+      "area": [
+        0,
+        0,
+        1,
+        0.8
+      ],
+      "sway": 0.02,
+      "opacity": 0.5,
+      "minLevel": 2,
+      "id": "petal",
+      "image": "petal"
+    }
+  ],
+  "overlays": [
+    {
+      "blend": "normal",
+      "opacity": 0.3,
+      "scroll": [
+        0.008,
+        0
+      ],
+      "scale": 1.5,
+      "minLevel": 2,
+      "id": "mist-a",
+      "image": "mist-a",
+      "tile": true
+    },
+    {
+      "blend": "normal",
+      "opacity": 0.22,
+      "scroll": [
+        0.014,
+        0
+      ],
+      "scale": 1.5,
+      "minLevel": 2,
+      "id": "mist-b",
+      "image": "mist-b",
+      "tile": true
+    }
+  ]
+}

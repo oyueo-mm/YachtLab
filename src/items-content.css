@@ -1464,3 +1464,9 @@ dialog.modal.item-detail::backdrop { background: #251c1c88; }
 :root .board-sample.has-still { background: var(--board-still) center / cover no-repeat !important; }
 :root .fx-preview.has-board-still .dice-tray-area,
 :root .fx-preview.has-board-still .dice-row { background: var(--board-still) center / cover no-repeat !important; }
+
+/* UI-UX-1: the WebGL2 board scene fades in over the base board instead of popping in once its context and programs are ready (shop first entry). */
+@media (prefers-reduced-motion: no-preference) {
+  .board-fx-canvas.nextgfx-canvas { animation: nextgfx-in 320ms ease-out both; }
+}
+@keyframes nextgfx-in { from { opacity: 0; } to { opacity: 1; } }

@@ -7,6 +7,7 @@
  */
 import { LEGAL_VISIBLE, POLICY_ROUTES } from "./legal/release";
 import { labOpen, TUTORIAL_LAB_TITLE } from "./lab/lab-gate";
+import { hasPlayedBefore } from "./play/tutorial-progress";
 
 export type Route = "home" | "tutorial" | "practice" | "learn" | "offline" | "online" | "online-room" | "spectate" | "play-setup" | "pvp-setup" | "play" | "pvp" | "solo" | "records" | "profile" | "account" | "shop" | "draw" | "inventory" | "quests" | "achievements" | "rewards" | "friends" | "suggestions" | "mailbox" | "admin" | "daily" | "lab" | "watch" | "tournament" | "analysis" | "dice-lab" | "economy-lab" | "cosmetics-lab" | "test-lab" | "tutorial-lab" | "privacy" | "terms" | "policy" | "contact" | "licenses";
 export type Shell = "lobby" | "game" | "lab" | "page";
@@ -72,6 +73,9 @@ export const currentRoute = (): Route => {
   if ((POLICY_ROUTES as readonly string[]).includes(id) && !LEGAL_VISIBLE) return "home";
   // D-316: the old offline chooser (#offline) duplicated the home mode cards; old links open home.
   if (id === "offline") return "home";
+  // QUICK-START-1: a promotion or search landing (#quick) puts a first-time visitor straight into an AI game (the welcome
+  // asks once on top of it); anyone who has played before keeps the home screen as it is.
+  if (id === "quick") return hasPlayedBefore() ? "home" : "play";
   // LAB-ADMIN-1: the research labs open only with a ticket from the admin console (src/lab/lab-gate.ts).
   if (id !== "tutorial" && isRoute(id)) return routes[id].tier === "lab" && !labOpen() ? "home" : id;
   // ADMIN-1: return from the Google re-authentication (the console consumes and removes the ticket)

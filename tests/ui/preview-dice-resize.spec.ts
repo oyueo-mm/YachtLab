@@ -56,6 +56,11 @@ for (const [from, to] of [
       await page.waitForTimeout(900); // a die moved back inside would still be sliding
       const frames = await page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
       const resizeAt = await page.evaluate(() => (window as unknown as { __resizeAt: number }).__resizeAt);
+      // The page takes the new size in its own time (a loaded runner can be a few hundred ms late): the glide-in is counted from the frame that shows the
+      // table with the new tray size, not from the call that resized the window.
+      const first = frames.find((f) => f.b)?.b;
+      const changedAt = frames.find((f) => f.b && first && (Math.abs(f.b.W - first.W) > 0.02 || Math.abs(f.b.trayH - first.trayH) > 0.02))?.t ?? Infinity;
+      expect(changedAt, "판 크기가 바뀐 것이 주사위 표에 반영되지 않았다").toBeLessThan(Infinity);
       let outside = 0;
       for (const f of frames) {
         if (!f.pd || !f.tray || !f.b) continue;
@@ -64,8 +69,8 @@ for (const [from, to] of [
           if (d[5]) continue;
           const px = f.pd[0] + d[1] * size;
           const py = f.pd[1] + d[2] * size;
-          // a die that was past the new edge glides in during the first frames of the new toss: the tray is checked from 400 ms after the resize
-          if (f.t > resizeAt + 400) outside = Math.max(outside, f.tray[0] - px, px - f.tray[2], f.tray[1] - py, py - f.tray[3]);
+          // a die that was past the new edge glides in during the first frames of the new toss: the tray is checked from 400 ms after the table took the new size
+          if (f.t > changedAt + 400) outside = Math.max(outside, f.tray[0] - px, px - f.tray[2], f.tray[1] - py, py - f.tray[3]);
         }
       }
       // A die moves at most MAX_SPEED die edges per second (a toss is ~25-30), so between two samples WINDOW_MS apart it can only have gone MAX_SPEED*time. The sampler runs in its own animation callback, so one sample can show the pose of the frame before it: a single step is

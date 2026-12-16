@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { readTasks, readIncidents } from "./start.mjs";
 import { summarize } from "./incident.mjs";
 import { classifyPr, loadPolicy } from "./engine.mjs";
+import { auditWaits, summarizeAudit } from "./access.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const REPO = process.env.GITHUB_REPOSITORY || "oyueo-mm/YachtLab";
@@ -36,6 +37,8 @@ export function taskMetrics(tasks, { reconcile = true } = {}) {
   return {
     records: tasks.length, status, owner_questions_recorded: oq, manual_interventions_recorded: mi,
     waiting_by_kind: waits, stale_records_all_prs_merged: stale,
+    // D-1532 (H-018): of the records that wait on the OWNER, how many were not needed / left nothing else lined up / are stale (proxy: text rules, not a count of platform prompts)
+    owner_waits_audit: summarizeAudit(auditWaits(tasks)),
     note: "owner_questions·manual_interventions는 스레드의 자기 보고 값(과소 기록 가능). stale은 PR이 모두 병합됐는데 done이 아닌 기록(main 체크아웃 기준).",
   };
 }
@@ -97,7 +100,7 @@ export function collect({ github = true, prs = 40 } = {}) {
     unmeasured: [
       "OWNER 개입 시간(분): 플랫폼이 기록하지 않음. 사건 기록의 owner_minutes는 알 때만 적는다",
       "플랫폼 권한 확인 프롬프트 횟수: 세션 밖에서 읽을 수 없음(사건 H-002·H-003처럼 발생 시 기록)",
-      "불필요했던 승인 횟수: 사건 기록 category=unnecessary_approval로만 집계(현재 0건 기록, 모수 미측정)",
+      "불필요했던 승인 횟수: 사건 기록 category=unnecessary_approval 집계 + 작업 기록의 OWNER 대기 점검(owner_waits_audit, 문구 규칙 기반 proxy). 플랫폼 프롬프트 자체의 횟수는 세션 밖에서 읽을 수 없어 미측정",
       "정체 감지→복구 소요 시간: 감시 도구는 감지만 기록(Actions 실행 이력). 복구 시점은 병합 시각(delivery-metrics)으로만 추정",
       "자동 복구 성공률·작업당 재시도 횟수: 스레드 내부 재시도는 GitHub·저장소에 남지 않음(작업 기록에 retries 필드 없음)",
       "반복 오류 발생률: 사건 로그가 쌓인 뒤 계산 가능(현재 표본 3건)",

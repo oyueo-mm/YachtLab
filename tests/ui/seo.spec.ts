@@ -109,7 +109,7 @@ test("검색용 페이지는 자바스크립트 없이 열리고 canonical·사�
       titles.add(await page.title());
       expect(sitemap).toContain(`<loc>${HOME_URL}${path}</loc>`);
       const up = "../".repeat(path.split("/").filter(Boolean).length);
-      await expect(page.locator(`a[href="${up}#online"]`).first()).toBeAttached();
+      await expect(page.locator(`a[href="${up}#quick"]`).first()).toBeAttached();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360);
     }
     expect(titles.size).toBe(SEARCH_PAGES.length);
