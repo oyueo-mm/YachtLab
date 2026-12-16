@@ -59,21 +59,29 @@
   :root:root .app-shell .online-lobby .lobby-panel > .online-start {
     grid-column: 1 / -1;
   }
+  :root:root .app-shell .online-lobby .lobby-panel > .lobby-count {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
   :root:root .app-shell .online-lobby .lobby-panel > .online-players {
     grid-column: 1;
-    grid-row: 3;
+    grid-row: 2;
     max-height: none;
   }
+  /* the settings box starts on the same line as the roster (a fieldset's border is drawn at the middle of its legend, so it is lifted by that much) */
   :root:root .app-shell .online-lobby .lobby-panel > .lobby-settings {
     grid-column: 2;
-    grid-row: 3;
+    grid-row: 1 / span 2;
+    margin-top: -2px;
   }
   :root:root .app-shell .online-lobby .lobby-panel > .lobby-intent {
     grid-column: 2;
-    grid-row: 4;
+    grid-row: 3;
   }
   :root:root .app-shell .online-lobby .lobby-panel > .online-start {
-    grid-row: 5;
+    grid-row: 4;
+    justify-self: stretch;
   }
   /* the emote bar sits under the invite card (the left column used to end after it, leaving the corner empty): a light 3-column grid, not a dark full-width strip */
   :root:root .app-shell .online-lobby > .lobby-chat {
@@ -124,4 +132,35 @@
 }
 :root:root .app-shell .online-room-code {
   position: relative;
+}
+
+/* Phones and tablets in portrait: fewer stacked bands. The spectator switch shares the title row, the "waiting" status line is left to screen readers
+   (the empty roster slot says it), and the gaps between cards are tighter. */
+@media (max-width: 999px) {
+  :root:root .app-shell .online-lobby {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 8px;
+    align-items: center;
+  }
+  :root:root .app-shell .online-lobby > :not(h1):not(.online-lobby-tools) {
+    grid-column: 1 / -1;
+  }
+  :root:root .app-shell .online-lobby > h1 {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  :root:root .app-shell .online-lobby > .online-lobby-tools {
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+  }
+  :root:root .app-shell .online-lobby .lobby-panel > .online-wait:has(+ .online-players) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

@@ -406,6 +406,7 @@
 }
 
 /* ---------- score sheet: all 12 rows, bonus and total visible without its own scroll bar ----------
+   Row height is chosen so the sheet is as tall as the board beside it (items.css: board = 100dvh - 170px; the stacked sheet is about 12 row heights + 166px of title, header, bonus and total rows).
    From 560 px tall (a 1366×768 laptop leaves ~650 px of viewport once the browser chrome is gone; rows shrink to 26 px there).
    Shorter landscape screens cannot fit 15 rows at a readable size and keep the previous in-panel scroll (responsive.css). */
 @media (min-width: 761px) and (min-height: 560px) {
@@ -429,13 +430,13 @@
   }
   .app-shell .game-grid > .scoreboard tbody th,
   .app-shell .game-grid > .scoreboard tbody td {
-    height: clamp(26px, calc((100dvh - 250px) / 15), 52px);
+    height: clamp(26px, calc((100dvh - 336px) / 12), 66px);
     padding-block: 0;
   }
   .app-shell .game-grid > .scoreboard .score-option,
   .app-shell .game-grid > .scoreboard .fixed-score {
     min-height: 0;
-    height: calc(clamp(26px, calc((100dvh - 250px) / 15), 52px) - 6px);
+    height: calc(clamp(26px, calc((100dvh - 336px) / 12), 66px) - 6px);
   }
   .app-shell .game-grid > .scoreboard .bonus-row th,
   .app-shell .game-grid > .scoreboard .bonus-row td {

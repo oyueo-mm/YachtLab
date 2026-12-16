@@ -293,11 +293,20 @@
     --split-title: 28px;
     --split-head: 46px;
     --split-chrome: 124px;
-    --split-row-max: 54px;
+    /* the sheet is as tall as the board beside it (items.css: clamp(430px, 100dvh - 170px, 960px)), less 118px of title, header and bonus rows */
+    --split-row-max: calc((clamp(430px, 100dvh - 170px, 960px) - 118px) / 6);
   }
   @container (min-width: 480px) {
     :root:root .app-shell.shell-game .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard table {
       --split-col: 62px;
     }
+  }
+}
+
+/* Phone landscape: the "차례" chip stacked under the name made the header taller than its 38px and the name rode up over the sheet title. The current
+   column already has the red name and the red underline, so the chip is not drawn here (it stays on every other layout). */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 720px) {
+  :root:root .app-shell.shell-game .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard thead th .turn-badge {
+    display: none;
   }
 }
