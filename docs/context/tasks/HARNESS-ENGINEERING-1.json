@@ -14,7 +14,7 @@
     666
   ],
   "head": null,
-  "last_success_step": "#675 병합(D-1530, 708cf42, 독립 검증 pass). 첫 실배포에서 공식 사이트(deploy-site.yml)가 게이트 밖임을 발견(H-017) → D-1531 구현·시험 통과, PR 대기",
+  "last_success_step": "#679 병합(D-1531). D-1532(원칙 read-only-first + access.mjs 판정·감지, 사건 H-018) 구현·시험 통과, PR #737 대기",
   "tests": [
     {
       "name": "vitest tests/harness.test.ts + ci-delivery (로컬)",
@@ -107,6 +107,10 @@
     {
       "what": "D-1531: 호환 게이트·검증·복원을 공식 도메인 배포(deploy-site.yml)에도 적용, Pages는 github.io 검증, last-good은 main 산출물만",
       "why": "첫 실배포에서 yachtdicelab.app이 별도 경로로 배포됨을 확인(계약 파일 404). 사용자가 쓰는 경로를 보호하지 않으면 H-015를 막지 못함. 새 쓰기 권한·비밀 없이 기존 토큰·환경 재사용"
+    },
+    {
+      "what": "D-1532: 모든 트랙 공통 원칙 read-only-first + 판정·감지 코드(access.mjs: classify·after-block·audit, 시작 브리핑·지표 연결), 승인은 실제 판단이 필요한 경우만",
+      "why": "OWNER 12-16: 리뷰 조사 스레드가 공개 웹 읽기에서 브라우저 권한 프롬프트로 멈춤. 지침만으로 끝내지 말고 기존 하네스 안에서 감지·대체 경로 선택·회귀 시험. 플랫폼 권한 우회·새 허용 규칙 없음"
     }
   ],
   "approvals": [
@@ -117,10 +121,9 @@
     }
   ],
   "next_steps": [
-    "D-1531 PR 독립 검증·병합",
-    "병합 뒤 첫 Pages·공식 사이트 배포에서 게이트·검증·last-good 보관 확인(H-016·H-017 mitigated→structural)",
-    "같은 빌드 복원 경로 확인 방법 결정",
-    "Worker 런 49357963507 실서비스 검증은 개인정보·보안 스레드 담당",
+    "D-1532 PR 독립 검증·병합",
+    "병합 뒤 새 스레드 시작 브리핑에 read-only-first 보이는지 확인(H-018 mitigated→structural), claude.ai 프로젝트 지침 원칙 목록 갱신은 OWNER 제안 ③",
+    "H-016·H-017·H-018 상태 갱신, 복원 경로 실행 확인",
     "병합 담당 쌍 첫 장애 복구 경로 확인",
     "12-21 metrics 재측정"
   ],
@@ -135,5 +138,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-15T02:00:20Z"
+  "updated_at": "2026-12-16T19:37:41Z"
 }
