@@ -37,3 +37,5 @@
 1. 위 2·3 해소(또는 OWNER의 명시 결정) → 2. 변수 등록 → 3. 마커 해소 PR(근거 확보분만) → 4. `LEGAL_RELEASE` 변수를 1로(배포 승인 흐름은 기존 그대로) → 4-1. **정적 페이지(guide·faq 등) 공통 푸터의 처리방침·약관·문의 링크 켜기**(`scripts/seo/legal-links.json`의 `enabled`(기본 false, SEO PR #696)를 `LEGAL_RELEASE` 1 공개 PR에서 true로 바꾸고 `node scripts/seo/build-pages.mjs`로 public/ 정적 페이지를 다시 만들어 함께 커밋; 링크는 앱의 `#privacy`·`#terms`·`#contact`) → 5. 공개 사이트에서 방침·약관·문의 페이지와 설정의 링크 기술 확인 → 6. PLAY_STATS 활성화 PR(동의 방식 opt-in 전환 포함).
 
 광고 도입 전 방침·약관 개정(문구·순서·보류 목록)은 [AD-POLICY-REVISION-DRAFT-2026-12.md](AD-POLICY-REVISION-DRAFT-2026-12.md) (D-1487).
+
+PLAY_STATS 활성화 조건 점검표와 방침 문구 전환("수집하지 않음"→"수집 중") 단계는 [PLAY-STATS-GATE-REVIEW-2026-12.md](PLAY-STATS-GATE-REVIEW-2026-12.md) (D-1489). 방침 공개는 PLAY_STATS와 무관하게 먼저 할 수 있다.

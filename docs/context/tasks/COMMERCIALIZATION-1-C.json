@@ -86,6 +86,11 @@
       "id": "D-1488",
       "what": "오늘의 요트 공식 기록 전체 공개 고정을 처리방침 3·6항에 반영, 처리 근거·개별 삭제 절차는 법률 마커로 남김",
       "why": "OWNER 12-15 20:14Z 결정, 방침이 사실과 일치해야 함"
+    },
+    {
+      "id": "D-1489",
+      "what": "방침 공개와 PLAY_STATS 활성화 조건 분리, 방침 이용 통계 문구를 미수집·도입 시 동의로 정정, 점검표 문서",
+      "why": "OWNER 12-16 개인정보 지시"
     }
   ],
   "metrics": {
@@ -110,5 +115,5 @@
   ],
   "cycle": "COMMERCIALIZATION-1",
   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeHiuKgdNjL9QSC2Q5T332Na",
-  "updated_at": "2026-12-15T20:18:19Z"
+  "updated_at": "2026-12-16T13:40:36Z"
 }
