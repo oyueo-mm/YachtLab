@@ -62,5 +62,5 @@ IndexedDB 저장(D-1271)은 재방문만 줄인다. 첫 방문의 남은 비용�
 ## 첫 번들 크기 예산 (Issue #715 ③, 12-15)
 
 - 도구: `npm run build && node scripts/perf/bundle-size.mjs`. index.html의 진입 스크립트와 그 정적 import 사슬만 합산한다(동적 import·지연 화면 제외). 예산은 `docs/operations/bundle-budget.json`이고 초과하면 종료 코드 1.
-- 실측(main 839f672, 빌드 산출물 바이트, 네트워크·기기 성능이 아님): 진입 JS 871,089 B / gzip 284,075 B. 예산은 raw 940,000 / gzip 307,000(약 8% 여유).
+- 실측(main 839f672, 빌드 산출물 바이트, 네트워크·기기 성능이 아님): 진입 JS 880,494 B / gzip 286,427 B. 예산은 raw 940,000 / gzip 307,000(약 7% 여유).
 - 아직 CI에는 연결하지 않았다(`scripts/ci/**` 변경은 high 위험·독립 검증). 연결은 후속으로 다음 CI 성격 PR에 묶는다.
