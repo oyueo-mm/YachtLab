@@ -33,6 +33,16 @@
 | k025 | 소재 | 가벼운 클립 q2: 퀴즈 마지막 한 개 약 31% | youtube, instagram, tiktok | 준비 |
 | k026 | 소재 | 가벼운 클립 m2: 밈 "제발 6" (q2와 A/B) | youtube, instagram, tiktok | 준비 |
 | k027 | 소재 | 가벼운 클립 s1: 주사위 소리 ASMR | youtube, instagram, tiktok | 준비 |
+| k028 | 소재 | 게임 매력 영상 tour_ko (한국어): 물리 주사위가 천국·지옥·심해·숲 보드판 위를 굴러감 | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k029 | 소재 | 게임 매력 영상 tour_en (영어(UI는 한국어 고지)): 물리 주사위가 천국·지옥·심해·숲 보드판 위를 굴러감 | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k030 | 소재 | 게임 매력 영상 crane_ko (한국어): 인형뽑기 기계로 캡슐 집기·개봉·장착(연출 재현 장면 고지) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k031 | 소재 | 게임 매력 영상 crane_en (영어(UI는 한국어 고지)): 인형뽑기 기계로 캡슐 집기·개봉·장착(연출 재현 장면 고지) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k032 | 소재 | 게임 매력 영상 custom_ko (한국어): 같은 한 판을 아홉 가지 보드판·주사위 조합으로 | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k033 | 소재 | 게임 매력 영상 custom_en (영어(UI는 한국어 고지)): 같은 한 판을 아홉 가지 보드판·주사위 조합으로 | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k034 | 소재 | 게임 매력 영상 ai_ko (한국어): AI 대전(어려움) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k035 | 소재 | 게임 매력 영상 ai_en (영어(UI는 한국어 고지)): AI 대전(어려움) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k036 | 소재 | 게임 매력 영상 daily_ko (한국어): 오늘의 요트(같은 주사위, 하루 한 번) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k037 | 소재 | 게임 매력 영상 daily_en (영어(UI는 한국어 고지)): 오늘의 요트(같은 주사위, 하루 한 번) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
 | k003 | 소재 | 숏폼 10초: 천국 보드판 요트 | youtube, instagram, tiktok | 준비 |
 | k004 | 소재 | 숏폼: 지옥 보드판 요트 | youtube, instagram, tiktok | 준비 |
 | k005 | 소재 | 숏폼: 기본 주사위 요트 | youtube, instagram, tiktok | 준비 |
