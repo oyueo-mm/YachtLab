@@ -1,0 +1,50 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ONLINE-STABILITY-2",
+  "goal": "OWNER 12-16: 온라인 재접속 수정의 순단·동시 재접속·중복 승리 판정·고의 해제 악용 추가 검증(시험), 실제 버그만 수정",
+  "track": "ONLINE",
+  "cycle": "OVERNIGHT-2",
+  "status": "review",
+  "thread": "Stabilize online matches and continue backlog",
+  "branch": "claude/project-thread-ee0p9v",
+  "prs": [],
+  "head": null,
+  "last_success_step": "추가 시나리오 7건 작성, 모두 통과(새 결함 없음)",
+  "tests": [
+    {
+      "name": "tests/online-disconnect-scenarios.test.ts",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "ONLINE-STABILITY-1"
+  ],
+  "remaining": [
+    "PR CI·병합"
+  ],
+  "decisions": [
+    {
+      "what": "결함이 없어 제품 코드는 바꾸지 않고 시험만 추가",
+      "why": "OWNER 지시: 정상 동작 기능은 변경하지 말고 실제 버그만 수정",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeS7N1GTNi2zcrGGQpLUgTjy"
+    }
+  ],
+  "approvals": [],
+  "wait": null,
+  "blocked_by": null,
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "PR 병합"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 검증·시험(AGENTS §7)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "default"
+  },
+  "updated_at": "2026-12-16T11:43:55Z"
+}
