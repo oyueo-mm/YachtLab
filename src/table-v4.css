@@ -429,13 +429,13 @@
   }
   .app-shell .game-grid > .scoreboard tbody th,
   .app-shell .game-grid > .scoreboard tbody td {
-    height: clamp(26px, calc((100dvh - 250px) / 15), 40px);
+    height: clamp(26px, calc((100dvh - 250px) / 15), 52px);
     padding-block: 0;
   }
   .app-shell .game-grid > .scoreboard .score-option,
   .app-shell .game-grid > .scoreboard .fixed-score {
     min-height: 0;
-    height: calc(clamp(26px, calc((100dvh - 250px) / 15), 40px) - 6px);
+    height: calc(clamp(26px, calc((100dvh - 250px) / 15), 52px) - 6px);
   }
   .app-shell .game-grid > .scoreboard .bonus-row th,
   .app-shell .game-grid > .scoreboard .bonus-row td {
