@@ -15,7 +15,7 @@
     692
   ],
   "head": null,
-  "last_success_step": "12-15 3시간 실측: 시간표 갱신 후에도 가장 느린 샤드 14.8분 그대로(샤드별 속도 편차 최대 40%) → 샤드 12개(D-1208, PR 대기), compare는 병합 뒤 전체 실행 8건부터",
+  "last_success_step": "12-16 낮 시간 재측정: 12샤드는 몰릴 때 대기열 p90 2.9→19.6분·wall p90 21.9→40.2분으로 악화(되돌림 조건 충족) → SHARDS·matrix 8 복귀 PR(high, 독립 검증 필요)",
   "tests": [
     {
       "name": "vitest tests/ci-*.test.ts tests/context-*.test.ts (로컬)",
@@ -38,7 +38,7 @@
     "DEVOPS-6"
   ],
   "remaining": [
-    "12샤드 PR 병합 뒤 `shard-health.mjs compare`(전 8샤드 15.8분/wall 17.8분 대비)와 `ci-baseline` 대기열 p90 확인, 나쁘면 8로 되돌림",
+    "8샤드 복귀 병합 뒤 `ci-baseline.mjs --from <병합 시각>`로 대기열 p90·wall 확인(8샤드 기준 대기열 p90 2.9, wall p50 17.2/p90 21.9). 시험 샤드 시간이 짧은 이점은 대기열과 맞바꾸지 말고, 샤드 10개는 같은 방식으로 낮 시간에 재야 판단",
     "후보(미구현): 그래픽 전용 worker 1개 job 분리, 샤드 10개, 긴 시험 파일 분할 — 재측정 뒤 판단",
     "미해결 플레이크(재현 불가): profile-next1 스크롤 복원 경합, rewards-mobile",
     "OWNER 후보: 조직 이전(Merge Queue), 투기 병합 트리용 쓰기 권한(보안 검증 필요)"
@@ -134,5 +134,5 @@
     },
     "checkpoint": "2차: 지연 로딩 구현·전후 실측 완료, PR 전"
   },
-  "updated_at": "2026-12-15T16:11:57Z"
+  "updated_at": "2026-12-16T09:09:05Z"
 }
