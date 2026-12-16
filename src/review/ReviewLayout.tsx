@@ -5,8 +5,8 @@ import type { ReviewMode } from "./review-context";
  * REVIEW-2 (D-288): page skeleton of the game review. Pure layout, no data: each section is a slot so the summary
  * (REV-UI), key moments and replay player (REV-SCENE) and tutorial (REV-EDU) are built in their own files.
  *
- * Order (§12, also the mobile reading order): toolbar → summary + verdict → status → breakdown → moments →
- * flow + player → detail. On wide screens breakdown|moments and flow|player sit side by side.
+ * Order (§12, also the mobile reading order): toolbar → summary + verdict → status → moments → breakdown →
+ * flow + player → detail (OWNER-FEEDBACK-1216: what to look at first comes before the numbers that explain it). On wide screens moments|breakdown and flow|player sit side by side.
  * `data-review-slot` names the slot for tests; `data-review-anchor` is what the tutorial highlights.
  */
 export type ReviewSlots = {
@@ -39,8 +39,8 @@ export function ReviewLayout({ mode, solo, pending = false, slots }: { mode: Rev
     </div>
     {status}
     {(breakdown || moments) && <div className={"review-overview" + (breakdown && moments ? "" : " single")}>
-      {breakdown && <div className="review-slot" data-review-slot="breakdown">{breakdown}</div>}
       {moments && <div className="review-slot" data-review-slot="moments" data-review-anchor="moments">{moments}</div>}
+      {breakdown && <div className="review-slot" data-review-slot="breakdown">{breakdown}</div>}
     </div>}
     {(flow || player) && <div className={"review-layout" + (mode === "simple" ? " simple" : "")}>
       {flow && <div className="review-side" data-review-slot="flow" data-review-anchor="flow">{flow}</div>}

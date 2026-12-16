@@ -20,13 +20,17 @@ test("상점 상세 '크게 체험하기': 하나의 스테이지만 살아 있�
   const box = await exp.locator(".fx-preview").boundingBox();
   const vp = page.viewportSize()!;
   expect(box!.height).toBeGreaterThan(vp.height * 0.4);
-  // the showcase opens in 감상 mode: a scene timeline plays by itself, the manual controls are one tap away in 상세
+  // the showcase opens in 감상 mode: a scene timeline waits for the player (no automatic change), the manual controls are one tap away in 상세
   const timeline = exp.getByRole("navigation", { name: "장면 타임라인" });
   await expect(timeline.getByRole("button", { name: /기본 모습/ })).toHaveAttribute("aria-current", "step");
-  await timeline.getByRole("button", { name: /굴릴 때/ }).click();
-  await expect(timeline.getByRole("button", { name: /굴릴 때/ })).toHaveAttribute("aria-current", "step");
+  await timeline.getByRole("button", { name: /^굴리기$/ }).click();
+  await expect(timeline.getByRole("button", { name: /^굴리기$/ })).toHaveAttribute("aria-current", "step");
   await exp.getByRole("button", { name: "다음 장면" }).click();
-  await expect(timeline.getByRole("button", { name: /잘 터질 때/ })).toHaveAttribute("aria-current", "step");
+  await expect(timeline.getByRole("button", { name: /^라지 스트레이트$/ })).toHaveAttribute("aria-current", "step");
+  // no automatic scene changes: the scene stays until the player picks another or starts 자동 감상
+  await page.waitForTimeout(600);
+  await expect(timeline.getByRole("button", { name: /^라지 스트레이트$/ })).toHaveAttribute("aria-current", "step");
+  await exp.getByRole("button", { name: "자동 감상" }).click();
   await exp.getByRole("button", { name: "일시정지" }).click();
   await exp.getByRole("button", { name: "상세", exact: true }).click();
   // every moment button is reachable; replaying never throws

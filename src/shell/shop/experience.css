@@ -53,7 +53,7 @@ dialog.exp-dialog::backdrop { background: #000; }
 .exp-actions .stage-action { flex: 0 1 auto; min-height: 36px; padding: 0 12px; }
 .exp-buy { display: flex; flex-wrap: wrap; gap: 8px; position: sticky; bottom: 0; padding-top: 6px; background: var(--bg, #14181f); }
 .exp-timeline {
-  flex: none; display: flex; align-items: center; gap: 4px;
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
   padding: 6px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
 }
 .exp-timeline .icon-button { flex: none; }
@@ -116,3 +116,9 @@ dialog.exp-dialog::backdrop { background: #000; }
   background: #0d1118b8; color: #fff; cursor: pointer;
 }
 .stage-preview > .stage-expand:hover { background: #0d1118e0; }
+
+/* OWNER-FEEDBACK-1216 §4: the current scene is named on its own line above the controls (never over the board); autoplay is a labelled button the player starts. */
+.exp-now { flex: 1 0 100%; order: -1; margin: 0; text-align: center; font-size: 14px; line-height: 1.2; min-height: 18px; }
+.exp-play { display: inline-flex; align-items: center; gap: 6px; width: auto !important; padding-inline: 10px; }
+.exp-play-text { font-size: 13px; white-space: nowrap; }
+@media (max-width: 599px) and (orientation: portrait) { .exp-play-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .exp-play { padding-inline: 0; width: 44px !important; justify-content: center; } }
