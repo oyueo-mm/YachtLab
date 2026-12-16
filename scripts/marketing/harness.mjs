@@ -107,15 +107,30 @@ export function report(data, snapshot, { stats = null, now = Date.now() } = {}) 
   const est = (r) => r.count * (r.sampleInterval ?? 1);
   // two independent readings of the same visits: short paths (/go/<channel>/<k>/) and utm queries; a visit can show in both, so take the larger, never the sum
   const viaGo = new Map((go ?? []).map((r) => [r.key, est(r)]));
+  // per-day readings (newer snapshots): only days from the posting day on count as a channel's result, so tests before posting never mix in
+  const goDaily = snapshot?.http?.goLinksDaily ?? null;
+  const goFrom = (c, k) => {
+    if (!goDaily) return viaGo.get(`${c.id}|${k}`) ?? 0;
+    if (!LIVE.has(c.status) || !c.posted_at) return 0;
+    const from = String(c.posted_at).slice(0, 10);
+    return goDaily.filter((r) => r.key.endsWith(`|${c.id}|${k}`) && r.key.slice(0, 10) >= from).reduce((a, r) => a + est(r), 0);
+  };
   const viaUtm = new Map();
   for (const r of utm ?? []) { const p = r.key.split("|"); const k = `${p[0]}|${p[2]}|${p[3]}`; viaUtm.set(k, (viaUtm.get(k) ?? 0) + est(r)); }
   const known = new Set(data.channels.flatMap((c) => c.contents.map((k) => `${c.source}|${c.campaign}|${k}`)));
   const statRows = stats ?? [];
   const sum = (prefix, src, camp) => statRows.filter((s) => s.key === `${prefix}|${src}|${camp}` || s.key.startsWith(`${prefix}|${src}|${camp}|`)).reduce((a, s) => a + s.n, 0);
   const out = data.channels.filter((c) => c.status !== "dropped").map((c) => {
-    let requests = 0;
-    for (const k of c.contents) requests += Math.max(viaGo.get(`${c.id}|${k}`) ?? 0, viaUtm.get(`${c.source}|${c.campaign}|${k}`) ?? 0);
+    let requests = 0, goAll = 0, goCounted = 0;
+    const utmCounts = LIVE.has(c.status) && c.posted_at;
+    for (const k of c.contents) {
+      const g = goFrom(c, k);
+      goAll += viaGo.get(`${c.id}|${k}`) ?? 0; goCounted += g;
+      requests += Math.max(g, utmCounts ? viaUtm.get(`${c.source}|${c.campaign}|${k}`) ?? 0 : 0);
+    }
     requests = Math.round(requests);
+    // requests seen before the posting day (or on a not-yet-posted channel) are tests: shown apart, never in requests or the verdict
+    const testRequests = Math.max(0, Math.round(goAll - goCounted));
     const age = c.posted_at ? Math.floor((now - Date.parse(c.posted_at)) / DAY) : null;
     const visitsConsented = stats ? sum("utm.cmp", c.source, c.campaign) : null;
     const firstGames = stats ? sum("acq.first_game", c.source, c.campaign) : null;
@@ -126,10 +141,10 @@ export function report(data, snapshot, { stats = null, now = Date.now() } = {}) 
       else if (requests >= 20) verdict = "반복·확대 후보(요청 20건 이상, 가정 기준)";
       else verdict = "유지";
     }
-    return { id: c.id, name: c.name, status: c.status, ageDays: age, requests, perDay: Math.round((requests / days) * 10) / 10, consentedVisits: visitsConsented, firstGames, firstGameRate: visitsConsented ? Math.round((firstGames / visitsConsented) * 1000) / 10 : null, verdict };
+    return { id: c.id, name: c.name, status: c.status, ageDays: age, requests, testRequests, perDay: Math.round((requests / days) * 10) / 10, consentedVisits: visitsConsented, firstGames, firstGameRate: visitsConsented ? Math.round((firstGames / visitsConsented) * 1000) / 10 : null, verdict };
   });
   const unattributed = [...viaUtm].filter(([k]) => !known.has(k)).reduce((a, [, n]) => a + Math.round(n), 0);
-  return { window: range ?? null, note: "요청 수는 방문 수의 상한(한 방문이 문서를 여러 번 요청할 수 있음). 짧은 경로(/go/)와 utm 질의 두 읽기 중 큰 값을 쓴다. 전환은 동의한 방문자 표본 기준이며 PLAY_STATS가 꺼져 있으면 null.", channels: out, unattributed };
+  return { window: range ?? null, note: "요청 수는 방문 수의 상한(한 방문이 문서를 여러 번 요청할 수 있음, 중복 방문·봇 제외 없음). 게시일 이전 요청(시험 트래픽)은 testRequests로 따로 둔다. 짧은 경로(/go/)와 utm 질의 두 읽기 중 큰 값을 쓴다. 전환은 동의한 방문자 표본 기준이며 PLAY_STATS가 꺼져 있으면 null.", channels: out, unattributed };
 }
 
 /**

@@ -289,14 +289,23 @@ export function goLinkKey(path, channelIds) {
   return m && channelIds.has(m[1]) ? `${m[1]}|${m[2]}` : null;
 }
 
-export async function collectGoLinks(fetchFn, token, ctx, w, metrics, channelIds) {
-  const raw = await grouped(fetchFn, token, "http.goLinks", ctx, { node: HTTP, filter: httpScope(null, w), dims: ["clientRequestPath"], order: "count_DESC", limit: 1000, metrics });
+export async function collectGoLinksByDay(fetchFn, token, ctx, w, metrics, channelIds) {
+  const raw = await grouped(fetchFn, token, "http.goLinks", ctx, { node: HTTP, filter: httpScope(null, w), dims: ["date", "clientRequestPath"], order: "count_DESC", limit: 1000, metrics });
   const rows = [];
   for (const r of raw) {
     const key = goLinkKey(r.dimensions?.clientRequestPath, channelIds);
-    if (key) rows.push({ ...metricRow(r, ""), key });
+    const date = String(r.dimensions?.date ?? "").slice(0, 10);
+    if (key) rows.push({ ...metricRow(r, ""), key, date });
   }
-  return mergeBy(rows, (r) => r.key).slice(0, 100);
+  return {
+    total: mergeBy(rows, (r) => r.key).slice(0, 100),
+    // one row per day and link: the harness counts a channel only from the day it was posted, so test requests before that never reach its result
+    daily: mergeBy(rows.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date)).map((r) => ({ ...r, key: `${r.date}|${r.key}` })), (r) => r.key).slice(0, 500).map(({ date, ...r }) => r),
+  };
+}
+
+export async function collectGoLinks(fetchFn, token, ctx, w, metrics, channelIds) {
+  return (await collectGoLinksByDay(fetchFn, token, ctx, w, metrics, channelIds)).total;
 }
 
 /** Campaign requests by key. `_like` is tried first; an unsupported filter falls back to "any non-empty query". */
@@ -346,7 +355,7 @@ export async function collectHttp(fetchFn, token, cfg, now, errors) {
     daily, status, cache, source, hosts, paths, countries, devices, errorPaths,
     bots: await guard("bots", () => probeBots(fetchFn, token, cfg, w, ctx, metrics)),
     campaigns: await guard("campaigns", () => collectCampaigns(fetchFn, token, ctx, w, metrics)),
-    goLinks: await guard("goLinks", () => collectGoLinks(fetchFn, token, ctx, w, metrics, registryChannelIds())),
+    ...(await (async () => { const g = await guard("goLinks", () => collectGoLinksByDay(fetchFn, token, ctx, w, metrics, registryChannelIds())); return { goLinks: g?.total ?? null, goLinksDaily: g?.daily ?? null }; })()),
   };
 }
 
