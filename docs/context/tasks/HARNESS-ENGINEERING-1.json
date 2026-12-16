@@ -14,7 +14,7 @@
     666
   ],
   "head": null,
-  "last_success_step": "#679 병합(D-1531). OWNER 12-16 요구로 D-1532(원칙 read-only-first, 사건 H-018) 구현·시험 통과, PR 대기",
+  "last_success_step": "#679 병합(D-1531). D-1532(원칙 read-only-first + access.mjs 판정·감지, 사건 H-018) 구현·시험 통과, PR #737 대기",
   "tests": [
     {
       "name": "vitest tests/harness.test.ts + ci-delivery (로컬)",
@@ -109,8 +109,8 @@
       "why": "첫 실배포에서 yachtdicelab.app이 별도 경로로 배포됨을 확인(계약 파일 404). 사용자가 쓰는 경로를 보호하지 않으면 H-015를 막지 못함. 새 쓰기 권한·비밀 없이 기존 토큰·환경 재사용"
     },
     {
-      "what": "D-1532: 모든 트랙 공통 영구 원칙 read-only-first — 공개 읽기는 승인 없는 도구 우선, 막히면 대체 경로·출처 건너뛰기·작업 계속, 승인은 실제 판단이 필요한 경우만",
-      "why": "OWNER 12-16: 리뷰 조사 스레드가 공개 웹 읽기에서 브라우저 권한 프롬프트로 멈춤. 개별 처리 말고 하네스 원칙으로. 플랫폼 권한 우회·새 허용 규칙 없음"
+      "what": "D-1532: 모든 트랙 공통 원칙 read-only-first + 판정·감지 코드(access.mjs: classify·after-block·audit, 시작 브리핑·지표 연결), 승인은 실제 판단이 필요한 경우만",
+      "why": "OWNER 12-16: 리뷰 조사 스레드가 공개 웹 읽기에서 브라우저 권한 프롬프트로 멈춤. 지침만으로 끝내지 말고 기존 하네스 안에서 감지·대체 경로 선택·회귀 시험. 플랫폼 권한 우회·새 허용 규칙 없음"
     }
   ],
   "approvals": [
@@ -138,5 +138,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-16T19:26:28Z"
+  "updated_at": "2026-12-16T19:37:41Z"
 }

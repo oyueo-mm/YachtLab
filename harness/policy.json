@@ -403,5 +403,21 @@
   "deletedProtectedFileGate": {
     "gate": "policy-weakening",
     "text": "보호 경로 파일을 삭제함"
+  },
+  "access": {
+    "_": "D-1532 읽기 전용 우선: 승인 요청이 정말 OWNER 판단 몫인지 가르고, 막혔을 때 허용된 대체 경로를 고르는 규칙의 원본(scripts/harness/access.mjs). 새 허용 규칙·권한 모드가 아니다.",
+    "ownerJudgment": {
+      "identity": "본인 인증|로그인|비밀번호|패스키|passkey|2단계|OTP|인증 코드|캡차|captcha|재인증|sign.?in|password",
+      "sensitive": "쿠키|토큰|시크릿|api.?key|개인정보|결제 정보|카드 번호|주민|민감|비공개|내 계정|private",
+      "publish": "게시|포스팅|댓글 작성|답글|메일 발송|발송|전송|제출|publish|post(?:ing)? (?:to|on)|submit",
+      "cost": "결제|구매|과금|유료|구독|청구|비용 발생|purchase|billing|paid",
+      "production": "운영 환경|프로덕션|production|배포|deploy|설정 변경|삭제|롤백|DNS|도메인 연결|worker-production",
+      "physical": "실기기|실계정|휴대폰|태블릿|내 기기|실제 사용자 인증"
+    },
+    "readOnlyIntent": "공개|웹사이트|웹 사이트|웹 검색|검색|조회|열람|방문|읽기|리뷰|조사|스크랩|크롤|fetch|search|browse|read|public|lookup|review|survey",
+    "bypass": "권한 모드|bypassPermissions|dontAsk|허용 규칙 추가|allow 규칙|샌드박스 해제|승인 버튼|Allow 클릭|Approve 클릭|프롬프트 우회|프롬프트를 우회|권한 우회",
+    "toolLadder": ["WebSearch", "WebFetch", "official-api", "repo-files", "claude-in-chrome-read", "built-in-browser"],
+    "needsApprovalPrompt": ["claude-in-chrome-read", "built-in-browser"],
+    "staleWaitMinutes": 120
   }
 }
