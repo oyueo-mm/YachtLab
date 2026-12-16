@@ -23,7 +23,7 @@ export type Snapshot = {
   slots: Slots;
   loadout: Loadout;
   look: PublicLook;
-  state: { day: number; week: number; daily: QuestSlot[]; weekly: QuestSlot[]; dailyAll: boolean; weeklyAll: boolean; rerolls: number; weeklyRerolls?: number; rewarded: number; counters: Record<string, number>; achievements: string[]; streak: number; dmb?: { day: number; count: number; paid: boolean } };
+  state: { day: number; week: number; daily: QuestSlot[]; weekly: QuestSlot[]; dailyAll: boolean; weeklyAll: boolean; rerolls: number; weeklyRerolls?: number; rewarded: number; counters: Record<string, number>; achievements: string[]; streak: number; dmb?: { day: number; count: number; paid: boolean }; month?: number; monthly?: QuestSlot[]; monthlyAll?: boolean };
   ledger: { id: string; at: number; kind: string; coins: number; gems: number; coinsAfter: number; gemsAfter: number; label: string }[];
   /** M3i-W30@4 starter pick used (absent on older Workers: no starter pick offered). */
   starterUsed?: boolean;

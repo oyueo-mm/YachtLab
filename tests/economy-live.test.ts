@@ -153,7 +153,7 @@ describe("퀘스트·업적", () => {
     const s = newEconState(U, T0);
     expect(s.daily.map((q) => QUESTS.find((d) => d.id === q.id)!.difficulty)).toEqual([0, 1, 2, 1]);
     expect(s.weekly.map((q) => QUESTS.find((d) => d.id === q.id)!.difficulty)).toEqual([0, 1, 2]);
-    for (const q of QUESTS) expect(q.label).not.toMatch(/점 이상|보너스|채팅|이모티콘|구매|강화|패배/);
+    for (const q of QUESTS.filter((x) => x.legacy || x.period === "daily")) expect(q.label).not.toMatch(/점 이상|보너스|채팅|이모티콘|구매|강화|패배/);
   });
 
   it("완료 시 자동 지급(같은 키는 한 번만), 3개 모두 완료하면 보너스 15코인·보석 1", () => {
@@ -251,6 +251,23 @@ describe("재화 원장 (계정 저장소, node:sqlite)", () => {
     return { db, store };
   };
   const now = T0;
+
+  it("QUEST-ACHIEVE-EXPAND-1: 오늘의 요트·퍼즐 이벤트는 키마다 한 번만 반영되고 업적 보상도 한 번만 지급", () => {
+    const { store } = setup();
+    store.welcome(U, now, null);
+    const before = store.snapshot(U, now).wallet;
+    const a = store.applyDailyEvent(U, "dq:2026-11-24", { type: "dy", endedAt: now, score: 210 }, now);
+    expect(a.duplicate).toBe(false);
+    const paid = store.snapshot(U, now).wallet;
+    expect(paid.coins - before.coins).toBe(14 + 28); // dy.1 + dy.s200.1
+    const b = store.applyDailyEvent(U, "dq:2026-11-24", { type: "dy", endedAt: now + 5, score: 210 }, now + 5);
+    expect(b).toEqual({ grants: [], duplicate: true });
+    expect(store.snapshot(U, now).wallet).toEqual(paid);
+    expect(store.snapshot(U, now).state.counters.dyDays).toBe(1);
+    const c = store.applyDailyEvent(U, "pz:2026-11-24:p1", { type: "pz", endedAt: now, clear: false }, now);
+    expect(c.grants.some((g) => g.key === "a:pz.1")).toBe(true);
+    expect(store.snapshot(U, now).state.counters.pzSolved).toBe(1);
+  });
 
   it("가입 보상은 계정당 한 번, 탈퇴 후 30일 안의 재가입에는 없음", () => {
     const { store } = setup();
