@@ -12,7 +12,7 @@
  * adaptive datasets are sampled and each group carries `sampleInterval`, which is stored, never hidden.
  * Nothing here adds tracking: it reads aggregates Cloudflare already collects. Sections fail independently.
  */
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 export const SCHEMA = "yachtlab-cloudflare-analytics-v1";
@@ -30,6 +30,24 @@ export class ApiError extends Error {
 
 /** A short message that is safe to keep in the private snapshot: ids and tokens are masked. */
 export const safeMessage = (m) => String(m ?? "").replace(/[0-9a-f]{32}/gi, "<id>").replace(/(Bearer\s+)\S+/gi, "$1<redacted>").slice(0, 160);
+
+/**
+ * One safe line for the PUBLIC Actions log (the snapshot keeps the longer masked text). Newlines become spaces (no workflow
+ * command can start a line), only letters, digits and `_ . " ' : , -` plus spaces survive, long token-like runs and 32-hex ids
+ * are masked, `::` is collapsed, and the line is cut at 100 characters.
+ */
+export function logLine(text) {
+  return String(text ?? "")
+    .replace(/[\r\n]+/g, " ")
+    .replace(/(Bearer\s+)\S+/gi, "$1<redacted>")
+    .replace(/[0-9a-f]{32}/gi, "<id>")
+    .replace(/[A-Za-z0-9_-]{24,}/g, "<x>")
+    .replace(/[^A-Za-z0-9_.\"':, <>-]/g, "")
+    .replace(/:{2,}/g, ":")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
+}
 
 export function classify(messages) {
   const text = messages.join(" ").toLowerCase();
@@ -226,6 +244,11 @@ async function collectQuantiles(fetchFn, token, cfg, w, node, pick) {
   return { events: num(r.count), sampleInterval: si(r), quantiles: Object.fromEntries(names.map((n) => [n, Number.isFinite(Number(r.quantiles?.[n])) ? round(Number(r.quantiles[n]), 4) : null])) };
 }
 
+/** Channel ids of the marketing registry (the file is checked out with the workflow); empty set = nothing is attributed. */
+export function registryChannelIds(path = new URL("../../docs/growth/marketing/CHANNELS.json", import.meta.url)) {
+  try { return new Set(JSON.parse(readFileSync(path, "utf8")).channels.map((c) => c.id)); } catch { return new Set(); }
+}
+
 /* ---------- HTTP analytics (zone) ---------- */
 
 /**
@@ -254,6 +277,26 @@ export function campaignKey(query) {
     pick("utm_campaign", (v) => CAMPAIGN_ID.test(v)),
     pick("utm_content", (v) => CREATIVE_ID.test(v)),
   ].join("|");
+}
+
+/**
+ * Short entry paths /go/<channel id>/<creative>/ (docs/growth/marketing/CHANNELS.json). A plain path is counted at the edge without
+ * any query access, so this works where `clientRequestQuery` is not readable. Only channel ids listed in the registry and
+ * creative codes of the form k### are kept (anyone can request any path: unknown ids are dropped, not stored).
+ */
+export function goLinkKey(path, channelIds) {
+  const m = /^\/go\/([a-z0-9-]{2,30})\/(k\d{3})\/?$/.exec(String(path ?? "").split(/[?#]/)[0]);
+  return m && channelIds.has(m[1]) ? `${m[1]}|${m[2]}` : null;
+}
+
+export async function collectGoLinks(fetchFn, token, ctx, w, metrics, channelIds) {
+  const raw = await grouped(fetchFn, token, "http.goLinks", ctx, { node: HTTP, filter: httpScope(null, w), dims: ["clientRequestPath"], order: "count_DESC", limit: 1000, metrics });
+  const rows = [];
+  for (const r of raw) {
+    const key = goLinkKey(r.dimensions?.clientRequestPath, channelIds);
+    if (key) rows.push({ ...metricRow(r, ""), key });
+  }
+  return mergeBy(rows, (r) => r.key).slice(0, 100);
 }
 
 /** Campaign requests by key. `_like` is tried first; an unsupported filter falls back to "any non-empty query". */
@@ -303,6 +346,7 @@ export async function collectHttp(fetchFn, token, cfg, now, errors) {
     daily, status, cache, source, hosts, paths, countries, devices, errorPaths,
     bots: await guard("bots", () => probeBots(fetchFn, token, cfg, w, ctx, metrics)),
     campaigns: await guard("campaigns", () => collectCampaigns(fetchFn, token, ctx, w, metrics)),
+    goLinks: await guard("goLinks", () => collectGoLinks(fetchFn, token, ctx, w, metrics, registryChannelIds())),
   };
 }
 
@@ -401,8 +445,9 @@ async function main(argv) {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(data, null, 2) + "\n");
   console.log(`Cloudflare analytics collection finished: rum ${data.rum ? "ok" : "missing"}, http ${data.http ? "ok" : "missing"}, ${data.errors.length} error(s)`);
-  console.log(`campaign groups: ${data.http?.campaigns ? data.http.campaigns.length : "missing"}`);
-  for (const e of data.errors) console.log(`::warning::${e.split(" (")[0]}`);
+  console.log(`campaign groups: ${data.http?.campaigns ? data.http.campaigns.length : "missing"}, go-link groups: ${data.http?.goLinks ? data.http.goLinks.length : "missing"}`);
+  // Campaign section only: the masked API message (plan limits show up here) so a field the zone plan cannot read is visible in the run log.
+  for (const e of data.errors) console.log(`::warning::${e.startsWith("http.campaigns") ? logLine(e) : e.split(" (")[0]}`);
   return !data.rum && !data.http ? 1 : 0;
 }
 

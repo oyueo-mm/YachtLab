@@ -10,8 +10,11 @@
 | 링크 | `harness.mjs links` — 붙여 넣을 UTM 링크 | 신규 |
 | 할 일 큐 | `harness.mjs queue` — 에이전트 몫·OWNER 승인 대기·게시 가능·측정 중, ICE 순 | 신규 |
 | 승인 묶음 | `harness.mjs approvals` — OWNER 조작을 한 표로 | 신규 |
-| 채널별 유입 | Cloudflare 에지 집계 `http.campaigns`(3시간마다 수집), 관리자 웹 통계 "캠페인 유입" 표 | 신규(병합·배포 뒤 첫 수집부터) |
+| 채널별 유입 ① | 짧은 진입 경로 `/go/<채널 id>/<소재 코드>/`(정적 페이지, 방문하면 utm이 붙은 홈으로 이동). 기존 Cloudflare 경로 집계로 읽어 **쿼리 접근이 필요 없다**(`http.goLinks`, 등록부 채널 id만 저장). 플랫폼이 단축·리다이렉트를 금지하는 곳(GeekNews 등)은 쓰지 않는다. 페이지 생성 `node scripts/marketing/build-go-pages.mjs`(동기화 시험) | 신규 |
+| 채널별 유입 ② | Cloudflare 에지 질의문 집계 `http.campaigns`(첫 수집에서 `no-access`, 원인 확인 중 PR #725). 두 읽기 중 큰 값을 쓴다(합산 금지) | 신규 |
+| 관리자 화면 | 웹 통계의 "캠페인 유입"·"짧은 링크 유입" 표 | 신규 |
 | 전환 | PLAY_STATS `utm.cmp`·`acq.first_game`(켜진 뒤, 동의 표본) — `harness.mjs report --stats` | 대기(처리방침 공개 선행) |
+| 우선순위 자동 조정 | `harness.mjs prioritize --snapshot …` — 미게시 채널은 ICE, 게시 채널은 실제 유입으로 재점수(7일 뒤 5건 미만이면 절반, 20건 이상이면 가산), 소재(k###)별 유입 순위로 잘 되는 클립·문안을 먼저 재사용 | 신규 |
 | 주간 리포트 | `harness.mjs report --snapshot <cloudflare-analytics.json>` — 채널별 요청·일평균·판정 | 신규 |
 | 검색 순위·노출 | Search Console 매일 수집·주간 비교(`scripts/seo/weekly-report.mjs`, SEO 스레드) | 기존 |
 | 소재 제작·품질 | `scripts/promo/*`, 클립 5종·카드·GIF·꾸미기 쇼케이스 | 기존 |

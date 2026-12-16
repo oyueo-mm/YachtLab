@@ -1,0 +1,166 @@
+/* UI-UX-1 P2: waiting room on a wide screen (PC, tablet landscape).
+   The single 520px column needed about 1500px of height on a 1440×675 window: invite card, roster, settings, start and the emote bar had to be scrolled one
+   after another. From 1000px wide the room is two columns: left, who to invite (code, copy, share, spectators); right, who is here, the match settings and the
+   start button. The emote bar becomes one slim row under both. Narrower screens keep the column (phones are unchanged). Markup is untouched: CSS grid only. */
+@media (min-width: 1000px) {
+  :root:root .app-shell .online-lobby {
+    display: grid;
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    column-gap: 24px;
+    row-gap: 14px;
+    align-items: start;
+    max-width: 1080px;
+    margin-top: 8px;
+  }
+  :root:root .app-shell .online-lobby > :not(.online-room-code):not(.online-lobby-tools):not(.lobby-panel):not(.lobby-chat):not(h1) {
+    grid-column: 1 / -1;
+  }
+  :root:root .app-shell .online-lobby > h1 {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  /* the card takes the spare height of its row, so the emote grid follows right under it instead of floating down */
+  :root:root .app-shell .online-lobby > .online-room-code {
+    grid-column: 1;
+    align-self: stretch;
+    align-content: center;
+    padding: 18px 14px;
+  }
+  :root:root .app-shell .online-lobby > .online-room-code .online-invite-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  :root:root .app-shell .online-lobby > .online-room-code .online-invite-link {
+    width: 100%;
+    max-width: 100%;
+  }
+  /* the spectator switch sits on the title row, right-aligned over the roster column */
+  :root:root .app-shell .online-lobby > .online-lobby-tools {
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    justify-self: end;
+    align-self: center;
+  }
+  :root:root .app-shell .online-lobby > .lobby-panel {
+    grid-column: 2;
+    grid-row: span 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    column-gap: 16px;
+    row-gap: 12px;
+    align-items: start;
+  }
+  :root:root .app-shell .online-lobby .lobby-panel > .lobby-count,
+  :root:root .app-shell .online-lobby .lobby-panel > .online-wait,
+  :root:root .app-shell .online-lobby .lobby-panel > .online-start {
+    grid-column: 1 / -1;
+  }
+  :root:root .app-shell .online-lobby .lobby-panel > .lobby-count {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+  :root:root .app-shell .online-lobby .lobby-panel > .online-players {
+    grid-column: 1;
+    grid-row: 2;
+    max-height: none;
+  }
+  /* the settings box starts on the same line as the roster (a fieldset's border is drawn at the middle of its legend, so it is lifted by that much) */
+  :root:root .app-shell .online-lobby .lobby-panel > .lobby-settings {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: -2px;
+  }
+  :root:root .app-shell .online-lobby .lobby-panel > .lobby-intent {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  :root:root .app-shell .online-lobby .lobby-panel > .online-start {
+    grid-row: 4;
+    justify-self: stretch;
+  }
+  /* the emote bar sits under the invite card (the left column used to end after it, leaving the corner empty): a light 3-column grid, not a dark full-width strip */
+  :root:root .app-shell .online-lobby > .lobby-chat {
+    grid-column: 1;
+    align-self: start;
+    flex-direction: column-reverse; /* the message strip (fixed height) goes under the buttons, so no empty band sits between the card and them */
+    margin-top: 0;
+  }
+  :root:root .app-shell .online-lobby .lobby-chat .quick-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 38px;
+  }
+  :root:root .app-shell .online-lobby .lobby-chat :is(.quick-cell, .quick-more) {
+    background: #fff;
+    border-color: var(--line);
+    color: var(--ink);
+    backdrop-filter: none;
+  }
+  :root:root .app-shell .online-lobby .lobby-chat :is(.quick-cell, .quick-more):hover:enabled {
+    background: var(--soft);
+  }
+  :root:root .app-shell .online-lobby .lobby-chat .quick-more {
+    flex-direction: row;
+    gap: 4px;
+  }
+}
+
+/* "Waiting for the opponent" is already said by the empty roster slot; the status line stays for screen readers only. */
+@media (min-width: 1000px) {
+  :root:root .app-shell .online-lobby .lobby-panel > .online-wait:has(+ .online-players) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The long invite link is not shown: "초대 링크 복사", "공유" and "친구 초대" cover it. The field stays in the page (screen readers, select-and-copy by keyboard). */
+:root:root .app-shell .online-room-code > .online-invite-link {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}
+:root:root .app-shell .online-room-code {
+  position: relative;
+}
+
+/* Phones and tablets in portrait: fewer stacked bands. The spectator switch shares the title row, the "waiting" status line is left to screen readers
+   (the empty roster slot says it), and the gaps between cards are tighter. */
+@media (max-width: 999px) {
+  :root:root .app-shell .online-lobby {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 8px;
+    align-items: center;
+  }
+  :root:root .app-shell .online-lobby > :not(h1):not(.online-lobby-tools) {
+    grid-column: 1 / -1;
+  }
+  :root:root .app-shell .online-lobby > h1 {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  :root:root .app-shell .online-lobby > .online-lobby-tools {
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+  }
+  :root:root .app-shell .online-lobby .lobby-panel > .online-wait:has(+ .online-players) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
