@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-16T22:22:26.930Z",
+  "checkedAt": "2026-12-16T22:34:50.746Z",
   "base": "https://yachtdicelab.app/",
   "entries": [
     {
@@ -177,7 +177,7 @@
     {
       "loc": "https://yachtdicelab.app/multiplayer/",
       "lastmod": "2026-12-17",
-      "fingerprint": "476771fbe686328c",
+      "fingerprint": "a25e6b9ccd8bce34",
       "status": 200,
       "title": "요트다이스 멀티 | 친구 초대·2~20인 온라인 대전 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/multiplayer/",
@@ -197,7 +197,7 @@
     {
       "loc": "https://yachtdicelab.app/scores/",
       "lastmod": "2026-12-17",
-      "fingerprint": "c30d0dde8da9cf2b",
+      "fingerprint": "be9258224e5f6045",
       "status": 200,
       "title": "요트다이스 점수표·점수판 | 1~8인 야추 점수 계산 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/scores/",
@@ -224,7 +224,7 @@
     "https://yachtdicelab.app/manifest.webmanifest": 200,
     "https://yachtdicelab.app/icons/apple-touch-icon.png": 200,
     "https://yachtdicelab.app/assets/index-Yn5k9SrE.css": 200,
-    "https://yachtdicelab.app/assets/index-1TP2aEJh.js": 200,
+    "https://yachtdicelab.app/assets/index-DbV_juDH.js": 200,
     "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
     "https://yachtdicelab.app/site/page.css": 200,
     "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,
