@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 253,
-  "active": 148,
+  "tasks": 254,
+  "active": 149,
   "byStage": {
    "done": 93,
    "deploy": 9,
-   "dev": 51,
+   "dev": 52,
    "verify": 74,
    "merge": 8,
    "research": 13,
@@ -10135,6 +10135,53 @@
     "대상은 visited=new이고 튜토리얼 결과·자동 튜토리얼 기록이 없는 브라우저만. 답(experienced/skipped/completed)은 기존 tutorial-outcom",
     "기존 조작 튜토리얼(Tutorial.tsx)을 lesson 모드로 3단계에 그대로 넣고, 앞뒤에 목표·턴 진행·12족보(TutorialRules)·고르기 퀴즈 3문제·보너스/승리 ",
     "관전 링크·튜토리얼/연습 화면·연구실·관리자·로그인 복귀(#login) 위에는 띄우지 않는다. Esc로 닫히지 않고 명시적 선택·건너뛰기만"
+   ]
+  },
+  {
+   "id": "ONLINE-STABILITY-1",
+   "goal": "Issue #715: 온라인 대전 재접속·유예·턴 제한·연결 끊김 시나리오 회귀 시험과 발견된 결함 수정. 한 명의 연결이 끊겨도 남은 사람이 규칙대로 진행 가능해야 한다",
+   "cycle": "OVERNIGHT-2",
+   "track": "ONLINE",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Stabilize online matches and continue backlog",
+   "branch": "claude/project-thread-ee0p9v",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-15T22:09:59Z",
+   "lastStep": "시나리오 시험 6건 작성, 결함 1건 재현·수정(host.ts rearm), 온라인 시험 8개 파일 통과",
+   "nextStep": "PR 생성",
+   "remaining": 3,
+   "remainingFirst": [
+    "PR CI",
+    "독립 검증(YACHTLAB-VERIFY, 서버 권위 상태라 high 가능성)",
+    "병합·Worker 자동 배포 뒤 실서비스 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "default",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "유예가 끝났지만 아무도 없어 보류된 좌석은 누군가 다시 접속하는 즉시 만료로 처리하도록 rearm이 현재 시각 알람을 건다"
    ]
   },
   {
