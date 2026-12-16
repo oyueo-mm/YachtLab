@@ -8,7 +8,7 @@
   "thread": "Improve UI/UX across the service",
   "branch": "claude/project-thread-u8n826",
   "prs": [],
-  "last_success_step": "P1-a: 데스크톱 큰 화면 보드 높이 상한 해제, 521~700px 높이 점수판 머리글 겹침·이름 잘림 수정(CSS)",
+  "last_success_step": "P1-a PR #722. P2 대기실 PC 2열(CSS, src/ui/lobby-wide.css) 로컬 완료·시험 통과, #722 병합 뒤 별도 PR",
   "tests": [
     {
       "name": "playwright a2-solo-layout·multi-landscape-score·visual-qa (desktop+mobile)",
@@ -32,9 +32,9 @@
     "rationale": "일반 UI·폴백 개발, 실제 실행 모델은 확인 불가(unverifiable)"
   },
   "next_steps": [
+    "#722 병합 후 P2 PR",
     "P1-b 이모티콘/퀵바·다인전",
-    "P2 대기실",
-    "P3 관리자",
+    "P3 관리자 점검",
     "P4 감사"
   ],
   "metrics": {
