@@ -12,6 +12,7 @@ const LOOKS = {
   hell: { board: "board.hell", boardLv: 3, dice: "dice.hell_ember" },
   volcano: { board: "board.volcano", boardLv: 3 },
   // 꾸미기 쇼케이스(정지 이미지용): 테마가 맞는 보드판+주사위 짝. 소유 여부와 무관한 로컬 own-look 설정이라 계정·서버에 영향이 없다.
+  forest: { board: "board.forest", boardLv: 3, dice: "dice.wood_oak" },
   lava: { board: "board.volcano", boardLv: 3, dice: "dice.lava" },
   deepsea: { board: "board.deep_sea", boardLv: 3, dice: "dice.sea_pearl" },
   ink: { board: "board.ink_landscape", boardLv: 3, dice: "dice.ink_hanji" },
@@ -127,7 +128,45 @@ async function showcaseRoll(rig) {
   await rig.shoot(3800, (u, v) => (v < 120 ? 1 : v < 900 ? 0.5 : 1));
 }
 
+/** AI 도전: 홈 → AI 대전 → 어려움 → 시작 → 내 차례(굴림·가장 높은 점수 칸 기록)와 AI 차례를 실제로 진행. 시드 고정 재현(내 굴림·AI의 굴림이 정해진다). 메뉴 이동은 촬영하지 않고 게임이 시작된 뒤부터 찍는다. */
+const bestScoreIndex = (page) => page.evaluate(() => {
+  let best = -1, bi = 0;
+  [...document.querySelectorAll(".score-option")].forEach((o, i) => { const v = parseInt((o.textContent || "").replace(/[^0-9]/g, ""), 10); if (!Number.isNaN(v) && v > best) { best = v; bi = i; } });
+  return bi;
+});
+async function aiChallenge(rig) {
+  const { page } = rig;
+  await page.locator("button:visible", { hasText: "AI 대전" }).first().click(); await rig.skip(600);
+  await page.getByText("어려움", { exact: true }).first().click(); await rig.skip(500);
+  await page.getByRole("button", { name: "게임 시작" }).click(); await rig.skip(800);
+  await page.locator(".roll-button").waitFor({ state: "visible" });
+  rig.mark("establish");
+  await rig.shoot(500);
+  for (let turn = 0; turn < Number(opt("turns", 2)); turn++) {
+    // 내 차례를 기다린다(AI 차례도 그대로 찍는다)
+    for (let k = 0; k < 160 && !(await page.locator(".roll-button:not([disabled])").count()); k++) await rig.shoot(250);
+    rig.mark(`roll${turn + 1}`);
+    rig.ref();
+    await page.locator(".roll-button:not([disabled])").click();
+    await page.mouse.move(4, 4);
+    await rig.settle(200);
+    await rig.shoot(3000, turn === 0 ? slow(300, 880, 0.4, 1) : 1);
+    await rig.shoot(500);
+    const i = await bestScoreIndex(page);
+    rig.mark(`record${turn + 1}`);
+    await page.locator(".score-option").nth(i).click();
+    await page.mouse.move(4, 4);
+    await rig.settle(200);
+    await rig.shoot(900);
+  }
+  // 마지막 AI 차례까지
+  for (let k = 0; k < 160 && !(await page.locator(".roll-button:not([disabled])").count()); k++) await rig.shoot(250);
+  rig.mark("end");
+  await rig.shoot(800);
+}
+
 const scenarios = {
+  "ai-challenge-tall": { seed: 1864, run: aiChallenge, fmt: TALL, clip: TALL_CLIP, hash: "#", ready: "button:visible:has-text('AI 대전')" },
   "showcase-tall": { seed: 1864, run: showcaseRoll, fmt: TALL, clip: TALL_CLIP },
   "last-die": { seed: 1864, run: lastDie },
   "last-die-tall": { seed: 1864, run: lastDie, fmt: TALL, clip: TALL_CLIP },
@@ -142,6 +181,6 @@ for (const name of which.length ? which : Object.keys(scenarios)) {
   if (!sc) { console.error("unknown scenario", name); process.exitCode = 1; continue; }
   const t0 = Date.now();
   const lookName = sc.look ?? opt("look", "heaven");
-  const tl = await stepFilm({ name: `${name}-${lookName}`, outDir: OUT, look: sc.look ? LOOKS[sc.look] : look, seed: sc.seed ?? SEED.yacht, dsf: DSF, fmt: sc.fmt, clip: sc.clip, settings: { aiSpeed: "fast", shortcuts: false } }, sc.run);
+  const tl = await stepFilm({ name: `${name}-${lookName}`, outDir: OUT, look: sc.look ? LOOKS[sc.look] : look, seed: sc.seed ?? SEED.yacht, dsf: DSF, fmt: sc.fmt, clip: sc.clip, hash: sc.hash, ready: sc.ready, settings: { aiSpeed: "fast", shortcuts: false } }, sc.run);
   console.log(`${name}: ${tl.frames.length} frames (${(tl.frames.length / tl.fps).toFixed(1)}s) · fx ${tl.fx.length} · ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 }

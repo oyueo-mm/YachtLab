@@ -35,7 +35,7 @@ const SYNC_ANIMATIONS = () => {
  * @param {(rig:Rig)=>Promise<void>} script  rig: { page, shoot, skip, mark, press, click, settle }
  */
 export async function stepFilm(o, script) {
-  const { name, outDir, fmt = PORTRAIT, dsf = 3, look, seed, settings, hash = "#solo", fps = 30, quality = 90, clip } = o; // clip: 화면 일부만 찍을 때 CSS px 사각형 {x,y,width,height}
+  const { name, outDir, fmt = PORTRAIT, dsf = 3, look, seed, settings, hash = "#solo", fps = 30, quality = 90, clip, ready = ".roll-button", prepare, warmMs = 2500 } = o; // ready: 준비 완료를 알리는 선택자, prepare(page): 접속 전 준비(서버 모의 등), warmMs: 첫 렌더를 기다리는 실시간(ms) // clip: 화면 일부만 찍을 때 CSS px 사각형 {x,y,width,height}
   const dir = `${outDir}/${name}`;
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -49,10 +49,11 @@ export async function stepFilm(o, script) {
     window.__fxlog = log;
     window.__yachtlabFxEvents = ev;
   });
+  if (prepare) await prepare(page);
   await page.goto(`${BASE}${hash}`);
-  await page.locator(".roll-button").waitFor({ state: "visible" });
+  await page.locator(ready).first().waitFor({ state: "visible", timeout: 60000 });
   await page.locator(".nextgfx-canvas, .board-fx-canvas").first().waitFor({ state: "attached", timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(2500); // 보드 첫 렌더(실시간)
+  await page.waitForTimeout(warmMs); // 첫 렌더(실시간)
   await page.clock.install();
   const d0 = await page.evaluate(() => Date.now());
   await page.clock.pauseAt(d0 + 100);
