@@ -13,6 +13,7 @@ import { loginKo } from "./login";
 import { boardSplitKo } from "./board-split";
 import { onboardingKo } from "./onboarding";
 import { shopExperienceKo } from "./shop-experience";
+import { questsKo } from "./quests";
 import { shellChromeKo } from "./shell-chrome";
 
 /**
@@ -36,6 +37,7 @@ export const ko = {
   ...boardSplitKo,
   ...onboardingKo,
   ...shopExperienceKo,
+  ...questsKo,
   ...shellChromeKo,
   "screen.load.failed": "화면을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
   "screen.load.retry": "다시 불러오기",

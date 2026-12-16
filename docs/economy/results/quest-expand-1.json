@@ -1,0 +1,5013 @@
+{
+ "seeds": [
+  6401,
+  6402,
+  6403
+ ],
+ "usersPerSeed": 40,
+ "goals": [
+  {
+   "goal": "common",
+   "coins": 250,
+   "gems": 15
+  },
+  {
+   "goal": "rare",
+   "coins": 700,
+   "gems": 45
+  },
+  {
+   "goal": "epic",
+   "coins": 1800,
+   "gems": 120
+  },
+  {
+   "goal": "legendary",
+   "coins": 4500,
+   "gems": 300
+  },
+  {
+   "goal": "mythic",
+   "coins": 11000,
+   "gems": 730
+  },
+  {
+   "goal": "ladder",
+   "coins": 7000,
+   "gems": 465
+  }
+ ],
+ "assumptions": {
+  "dailyEngage": {
+   "m5": 0.3,
+   "m10": 0.45,
+   "m20": 0.6,
+   "m30": 0.7,
+   "m60": 0.8,
+   "m120": 0.85,
+   "m240": 0.9,
+   "off": 0.5,
+   "quick": 0.5,
+   "w1": 0.8
+  },
+  "solve": {
+   "beginner": [
+    0.8,
+    0.5,
+    0.25
+   ],
+   "casual": [
+    0.8,
+    0.5,
+    0.25
+   ],
+   "intermediate": [
+    0.9,
+    0.65,
+    0.4
+   ],
+   "strong": [
+    0.97,
+    0.85,
+    0.65
+   ]
+  },
+  "practiceUse": 0.3,
+  "retry": {
+   "perDay": 2,
+   "watch": 0.5,
+   "gain": 0.25
+  },
+  "historyWeeks": 4
+ },
+ "weekly": [
+  {
+   "id": "w.play15",
+   "d": 0,
+   "family": "play",
+   "label": "경기 15회 완료",
+   "target": 15,
+   "cur": true
+  },
+  {
+   "id": "w.days5",
+   "d": 0,
+   "family": "days",
+   "label": "5일 플레이",
+   "target": 5,
+   "cur": true
+  },
+  {
+   "id": "w.days4",
+   "d": 0,
+   "family": "days",
+   "label": "4일 플레이",
+   "target": 4,
+   "cur": true
+  },
+  {
+   "id": "w.full8",
+   "d": 0,
+   "family": "full",
+   "label": "풀 하우스 8회",
+   "target": 8,
+   "cur": true
+  },
+  {
+   "id": "w.any25",
+   "d": 1,
+   "family": "play",
+   "label": "아무 모드 경기 25회",
+   "target": 25,
+   "cur": true
+  },
+  {
+   "id": "w.win7",
+   "d": 1,
+   "family": "win",
+   "label": "7승",
+   "target": 7,
+   "cur": true
+  },
+  {
+   "id": "w.yacht2",
+   "d": 1,
+   "family": "yacht",
+   "label": "요트 2회",
+   "target": 2,
+   "cur": true
+  },
+  {
+   "id": "w.large8",
+   "d": 1,
+   "family": "large",
+   "label": "라지 스트레이트 8회",
+   "target": 8,
+   "cur": true
+  },
+  {
+   "id": "w.win12",
+   "d": 2,
+   "family": "win",
+   "label": "12승",
+   "target": 12,
+   "cur": true
+  },
+  {
+   "id": "w.yacht4",
+   "d": 2,
+   "family": "yacht",
+   "label": "요트 4회",
+   "target": 4,
+   "cur": true
+  },
+  {
+   "id": "w.mode3",
+   "d": 0,
+   "family": "modes",
+   "label": "서로 다른 모드 3종 경기",
+   "target": 3,
+   "cur": false
+  },
+  {
+   "id": "w.ai3",
+   "d": 0,
+   "family": "ai",
+   "label": "오프라인 AI 대전 3회 완료",
+   "target": 3,
+   "cur": false
+  },
+  {
+   "id": "w.solo5",
+   "d": 0,
+   "family": "solo",
+   "label": "1인 플레이 5회",
+   "target": 5,
+   "cur": false
+  },
+  {
+   "id": "w.friend2",
+   "d": 0,
+   "family": "friend",
+   "label": "친구 대전 2회 완료",
+   "target": 2,
+   "cur": false
+  },
+  {
+   "id": "w.dy3",
+   "d": 0,
+   "family": "daily",
+   "label": "오늘의 요트 3일 도전",
+   "target": 3,
+   "cur": false
+  },
+  {
+   "id": "w.pz5",
+   "d": 0,
+   "family": "daily",
+   "label": "오늘의 퍼즐 5문제 정답",
+   "target": 5,
+   "cur": false
+  },
+  {
+   "id": "w.small6",
+   "d": 0,
+   "family": "small",
+   "label": "스몰 스트레이트 6회",
+   "target": 6,
+   "cur": false
+  },
+  {
+   "id": "w.upper2",
+   "d": 1,
+   "family": "upper",
+   "label": "상단 보너스 2회",
+   "target": 2,
+   "cur": false
+  },
+  {
+   "id": "w.s180x2",
+   "d": 1,
+   "family": "score",
+   "label": "180점 이상 2회",
+   "target": 2,
+   "cur": false
+  },
+  {
+   "id": "w.sp4",
+   "d": 1,
+   "family": "special",
+   "label": "서로 다른 족보 4종 달성",
+   "target": 4,
+   "cur": false
+  },
+  {
+   "id": "w.win3",
+   "d": 1,
+   "family": "win",
+   "label": "3승",
+   "target": 3,
+   "cur": false
+  },
+  {
+   "id": "w.rand8",
+   "d": 1,
+   "family": "random",
+   "label": "빠른 대전 8회 완료",
+   "target": 8,
+   "cur": false
+  },
+  {
+   "id": "w.pzday2",
+   "d": 1,
+   "family": "daily",
+   "label": "오늘의 퍼즐 3문제 이상 정답한 날 2일",
+   "target": 2,
+   "cur": false
+  },
+  {
+   "id": "w.s220",
+   "d": 2,
+   "family": "score",
+   "label": "220점 이상 1회",
+   "target": 1,
+   "cur": false
+  },
+  {
+   "id": "w.s200x3",
+   "d": 2,
+   "family": "score",
+   "label": "200점 이상 3회",
+   "target": 3,
+   "cur": false
+  },
+  {
+   "id": "w.upper4",
+   "d": 2,
+   "family": "upper",
+   "label": "상단 보너스 4회",
+   "target": 4,
+   "cur": false
+  },
+  {
+   "id": "w.sp5",
+   "d": 2,
+   "family": "special",
+   "label": "한 주에 5가지 족보를 모두 달성",
+   "target": 5,
+   "cur": false
+  },
+  {
+   "id": "w.streak3",
+   "d": 2,
+   "family": "win",
+   "label": "빠른 대전 3연승",
+   "target": 1,
+   "cur": false
+  }
+ ],
+ "monthly": [
+  {
+   "id": "m.days12",
+   "d": 0,
+   "family": "days",
+   "label": "12일 플레이",
+   "target": 12,
+   "cur": false
+  },
+  {
+   "id": "m.play40",
+   "d": 0,
+   "family": "play",
+   "label": "경기 40회 완료",
+   "target": 40,
+   "cur": false
+  },
+  {
+   "id": "m.dy10",
+   "d": 0,
+   "family": "daily",
+   "label": "오늘의 요트 10일 도전",
+   "target": 10,
+   "cur": false
+  },
+  {
+   "id": "m.mode4",
+   "d": 1,
+   "family": "modes",
+   "label": "서로 다른 모드 4종 경기",
+   "target": 4,
+   "cur": false
+  },
+  {
+   "id": "m.win15",
+   "d": 1,
+   "family": "win",
+   "label": "15승",
+   "target": 15,
+   "cur": false
+  },
+  {
+   "id": "m.pzday6",
+   "d": 1,
+   "family": "daily",
+   "label": "오늘의 퍼즐 3문제 이상 정답한 날 6일",
+   "target": 6,
+   "cur": false
+  },
+  {
+   "id": "m.s180x8",
+   "d": 1,
+   "family": "score",
+   "label": "180점 이상 8회",
+   "target": 8,
+   "cur": false
+  },
+  {
+   "id": "m.upper10",
+   "d": 2,
+   "family": "upper",
+   "label": "상단 보너스 10회",
+   "target": 10,
+   "cur": false
+  },
+  {
+   "id": "m.s220x3",
+   "d": 2,
+   "family": "score",
+   "label": "220점 이상 3회",
+   "target": 3,
+   "cur": false
+  },
+  {
+   "id": "m.yacht6",
+   "d": 2,
+   "family": "yacht",
+   "label": "요트 6회",
+   "target": 6,
+   "cur": false
+  },
+  {
+   "id": "m.s250",
+   "d": 2,
+   "family": "score",
+   "label": "250점 이상 1회",
+   "target": 1,
+   "cur": false
+  }
+ ],
+ "monthlyPay": [
+  50,
+  80,
+  130
+ ],
+ "monthlyAll": 60,
+ "rows": [
+  {
+   "id": "m5",
+   "label": "하루 5분(주 4일)",
+   "users": 120,
+   "scenarios": {
+    "S0": {
+     "coins": 18626,
+     "gems": 420.5
+    },
+    "S1": {
+     "coins": 19017,
+     "gems": 420.5
+    },
+    "S2": {
+     "coins": 20177,
+     "gems": 420.5
+    },
+    "S3": {
+     "coins": 21436,
+     "gems": 475
+    }
+   },
+   "streams": {
+    "base.retention": {
+     "coins": 4734,
+     "gems": 92.9
+    },
+    "base.offline": {
+     "coins": 2080,
+     "gems": 0
+    },
+    "base.quest": {
+     "coins": 3467,
+     "gems": 30.8
+    },
+    "base.online": {
+     "coins": 2452,
+     "gems": 0
+    },
+    "base.achievement": {
+     "coins": 2543,
+     "gems": 276.9
+    },
+    "base.welcome": {
+     "coins": 500,
+     "gems": 20
+    },
+    "puzzle3": {
+     "coins": 1992,
+     "gems": 0
+    },
+    "challenge.cur": {
+     "coins": 858,
+     "gems": 0
+    },
+    "puzzle4": {
+     "coins": 2577,
+     "gems": 0
+    },
+    "challenge.708": {
+     "coins": 664,
+     "gems": 0
+    },
+    "retry": {
+     "coins": 1160,
+     "gems": 0
+    },
+    "weekly.delta": {
+     "coins": 818,
+     "gems": 21.9
+    },
+    "achievement.new": {
+     "coins": 441,
+     "gems": 32.6
+    }
+   },
+   "weekly": {
+    "current": {
+     "coins": 1017,
+     "gems": 27.1
+    },
+    "historyBased": {
+     "coins": 1835,
+     "gems": 49
+    },
+    "usersBelowCurrent": 0.008,
+    "fallbackWeeks": 0.89
+   },
+   "monthly": {
+    "offeredPerYear": 0,
+    "allClearPerYear": 0,
+    "slotsDonePerYear": 0
+   },
+   "reachCoinDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 5,
+      "p25": 4,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 24,
+      "p25": 22,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 75,
+      "p25": 68,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 203,
+      "p25": 192,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 123,
+      "p25": 114,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 5,
+      "p25": 4,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 24,
+      "p25": 22,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 73,
+      "p25": 67,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 198,
+      "p25": 187,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 120,
+      "p25": 112,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 5,
+      "p25": 4,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 23,
+      "p25": 21,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 68,
+      "p25": 62,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 186,
+      "p25": 176,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 112,
+      "p25": 105,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 5,
+      "p25": 4,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 23,
+      "p25": 20,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 65,
+      "p25": 57,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 175,
+      "p25": 164,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 105,
+      "p25": 99,
+      "unreached": 0
+     }
+    }
+   },
+   "reachGemDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 14,
+      "p25": 10,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 54,
+      "p25": 49,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 194,
+      "p25": 178,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": null,
+      "p25": null,
+      "unreached": 0.95
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 14,
+      "p25": 10,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 54,
+      "p25": 49,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 194,
+      "p25": 178,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": null,
+      "p25": null,
+      "unreached": 0.95
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 14,
+      "p25": 10,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 54,
+      "p25": 49,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 194,
+      "p25": 178,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": null,
+      "p25": null,
+      "unreached": 0.95
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 13,
+      "p25": 10,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 50,
+      "p25": 46,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 173,
+      "p25": 165,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": 360,
+      "p25": 340,
+      "unreached": 0.34
+     }
+    }
+   },
+   "completion": {
+    "w.play15": 0,
+    "w.days5": 0.36,
+    "w.days4": 0.662,
+    "w.full8": 0,
+    "w.any25": 0,
+    "w.win7": 0,
+    "w.yacht2": 0.01,
+    "w.large8": 0,
+    "w.win12": 0,
+    "w.yacht4": 0,
+    "w.mode3": 0.282,
+    "w.ai3": 0.338,
+    "w.solo5": 0,
+    "w.friend2": 0,
+    "w.dy3": 0.117,
+    "w.pz5": 0.208,
+    "w.small6": 0.004,
+    "w.upper2": 0.053,
+    "w.s180x2": 0.004,
+    "w.sp4": 0.328,
+    "w.win3": 0.054,
+    "w.rand8": 0,
+    "w.pzday2": 0.055,
+    "w.s220": 0.005,
+    "w.s200x3": 0,
+    "w.upper4": 0,
+    "w.sp5": 0.054,
+    "w.streak3": 0.037
+   }
+  },
+  {
+   "id": "m10",
+   "label": "하루 10분",
+   "users": 120,
+   "scenarios": {
+    "S0": {
+     "coins": 25010,
+     "gems": 502.9
+    },
+    "S1": {
+     "coins": 25644,
+     "gems": 502.9
+    },
+    "S2": {
+     "coins": 27684,
+     "gems": 502.9
+    },
+    "S3": {
+     "coins": 29983,
+     "gems": 601.5
+    }
+   },
+   "streams": {
+    "base.retention": {
+     "coins": 5593,
+     "gems": 109.8
+    },
+    "base.offline": {
+     "coins": 2800,
+     "gems": 0
+    },
+    "base.online": {
+     "coins": 3324,
+     "gems": 0
+    },
+    "base.quest": {
+     "coins": 4789,
+     "gems": 45
+    },
+    "base.achievement": {
+     "coins": 3114,
+     "gems": 328.1
+    },
+    "base.welcome": {
+     "coins": 500,
+     "gems": 20
+    },
+    "puzzle3": {
+     "coins": 3385,
+     "gems": 0
+    },
+    "challenge.cur": {
+     "coins": 1506,
+     "gems": 0
+    },
+    "puzzle4": {
+     "coins": 4371,
+     "gems": 0
+    },
+    "challenge.708": {
+     "coins": 1153,
+     "gems": 0
+    },
+    "retry": {
+     "coins": 2040,
+     "gems": 0
+    },
+    "weekly.delta": {
+     "coins": 1512,
+     "gems": 40.5
+    },
+    "achievement.new": {
+     "coins": 787,
+     "gems": 58.1
+    }
+   },
+   "weekly": {
+    "current": {
+     "coins": 1439,
+     "gems": 38.4
+    },
+    "historyBased": {
+     "coins": 2950,
+     "gems": 78.9
+    },
+    "usersBelowCurrent": 0,
+    "fallbackWeeks": 0.6
+   },
+   "monthly": {
+    "offeredPerYear": 0,
+    "allClearPerYear": 0,
+    "slotsDonePerYear": 0
+   },
+   "reachCoinDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 4,
+      "p25": 3,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 18,
+      "p25": 15,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 53,
+      "p25": 50,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 148,
+      "p25": 142,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 89,
+      "p25": 83,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 4,
+      "p25": 3,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 17,
+      "p25": 15,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 52,
+      "p25": 49,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 145,
+      "p25": 139,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 87,
+      "p25": 82,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 3,
+      "p25": 3,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 16,
+      "p25": 13,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 49,
+      "p25": 45,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 134,
+      "p25": 128,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 82,
+      "p25": 76,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 3,
+      "p25": 2,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 15,
+      "p25": 13,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 45,
+      "p25": 42,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 121,
+      "p25": 116,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 76,
+      "p25": 70,
+      "unreached": 0
+     }
+    }
+   },
+   "reachGemDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 10,
+      "p25": 8,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 43,
+      "p25": 40,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 154,
+      "p25": 148,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": 319,
+      "p25": 299,
+      "unreached": 0.07
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 10,
+      "p25": 8,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 43,
+      "p25": 40,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 154,
+      "p25": 148,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": 319,
+      "p25": 299,
+      "unreached": 0.07
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 10,
+      "p25": 8,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 43,
+      "p25": 40,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 154,
+      "p25": 148,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": 319,
+      "p25": 299,
+      "unreached": 0.07
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 9,
+      "p25": 7,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 40,
+      "p25": 33,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 139,
+      "p25": 129,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 0.99
+     },
+     "ladder": {
+      "p50": 278,
+      "p25": 258,
+      "unreached": 0
+     }
+    }
+   },
+   "completion": {
+    "w.play15": 0,
+    "w.days5": 0.601,
+    "w.days4": 0.844,
+    "w.full8": 0,
+    "w.any25": 0,
+    "w.win7": 0,
+    "w.yacht2": 0.025,
+    "w.large8": 0,
+    "w.win12": 0,
+    "w.yacht4": 0,
+    "w.mode3": 0.426,
+    "w.ai3": 0.559,
+    "w.solo5": 0,
+    "w.friend2": 0,
+    "w.dy3": 0.387,
+    "w.pz5": 0.47,
+    "w.small6": 0.027,
+    "w.upper2": 0.103,
+    "w.s180x2": 0.013,
+    "w.sp4": 0.459,
+    "w.win3": 0.119,
+    "w.rand8": 0.005,
+    "w.pzday2": 0.141,
+    "w.s220": 0.007,
+    "w.s200x3": 0,
+    "w.upper4": 0.002,
+    "w.sp5": 0.102,
+    "w.streak3": 0.07
+   }
+  },
+  {
+   "id": "m20",
+   "label": "하루 20분",
+   "users": 120,
+   "scenarios": {
+    "S0": {
+     "coins": 40540,
+     "gems": 762.5
+    },
+    "S1": {
+     "coins": 41438,
+     "gems": 762.5
+    },
+    "S2": {
+     "coins": 44379,
+     "gems": 762.5
+    },
+    "S3": {
+     "coins": 50267,
+     "gems": 980.2
+    }
+   },
+   "streams": {
+    "base.retention": {
+     "coins": 6229,
+     "gems": 119.4
+    },
+    "base.online": {
+     "coins": 6361,
+     "gems": 0
+    },
+    "base.quest": {
+     "coins": 10046,
+     "gems": 105.4
+    },
+    "base.achievement": {
+     "coins": 4728,
+     "gems": 517.7
+    },
+    "base.offline": {
+     "coins": 5600,
+     "gems": 0
+    },
+    "base.welcome": {
+     "coins": 500,
+     "gems": 20
+    },
+    "puzzle3": {
+     "coins": 4929,
+     "gems": 0
+    },
+    "challenge.cur": {
+     "coins": 2146,
+     "gems": 0
+    },
+    "puzzle4": {
+     "coins": 6324,
+     "gems": 0
+    },
+    "challenge.708": {
+     "coins": 1650,
+     "gems": 0
+    },
+    "retry": {
+     "coins": 2941,
+     "gems": 0
+    },
+    "weekly.delta": {
+     "coins": 4339,
+     "gems": 119.8
+    },
+    "monthly": {
+     "coins": 218,
+     "gems": 0
+    },
+    "achievement.new": {
+     "coins": 1330,
+     "gems": 97.9
+    }
+   },
+   "weekly": {
+    "current": {
+     "coins": 2369,
+     "gems": 63.7
+    },
+    "historyBased": {
+     "coins": 6708,
+     "gems": 183.5
+    },
+    "usersBelowCurrent": 0,
+    "fallbackWeeks": 0.07
+   },
+   "monthly": {
+    "offeredPerYear": 2.5,
+    "allClearPerYear": 0.05,
+    "slotsDonePerYear": 3.2
+   },
+   "reachCoinDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 2,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 11,
+      "p25": 9,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 31,
+      "p25": 28,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 87,
+      "p25": 83,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 53,
+      "p25": 49,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 2,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 11,
+      "p25": 9,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 30,
+      "p25": 28,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 85,
+      "p25": 81,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 52,
+      "p25": 48,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 2,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 10,
+      "p25": 8,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 29,
+      "p25": 26,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 81,
+      "p25": 76,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 48,
+      "p25": 45,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 10,
+      "p25": 8,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 27,
+      "p25": 25,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 71,
+      "p25": 67,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 43,
+      "p25": 41,
+      "unreached": 0
+     }
+    }
+   },
+   "reachGemDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 8,
+      "p25": 5,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 24,
+      "p25": 19,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 98,
+      "p25": 85,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 336,
+      "p25": 311,
+      "unreached": 0.18
+     },
+     "ladder": {
+      "p50": 175,
+      "p25": 163,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 8,
+      "p25": 5,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 24,
+      "p25": 19,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 98,
+      "p25": 85,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 336,
+      "p25": 311,
+      "unreached": 0.18
+     },
+     "ladder": {
+      "p50": 175,
+      "p25": 163,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 8,
+      "p25": 5,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 24,
+      "p25": 19,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 98,
+      "p25": 85,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 336,
+      "p25": 311,
+      "unreached": 0.18
+     },
+     "ladder": {
+      "p50": 175,
+      "p25": 163,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 7,
+      "p25": 5,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 21,
+      "p25": 18,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 75,
+      "p25": 67,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 245,
+      "p25": 230,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 135,
+      "p25": 129,
+      "unreached": 0
+     }
+    }
+   },
+   "completion": {
+    "w.play15": 0.31,
+    "w.days5": 0.746,
+    "w.days4": 0.925,
+    "w.full8": 0.039,
+    "w.any25": 0.003,
+    "w.win7": 0.025,
+    "w.yacht2": 0.177,
+    "w.large8": 0.054,
+    "w.win12": 0,
+    "w.yacht4": 0.008,
+    "w.mode3": 0.701,
+    "w.ai3": 0.911,
+    "w.solo5": 0.011,
+    "w.friend2": 0,
+    "w.dy3": 0.68,
+    "w.pz5": 0.714,
+    "w.small6": 0.411,
+    "w.upper2": 0.564,
+    "w.s180x2": 0.314,
+    "w.sp4": 0.862,
+    "w.win3": 0.511,
+    "w.rand8": 0.225,
+    "w.pzday2": 0.266,
+    "w.s220": 0.131,
+    "w.s200x3": 0.012,
+    "w.upper4": 0.127,
+    "w.sp5": 0.443,
+    "w.streak3": 0.267
+   }
+  },
+  {
+   "id": "m30",
+   "label": "하루 30분",
+   "users": 120,
+   "scenarios": {
+    "S0": {
+     "coins": 50731,
+     "gems": 880.6
+    },
+    "S1": {
+     "coins": 51819,
+     "gems": 880.6
+    },
+    "S2": {
+     "coins": 55293,
+     "gems": 880.6
+    },
+    "S3": {
+     "coins": 62968,
+     "gems": 1157.3
+    }
+   },
+   "streams": {
+    "base.retention": {
+     "coins": 6389,
+     "gems": 120.8
+    },
+    "base.offline": {
+     "coins": 7481,
+     "gems": 0
+    },
+    "base.online": {
+     "coins": 8418,
+     "gems": 0
+    },
+    "base.quest": {
+     "coins": 14604,
+     "gems": 181.4
+    },
+    "base.achievement": {
+     "coins": 5118,
+     "gems": 558.4
+    },
+    "base.welcome": {
+     "coins": 500,
+     "gems": 20
+    },
+    "puzzle3": {
+     "coins": 5726,
+     "gems": 0
+    },
+    "challenge.cur": {
+     "coins": 2495,
+     "gems": 0
+    },
+    "puzzle4": {
+     "coins": 7377,
+     "gems": 0
+    },
+    "challenge.708": {
+     "coins": 1931,
+     "gems": 0
+    },
+    "retry": {
+     "coins": 3474,
+     "gems": 0
+    },
+    "weekly.delta": {
+     "coins": 4346,
+     "gems": 127.8
+    },
+    "monthly": {
+     "coins": 1297,
+     "gems": 0
+    },
+    "achievement.new": {
+     "coins": 2032,
+     "gems": 148.9
+    }
+   },
+   "weekly": {
+    "current": {
+     "coins": 3644,
+     "gems": 99.5
+    },
+    "historyBased": {
+     "coins": 7990,
+     "gems": 227.3
+    },
+    "usersBelowCurrent": 0,
+    "fallbackWeeks": 0.05
+   },
+   "monthly": {
+    "offeredPerYear": 7.8,
+    "allClearPerYear": 1.49,
+    "slotsDonePerYear": 14.8
+   },
+   "reachCoinDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 8,
+      "p25": 7,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 24,
+      "p25": 21,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 69,
+      "p25": 64,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 40,
+      "p25": 37,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 8,
+      "p25": 7,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 24,
+      "p25": 21,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 67,
+      "p25": 63,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 40,
+      "p25": 37,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 8,
+      "p25": 6,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 22,
+      "p25": 19,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 62,
+      "p25": 58,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 38,
+      "p25": 35,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 7,
+      "p25": 6,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 21,
+      "p25": 19,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 56,
+      "p25": 53,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 35,
+      "p25": 32,
+      "unreached": 0
+     }
+    }
+   },
+   "reachGemDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 5,
+      "p25": 4,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 19,
+      "p25": 16,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 76,
+      "p25": 65,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 263,
+      "p25": 251,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 131,
+      "p25": 122,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 5,
+      "p25": 4,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 19,
+      "p25": 16,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 76,
+      "p25": 65,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 263,
+      "p25": 251,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 131,
+      "p25": 122,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 5,
+      "p25": 4,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 19,
+      "p25": 16,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 76,
+      "p25": 65,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 263,
+      "p25": 251,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 131,
+      "p25": 122,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 5,
+      "p25": 4,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 17,
+      "p25": 13,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 56,
+      "p25": 48,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 186,
+      "p25": 172,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 107,
+      "p25": 98,
+      "unreached": 0
+     }
+    }
+   },
+   "completion": {
+    "w.play15": 0.712,
+    "w.days5": 0.762,
+    "w.days4": 0.929,
+    "w.full8": 0.16,
+    "w.any25": 0.103,
+    "w.win7": 0.107,
+    "w.yacht2": 0.284,
+    "w.large8": 0.214,
+    "w.win12": 0.002,
+    "w.yacht4": 0.022,
+    "w.mode3": 0.821,
+    "w.ai3": 0.972,
+    "w.solo5": 0.043,
+    "w.friend2": 0,
+    "w.dy3": 0.819,
+    "w.pz5": 0.825,
+    "w.small6": 0.695,
+    "w.upper2": 0.73,
+    "w.s180x2": 0.456,
+    "w.sp4": 0.932,
+    "w.win3": 0.711,
+    "w.rand8": 0.53,
+    "w.pzday2": 0.324,
+    "w.s220": 0.174,
+    "w.s200x3": 0.028,
+    "w.upper4": 0.276,
+    "w.sp5": 0.575,
+    "w.streak3": 0.374
+   }
+  },
+  {
+   "id": "m60",
+   "label": "하루 1시간",
+   "users": 120,
+   "scenarios": {
+    "S0": {
+     "coins": 103991,
+     "gems": 1852.3
+    },
+    "S1": {
+     "coins": 105856,
+     "gems": 1852.3
+    },
+    "S2": {
+     "coins": 110698,
+     "gems": 1852.3
+    },
+    "S3": {
+     "coins": 121321,
+     "gems": 2262.7
+    }
+   },
+   "streams": {
+    "base.retention": {
+     "coins": 7790,
+     "gems": 141.8
+    },
+    "base.offline": {
+     "coins": 13508,
+     "gems": 0
+    },
+    "base.quest": {
+     "coins": 38411,
+     "gems": 729.2
+    },
+    "base.online": {
+     "coins": 21036,
+     "gems": 0
+    },
+    "base.achievement": {
+     "coins": 8856,
+     "gems": 961.2
+    },
+    "base.welcome": {
+     "coins": 500,
+     "gems": 20
+    },
+    "puzzle3": {
+     "coins": 10677,
+     "gems": 0
+    },
+    "challenge.cur": {
+     "coins": 3212,
+     "gems": 0
+    },
+    "puzzle4": {
+     "coins": 13285,
+     "gems": 0
+    },
+    "challenge.708": {
+     "coins": 2469,
+     "gems": 0
+    },
+    "retry": {
+     "coins": 4842,
+     "gems": 0
+    },
+    "weekly.delta": {
+     "coins": 3895,
+     "gems": 170.2
+    },
+    "monthly": {
+     "coins": 3446,
+     "gems": 0
+    },
+    "achievement.new": {
+     "coins": 3283,
+     "gems": 240.2
+    }
+   },
+   "weekly": {
+    "current": {
+     "coins": 14374,
+     "gems": 486.8
+    },
+    "historyBased": {
+     "coins": 18269,
+     "gems": 657
+    },
+    "usersBelowCurrent": 0,
+    "fallbackWeeks": 0.05
+   },
+   "monthly": {
+    "offeredPerYear": 11,
+    "allClearPerYear": 10.61,
+    "slotsDonePerYear": 32.6
+   },
+   "reachCoinDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 4,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 10,
+      "p25": 9,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 31,
+      "p25": 29,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 18,
+      "p25": 16,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 4,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 10,
+      "p25": 9,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 31,
+      "p25": 28,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 18,
+      "p25": 16,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 4,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 10,
+      "p25": 8,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 29,
+      "p25": 27,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 17,
+      "p25": 15,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 3,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 9,
+      "p25": 8,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 27,
+      "p25": 25,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 17,
+      "p25": 15,
+      "unreached": 0
+     }
+    }
+   },
+   "reachGemDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 3,
+      "p25": 2,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 7,
+      "p25": 6,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 27,
+      "p25": 22,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 86,
+      "p25": 78,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 43,
+      "p25": 40,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 3,
+      "p25": 2,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 7,
+      "p25": 6,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 27,
+      "p25": 22,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 86,
+      "p25": 78,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 43,
+      "p25": 40,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 3,
+      "p25": 2,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 7,
+      "p25": 6,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 27,
+      "p25": 22,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 86,
+      "p25": 78,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 43,
+      "p25": 40,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 2,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 7,
+      "p25": 5,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 21,
+      "p25": 18,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 69,
+      "p25": 63,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 38,
+      "p25": 34,
+      "unreached": 0
+     }
+    }
+   },
+   "completion": {
+    "w.play15": 0.998,
+    "w.days5": 0.923,
+    "w.days4": 0.989,
+    "w.full8": 0.969,
+    "w.any25": 0.943,
+    "w.win7": 0.84,
+    "w.yacht2": 0.895,
+    "w.large8": 0.964,
+    "w.win12": 0.371,
+    "w.yacht4": 0.575,
+    "w.mode3": 0.995,
+    "w.ai3": 0.999,
+    "w.solo5": 0.37,
+    "w.friend2": 0.58,
+    "w.dy3": 0.962,
+    "w.pz5": 0.983,
+    "w.small6": 0.998,
+    "w.upper2": 0.998,
+    "w.s180x2": 0.993,
+    "w.sp4": 1,
+    "w.win3": 0.991,
+    "w.rand8": 0.99,
+    "w.pzday2": 0.819,
+    "w.s220": 0.816,
+    "w.s200x3": 0.779,
+    "w.upper4": 0.982,
+    "w.sp5": 0.976,
+    "w.streak3": 0.717
+   }
+  },
+  {
+   "id": "m120",
+   "label": "하루 2시간",
+   "users": 120,
+   "scenarios": {
+    "S0": {
+     "coins": 151436,
+     "gems": 2453
+    },
+    "S1": {
+     "coins": 153558,
+     "gems": 2453
+    },
+    "S2": {
+     "coins": 159028,
+     "gems": 2453
+    },
+    "S3": {
+     "coins": 165479,
+     "gems": 2702
+    }
+   },
+   "streams": {
+    "base.retention": {
+     "coins": 8833,
+     "gems": 155.2
+    },
+    "base.online": {
+     "coins": 43819,
+     "gems": 0
+    },
+    "base.quest": {
+     "coins": 53479,
+     "gems": 1097.3
+    },
+    "base.achievement": {
+     "coins": 11039,
+     "gems": 1180.5
+    },
+    "base.offline": {
+     "coins": 18207,
+     "gems": 0
+    },
+    "base.welcome": {
+     "coins": 500,
+     "gems": 20
+    },
+    "puzzle3": {
+     "coins": 11938,
+     "gems": 0
+    },
+    "challenge.cur": {
+     "coins": 3621,
+     "gems": 0
+    },
+    "puzzle4": {
+     "coins": 14893,
+     "gems": 0
+    },
+    "challenge.708": {
+     "coins": 2787,
+     "gems": 0
+    },
+    "retry": {
+     "coins": 5471,
+     "gems": 0
+    },
+    "weekly.delta": {
+     "coins": -84,
+     "gems": -3.6
+    },
+    "monthly": {
+     "coins": 3080,
+     "gems": 0
+    },
+    "achievement.new": {
+     "coins": 3456,
+     "gems": 252.7
+    }
+   },
+   "weekly": {
+    "current": {
+     "coins": 20884,
+     "gems": 772
+    },
+    "historyBased": {
+     "coins": 20800,
+     "gems": 768.4
+    },
+    "usersBelowCurrent": 0,
+    "fallbackWeeks": 0.08
+   },
+   "monthly": {
+    "offeredPerYear": 11,
+    "allClearPerYear": 7.9,
+    "slotsDonePerYear": 29.9
+   },
+   "reachCoinDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 2,
+      "p25": 2,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 18,
+      "p25": 18,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 11,
+      "p25": 10,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 2,
+      "p25": 2,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 6,
+      "p25": 5,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 18,
+      "p25": 17,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 11,
+      "p25": 10,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 2,
+      "p25": 2,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 6,
+      "p25": 5,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 18,
+      "p25": 17,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 11,
+      "p25": 10,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 2,
+      "p25": 2,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 6,
+      "p25": 5,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 17,
+      "p25": 16,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 10,
+      "p25": 9,
+      "unreached": 0
+     }
+    }
+   },
+   "reachGemDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 3,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 13,
+      "p25": 11,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 50,
+      "p25": 44,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 24,
+      "p25": 21,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 3,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 13,
+      "p25": 11,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 50,
+      "p25": 44,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 24,
+      "p25": 21,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 3,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 13,
+      "p25": 11,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 50,
+      "p25": 44,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 24,
+      "p25": 21,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 3,
+      "p25": 2,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 11,
+      "p25": 10,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 36,
+      "p25": 34,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 20,
+      "p25": 17,
+      "unreached": 0
+     }
+    }
+   },
+   "completion": {
+    "w.play15": 1,
+    "w.days5": 0.975,
+    "w.days4": 0.996,
+    "w.full8": 1,
+    "w.any25": 1,
+    "w.win7": 1,
+    "w.yacht2": 0.999,
+    "w.large8": 1,
+    "w.win12": 0.991,
+    "w.yacht4": 0.986,
+    "w.mode3": 1,
+    "w.ai3": 1,
+    "w.solo5": 0,
+    "w.friend2": 0.999,
+    "w.dy3": 0.989,
+    "w.pz5": 0.997,
+    "w.small6": 1,
+    "w.upper2": 1,
+    "w.s180x2": 1,
+    "w.sp4": 1,
+    "w.win3": 1,
+    "w.rand8": 1,
+    "w.pzday2": 0.872,
+    "w.s220": 0.987,
+    "w.s200x3": 0.996,
+    "w.upper4": 1,
+    "w.sp5": 1,
+    "w.streak3": 0.941
+   }
+  },
+  {
+   "id": "m240",
+   "label": "하루 4시간 이상",
+   "users": 120,
+   "scenarios": {
+    "S0": {
+     "coins": 201040,
+     "gems": 2757.3
+    },
+    "S1": {
+     "coins": 204675,
+     "gems": 2757.3
+    },
+    "S2": {
+     "coins": 209260,
+     "gems": 2757.3
+    },
+    "S3": {
+     "coins": 215885,
+     "gems": 3014.9
+    }
+   },
+   "streams": {
+    "base.retention": {
+     "coins": 10334,
+     "gems": 175.9
+    },
+    "base.online": {
+     "coins": 66891,
+     "gems": 0
+    },
+    "base.quest": {
+     "coins": 57450,
+     "gems": 1132.5
+    },
+    "base.achievement": {
+     "coins": 11574,
+     "gems": 1428.9
+    },
+    "base.offline": {
+     "coins": 29776,
+     "gems": 0
+    },
+    "base.welcome": {
+     "coins": 500,
+     "gems": 20
+    },
+    "puzzle3": {
+     "coins": 20469,
+     "gems": 0
+    },
+    "challenge.cur": {
+     "coins": 4047,
+     "gems": 0
+    },
+    "puzzle4": {
+     "coins": 25031,
+     "gems": 0
+    },
+    "challenge.708": {
+     "coins": 3119,
+     "gems": 0
+    },
+    "retry": {
+     "coins": 4585,
+     "gems": 0
+    },
+    "monthly": {
+     "coins": 3100,
+     "gems": 0
+    },
+    "achievement.new": {
+     "coins": 3518,
+     "gems": 257.3
+    },
+    "weekly.delta": {
+     "coins": 7,
+     "gems": 0.3
+    }
+   },
+   "weekly": {
+    "current": {
+     "coins": 21046,
+     "gems": 779.4
+    },
+    "historyBased": {
+     "coins": 21053,
+     "gems": 779.7
+    },
+    "usersBelowCurrent": 0,
+    "fallbackWeeks": 0.07
+   },
+   "monthly": {
+    "offeredPerYear": 11,
+    "allClearPerYear": 8,
+    "slotsDonePerYear": 30
+   },
+   "reachCoinDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 4,
+      "p25": 4,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 12,
+      "p25": 11,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 7,
+      "p25": 6,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 4,
+      "p25": 4,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 11,
+      "p25": 11,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 7,
+      "p25": 6,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 4,
+      "p25": 3,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 11,
+      "p25": 11,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 7,
+      "p25": 6,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 3,
+      "p25": 3,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 10,
+      "p25": 9,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     }
+    }
+   },
+   "reachGemDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 6,
+      "p25": 5,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 26,
+      "p25": 23,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 10,
+      "p25": 9,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 6,
+      "p25": 5,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 26,
+      "p25": 23,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 10,
+      "p25": 9,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 6,
+      "p25": 5,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 26,
+      "p25": 23,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 10,
+      "p25": 9,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 5,
+      "p25": 4,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 18,
+      "p25": 16,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 8,
+      "p25": 7,
+      "unreached": 0
+     }
+    }
+   },
+   "completion": {
+    "w.play15": 1,
+    "w.days5": 0.996,
+    "w.days4": 1,
+    "w.full8": 1,
+    "w.any25": 1,
+    "w.win7": 1,
+    "w.yacht2": 1,
+    "w.large8": 1,
+    "w.win12": 1,
+    "w.yacht4": 1,
+    "w.mode3": 1,
+    "w.ai3": 1,
+    "w.solo5": 0,
+    "w.friend2": 1,
+    "w.dy3": 1,
+    "w.pz5": 1,
+    "w.small6": 1,
+    "w.upper2": 1,
+    "w.s180x2": 1,
+    "w.sp4": 1,
+    "w.win3": 1,
+    "w.rand8": 1,
+    "w.pzday2": 0.998,
+    "w.s220": 1,
+    "w.s200x3": 1,
+    "w.upper4": 1,
+    "w.sp5": 1,
+    "w.streak3": 1
+   }
+  },
+  {
+   "id": "off",
+   "label": "오프라인만(AI·1인·로컬)",
+   "users": 120,
+   "scenarios": {
+    "S0": {
+     "coins": 40722,
+     "gems": 485.8
+    },
+    "S1": {
+     "coins": 41489,
+     "gems": 485.8
+    },
+    "S2": {
+     "coins": 43944,
+     "gems": 485.8
+    },
+    "S3": {
+     "coins": 46148,
+     "gems": 575.6
+    }
+   },
+   "streams": {
+    "base.retention": {
+     "coins": 5854,
+     "gems": 116.3
+    },
+    "base.offline": {
+     "coins": 17023,
+     "gems": 0
+    },
+    "base.quest": {
+     "coins": 8901,
+     "gems": 100.2
+    },
+    "base.achievement": {
+     "coins": 2606,
+     "gems": 249.3
+    },
+    "base.welcome": {
+     "coins": 500,
+     "gems": 20
+    },
+    "challenge.cur": {
+     "coins": 1792,
+     "gems": 0
+    },
+    "challenge.708": {
+     "coins": 1377,
+     "gems": 0
+    },
+    "retry": {
+     "coins": 2455,
+     "gems": 0
+    },
+    "puzzle3": {
+     "coins": 4047,
+     "gems": 0
+    },
+    "puzzle4": {
+     "coins": 5228,
+     "gems": 0
+    },
+    "weekly.delta": {
+     "coins": 1566,
+     "gems": 42.3
+    },
+    "achievement.new": {
+     "coins": 638,
+     "gems": 47.5
+    }
+   },
+   "weekly": {
+    "current": {
+     "coins": 3271,
+     "gems": 87.7
+    },
+    "historyBased": {
+     "coins": 4837,
+     "gems": 129.9
+    },
+    "usersBelowCurrent": 0,
+    "fallbackWeeks": 0.46
+   },
+   "monthly": {
+    "offeredPerYear": 0,
+    "allClearPerYear": 0,
+    "slotsDonePerYear": 0
+   },
+   "reachCoinDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 2,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 10,
+      "p25": 8,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 32,
+      "p25": 28,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 90,
+      "p25": 83,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 54,
+      "p25": 50,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 2,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 10,
+      "p25": 8,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 31,
+      "p25": 27,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 88,
+      "p25": 81,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 53,
+      "p25": 49,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 2,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 9,
+      "p25": 8,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 29,
+      "p25": 26,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 83,
+      "p25": 78,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 49,
+      "p25": 46,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 2,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 9,
+      "p25": 8,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 28,
+      "p25": 25,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 80,
+      "p25": 74,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 47,
+      "p25": 44,
+      "unreached": 0
+     }
+    }
+   },
+   "reachGemDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 9,
+      "p25": 8,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 53,
+      "p25": 47,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 193,
+      "p25": 185,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": 332,
+      "p25": 319,
+      "unreached": 0.06
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 9,
+      "p25": 8,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 53,
+      "p25": 47,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 193,
+      "p25": 185,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": 332,
+      "p25": 319,
+      "unreached": 0.06
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 9,
+      "p25": 8,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 53,
+      "p25": 47,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 193,
+      "p25": 185,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": 332,
+      "p25": 319,
+      "unreached": 0.06
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 9,
+      "p25": 8,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 40,
+      "p25": 37,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 141,
+      "p25": 136,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": 279,
+      "p25": 270,
+      "unreached": 0
+     }
+    }
+   },
+   "completion": {
+    "w.play15": 0.923,
+    "w.days5": 0.761,
+    "w.days4": 0.934,
+    "w.full8": 0,
+    "w.any25": 0.498,
+    "w.win7": 0,
+    "w.yacht2": 0,
+    "w.large8": 0,
+    "w.win12": 0,
+    "w.yacht4": 0,
+    "w.mode3": 0.903,
+    "w.ai3": 0.999,
+    "w.solo5": 0.82,
+    "w.friend2": 0,
+    "w.dy3": 0.532,
+    "w.pz5": 0.587,
+    "w.small6": 0,
+    "w.upper2": 0,
+    "w.s180x2": 0,
+    "w.sp4": 0,
+    "w.win3": 0,
+    "w.rand8": 0,
+    "w.pzday2": 0.191,
+    "w.s220": 0,
+    "w.s200x3": 0,
+    "w.upper4": 0,
+    "w.sp5": 0,
+    "w.streak3": 0
+   }
+  },
+  {
+   "id": "quick",
+   "label": "빠른 대전만",
+   "users": 120,
+   "scenarios": {
+    "S0": {
+     "coins": 111280,
+     "gems": 2195.4
+    },
+    "S1": {
+     "coins": 112400,
+     "gems": 2195.4
+    },
+    "S2": {
+     "coins": 115225,
+     "gems": 2195.4
+    },
+    "S3": {
+     "coins": 121159,
+     "gems": 2406.6
+    }
+   },
+   "streams": {
+    "base.retention": {
+     "coins": 7784,
+     "gems": 133.4
+    },
+    "base.online": {
+     "coins": 38376,
+     "gems": 0
+    },
+    "base.quest": {
+     "coins": 47225,
+     "gems": 991.2
+    },
+    "base.achievement": {
+     "coins": 9178,
+     "gems": 1050.8
+    },
+    "base.welcome": {
+     "coins": 500,
+     "gems": 20
+    },
+    "puzzle3": {
+     "coins": 6320,
+     "gems": 0
+    },
+    "challenge.cur": {
+     "coins": 1897,
+     "gems": 0
+    },
+    "puzzle4": {
+     "coins": 7872,
+     "gems": 0
+    },
+    "challenge.708": {
+     "coins": 1465,
+     "gems": 0
+    },
+    "retry": {
+     "coins": 2825,
+     "gems": 0
+    },
+    "weekly.delta": {
+     "coins": 107,
+     "gems": 3
+    },
+    "monthly": {
+     "coins": 2988,
+     "gems": 0
+    },
+    "achievement.new": {
+     "coins": 2839,
+     "gems": 208.3
+    }
+   },
+   "weekly": {
+    "current": {
+     "coins": 19745,
+     "gems": 722.7
+    },
+    "historyBased": {
+     "coins": 19852,
+     "gems": 725.7
+    },
+    "usersBelowCurrent": 0.008,
+    "fallbackWeeks": 0.1
+   },
+   "monthly": {
+    "offeredPerYear": 11,
+    "allClearPerYear": 7.24,
+    "slotsDonePerYear": 29
+   },
+   "reachCoinDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 3,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 9,
+      "p25": 8,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 26,
+      "p25": 25,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 16,
+      "p25": 15,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 3,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 9,
+      "p25": 8,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 26,
+      "p25": 24,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 16,
+      "p25": 15,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 3,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 9,
+      "p25": 8,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 25,
+      "p25": 24,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 16,
+      "p25": 14,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 3,
+      "p25": 2,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 9,
+      "p25": 8,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 24,
+      "p25": 22,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 15,
+      "p25": 13,
+      "unreached": 0
+     }
+    }
+   },
+   "reachGemDays": {
+    "S0": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 5,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 17,
+      "p25": 14,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 63,
+      "p25": 56,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 29,
+      "p25": 26,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 5,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 17,
+      "p25": 14,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 63,
+      "p25": 56,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 29,
+      "p25": 26,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 5,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 17,
+      "p25": 14,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 63,
+      "p25": 56,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 29,
+      "p25": 26,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 1,
+      "p25": 1,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 2,
+      "p25": 1,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 4,
+      "p25": 3,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 14,
+      "p25": 12,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 46,
+      "p25": 41,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 24,
+      "p25": 22,
+      "unreached": 0
+     }
+    }
+   },
+   "completion": {
+    "w.play15": 0.996,
+    "w.days5": 0.846,
+    "w.days4": 0.967,
+    "w.full8": 0.999,
+    "w.any25": 0.945,
+    "w.win7": 0.992,
+    "w.yacht2": 0.99,
+    "w.large8": 0.999,
+    "w.win12": 0.921,
+    "w.yacht4": 0.927,
+    "w.mode3": 0,
+    "w.ai3": 0,
+    "w.solo5": 0,
+    "w.friend2": 0,
+    "w.dy3": 0.579,
+    "w.pz5": 0.766,
+    "w.small6": 1,
+    "w.upper2": 1,
+    "w.s180x2": 1,
+    "w.sp4": 1,
+    "w.win3": 1,
+    "w.rand8": 1,
+    "w.pzday2": 0.492,
+    "w.s220": 0.96,
+    "w.s200x3": 0.973,
+    "w.upper4": 1,
+    "w.sp5": 0.998,
+    "w.streak3": 0.931
+   }
+  },
+  {
+   "id": "w1",
+   "label": "주 1회(토요일)",
+   "users": 120,
+   "scenarios": {
+    "S0": {
+     "coins": 11708,
+     "gems": 304
+    },
+    "S1": {
+     "coins": 11908,
+     "gems": 304
+    },
+    "S2": {
+     "coins": 12580,
+     "gems": 304
+    },
+    "S3": {
+     "coins": 13405,
+     "gems": 350.3
+    }
+   },
+   "streams": {
+    "base.retention": {
+     "coins": 1012,
+     "gems": 18.6
+    },
+    "base.online": {
+     "coins": 1909,
+     "gems": 0
+    },
+    "base.quest": {
+     "coins": 2651,
+     "gems": 25.6
+    },
+    "base.achievement": {
+     "coins": 2095,
+     "gems": 239.8
+    },
+    "base.offline": {
+     "coins": 1985,
+     "gems": 0
+    },
+    "base.welcome": {
+     "coins": 500,
+     "gems": 20
+    },
+    "puzzle3": {
+     "coins": 1078,
+     "gems": 0
+    },
+    "challenge.cur": {
+     "coins": 478,
+     "gems": 0
+    },
+    "puzzle4": {
+     "coins": 1386,
+     "gems": 0
+    },
+    "challenge.708": {
+     "coins": 370,
+     "gems": 0
+    },
+    "retry": {
+     "coins": 672,
+     "gems": 0
+    },
+    "weekly.delta": {
+     "coins": 308,
+     "gems": 8.3
+    },
+    "achievement.new": {
+     "coins": 517,
+     "gems": 38
+    }
+   },
+   "weekly": {
+    "current": {
+     "coins": 51,
+     "gems": 1.4
+    },
+    "historyBased": {
+     "coins": 359,
+     "gems": 9.7
+    },
+    "usersBelowCurrent": 0.042,
+    "fallbackWeeks": 0.81
+   },
+   "monthly": {
+    "offeredPerYear": 0,
+    "allClearPerYear": 0,
+    "slotsDonePerYear": 0
+   },
+   "reachCoinDays": {
+    "S0": {
+     "common": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 41,
+      "p25": 34,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 118,
+      "p25": 104,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 342,
+      "p25": 328,
+      "unreached": 0.29
+     },
+     "ladder": {
+      "p50": 202,
+      "p25": 181,
+      "unreached": 0
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 41,
+      "p25": 34,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 118,
+      "p25": 104,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 342,
+      "p25": 314,
+      "unreached": 0.19
+     },
+     "ladder": {
+      "p50": 195,
+      "p25": 181,
+      "unreached": 0
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 34,
+      "p25": 34,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 111,
+      "p25": 97,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 314,
+      "p25": 300,
+      "unreached": 0.02
+     },
+     "ladder": {
+      "p50": 188,
+      "p25": 167,
+      "unreached": 0
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 34,
+      "p25": 27,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 111,
+      "p25": 90,
+      "unreached": 0
+     },
+     "mythic": {
+      "p50": 293,
+      "p25": 272,
+      "unreached": 0
+     },
+     "ladder": {
+      "p50": 174,
+      "p25": 160,
+      "unreached": 0
+     }
+    }
+   },
+   "reachGemDays": {
+    "S0": {
+     "common": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 20,
+      "p25": 20,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 83,
+      "p25": 62,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": null,
+      "p25": 321,
+      "unreached": 0.51
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     }
+    },
+    "S1": {
+     "common": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 20,
+      "p25": 20,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 83,
+      "p25": 62,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": null,
+      "p25": 321,
+      "unreached": 0.51
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     }
+    },
+    "S2": {
+     "common": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 20,
+      "p25": 20,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 83,
+      "p25": 62,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": null,
+      "p25": 321,
+      "unreached": 0.51
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     }
+    },
+    "S3": {
+     "common": {
+      "p50": 6,
+      "p25": 6,
+      "unreached": 0
+     },
+     "rare": {
+      "p50": 20,
+      "p25": 13,
+      "unreached": 0
+     },
+     "epic": {
+      "p50": 69,
+      "p25": 55,
+      "unreached": 0
+     },
+     "legendary": {
+      "p50": 286,
+      "p25": 251,
+      "unreached": 0.06
+     },
+     "mythic": {
+      "p50": null,
+      "p25": null,
+      "unreached": 1
+     },
+     "ladder": {
+      "p50": null,
+      "p25": null,
+      "unreached": 0.99
+     }
+    }
+   },
+   "completion": {
+    "w.play15": 0.004,
+    "w.days5": 0,
+    "w.days4": 0,
+    "w.full8": 0.001,
+    "w.any25": 0,
+    "w.win7": 0,
+    "w.yacht2": 0.029,
+    "w.large8": 0.002,
+    "w.win12": 0,
+    "w.yacht4": 0,
+    "w.mode3": 0.255,
+    "w.ai3": 0.31,
+    "w.solo5": 0,
+    "w.friend2": 0,
+    "w.dy3": 0,
+    "w.pz5": 0,
+    "w.small6": 0.022,
+    "w.upper2": 0.15,
+    "w.s180x2": 0.062,
+    "w.sp4": 0.417,
+    "w.win3": 0.076,
+    "w.rand8": 0.005,
+    "w.pzday2": 0,
+    "w.s220": 0.044,
+    "w.s200x3": 0.001,
+    "w.upper4": 0.007,
+    "w.sp5": 0.123,
+    "w.streak3": 0.048
+   }
+  }
+ ],
+ "achievements": [
+  {
+   "id": "dy.1",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 1일 도전 완료",
+   "E": 2,
+   "key": "dy",
+   "count": 1,
+   "coins": 14,
+   "gems": 1,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "dy.7",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 7일 도전 완료",
+   "E": 9,
+   "key": "dy",
+   "count": 7,
+   "coins": 35,
+   "gems": 3,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "dy.30",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 30일 도전 완료",
+   "E": 35,
+   "key": "dy",
+   "count": 30,
+   "coins": 63,
+   "gems": 5,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 0.99
+   }
+  },
+  {
+   "id": "dy.100",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 100일 도전 완료",
+   "E": 120,
+   "key": "dy",
+   "count": 100,
+   "coins": 112,
+   "gems": 8,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0.96,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "dy.250",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 250일 도전 완료",
+   "E": 350,
+   "key": "dy",
+   "count": 250,
+   "coins": 196,
+   "gems": 14,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0,
+    "m60": 0.38,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 0,
+    "w1": 0
+   }
+  },
+  {
+   "id": "dy.s200.1",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 200점 이상 1회",
+   "E": 8,
+   "key": "dyS200",
+   "count": 1,
+   "coins": 28,
+   "gems": 2,
+   "reachedShare": {
+    "m5": 0.67,
+    "m10": 0.86,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 0.94
+   }
+  },
+  {
+   "id": "dy.s200.20",
+   "group": "오늘의 요트",
+   "label": "오늘의 요트 200점 이상 20회",
+   "E": 120,
+   "key": "dyS200",
+   "count": 20,
+   "coins": 112,
+   "gems": 8,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.09,
+    "m30": 0.18,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0.01,
+    "quick": 0.97,
+    "w1": 0
+   }
+  },
+  {
+   "id": "pz.1",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 1문제 정답",
+   "E": 2,
+   "key": "pz",
+   "count": 1,
+   "coins": 14,
+   "gems": 1,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "pz.10",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 10문제 정답",
+   "E": 14,
+   "key": "pz",
+   "count": 10,
+   "coins": 42,
+   "gems": 3,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "pz.50",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 50문제 정답",
+   "E": 60,
+   "key": "pz",
+   "count": 50,
+   "coins": 84,
+   "gems": 6,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 0.99
+   }
+  },
+  {
+   "id": "pz.200",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 200문제 정답",
+   "E": 230,
+   "key": "pz",
+   "count": 200,
+   "coins": 161,
+   "gems": 12,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0.96,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "pz.600",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 600문제 정답",
+   "E": 700,
+   "key": "pz",
+   "count": 600,
+   "coins": 280,
+   "gems": 20,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0,
+    "m60": 0.94,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 0,
+    "w1": 0
+   }
+  },
+  {
+   "id": "pz.clr.1",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 전부 정답 1일",
+   "E": 7,
+   "key": "pzClear",
+   "count": 1,
+   "coins": 28,
+   "gems": 2,
+   "reachedShare": {
+    "m5": 0.95,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 1,
+    "quick": 1,
+    "w1": 0.78
+   }
+  },
+  {
+   "id": "pz.clr.5",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 전부 정답 5일",
+   "E": 33,
+   "key": "pzClear",
+   "count": 5,
+   "coins": 63,
+   "gems": 5,
+   "reachedShare": {
+    "m5": 0.27,
+    "m10": 0.68,
+    "m20": 0.93,
+    "m30": 0.93,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0.88,
+    "quick": 1,
+    "w1": 0.02
+   }
+  },
+  {
+   "id": "pz.clr.15",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 전부 정답 15일",
+   "E": 100,
+   "key": "pzClear",
+   "count": 15,
+   "coins": 105,
+   "gems": 8,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.03,
+    "m30": 0.07,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0.01,
+    "quick": 0.98,
+    "w1": 0
+   }
+  },
+  {
+   "id": "pz.clr.40",
+   "group": "오늘의 퍼즐",
+   "label": "오늘의 퍼즐 전부 정답 40일",
+   "E": 267,
+   "key": "pzClear",
+   "count": 40,
+   "coins": 175,
+   "gems": 13,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0,
+    "m60": 0.38,
+    "m120": 0.63,
+    "m240": 1,
+    "off": 0,
+    "quick": 0,
+    "w1": 0
+   }
+  },
+  {
+   "id": "mode.all",
+   "group": "모드 체험",
+   "label": "모든 모드(빠른 대전·친구·오프라인 AI·1인·로컬) 한 번씩 완료",
+   "E": 30,
+   "key": "modes5",
+   "count": 1,
+   "coins": 56,
+   "gems": 4,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0,
+    "m60": 0,
+    "m120": 0,
+    "m240": 0,
+    "off": 0,
+    "quick": 0,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sp.small.25",
+   "group": "족보",
+   "label": "스몰 스트레이트 25회",
+   "E": 30,
+   "key": "small",
+   "count": 25,
+   "coins": 56,
+   "gems": 4,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "sp.small.250",
+   "group": "족보",
+   "label": "스몰 스트레이트 250회",
+   "E": 260,
+   "key": "small",
+   "count": 250,
+   "coins": 168,
+   "gems": 12,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.89,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sp.four.10",
+   "group": "족보",
+   "label": "포커 10회",
+   "E": 25,
+   "key": "four",
+   "count": 10,
+   "coins": 56,
+   "gems": 4,
+   "reachedShare": {
+    "m5": 1,
+    "m10": 1,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 1
+   }
+  },
+  {
+   "id": "sp.four.100",
+   "group": "족보",
+   "label": "포커 100회",
+   "E": 220,
+   "key": "four",
+   "count": 100,
+   "coins": 154,
+   "gems": 11,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.07,
+    "m30": 0.95,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sp.large.250",
+   "group": "족보",
+   "label": "라지 스트레이트 250회",
+   "E": 300,
+   "key": "large",
+   "count": 250,
+   "coins": 182,
+   "gems": 13,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0.97,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sp.full.250",
+   "group": "족보",
+   "label": "풀 하우스 250회",
+   "E": 280,
+   "key": "full",
+   "count": 250,
+   "coins": 175,
+   "gems": 13,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0.8,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sc.180.25",
+   "group": "점수",
+   "label": "180점 이상 25회",
+   "E": 60,
+   "key": "s180",
+   "count": 25,
+   "coins": 84,
+   "gems": 6,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0.13
+   }
+  },
+  {
+   "id": "sc.180.100",
+   "group": "점수",
+   "label": "180점 이상 100회",
+   "E": 230,
+   "key": "s180",
+   "count": 100,
+   "coins": 161,
+   "gems": 12,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0.03,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sc.220.5",
+   "group": "점수",
+   "label": "220점 이상 5회",
+   "E": 70,
+   "key": "s220",
+   "count": 5,
+   "coins": 91,
+   "gems": 7,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.81,
+    "m30": 0.97,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0.12
+   }
+  },
+  {
+   "id": "sc.220.25",
+   "group": "점수",
+   "label": "220점 이상 25회",
+   "E": 330,
+   "key": "s220",
+   "count": 25,
+   "coins": 189,
+   "gems": 14,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "sc.upper.25",
+   "group": "점수",
+   "label": "상단 보너스 25회",
+   "E": 60,
+   "key": "upper",
+   "count": 25,
+   "coins": 84,
+   "gems": 6,
+   "reachedShare": {
+    "m5": 0.17,
+    "m10": 0.8,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0.97
+   }
+  },
+  {
+   "id": "sc.upper.50",
+   "group": "점수",
+   "label": "상단 보너스 50회",
+   "E": 130,
+   "key": "upper",
+   "count": 50,
+   "coins": 119,
+   "gems": 9,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 1,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0.02
+   }
+  },
+  {
+   "id": "mo.all.1",
+   "group": "꾸준한 도전",
+   "label": "월간 도전 3칸 모두 완료 1개월",
+   "E": 60,
+   "key": "moAll",
+   "count": 1,
+   "coins": 84,
+   "gems": 6,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.04,
+    "m30": 0.74,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "mo.all.6",
+   "group": "꾸준한 도전",
+   "label": "월간 도전 3칸 모두 완료 6개월",
+   "E": 360,
+   "key": "moAll",
+   "count": 6,
+   "coins": 196,
+   "gems": 14,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0,
+    "m60": 1,
+    "m120": 0.96,
+    "m240": 0.95,
+    "off": 0,
+    "quick": 0.83,
+    "w1": 0
+   }
+  },
+  {
+   "id": "mo.all.12",
+   "group": "꾸준한 도전",
+   "label": "월간 도전 3칸 모두 완료 12개월",
+   "E": 700,
+   "key": "moAll",
+   "count": 12,
+   "coins": 280,
+   "gems": 20,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0,
+    "m30": 0,
+    "m60": 0,
+    "m120": 0,
+    "m240": 0,
+    "off": 0,
+    "quick": 0,
+    "w1": 0
+   }
+  },
+  {
+   "id": "mo.any.3",
+   "group": "꾸준한 도전",
+   "label": "월간 도전 3칸 완료",
+   "E": 45,
+   "key": "moAny",
+   "count": 3,
+   "coins": 70,
+   "gems": 5,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.53,
+    "m30": 1,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  },
+  {
+   "id": "mo.any.12",
+   "group": "꾸준한 도전",
+   "label": "월간 도전 12칸 완료",
+   "E": 200,
+   "key": "moAny",
+   "count": 12,
+   "coins": 147,
+   "gems": 11,
+   "reachedShare": {
+    "m5": 0,
+    "m10": 0,
+    "m20": 0.02,
+    "m30": 0.74,
+    "m60": 1,
+    "m120": 1,
+    "m240": 1,
+    "off": 0,
+    "quick": 1,
+    "w1": 0
+   }
+  }
+ ]
+}

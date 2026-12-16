@@ -18,9 +18,10 @@
  *     mode-capped one). An opponent forfeit is a played match but not a win (EA-1). Achievement counters take
  *     at most 40 countable matches per day. Records and statistics are never capped.
  */
+import { questsKo } from "../../i18n/quests";
 import { OFFLINE, type OfflineDifficulty, type OfflineMode } from "./offline";
 import { categories, type Card, type Category } from "../../engine";
-import { ACHIEVEMENTS, ECONOMY, QUESTS, economyDay, economyWeek, questById, type MatchKind, type QuestDef } from "./config";
+import { ACHIEVEMENTS, ECONOMY, QUESTS, economyDay, economyMonth, economyWeek, questById, questFamily, questStat, type MatchKind, type QuestDef, type QuestPeriod } from "./config";
 
 export type MatchStats = {
   /** Turns whose first roll was a yacht / a large straight. */
@@ -62,7 +63,12 @@ export type RewardInput = {
   co?: { users: string[]; guests: string[]; anon: number; completed?: { users: string[]; guests: string[]; anon: number } };
   endedAt: number;
 };
-export type QuestSlot = { id: string; progress: number; done: boolean };
+/** `aux`: state of set / run quests (mode or special-hand bitmask, current win run); absent for counting quests. */
+export type QuestSlot = { id: string; progress: number; done: boolean; aux?: number };
+/** Play facts of one ISO week, kept to judge the quest assignment (QUEST-ACHIEVE-EXPAND-1). */
+export type WeekStats = { week: number; s: Record<string, number>; modes: number; sp: number; run: number; maxRun: number };
+/** Weekly totals of finished weeks (`modes`, `special`, `streak` are the week's distinct count / longest run); the latest last. */
+export type WeekHistory = Record<string, number>;
 export type EconState = {
   v: 1;
   day: number;
@@ -109,6 +115,15 @@ export type EconState = {
   a2?: { from: number; done: boolean; cursor?: { at: number; id: string; day: number; n: number } };
   /** ACHIEVE-2: hashed ids of distinct signed-in opponents (capped), for the "different opponents" achievements. */
   a2opp?: string[];
+  /** QUEST-ACHIEVE-EXPAND-1 (all optional: states from before read as empty). Play facts of the current week and the last 8 finished ones. */
+  wk?: WeekStats;
+  hist?: WeekHistory[];
+  /** Monthly challenge of `month` (`economyMonth`); empty when the play history did not yet allow three slots. */
+  month?: number;
+  monthly?: QuestSlot[];
+  monthlyAll?: boolean;
+  /** Today's Puzzle correct answers of `day`, and whether every question of that day was solved. */
+  pzDay?: { day: number; n: number; clear: boolean };
 };
 export type Grant = { key: string; kind: "match" | "quest" | "quest-bonus" | "achievement" | "welcome" | "event" | "daily-bonus"; coins: number; gems: number; label: string; item?: string };
 
@@ -129,12 +144,54 @@ function fnv(text: string): number {
   }
   return h >>> 0;
 }
-const pool = (period: QuestDef["period"], difficulty: number) => QUESTS.filter((q) => q.period === period && q.difficulty === difficulty);
-function pickQuests(userId: string, period: QuestDef["period"], key: number): QuestSlot[] {
-  const slots = [0, 1, 2].map((d) => {
-    const options = pool(period, d);
-    return { id: options[fnv(`${userId}:${period}:${key}:${d}`) % options.length].id, progress: 0, done: false };
-  });
+const pool = (period: QuestPeriod, difficulty: number) => QUESTS.filter((q) => q.period === period && q.difficulty === difficulty);
+const popcount = (n: number) => {
+  let c = 0;
+  for (let x = n; x; x &= x - 1) c++;
+  return c;
+};
+const MODE_BIT = { random: 1, friend: 2, ai: 4, solo: 8, local: 16 } as const;
+export type QuestMode = keyof typeof MODE_BIT;
+const SPECIALS = ["four", "full", "small", "large", "yacht"] as const;
+const UPPER6 = ["aces", "deuces", "threes", "fours", "fives", "sixes"] as const;
+const upperSum = (card: Card) => UPPER6.reduce((n, c) => n + (card[c] ?? 0), 0);
+const SCORE_STATS = [180, 200, 220, 250] as const;
+
+/** The finished-week record of a week: counters plus distinct modes, distinct special hands and the longest win run. */
+const weekFinal = (w: WeekStats): WeekHistory => ({ ...w.s, modes: popcount(w.modes), special: popcount(w.sp), streak: w.maxRun });
+/** Mean of a weekly statistic over the last `n` finished weeks. */
+const histMean = (hist: readonly WeekHistory[], key: string, n: number) => {
+  const h = hist.slice(-n);
+  return h.length ? h.reduce((t, x) => t + (x[key] ?? 0), 0) / h.length : 0;
+};
+/**
+ * Is a quest within what the player did lately? Weekly: the mean of the last 4 weeks reaches the target. Monthly: the mean
+ * of the last 8 weeks × 4.35 reaches it (set quests: the weekly mean reaches `count − 1`). Fewer than `historyMin` weeks of
+ * history: nothing qualifies (callers fall back to the legacy pool, or open no monthly challenge).
+ */
+function feasible(def: QuestDef, hist: readonly WeekHistory[] | undefined): boolean {
+  const q = ECONOMY.quests;
+  if (!hist || hist.length < q.historyMin) return false;
+  const stat = def.metric === "modes" ? "modes" : def.metric === "special" ? "special" : def.metric === "streak" ? "streak" : questStat(def);
+  if (def.period === "weekly") return histMean(hist, stat, q.historyWeeksWeekly) >= def.count;
+  const m = histMean(hist, stat, q.historyWeeksMonthly);
+  return def.metric === "modes" ? m >= def.count - 1 : m * 4.35 >= def.count;
+}
+/** Candidates of a weekly / monthly slot: history-feasible quests of other families; the legacy pool when none (weekly). */
+function slotOptions(period: "weekly" | "monthly", difficulty: number, hist: readonly WeekHistory[] | undefined, families: ReadonlySet<string>, ids: ReadonlySet<string>): QuestDef[] {
+  const fit = pool(period, difficulty).filter((q) => !ids.has(q.id) && !families.has(questFamily(q)) && feasible(q, hist));
+  if (fit.length || period === "monthly") return fit;
+  return pool(period, difficulty).filter((q) => q.legacy && !ids.has(q.id));
+}
+function pickQuests(userId: string, period: "daily" | "weekly", key: number, hist?: readonly WeekHistory[]): QuestSlot[] {
+  const slots: QuestSlot[] = [];
+  const families = new Set<string>();
+  for (const d of [0, 1, 2]) {
+    const options = period === "weekly" ? slotOptions("weekly", d, hist, families, new Set()) : pool(period, d);
+    const chosen = options[fnv(`${userId}:${period}:${key}:${d}`) % options.length];
+    families.add(questFamily(chosen));
+    slots.push({ id: chosen.id, progress: 0, done: false });
+  }
   if (period === "daily") {
     // @3: extra slots (a second normal quest), never the same quest twice
     for (let i = 3; i < ECONOMY.quests.dailySlots.length; i++) {
@@ -145,14 +202,29 @@ function pickQuests(userId: string, period: QuestDef["period"], key: number): Qu
   }
   return slots;
 }
+/** Three monthly slots (easy, normal, hard) from the play history; none when any slot has no feasible quest. */
+function pickMonthly(userId: string, month: number, hist: readonly WeekHistory[] | undefined): QuestSlot[] {
+  const slots: QuestSlot[] = [];
+  const families = new Set<string>();
+  for (const d of [0, 1, 2]) {
+    const options = slotOptions("monthly", d, hist, families, new Set());
+    if (!options.length) return [];
+    const chosen = options[fnv(`${userId}:monthly:${month}:${d}`) % options.length];
+    families.add(questFamily(chosen));
+    slots.push({ id: chosen.id, progress: 0, done: false });
+  }
+  return slots;
+}
 /** Quest coins / gems of a slot position (the amount of the slot, not of the quest). */
-export const questReward = (period: QuestDef["period"], index: number) =>
+export const questReward = (period: QuestPeriod, index: number) =>
   period === "daily"
     ? { coins: ECONOMY.quests.dailyCoins[index] ?? 0, gems: ECONOMY.quests.dailyGems[index] ?? 0 }
-    : { coins: ECONOMY.quests.weeklyCoins[index] ?? 0, gems: ECONOMY.quests.weeklyGems[index] ?? 0 };
+    : period === "monthly"
+      ? { coins: ECONOMY.quests.monthlyCoins[index] ?? 0, gems: ECONOMY.quests.monthlyGems[index] ?? 0 }
+      : { coins: ECONOMY.quests.weeklyCoins[index] ?? 0, gems: ECONOMY.quests.weeklyGems[index] ?? 0 };
 /** Slots that must be done for the all-done bonus (@3 daily: 3 of 4; a 3-slot day from before @3: all three). */
-export const questBonusAt = (period: QuestDef["period"], slots: number) => (period === "daily" ? Math.min(ECONOMY.quests.dailyBonusAt, slots) : slots);
-const bonusDue = (slots: QuestSlot[], period: QuestDef["period"]) => slots.filter((q) => q.done).length >= questBonusAt(period, slots.length);
+export const questBonusAt = (period: QuestPeriod, slots: number) => (period === "daily" ? Math.min(ECONOMY.quests.dailyBonusAt, slots) : slots);
+const bonusDue = (slots: QuestSlot[], period: QuestPeriod) => slots.filter((q) => q.done).length >= questBonusAt(period, slots.length);
 
 export function newEconState(userId: string, now: number): EconState {
   const day = economyDay(now);
@@ -171,6 +243,9 @@ export function newEconState(userId: string, now: number): EconState {
     week,
     weekly: pickQuests(userId, "weekly", week),
     weeklyAll: false,
+    month: economyMonth(now),
+    monthly: [],
+    monthlyAll: false,
     weekDays: [],
     lastPlayDay: -1,
     streak: 0,
@@ -185,14 +260,21 @@ export function newEconState(userId: string, now: number): EconState {
 export function rollover(state: EconState, userId: string, now: number): EconState {
   const day = economyDay(now);
   const week = economyWeek(now);
+  const month = economyMonth(now);
   let s = state;
   if (s.day !== day) s = { ...s, day, rewarded: 0, friend: 0, achMatches: 0, opp: {}, guestOpp: 0, aiStarts: 0, daily: pickQuests(userId, "daily", day), rerolls: 0, dailyAll: false };
-  if (s.week !== week) s = { ...s, week, weekly: pickQuests(userId, "weekly", week), weeklyAll: false, weeklyRerolls: 0, weekDays: [] };
+  if (s.week !== week) {
+    // the finished week joins the history (weeks without play count as empty ones); the new weekly slots are drawn from it
+    let hist = s.hist ?? [];
+    if (s.wk && s.wk.week < week) hist = [...hist, weekFinal(s.wk), ...Array.from({ length: Math.min(8, week - s.wk.week - 1) }, () => ({}))].slice(-8);
+    s = { ...s, week, hist, wk: undefined, weekly: pickQuests(userId, "weekly", week, hist), weeklyAll: false, weeklyRerolls: 0, weekDays: [] };
+  }
+  if (s.month !== month) s = { ...s, month, monthly: pickMonthly(userId, month, s.hist), monthlyAll: false };
   return s;
 }
 
 /** The daily budget covers one slot or all unfinished slots. Weekly has its own weekly budget. */
-export function replaceQuests(state: EconState, userId: string, period: QuestDef["period"], expected: number, selection: number | "all"): { ok: true; state: EconState } | { ok: false; message: string } {
+export function replaceQuests(state: EconState, userId: string, period: "daily" | "weekly", expected: number, selection: number | "all"): { ok: true; state: EconState } | { ok: false; message: string } {
   const daily = period === "daily";
   const key = daily ? state.day : state.week;
   const slots = state[period];
@@ -207,7 +289,8 @@ export function replaceQuests(state: EconState, userId: string, period: QuestDef
     if (slot.done || (selection !== "all" && selection !== index)) return slot;
     const definition = questById(slot.id);
     if (!definition) return slot;
-    const options = pool(period, definition.difficulty).filter((quest) => !currentIds.has(quest.id));
+    const others = new Set(slots.filter((_, k) => k !== index).map((q) => questFamily(questById(q.id) ?? definition)));
+    const options = daily ? pool(period, definition.difficulty).filter((quest) => !currentIds.has(quest.id)) : slotOptions("weekly", definition.difficulty, state.hist, others, currentIds);
     if (!options.length) return slot;
     const suffix = daily ? "" : "weekly:";
     const selected = options[fnv(`${userId}:reroll:${suffix}${key}:${index}`) % options.length];
@@ -222,12 +305,106 @@ export function rerollDaily(state: EconState, userId: string, index: number) {
   return replaceQuests(state, userId, "daily", state.day, index);
 }
 
-function questGain(def: QuestDef, m: { win: boolean; card: Card; newDay: boolean }): number {
-  if (def.metric === "play") return 1;
-  if (def.metric === "win") return m.win ? 1 : 0;
-  if (def.metric === "days") return m.newDay ? 1 : 0;
-  return (m.card[def.metric as Category] ?? 0) > 0 ? 1 : 0;
+/** What a finished match did, for quest progress (offline matches carry no card, score or win). */
+type QFacts = { mode: QuestMode; online: boolean; win: boolean; completed: boolean; score: number; card: Card | null; newDay: boolean };
+
+/** Progress of one slot after one match. Counting quests add; set quests (modes, special hands) and the win streak use `aux`. */
+function advance(def: QuestDef, slot: QuestSlot, f: QFacts): QuestSlot {
+  let progress = slot.progress;
+  let aux = slot.aux;
+  const card = f.online ? f.card : null;
+  switch (def.metric) {
+    case "play": progress += 1; break;
+    case "days": if (f.newDay) progress += 1; break;
+    case "win": if (f.online && f.win) progress += 1; break;
+    case "modes": aux = (aux ?? 0) | MODE_BIT[f.mode]; progress = popcount(aux); break;
+    case "offai": if (!f.online && f.mode === "ai") progress += 1; break;
+    case "solo": if (!f.online && f.mode === "solo") progress += 1; break;
+    case "friend": if (f.online && f.mode === "friend") progress += 1; break;
+    case "random": if (f.online && f.mode === "random") progress += 1; break;
+    case "upper": if (card && upperSum(card) >= 63) progress += 1; break;
+    case "score": if (card && f.score >= (def.min ?? 0)) progress += 1; break;
+    case "special":
+      if (card) {
+        for (const c of SPECIALS) if ((card[c] ?? 0) > 0) aux = (aux ?? 0) | (1 << SPECIALS.indexOf(c));
+        progress = popcount(aux ?? 0);
+      }
+      break;
+    case "streak":
+      if (f.online && f.mode === "random") {
+        const run = f.win ? (aux ?? 0) + 1 : f.completed ? 0 : aux ?? 0;
+        aux = run;
+        progress = Math.max(progress, run);
+      }
+      break;
+    case "dy": case "pz": case "pzday": break; // Today's Yacht / Puzzle events only (applyDailyEvent)
+    default: if (card && (card[def.metric as Category] ?? 0) > 0) progress += 1;
+  }
+  progress = Math.min(def.count, progress);
+  return { ...slot, progress, done: progress >= def.count, ...(aux !== undefined ? { aux } : {}) };
 }
+const PERIOD_LABEL: Record<QuestPeriod, string> = { daily: questsKo["quest.period.daily"], weekly: questsKo["quest.period.weekly"], monthly: questsKo["quest.period.monthly"] };
+/**
+ * Run `step` over the daily, weekly and monthly slots; every slot finished by it pays its slot reward once (ledger key
+ * `q:<period>:<key>:<id>`), and the monthly bonus is paid once when all three monthly slots are done.
+ */
+function progressAll(state: EconState, grants: Grant[], step: (def: QuestDef, slot: QuestSlot) => QuestSlot): EconState {
+  let doneMonthly = 0;
+  const run = (slots: QuestSlot[], period: QuestPeriod, key: number) =>
+    slots.map((slot, i) => {
+      if (slot.done) return slot;
+      const def = questById(slot.id);
+      if (!def) return slot;
+      const next = step(def, slot);
+      if (next.done) {
+        if (period === "monthly") doneMonthly++;
+        grants.push({ key: `q:${period}:${key}:${slot.id}`, kind: "quest", ...questReward(period, i), label: `${PERIOD_LABEL[period]} 퀘스트 · ${def.label}` });
+      }
+      return next;
+    });
+  let next: EconState = { ...state, daily: run(state.daily, "daily", state.day), weekly: run(state.weekly, "weekly", state.week) };
+  if (state.monthly?.length) next = { ...next, monthly: run(state.monthly, "monthly", state.month ?? 0) };
+  const c = { ...next.counters };
+  if (doneMonthly) c.monthlySlots = (c.monthlySlots ?? 0) + doneMonthly;
+  if (!next.monthlyAll && next.monthly?.length === 3 && next.monthly.every((q) => q.done)) {
+    next = { ...next, monthlyAll: true };
+    c.monthlyAll = (c.monthlyAll ?? 0) + 1;
+    grants.push({ key: `qb:monthly:${next.month}`, kind: "quest-bonus", ...ECONOMY.quests.monthlyAllBonus, label: questsKo["quest.monthly.allDone"] });
+  }
+  return { ...next, counters: c };
+}
+/** Keep the facts of the week (statistics of the play history that the next assignments are drawn from). */
+function trackWeek(state: EconState, f: QFacts): EconState {
+  const w = state.wk && state.wk.week === state.week ? state.wk : { week: state.week, s: {}, modes: 0, sp: 0, run: 0, maxRun: 0 };
+  const s = { ...w.s };
+  const inc = (k: string) => (s[k] = (s[k] ?? 0) + 1);
+  let { modes, sp, run, maxRun } = w;
+  inc("play");
+  if (f.newDay) inc("days");
+  modes |= MODE_BIT[f.mode];
+  if (!f.online) {
+    if (f.mode === "ai") inc("offai");
+    if (f.mode === "solo") inc("solo");
+  } else {
+    if (f.win) inc("win");
+    if (f.mode === "friend") inc("friend");
+    if (f.mode === "random") {
+      inc("random");
+      run = f.win ? run + 1 : f.completed ? 0 : run;
+      maxRun = Math.max(maxRun, run);
+    }
+    const card = f.card;
+    if (card) {
+      for (const c of categories) if ((card[c] ?? 0) > 0) inc(c);
+      if (upperSum(card) >= 63) inc("upper");
+      for (const c of SPECIALS) if ((card[c] ?? 0) > 0) sp |= 1 << SPECIALS.indexOf(c);
+    }
+    for (const t of SCORE_STATS) if (f.score >= t) inc(`s${t}`);
+  }
+  return { ...state, wk: { week: state.week, s, modes, sp, run, maxRun } };
+}
+/** An own forfeit of a quick match ends the win-streak quests (the opponent's forfeit does not). */
+const endRuns = (slots: QuestSlot[]) => slots.map((q) => (questById(q.id)?.metric === "streak" && !q.done && q.aux ? { ...q, aux: 0 } : q));
 
 /* --------------------------------------------------------------- matches --------------------------------------------------------------- */
 
@@ -332,7 +509,7 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   const ownForfeit = !completed && input.outcome === "loss";
   const oppForfeit = !completed && input.outcome === "win";
   const countable = completed || (oppForfeit && filled(input.card) >= ECONOMY.forfeitCompletionMinCategories);
-  if (input.kind === "random" && (ownForfeit || !countable)) state = { ...state, streak: 0 };
+  if (input.kind === "random" && (ownForfeit || !countable)) state = { ...state, streak: 0, weekly: endRuns(state.weekly), monthly: state.monthly && endRuns(state.monthly), wk: state.wk && { ...state.wk, run: 0 } };
   if (!countable) return { state, grants, countable: false, rewarded: false, position: null, reason: ownForfeit ? "own-forfeit" : "too-short" };
 
   // EA-1: self-play against this account's own linked guest key grants and counts nothing (the record is kept)
@@ -422,16 +599,9 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   const newDay = state.lastPlayDay !== state.day;
   const weekDays = newDay && !state.weekDays.includes(state.day) ? [...state.weekDays, state.day] : state.weekDays;
   state = { ...state, lastPlayDay: state.day, weekDays };
-  const progress = (slots: QuestSlot[], period: "daily" | "weekly", periodKey: number) =>
-    slots.map((slot, i) => {
-      if (slot.done) return slot;
-      const def = questById(slot.id)!;
-      const p = Math.min(def.count, slot.progress + questGain(def, { win, card: input.card, newDay }));
-      const done = p >= def.count;
-      if (done) grants.push({ key: `q:${period}:${periodKey}:${slot.id}`, kind: "quest", ...questReward(period, i), label: `${period === "daily" ? "일일" : "주간"} 퀘스트 · ${def.label}` });
-      return { ...slot, progress: p, done };
-    });
-  state = { ...state, daily: progress(state.daily, "daily", state.day), weekly: progress(state.weekly, "weekly", state.week) };
+  const mode: QuestMode = input.kind === "ai" ? "ai" : input.kind;
+  const facts: QFacts = { mode, online: true, win, completed, score: input.score, card: input.card, newDay };
+  state = trackWeek(progressAll(state, grants, (def, slot) => advance(def, slot, facts)), facts);
   let dailyQuestCompleted = false;
   if (!state.dailyAll && bonusDue(state.daily, "daily")) {
     state = { ...state, dailyAll: true };
@@ -530,17 +700,9 @@ export function applyOffline(prev: EconState, input: OfflineInput, account: { us
   const newDay = state.lastPlayDay !== state.day;
   const weekDays = newDay && !state.weekDays.includes(state.day) ? [...state.weekDays, state.day] : state.weekDays;
   state = { ...state, lastPlayDay: state.day, weekDays };
-  const progress = (slots: QuestSlot[], period: "daily" | "weekly", periodKey: number) =>
-    slots.map((slot, i) => {
-      if (slot.done) return slot;
-      const def = questById(slot.id)!;
-      if (def.metric !== "play" && def.metric !== "days") return slot; // score / dice / win quests: online only
-      const p = Math.min(def.count, slot.progress + (def.metric === "play" ? 1 : newDay ? 1 : 0));
-      const done = p >= def.count;
-      if (done) grants.push({ key: `q:${period}:${periodKey}:${slot.id}`, kind: "quest", ...questReward(period, i), label: `${period === "daily" ? "일일" : "주간"} 퀘스트 · ${def.label}` });
-      return { ...slot, progress: p, done };
-    });
-  state = { ...state, daily: progress(state.daily, "daily", state.day), weekly: progress(state.weekly, "weekly", state.week) };
+  // offline matches progress play-count, play-day, mode-variety and offline-mode quests only (no score, dice or win facts offline)
+  const facts: QFacts = { mode: input.mode, online: false, win: false, completed: true, score: 0, card: null, newDay };
+  state = trackWeek(progressAll(state, grants, (def, slot) => advance(def, slot, facts)), facts);
   let dailyQuestCompleted = false;
   if (!state.dailyAll && bonusDue(state.daily, "daily")) {
     state = { ...state, dailyAll: true };
@@ -567,12 +729,6 @@ export function applyOffline(prev: EconState, input: OfflineInput, account: { us
 }
 
 const DIFFICULTY_LABEL = ["매우 쉬움", "쉬움", "보통", "어려움", "매우 어려움"] as const;
-
-const popcount = (n: number) => {
-  let c = 0;
-  for (let x = n; x; x &= x - 1) c++;
-  return c;
-};
 
 /* ------------------------------------------------------------ ACHIEVE-2 ------------------------------------------------------------ */
 
@@ -601,6 +757,10 @@ export function a2MatchFacts(input: Pick<RewardInput, "kind" | "outcome" | "scor
   max.upperBest = upper;
   if (UPPER.every((c, i) => (card[c] ?? 0) >= 3 * (i + 1))) inc("upperPar");
   if (input.score >= 250) inc("t250");
+  if (input.score >= 220) inc("t220");
+  if (input.score >= 180) inc("t180");
+  if ((card.small ?? 0) > 0) inc("small");
+  if ((card.four ?? 0) > 0) inc("four");
   if ((["four", "full", "small", "large", "yacht"] as const).every((c) => (card[c] ?? 0) > 0)) inc("allSpecial");
   if ((card.choice ?? 0) >= 28) inc("choice28");
   if ((card.four ?? 0) >= 28) inc("four28");
@@ -663,12 +823,64 @@ export function foldA2(counters: Record<string, number>, seen: readonly string[]
 export function unlockAchievements(state: EconState): { state: EconState; grants: Grant[] } {
   const grants: Grant[] = [];
   const have = new Set(state.achievements);
+  // derived counter: every mode finished at least once (quick, friend, offline AI, solo, local)
+  const k = state.counters;
+  const modesAll = (k.random ?? 0) > 0 && (k.friend ?? 0) > 0 && (k.offAi ?? 0) > 0 && (k.offSolo ?? 0) > 0 && (k.offLocal ?? 0) > 0 ? 1 : 0;
+  if ((k.modesAll ?? 0) !== modesAll) state = { ...state, counters: { ...k, modesAll } };
   for (const a of ACHIEVEMENTS) {
-    if (have.has(a.id) || (state.counters[a.key] ?? 0) < a.count) continue;
+    // retired achievements (server AI) are never unlocked again; the ones already earned stay
+    if (a.retired || have.has(a.id) || (state.counters[a.key] ?? 0) < a.count) continue;
     have.add(a.id);
     grants.push({ key: `a:${a.id}`, kind: "achievement", coins: a.coins, gems: a.gems, label: `업적 · ${a.label}`, ...(a.item ? { item: a.item } : {}) });
   }
   return grants.length ? { state: { ...state, achievements: [...have] }, grants } : { state, grants };
+}
+
+/* ------------------------------------------------- Today's Yacht / Puzzle (QUEST-ACHIEVE-EXPAND-1) ------------------------------------------------- */
+
+/**
+ * A finished Today's Yacht official challenge (`dy`, once a day) or a correct Today's Puzzle answer (`pz`; `clear`: every
+ * question of that day is now solved). The caller (worker daily API) delivers each event once, keyed by `dq:<date>` /
+ * `pz:<date>:<id>`; the quest rewards themselves are idempotent through their own ledger keys.
+ */
+export type DailyEvent = { type: "dy"; endedAt: number; score: number } | { type: "pz"; endedAt: number; clear: boolean };
+export function applyDailyEvent(prev: EconState, ev: DailyEvent, account: { userId: string }): { state: EconState; grants: Grant[] } {
+  let state = rollover(prev, account.userId, ev.endedAt);
+  const grants: Grant[] = [];
+  const c = { ...state.counters };
+  const w = state.wk && state.wk.week === state.week ? state.wk : { week: state.week, s: {}, modes: 0, sp: 0, run: 0, maxRun: 0 };
+  const s = { ...w.s };
+  const gain: Record<string, number> = {};
+  const inc = (k: string) => {
+    gain[k] = (gain[k] ?? 0) + 1;
+    s[k] = (s[k] ?? 0) + 1;
+  };
+  if (ev.type === "dy") {
+    inc("dy");
+    c.dyDays = (c.dyDays ?? 0) + 1;
+    if (ev.score >= 200) c.dyS200 = (c.dyS200 ?? 0) + 1;
+  } else {
+    inc("pz");
+    c.pzSolved = (c.pzSolved ?? 0) + 1;
+    const cur = state.pzDay?.day === state.day ? state.pzDay : { day: state.day, n: 0, clear: false };
+    const n = cur.n + 1;
+    if (n === 3) inc("pzday");
+    let clear = cur.clear;
+    if (ev.clear && !clear) {
+      clear = true;
+      c.pzClear = (c.pzClear ?? 0) + 1;
+    }
+    state = { ...state, pzDay: { day: state.day, n, clear } };
+  }
+  state = { ...state, counters: c, wk: { ...w, s } };
+  state = progressAll(state, grants, (def, slot) => {
+    const n = gain[def.metric] ?? 0;
+    if (!n) return slot;
+    const progress = Math.min(def.count, slot.progress + n);
+    return { ...slot, progress, done: progress >= def.count };
+  });
+  const unlocked = unlockAchievements(state);
+  return { state: unlocked.state, grants: [...grants, ...unlocked.grants] };
 }
 
 /** Sanity check of a stored state (corrupt JSON must never crash the account): fall back to a fresh one. */

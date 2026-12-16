@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarCheck, ChartNoAxesColumn, ChartNoAxesColumnIncreasing, Check, CircleHelp, Clock, Coins, Dices, Gem, Gift, House, RefreshCw, Sparkles, Trophy, type LucideIcon } from "lucide-react";
 import { Coach, useCoach } from "../../ui/Coach";
 import { QUEST_STEPS, ACHIEVEMENT_STEPS } from "../../ui/feature-guides";
-import { ECONOMY, QUESTS, nextDayStart, nextWeekStart, type QuestMetric } from "../../economy/live/config";
+import { ECONOMY, QUESTS, nextDayStart, nextMonthStart, nextWeekStart, type QuestDef, type QuestMetric } from "../../economy/live/config";
 import { rerollQuest, type Snapshot } from "../../identity/economy-client";
 import { questBonusAt } from "../../economy/live/rewards";
 import { serverFeatures } from "../../online/client";
@@ -12,6 +12,7 @@ import { Gate, useEconomy } from "../EconomyPages";
 import { AchievementsPanel } from "../achievements/AchievementsPanel";
 import type { Route } from "../../routes";
 import { cue, newlyDone } from "../../feedback/feedback";
+import { t, type MessageKey } from "../../i18n";
 import "./quests.css";
 
 /**
@@ -22,11 +23,16 @@ import "./quests.css";
  * balance, D-273). The achievements tab is the achievements track's panel; this page only owns the tab container.
  */
 type Go = (r: Route) => void;
-type Period = "daily" | "weekly";
+type Period = "daily" | "weekly" | "monthly";
 
 const METRIC_ICON: Partial<Record<QuestMetric, LucideIcon>> = {
   play: Dices, win: Trophy, full: House, small: ChartNoAxesColumn, large: ChartNoAxesColumnIncreasing, yacht: Sparkles, days: CalendarCheck,
+  dy: CalendarCheck, pz: CalendarCheck, pzday: CalendarCheck, score: Trophy, upper: ChartNoAxesColumnIncreasing, special: Sparkles, streak: Trophy,
 };
+/** Offline games (server-verified) move only these quest kinds; the others need an online match. */
+const OFFLINE_METRICS: readonly QuestMetric[] = ["play", "days", "modes", "offai", "solo"];
+/** Screen text of a quest: the dictionary text of the newer quests (English included), else the Korean label. */
+const questText = (def: QuestDef) => (def.labelKey ? t(def.labelKey as MessageKey) : def.label);
 const DIFFICULTY = ["쉬움", "보통", "어려움"] as const;
 
 export const untilText = (t: number, now = Date.now()) => {
@@ -36,6 +42,7 @@ export const untilText = (t: number, now = Date.now()) => {
 
 /** Free re-rolls left in this period (weekly: absent on Workers before the weekly re-roll = none offered). */
 export function rerollsLeft(state: Snapshot["state"], period: Period) {
+  if (period === "monthly") return 0;
   if (period === "daily") return Math.max(0, ECONOMY.quests.dailyRerolls - state.rerolls);
   return state.weeklyRerolls === undefined ? 0 : Math.max(0, 1 - state.weeklyRerolls);
 }
@@ -87,7 +94,7 @@ function useNow(ms = 30_000) {
 
 export function QuestsPage({ server, go, achievements }: { server: string | null; go: Go; achievements: boolean }) {
   const [period, setPeriod] = useState<Period>("daily");
-  const [replace, setReplace] = useState<{ period: Period; expected: number } | null>(null);
+  const [replace, setReplace] = useState<{ period: "daily" | "weekly"; expected: number } | null>(null);
   const { snap, error, busy, act } = useEconomy(server);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
@@ -99,7 +106,9 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
   const now = useNow();
   const guideId = achievements ? "achievements" : "quests";
   const tour = useCoach(guideId, !!snap);
-  const tabs: { id: Period | "achievements"; label: string }[] = [{ id: "daily", label: "일일" }, { id: "weekly", label: "주간" }, { id: "achievements", label: "업적" }];
+  // the monthly challenge exists once the Worker reports it (an older Worker has no `monthly` field)
+  const monthlyTab = snap?.state.monthly !== undefined ? [{ id: "monthly" as const, label: t("quest.monthly.tab") }] : [];
+  const tabs: { id: Period | "achievements"; label: string }[] = [{ id: "daily", label: "일일" }, { id: "weekly", label: "주간" }, ...monthlyTab, { id: "achievements", label: "업적" }];
   const current = achievements ? "achievements" : period;
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const choose = (id: Period | "achievements") => {
@@ -114,20 +123,21 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
     const before = prevState.current;
     prevState.current = snap?.state ?? null;
     if (!snap || !before) return;
-    const ids = [...newlyDone(before.daily, snap.state.daily), ...newlyDone(before.weekly, snap.state.weekly)];
+    const ids = [...newlyDone(before.daily, snap.state.daily), ...newlyDone(before.weekly, snap.state.weekly), ...newlyDone(before.monthly ?? [], snap.state.monthly ?? [])];
     if (!ids.length) return;
     cue("reward");
     setJustDone(ids);
     const t = window.setTimeout(() => setJustDone([]), 1200);
     return () => window.clearTimeout(t);
   }, [snap]);
-  const count = (p: Period) => snap ? `${snap.state[p].filter((q) => q.done).length}/${snap.state[p].length}` : "";
+  const count = (p: Period) => { const l = snap?.state[p] ?? []; return snap && l.length ? `${l.filter((q) => q.done).length}/${l.length}` : ""; };
 
   const card = (q: { id: string; progress: number; done: boolean }, i: number, p: Period) => {
     const def = QUESTS.find((d) => d.id === q.id);
     if (!def || !snap) return null;
-    const coins = (p === "daily" ? ECONOMY.quests.dailyCoins[i] : ECONOMY.quests.weeklyCoins[i]) ?? 0;
-    const gems = (p === "daily" ? ECONOMY.quests.dailyGems[i] : ECONOMY.quests.weeklyGems[i]) ?? 0;
+    const rewards = p === "daily" ? [ECONOMY.quests.dailyCoins, ECONOMY.quests.dailyGems] : p === "monthly" ? [ECONOMY.quests.monthlyCoins, ECONOMY.quests.monthlyGems] : [ECONOMY.quests.weeklyCoins, ECONOMY.quests.weeklyGems];
+    const coins = rewards[0][i] ?? 0;
+    const gems = rewards[1][i] ?? 0;
     const Icon = METRIC_ICON[def.metric] ?? Dices;
     const value = Math.min(q.progress, def.count);
     const canReroll = !q.done && p === "daily" && snap.state.rerolls < ECONOMY.quests.dailyRerolls;
@@ -136,12 +146,12 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
         <span className="quest-icon" aria-hidden="true">{q.done ? <Check size={20} /> : <Icon size={20} />}</span>
         <span className="quest-label">
           <span className="quest-title">
-            <strong>{def.label}</strong>
+            <strong>{questText(def)}</strong>
             <span className={`quest-diff d${def.difficulty}`}>{DIFFICULTY[def.difficulty]}</span>
             {/* BUG-OFFLINE-PROGRESS (D-603): offline games move only play-count and play-day quests */}
-            {offline && def.metric !== "play" && def.metric !== "days" && <span className="quest-online" title="오프라인 경기는 반영되지 않아요">온라인 경기만</span>}
+            {offline && !OFFLINE_METRICS.includes(def.metric) && <span className="quest-online" title="오프라인 경기는 반영되지 않아요">온라인 경기만</span>}
           </span>
-          <span className="quest-bar" role="progressbar" aria-label={`${def.label} 진행도`} aria-valuemin={0} aria-valuemax={def.count} aria-valuenow={value}>
+          <span className="quest-bar" role="progressbar" aria-label={`${questText(def)} 진행도`} aria-valuemin={0} aria-valuemax={def.count} aria-valuenow={value}>
             <i style={{ width: `${(value / def.count) * 100}%` }} />
           </span>
           <span className="quest-meta">
@@ -153,7 +163,7 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
           <span className="quest-state"><Check size={14} aria-hidden="true" /> 완료</span>
         ) : canReroll ? (
           <button type="button" className="secondary quest-reroll-one" disabled={busy}
-            onClick={() => void act(() => rerollQuest(server!, i, "daily", snap.state.day))} aria-label={`${def.label} 교체`}>
+            onClick={() => void act(() => rerollQuest(server!, i, "daily", snap.state.day))} aria-label={`${questText(def)} 교체`}>
             <RefreshCw size={14} aria-hidden="true" /> 교체
           </button>
         ) : null}
@@ -162,21 +172,23 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
   };
 
   const panel = (s: Snapshot) => {
-    const list = s.state[period];
+    const list = s.state[period] ?? [];
+    const monthly = period === "monthly";
     const done = list.filter((q) => q.done).length;
-    const bonus = period === "daily" ? ECONOMY.quests.dailyAllBonus : ECONOMY.quests.weeklyAllBonus;
-    const bonusPaid = s.state[period === "daily" ? "dailyAll" : "weeklyAll"];
+    const bonus = period === "daily" ? ECONOMY.quests.dailyAllBonus : monthly ? ECONOMY.quests.monthlyAllBonus : ECONOMY.quests.weeklyAllBonus;
+    const bonusPaid = period === "daily" ? s.state.dailyAll : monthly ? !!s.state.monthlyAll : s.state.weeklyAll;
     const bonusAt = questBonusAt(period, list.length);
     const left = rerollsLeft(s.state, period);
     const open = list.some((q) => !q.done);
     const allReroll = s.state.weeklyRerolls !== undefined && open && left > 0;
-    const reset = period === "daily" ? nextDayStart(now) : nextWeekStart(now);
+    const reset = period === "daily" ? nextDayStart(now) : monthly ? nextMonthStart(now) : nextWeekStart(now);
     return (
-      <div role="tabpanel" id={`quest-panel-${period}`} aria-label={period === "daily" ? "일일" : "주간"} className="quest-panel">
+      <div role="tabpanel" id={`quest-panel-${period}`} aria-label={period === "daily" ? "일일" : monthly ? t("quest.monthly.tab") : "주간"} className="quest-panel">
+        {monthly && !list.length ? <p className="econ-note" role="status">{t("quest.monthly.closed")}</p> : <>
         <div className={"quest-summary" + (bonusPaid ? " complete" : "")}>
           <div className="quest-summary-head">
-            <h2 className="econ-sub">{period === "daily" ? "일일 퀘스트" : "주간 퀘스트"}</h2>
-            <span className="quest-chip" title={period === "daily" ? "매일 00:00(한국 시간) 초기화" : "매주 월요일 00:00(한국 시간) 초기화"}>
+            <h2 className="econ-sub">{period === "daily" ? "일일 퀘스트" : monthly ? t("quest.monthly.title") : "주간 퀘스트"}</h2>
+            <span className="quest-chip" title={period === "daily" ? "매일 00:00(한국 시간) 초기화" : monthly ? t("quest.monthly.resetTitle") : "매주 월요일 00:00(한국 시간) 초기화"}>
               <Clock size={13} aria-hidden="true" /> {untilText(reset, now)} 뒤 초기화
             </span>
           </div>
@@ -192,17 +204,18 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
             <Reward coins={bonus.coins} gems={bonus.gems} />
             <span className="quest-bonus-state">{bonusPaid ? <><Check size={13} aria-hidden="true" /> 받음</> : `${Math.max(0, bonusAt - done)}개 남음`}</span>
           </div>
-          <p className="quest-reset">{period === "daily" ? "매일" : "매주 월요일"} 00:00(한국 시간)에 새 퀘스트로 바뀌어요.</p>
+          <p className="quest-reset">{monthly ? t("quest.monthly.resetNote") : `${period === "daily" ? "매일" : "매주 월요일"} 00:00(한국 시간)에 새 퀘스트로 바뀌어요.`}</p>
         </div>
         {period === "daily" && s.config === ECONOMY.version && <DailyMatchBonus state={s.state} />}
         <ul className="quest-list quest-cards">{list.map((q, i) => card(q, i, period))}</ul>
-        {open && (s.state.weeklyRerolls !== undefined || period === "daily") && <div className="quest-reroll">
+        {open && !monthly && (s.state.weeklyRerolls !== undefined || period === "daily") && <div className="quest-reroll">
           <p><RefreshCw size={14} aria-hidden="true" /> <b>무료 교체 {left}회 남음</b>
             <span>{period === "daily" ? " · 하루 한 번, 퀘스트 하나 또는 미완료 전체" : " · 주에 한 번, 미완료 퀘스트 전체"}</span></p>
           {allReroll && <button type="button" className="secondary" disabled={busy} onClick={() => setReplace({
             period, expected: period === "daily" ? s.state.day : s.state.week,
           })}><RefreshCw size={15} aria-hidden="true" /> 미완료 전체 교체</button>}
         </div>}
+        </>}
       </div>
     );
   };
@@ -249,7 +262,8 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
             {panel(snap)}
             <details className="quest-rules">
               <summary>어떤 경기가 진행되나요?</summary>
-              <p>빠른 대전·친구 대전·서버 AI 대전을 끝까지 마친 경기가 모든 퀘스트에 반영돼요. 본인 기권은 포함되지 않아요.</p>
+              <p>빠른 대전·친구 대전을 끝까지 마친 경기가 모든 퀘스트에 반영돼요. 본인 기권은 포함되지 않아요.</p>
+              <p>{t("quest.help.modes")}</p>
               {offline
                 ? <p>로컬 AI·1인 플레이·로컬 대전은 서버가 확인한 경기만 경기 수·플레이 일수 퀘스트에 반영돼요.</p>
                 : <p>로컬 AI·로컬 대전은 포함되지 않아요.</p>}

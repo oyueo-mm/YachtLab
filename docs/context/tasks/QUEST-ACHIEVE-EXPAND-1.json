@@ -1,0 +1,71 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "QUEST-ACHIEVE-EXPAND-1",
+  "goal": "OWNER-FEEDBACK-1216 §10 주간 퀘스트·업적 확장: 전수 조사, 후보 설계, 주간·월간 발행량 시뮬레이션(확정은 OWNER 승인)",
+  "cycle": "OWNER-FEEDBACK-1216",
+  "track": "F 경제",
+  "status": "review",
+  "thread": "Expand weekly quests and achievements",
+  "branch": "claude/project-thread-ga42sx",
+  "prs": [
+    709
+  ],
+  "head": null,
+  "last_success_step": "구현(config·rewards·worker 이벤트·월간 탭·i18n 키)·시험·정책 승인 기록(proposed) 완료, 독립 검증 대기",
+  "tests": [
+    {
+      "name": "npx tsx scripts/economy/quest-expand-1-sim.ts (평가 시드 6401~6403, 유형당 시드당 40명)",
+      "result": "pass"
+    },
+    {
+      "name": "npx vitest run (전체 2,76x건; 관련 시험 갱신 후 재실행)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증(경제·보안, high)",
+    "수동 Worker 승인(D-143) 링크 안내(병합·배포 가능해진 뒤)",
+    "LANG-EN-1(#710) 병합 뒤 questsEn을 영어 사전에 등록"
+  ],
+  "decisions": [
+    {
+      "what": "패키지 B 채택, 이력 기반 배정(최근 4주 평균 ≥ 목표, 없으면 현행 풀), 월간 ×0.5 코인만, 서버 AI 조건 제거",
+      "why": "OWNER 12-16 결정과 보완 6항",
+      "ref": "docs/economy/QUEST-ACHIEVE-EXPAND-1.md, D-1500"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "패키지 B·후보 규모·월간 ×0.5 코인만·오프라인 승리 퀘스트 보류·교체 1회 유지(방향)",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeP14qebpHoNvL4vVWCFgDrX"
+    },
+    {
+      "item": "구현 후 Worker 배포(D-143 수동 승인)·정책 승인 기록",
+      "state": "pending"
+    },
+    {
+      "item": "AI 사냥꾼 아이템 이관·신규 업적 보석 유지·#708 보고만",
+      "state": "approved",
+      "ref": "코디네이터 전달(OWNER 결정, 12-16)"
+    }
+  ],
+  "next_steps": [
+    "독립 검증 요청",
+    "검증 통과 후 병합 순서 조율(#708·#711·#710과 겹침 확인)",
+    "수동 Worker 승인 링크를 코디네이터에 전달"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "effort": "medium",
+    "model": "claude-sonnet-5-5",
+    "verified": "unverifiable",
+    "rationale": "조사·시뮬레이션 문서화(코드 변경 없음)"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-15T20:52:53Z"
+}

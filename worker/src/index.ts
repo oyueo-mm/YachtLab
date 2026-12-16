@@ -12,7 +12,7 @@ import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline
 import type { OfflineDifficulty, OfflineMode } from "../../src/economy/live/offline";
 import { RewardGrants, type GrantRecord } from "./grants";
 import { RetentionStore, type DailyContentActivity } from "./retention";
-import { guestTag, type RewardInput } from "../../src/economy/live/rewards";
+import { guestTag, type DailyEvent, type RewardInput } from "../../src/economy/live/rewards";
 import { ECONOMY } from "../../src/economy/live/config";
 import { itemById } from "../../src/economy/live/catalog";
 
@@ -698,6 +698,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
         await this.payDailyChallenge(a.date, a.mode);
         // DAILY-2: with the ranking on, the official result is the "first" row and every finished attempt can raise the "best" row
         if (a.mode === "official") {
+          this.dailyQuestEvent(`dq:${a.date}`, { type: "dy", endedAt: Date.now(), score });
           await board.count("completed");
           await board.count(`score.${Math.floor(score / 25) * 25}`); // anonymous distribution for the operator report
           await board.count("score.sum", score);
@@ -805,6 +806,17 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   async dailyPuzzleResults(ids: string[]) {
     return this.dailyStore.puzzleResults(ids.slice(0, 10));
   }
+  /** QUEST-ACHIEVE-EXPAND-1: hand a finished official challenge / a correct puzzle answer to the quests and achievements (once per key; never throws). */
+  private dailyQuestEvent(key: string, event: DailyEvent) {
+    try {
+      const p = this.store.profile();
+      if (!p || !this.economyOn || this.member.standing(event.endedAt).suspended) return;
+      this.welcome(event.endedAt);
+      this.econ.applyDailyEvent(p.userId, key, event, Date.now());
+    } catch (e) {
+      console.error("DAILY_QUEST_EVENT_FAILED", e instanceof Error ? e.message : String(e));
+    }
+  }
   async dailyRetryInfo(date: string, ids: string[]) {
     return this.dailyStore.retryInfo(date, ids);
   }
@@ -819,6 +831,11 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   }
   async dailyAnswer(date: string, result: PuzzleResult): Promise<{ result: PuzzleResult; first: boolean; retried?: boolean; reward: PuzzleReward | null }> {
     const stored = this.dailyStore.answerPuzzle(date, result);
+    if (stored.result.correct && !stored.result.puzzleId.startsWith("rerun:")) {
+      const ids = puzzlesOf(date).map((x) => x.id);
+      const clear = ids.length > 0 && !ids.some((i) => i.startsWith("rerun:")) && this.dailyStore.puzzleResults(ids).filter((r) => r.correct).length === ids.length;
+      this.dailyQuestEvent(`pz:${date}:${stored.result.puzzleId}`, { type: "pz", endedAt: Date.now(), clear });
+    }
     // DAILY-REWARD-1: only the FIRST answer of a puzzle is graded for the record, so only a correct first answer can pay
     // (a retry of the same answer re-runs the idempotent grant, so a failed payout heals; a paid one is a duplicate)
     const paid = stored.result.correct ? this.payDailyPuzzle(date, stored.result.puzzleId) : null;

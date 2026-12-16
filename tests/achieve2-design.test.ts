@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ACHIEVEMENTS as PAID, ACHIEVEMENTS_V1 as ACHIEVEMENTS, ECONOMY } from "../src/economy/live/config";
+import { ACHIEVEMENTS as PAID, ACHIEVEMENTS_V1 as ACHIEVEMENTS, ACHIEVEMENTS_V3, ECONOMY } from "../src/economy/live/config";
 import { ACHIEVEMENTS_V2, ACHIEVEMENT_ITEMS_V2 } from "../src/economy/live/achievements-v2";
 import { itemById } from "../src/economy/live/catalog";
 import { GROUPS_V2, buildUnits, categoryV2, groupCounts, previewDefs, summarize } from "../src/engagement/achievements-model";
@@ -18,7 +18,7 @@ describe("ACHIEVE-2 design data", () => {
 
   it("fills the §6.1 category plan once live achievements are re-filed", () => {
     const n: Record<string, number> = {};
-    for (const d of previewDefs()) n[d.group] = (n[d.group] ?? 0) + 1;
+    for (const d of previewDefs().filter((x) => !ACHIEVEMENTS_V3.some((v) => v.id === x.id))) n[d.group] = (n[d.group] ?? 0) + 1;
     expect(n).toEqual({ play: 20, ai: 20, skill: 20, luck: 20, online: 18, collection: 20, activity: 15, hidden: 10 });
     expect(GROUPS_V2.map((g) => g.id).sort()).toEqual(Object.keys(n).sort());
     // re-filing is presentation only: the live definitions keep their own group
@@ -50,13 +50,13 @@ describe("ACHIEVE-2 design data", () => {
   it("pays the 96 non-device achievements on the server at the BAL scale (D-425); device records never reach the payout list", () => {
     const v2 = new Map(ACHIEVEMENTS_V2.map((a) => [a.id, a]));
     const paid = PAID.filter((a) => v2.has(a.id));
-    expect(PAID.length).toBe(38 + 96);
+    expect(PAID.length).toBe(38 + 96 + 34);
     expect(paid.length).toBe(96);
     expect(paid.some((a) => v2.get(a.id)!.verify === "device")).toBe(false);
     expect(ECONOMY.achievementsV2Scale).toEqual({ coins: 1, gems: 0.5 });
     for (const a of paid) {
       const d = v2.get(a.id)!;
-      expect([a.coins, a.gems, a.item, a.key, a.count], a.id).toEqual([Math.round(d.coins * ECONOMY.achievementsV2Scale.coins), Math.round(d.gems * ECONOMY.achievementsV2Scale.gems), d.item, d.key, d.count]);
+      expect([a.coins, a.gems, a.item, a.key, a.count], a.id).toEqual([Math.round(d.coins * ECONOMY.achievementsV2Scale.coins), Math.round(d.gems * ECONOMY.achievementsV2Scale.gems), a.id === "ai.off.play.200" ? "title.ach.ai_hunter" : d.item, d.key, d.count]);
     }
     // the 38 original achievements are first and unchanged in order
     expect(PAID.slice(0, 38).map((a) => a.id)).toEqual(ACHIEVEMENTS.map((a) => a.id));
@@ -65,9 +65,9 @@ describe("ACHIEVE-2 design data", () => {
     expect([...files("worker/src"), "src/economy/live/rewards.ts", "src/economy/live/config.ts"].filter((f) => /\.(ts|tsx)$/.test(f) && readFileSync(f, "utf8").includes("achievements-model"))).toEqual([]);
   });
 
-  it("previews 143 achievements as fewer cards and keeps hidden ones locked", () => {
+  it("previews 143 + 34 new − 8 retired (locked) achievements as fewer cards and keeps hidden ones locked", () => {
     const units = buildUnits(["a.match.10", "a.match.100"], { match: 120, upperBonus: 3 }, previewDefs());
-    expect(units.flatMap((u) => u.stages).length).toBe(143);
+    expect(units.flatMap((u) => u.stages).length).toBe(143 + 34 - 8);
     expect(units.length).toBeLessThan(100);
     const match = units.find((u) => u.key === "series:match")!;
     expect(match.stages.map((s) => s.def.count)).toEqual([10, 25, 50, 100, 250, 500, 1000, 2500]);
@@ -75,7 +75,7 @@ describe("ACHIEVE-2 design data", () => {
     expect(units.filter((u) => u.locked).every((u) => u.stages.length === 1 && u.stages[0].def.hidden)).toBe(true);
     expect(units.find((u) => u.key === "series:devWin5")!.verify).toBe("device");
     const counts = groupCounts(units, GROUPS_V2);
-    expect(counts.all.total).toBe(143);
-    expect(summarize(["a.match.10"], previewDefs())).toMatchObject({ earned: 1, total: 143 });
+    expect(counts.all.total).toBe(143 + 34 - 8);
+    expect(summarize(["a.match.10"], previewDefs())).toMatchObject({ earned: 1, total: 143 + 34 - 8 });
   });
 });

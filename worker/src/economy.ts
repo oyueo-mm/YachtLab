@@ -7,7 +7,7 @@ import { ACHIEVEMENTS, ECONOMY, SLOTS, economyDay } from "../../src/economy/live
 import { CATALOG_REV, DEFAULT_LOADOUT, DEFAULT_SLOTS, isDefaultItem, itemById, priceOf, publicLook, sanitizeLoadout, slotPrice, upgradeCost, validateLoadout, type Loadout, type PublicLook, type Slots } from "../../src/economy/live/catalog";
 import { OFFLINE } from "../../src/economy/live/offline";
 import { buildPriceSheet, type PriceSheet } from "../../src/economy/live/price-sheet";
-import { a2MatchFacts, applyMatch, applyOffline, foldA2, loadEconState, startA2, type OfflineInput, replaceQuests, unlockAchievements, type EconState, type Grant, type RewardInput } from "../../src/economy/live/rewards";
+import { a2MatchFacts, applyDailyEvent, applyMatch, applyOffline, foldA2, loadEconState, startA2, type DailyEvent, type OfflineInput, replaceQuests, unlockAchievements, type EconState, type Grant, type RewardInput } from "../../src/economy/live/rewards";
 
 /**
  * Coins, gems, inventory and progress of ONE account (Phase 5/6) — runs inside the account's own
@@ -47,7 +47,7 @@ export type EconomySnapshot = {
   slots: Slots;
   loadout: Loadout;
   look: PublicLook;
-  state: Pick<EconState, "day" | "week" | "daily" | "weekly" | "dailyAll" | "weeklyAll" | "rerolls" | "weeklyRerolls" | "rewarded" | "counters" | "achievements" | "streak" | "dmb">;
+  state: Pick<EconState, "day" | "week" | "daily" | "weekly" | "dailyAll" | "weeklyAll" | "rerolls" | "weeklyRerolls" | "rewarded" | "counters" | "achievements" | "streak" | "dmb" | "month" | "monthly" | "monthlyAll">;
   ledger: LedgerRow[];
   /** M3i-W30@4 starter pick (D-564): whether this wallet already used it (absent on older Workers). Members only. */
   starterUsed?: boolean;
@@ -289,8 +289,8 @@ export class EconomyStore {
         now,
       );
       this.grantItems(result.grants, now);
-      const questChanges = (period: "daily" | "weekly") => result.state[period].flatMap((slot) => {
-        const previous = before[period].find((quest) => quest.id === slot.id)?.progress ?? 0;
+      const questChanges = (period: "daily" | "weekly" | "monthly") => (result.state[period] ?? []).flatMap((slot) => {
+        const previous = (before[period] ?? []).find((quest) => quest.id === slot.id)?.progress ?? 0;
         return slot.progress > previous ? [{ ...slot, previous }] : [];
       });
       const have = new Set(before.achievements);
@@ -305,7 +305,7 @@ export class EconomyStore {
         ...(limit ? { limit } : {}),
         before: { coins: r.coins, gems: r.gems },
         after: posted.wallet,
-        quests: [...questChanges("daily"), ...questChanges("weekly")],
+        quests: [...questChanges("daily"), ...questChanges("weekly"), ...questChanges("monthly")],
         ...(achievements.length ? { achievements } : {}),
         grants: [
           ...posted.applied.map(({ kind, label, coins, gems }) => ({ kind, label, coins, gems })),
@@ -334,6 +334,24 @@ export class EconomyStore {
       const posted = this.post(result.grants.filter((g) => g.coins || g.gems).map((g) => ({ id: g.key, kind: g.kind, coins: g.coins, gems: g.gems, label: g.label, config: OFFLINE.version })), now);
       this.grantItems(result.grants, now);
       return { grants: result.grants, wallet: posted.wallet, reason: result.reason };
+    });
+  }
+
+  /**
+   * QUEST-ACHIEVE-EXPAND-1: a finished Today's Yacht official challenge (`dq:<date>`) or a correct Today's Puzzle answer
+   * (`pz:<date>:<puzzleId>`) counts once for the weekly / monthly quests and the new achievements. The event key is
+   * remembered in econ_requests, so a retry or a replay changes nothing.
+   */
+  applyDailyEvent(userId: string, key: string, event: DailyEvent, now: number): { grants: Grant[]; duplicate: boolean } {
+    return this.sql.transaction(() => {
+      this.ensure(userId, now);
+      if (this.sql.exec("SELECT 1 FROM econ_requests WHERE event_id = ?", key).toArray().length) return { grants: [], duplicate: true };
+      this.remember(key, "daily-event", now);
+      const result = applyDailyEvent(loadEconState(this.row()!.data, userId, event.endedAt), event, { userId });
+      this.saveState(result.state, now);
+      this.post(result.grants.filter((g) => g.coins || g.gems).map((g) => ({ id: g.key, kind: g.kind, coins: g.coins, gems: g.gems, label: g.label })), now);
+      this.grantItems(result.grants, now);
+      return { grants: result.grants, duplicate: false };
     });
   }
 
@@ -634,7 +652,7 @@ export class EconomyStore {
       slots,
       loadout,
       look: publicLook(loadout, owned),
-      state: { day: state.day, week: state.week, daily: state.daily, weekly: state.weekly, dailyAll: state.dailyAll, weeklyAll: state.weeklyAll, rerolls: state.rerolls, weeklyRerolls: state.weeklyRerolls ?? 0, rewarded: state.rewarded, counters: state.counters, achievements: state.achievements, streak: state.streak, ...(state.dmb ? { dmb: state.dmb } : {}) },
+      state: { day: state.day, week: state.week, daily: state.daily, weekly: state.weekly, dailyAll: state.dailyAll, weeklyAll: state.weeklyAll, rerolls: state.rerolls, weeklyRerolls: state.weeklyRerolls ?? 0, rewarded: state.rewarded, counters: state.counters, achievements: state.achievements, streak: state.streak, ...(state.dmb ? { dmb: state.dmb } : {}), month: state.month, monthly: state.monthly ?? [], monthlyAll: state.monthlyAll ?? false },
       starterUsed: this.sql.exec("SELECT 1 FROM ledger WHERE event_id = 'starter'").toArray().length > 0,
       ledger: this.sql
         .exec<{ event_id: string; at: number; kind: string; coins: number; gems: number; coins_after: number; gems_after: number; label: string }>(
