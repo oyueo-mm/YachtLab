@@ -31,7 +31,6 @@ export function pageHtml(c, content) {
 <meta name="robots" content="noindex, nofollow">
 <title>YachtDiceLab</title>
 <meta http-equiv="refresh" content="0;url=${esc(to)}">
-<script>location.replace(${JSON.stringify(to)});</script>
 </head>
 <body>
 <p><a href="${esc(to)}">YachtDiceLab 열기</a></p>
