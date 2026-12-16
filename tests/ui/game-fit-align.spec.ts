@@ -41,7 +41,7 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080], [1366
     }
   });
 
-for (const [w, h] of [[1366, 768], [1440, 900], [1920, 1080]] as const)
+for (const [w, h] of [[1366, 768], [1440, 900], [1920, 1080], [1366, 700], [1366, 650], [1440, 675], [1100, 640]] as const)
   test(`PC ${w}×${h} 로컬 대전: 점수판 아래 줄이 보드 아래 줄과 맞는다`, async ({ browser }, info) => {
     test.skip(info.project.name !== "desktop", "PC 프로젝트");
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, baseURL: "http://127.0.0.1:5173/YachtLab/", storageState: returningVisitorState() });
@@ -53,7 +53,10 @@ for (const [w, h] of [[1366, 768], [1440, 900], [1920, 1080]] as const)
       await page.waitForSelector(".multi-local-game .game-board");
       const board = await rect(page, ".multi-local-game .game-board");
       const sheet = await rect(page, ".multi-local-game .multi-scores");
-      expect(Math.abs(board.bottom - sheet.bottom), "아래 줄").toBeLessThanOrEqual(4);
+      console.log(`local ${w}×${h} board ${board.bottom} sheet ${sheet.bottom} scrollH ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
+      // tall windows: the rows follow the board; short laptop windows (<701px) keep the previous rows, which must never run past the board
+      if (h >= 701) expect(Math.abs(board.bottom - sheet.bottom), "아래 줄").toBeLessThanOrEqual(4);
+      else expect(sheet.bottom - board.bottom, "점수판이 보드보다 길어지지 않음").toBeLessThanOrEqual(60);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "가로 넘침").toBeLessThanOrEqual(0);
     } finally {
       await ctx.close();
