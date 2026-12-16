@@ -130,6 +130,9 @@ describe("short entry pages and their counting", () => {
     expect(html).toContain("../../../?utm_source=instagram&amp;utm_medium=video&amp;utm_campaign=c002&amp;utm_content=k023");
     expect(html).toContain('content="noindex, nofollow"');
     expect(html).not.toMatch(/localStorage|document\.cookie|fetch\(|XMLHttpRequest|sendBeacon|<img|<link/);
+    // Every distinct inline <script> adds one CSP hash to the site's _headers line, and Cloudflare rejects a line over 2000 characters
+    // (the first /go build made the official-site deploy fail with code 100324). Redirect with the meta refresh only.
+    for (const body of go.expected().values()) expect(String(body)).not.toMatch(/<script/i);
   });
 
   it("keeps only registered channel ids and creative codes from request paths (anyone can request any path)", () => {
