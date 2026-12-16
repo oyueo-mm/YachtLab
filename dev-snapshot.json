@@ -3035,9 +3035,9 @@
     664
    ],
    "head": null,
-   "updatedAt": "2026-12-15T01:20:00Z",
+   "updatedAt": "2026-12-16T13:40:36Z",
    "lastStep": "#671 병합. 운영 CORS 장애 확인, 핫픽스 작성",
-   "nextStep": "D-1485·D-1486 PR 독립 검증·병합·사이트 배포 뒤 실서비스 비콘·로그인·온라인·상점·광고 OFF 재확인",
+   "nextStep": "PR #708 담당에 안내 문구-공개 필드 불일치 전달",
    "remaining": 2,
    "remainingFirst": [
     "D-1485·D-1486 독립 검증·병합",
@@ -15048,16 +15048,16 @@
   ],
   "doneRecent": [
    {
+    "task": "COMMERCIALIZATION-1-C",
+    "item": "운영자 실명·공식 개인정보 문의 주소·시행일=공개일",
+    "ref": "OWNER 12-14 (총괄 전달)",
+    "at": "2026-12-16T13:40:36Z"
+   },
+   {
     "task": "QUEST-ACHIEVE-EXPAND-1",
     "item": "AI 사냥꾼 아이템 이관·신규 업적 보석 유지·#708 보고만",
     "ref": "코디네이터 전달(OWNER 결정, 12-16)",
     "at": "2026-12-15T20:52:53Z"
-   },
-   {
-    "task": "COMMERCIALIZATION-1-C",
-    "item": "운영자 실명·공식 개인정보 문의 주소·시행일=공개일",
-    "ref": "OWNER 12-14 (총괄 전달)",
-    "at": "2026-12-15T01:20:00Z"
    },
    {
     "task": "GROWTH-ACTIVATE-1",
@@ -15122,7 +15122,7 @@
   ]
  },
  "decisions": {
-  "total": 679,
+  "total": 682,
   "latest": [
    {
     "n": 1571,
@@ -15219,6 +15219,24 @@
     "id": "D-1490",
     "title": "SEO·GEO 성장은 메타데이터 점검을 넘어 콘텐츠 보강·유입 분석·사용자 확보 실험으로 운영한다(COMMERCIALIZATION-1 트랙 E).",
     "file": "docs/context/decisions/D-1490.md"
+   },
+   {
+    "n": 1489,
+    "id": "D-1489",
+    "title": "방침 공개(A)와 PLAY_STATS 활성화(B)를 분리하고 방침의 이용 통계 문구를 \"수집하지 않음·도입 시 동의\"로 바로잡는다(COMMERCIALIZATION-1 트랙 C).",
+    "file": "docs/context/decisions/D-1489.md"
+   },
+   {
+    "n": 1488,
+    "id": "D-1488",
+    "title": "오늘의 요트 공식 기록 전체 공개 고정: 처리방침 반영과 처리 근거·변경 절차 확인(COMMERCIALIZATION-1 트랙 C).",
+    "file": "docs/context/decisions/D-1488.md"
+   },
+   {
+    "n": 1487,
+    "id": "D-1487",
+    "title": "광고 도입 대비 방침·약관 개정은 초안 문서로만 두고 본문은 광고 활성화 묶음에서 바꾼다(COMMERCIALIZATION-1 트랙 C).",
+    "file": "docs/context/decisions/D-1487.md"
    },
    {
     "n": 1486,
@@ -15345,24 +15363,6 @@
     "id": "D-1421",
     "title": "CELESTIAL-INFERNAL-1: 천국·지옥 컬렉션(신화 보드 + 전설·신화 주사위)과 같은 테마·교차 시너지는 제안으로만 기록하고 등급·경제는 미정으로 둔다",
     "file": "docs/context/decisions/D-1421.md"
-   },
-   {
-    "n": 1420,
-    "id": "D-1420",
-    "title": "CELESTIAL-INFERNAL-1: 천국·지옥 보드판은 연구실 전용 시제품(LAB_PROTOTYPE_BOARDS)으로만 두고, 운영 목록·카탈로그·뽑기에는 OWNER 시안 확인 전까지 연결하지 않는다",
-    "file": "docs/context/decisions/D-1420.md"
-   },
-   {
-    "n": 1410,
-    "id": "D-1410",
-    "title": "가산수 정원 보드판은 Claude가 직접 재설계한다(BOARD-ART-REBUILD-3 §2). 갈퀴 줄·동심원·돌·이끼·낙엽을 한 셰이더로 그리고, 모래는 높이와 변위 두 채널의 시뮬레이션으로 주사위에 반응한다.",
-    "file": "docs/context/decisions/D-1410.md"
-   },
-   {
-    "n": 1400,
-    "id": "D-1400",
-    "title": "네온 보드판(board.neon)을 검은 유리 아래 빛나는 회로 기판으로 재설계한다(NEON-REBUILD-1).",
-    "file": "docs/context/decisions/D-1400.md"
    }
   ],
   "legacyCount": 431
