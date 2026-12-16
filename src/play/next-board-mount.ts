@@ -37,7 +37,11 @@ export function mountNextBoard(tray: HTMLElement, itemId: string, level: number,
     gfx = new NextGfx({ tray, factory: board.factory, level: Math.min(3, Math.max(1, lvl)) as Level, quality: QUALITY_OF_TIER[tier], scale: DENSITY_OF_TIER[tier] / dpr, art: loadArt, onLost: (why) => { if (!dead) onLost(why); } });
   };
   build();
-  if (typeof window !== "undefined") (window as unknown as { __yachtlabNextPerf?: typeof perf }).__yachtlabNextPerf = perf;
+  if (typeof window !== "undefined") {
+    (window as unknown as { __yachtlabNextPerf?: typeof perf }).__yachtlabNextPerf = perf;
+    // diagnostics, like the counters: lets a test drop the idle warm-up on a mounted board at a chosen moment (it otherwise arrives whenever the browser is quiet)
+    (window as unknown as { __yachtlabNextPrewarm?: typeof prewarmNextBoard }).__yachtlabNextPrewarm = prewarmNextBoard;
+  }
   const offTier = onFxTier(() => {
     if (dead || !gfx) return;
     // in place when only the simulation / particle / density quality moved (same context and programs); a rebuild only when the context itself must change

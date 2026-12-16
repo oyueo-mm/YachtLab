@@ -126,6 +126,22 @@ for (const [dice, board, kind, label] of [["dice.heaven_wing", "board.hell", "he
   });
 }
 
+// The idle warm-up lands whenever the browser is quiet, also while a board is on screen: it must not take a second context then.
+test("ENGINE-NEXT-PERF-1: 보드판이 화면에 있는 동안 도착한 예열은 두 번째 WebGL 컨텍스트를 만들지 않는다", async ({ page }) => {
+  test.setTimeout(120000);
+  await withMotion(page);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await ownLook(page, { board: "board.sakura", boardLv: 3 }, "all");
+  await page.goto("#solo");
+  await expect(page.locator(".nextgfx-canvas")).toHaveCount(1, { timeout: 60000 });
+  const contexts = () => page.evaluate(() => (window as unknown as { __yachtlabNextPerf?: { contexts: number } }).__yachtlabNextPerf?.contexts ?? -1);
+  expect(await contexts()).toBe(1);
+  await page.evaluate(() => (window as unknown as { __yachtlabNextPrewarm: (id: string) => void }).__yachtlabNextPrewarm("board.sakura"));
+  expect(await contexts()).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test("ENGINE-NEXT-PERF-1: 보드판을 다시 들어가도 WebGL 컨텍스트와 셰이더를 새로 만들지 않고, 나갈 때 GPU 객체가 남지 않는다", async ({ page }) => {
   test.setTimeout(120000);
   await withMotion(page);
