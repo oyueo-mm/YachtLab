@@ -143,9 +143,9 @@ export function PhysicalDice({
   const handledFx = useRef(0);
   const activeFx = useRef<{ key: number; abort: () => void } | null>(null);
   /** The throw being drawn (if any): `finish` lands it at once on its final faces. */
-  const throwRef = useRef<{ finish: () => void } | null>(null);
+  const throwRef = useRef<{ finish: () => void; reflow?: () => void } | null>(null);
   /** A throw replaced by the next roll before it came to rest (DICE-RECOVERY). */
-  const unlanded = useRef<{ finish: () => void } | null>(null);
+  const unlanded = useRef<{ finish: () => void; reflow?: () => void } | null>(null);
   /** Counts throws started on this table: older turns' clears and callbacks compare against it. */
   const throwGen = useRef(0);
   const fxNow = useScoreFx();
@@ -290,6 +290,10 @@ export function PhysicalDice({
       }
     };
     table.current.layout(dims.w, dims.h, dims.size);
+    // A throw in flight was simulated for the previous tray: when the tray's size in die edges changed (the phone turned, a bar slid
+    // away, the stage was resized) the dice would fly past the new edge and be pushed back inside when they stop. The remainder of the
+    // throw is simulated again for the new tray, from where the dice are drawn now.
+    throwRef.current?.reflow?.();
     for (const [id, p] of tray.current) {
       // DICE-STABILITY-2: a die that rests inside the tray stays exactly where it is; only one left past the
       // new edge (the tray shrank) is moved back in. Re-snapping every die to the 0.65 margin made dice
@@ -538,125 +542,155 @@ export function PhysicalDice({
     prevHeld.current = new Map(state.dice.map((d) => [d.id, d.held]));
     if (!moving.length) return;
     const thrownByHand = !!launchRef.current;
-    const input = throwInput(takeThrowDirection(rollEvent), (Math.imul(rollEvent, 2654435761) ^ crypto.getRandomValues(new Uint32Array(1))[0]) >>> 0, thrownByHand);
+    const direction = takeThrowDirection(rollEvent);
+    const input = throwInput(direction, (Math.imul(rollEvent, 2654435761) ^ crypto.getRandomValues(new Uint32Array(1))[0]) >>> 0, thrownByHand);
     launchRef.current = null;
     if (!input) return;
     const targets = Object.fromEntries(moving.map((d) => [d.id, d.value]));
-    const effectStart = performance.now();
-    // Physics prepared while the dice were at rest is reused when nothing relevant changed since.
-    const inputKey = mod.throwKey(input);
-    const ready = takePrepared(inputKey);
-    // diagnostics: was the prepared physics usable, still being computed, or for other poses?
-    const prep = ready ? "hit" : pendingPrep.current.has(inputKey) ? "pending" : preparedPool.current.size ? "stale" : "none";
-    // not prepared in time: simulate now with at most one extra motion-quality run (DICE-PHYSICS-2)
-    const result = mod.simulateThrow({ ...input, qualityTries: 1 }, ready);
-    // ENGINE-NEXT-2A: the dice come to rest where this throw ends, so the next throw of the same dice is prepared
-    // now, in the worker, while this one flies (shortly after its start, so its first frames are not disturbed).
-    let lookahead = 0;
-    if (mod.offThreadPhysics()) {
-      const last = (result.frameCount - 1) * 7;
-      const ends = new Map<number, Pose>(result.tracks.map((tr) => [tr.id, { x: tr.frames[last], y: 0.5, z: tr.frames[last + 2], quat: [tr.frames[last + 3], tr.frames[last + 4], tr.frames[last + 5], tr.frames[last + 6]] }]));
-      lookahead = window.setTimeout(() => {
-        const next = throwInput((rollEvent + 1) % 2 ? 1 : -1, crypto.getRandomValues(new Uint32Array(1))[0], false, { from: ends });
-        if (next && next.dice.length) void prepareAhead(next, true);
-      }, LOOKAHEAD_MS);
-    }
     for (const d of moving) tray.current.delete(d.id);
     setFlying(new Set(moving.map((d) => d.id)));
-    const rate = mod.playRate();
-    const done = beginDiceMotion(((result.frameCount / result.fps) * 1000) / rate / (rateAt ? 0.35 : 1) + 2000);
-    sound("throw", { material });
-    // Theme layer (Lv.3): the effect wakes up with the throw; the physical sound above stays in front.
-    const rollAccent = colors?.fxLevel === 3 && !reducedEffects ? mod.landSoundOf(colors.fx) : null;
-    if (rollAccent && fxBudget() > 0) sound("diceFxRoll", { land: rollAccent, delay: 0.03, intensity: 0.8 });
     const surface = surfaceAt(root.current);
     const admitHit = createThrowHitGate();
-    let firstFrameAt = 0;
-    const cancel = t.play(result, {
-      rate,
-      rateAt,
-      onFrame: () => {
-        if (!firstFrameAt) firstFrameAt = performance.now();
-      },
-      onRoll: (level) => sound("roll", { material, surface, intensity: level, pan: 0 }),
-      onImpact: ({ strength, kind, x }) => {
-        // Sound follows the rendered collision: louder and heavier for harder hits, dice knock drier.
-        if (!admitHit(performance.now(), strength)) return;
-        // a hand throw spans soft drops to hard throws: its loudness follows the real strength over a wider range
-        const intensity = (thrownByHand ? Math.min(1, 0.06 + strength / 34) : Math.min(1, 0.1 + strength / 9)) * (kind === "wall" ? 0.65 : 1);
-        sound(kind === "die" ? "clack" : "impact", { material, surface: kind === "floor" ? surface : undefined, intensity, pan: (x - 0.5) * 1.2 });
-      },
-      onDone: () => land(),
-    });
-    /** The throw comes to rest: final poses into the tray (also used to land it at once). */
-    const land = () => {
-      if (throwRef.current !== current) return;
-      throwRef.current = null;
-      {
+    type Run = { cancel: () => void; land: () => void; lookahead: number; done: () => void; width: number; height: number };
+    let run: Run | null = null;
+    /** Simulates and plays one throw. `again`: the same throw simulated anew for a tray that changed size (no second throw sound). */
+    const begin = (input: NonNullable<ReturnType<typeof throwInput>>, again: boolean): Run => {
+      const effectStart = performance.now();
+      // Physics prepared while the dice were at rest is reused when nothing relevant changed since.
+      const inputKey = mod.throwKey(input);
+      const ready = takePrepared(inputKey);
+      // diagnostics: was the prepared physics usable, still being computed, or for other poses?
+      const prep = ready ? "hit" : pendingPrep.current.has(inputKey) ? "pending" : preparedPool.current.size ? "stale" : "none";
+      // not prepared in time: simulate now with at most one extra motion-quality run (DICE-PHYSICS-2)
+      const result = mod.simulateThrow({ ...input, qualityTries: 1 }, ready);
+      // ENGINE-NEXT-2A: the dice come to rest where this throw ends, so the next throw of the same dice is prepared
+      // now, in the worker, while this one flies (shortly after its start, so its first frames are not disturbed).
+      let lookahead = 0;
+      if (mod.offThreadPhysics()) {
         const last = (result.frameCount - 1) * 7;
-        const pending: (() => void)[] = [];
-        for (const tr of result.tracks) {
-          const f = tr.frames;
-          const pose: Pose = { x: f[last], y: 0.5, z: f[last + 2], quat: [f[last + 3], f[last + 4], f[last + 5], f[last + 6]] };
-          // The screen may have changed size while the throw was in flight (address bar, keyboard): the throw
-          // was simulated for the old tray, so a die can come to rest past the new tray's edge.
-          const d = dimsRef.current;
-          // The physics keeps a die's centre at least half an edge (0.5) from a wall, and a turned die can rest
-          // anywhere from 0.5 to 0.71 away: that is a valid rest, not a reason to slide it (it hopped after stopping).
-          const outside = !!d && !insideTray(pose, d);
-          if (f[last + 1] > 0.62 || outside) {
-            // Rare: a die came to rest on another one (or past the tray's edge). Slide it to free floor
-            // inside the tray (top face unchanged).
-            const spot = freeSpot(pose.x, pose.z, tr.id);
-            const to = { ...pose, ...spot };
-            tray.current.set(tr.id, to);
-            pending.push(() => t.moveTo(tr.id, to, MOVE_MS)); // slides from where it is drawn now
-          } else tray.current.set(tr.id, pose);
-        }
-        pending.forEach((run) => run());
-        sound("settle", { material, surface, intensity: 0.35 });
-        const land = colors?.fxLevel === 3 && !reducedEffects ? mod.landSoundOf(colors.fx) : null;
-        if (land && fxBudget() > 0) sound("diceFx", { land, delay: 0.04 });
-        setFlying(new Set());
-        refresh();
-        done();
-        const times = [...t.frameTimes].slice(1).sort((a, b) => a - b);
-        record({
-          mode: "3d",
-          token: rollEvent,
-          targets,
-          finals: Object.fromEntries(result.tracks.map((tr) => [tr.id, mod.finalValue(tr, result.frameCount)])),
-          frames: result.frameCount,
-          simMs: result.stats.simMs,
-          startedAfterMs: firstFrameAt - effectStart,
-          effectStartAt: effectStart,
-          firstFrameAt,
-          attempts: result.attempts,
-          corrected: result.corrected,
-          prepared: !!ready,
-          prep,
-          pixelRatio: t.pixelRatio,
-          ok: result.ok,
-          frameMs: times.length ? { avg: times.reduce((a, b) => a + b, 0) / times.length, p95: times[Math.floor(times.length * 0.95)] ?? 0, max: times.at(-1) ?? 0 } : undefined,
-          endedAt: performance.now(),
-        });
+        const ends = new Map<number, Pose>(result.tracks.map((tr) => [tr.id, { x: tr.frames[last], y: 0.5, z: tr.frames[last + 2], quat: [tr.frames[last + 3], tr.frames[last + 4], tr.frames[last + 5], tr.frames[last + 6]] }]));
+        lookahead = window.setTimeout(() => {
+          const next = throwInput((rollEvent + 1) % 2 ? 1 : -1, crypto.getRandomValues(new Uint32Array(1))[0], false, { from: ends });
+          if (next && next.dice.length) void prepareAhead(next, true);
+        }, LOOKAHEAD_MS);
       }
+      const rate = mod.playRate();
+      const done = beginDiceMotion(((result.frameCount / result.fps) * 1000) / rate / (rateAt ? 0.35 : 1) + 2000);
+      if (!again) {
+        sound("throw", { material });
+        // Theme layer (Lv.3): the effect wakes up with the throw; the physical sound above stays in front.
+        const rollAccent = colors?.fxLevel === 3 && !reducedEffects ? mod.landSoundOf(colors.fx) : null;
+        if (rollAccent && fxBudget() > 0) sound("diceFxRoll", { land: rollAccent, delay: 0.03, intensity: 0.8 });
+      }
+      let firstFrameAt = 0;
+      const cancel = t.play(result, {
+        rate,
+        rateAt,
+        onFrame: () => {
+          if (!firstFrameAt) firstFrameAt = performance.now();
+        },
+        onRoll: (level) => sound("roll", { material, surface, intensity: level, pan: 0 }),
+        onImpact: ({ strength, kind, x }) => {
+          // Sound follows the rendered collision: louder and heavier for harder hits, dice knock drier.
+          if (!admitHit(performance.now(), strength)) return;
+          // a hand throw spans soft drops to hard throws: its loudness follows the real strength over a wider range
+          const intensity = (thrownByHand ? Math.min(1, 0.06 + strength / 34) : Math.min(1, 0.1 + strength / 9)) * (kind === "wall" ? 0.65 : 1);
+          sound(kind === "die" ? "clack" : "impact", { material, surface: kind === "floor" ? surface : undefined, intensity, pan: (x - 0.5) * 1.2 });
+        },
+        onDone: () => land(),
+      });
+      /** The throw comes to rest: final poses into the tray (also used to land it at once). */
+      const land = () => {
+        if (throwRef.current !== current) return;
+        throwRef.current = null;
+        {
+          const last = (result.frameCount - 1) * 7;
+          const pending: (() => void)[] = [];
+          for (const tr of result.tracks) {
+            const f = tr.frames;
+            const pose: Pose = { x: f[last], y: 0.5, z: f[last + 2], quat: [f[last + 3], f[last + 4], f[last + 5], f[last + 6]] };
+            // The screen may have changed size while the throw was in flight (address bar, keyboard): the throw
+            // was simulated for the old tray, so a die can come to rest past the new tray's edge.
+            const d = dimsRef.current;
+            // The physics keeps a die's centre at least half an edge (0.5) from a wall, and a turned die can rest
+            // anywhere from 0.5 to 0.71 away: that is a valid rest, not a reason to slide it (it hopped after stopping).
+            const outside = !!d && !insideTray(pose, d);
+            if (f[last + 1] > 0.62 || outside) {
+              // Rare: a die came to rest on another one (or past the tray's edge). Slide it to free floor
+              // inside the tray (top face unchanged).
+              const spot = freeSpot(pose.x, pose.z, tr.id);
+              const to = { ...pose, ...spot };
+              tray.current.set(tr.id, to);
+              pending.push(() => t.moveTo(tr.id, to, MOVE_MS)); // slides from where it is drawn now
+            } else tray.current.set(tr.id, pose);
+          }
+          pending.forEach((go) => go());
+          sound("settle", { material, surface, intensity: 0.35 });
+          const land = colors?.fxLevel === 3 && !reducedEffects ? mod.landSoundOf(colors.fx) : null;
+          if (land && fxBudget() > 0) sound("diceFx", { land, delay: 0.04 });
+          setFlying(new Set());
+          refresh();
+          done();
+          const times = [...t.frameTimes].slice(1).sort((a, b) => a - b);
+          record({
+            mode: "3d",
+            token: rollEvent,
+            targets,
+            finals: Object.fromEntries(result.tracks.map((tr) => [tr.id, mod.finalValue(tr, result.frameCount)])),
+            frames: result.frameCount,
+            simMs: result.stats.simMs,
+            startedAfterMs: firstFrameAt - effectStart,
+            effectStartAt: effectStart,
+            firstFrameAt,
+            attempts: result.attempts,
+            corrected: result.corrected,
+            prepared: !!ready,
+            prep,
+            pixelRatio: t.pixelRatio,
+            ok: result.ok,
+            frameMs: times.length ? { avg: times.reduce((a, b) => a + b, 0) / times.length, p95: times[Math.floor(times.length * 0.95)] ?? 0, max: times.at(-1) ?? 0 } : undefined,
+            endedAt: performance.now(),
+          });
+        }
+      };
+      return { cancel, land, lookahead, done, width: input.width, height: input.height };
     };
     const current = {
       finish: () => {
-        cancel();
-        land();
+        run?.cancel();
+        run?.land();
         // drawn at once where the throw would have come to rest (top faces = the thrown values)
         t.setPoses(new Map([...state.dice.filter((d) => d.held).map((d) => [d.id, t.pose(d.id)] as const), ...tray.current.entries()].filter((e): e is [number, Pose] => !!e[1])));
       },
+      // The tray changed size while this throw was in flight (see the layout effect): simulate the rest of it again for the new tray,
+      // starting from where each die is drawn now (a die past the new edge glides in over the first frames of the toss, it does not jump). Hand throws keep their own launch and are not re-planned.
+      reflow: () => {
+        const d = dimsRef.current;
+        if (!run || !d || thrownByHand) return;
+        if (Math.abs(d.W - run.width) < 0.02 && Math.abs(d.trayH - run.height) < 0.02) return;
+        const from = new Map<number, Pose>();
+        for (const die of moving) {
+          const p = t.pose(die.id);
+          if (p) from.set(die.id, p);
+        }
+        const next = throwInput(direction, crypto.getRandomValues(new Uint32Array(1))[0], false, { from });
+        if (!next) return;
+        // each die keeps the height it is at now: its toss blends from there (the throw does not start from the floor again)
+        for (const [id, p] of from) if (next.starts[id]) (next.starts[id] as { y?: number }).y = p.y;
+        run.cancel();
+        window.clearTimeout(run.lookahead);
+        run.done();
+        run = begin(next, true);
+      },
     };
+    run = begin(input, false);
     throwRef.current = current;
     return () => {
       // still in flight when the next roll arrives: the next throw lands it first (see above)
       if (throwRef.current === current) unlanded.current = current;
-      cancel();
-      window.clearTimeout(lookahead);
-      done();
+      run?.cancel();
+      window.clearTimeout(run?.lookahead);
+      run?.done();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rollEvent]);

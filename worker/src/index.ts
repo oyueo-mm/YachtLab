@@ -12,7 +12,7 @@ import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline
 import type { OfflineDifficulty, OfflineMode } from "../../src/economy/live/offline";
 import { RewardGrants, type GrantRecord } from "./grants";
 import { RetentionStore, type DailyContentActivity } from "./retention";
-import { guestTag, type RewardInput } from "../../src/economy/live/rewards";
+import { guestTag, type DailyEvent, type RewardInput } from "../../src/economy/live/rewards";
 import { ECONOMY } from "../../src/economy/live/config";
 import { itemById } from "../../src/economy/live/catalog";
 
@@ -50,7 +50,8 @@ import { BoardCore, type BoardSql } from "./feedback/board";
 import { handleGuestBugRoute } from "./feedback/guest-route";
 import { DailyBoardCore, DailyPlayStore, dailyClock, dailyExtrasOn, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type BoardKind, type Mode as DailyMode } from "./daily";
 import { handleDailyRoute, puzzleById, puzzlesOf, type DailyBoardApi, type DailyUserApi, type PuzzleReward } from "./daily-api";
-import { DAILY_CHALLENGE_REWARDS, DAILY_PUZZLE_REWARDS, DAILY_REWARDS_APPROVED, DAILY_REWARD_POLICY } from "../../src/daily/contract";
+import { isLoopbackUrl } from "../../src/monetization/config";
+import { DAILY_CHALLENGE_REWARDS, DAILY_PUZZLE_REWARDS, DAILY_REWARDS_APPROVED, DAILY_REWARD_POLICY, puzzleRetryMode } from "../../src/daily/contract";
 import { LEVEL_LABELS, type PuzzleLevel } from "../../src/daily/puzzles/types";
 import { activityFor, reportCompletion, type DailyContentSink } from "./daily-activity";
 import { dailyAdminRoutes } from "./daily-admin";
@@ -92,6 +93,8 @@ export interface Env extends ConfigVars {
   DAILY_RANKING?: string;
   /** DAILY-NEXT-1: "on" (and DAILY_RANKING "on") re-opens the two extra attempts, the "best" board and their coins. Unset = off. */
   DAILY_EXTRAS?: string;
+  /** PUZZLE-AD-RETRY: "mock" = retry a wrong puzzle after a TEST rewarded ad. Unset = off. Never a real ad. */
+  DAILY_PUZZLE_RETRY?: string;
   DAILY_SECRET?: string;
   /** Dated rotation (dailySecrets): the former secret, used for dates before DAILY_SECRET_FROM. Worker secret. */
   DAILY_SECRET_PREVIOUS?: string;
@@ -670,8 +673,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return dayKeyFor(secrets.secretFor(date), date);
   }
   private dailyLimits() {
-    const n = Number(this.env.DAILY_PRACTICE_PER_DAY ?? 5);
-    return { practicePerDay: Number.isInteger(n) && n >= 0 ? n : 5, extras: dailyExtrasOn(this.env) ? 2 : 0 };
+    // OWNER-FEEDBACK-1216: one official challenge a day, no same-day practice (the DAILY_PRACTICE_PER_DAY variable is no longer read).
+    return { practicePerDay: 0, extras: dailyExtrasOn(this.env) ? 2 : 0 };
   }
   /**
    * After a finished official attempt (retried on later calls): 1) the ranking board, 2) the C5
@@ -695,13 +698,14 @@ export class UserStore extends DurableObject<Env> implements UserApi {
         await this.payDailyChallenge(a.date, a.mode);
         // DAILY-2: with the ranking on, the official result is the "first" row and every finished attempt can raise the "best" row
         if (a.mode === "official") {
+          this.dailyQuestEvent(`dq:${a.date}`, { type: "dy", endedAt: Date.now(), score });
           await board.count("completed");
           await board.count(`score.${Math.floor(score / 25) * 25}`); // anonymous distribution for the operator report
           await board.count("score.sum", score);
           // DAILY-NEXT-1: never write a row to a day that is already closed (no retroactive registration of old records)
-          if (rankingOn && dayPhase(a.date, this.dailyNow()) !== "closed") await board.submit(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.visibility()));
+          if (rankingOn && dayPhase(a.date, this.dailyNow()) !== "closed") await board.submit(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.rangeFor(a.date, a.mode)));
         }
-        if (rankingOn && dailyExtrasOn(this.env)) await board.submitBest(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.visibility()));
+        if (rankingOn && dailyExtrasOn(this.env)) await board.submitBest(entryFrom(p.userId, p.nickname, a.state, a.finishedAt, this.dailyStore.rangeFor(a.date, a.mode)));
       },
       // C5 (#140) adds UserStore.dailyContentDone; until then the sink is absent and this is a no-op
       activity: async (a) => {
@@ -802,13 +806,42 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   async dailyPuzzleResults(ids: string[]) {
     return this.dailyStore.puzzleResults(ids.slice(0, 10));
   }
-  async dailyAnswer(date: string, result: PuzzleResult): Promise<{ result: PuzzleResult; first: boolean; reward: PuzzleReward | null }> {
+  /** QUEST-ACHIEVE-EXPAND-1: hand a finished official challenge / a correct puzzle answer to the quests and achievements (once per key; never throws). */
+  private dailyQuestEvent(key: string, event: DailyEvent) {
+    try {
+      const p = this.store.profile();
+      if (!p || !this.economyOn || this.member.standing(event.endedAt).suspended) return;
+      this.welcome(event.endedAt);
+      this.econ.applyDailyEvent(p.userId, key, event, Date.now());
+    } catch (e) {
+      console.error("DAILY_QUEST_EVENT_FAILED", e instanceof Error ? e.message : String(e));
+    }
+  }
+  async dailyRetryInfo(date: string, ids: string[]) {
+    return this.dailyStore.retryInfo(date, ids);
+  }
+  async dailyRetryStart(date: string, puzzleId: string, perDay: number) {
+    return this.dailyStore.retryStart(date, puzzleId, crypto.randomUUID(), Date.now(), perDay);
+  }
+  async dailyRetryForfeit(date: string, puzzleId: string) {
+    return this.dailyStore.retryForfeit(date, puzzleId, Date.now());
+  }
+  async dailyRetryClaim(puzzleId: string, ticket: string, minWatchMs: number) {
+    return this.dailyStore.retryClaim(puzzleId, ticket, Date.now(), minWatchMs);
+  }
+  async dailyAnswer(date: string, result: PuzzleResult): Promise<{ result: PuzzleResult; first: boolean; retried?: boolean; reward: PuzzleReward | null }> {
     const stored = this.dailyStore.answerPuzzle(date, result);
+    if (stored.result.correct && !stored.result.puzzleId.startsWith("rerun:")) {
+      const ids = puzzlesOf(date).map((x) => x.id);
+      const clear = ids.length > 0 && !ids.some((i) => i.startsWith("rerun:")) && this.dailyStore.puzzleResults(ids).filter((r) => r.correct).length === ids.length;
+      this.dailyQuestEvent(`pz:${date}:${stored.result.puzzleId}`, { type: "pz", endedAt: Date.now(), clear });
+    }
     // DAILY-REWARD-1: only the FIRST answer of a puzzle is graded for the record, so only a correct first answer can pay
     // (a retry of the same answer re-runs the idempotent grant, so a failed payout heals; a paid one is a duplicate)
     const paid = stored.result.correct ? this.payDailyPuzzle(date, stored.result.puzzleId) : null;
     // OPS counters (no account id): clears and coins per level, all-clears, and the shared `grant.daily-content.*` issuance counters
     if (stored.first) await this.hub().count(`daily.puzzle.${stored.result.correct ? "clear" : "miss"}.${puzzleById(stored.result.puzzleId)?.level ?? "unknown"}`).catch(() => undefined);
+    if (stored.retried) await this.hub().count(`daily.puzzle.retry.${stored.result.correct ? "clear" : "miss"}`).catch(() => undefined);
     if (paid?.records.length) await Promise.all([...grantCounts(paid.records), ...(paid.reward.allClear ? [["daily.puzzle.allclear", 1] as [string, number]] : [])].map(([k, n]) => this.hub().count(k, n))).catch(() => undefined);
     return { ...stored, reward: paid ? paid.reward : null };
   }
@@ -833,9 +866,11 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     };
     try {
       this.welcome(now);
-      const coins = pay(`daily-puzzle:${date}:${level}`, DAILY_PUZZLE_REWARDS[level], `오늘의 퍼즐 ${LEVEL_LABELS[level]} 정답`);
       const ids = puzzlesOf(date).map((x) => x.id);
-      const all = ids.length === 3 && !ids.some((i) => i.startsWith("rerun:")) && this.dailyStore.puzzleResults(ids).filter((r) => r.correct).length === 3;
+      // PUZZLE-4: a second puzzle of the same level pays under its own tx id (`<level>2`); the first keeps the original id, so earlier days never change
+      const nth = puzzlesOf(date).filter((x) => x.level === pz.level).findIndex((x) => x.id === puzzleId);
+      const coins = pay(`daily-puzzle:${date}:${level}${nth > 0 ? nth + 1 : ""}`, DAILY_PUZZLE_REWARDS[level], `오늘의 퍼즐 ${LEVEL_LABELS[level]} 정답${nth > 0 ? ` ${nth + 1}` : ""}`);
+      const all = (ids.length === 3 || ids.length === 4) && !ids.some((i) => i.startsWith("rerun:")) && this.dailyStore.puzzleResults(ids).filter((r) => r.correct).length === ids.length;
       const allClear = all ? pay(`daily-puzzle:${date}:all`, DAILY_PUZZLE_REWARDS.allClear, "오늘의 퍼즐 전체 클리어") : 0;
       return coins || allClear ? { reward: { coins, allClear }, records } : null;
     } catch (e) {
@@ -2562,6 +2597,8 @@ export default {
           ranking: env.DAILY_RANKING === "on",
           extras: dailyExtrasOn(env),
           rewards: DAILY_REWARDS_APPROVED && env.ECONOMY === "on" && env.RETENTION === "on",
+          // PUZZLE-AD-RETRY: test ads only, and only while the puzzle coins themselves are payable
+          puzzleRetry: DAILY_REWARDS_APPROVED && env.ECONOMY === "on" && env.RETENTION === "on" && isLoopbackUrl(env.APP_URL) ? puzzleRetryMode(env.DAILY_PUZZLE_RETRY) : null,
           now: dailyClock(env),
           me: () => (identity ??= sessionUser(request, backends).then((u) => (u ? { userId: u.userId, suspended: u.suspended } : null))),
           user: (id) => env.USERS.get(env.USERS.idFromName(id)) as unknown as DailyUserApi,

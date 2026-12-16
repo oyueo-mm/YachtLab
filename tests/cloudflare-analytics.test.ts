@@ -39,6 +39,7 @@ function api(over: (q: string) => Response | undefined = () => undefined) {
     else if (dim === "date") rows = [row("2026-12-04", 100), row("2026-12-05", 200)];
     else if (dim === "datetimeHour") rows = [row("2026-12-05T15:00:00Z", 30), row("2026-12-05T16:00:00Z", 70)];
     else if (dim === "clientRequestPath" || dim === "requestPath") rows = [row("/room/AB12CD?x=1", 5), row("/room/ZZ99YY", 7), row("/faq/", 3)];
+    else if (dim === "clientRequestQuery") rows = [row("utm_source=share&utm_medium=referral&utm_campaign=c006&utm_content=k013&ch=ABCD1234&t=212", 30), row("?utm_source=share&utm_medium=referral&utm_campaign=c006&utm_content=k013", 10), row("utm_source=reddit&utm_medium=post&utm_campaign=my%20own%20text", 6), row("utm_source=freetext&utm_medium=zzz", 2), row("page=2&token=SECRETSECRET", 4)];
     else if (dim === "edgeResponseStatus") rows = [row("200", 90), row("304", 5), row("404", 3), row("503", 2)];
     else if (dim === "cacheStatus") rows = [row("hit", 60), row("miss", 20), row("dynamic", 20)];
     else if (dim) rows = [row("x", 4)];
@@ -62,6 +63,32 @@ describe("cloudflare analytics collector", () => {
       expect(list.length).toBeLessThanOrEqual(24);
       expect(list.every((n) => /^(largestContentfulPaint|interactionToNextPaint|cumulativeLayoutShift|firstContentfulPaint|timeToFirstByte)P(50|75|90)$/.test(n))).toBe(true);
     }
+  });
+
+  it("counts campaign inflow from closed utm vocabularies only and never stores free text or other parameters", async () => {
+    const a = api();
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.errors).toEqual([]);
+    const byKey = Object.fromEntries(out.http.campaigns.map((r: { key: string; count: number }) => [r.key, r.count]));
+    expect(byKey).toEqual({ "share|referral|c006|k013": 40, "reddit|post|other|none": 6, "other|other|none|none": 2 });
+    const text = JSON.stringify(out.http.campaigns);
+    for (const leak of ["ABCD1234", "SECRETSECRET", "my%20own", "freetext", "token"]) expect(text).not.toContain(leak);
+    expect(a.queries.some((c) => c.q.includes("clientRequestQuery_like"))).toBe(true);
+  });
+
+  it("falls back to a non-empty-query filter when _like is not supported, and keeps the other sections", async () => {
+    const a = api((q) => (q.includes("clientRequestQuery_like") ? gqlErr("unknown field clientRequestQuery_like") : undefined));
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.http.campaigns.length).toBeGreaterThan(0);
+    expect(a.queries.some((c) => c.q.includes("clientRequestQuery_neq"))).toBe(true);
+  });
+
+  it("keeps the campaign lists identical to the client contract", async () => {
+    const c = await import("../src/analytics/play-stats-contract");
+    expect(cf.CAMPAIGN_SOURCES).toEqual([...c.UTM_SOURCES]);
+    expect(cf.CAMPAIGN_MEDIUMS).toEqual([...c.UTM_MEDIUMS]);
+    expect(cf.campaignKey("page=1")).toBeNull();
+    expect(cf.campaignKey("utm_campaign=c012&utm_source=INSTAGRAM")).toBe("instagram|none|c012|none");
   });
 
   it("collects RUM and HTTP sections with sampling and never leaks the token", async () => {

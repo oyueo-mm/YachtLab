@@ -56,7 +56,7 @@ export const onboardingKo = {
   "dt.start": "오늘의 요트 시작하기",
   "dt.stepLabel": "{n}/{total}단계 · {name}",
   "dt.page.0": "오늘의 요트",
-  "dt.page.1": "도전과 연습",
+  "dt.page.1": "공식 도전",
   "dt.page.2": "전략 퍼즐",
   "dt.page.3": "연습 1",
   "dt.page.4": "연습 2",
@@ -69,10 +69,9 @@ export const onboardingKo = {
   "dt.purpose.puzzle": "**오늘의 퍼즐** · 정확히 계산된 판단 문제를 풀고 해설로 배워요.",
   "dt.purpose.note": "한국 시간 자정에 새 도전과 퍼즐로 바뀌어요. 화면 위에 다음 도전까지 남은 시간이 보여요.",
 
-  "dt.official.title": "공식 도전과 연습",
-  "dt.official.official": "**공식 도전** · 하루 한 번, 이어서 할 수는 있어요. 끝낸 점수가 오늘의 기록이 돼요.",
+  "dt.official.title": "공식 도전",
+  "dt.official.official": "**공식 도전** · 하루 한 번, 이어서 할 수는 있어요. 끝낸 점수가 오늘의 기록이 돼요. 순위는 첫 공식 도전의 점수로 매기고, 같은 점수는 같은 순위예요. 순위에 따른 보상은 없어요. 기록은 닉네임·점수·순위로 공개돼요. 같은 주사위로 다시 도전하는 연습은 지난 도전에서 할 수 있어요.",
   "dt.official.extra": " 추가 도전이 열려 있으면 최고 기록을 더 올릴 수 있어요.",
-  "dt.official.practice": "**같은 주사위로 연습** · 공식 도전을 끝낸 뒤에 열려요. 같은 주사위로 다른 선택을 해 볼 수 있고, 기록과 보상에는 들어가지 않아요.",
   "dt.official.note": "공식 도전과 퍼즐 답은 로그인해야 기록돼요. 로그인 없이는 지난 도전·지난 퍼즐을 연습할 수 있어요.",
 
   "dt.puzzle.title": "전략 퍼즐은 이렇게 풀어요",

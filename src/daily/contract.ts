@@ -36,6 +36,23 @@ export const NO_DAILY_REWARDS: DailyRewardHook = { proposals: () => [] };
  */
 export const DAILY_REWARDS_APPROVED = true;
 export const DAILY_PUZZLE_REWARDS = { intro: 10, normal: 20, advanced: 35, allClear: 30 } as const;
+/**
+ * PUZZLE-4 (OWNER-FEEDBACK-1216 §7): from this KST date the day has FOUR puzzles (쉬움·보통·보통·어려움 = candidate B): a second 보통
+ * (`<date>-normal2`, paid like the first 보통, 20 coins) from src/daily/puzzles/slot4-bank.json. Max per day 10+20+20+35+30 = 115 (was 95).
+ * `null` = off: nothing changes. OWNER confirmed 쉬움/보통/보통/어려움 = 10/20/20/35 + 30 (max 115) with activation target 2026-12-17 KST (cmsg_012b5mPN1bhJJ1JNbsYDmRxeSc7VmdxYqbZnT4UeYafbEJ); it takes effect with the approved manual Worker release. If that release is late, move this date later in a PR (a date already past shows the 4th puzzle at once). Earlier dates keep exactly their three puzzles.
+ */
+export const DAILY_PUZZLE_SLOT4_FROM: string | null = "2026-12-17";
+/**
+ * PUZZLE-AD-RETRY (OWNER-FEEDBACK-1216 §8): after a WRONG first answer a member may, by choice, watch one rewarded ad and answer the SAME
+ * puzzle once more. Per puzzle one retry, per account and date at most `perDay` (ad frequency cap). A correct retry pays the puzzle's normal
+ * coins once (same `daily-puzzle:<date>:<level>` grant id, so nothing is paid twice) and counts for the all-clear. Worker switch `DAILY_PUZZLE_RETRY`
+ * ("mock" only, and only with a loopback APP_URL like MONETIZATION-1's mock ads; unset = off, "live" is refused until the ad / admin / privacy / economy gates are cleared). `minWatchMs`: the earliest the server accepts the ad as watched.
+ */
+export const DAILY_PUZZLE_RETRY = { perDay: 2, minWatchMs: 3000 } as const;
+export type PuzzleRetryMode = "mock";
+/** The mock provider's proof of a watched test ad (same convention as worker/src/monetization.ts `mockAdReceipt`). A real network would send a signed server-side callback instead. */
+export const mockRetryReceipt = (ticket: string) => `mock-receipt:${ticket}`;
+export const puzzleRetryMode = (v: unknown): PuzzleRetryMode | null => (v === "mock" ? "mock" : null);
 /** Per finished free challenge of the day (official, then the two extras): the later ones keep a reason to play. Max 20 per day. Ads pay nothing. */
 export const DAILY_CHALLENGE_REWARDS = { official: 10, extra1: 5, extra2: 5 } as const;
 export const DAILY_REWARD_POLICY = "DAILY-REWARD-1@1";

@@ -258,13 +258,21 @@ dialog.modal.item-detail.item-detail-v2 {
   dialog.modal.item-detail.item-detail-v2[open] {
     --stage-h: clamp(150px, calc(var(--app-height, 100dvh) - 96px), 380px);
     grid-template-columns: minmax(0, 1.25fr) minmax(250px, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    /* OWNER-FEEDBACK-1216 §4: the dialog has a fixed height, the level / together / scene controls scroll inside their own row and the buy
+       buttons are a row of their own under them (they used to be sticky over the controls). */
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    height: calc(var(--app-height, 100dvh) - 12px); max-height: none; overflow: hidden;
   }
   .item-detail-v2 .item-detail-stage, .item-detail-v2 .item-stage { display: contents; }
   .item-detail-v2 .stage-preview { grid-column: 1; grid-row: 2 / 5; padding: 0 0 12px max(16px, env(safe-area-inset-left, 0px)); min-width: 0; }
-  .item-detail-v2 .stage-controls { grid-column: 2; grid-row: 2; gap: 6px; padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0; }
-  .item-detail-v2 .item-detail-info { grid-column: 2; grid-row: 3; align-content: start; }
-  .item-detail-v2 > .item-detail-actions { grid-row: 4; }
+  .item-detail-v2 .stage-controls { grid-column: 2; grid-row: 2; gap: 6px; padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .item-detail-v2 .item-detail-info { grid-column: 2; grid-row: 3; align-content: start; max-height: 22dvh; overflow-y: auto; }
+  .item-detail-v2 > .item-detail-actions { grid-row: 4; position: static; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
+  /* coin and gem purchase side by side: half the height, so the controls above keep their room */
+  .item-detail-v2 > .item-detail-actions > button:not(.text-button) { flex: 1 1 calc(50% - 4px); min-height: 44px; padding-inline: 8px; font-size: 14px; }
+  .item-detail-v2 .stage-together { padding: 6px; gap: 4px; }
+  .item-detail-v2 .stage-together-title { display: none; }
+  .item-detail-v2 .stage-together .stage-pair, .item-detail-v2 .stage-together .stage-pair-own { min-height: 40px; padding-block: 2px; }
   .item-detail-v2 .stage-actions.stage-moments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .item-detail-v2 .stage-actions.stage-moments > .primary { grid-column: 1 / -1; }
 }
@@ -275,4 +283,53 @@ dialog.modal.item-detail.item-detail-v2 {
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 799px) {
   /* a narrow right column has room for the throw only; every scene (and the timeline) is one tap away in "크게 체험하기" */
   .item-detail-v2 .stage-actions.stage-moments > :not(.primary) { display: none; }
+}
+
+/* ---------- OWNER-FEEDBACK-1216 §1: landscape shop = a one-column category list and a product list that scroll on their own ----------
+   The page itself no longer scrolls on the shop (a short header, then two panes filling the rest), so the products start right under the
+   header instead of below 190px of title and notes, and a swipe in one pane never moves the other or the page. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root:root .items-hub.hub-shop { padding-bottom: 0; }
+  :root:root main.main.page-shop { padding-bottom: 0; }
+  :root:root .items-hub.hub-shop .items-head { flex-wrap: nowrap; gap: 8px 12px; min-height: 44px; }
+  :root:root .items-hub.hub-shop .items-head h1 { font-size: 18px; }
+  :root:root .items-hub.hub-shop .items-head .hub-tabs button { min-height: 36px; padding-block: 4px; }
+  :root:root .items-hub.hub-shop .shop-guest-note { display: none; }
+  :root:root .items-hub.hub-shop .shop-layout { grid-template-columns: 124px minmax(0, 1fr); gap: 8px; align-items: stretch; height: var(--shop-h, calc(var(--app-height) - var(--shop-top, 104px) - var(--safe-bottom) - 4px)); }
+  :root:root .items-hub.hub-shop .shop-side { position: static; max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0 2px 8px 0; scrollbar-width: thin; }
+  :root:root .items-hub.hub-shop .shop-side .cat-nav { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  :root:root .items-hub.hub-shop .shop-side .cat-nav button, :root:root .items-hub.hub-shop .shop-side .cat-nav button:last-child {
+    flex-direction: row; justify-content: flex-start; gap: 8px; min-height: 44px; padding: 4px 8px; font-size: 13.5px; text-align: left; border-radius: 12px;
+  }
+  :root:root .items-hub.hub-shop .shop-side .cat-nav .cat-name { margin: 0; }
+  :root:root .items-hub.hub-shop .shop-main { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; scrollbar-width: thin; }
+  /* search, grade, sort and filters stay on one row */
+  :root:root .items-hub.hub-shop .shop-toolbar { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
+  :root:root .items-hub.hub-shop .shop-toolbar .shop-search { flex: 1 1 96px; min-width: 0; }
+  :root:root .items-hub.hub-shop .shop-toolbar .econ-filters { flex: 0 1 auto; flex-wrap: nowrap; gap: 6px; min-width: 0; }
+  :root:root .items-hub.hub-shop .shop-toolbar .econ-filters > * { flex: 0 1 auto; width: auto; min-width: 0; }
+  :root:root .items-hub.hub-shop .shop-toolbar .econ-filters select { max-width: 104px; padding-inline: 8px 22px; }
+  :root:root .items-hub.hub-shop .shop-toolbar .shop-detail-toggle { padding-inline: 10px; white-space: nowrap; }
+  :root:root .items-hub.hub-shop { padding-top: 4px; }
+}
+
+/* ---------- OWNER-FEEDBACK-1216 §1: phone portrait — less chrome above the products ----------
+   The title and the "사용법" text go (the tabs say where you are, the ? button keeps its label for screen readers), the grade / sort /
+   filter controls share one row, and the guest note sits tight under the tabs. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .items-hub.hub-shop .items-head { flex-wrap: nowrap; gap: 8px; }
+  .items-hub.hub-shop .items-head h1 { display: none; }
+  .items-hub.hub-shop .items-head .hub-tabs { flex: 1 1 auto; min-width: 0; }
+  .items-hub.hub-shop .items-head .items-help { flex: none; min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
+  .items-hub.hub-shop .items-head .items-help-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .items-hub.hub-shop .shop-guest-note { margin: 0; font-size: 13px; }
+  .items-hub.hub-shop .shop-toolbar .econ-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
+  .items-hub.hub-shop .shop-toolbar .econ-filters > * { min-width: 0; width: auto; }
+  .items-hub.hub-shop .shop-toolbar .shop-detail-toggle { grid-column: auto; width: auto; padding-inline: 10px; white-space: nowrap; }
+  .items-hub.hub-shop .shop-toolbar .econ-filters select { font-size: 14px; padding-inline: 8px 24px; }
+  /* the carousel is a slim strip, not a screen: the art shrinks and the blurb goes */
+  .items-hub.hub-shop .promo-slide { padding: 10px 14px 8px; gap: 2px; }
+  .items-hub.hub-shop .promo-art { height: 64px; }
+  .items-hub.hub-shop .promo-copy h2 { font-size: 18px; }
+  .items-hub.hub-shop .promo-copy .promo-kicker, .items-hub.hub-shop .promo-copy small { display: none; }
 }

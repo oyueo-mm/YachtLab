@@ -8,7 +8,10 @@ import { MultiScoreboard } from "../MultiScoreboard";
 import { BonusChip } from "../BonusChip";
 import { categories, names, total, type Category } from "../engine";
 import type { MultiGame } from "../multi-engine";
-import { answer as sendAnswer, puzzles as loadPuzzles, signedIn, type PuzzleItem, type PuzzleReward, type PuzzleRewards } from "./client";
+import { answer as sendAnswer, puzzles as loadPuzzles, retryClaim, retryStart, signedIn, type PuzzleItem, type PuzzleRetryInfo, type PuzzleReward, type PuzzleRewards } from "./client";
+import { mockAdsBuild } from "../ads/runtime";
+import { RewardedAdDialog, type RewardedAdResult } from "../ads/RewardedAdDialog";
+import { t } from "../i18n";
 import { cue } from "../feedback/feedback";
 import { PuzzleRewardPopup, type RewardPopupState } from "./PuzzleRewardPopup";
 import { setPuzzleShell } from "./puzzle-shell";
@@ -34,6 +37,7 @@ const rollLabel = (kept: number) => (kept === 0 ? "모두 다시 굴리기" : ke
 export default function DailyPuzzles({ server, date, closed, onBack, onAnswered }: { server: string; date: string; closed: boolean; onBack: () => void; onAnswered?: () => void }) {
   const [items, setItems] = useState<PuzzleItem[] | null>(null);
   const [rewards, setRewards] = useState<PuzzleRewards | null>(null);
+  const [retry, setRetry] = useState<PuzzleRetryInfo | null>(null);
   const [, setPaid] = useState<Record<string, PuzzleReward>>({});
   const [index, setIndex] = useState(0);
   const [error, setError] = useState("");
@@ -41,7 +45,7 @@ export default function DailyPuzzles({ server, date, closed, onBack, onAnswered 
   const hasItems = !!items?.length;
   useEffect(() => { if (!hasItems) return; setPuzzleShell(true); return () => setPuzzleShell(false); }, [hasItems]);
   useEffect(() => {
-    loadPuzzles(server, date).then((r) => { setItems(r.puzzles); setRewards(r.rewards ?? null); }).catch((e: Error) => setError(e.message));
+    loadPuzzles(server, date).then((r) => { setItems(r.puzzles); setRewards(r.rewards ?? null); setRetry(r.retry ?? null); }).catch((e: Error) => setError(e.message));
   }, [server, date]);
   if (error) return <p role="alert" className="error">{error}</p>;
   if (!items) return <p className="econ-note" role="status">퍼즐을 불러오는 중…</p>;
@@ -57,6 +61,7 @@ export default function DailyPuzzles({ server, date, closed, onBack, onAnswered 
         <PuzzleLevels items={items} index={index} rewards={payable ? rewards : null} cleared={cleared} closed={closed} onPick={setIndex} />
       </div>
       <PuzzleCard key={item.question.id} server={server} date={date} closed={closed} item={item} rewards={payable ? rewards : null}
+        retry={mockAdsBuild && !closed ? retry : null} onRetryLeft={(left) => setRetry((r) => (r ? { ...r, left } : r))}
         allCleared={items.length > 0 && cleared === items.length} hasNext={nextIndex >= 0} onNext={() => setIndex(nextIndex)} onBack={onBack}
         onAnswered={(next, reward) => {
           setItems((list) => list && list.map((x, i) => (i === index ? next : x)));
@@ -78,12 +83,14 @@ export function PuzzleLevels({ items, index, rewards, cleared, closed, onPick }:
         {items.map((it, i) => {
           const level = it.question.level as PuzzleLevel;
           const state = it.result ? (it.result.correct ? "ok" : "no") : "";
+          // PUZZLE-4: two 보통 puzzles a day are told apart by a number
+          const twin = items.filter((x) => x.question.level === level).length > 1 ? ` ${items.filter((x, j) => j <= i && x.question.level === level).length}` : "";
           const sub = it.result ? (it.result.correct ? "클리어" : "오답") : rewards ? `${rewards[level]}코인` : "";
           return (
             <button key={it.question.id} role="tab" aria-selected={i === index} className={"daily-level-tab" + (i === index ? " active" : "") + (state ? " is-" + state : "")} onClick={() => onPick(i)}>
               <span className="daily-level-name">
                 {it.result ? (it.result.correct ? <CheckCircle2 size={15} aria-hidden="true" /> : <XCircle size={15} aria-hidden="true" />) : <Circle size={15} aria-hidden="true" />}
-                {LEVEL_LABELS[level]}
+                {LEVEL_LABELS[level]}{twin}
               </span>
               {sub && <small>{sub}</small>}
             </button>
@@ -98,12 +105,14 @@ export function PuzzleLevels({ items, index, rewards, cleared, closed, onPick }:
 type CardProps = {
   server: string; date: string; closed: boolean; item: PuzzleItem; rewards: PuzzleRewards | null;
   allCleared: boolean; hasNext: boolean; onNext: () => void; onBack: () => void;
+  /** PUZZLE-AD-RETRY: the server's retry offer (null = none: off, closed day, real build without ads). */
+  retry: PuzzleRetryInfo | null; onRetryLeft: (left: number) => void;
   onAnswered: (next: PuzzleItem, reward: PuzzleReward | null) => void;
 };
 /** A stable seed from the puzzle id: the dice lie the same way whenever this puzzle is opened or the window is resized. */
 const seedOf = (id: string) => [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 
-function PuzzleCard({ server, date, closed, item, rewards, allCleared, hasNext, onNext, onBack, onAnswered }: CardProps) {
+function PuzzleCard({ server, date, closed, item, rewards, retry, onRetryLeft, allCleared, hasNext, onNext, onBack, onAnswered }: CardProps) {
   const q = item.question;
   const pos = q.position;
   const [held, setHeld] = useState(0);
@@ -112,8 +121,12 @@ function PuzzleCard({ server, date, closed, item, rewards, allCleared, hasNext, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const cardRef = useRef<HTMLDivElement>(null);
-  const answered = !!item.result && !!item.key;
-  const canAnswer = !answered && !busy && (closed || signedIn());
+  const answered = !!item.result; // the key may be withheld while a retry is open (PUZZLE-AD-RETRY)
+  // PUZZLE-AD-RETRY: a wrong puzzle whose test ad was watched may be answered ONE more time
+  const retryReady = answered && !item.result!.correct && item.retry === "claimed";
+  const retryOffer = !!retry && answered && !item.result!.correct && !retryReady && item.retry !== "used" && (item.retry === "issued" || retry.left > 0);
+  const [adTicket, setAdTicket] = useState<{ ticket: string; ms: number } | null>(null);
+  const canAnswer = (!answered || retryReady) && !busy && (closed || signedIn());
   const [popup, setPopup] = useState<RewardPopupState | null>(null);
   const popupOpen = useRef(false);
   popupOpen.current = !!popup;
@@ -128,11 +141,11 @@ function PuzzleCard({ server, date, closed, item, rewards, allCleared, hasNext, 
       const r = await sendAnswer(server, date, q.id, key);
       // the server has judged: only now do the confirm / reward cues play (FEEDBACK-1 contract)
       cue(r.result.correct ? "confirm" : "error", cardRef.current);
-      onAnswered({ ...item, result: r.result, key: r.key }, r.reward ?? null);
+      onAnswered({ ...item, result: r.result, key: r.key, ...(r.retried ? { retry: "used" as const } : !r.result.correct && r.first && retry && retry.left > 0 ? { retry: "available" as const } : {}) }, r.reward ?? null);
       // The result is one short popup that follows the server's word: coins only when it reported a grant for THIS answer. A correct
       // first answer on a paying screen without one is shown as "not confirmed", never as paid. Repeats / reloads (first=false) get none.
       if (!r.result.correct) setPopup({ kind: "wrong", level, again: !!rewards });
-      else if (r.first && rewards) {
+      else if ((r.first || r.retried) && rewards) {
         const coins = r.reward?.coins ?? 0, bonus = r.reward?.allClear ?? 0;
         if (coins + bonus > 0) {
           setPopup(bonus > 0 ? { kind: "all", level, coins, bonus } : { kind: "paid", level, coins });
@@ -143,6 +156,36 @@ function PuzzleCard({ server, date, closed, item, rewards, allCleared, hasNext, 
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
+    }
+  };
+  /** Wrong answer → (by choice) a test ad → the server marks the retry ready. Closing the ad costs nothing. */
+  const startAdRetry = async () => {
+    setError("");
+    setBusy(true);
+    try {
+      const r = await retryStart(server, date, q.id);
+      // a new ticket uses one of today's retries (the server counts tickets); an unfinished one is picked up again
+      if (retry && item.retry === "available") onRetryLeft(Math.max(0, retry.left - 1));
+      if (r.state === "claimed") onAnswered({ ...item, retry: "claimed" }, null);
+      else {
+        onAnswered({ ...item, retry: "issued" }, null);
+        setAdTicket({ ticket: r.ticket, ms: r.minWatchMs + 500 });
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const adFinished = async (result: RewardedAdResult) => {
+    const t = adTicket;
+    setAdTicket(null);
+    if (!t || result !== "completed") return;
+    try {
+      await retryClaim(server, date, q.id, t.ticket);
+      onAnswered({ ...item, retry: "claimed" }, null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     }
   };
   const closePopup = (then?: () => void) => {
@@ -179,7 +222,15 @@ function PuzzleCard({ server, date, closed, item, rewards, allCleared, hasNext, 
   const heldCount = [0, 1, 2, 3, 4].filter((i) => held & (1 << i)).length;
   const keptKey = turn ? keepKey(pos.dice.filter((_, i) => held & (1 << i))) : "";
   const verdict = answered && item.result ? (item.result.correct ? "정답" : "오답") : "";
-  const popupNode = popup && <PuzzleRewardPopup state={popup} hasNext={hasNext} allCleared={allCleared} onContinue={() => closePopup()} onNext={() => closePopup(onNext)} onBack={() => closePopup(onBack)} onRetry={() => void retryPayout()} />;
+  const popupNode = popup && <PuzzleRewardPopup state={popup} hasNext={hasNext} allCleared={allCleared} onContinue={() => closePopup()} onNext={() => closePopup(onNext)} onBack={() => closePopup(onBack)} onRetry={() => void retryPayout()} onAdRetry={popup.kind === "wrong" && retryOffer ? () => closePopup(() => void startAdRetry()) : undefined} />;
+  const retryNode = (retryOffer || retryReady || adTicket) && (
+    <div className="daily-retry-row">
+      {retryReady ? <p role="status">{t("daily.retry.ready")}</p>
+        : retryOffer && <button type="button" className="secondary" disabled={busy} onClick={() => void startAdRetry()}>{t("daily.retry.button")}</button>}
+      {retryOffer && retry && <small>{t("daily.retry.left", { n: retry.left })}</small>}
+      {adTicket && <RewardedAdDialog durationMs={adTicket.ms} onFinish={(r) => void adFinished(r)} />}
+    </div>
+  );
   const leave = (
     <div className="game-tools solo-tools">
       <button className="text-button" onClick={onBack} aria-label="돌아가기" title="돌아가기"><LogOut size={15} /> <span className="tool-label">돌아가기</span></button>
@@ -200,6 +251,7 @@ function PuzzleCard({ server, date, closed, item, rewards, allCleared, hasNext, 
         )}
         {!answered && !closed && !signedIn() && <p className="econ-note">오늘의 퍼즐은 로그인하면 풀 수 있어요. 지난 퍼즐은 누구나 풀 수 있어요.</p>}
         {error && <p role="alert" className="error">{error}</p>}
+        {retryNode}
         {popupNode}
       </div>
     );
@@ -248,6 +300,7 @@ function PuzzleCard({ server, date, closed, item, rewards, allCleared, hasNext, 
           {pos.duel && pos.opponent && <p className="solo-pace">남은 칸 {12 - Object.keys(pos.opponent.card ?? {}).length}개 · {pos.duel.youFirst ? "내가 선공" : "상대가 먼저 둠"}{pos.opponent.finished ? " · 경기 종료" : ""}</p>}
           {!answered && !closed && !signedIn() && <p className="econ-note">오늘의 퍼즐은 로그인하면 풀 수 있어요. 지난 퍼즐은 누구나 풀 수 있어요.</p>}
           {error && <p role="alert" className="error">{error}</p>}
+          {retryNode}
         </div>
         <div className="multi-scores solo-scores">
           <MultiScoreboard state={game} labels={game.cards.length > 1 ? ["나", "상대"] : ["나"]} pinned={0} select={canAnswer ? (c: Category) => void submit(scoreKey(c)) : undefined} />

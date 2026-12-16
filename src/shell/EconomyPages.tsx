@@ -233,7 +233,7 @@ function wears(loadout: Loadout | null | undefined, i: ItemDef) {
  */
 function ItemCard({ item, owned, level, badge, price, equipped, action, onOpen, preparing = false, fresh = false, favorite }: { item: ItemDef; owned: boolean; level: number; badge?: string; price?: React.ReactNode; equipped?: boolean; action?: React.ReactNode; onOpen: () => void; preparing?: boolean; fresh?: boolean; /** Inventory only: undefined = no star, otherwise the toggle. */ favorite?: { on: boolean; toggle: () => void } }) {
   return (
-    <li className={"item-card tier-" + item.tier + (owned ? " owned" : "") + (equipped ? " equipped" : "")} data-item={item.id}>
+    <li className={"item-card tier-" + item.tier + (owned ? " owned" : "") + (equipped ? " equipped" : "")} data-item={item.id} data-cat={item.category}>
       <button type="button" className="item-card-button" onClick={onOpen} aria-label={`${item.name} 자세히`}>
         <span className="item-card-art">
           <ItemThumb item={item} level={level} size={76} />
@@ -457,7 +457,7 @@ export function ItemsPage({ server, go, route }: { server: string | null; go: Go
         <button type="button" role="tab" aria-selected={route === "draw"} onClick={() => route !== "draw" && go("draw")}><Dices size={15} aria-hidden="true" />뽑기</button>
         <button type="button" role="tab" aria-selected={route === "inventory"} onClick={() => route !== "inventory" && go("inventory")}><Backpack size={15} aria-hidden="true" />인벤토리</button>
       </div>
-      {(route !== "inventory" || member) && <button type="button" className="text-button items-help" onClick={tour.start}><CircleHelp size={16} /> {route === "draw" ? "뽑기 사용법" : route === "inventory" ? "인벤토리 사용법" : "상점 사용법"}</button>}
+      {(route !== "inventory" || member) && <button type="button" className="text-button items-help" onClick={tour.start} aria-label={route === "draw" ? "뽑기 사용법" : route === "inventory" ? "인벤토리 사용법" : "상점 사용법"}><CircleHelp size={16} /> <span className="items-help-text">{route === "draw" ? "뽑기 사용법" : route === "inventory" ? "인벤토리 사용법" : "상점 사용법"}</span></button>}
     </div>
     <Coach label="상점" steps={SHOP_STEPS(member)} open={route === "shop" && shopTour.open} onClose={shopTour.close} />
     <Coach label="뽑기" steps={DRAW_STEPS(member)} open={route === "draw" && drawTour.open} onClose={drawTour.close} />
@@ -554,6 +554,30 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   const top = useRef<HTMLDivElement>(null);
   const side = useRef<HTMLElement>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  // OWNER-FEEDBACK-1216: on a short landscape screen the two panes fill what is left under the header; their height needs the real offset
+  // of the layout (it differs with the header height and notes above), so it is measured, not guessed.
+  useEffect(() => {
+    const el = top.current;
+    if (!el || !active) return;
+    // A forced layout of the whole shop on every resize event stalls the frame a physics preview is animating in (a turn of the phone while
+    // the dice are in the air), so the measurement is debounced and waits while a dialog is open (the page behind it is not visible).
+    let timer = 0;
+    const measure = () => {
+      timer = 0;
+      if (document.querySelector("dialog[open]")) { timer = window.setTimeout(measure, 500); return; }
+      const top = Math.round(el.getBoundingClientRect().top + window.scrollY);
+      el.style.setProperty("--shop-top", `${top}px`);
+      // A pixel height, frozen while a dialog is open: a resize under a product preview must not relayout the panes behind it.
+      el.style.setProperty("--shop-h", `${Math.max(200, window.innerHeight - top - 4)}px`);
+    };
+    const schedule = () => { window.clearTimeout(timer); timer = window.setTimeout(measure, 200); };
+    measure();
+    window.addEventListener("resize", schedule);
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(schedule) : null;
+    const head = document.querySelector(".items-head");
+    if (ro && head) ro.observe(head);
+    return () => { window.clearTimeout(timer); window.removeEventListener("resize", schedule); ro?.disconnect(); };
+  }, [active]);
   const narrow = useNarrow();
   // SHOP-UX-1: on a phone (portrait) and on a short landscape screen the categories come first and the carousel sits inside the product column.
   const shortLandscape = useNarrow("(orientation: landscape) and (max-height: 520px)");
@@ -740,7 +764,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
               <ShopDetailFilters q={q} set={set} member={member} />
             </ShopFilterSheet>
           )}
-          {(isFiltered(q) || q.category) && (
+          {isFiltered(q) && (
             <p className="shop-result-summary" role="status" aria-live="polite">
               검색 결과 <b>{results.length}개</b>{appliedCount > 0 && <> · 필터 {appliedCount}개 적용</>}
             </p>

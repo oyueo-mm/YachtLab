@@ -98,10 +98,12 @@ describe("DAILY-2 C안 (DAILY_RANKING=on, wrangler dev)", () => {
     expect(JSON.stringify(bestBoard.body)).not.toMatch(/u_[A-Za-z0-9_-]{22}/); // no internal ids
     // the first board keeps the official result even if an extra was better
     expect((await call(worker, a, `/api/daily/ranking?date=${DATE}&kind=first`)).body.me.score).toBe(officialA.score);
-    // visibility: private hides from others, the owner still sees the row
-    expect((await call(worker, a, "/api/daily/visibility", { visibility: "private" })).status).toBe(200);
-    const others = await call(worker, b, `/api/daily/ranking?date=${DATE}&kind=best&limit=19`); // (a page cache of up to 15 s may still show the old setting — a different page key skips it)
-    expect(others.body.entries.every((e: any) => e.nickname !== "에이")).toBe(true);
+    // OWNER-FEEDBACK-1216: the range setting is gone; the record stays public for everyone
+    expect((await call(worker, a, "/api/daily/visibility", { visibility: "private" })).status).toBe(410);
+    const others = await call(worker, b, `/api/daily/ranking?date=${DATE}&kind=best&limit=19`);
+    expect(others.body.entries.some((e: any) => e.nickname === "에이")).toBe(true);
+    // minimal public fields: nickname, score and rank only
+    for (const e of others.body.entries) expect(Object.keys(e).filter((k) => k !== "me").sort()).toEqual(["nickname", "rank", "score"]);
     expect((await call(worker, a, "/api/daily/ranking/friends?date=" + DATE + "&kind=best")).status).toBe(200);
   }, 240_000);
 });

@@ -15,21 +15,22 @@ import "./experience.css";
  * 상세 keeps every manual control for testing and comparing. The small stage is unmounted while this is open
  * (one live renderer at a time, preview-registry policy). Nothing here equips, buys or scores by itself.
  */
-type SceneId = "base" | "roll" | "hit" | "yacht" | "bonus" | "win";
+type SceneId = "base" | "roll" | "straight" | "full" | "yacht" | "bonus" | "win";
 type Scene = { id: SceneId; ms: number; boardOnly?: boolean; run: (s: PreviewStageHandle) => (() => void) | void };
 
-/** Scenes are named in the player's words; the combination names stay as small helper text. */
+/** OWNER 12-16: scenes carry the real combination names (one combination per scene), not vague "when it pops" wording. */
 const SCENES: Scene[] = [
   { id: "base", ms: 4200, run: (s) => { s.reset(); s.replay(); } },
   { id: "roll", ms: 3600, run: (s) => s.roll() },
-  { id: "hit", ms: 7000, run: (s) => { s.moment("straight"); const id = window.setTimeout(() => s.moment("full"), 3400); return () => window.clearTimeout(id); } },
+  { id: "straight", ms: 4600, run: (s) => s.moment("straight") },
+  { id: "full", ms: 4600, run: (s) => s.moment("full") },
   { id: "yacht", ms: 5200, run: (s) => s.moment("yacht") },
   { id: "bonus", ms: 4200, boardOnly: true, run: (s) => s.moment("bonus") },
   { id: "win", ms: 5200, run: (s) => s.moment("win") },
 ];
-const SCENE_LABEL = { base: "shopexp.scene.base", roll: "shopexp.scene.roll", hit: "shopexp.scene.hit", yacht: "shopexp.scene.yacht", bonus: "shopexp.scene.bonus", win: "shopexp.scene.win" } as const;
-const SCENE_DESC = { base: "shopexp.scene.base.desc", roll: "shopexp.scene.roll.desc", hit: "shopexp.scene.hit.desc", yacht: "shopexp.scene.yacht.desc", bonus: "shopexp.scene.bonus.desc", win: "shopexp.scene.win.desc" } as const;
-const SCENE_HELP: Record<SceneId, string> = { base: "", roll: "", hit: "shopexp.help.hit", yacht: "shopexp.help.yacht", bonus: "shopexp.help.bonus", win: "" };
+const SCENE_LABEL = { base: "shopexp.scene.base", roll: "shopexp.scene.roll", straight: "shopexp.scene.straight", full: "shopexp.scene.full", yacht: "shopexp.scene.yacht", bonus: "shopexp.scene.bonus", win: "shopexp.scene.win" } as const;
+/** Autoplay (only when the player starts it) leaves this long on each scene after it has finished. */
+const DWELL_MS = 2200;
 
 const prefersReducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -55,7 +56,8 @@ export function ExperienceStage({ dice, diceLevel, board, boardLevel, title, sub
   const stage = useRef<PreviewStageHandle>(null);
   const closed = useRef(false);
   const [mode, setMode] = useState<"watch" | "detail">("watch");
-  const [playing, setPlaying] = useState(() => !prefersReducedMotion());
+  // OWNER 12-16: no automatic scene changes unless the player starts 자동 감상.
+  const [playing, setPlaying] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [infoOpen, setInfoOpen] = useState(false);
   const scenes = SCENES.filter((s) => !s.boardOnly || !!board);
@@ -92,6 +94,8 @@ export function ExperienceStage({ dice, diceLevel, board, boardLevel, title, sub
     if (mode !== "watch") return;
     // The stage throws once by itself on mount; the very first scene waits for that so it is not thrown twice.
     let stop: (() => void) | void;
+    // The opening scene is the stage as it arrives (its own first throw); nothing is triggered until the player picks a scene or starts 자동 감상.
+    if (index === 0 && run === 0 && !playing) return;
     const begin = window.setTimeout(() => { if (stage.current) stop = scene.run(stage.current); }, index === 0 && run === 0 ? 900 : 0);
     return () => {
       window.clearTimeout(begin);
@@ -101,7 +105,7 @@ export function ExperienceStage({ dice, diceLevel, board, boardLevel, title, sub
   }, [mode, index, run, scenes.length]);
   useEffect(() => {
     if (mode !== "watch" || !playing) return;
-    const next = window.setTimeout(() => goRef.current(index + 1), scene.ms + (index === 0 && run === 0 ? 900 : 0));
+    const next = window.setTimeout(() => goRef.current(index + 1), scene.ms + DWELL_MS + (index === 0 && run === 0 ? 900 : 0));
     return () => window.clearTimeout(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, index, run, playing, scenes.length]);
@@ -127,25 +131,12 @@ export function ExperienceStage({ dice, diceLevel, board, boardLevel, title, sub
       </header>
       <div className="exp-stage">
         <PreviewStage ref={set} dice={dice} diceLevel={diceLevel} board={board} boardLevel={boardLevel} sound={soundOn} className="exp-board" label={t("shopexp.stageLabel")} />
-        {isWatch && (
-          <div className="exp-caption" aria-live="polite">
-            <b>{t(SCENE_LABEL[scene.id])}</b>
-            <span>{t(SCENE_DESC[scene.id])}</span>
-          </div>
-        )}
       </div>
       <aside className={"exp-side" + (infoOpen ? " open" : "")} aria-label={t("shopexp.info")}>
         <div className="exp-side-head">
           <h2>{title}</h2>
           {subtitle && <p>{subtitle}</p>}
         </div>
-        <section className="exp-block">
-          <h3>{t("shopexp.changes")}</h3>
-          <ul className="exp-chips">
-            {dice && <><li>{t("shopexp.change.dice.roll")}</li><li>{t("shopexp.change.dice.face")}</li><li>{t("shopexp.change.dice.hit")}</li></>}
-            {board0 && <><li>{t("shopexp.change.board.bg")}</li><li>{t("shopexp.change.board.score")}</li><li>{t("shopexp.change.board.win")}</li></>}
-          </ul>
-        </section>
         {levels && <section className="exp-block exp-levels"><h3>{t("shopexp.levels")}</h3>{levels}</section>}
         {(collectionName || extras) && (
           <section className="exp-block">
@@ -183,14 +174,14 @@ export function ExperienceStage({ dice, diceLevel, board, boardLevel, title, sub
       </aside>
       {isWatch && (
         <nav className="exp-timeline" aria-label={t("shopexp.timeline")}>
+          <p className="exp-now" aria-live="polite"><b>{t(SCENE_LABEL[scene.id])}</b></p>
           <button type="button" className="icon-button" aria-label={t("shopexp.prev")} onClick={() => pick(index - 1)}><ChevronLeft size={20} /></button>
-          <button type="button" className="icon-button exp-play" aria-label={playing ? t("shopexp.pause") : t("shopexp.play")} aria-pressed={playing} onClick={() => setPlaying(!playing)}>{playing ? <Pause size={18} /> : <Play size={18} />}</button>
+          <button type="button" className="icon-button exp-play" aria-label={playing ? t("shopexp.pause") : t("shopexp.autoplay")} aria-pressed={playing} onClick={() => setPlaying(!playing)}>{playing ? <Pause size={18} /> : <Play size={18} />}<span className="exp-play-text">{playing ? t("shopexp.pause") : t("shopexp.autoplay")}</span></button>
           <ol className="exp-scenes">
             {scenes.map((s, i) => (
               <li key={s.id}>
                 <button type="button" className={i === index ? "on" : ""} aria-current={i === index ? "step" : undefined} onClick={() => pick(i)}>
                   <span className="exp-scene-name">{t(SCENE_LABEL[s.id])}</span>
-                  {SCENE_HELP[s.id] && <small>{t(SCENE_HELP[s.id] as "shopexp.help.hit")}</small>}
                   {i === index && <i key={`${run}-${playing}`} className={"exp-progress" + (playing ? " run" : "")} style={{ "--ms": s.ms + "ms" } as CSSProperties} />}
                 </button>
               </li>
