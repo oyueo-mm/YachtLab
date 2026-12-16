@@ -5,7 +5,7 @@
  *   node scripts/marketing/voc.mjs report [--md]       # counts, theme x sentiment, sample-bias figures, target progress
  *   node scripts/marketing/voc.mjs merge <dir>         # fold new shard files (*.jsonl) into records.jsonl (dedupe by src+gist)
  * Records: docs/growth/voc/records.jsonl (one paraphrased review/post per line, no reviewer identity, no verbatim text).
- * The tool never touches a network. Collection uses no-approval read paths (WebSearch/WebFetch, see READ-ONLY-ACCESS-1).
+ * The tool never touches a network. Collection uses no-approval read paths (WebSearch/WebFetch).
  */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
