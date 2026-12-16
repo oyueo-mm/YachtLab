@@ -9,12 +9,13 @@
   "branch": "claude/project-thread-jxv0cy",
   "prs": [],
   "head": null,
-  "last_success_step": "378건·47개 수집(목표 3,000건 미달), voc.mjs·시험·백로그·X19~X21·D-1558 작성",
+  "last_success_step": "378건 수집, V-01~V-04 코드 확인(갭 아님 3·신고 미충족 1), 확인 시험 추가",
   "tests": [],
   "depends_on": [],
   "remaining": [
-    "건수 확대(WebFetch 한도 초기화 뒤 또는 읽기 전용 호스트 허용 시)",
-    "V-01~V-03 구현 확인"
+    "건수 확대(WebFetch 한도 초기화 뒤, 승인 없는 경로)",
+    "V-02 플레이어 신고(증거 대기, high)",
+    "독립 검증 기록(코디네이터 요청)"
   ],
   "decisions": [
     {
@@ -39,5 +40,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-16T19:33:43Z"
+  "updated_at": "2026-12-16T19:58:56Z"
 }
