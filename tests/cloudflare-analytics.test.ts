@@ -76,6 +76,16 @@ describe("cloudflare analytics collector", () => {
     expect(a.queries.some((c) => c.q.includes("clientRequestQuery_like"))).toBe(true);
   });
 
+  it("collects short-path campaign entries (/go/<channel>/<k###>/) without any query access", async () => {
+    const row = (path: string, count: number) => ({ count, sum: { visits: 1, edgeResponseBytes: 10 }, avg: { sampleInterval: 4 }, dimensions: { clientRequestPath: path } });
+    const a = api((q) => (q.includes("dimensions { clientRequestPath }") && q.includes("limit:1000") ? ok({ viewer: { zones: [{ rows: [row("/go/youtube-shorts/k023/", 5), row("/go/youtube-shorts/k023", 2), row("/go/not-a-channel/k023/", 9), row("/go/tiktok/free%20text/", 3), row("/faq/", 50)] }] } }) : undefined));
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.errors).toEqual([]);
+    expect(out.http.goLinks).toHaveLength(1);
+    expect(out.http.goLinks[0]).toMatchObject({ key: "youtube-shorts|k023", count: 7, sampleInterval: 4 });
+    expect(JSON.stringify(out.http.goLinks)).not.toMatch(/not-a-channel|free/);
+  });
+
   it("falls back to a non-empty-query filter when _like is not supported, and keeps the other sections", async () => {
     const a = api((q) => (q.includes("clientRequestQuery_like") ? gqlErr("unknown field clientRequestQuery_like") : undefined));
     const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
@@ -89,6 +99,19 @@ describe("cloudflare analytics collector", () => {
     expect(cf.CAMPAIGN_MEDIUMS).toEqual([...c.UTM_MEDIUMS]);
     expect(cf.campaignKey("page=1")).toBeNull();
     expect(cf.campaignKey("utm_campaign=c012&utm_source=INSTAGRAM")).toBe("instagram|none|c012|none");
+  });
+
+  it("makes one safe public log line from an API message (newlines, workflow commands, token-like strings, ids)", () => {
+    const nasty = `http.campaigns: no-access (zone ${ZONE} denied\n::add-mask::hunter2\r\n##[error]boom cfut_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789 Bearer abc.def)`;
+    const line = cf.logLine(nasty);
+    expect(line).not.toMatch(/[\r\n]/);
+    expect(line).not.toContain("::");
+    expect(line).not.toContain(ZONE);
+    expect(line).not.toContain("cfut_AbCdEf");
+    expect(line).not.toContain("abc.def");
+    expect(line).not.toMatch(/[\[\]#()]/);
+    expect(line.length).toBeLessThanOrEqual(100);
+    expect(cf.logLine("http.campaigns: unsupported-field (Cannot query field clientRequestQuery_like)")).toContain("clientRequestQuery_like");
   });
 
   it("collects RUM and HTTP sections with sampling and never leaks the token", async () => {
