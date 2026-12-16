@@ -147,10 +147,25 @@ describe("short entry pages and their counting", () => {
 
   it("counts a channel by the larger of its short-path and utm readings, never their sum", () => {
     const d = data();
+    const yt = d.channels.find((c: { id: string }) => c.id === "youtube-shorts");
+    yt.status = "posted"; yt.posted_at = "2026-12-20T00:00:00Z";
     const snap = { http: { range: { days: 7 }, goLinks: [{ key: "youtube-shorts|k023", count: 12, sampleInterval: 1 }], campaigns: [{ key: "youtube|video|c002|k023", count: 9, sampleInterval: 1 }] } };
     const row = h.report(d, snap, { now: Date.parse("2026-12-30") }).channels.find((c: { id: string }) => c.id === "youtube-shorts");
     expect(row.requests).toBe(12);
     const onlyUtm = h.report(d, { http: { range: { days: 7 }, campaigns: snap.http.campaigns } }).channels.find((c: { id: string }) => c.id === "youtube-shorts");
     expect(onlyUtm.requests).toBe(9);
+  });
+
+  it("keeps requests from before the posting day (tests) out of a channel's result and shows them apart", () => {
+    const d = data();
+    const yt = d.channels.find((c: { id: string }) => c.id === "youtube-shorts");
+    const tt = d.channels.find((c: { id: string }) => c.id === "tiktok");
+    yt.status = "posted"; yt.posted_at = "2026-12-20T00:00:00Z";
+    const snap = { http: { range: { days: 7 }, goLinks: [{ key: "youtube-shorts|k023", count: 8, sampleInterval: 1 }, { key: "tiktok|k023", count: 3, sampleInterval: 1 }],
+      goLinksDaily: [{ key: "2026-12-16|youtube-shorts|k023", count: 3, sampleInterval: 1 }, { key: "2026-12-21|youtube-shorts|k023", count: 5, sampleInterval: 1 }, { key: "2026-12-16|tiktok|k023", count: 3, sampleInterval: 1 }] } };
+    const rep = h.report(d, snap, { now: Date.parse("2026-12-22") });
+    const a = rep.channels.find((c: { id: string }) => c.id === yt.id), b = rep.channels.find((c: { id: string }) => c.id === tt.id);
+    expect([a.requests, a.testRequests]).toEqual([5, 3]);
+    expect([b.requests, b.testRequests]).toEqual([0, 3]);
   });
 });
