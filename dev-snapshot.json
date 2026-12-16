@@ -10149,11 +10149,13 @@
    "risk": null,
    "thread": "Fix dice escaping preview board",
    "branch": "claude/project-thread-iyjxtu",
-   "prs": [],
+   "prs": [
+    712
+   ],
    "head": null,
-   "updatedAt": "2026-12-15T20:23:25Z",
-   "lastStep": "던지는 도중 판 크기 변경 재현·수정(시험 수정 전 실패 62px→통과), 일시 WebGL2 실패 재시도, 관련 UI·단위 시험 통과",
-   "nextStep": "PR 독립 검증·병합",
+   "updatedAt": "2026-12-15T21:55:20Z",
+   "lastStep": "#712 병합. 후속: 회귀 시험의 프레임 간격 의존 판정을 시간 기준으로 안정화, 크기 변경 시 판 밖 주사위는 클램프 대신 새 굴림 초반에 미끄러져 들어옴",
+   "nextStep": "후속 PR 병합·배포 확인",
    "remaining": 2,
    "remainingFirst": [
     "실기기에서 크기 변경 외 다른 원인(있다면) 확인",
