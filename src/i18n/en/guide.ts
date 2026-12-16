@@ -147,7 +147,7 @@ export const enGuide: Messages = {
   "nav.shop": "Shop",
   "nav.inventory": "Inventory",
   "stats.consent.title": "Send usage stats",
-  "stats.consent.body": "We send only totals such as games played and screens used to improve the service. Names, device identifiers and IPs are never sent, and you can turn this off anytime in Settings.",
+  "stats.consent.body": "We send only totals such as games played and screens used to improve the service. Names, device identifiers and IPs are never sent, and you can turn this off anytime in Settings. Only people aged 14 or older can agree.",
   "stats.consent.accept": "Agree",
   "stats.consent.decline": "No thanks",
   "settings.language.title": "Language",
