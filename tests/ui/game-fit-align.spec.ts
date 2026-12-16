@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { returningVisitorState } from "./visitor";
-import { withMotion } from "./helpers";
+import { startLocal, withMotion } from "./helpers";
 
 /**
  * UI-UX-1 P1: on a PC the board and the score sheet start and end on the same lines (the sheet's row height follows the height the board takes), and
@@ -62,3 +62,27 @@ for (const [w, h] of [[1366, 768], [1440, 900], [1920, 1080], [1366, 700], [1366
       await ctx.close();
     }
   });
+
+for (const count of [3, 4] as const)
+  for (const [w, h] of [[1366, 768], [1920, 1080]] as const)
+    test(`PC ${w}×${h} ${count}인 로컬 대전: 점수판이 보드와 줄이 맞고 굴려도 보드가 움직이지 않는다`, async ({ browser }, info) => {
+      test.skip(info.project.name !== "desktop", "PC 프로젝트");
+      test.setTimeout(60_000);
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, baseURL: "http://127.0.0.1:5173/YachtLab/", storageState: returningVisitorState() });
+      const page = await ctx.newPage();
+      try {
+        await withMotion(page, "3d");
+        await page.route(/workers\.dev|\/api\//, (r) => r.abort());
+        await startLocal(page, { count });
+        const board0 = await rect(page, ".multi-local-game .game-board");
+        const sheet = await rect(page, ".multi-local-game .multi-scores");
+        expect(Math.abs(board0.bottom - sheet.bottom), "아래 줄").toBeLessThanOrEqual(20);
+        expect(Math.abs(board0.top - sheet.top), "위 줄").toBeLessThanOrEqual(2);
+        await page.getByRole("button", { name: /주사위 굴리기/ }).click();
+        await page.waitForTimeout(3000);
+        expect(await rect(page, ".multi-local-game .game-board"), "굴린 뒤").toEqual(board0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "가로 넘침").toBeLessThanOrEqual(0);
+      } finally {
+        await ctx.close();
+      }
+    });

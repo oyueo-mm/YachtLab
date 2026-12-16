@@ -727,13 +727,22 @@
   text-overflow: ellipsis;
 }
 
-/* UI-UX-1: local multiplayer on a PC: the sheet's rows take the height the board takes (min(66vh, 720px), matte.css), so both columns end on one line.
-   The sheet is ≈12 rows + 151px; the board starts 65px below the sheet because the player strip sits above it. */
+/* UI-UX-1: local multiplayer (2-4 players) on a PC: the sheet's rows take the height the board takes (min(66vh, 720px), matte.css), so both columns end on one line.
+   The sheet is ≈12 rows + 151px. With 2 players the board starts 65px below the sheet (the player strip sits above it); with 3-4 players both start on one line.
+   5+ players stack the sheet under the board and keep their rows. */
 @media (min-width: 1000px) and (min-height: 701px) {
-  :root:root .app-shell .multi-local-game .multi-game-grid > .multi-scores .scoreboard tbody :is(th, td):not([colspan]) {
-    --multi-row: clamp(29px, calc((min(66vh, 720px) - 86px) / 12), 54px);
+  :root:root .app-shell .multi-local-game .multi-game-grid.multi-small > .multi-scores .scoreboard tbody tr:not(.section-row):not(.bonus-row):not(.total-row) > :is(th, td) {
+    height: clamp(29px, calc((min(66vh, 720px) - 86px) / 12), 54px);
   }
-  :root:root .app-shell .multi-local-game .multi-game-grid > .multi-scores .scoreboard tbody tr:not(.section-row):not(.bonus-row):not(.total-row) > :is(th, td) {
-    height: var(--multi-row, 29px);
+  :root:root .app-shell .multi-local-game .multi-game-grid.multi-small > .multi-scores .scoreboard:not([data-players="2"]) tbody tr:not(.section-row):not(.bonus-row):not(.total-row) > :is(th, td) {
+    height: clamp(29px, calc((min(66vh, 720px) - 151px) / 12), 54px);
+  }
+}
+
+/* UI-UX-1: online rooms with 3-4 players on a PC: the sheet's rows follow the height of the board (≥574px, then 100dvh − 330px, items.css) so the columns end on one line.
+   The sheet is ≈12 rows + 152px. */
+@media (min-width: 1000px) and (min-height: 701px) {
+  :root:root .app-shell .online-multi.game-grid > .multi-scores .scoreboard tbody tr:not(.section-row):not(.bonus-row):not(.total-row) > :is(th, td) {
+    height: clamp(29px, calc((max(574px, 100dvh - 330px) - 152px) / 12), 54px);
   }
 }
