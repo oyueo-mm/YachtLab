@@ -4,23 +4,43 @@
   "goal": "Issue #715 ③: 첫 번들 성능 회귀를 계측하는 도구와 예산(CI 연결은 후속)",
   "track": "PERF",
   "cycle": "OVERNIGHT-2",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Stabilize online matches and continue backlog",
   "branch": "claude/project-thread-ee0p9v",
-  "prs": [],
-  "head": null,
-  "last_success_step": "측정 스크립트·예산·시험 3건 작성, main 839f672 실측 raw 880494 / gzip 286427",
-  "tests": [{ "name": "tests/bundle-size.test.ts", "result": "pass" }],
+  "prs": [
+    719
+  ],
+  "head": "a613c3c",
+  "last_success_step": "PR #719 병합(a613c3c, 독립 검증 pass)",
+  "tests": [
+    {
+      "name": "tests/bundle-size.test.ts",
+      "result": "pass"
+    }
+  ],
   "depends_on": [],
-  "remaining": ["PR CI·병합", "CI 연결은 scripts/ci 변경이라 high, 다음 CI PR에 묶음"],
+  "remaining": [],
   "decisions": [
-    { "what": "CI에는 연결하지 않고 도구·예산 문서만 먼저 병합", "why": "scripts/ci/** 변경은 high 위험(AGENTS §14)이라 작은 low PR과 분리", "ref": "Issue #715" }
+    {
+      "what": "CI에는 연결하지 않고 도구·예산 문서만 먼저 병합",
+      "why": "scripts/ci/** 변경은 high 위험(AGENTS §14)이라 작은 low PR과 분리",
+      "ref": "Issue #715"
+    }
   ],
   "approvals": [],
   "wait": null,
   "blocked_by": null,
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "next_steps": ["PR 생성", "CI 통과 뒤 병합"],
-  "model_assignment": { "tier": "sonnet-medium", "rationale": "일반 개발(AGENTS §7)", "verified": "unverifiable", "model": "claude-sonnet-5-5", "effort": "default" },
-  "updated_at": "2026-12-16T09:27:55Z"
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 개발(AGENTS §7)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "default"
+  },
+  "updated_at": "2026-12-16T11:11:10Z"
 }

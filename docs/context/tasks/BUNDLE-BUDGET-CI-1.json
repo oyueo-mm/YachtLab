@@ -1,0 +1,54 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "BUNDLE-BUDGET-CI-1",
+  "goal": "번들 예산 검사(scripts/perf/bundle-size.mjs)를 CI build 잡에 연결",
+  "track": "PERF",
+  "cycle": "OVERNIGHT-2",
+  "status": "planned",
+  "thread": "Stabilize online matches and continue backlog",
+  "branch": null,
+  "prs": [],
+  "head": null,
+  "last_success_step": "도구·예산은 #719로 병합됨, CI 연결만 남음",
+  "tests": [],
+  "depends_on": [
+    "BUNDLE-BUDGET-1"
+  ],
+  "remaining": [
+    "deploy.yml build 잡의 npm run build 뒤에 node scripts/perf/bundle-size.mjs 단계 추가(high 위험, 독립 검증)",
+    "연결 PR 병합 전후 CI 시간 비교(ci-baseline)"
+  ],
+  "decisions": [
+    {
+      "what": "#717·#651(deploy.yml 변경) 정리 뒤에 연결",
+      "why": "같은 파일을 3개 PR이 바꾸지 않게 하는 §9 규칙, scripts/ci·workflow 변경은 high",
+      "ref": "Issue #715"
+    }
+  ],
+  "approvals": [],
+  "wait": {
+    "kind": "dependency",
+    "detail": "#717·#651 병합 또는 종료",
+    "on": [
+      "#717",
+      "#651"
+    ]
+  },
+  "blocked_by": null,
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "next_steps": [
+    "#717·#651 정리 확인",
+    "연결 PR 작성"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 개발(AGENTS §7)",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "default"
+  },
+  "updated_at": "2026-12-16T11:11:10Z"
+}
