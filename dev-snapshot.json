@@ -7109,9 +7109,9 @@
     688
    ],
    "head": null,
-   "updatedAt": "2026-12-15T15:20:22Z",
-   "lastStep": "OWNER 후속: 채널 확대·유료 채널·X06 설계 문서와 X06a 구현",
-   "nextStep": "X06c 1차(도전장 AI 점수) PR 검증·병합",
+   "updatedAt": "2026-12-16T13:10:00Z",
+   "lastStep": "12-16 마케팅 트랙: 에지 UTM 집계(http.campaigns)·관리자 표·등록부 c007/c008·하네스(scripts/marketing)·PLAY_STATS 준비 점검·D-1553 구현(독립 검증 대기)",
+   "nextStep": "PR 독립 검증·병합·배포 뒤 첫 수집에서 campaign groups 로그 확인",
    "remaining": 7,
    "remainingFirst": [
     "OWNER 지인 코호트 공유(X01), 게시·계정 승인(X03~X05)",
@@ -15075,7 +15075,7 @@
   ]
  },
  "decisions": {
-  "total": 678,
+  "total": 679,
   "latest": [
    {
     "n": 1571,
@@ -15094,6 +15094,12 @@
     "id": "D-1560",
     "title": "다국어는 영어를 첫 완성 언어로 하고, 로케일 9종 구조를 지금 정의하되 선택 가능한 언어(SELECTABLE_LOCALES)와 자동 감지(AUTO_DETECT_LOCALES)는 영어 출시 기준(LANGUAGE-ROLLOUT §3)을 충족할 때까지 꺼 둔다. 언어 선택기는 LANGUAG",
     "file": "docs/context/decisions/D-1560.md"
+   },
+   {
+    "n": 1553,
+    "id": "D-1553",
+    "title": "무료 채널 마케팅은 채널 등록부(CHANNELS.json)·하네스(scripts/marketing)·에지 UTM 집계로 운영하고, 채널 유입은 PLAY_STATS와 무관하게 등록 코드 합계만 읽으며(자유 문구·방문자 단위 정보 없음), PLAY_STATS 활성화는 처리방침 공개 뒤로 두",
+    "file": "docs/context/decisions/D-1553.md"
    },
    {
     "n": 1552,
@@ -15310,12 +15316,6 @@
     "id": "D-1400",
     "title": "네온 보드판(board.neon)을 검은 유리 아래 빛나는 회로 기판으로 재설계한다(NEON-REBUILD-1).",
     "file": "docs/context/decisions/D-1400.md"
-   },
-   {
-    "n": 1390,
-    "id": "D-1390",
-    "title": "오늘의 요트 순위는 첫 공식 도전 점수로만 켜고, 추가 도전·최고 기록·추가 보상은 별도 스위치(DAILY_EXTRAS, 기본 꺼짐)로 분리한다(DAILY-NEXT-1 1부).",
-    "file": "docs/context/decisions/D-1390.md"
    }
   ],
   "legacyCount": 431
