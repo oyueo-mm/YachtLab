@@ -91,6 +91,19 @@ describe("cloudflare analytics collector", () => {
     expect(cf.campaignKey("utm_campaign=c012&utm_source=INSTAGRAM")).toBe("instagram|none|c012|none");
   });
 
+  it("makes one safe public log line from an API message (newlines, workflow commands, token-like strings, ids)", () => {
+    const nasty = `http.campaigns: no-access (zone ${ZONE} denied\n::add-mask::hunter2\r\n##[error]boom cfut_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789 Bearer abc.def)`;
+    const line = cf.logLine(nasty);
+    expect(line).not.toMatch(/[\r\n]/);
+    expect(line).not.toContain("::");
+    expect(line).not.toContain(ZONE);
+    expect(line).not.toContain("cfut_AbCdEf");
+    expect(line).not.toContain("abc.def");
+    expect(line).not.toMatch(/[\[\]#()]/);
+    expect(line.length).toBeLessThanOrEqual(100);
+    expect(cf.logLine("http.campaigns: unsupported-field (Cannot query field clientRequestQuery_like)")).toContain("clientRequestQuery_like");
+  });
+
   it("collects RUM and HTTP sections with sampling and never leaks the token", async () => {
     const a = api();
     const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });

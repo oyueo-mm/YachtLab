@@ -31,6 +31,24 @@ export class ApiError extends Error {
 /** A short message that is safe to keep in the private snapshot: ids and tokens are masked. */
 export const safeMessage = (m) => String(m ?? "").replace(/[0-9a-f]{32}/gi, "<id>").replace(/(Bearer\s+)\S+/gi, "$1<redacted>").slice(0, 160);
 
+/**
+ * One safe line for the PUBLIC Actions log (the snapshot keeps the longer masked text). Newlines become spaces (no workflow
+ * command can start a line), only letters, digits and `_ . " ' : , -` plus spaces survive, long token-like runs and 32-hex ids
+ * are masked, `::` is collapsed, and the line is cut at 100 characters.
+ */
+export function logLine(text) {
+  return String(text ?? "")
+    .replace(/[\r\n]+/g, " ")
+    .replace(/(Bearer\s+)\S+/gi, "$1<redacted>")
+    .replace(/[0-9a-f]{32}/gi, "<id>")
+    .replace(/[A-Za-z0-9_-]{24,}/g, "<x>")
+    .replace(/[^A-Za-z0-9_.\"':, <>-]/g, "")
+    .replace(/:{2,}/g, ":")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
+}
+
 export function classify(messages) {
   const text = messages.join(" ").toLowerCase();
   if (/not authorized|does not have access|permission|unauthor/.test(text)) return "no-access";
@@ -403,7 +421,7 @@ async function main(argv) {
   console.log(`Cloudflare analytics collection finished: rum ${data.rum ? "ok" : "missing"}, http ${data.http ? "ok" : "missing"}, ${data.errors.length} error(s)`);
   console.log(`campaign groups: ${data.http?.campaigns ? data.http.campaigns.length : "missing"}`);
   // Campaign section only: the masked API message (plan limits show up here) so a field the zone plan cannot read is visible in the run log.
-  for (const e of data.errors) console.log(`::warning::${e.startsWith("http.campaigns") ? e : e.split(" (")[0]}`);
+  for (const e of data.errors) console.log(`::warning::${e.startsWith("http.campaigns") ? logLine(e) : e.split(" (")[0]}`);
   return !data.rum && !data.http ? 1 : 0;
 }
 
