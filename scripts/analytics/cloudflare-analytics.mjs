@@ -402,7 +402,8 @@ async function main(argv) {
   writeFileSync(out, JSON.stringify(data, null, 2) + "\n");
   console.log(`Cloudflare analytics collection finished: rum ${data.rum ? "ok" : "missing"}, http ${data.http ? "ok" : "missing"}, ${data.errors.length} error(s)`);
   console.log(`campaign groups: ${data.http?.campaigns ? data.http.campaigns.length : "missing"}`);
-  for (const e of data.errors) console.log(`::warning::${e.split(" (")[0]}`);
+  // Campaign section only: the masked API message (plan limits show up here) so a field the zone plan cannot read is visible in the run log.
+  for (const e of data.errors) console.log(`::warning::${e.startsWith("http.campaigns") ? e : e.split(" (")[0]}`);
   return !data.rum && !data.http ? 1 : 0;
 }
 
