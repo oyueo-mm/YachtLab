@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 257,
-  "active": 150,
+  "tasks": 258,
+  "active": 151,
   "byStage": {
    "done": 95,
    "deploy": 9,
-   "dev": 51,
+   "dev": 52,
    "verify": 75,
    "merge": 8,
    "research": 13,
@@ -12801,6 +12801,53 @@
    "targetDate": null,
    "decisions": [
     "겹침 3건은 CSS가 아닌 측정기 보정"
+   ]
+  },
+  {
+   "id": "UI-UX-1",
+   "goal": "UI/UX 전반 개선 트랙(P0 상점 fallback, P1 인게임, P2 대기실, P3 관리자, P4 감사) — 운영 사이트 직접 점검 기반",
+   "cycle": "NEXT-UX",
+   "track": "UI-UX",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Improve UI/UX across the service",
+   "branch": "claude/project-thread-u8n826",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-13T21:25:15Z",
+   "lastStep": "P1-a PR #722. P2 대기실 PC 2열(CSS, src/ui/lobby-wide.css) 로컬 완료·시험 통과, #722 병합 뒤 별도 PR",
+   "nextStep": "#722 병합 후 P2 PR",
+   "remaining": 4,
+   "remainingFirst": [
+    "P1-b",
+    "P2",
+    "P3"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "P0 상점 최초 진입: 운영에서 고정 fallback 미재현(1~2초 후 WebGL 전환), 추가 수정 보류"
    ]
   },
   {
