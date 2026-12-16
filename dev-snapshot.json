@@ -15120,7 +15120,7 @@
   ]
  },
  "decisions": {
-  "total": 683,
+  "total": 684,
   "latest": [
    {
     "n": 1571,
@@ -15139,6 +15139,12 @@
     "id": "D-1560",
     "title": "다국어는 영어를 첫 완성 언어로 하고, 로케일 9종 구조를 지금 정의하되 선택 가능한 언어(SELECTABLE_LOCALES)와 자동 감지(AUTO_DETECT_LOCALES)는 영어 출시 기준(LANGUAGE-ROLLOUT §3)을 충족할 때까지 꺼 둔다. 언어 선택기는 LANGUAG",
     "file": "docs/context/decisions/D-1560.md"
+   },
+   {
+    "n": 1554,
+    "id": "D-1554",
+    "title": "성장 실험은 방법론 카탈로그·실험 백로그(EXPERIMENTS.json)로 운영하고, 예상은 잠그며 표본이 모자라면 결론을 보류한다",
+    "file": "docs/context/decisions/D-1554.md"
    },
    {
     "n": 1553,
@@ -15355,12 +15361,6 @@
     "id": "D-1423",
     "title": "CELESTIAL-INFERNAL-2: 천국·지옥 전용 주사위 4종은 연구실 전용 외형(DiceLook 직접 주입)으로만 만들고 카탈로그에 넣지 않는다",
     "file": "docs/context/decisions/D-1423.md"
-   },
-   {
-    "n": 1422,
-    "id": "D-1422",
-    "title": "CELESTIAL-INFERNAL-2: 천국·지옥 2차 시제품은 1차를 지우지 않고 별도 보드(board.heaven2·board.hell2)로 나란히 둔다",
-    "file": "docs/context/decisions/D-1422.md"
    }
   ],
   "legacyCount": 431
