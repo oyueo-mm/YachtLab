@@ -229,10 +229,14 @@ describe("harness hook adapter", () => {
 });
 
 describe("single source of truth", () => {
-  const expected = ["automation-first", "chrome-first", "minimal-owner-intervention", "parallel-independent-work", "no-duplicate-work", "no-extra-cost", "respect-decisions", "independent-verification", "mandatory-approvals", "policy-self-protection", "least-permission-expansion"];
+  const expected = ["automation-first", "chrome-first", "minimal-owner-intervention", "parallel-independent-work", "no-duplicate-work", "no-extra-cost", "respect-decisions", "independent-verification", "mandatory-approvals", "policy-self-protection", "least-permission-expansion", "read-only-first"];
   it("the permanent principles are exactly the ones the OWNER asked for, with unique ids", () => {
     expect(policy.principles.map((p: any) => p.id)).toEqual(expected);
     for (const p of policy.principles) { expect(p.text.length).toBeGreaterThan(20); expect(p.short.length).toBeGreaterThan(5); }
+  });
+  it("read-only-first (OWNER 12-16): no-approval tools first, continue on a block, no bypass, approval only for real judgement calls", () => {
+    const t = policy.principles.find((p: any) => p.id === "read-only-first").text;
+    for (const needle of ["WebSearch", "WebFetch", "다른 출처", "우회하지 않는다", "본인 인증", "외부 게시", "비용 발생", "운영 환경 변경", "모든 작업 트랙"]) expect(t).toContain(needle);
   });
   it("AGENTS.md carries the generated principle block unchanged (run: node scripts/harness/policy.mjs principles --write)", () => {
     const text = readFileSync("AGENTS.md", "utf8");
