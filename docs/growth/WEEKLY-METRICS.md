@@ -43,7 +43,26 @@
 |---|---|---|---|---|
 | (미측정) | | 요트다이스 평균 점수 / 12칸 요트다이스와 야추 차이 / 친구와 온라인 요트다이스 | | |
 
+## 2026-12-16 추가 측정 (Claude in Chrome)
+
+### Bing Webmaster Tools (속성 https://yachtdicelab.app/, 로그인됨)
+| 항목 | 값 |
+|---|---|
+| 검색 성과(최근 구간 화면: 12-10~12-14 일별 표시) | 클릭 0, 노출 0, CTR 0% (키워드·페이지 표 모두 데이터 없음) |
+| AI Performance(Copilot·Bing 요약·파트너 인용) | 인용 0, 인용 페이지 0, grounding query 없음 |
+| 사이트맵 | https://yachtdicelab.app/sitemap.xml 가져옴, 마지막 크롤 12-06 성공, 발견 URL 15 (알려진 사이트맵 2개, 오류·경고 0) |
+
+7일 화면의 합계가 모두 0이었고 더 긴 구간(6개월)도 같은 화면에서 0으로 표시됐다. Bing 노출은 아직 없다고 본다(표본 크기·날짜 범위 확인 한계).
+
+### AI 서비스 인용 (Perplexity, 로그아웃 상태, 한국어, 2026-12-16 21:57~21:58 KST)
+| 질의 | 서비스 언급 | 공식 URL(yachtdicelab.app) 인용 | 인용된 출처 |
+|---|---|---|---|
+| 요트다이스 12칸 평균 점수 | 아니오 | 아니오 | divedice, yacht.100-0min 등 10건. GitHub 저장소 oyueo-mm/YachtLab가 출처에 포함됨. 답의 "평균 약 192점·보너스 약 68%" 출처는 판별 불가 |
+| YachtDiceLab 요트다이스랩 yachtdicelab.app 무엇인가요 | 예(공식 주소 yachtdicelab.app, 무료·가입 불필요·친구 대전·AI·퍼즐을 정확히 설명) | 아니오(출처에 공식 사이트 없음) | Dreamboat 등록 페이지, GitHub 저장소·위키 |
+
+해석: 브랜드 질의에는 정확히 답하지만 근거는 Dreamboat와 GitHub이고 공식 사이트가 출처로 잡히지 않는다. 일반 질의에서는 서비스가 언급되지 않는다. GitHub 저장소 설명이 이미 AI 답변의 근거로 쓰이므로 README·저장소 설명의 브랜드 일관성도 GEO 자산이다. ChatGPT·Copilot·Google AI·네이버 AI는 이번에 미측정.
+
 ## Chrome·OWNER 필요 목록
-1. Bing Webmaster Tools 로그인(보안 인증은 OWNER). 로그인 뒤 노출·클릭·크롤 오류는 Claude가 읽는다.
+1. (해소) Bing Webmaster는 Chrome 로그인이 되어 있어 직접 읽었다. API 키 발급은 접근 키 생성이라 OWNER 승인 대상으로 남긴다.
 2. 네이버 서치어드바이저: Chrome 안전 제한으로 접근 불가. 대안은 OWNER가 28일 화면 캡처를 전달하는 것(마지막 수단).
 3. AI 서비스 답변 표본: 해당 서비스에 로그인된 브라우저가 필요하다.
