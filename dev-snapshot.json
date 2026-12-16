@@ -7174,9 +7174,9 @@
     666
    ],
    "head": null,
-   "updatedAt": "2026-12-15T02:00:20Z",
-   "lastStep": "#675 병합(D-1530, 708cf42, 독립 검증 pass). 첫 실배포에서 공식 사이트(deploy-site.yml)가 게이트 밖임을 발견(H-017) → D-1531 구현·시험 통과, PR 대기",
-   "nextStep": "D-1531 PR 독립 검증·병합",
+   "updatedAt": "2026-12-16T19:37:41Z",
+   "lastStep": "#679 병합(D-1531). D-1532(원칙 read-only-first + access.mjs 판정·감지, 사건 H-018) 구현·시험 통과, PR #737 대기",
+   "nextStep": "D-1532 PR 독립 검증·병합",
    "remaining": 5,
    "remainingFirst": [
     "병합 뒤 새 스레드에서 Hook 실동작 확인(echo $HARNESS_PROBE_TOKEN)",
@@ -15172,7 +15172,7 @@
   ]
  },
  "decisions": {
-  "total": 686,
+  "total": 687,
   "latest": [
    {
     "n": 1571,
@@ -15239,6 +15239,12 @@
     "id": "D-1540",
     "title": "홍보 영상은 프레임 고정 촬영 + 보드 주인공 구도 + 합성음 + 품질표(100점, 목표 85, 독립 평가)로 만들고, 최종 승인은 OWNER 주관 판단으로 한다(MARKETING-KNOWLEDGE-1).",
     "file": "docs/context/decisions/D-1540.md"
+   },
+   {
+    "n": 1532,
+    "id": "D-1532",
+    "title": "읽기 전용 우선·막힘 대응을 모든 작업 트랙 공통 영구 원칙(read-only-first)으로 둔다",
+    "file": "docs/context/decisions/D-1532.md"
    },
    {
     "n": 1531,
@@ -15407,12 +15413,6 @@
     "id": "D-1426",
     "title": "CELESTIAL-INFERNAL-4: 주사위 이름을 \"천사\"·\"악마\"로 통일하고 보드판 아트는 연구실 비교안으로 개선한다",
     "file": "docs/context/decisions/D-1426.md"
-   },
-   {
-    "n": 1425,
-    "id": "D-1425",
-    "title": "CELESTIAL-INFERNAL-3: 새 상품 4종은 일반 뽑기 풀(신화)에 파동 3(GACHA-POOL-3@3)으로 합류한다",
-    "file": "docs/context/decisions/D-1425.md"
    }
   ],
   "legacyCount": 431
