@@ -729,7 +729,7 @@
 
 /* UI-UX-1: local multiplayer on a PC: the sheet's rows take the height the board takes (min(66vh, 720px), matte.css), so both columns end on one line.
    The sheet is ≈12 rows + 151px; the board starts 65px below the sheet because the player strip sits above it. */
-@media (min-width: 1000px) and (min-height: 560px) {
+@media (min-width: 1000px) and (min-height: 701px) {
   :root:root .app-shell .multi-local-game .multi-game-grid > .multi-scores .scoreboard tbody :is(th, td):not([colspan]) {
     --multi-row: clamp(29px, calc((min(66vh, 720px) - 86px) / 12), 54px);
   }
