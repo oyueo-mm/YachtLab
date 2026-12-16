@@ -3,7 +3,7 @@
 근거: OWNER 12-16 12:56Z 지시("꺼진 이유·비용·개인정보·성능 영향 확인 후 문제가 없으면 활성화 준비"). 표기: [확인]=코드·문서·라이브 응답으로 확인, [추정]=계산·가정, [미측정]. **켜는 조작은 하지 않았다**(수동 Worker 승인·처리방침 공개가 선행). 점검 도구: `node scripts/marketing/play-stats-readiness.mjs --live`.
 
 ## 1. 왜 꺼져 있나 [확인]
-- D-614: 처리방침 공개·설정 스위치 공개·OWNER 승인 전에는 켜지 않는다. 처리방침은 아직 비공개 초안(`LEGAL_RELEASE` 미설정, 빌드가 `[[확인 필요]]` 마커가 남으면 공개 빌드를 거부)이고 마커 10개가 남아 있다(개인정보위 회신 12-22 예정, 문체부 Q2 보류). 라이브 `/api/features`는 `playStats:false`.
+- D-614: 처리방침 공개·설정 스위치 공개·OWNER 승인 전에는 켜지 않는다. 처리방침은 아직 비공개 초안(`LEGAL_RELEASE` 미설정, 빌드가 `[[확인 필요]]` 마커가 남으면 공개 빌드를 거부)이고 마커 10개가 남아 있다(개인정보위 회신 12-22 예정, 문체부 Q2 보류). 라이브 `/api/features`는 `playStats:false`. 저장소 Actions 변수 화면을 Chrome으로 읽은 결과(12-16) `LEGAL_RELEASE`·`LEGAL_OPERATOR_*`·`LEGAL_CONTACT_EMAIL`·`LEGAL_EFFECTIVE_DATE`가 **아직 없다**(CF_*·SEO_DATA_REPOSITORY·WORKER_PRODUCTION_DEPLOY_ENABLED만 있음) → 처리방침은 공개되지 않았다.
 - D-1013(OWNER 12-05): 선택 동의(Opt-in) 방식. **구현은 끝났다**: `STATS_CONSENT_MODE="opt-in"`(기본 꺼짐, 동의 전에는 기기에도 저장·전송하지 않음, 서버가 꺼져 있으면 동의 카드가 뜨지 않음, 설정에서 철회하면 대기분 삭제). `docs/legal/DATA-FLOW-INVENTORY-2026-12.md` 12행이 아직 "opt-out"이라고 적고 있어 활성화 PR에서 고쳐야 한다(법률 스레드 문서라 이 PR에서는 손대지 않음).
 
 ## 2. 비용 [확인 코드 한도 / 추정 사용량]
