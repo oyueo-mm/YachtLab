@@ -230,6 +230,15 @@ jobs:
         run: |
           npx playwright install --only-shell chromium
           node scripts/perf/build-dice-stills.mjs --out dist-pages/stills
+      # PAGES-DECOUPLE-1: the official site's release (deploy-site.yml) reuses these stills of the same commit; a partial or missing
+      # set is rejected there (check-stills-dir.mjs) and rendered again. Kept apart from the GitHub Pages artifact.
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: site-stills
+          path: dist-pages/stills
+          retention-days: 3
+          if-no-files-found: ignore
       # D-067: keep recent deployments' hashed assets so a crawler (or an open tab) holding older HTML does
       # not get 404 for its CSS/JS after this deploy. Network problems only warn.
       - name: Retain previous deployments' assets

@@ -13,6 +13,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { classifyCommand, classifyEdit, classifyPr, loadPolicy, missingOwnerApprovals } from "./engine.mjs";
 import { principlesMarkdown } from "./start.mjs";
+import { cli as accessCli } from "./access.mjs";
+import { readTasks } from "./start.mjs";
 
 export const AGENTS_FILE = fileURLToPath(new URL("../../AGENTS.md", import.meta.url));
 export const BEGIN = "<!-- harness:principles:begin (생성: node scripts/harness/policy.mjs principles --write, 원본 harness/policy.json) -->";
@@ -70,7 +72,8 @@ async function main(argv) {
     for (const r of policy.commandRules) console.log(`${r.decision.padEnd(9)} ${r.id.padEnd(28)} ${r.why}`);
     return 0;
   }
-  console.error("usage: policy.mjs command|edit|pr|principles|rules …");
+  if (cmd === "access") return accessCli(rest, policy, () => readTasks());
+  console.error("usage: policy.mjs command|edit|pr|principles|rules|access …");
   return 2;
 }
 

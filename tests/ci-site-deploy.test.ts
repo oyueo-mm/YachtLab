@@ -34,4 +34,25 @@ describe("사이트 Worker 배포 보호", () => {
     expect(wf).toContain("scripts/site/check-site-config.mjs");
     expect(wf).toMatch(/environment: worker-production\b/);
   });
+  it("PAGES-DECOUPLE-1: 사이트 배포 판정과 스틸 재사용이 GitHub Pages 산출물에 의존하지 않는다", () => {
+    const wf = readFileSync(".github/workflows/deploy-site.yml", "utf8");
+    const code = wf.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n");
+    // not the Pages deploy job of the triggering run, nor the github-pages artifact, nor github.io
+    expect(code).not.toContain("github-pages");
+    expect(code).not.toContain("github.io");
+    expect(code).not.toMatch(/select\(\.name==\"deploy\"/);
+    // the live commit comes from the official site and a documentation-only change skips the build (fail safe: build)
+    expect(code).toContain("https://yachtdicelab.app/version.json");
+    expect(code).toContain("scripts/ci/classify-changes.mjs");
+    expect(code).toContain('[ "$mode" = docs ] && build=false');
+    expect(code).toContain("fetch-depth: 0");
+    // stills are reused from the dedicated artifact the pipeline uploads
+    expect(code).toContain('select(.name=="site-stills"');
+    const deploy = readFileSync(".github/workflows/deploy.yml", "utf8");
+    const at = deploy.indexOf("name: site-stills");
+    expect(at).toBeGreaterThan(0);
+    const step = deploy.slice(at - 120, at + 200);
+    expect(step).toContain("github.event_name != 'pull_request'");
+    expect(step).toContain("path: dist-pages/stills");
+  });
 });
