@@ -1,4 +1,5 @@
-import { ACHIEVEMENTS, type AchievementDef } from "../economy/live/config";
+import { t, type MessageKey } from "../i18n";
+import { ACHIEVEMENTS, ACHIEVEMENTS_V3, type AchievementDef } from "../economy/live/config";
 import { ACHIEVEMENTS_V2, type A2Group, type A2Verify } from "../economy/live/achievements-v2";
 
 /**
@@ -63,6 +64,7 @@ export function deviceEarned(counters: Counters): string[] {
   return ACHIEVEMENTS_V2.filter((d) => d.verify === "device" && (counters[d.key] ?? 0) >= d.count).map((d) => d.id);
 }
 
+const V3_IDS = new Set(ACHIEVEMENTS_V3.map((d) => d.id));
 const V2_VERIFY = new Map(ACHIEVEMENTS_V2.map((d) => [d.id, d.verify] as const));
 /**
  * All 140 achievements for the collection view: the server's (pre-ACHIEVE-2 ones re-filed into the new categories,
@@ -70,7 +72,7 @@ const V2_VERIFY = new Map(ACHIEVEMENTS_V2.map((d) => [d.id, d.verify] as const))
  */
 export function allDefs(): DefV2[] {
   return [
-    ...ACHIEVEMENTS.map((d) => (V2_VERIFY.has(d.id) ? { ...d, verify: V2_VERIFY.get(d.id) } : { ...d, group: categoryV2(d) as Group })),
+    ...ACHIEVEMENTS.map((d) => (V2_VERIFY.has(d.id) ? { ...d, verify: V2_VERIFY.get(d.id) } : V3_IDS.has(d.id) ? { ...d, group: d.group as Group } : { ...d, group: categoryV2(d) as Group })),
     ...ACHIEVEMENTS_V2.filter((d) => d.verify === "device").map((d) => ({ id: d.id, group: d.group as Group, label: d.label, key: d.key, count: d.count, gems: 0, coins: 0, expectedMatches: d.expectedMatches, verify: d.verify })),
   ];
 }
@@ -114,6 +116,12 @@ const SERIES_TITLE: Record<string, string> = {
   yacht6: "6 요트",
 };
 
+/** The label of an achievement for screens: the dictionary text of the new ones (English included), else the Korean label. */
+export const defLabel = (d: { label: string; labelKey?: string }) => (d.labelKey ? t(d.labelKey as MessageKey) : d.label);
+
+const NEW_SERIES = new Set(["dyDays", "dyS200", "pzSolved", "pzClear", "small", "four", "t180", "t220", "monthlyAll", "monthlySlots"]);
+const seriesTitle = (key: string) => (NEW_SERIES.has(key) ? t(`ach.series.${key}` as MessageKey) : SERIES_TITLE[key]);
+
 export type Stage = { def: DefV2; done: boolean };
 export type Unit = {
   /** Series: `series:<counter>`; single: the achievement id. */
@@ -142,6 +150,8 @@ const counterValue = (def: DefV2, counters: Counters) => Math.max(0, Math.floor(
 
 export function buildUnits(earned: Iterable<string>, counters: Counters, defs: readonly DefV2[] = allDefs()): Unit[] {
   const have = new Set(earned);
+  // retired achievements (server AI) stay visible once earned and disappear while locked
+  defs = defs.filter((d) => !d.retired || have.has(d.id));
   // A series is one counter in one category (best score lives in 전략·실력, ai best in AI 도전).
   const seriesKey = (d: DefV2) => `${d.group}:${d.key}`;
   const bySeries = new Map<string, DefV2[]>();
@@ -164,7 +174,7 @@ export function buildUnits(earned: Iterable<string>, counters: Counters, defs: r
       key: series ? `series:${d.key}` : d.id,
       group: d.group,
       series,
-      title: series ? SERIES_TITLE[d.key] ?? d.label : d.label,
+      title: series ? seriesTitle(d.key) ?? d.label : defLabel(d),
       iconId: next.def.id,
       stages,
       reached,
@@ -198,8 +208,9 @@ export function sortUnits(units: readonly Unit[]): Unit[] {
 export type Summary = { earned: number; total: number; percent: number; coins: number; gems: number; titles: number };
 
 /** Earned counts only ids that exist today (an unknown id from an older catalog is ignored). */
-export function summarize(earned: Iterable<string>, defs: readonly DefV2[] = allDefs()): Summary {
+export function summarize(earned: Iterable<string>, all: readonly DefV2[] = allDefs()): Summary {
   const have = new Set(earned);
+  const defs = all.filter((d) => !d.retired || have.has(d.id));
   const got = defs.filter((d) => have.has(d.id));
   const total = defs.length;
   return {

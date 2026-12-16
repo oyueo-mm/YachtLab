@@ -1,7 +1,15 @@
 /* 오늘의 요트 · 오늘의 퍼즐 (LIVE-1). Uses the shared tokens (--red, --ink, --muted, --line, --soft). */
 .daily-page { max-width: 920px; }
 .daily-page h1 { display: flex; align-items: center; gap: 8px; margin: 0; }
-.daily-date { color: var(--muted); font-size: 13px; }
+.daily-clock { display: flex; align-items: center; gap: 10px; }
+.daily-date-tile { display: grid; justify-items: center; line-height: 1.05; min-width: 44px; padding: 5px 8px; border: 1px solid var(--line); border-top: 4px solid var(--red); border-radius: 8px; background: #fff; }
+.daily-date-tile strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.daily-date-tile small { color: var(--muted); font-size: 11px; }
+.daily-left { display: grid; gap: 4px; min-width: 120px; }
+.daily-left-text { color: var(--muted); font-size: 12px; }
+.daily-left-text strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.daily-left-bar { display: block; height: 4px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.daily-left-bar i { display: block; height: 100%; border-radius: inherit; background: var(--red); }
 .daily-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .daily-card { border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #fff; }
 .daily-card.is-done { border-color: color-mix(in srgb, var(--red) 40%, var(--line)); }
@@ -52,7 +60,12 @@
 .daily-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .daily-choices .chosen { outline: 2px solid var(--red); }
 .daily-kept { grid-column: 1 / -1; margin: 0; font-weight: 700; }
-.daily-share-canvas { aspect-ratio: 1 / 1; }
+.daily-share-sheet { display: flex; flex-direction: column; gap: 8px; max-height: calc(100dvh - 24px); overflow: hidden; }
+.daily-share-stage { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; }
+.daily-share-canvas { aspect-ratio: 4 / 5; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 190px); min-height: 0; margin: 0 !important; object-fit: contain; }
+.daily-share-sheet .share-actions { flex: 0 0 auto; margin-top: 0; }
+.daily-share-sheet .share-note { flex: 0 0 auto; min-height: 0; margin: 0; }
+.daily-share-sheet .share-note:empty { display: none; }
 .daily-share-text { white-space: pre-wrap; font-size: 13px; background: var(--soft); border-radius: 8px; padding: 8px; margin: 0; }
 @media (max-width: 560px) {
   .daily-page { padding-inline: 4px; }
@@ -164,3 +177,12 @@
 .daily-puzzle-list { list-style: none; padding-left: 0; display: grid; gap: 4px; }
 .daily-archive-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-top: 8px; }
 .daily-back { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; margin-bottom: 8px; }
+
+/* PUZZLE-AD-RETRY: the test rewarded ad window and the retry button row */
+.rewarded-ad-layer { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.6); }
+.rewarded-ad { width: min(100%, 320px); box-sizing: border-box; padding: 16px; border-radius: 16px; background: #fff; color: var(--ink); display: grid; gap: 10px; text-align: center; }
+.rewarded-ad-tag { margin: 0; font-size: 12px; opacity: 0.7; }
+.rewarded-ad-box { height: 140px; border: 1px dashed #8a8a8a; border-radius: 10px; background: #f4f4f4; }
+.rewarded-ad-count { margin: 0; font-weight: 700; }
+.daily-retry-row { display: grid; gap: 6px; justify-items: start; }
+.daily-retry-row small { opacity: 0.75; }

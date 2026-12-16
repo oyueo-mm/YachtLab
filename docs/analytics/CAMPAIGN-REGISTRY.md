@@ -17,6 +17,32 @@
 | c005 | 캠페인 | 기타 무료 웹게임 플랫폼 등록 | other | 준비(게시 전, OWNER 승인 대기) |
 | c006 | 캠페인 | 도전장 링크 공유 체인(X06b, 이용자가 친구에게 직접 전달) | share | 사용 중(코드 `src/daily/challenge.ts`) |
 | k013 | 소재 | 도전장 링크(같은 주사위 도전) | share | 사용 중 |
+| c007 | 캠페인 | 무료 게임 목록·DB 등록(IndieDB·Game Jolt·IGDB·AlternativeTo·Newgrounds·GAMES.GG) | other | 준비(게시 전, OWNER 승인 대기, [MARKETING-HARNESS-1](../growth/marketing/MARKETING-HARNESS-1.md)) |
+| k014 | 소재 | IndieDB 프로필 링크 | other | 준비 |
+| k015 | 소재 | Game Jolt 페이지 링크 | other | 준비 |
+| k016 | 소재 | IGDB 항목 링크 | other | 준비 |
+| k017 | 소재 | AlternativeTo 항목 링크(필드 링크) | other | 준비 |
+| k018 | 소재 | Newgrounds 링크 | other | 준비 |
+| k019 | 소재 | GAMES.GG 등록 링크 | other | 준비 |
+| c008 | 캠페인 | 콘텐츠 글(개발기·확률 이야기, 사이트 문서와 겹치지 않는 글) | blog | 준비(게시 전, OWNER 승인 대기) |
+| k020 | 소재 | 네이버 블로그 글 링크 | blog | 준비 |
+| k021 | 소재 | 티스토리 글 링크 | blog | 준비 |
+| k022 | 소재 | dev.to 영문 개발기 링크 | blog | 준비 |
+| k023 | 소재 | 가벼운 클립 q1: 퀴즈 1/1296 | youtube, instagram, tiktok | 준비([08](../growth/MARKETING-KNOWLEDGE-1/08-LIGHT-CLIPS-1.md)) |
+| k024 | 소재 | 가벼운 클립 m1: 밈 "오늘 운 다 썼다" | youtube, instagram, tiktok | 준비 |
+| k025 | 소재 | 가벼운 클립 q2: 퀴즈 마지막 한 개 약 31% | youtube, instagram, tiktok | 준비 |
+| k026 | 소재 | 가벼운 클립 m2: 밈 "제발 6" (q2와 A/B) | youtube, instagram, tiktok | 준비 |
+| k027 | 소재 | 가벼운 클립 s1: 주사위 소리 ASMR | youtube, instagram, tiktok | 준비 |
+| k028 | 소재 | 게임 매력 영상 tour_ko (한국어): 물리 주사위가 천국·지옥·심해·숲 보드판 위를 굴러감 | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k029 | 소재 | 게임 매력 영상 tour_en (영어(UI는 한국어 고지)): 물리 주사위가 천국·지옥·심해·숲 보드판 위를 굴러감 | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k030 | 소재 | 게임 매력 영상 crane_ko (한국어): 인형뽑기 기계로 캡슐 집기·개봉·장착(연출 재현 장면 고지) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k031 | 소재 | 게임 매력 영상 crane_en (영어(UI는 한국어 고지)): 인형뽑기 기계로 캡슐 집기·개봉·장착(연출 재현 장면 고지) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k032 | 소재 | 게임 매력 영상 custom_ko (한국어): 같은 한 판을 아홉 가지 보드판·주사위 조합으로 | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k033 | 소재 | 게임 매력 영상 custom_en (영어(UI는 한국어 고지)): 같은 한 판을 아홉 가지 보드판·주사위 조합으로 | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k034 | 소재 | 게임 매력 영상 ai_ko (한국어): AI 대전(어려움) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k035 | 소재 | 게임 매력 영상 ai_en (영어(UI는 한국어 고지)): AI 대전(어려움) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k036 | 소재 | 게임 매력 영상 daily_ko (한국어): 오늘의 요트(같은 주사위, 하루 한 번) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k037 | 소재 | 게임 매력 영상 daily_en (영어(UI는 한국어 고지)): 오늘의 요트(같은 주사위, 하루 한 번) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
 | k003 | 소재 | 숏폼 10초: 천국 보드판 요트 | youtube, instagram, tiktok | 준비 |
 | k004 | 소재 | 숏폼: 지옥 보드판 요트 | youtube, instagram, tiktok | 준비 |
 | k005 | 소재 | 숏폼: 기본 주사위 요트 | youtube, instagram, tiktok | 준비 |
@@ -28,4 +54,4 @@
 | k011 | 소재 | 웹게임 플랫폼 등록 페이지 링크 | other | 준비 |
 | k012 | 소재 | 지인 코호트 직접 공유 링크 | friend | 준비([X01](../growth/EXPERIMENT-REGISTER.md)) |
 
-링크: `?utm_source=dreamboat&utm_medium=referral&utm_campaign=c001&utm_content=k001`, `?utm_source=slowden&utm_medium=referral&utm_campaign=c001&utm_content=k002`. PLAY_STATS가 꺼져 있는 동안 자체 통계는 수집되지 않으며, 유입은 Cloudflare 참조 도메인으로 확인한다.
+링크: `?utm_source=dreamboat&utm_medium=referral&utm_campaign=c001&utm_content=k001`, `?utm_source=slowden&utm_medium=referral&utm_campaign=c001&utm_content=k002`. PLAY_STATS가 꺼져 있는 동안 자체 통계는 수집되지 않는다. 유입은 Cloudflare 에지 집계(`http.campaigns`, 관리자 웹 통계 "캠페인 유입" 표, 등록부 코드만)와 참조 도메인으로 확인한다.

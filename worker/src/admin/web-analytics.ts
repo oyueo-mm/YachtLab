@@ -25,6 +25,10 @@ export type HttpData = {
   totals: { requests: number; bytes: number; sampleInterval: number | null; status2xx: number | null; status3xx: number | null; status4xx: number | null; status5xx: number | null; cacheHitRatio: number | null };
   daily: { date: string; requests: number; bytes: number | null; sampleInterval: number | null }[];
   status: Counted[] | null; cache: Counted[] | null; source: Counted[] | null; hosts: Counted[] | null; paths: Counted[] | null; countries: Counted[] | null; devices: Counted[] | null; errorPaths: Counted[] | null;
+  /** GROWTH-MEASURE-1: `source|medium|campaign|content` (closed lists) → requests with utm parameters. Absent in older snapshots. */
+  campaigns?: Counted[] | null;
+  /** `channel id|creative` → requests to the short entry path /go/<channel id>/<creative>/ (registry ids only). Absent in older snapshots. */
+  goLinks?: Counted[] | null;
   bots: { supported: { field: string; rows: Counted[] }[]; unsupported: { field: string; reason: string }[]; note?: string } | null;
 };
 export type CloudflareAnalyticsData = {

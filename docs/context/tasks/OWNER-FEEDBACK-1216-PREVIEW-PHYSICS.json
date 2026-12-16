@@ -4,27 +4,59 @@
   "goal": "OWNER-FEEDBACK-1216 §2·§3: 상품 미리보기 주사위가 판 밖에서 구르다 멈춘 뒤 안으로 이동하는 문제(P0)와 보드판이 정적 Fallback으로 보이는 문제의 원인 조사·수정",
   "cycle": "OWNER-FEEDBACK-1216",
   "track": "PREVIEW-PHYSICS",
-  "status": "review",
+  "status": "done",
   "thread": "Fix dice escaping preview board",
   "branch": "claude/project-thread-iyjxtu",
-  "prs": [],
-  "last_success_step": "던지는 도중 판 크기 변경 재현·수정(시험 수정 전 실패 62px→통과), 일시 WebGL2 실패 재시도, 관련 UI·단위 시험 통과",
+  "prs": [
+    712,
+    714
+  ],
+  "last_success_step": "#712 병합. 후속: 회귀 시험의 프레임 간격 의존 판정을 시간 기준으로 안정화, 크기 변경 시 판 밖 주사위는 클램프 대신 새 굴림 초반에 미끄러져 들어옴",
   "tests": [
-    { "name": "tests/ui/preview-dice-resize.spec.ts (수정 전 실패, 수정 후 통과)", "result": "pass" },
-    { "name": "tests/ui/dice-bounds·fx1-preview·shop-experience·preview-replay (desktop)", "result": "pass" },
-    { "name": "vitest next-board-retry·board-fallback-floor·dice3d-physics·dice-physics-2·gacha-throw-physics", "result": "pass" },
-    { "name": "tsc --noEmit", "result": "pass" }
+    {
+      "name": "tests/ui/preview-dice-resize.spec.ts (수정 전 실패, 수정 후 통과)",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui/dice-bounds·fx1-preview·shop-experience·preview-replay (desktop)",
+      "result": "pass"
+    },
+    {
+      "name": "vitest next-board-retry·board-fallback-floor·dice3d-physics·dice-physics-2·gacha-throw-physics",
+      "result": "pass"
+    },
+    {
+      "name": "tsc --noEmit",
+      "result": "pass"
+    }
   ],
   "depends_on": [],
   "decisions": [
-    { "what": "던지는 중 판의 주사위 변 단위 크기(W·trayH)가 바뀌면 남은 굴림을 현재 그려진 위치·높이에서 새 판 기준으로 다시 시뮬레이션한다(굴림 종료 때 억지로 끌어들이거나 overflow로 가리지 않음)", "why": "이전 판 크기로 계산한 궤적이 새 판 밖으로 나가고 멈춘 뒤 freeSpot으로 밀려 들어오는 것이 OWNER 증상과 같고 헤드리스에서 재현됨" },
-    { "what": "WebGL2 보드의 컨텍스트 분실·생성 거부는 일시 실패로 보고 8초 뒤 해제, 레이어가 두 번 재시도한다. 장치 한계(소프트웨어 렌더러·half-float 없음·셰이더 오류)는 기존대로 탭 내내 유지", "why": "일시 실패 한 번이 세션 내내 그 보드를 정적 Fallback으로 고정하던 경로를 없앤다. 실기기에서 Fallback에 들어간 실제 사유는 미확정이라 data-board-gl 진단 속성을 남긴다" }
+    {
+      "what": "던지는 중 판의 주사위 변 단위 크기(W·trayH)가 바뀌면 남은 굴림을 현재 그려진 위치·높이에서 새 판 기준으로 다시 시뮬레이션한다(굴림 종료 때 억지로 끌어들이거나 overflow로 가리지 않음)",
+      "why": "이전 판 크기로 계산한 궤적이 새 판 밖으로 나가고 멈춘 뒤 freeSpot으로 밀려 들어오는 것이 OWNER 증상과 같고 헤드리스에서 재현됨"
+    },
+    {
+      "what": "WebGL2 보드의 컨텍스트 분실·생성 거부는 일시 실패로 보고 8초 뒤 해제, 레이어가 두 번 재시도한다. 장치 한계(소프트웨어 렌더러·half-float 없음·셰이더 오류)는 기존대로 탭 내내 유지",
+      "why": "일시 실패 한 번이 세션 내내 그 보드를 정적 Fallback으로 고정하던 경로를 없앤다. 실기기에서 Fallback에 들어간 실제 사유는 미확정이라 data-board-gl 진단 속성을 남긴다"
+    }
   ],
   "approvals": [],
-  "model_assignment": { "tier": "sonnet-medium", "model": "sonnet", "effort": "medium", "verified": "unverifiable", "rationale": "일반 UI·물리 버그 수정, 실제 실행 모델은 확인 불가" },
-  "next_steps": ["PR 독립 검증·병합", "OWNER 실기기(Android 가로)에서 미리보기 재확인 — 사유 확인은 보드 섹션의 data-board-gl 속성"],
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "remaining": ["실기기에서 크기 변경 외 다른 원인(있다면) 확인", "독립 검증·병합·배포"],
-  "updated_at": "2026-12-15T20:23:25Z",
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable",
+    "rationale": "일반 UI·물리 버그 수정, 실제 실행 모델은 확인 불가"
+  },
+  "next_steps": [
+    "OWNER 실기기 재확인(증상이 남으면 스크린샷과 보드 구역 data-board-gl 값)"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [],
+  "updated_at": "2026-12-16T16:33:44Z",
   "head": null
 }

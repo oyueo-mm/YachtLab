@@ -12,7 +12,7 @@
 | 2 | 로그인 세션 | Worker는 해시만, 공식 사이트는 HttpOnly 쿠키, 그 밖은 localStorage 원문 | 가명 | `account.ts` `sha256(session)` | ✅ | 30일, 계정당 20개. 쿠키 이전으로 S-2 처리(D-1482), 처리방침 3·4·8항에 쿠키 반영 |
 | 3 | 닉네임·프로필·친구·차단 | USERS·FRIENDS DO, 친구 코드 색인 | 가명+자유 입력 닉네임 | `friends.ts` `names` | ✅ | 탈퇴 정리 큐로 상대 쪽 행까지 삭제 |
 | 4 | 온라인 대전·리뷰·전적 | HUB·USERS DO | 가명+닉네임 | `hub.ts`, `index.ts` | ✅ | 채팅은 정해진 문구·이모티콘만(자유 입력 없음) → 채팅 내용 보관 위험 낮음 |
-| 5 | **오늘의 요트·오늘의 퍼즐** | USERS DO(도전·퍼즐 답), 날짜별 DAILY_BOARDS DO(닉네임·점수·공개 범위) | 가명+닉네임 | `daily.ts` `entries`·`participants`·`best_entries` | ⚠️→✅ | **방침·약관에 전혀 없었음.** 3·4·6·5항과 약관 제4조에 추가. 탈퇴 시 순위표 행 삭제 확인(`deleteAccount`) |
+| 5 | **오늘의 요트·오늘의 퍼즐** | USERS DO(도전·퍼즐 답), 날짜별 DAILY_BOARDS DO(닉네임·점수·공개 범위) | 가명+닉네임 | `daily.ts` `entries`·`participants`·`best_entries` | ⚠️→✅ | **방침·약관에 전혀 없었음.** 3·4·6·5항과 약관 제4조에 추가. 탈퇴 시 순위표 행 삭제 확인(`deleteAccount`) **12-15 OWNER 결정(오늘의 요트 공식 기록 전체 공개 고정, 구현 PR #708):** 이후 공식 도전은 `entryFrom(..., "public")`로 항상 전체 공개(닉네임·점수·순위·완료 시각·야추·보너스, 비로그인 포함), 기존 private·friends 행은 유지·소급 공개 없음. 방침 3·6항 반영, 처리 근거·개별 삭제 절차는 법률 마커 |
 | 6 | 재화·상점·뽑기·퀘스트·업적·보상함 | USERS DO 원장 | 가명 | `economy.ts` | ✅ | |
 | 7 | 게스트 지갑·오프라인 보상 | GUESTS DO | 기기 무작위 키의 변환 값 | `guest-wallet.ts`, `offline-play.ts` | ✅ | 180일 미사용 삭제 |
 | 8 | 제안 게시판·비회원 버그 제보 | FEEDBACK DO | 가명/익명, 자유 입력 | `feedback/board.ts` | ✅ | 제보 화면에 "180일 뒤 삭제" 안내 있음(PRIVACY-AUDIT #4 해소). 회원 비공개 글 자동 삭제는 아직 없고 방침도 그대로 적음 |

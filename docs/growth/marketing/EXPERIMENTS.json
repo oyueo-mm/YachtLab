@@ -1,0 +1,366 @@
+{
+ "schema": "experiments-1",
+ "updated": "2026-12-16",
+ "note": "예상(hypothesis·predicted·rule)은 시작 전에 적고 잠근다. result·learning은 끝난 뒤에만. n이 rule.min_n보다 작으면 결론은 '보류'. 점수 = impact×confidence×measurability÷(dev+risk), 각 1~5. 기존 X01~X09는 EXPERIMENT-REGISTER.md.",
+ "capacity": 2,
+ "experiments": [
+  {
+   "id": "X10",
+   "title": "무료 채널 3곳 4주 비교(Bullseye)",
+   "methods": [
+    4,
+    10
+   ],
+   "hypothesis": "규정을 지킨 무료 채널 3곳 중 최소 한 곳은 4주 안에 요청 100건 이상을 낸다.",
+   "predicted": "[추정] 채널당 4주 요청 20~150, 편차 큼",
+   "design": "게시 승인된 채널 3곳(예: 쇼츠·릴스·GeekNews)에 고유 /go 링크로 1회씩 게시하고 4주 관찰, 무반응 채널은 교체",
+   "cost": {
+    "cash": "0",
+    "hours": "채널당 약 2시간"
+   },
+   "scores": {
+    "impact": 3,
+    "confidence": 2,
+    "measurability": 4,
+    "dev": 1,
+    "risk": 2
+   },
+   "status": "ready",
+   "rule": {
+    "metric": "go_requests_since_posted",
+    "min_n": 100,
+    "expand_at": 100,
+    "stop_below": 20
+   },
+   "gate": "채널별 게시·계정은 OWNER 승인(OWNER-APPROVAL)",
+   "measure": "/go 경로 요청 수(게시일 이후만, 시험 제외), GeekNews·Show HN은 직접 UTM이라 출처 도메인",
+   "evidence": {
+    "grade": "B",
+    "src": "methods #4"
+   },
+   "started": null,
+   "ended": null,
+   "result": null,
+   "learning": null,
+   "next": null
+  },
+  {
+   "id": "X11",
+   "title": "영상 소재 쌍 비교(퀴즈 q1 대 밈 m1 등)",
+   "methods": [
+    14,
+    10
+   ],
+   "hypothesis": "같은 채널에서 두 소재의 요청 차이가 한쪽에서 두 배 이상 난다.",
+   "predicted": "[추정] 쌍당 요청 10~60, 대부분 차이 없음",
+   "design": "같은 채널·같은 주에 소재 두 개를 번갈아 게시(k023 대 k024, k025 대 k026)",
+   "cost": {
+    "cash": "0",
+    "hours": "소재당 1시간"
+   },
+   "scores": {
+    "impact": 2,
+    "confidence": 1,
+    "measurability": 3,
+    "dev": 1,
+    "risk": 1
+   },
+   "status": "ready",
+   "rule": {
+    "metric": "go_requests_per_variant",
+    "min_n": 200,
+    "expand_at": 200,
+    "stop_below": 50
+   },
+   "gate": "X10과 같은 채널 승인",
+   "measure": "/go 경로 소재별 요청",
+   "evidence": {
+    "grade": "A",
+    "src": "methods #14 (소표본은 과장)"
+   },
+   "started": null,
+   "ended": null,
+   "result": null,
+   "learning": null,
+   "next": null
+  },
+  {
+   "id": "X12",
+   "title": "연구 기반 글 월 2편(확률·DP, 한/영)",
+   "methods": [
+    12,
+    15,
+    3
+   ],
+   "hypothesis": "출처·수치를 밝힌 연구 글은 8주 안에 검색 노출이 생긴다.",
+   "predicted": "[추정] 8주 뒤 글당 노출 0~200, 클릭 0~10",
+   "design": "자체 DP·확률 연구 수치를 인용한 글을 사이트 안(/strategy·/research)에 월 2편, 외부 블로그는 OWNER 승인 뒤 같은 글을 새로 써서",
+   "cost": {
+    "cash": "0",
+    "hours": "글당 약 4시간"
+   },
+   "scores": {
+    "impact": 4,
+    "confidence": 3,
+    "measurability": 3,
+    "dev": 1,
+    "risk": 1
+   },
+   "status": "ready",
+   "rule": {
+    "metric": "search_impressions_8w",
+    "min_n": 200,
+    "expand_at": 500,
+    "stop_below": 50
+   },
+   "gate": "사이트 안 글은 승인 불필요(SEO 스레드와 겹치지 않게 조율), 외부 게시는 OWNER",
+   "measure": "Search Console 노출·클릭(글 경로별)",
+   "evidence": {
+    "grade": "A",
+    "src": "Google SEO starter guide, methods #12·#15"
+   },
+   "started": null,
+   "ended": null,
+   "result": null,
+   "learning": null,
+   "next": null
+  },
+  {
+   "id": "X13",
+   "title": "도전장 링크의 경로화(측정 가능한 바이럴 루프)",
+   "methods": [
+    6,
+    10
+   ],
+   "hypothesis": "도전장 링크를 경로형으로 바꾸면 생성 수 대비 재유입을 셀 수 있다(지금은 쿼리라 집계 불가).",
+   "predicted": "[추정] 생성 대비 재유입 0.1~0.5",
+   "design": "도전장 링크를 /c/<코드>/ 같은 정적 경로 진입으로 두고 등록부 코드를 붙인다(서버·기록 없음 유지). 설계 먼저",
+   "cost": {
+    "cash": "0",
+    "hours": "개발 약 6시간"
+   },
+   "scores": {
+    "impact": 3,
+    "confidence": 2,
+    "measurability": 5,
+    "dev": 2,
+    "risk": 1
+   },
+   "status": "design",
+   "rule": {
+    "metric": "challenge_reentry_ratio",
+    "min_n": 50,
+    "expand_at": 0.3,
+    "stop_below": 0.05
+   },
+   "gate": "제품 변경(독립 검증, 개인정보 영향 없음 확인)",
+   "measure": "도전장 생성 수(클라이언트 이벤트 없음 → 경로 요청 수로만) 대비 경로 요청 수",
+   "evidence": {
+    "grade": "C",
+    "src": "methods #6·#10, 이번 점검에서 쿼리 집계 불가 확인"
+   },
+   "started": null,
+   "ended": null,
+   "result": null,
+   "learning": null,
+   "next": null
+  },
+  {
+   "id": "X14",
+   "title": "확률·최적 수 소형 무료 도구(Engineering as Marketing)",
+   "methods": [
+    8,
+    12,
+    15
+   ],
+   "hypothesis": "자체 DP로 '내 점수표에서 최선의 수'를 알려 주는 도구는 검색·링크 유입을 만든다.",
+   "predicted": "[추정] 8주 뒤 노출 0~300",
+   "design": "기존 /probability/ 계산기를 전체 판 상태(남은 칸·굴림)로 확장한 한 쪽짜리 도구, 8주 뒤 노출·클릭 0이면 중단",
+   "cost": {
+    "cash": "0",
+    "hours": "개발 약 20시간"
+   },
+   "scores": {
+    "impact": 3,
+    "confidence": 1,
+    "measurability": 3,
+    "dev": 3,
+    "risk": 1
+   },
+   "status": "backlog",
+   "rule": {
+    "metric": "tool_impressions_8w",
+    "min_n": 200,
+    "expand_at": 500,
+    "stop_below": 20
+   },
+   "gate": "제품·콘텐츠 PR(독립 검증)",
+   "measure": "Search Console 도구 경로 노출·클릭, /go 링크 요청",
+   "evidence": {
+    "grade": "C/D",
+    "src": "methods #8 (수치 근거 없음, 가설)"
+   },
+   "started": null,
+   "ended": null,
+   "result": null,
+   "learning": null,
+   "next": null
+  },
+  {
+   "id": "X15",
+   "title": "Naver·Bing 웹마스터 등록과 IndexNow",
+   "methods": [
+    15
+   ],
+   "hypothesis": "등록하면 두 검색엔진에서 색인·노출 데이터가 생기고 4주 안에 첫 노출이 생긴다.",
+   "predicted": "[추정] 4주 뒤 Bing·Naver 노출 합계 0~100",
+   "design": "Bing·Naver 사이트 소유 확인·사이트맵·IndexNow (SEO 스레드가 Chrome으로 진행, 로그인·인증만 OWNER)",
+   "cost": {
+    "cash": "0",
+    "hours": "약 1시간"
+   },
+   "scores": {
+    "impact": 3,
+    "confidence": 3,
+    "measurability": 3,
+    "dev": 1,
+    "risk": 1
+   },
+   "status": "ready",
+   "rule": {
+    "metric": "bing_naver_impressions_4w",
+    "min_n": 100,
+    "expand_at": 100,
+    "stop_below": 10
+   },
+   "gate": "로그인·소유 인증은 OWNER",
+   "measure": "각 웹마스터 콘솔 노출·클릭",
+   "evidence": {
+    "grade": "A",
+    "src": "methods #15"
+   },
+   "started": null,
+   "ended": null,
+   "result": null,
+   "learning": null,
+   "next": null
+  },
+  {
+   "id": "X16",
+   "title": "첫 판까지 클릭 줄이기: 홍보·검색 랜딩 빠른 시작(#quick)",
+   "methods": [
+    9
+   ],
+   "hypothesis": "홍보 링크로 처음 온 방문자를 AI 게임 화면에 바로 두면(환영 창 1클릭) 첫 판 시작 비율이 오른다.",
+   "predicted": "[추정] 첫 판 시작 비율 상승 폭은 알 수 없음. 클릭 수는 코드로 확인: 새 방문자 3클릭→1클릭, 기존 이용자는 홈 그대로",
+   "design": "/go 링크 74개의 이동 주소에 #quick을 붙이고, 앱은 #quick을 새 방문자=AI 게임(환영 창 위), 기존 이용자=홈으로 해석(QUICK-START-1, 홈 화면 변경 없음). 검색 콘텐츠 페이지 CTA 연결은 SEO 스레드와 조율",
+   "cost": {
+    "cash": "0",
+    "hours": "개발 약 4시간(완료)"
+   },
+   "scores": {
+    "impact": 2,
+    "confidence": 2,
+    "measurability": 1,
+    "dev": 2,
+    "risk": 2
+   },
+   "status": "running",
+   "rule": {
+    "metric": "first_game_starts_per_go_visit",
+    "min_n": 100,
+    "expand_at": 0.5,
+    "stop_below": 0.2
+   },
+   "gate": "제품 변경(독립 검증). 병합 뒤 배포 확인",
+   "measure": "첫 판 시작은 PLAY_STATS가 꺼져 있어 읽을 수 없다(미측정). 관찰 가능한 것: /go 요청 수 대비 채널별 재방문 경로 없음. 그래서 판정은 PLAY_STATS 활성화 전까지 항상 '보류'",
+   "evidence": {
+    "grade": "C",
+    "src": "competitors 관찰, methods #9"
+   },
+   "started": "2026-12-16",
+   "ended": null,
+   "result": null,
+   "learning": null,
+   "next": null
+  },
+  {
+   "id": "X17",
+   "title": "오늘의 요트 완료 총량 추세(스트릭은 보류)",
+   "methods": [
+    13
+   ],
+   "hypothesis": "공유 카드가 있는 오늘의 요트의 완료 총량은 주별로 오른다.",
+   "predicted": "[추정] 알 수 없음",
+   "design": "스트릭은 만들지 않고 일일 완료 총량만 관리자 통계에서 주별 기록",
+   "cost": {
+    "cash": "0",
+    "hours": "주 15분"
+   },
+   "scores": {
+    "impact": 2,
+    "confidence": 2,
+    "measurability": 2,
+    "dev": 1,
+    "risk": 1
+   },
+   "status": "ready",
+   "rule": {
+    "metric": "daily_completions_weekly",
+    "min_n": 4,
+    "expand_at": 0,
+    "stop_below": 0
+   },
+   "gate": "없음(기존 서버 지표)",
+   "measure": "관리자 오늘의 요트 완료 수",
+   "evidence": {
+    "grade": "A/C",
+    "src": "methods #13 (스트릭 이탈 연구)"
+   },
+   "started": null,
+   "ended": null,
+   "result": null,
+   "learning": null,
+   "next": null
+  },
+  {
+   "id": "X18",
+   "title": "공개 방 목록·합류 경로(Foony 사례)",
+   "methods": [
+    6
+   ],
+   "hypothesis": "모르는 사람이 합류할 방 목록이 있으면 친구 없는 신규의 첫 대전이 늘어난다.",
+   "predicted": "[추정] 알 수 없음",
+   "design": "관전방을 합류 가능한 방 목록으로 확장(동시 접속이 적으면 빈 목록이 됨)",
+   "cost": {
+    "cash": "0",
+    "hours": "개발 약 30시간"
+   },
+   "scores": {
+    "impact": 2,
+    "confidence": 1,
+    "measurability": 2,
+    "dev": 4,
+    "risk": 2
+   },
+   "status": "hold",
+   "rule": {
+    "metric": "joined_rooms",
+    "min_n": 0,
+    "expand_at": 0,
+    "stop_below": 0
+   },
+   "gate": "동시 접속 규모 확인 뒤",
+   "measure": "온라인 방 수(서버)",
+   "evidence": {
+    "grade": "D",
+    "src": "competitors 관찰 1건"
+   },
+   "started": null,
+   "ended": null,
+   "result": null,
+   "learning": null,
+   "next": null
+  }
+ ]
+}

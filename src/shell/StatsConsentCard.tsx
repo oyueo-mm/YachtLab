@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { clearAttribution } from "../analytics/attribution";
 import { needsConsentPrompt, writeConsent } from "../analytics/consent";
 import { SERVER_STATS_EVENT, resumePlayStats, serverStatsOn, setServerEnabled } from "../analytics/play-stats";
 import { updateSettings } from "../settings";
@@ -21,7 +22,7 @@ export default function StatsConsentCard({ active }: { active: boolean }) {
     writeConsent(granted ? "granted" : "declined");
     updateSettings({ usageStats: granted });
     if (granted) void resumePlayStats();
-    else setServerEnabled(false);
+    else { setServerEnabled(false); clearAttribution(); }
     setOpen(false);
   };
   return (

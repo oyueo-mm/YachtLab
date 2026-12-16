@@ -380,13 +380,13 @@ export type RewardView =
       coins: number;
       gems: number;
       balance: { coins: number; gems: number };
-      quests: { id: string; label: string; period: "daily" | "weekly"; previous: number; progress: number; count: number; done: boolean }[];
+      quests: { id: string; label: string; period: "daily" | "weekly" | "monthly"; previous: number; progress: number; count: number; done: boolean }[];
       /** Achievements moved (not unlocked) by this match, from the server receipt. */
       achievements: { id: string; label: string; previous: number; progress: number; count: number }[];
       grants: { label: string; coins: number; gems: number; kind: "achievement" | "quest-bonus" }[];
     };
 
-export type QuestLookup = (id: string) => { label: string; period: "daily" | "weekly"; count: number } | undefined;
+export type QuestLookup = (id: string) => { label: string; period: "daily" | "weekly" | "monthly"; count: number } | undefined;
 
 export function rewardView(state: RewardState | undefined, quest: QuestLookup): RewardView {
   if (!state) return { kind: "hidden" };

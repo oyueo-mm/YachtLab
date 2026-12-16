@@ -663,7 +663,7 @@ export function PhysicalDice({
         t.setPoses(new Map([...state.dice.filter((d) => d.held).map((d) => [d.id, t.pose(d.id)] as const), ...tray.current.entries()].filter((e): e is [number, Pose] => !!e[1])));
       },
       // The tray changed size while this throw was in flight (see the layout effect): simulate the rest of it again for the new tray,
-      // starting from where each die is drawn now. Hand throws keep their own launch and are not re-planned.
+      // starting from where each die is drawn now (a die past the new edge glides in over the first frames of the toss, it does not jump). Hand throws keep their own launch and are not re-planned.
       reflow: () => {
         const d = dimsRef.current;
         if (!run || !d || thrownByHand) return;
@@ -671,7 +671,7 @@ export function PhysicalDice({
         const from = new Map<number, Pose>();
         for (const die of moving) {
           const p = t.pose(die.id);
-          if (p) from.set(die.id, { ...p, x: Math.min(Math.max(p.x, 0.65), d.W - 0.65), z: Math.min(Math.max(p.z, 0.65), d.trayH - 0.65) });
+          if (p) from.set(die.id, p);
         }
         const next = throwInput(direction, crypto.getRandomValues(new Uint32Array(1))[0], false, { from });
         if (!next) return;

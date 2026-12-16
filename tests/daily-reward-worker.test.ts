@@ -3,6 +3,7 @@ import { startLocalWorker, type LocalWorker } from "./helpers/wrangler";
 import { fakeLogin, startFakeIdp, type FakeIdp } from "./helpers/fake-idp";
 import { categories, score } from "../src/engine";
 import { dayStart } from "../src/daily/calendar";
+import { ACHIEVEMENTS_V3 } from "../src/economy/live/config";
 import { DAILY_CHALLENGE_REWARDS, DAILY_PUZZLE_REWARDS } from "../src/daily/contract";
 
 /**
@@ -31,6 +32,8 @@ const call = async (w: LocalWorker, session: string | null, path: string, body?:
   return { status: r.status, body: (await r.json().catch(() => ({}))) as Record<string, any> };
 };
 const anyAnswer = (q: any) => (q.objective === "probability" ? "o:" + q.choices[0].id : q.position.rollsLeft > 0 ? "k:" : "s:" + categories.find((c) => q.position.card[c] === undefined));
+/** QUEST-ACHIEVE-EXPAND-1: the first Today's Yacht day / puzzle answer / cleared day also unlock a new achievement once (paid on top of the daily coins). */
+const ach = (id: string) => ACHIEVEMENTS_V3.find((a) => a.id === id)!.coins;
 const coins = async (w: LocalWorker, s: string) => { const b = (await call(w, s, "/api/me/economy")).body; return (b.wallet ?? b.snapshot?.wallet ?? b.economy?.wallet)?.coins as number; };
 
 describe("DAILY-REWARD-1 오늘의 퍼즐 보상", () => {
@@ -72,7 +75,7 @@ describe("DAILY-REWARD-1 오늘의 퍼즐 보상", () => {
     expect(Object.values(got).filter((g: any) => g.allClear > 0)).toHaveLength(1);
     paid += DAILY_PUZZLE_REWARDS.allClear;
     expect(paid).toBe(95);
-    expect((await coins(on, s)) - start).toBe(95);
+    expect((await coins(on, s)) - start).toBe(95 + ach("pz.1") + ach("pz.clr.1"));
   }, 240_000);
 
   it("오답은 지급하지 않고, 이후 맞혀도 첫 채점이 아니라 지급하지 않는다", async () => {
@@ -84,7 +87,7 @@ describe("DAILY-REWARD-1 오늘의 퍼즐 보상", () => {
     const r1 = await call(on, s, "/api/daily/puzzles/answer", { date: DATE, puzzleId: q.id, answer: anyAnswer(q) });
     expect(r1.status).toBe(200);
     const after1 = await coins(on, s);
-    expect(after1 - start).toBe(r1.body.result.correct ? DAILY_PUZZLE_REWARDS[q.level as "intro" | "normal" | "advanced"] : 0);
+    expect(after1 - start).toBe(r1.body.result.correct ? DAILY_PUZZLE_REWARDS[q.level as "intro" | "normal" | "advanced"] + ach("pz.1") : 0);
     const r2 = await call(on, s, "/api/daily/puzzles/answer", { date: DATE, puzzleId: q.id, answer: r1.body.key.best[0] });
     expect(r2.body.first).toBe(false);
     expect(await coins(on, s)).toBe(after1);
@@ -117,16 +120,18 @@ describe("DAILY-REWARD-1 오늘의 퍼즐 보상", () => {
     };
     await play("official");
     await call(on, s, "/api/daily/today"); // later calls retry the after-completion steps
-    expect((await coins(on, s)) - start).toBe(DAILY_CHALLENGE_REWARDS.official);
-    await play("practice");
+    // plus the first-day achievement (and the 200+ one when this greedy run scored that high)
+    const first = (await coins(on, s)) - start - DAILY_CHALLENGE_REWARDS.official;
+    expect([ach("dy.1"), ach("dy.1") + ach("dy.s200.1")]).toContain(first);
+    expect((await call(on, s, "/api/daily/start", { date: DATE, mode: "practice" })).body.error?.code).toBe("PRACTICE_OFF");
     await call(on, s, "/api/daily/today");
-    expect((await coins(on, s)) - start).toBe(DAILY_CHALLENGE_REWARDS.official); // practice pays nothing
+    expect((await coins(on, s)) - start - first).toBe(DAILY_CHALLENGE_REWARDS.official); // practice pays nothing
     await play("extra1");
     await play("extra2");
     await call(on, s, "/api/daily/today");
     const total = DAILY_CHALLENGE_REWARDS.official + DAILY_CHALLENGE_REWARDS.extra1 + DAILY_CHALLENGE_REWARDS.extra2;
-    expect((await coins(on, s)) - start).toBe(total);
+    expect((await coins(on, s)) - start - first).toBe(total);
     await call(on, s, "/api/daily/today");
-    expect((await coins(on, s)) - start).toBe(total);
+    expect((await coins(on, s)) - start - first).toBe(total);
   }, 240_000);
 });

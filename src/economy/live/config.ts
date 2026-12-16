@@ -13,13 +13,41 @@
  */
 import type { Category } from "../../engine";
 import { ACHIEVEMENTS_V2, type A2Group } from "./achievements-v2";
+import { ACHIEVEMENTS_V3_ROWS } from "./achievements-v3";
+import { questsKo } from "../../i18n/quests";
 
 export type MatchKind = "random" | "friend" | "ai";
 /** The server's day/week boundary: 00:00 KST (UTC+9) for every player, weeks start on Monday. */
 export const RESET_OFFSET_MS = 9 * 3600_000;
 
-export type QuestMetric = "play" | "win" | "days" | Category;
-export type QuestDef = { id: string; period: "daily" | "weekly"; difficulty: 0 | 1 | 2; label: string; metric: QuestMetric; count: number };
+/**
+ * QUEST-ACHIEVE-EXPAND-1 (D-1500) metrics beyond the original play / win / days / category ones:
+ * `modes` distinct modes played (set), `offai` / `solo` offline AI / one-player games, `friend` / `random` online friend /
+ * quick matches, `upper` upper-section bonus (63+), `score` matches of at least `min` points, `special` distinct special
+ * categories scored (set of four, full, small, large, yacht), `streak` quick-match win streak, `dy` Today's Yacht days,
+ * `pz` Today's Puzzle correct answers, `pzday` days with at least 3 correct puzzle answers.
+ */
+export type QuestMetric = "play" | "win" | "days" | Category | "modes" | "offai" | "solo" | "friend" | "random" | "upper" | "score" | "special" | "streak" | "dy" | "pz" | "pzday";
+export type QuestPeriod = "daily" | "weekly" | "monthly";
+export type QuestDef = {
+  id: string;
+  period: QuestPeriod;
+  difficulty: 0 | 1 | 2;
+  label: string;
+  metric: QuestMetric;
+  count: number;
+  /** `score` quests: the score a match must reach. */
+  min?: number;
+  /** One of the ten weekly quests that existed before QUEST-ACHIEVE-EXPAND-1: the fallback pool of players without history. */
+  legacy?: true;
+  /** i18n key of the label for the new quests (src/i18n/quests.ts); `label` stays the Korean text of ledger rows. */
+  labelKey?: string;
+};
+/** Quests of one family never share a week / month (a play-count quest must not fill two slots). */
+export const questFamily = (q: QuestDef): string =>
+  q.metric === "offai" ? "ai" : q.metric === "streak" ? "win" : q.metric === "dy" || q.metric === "pz" || q.metric === "pzday" ? "daily" : q.metric;
+/** The weekly statistic a quest is judged by in the play history (`s<min>` for score quests). */
+export const questStat = (q: QuestDef): string => (q.metric === "score" ? `s${q.min}` : q.metric);
 export type AchievementDef = {
   id: string;
   group: "cumulative" | "skill" | "luck" | "special" | "collection" | A2Group;
@@ -33,6 +61,10 @@ export type AchievementDef = {
   hidden?: boolean;
   /** Achievement-only item granted on unlock (never purchasable). */
   item?: string;
+  /** Can no longer be reached (the server AI was retired, D-1291): never unlocked again, hidden while locked, shown once earned. */
+  retired?: true;
+  /** i18n key of the label (src/i18n/quests.ts); `label` stays the Korean text used in ledger rows. */
+  labelKey?: string;
   /** Expected matches for an intermediate player (research), null = not reachable in simulation. */
   expectedMatches: number | null;
 };
@@ -190,6 +222,14 @@ export const ECONOMY = {
     weeklyGems: [2, 3, 5] as const,
     weeklyAllBonus: { coins: 75, gems: 5 },
     dailyRerolls: 1,
+    /** QUEST-ACHIEVE-EXPAND-1 monthly challenge: three slots (easy, normal, hard), coins only, ×0.5 of the weekly pace. */
+    monthlyCoins: [50, 80, 130] as const,
+    monthlyGems: [0, 0, 0] as const,
+    monthlyAllBonus: { coins: 60, gems: 0 },
+    /** Trailing weeks of play history judged for the weekly (4) and the monthly (8) assignment; at least `historyMin` weeks are needed. */
+    historyWeeksWeekly: 4,
+    historyWeeksMonthly: 8,
+    historyMin: 2,
   },
   /**
    * @3 daily match bonus (D-333): the first `matches` eligible matches of the KST day (all modes, members and
@@ -222,7 +262,7 @@ export const ECONOMY = {
 /* ------------------------------------------------------------------ quests ------------------------------------------------------------------ */
 // Final pools (docs/economy/LIVE-ECONOMY.md §퀘스트): beginner expected matches ≤ ~12 per daily quest,
 // one quest per difficulty, one free re-roll per day. Score thresholds are achievements, not quests.
-export const QUESTS: readonly QuestDef[] = [
+const LEGACY_AND_DAILY_ROWS: readonly QuestDef[] = [
   { id: "d.play1", period: "daily", difficulty: 0, label: "경기 1회 완료", metric: "play", count: 1 },
   // @3 (D-332): mode-agnostic quests (offline games count) only in the easy / normal pools.
   { id: "d.any2", period: "daily", difficulty: 0, label: "아무 모드 경기 2회", metric: "play", count: 2 },
@@ -235,16 +275,53 @@ export const QUESTS: readonly QuestDef[] = [
   { id: "d.large1", period: "daily", difficulty: 1, label: "라지 스트레이트 기록", metric: "large", count: 1 },
   { id: "d.win2", period: "daily", difficulty: 2, label: "2승", metric: "win", count: 2 },
   { id: "d.yacht1", period: "daily", difficulty: 2, label: "요트 기록", metric: "yacht", count: 1 },
-  { id: "w.play15", period: "weekly", difficulty: 0, label: "경기 15회 완료", metric: "play", count: 15 },
-  { id: "w.days5", period: "weekly", difficulty: 0, label: "5일 플레이", metric: "days", count: 5 },
-  { id: "w.any25", period: "weekly", difficulty: 1, label: "아무 모드 경기 25회", metric: "play", count: 25 },
-  { id: "w.days4", period: "weekly", difficulty: 0, label: "4일 플레이", metric: "days", count: 4 },
-  { id: "w.full8", period: "weekly", difficulty: 0, label: "풀 하우스 8회", metric: "full", count: 8 },
-  { id: "w.win7", period: "weekly", difficulty: 1, label: "7승", metric: "win", count: 7 },
-  { id: "w.yacht2", period: "weekly", difficulty: 1, label: "요트 2회", metric: "yacht", count: 2 },
-  { id: "w.large8", period: "weekly", difficulty: 1, label: "라지 스트레이트 8회", metric: "large", count: 8 },
-  { id: "w.win12", period: "weekly", difficulty: 2, label: "12승", metric: "win", count: 12 },
-  { id: "w.yacht4", period: "weekly", difficulty: 2, label: "요트 4회", metric: "yacht", count: 4 },
+  { id: "w.play15", period: "weekly", difficulty: 0, label: "경기 15회 완료", metric: "play", count: 15, legacy: true },
+  { id: "w.days5", period: "weekly", difficulty: 0, label: "5일 플레이", metric: "days", count: 5, legacy: true },
+  { id: "w.any25", period: "weekly", difficulty: 1, label: "아무 모드 경기 25회", metric: "play", count: 25, legacy: true },
+  { id: "w.days4", period: "weekly", difficulty: 0, label: "4일 플레이", metric: "days", count: 4, legacy: true },
+  { id: "w.full8", period: "weekly", difficulty: 0, label: "풀 하우스 8회", metric: "full", count: 8, legacy: true },
+  { id: "w.win7", period: "weekly", difficulty: 1, label: "7승", metric: "win", count: 7, legacy: true },
+  { id: "w.yacht2", period: "weekly", difficulty: 1, label: "요트 2회", metric: "yacht", count: 2, legacy: true },
+  { id: "w.large8", period: "weekly", difficulty: 1, label: "라지 스트레이트 8회", metric: "large", count: 8, legacy: true },
+  { id: "w.win12", period: "weekly", difficulty: 2, label: "12승", metric: "win", count: 12, legacy: true },
+  { id: "w.yacht4", period: "weekly", difficulty: 2, label: "요트 4회", metric: "yacht", count: 4, legacy: true },
+];
+/** QUEST-ACHIEVE-EXPAND-1 (D-1500): 18 more weekly candidates (the slot rewards are unchanged) and the 11 monthly challenges; their labels are dictionary texts (`quest.<id>`). */
+const NEW_QUEST_ROWS: readonly Omit<QuestDef, "label">[] = [
+  { id: "w.mode3", period: "weekly", difficulty: 0, metric: "modes", count: 3 },
+  { id: "w.ai3", period: "weekly", difficulty: 0, metric: "offai", count: 3 },
+  { id: "w.solo5", period: "weekly", difficulty: 0, metric: "solo", count: 5 },
+  { id: "w.friend2", period: "weekly", difficulty: 0, metric: "friend", count: 2 },
+  { id: "w.dy3", period: "weekly", difficulty: 0, metric: "dy", count: 3 },
+  { id: "w.pz5", period: "weekly", difficulty: 0, metric: "pz", count: 5 },
+  { id: "w.small6", period: "weekly", difficulty: 0, metric: "small", count: 6 },
+  { id: "w.upper2", period: "weekly", difficulty: 1, metric: "upper", count: 2 },
+  { id: "w.s180x2", period: "weekly", difficulty: 1, metric: "score", min: 180, count: 2 },
+  { id: "w.sp4", period: "weekly", difficulty: 1, metric: "special", count: 4 },
+  { id: "w.win3", period: "weekly", difficulty: 1, metric: "win", count: 3 },
+  { id: "w.rand8", period: "weekly", difficulty: 1, metric: "random", count: 8 },
+  { id: "w.pzday2", period: "weekly", difficulty: 1, metric: "pzday", count: 2 },
+  { id: "w.s220", period: "weekly", difficulty: 2, metric: "score", min: 220, count: 1 },
+  { id: "w.s200x3", period: "weekly", difficulty: 2, metric: "score", min: 200, count: 3 },
+  { id: "w.upper4", period: "weekly", difficulty: 2, metric: "upper", count: 4 },
+  { id: "w.sp5", period: "weekly", difficulty: 2, metric: "special", count: 5 },
+  { id: "w.streak3", period: "weekly", difficulty: 2, metric: "streak", count: 3 },
+  // monthly challenge (11): three slots a month, drawn from players' own play history (coins only)
+  { id: "m.days12", period: "monthly", difficulty: 0, metric: "days", count: 12 },
+  { id: "m.play40", period: "monthly", difficulty: 0, metric: "play", count: 40 },
+  { id: "m.dy10", period: "monthly", difficulty: 0, metric: "dy", count: 10 },
+  { id: "m.mode4", period: "monthly", difficulty: 1, metric: "modes", count: 4 },
+  { id: "m.win15", period: "monthly", difficulty: 1, metric: "win", count: 15 },
+  { id: "m.pzday6", period: "monthly", difficulty: 1, metric: "pzday", count: 6 },
+  { id: "m.s180x8", period: "monthly", difficulty: 1, metric: "score", min: 180, count: 8 },
+  { id: "m.upper10", period: "monthly", difficulty: 2, metric: "upper", count: 10 },
+  { id: "m.s220x3", period: "monthly", difficulty: 2, metric: "score", min: 220, count: 3 },
+  { id: "m.yacht6", period: "monthly", difficulty: 2, metric: "yacht", count: 6 },
+  { id: "m.s250", period: "monthly", difficulty: 2, metric: "score", min: 250, count: 1 },
+];
+export const QUESTS: readonly QuestDef[] = [
+  ...LEGACY_AND_DAILY_ROWS,
+  ...NEW_QUEST_ROWS.map((q) => ({ ...q, label: questsKo[`quest.${q.id}` as keyof typeof questsKo], labelKey: `quest.${q.id}` })),
 ];
 export const questById = (id: string) => QUESTS.find((q) => q.id === id) ?? null;
 
@@ -298,6 +375,9 @@ export const ACHIEVEMENTS_V1: readonly AchievementDef[] = [
  * are never server achievements: the client shows them from this device's own records and they pay nothing.
  * The list is part of this module's exported data, so the `rewards` policy fingerprint covers every amount.
  */
+/** The eight server-AI achievements: the server AI was retired (D-1291/D-1292), so none can be reached any more. */
+const RETIRED_SERVER_AI: ReadonlySet<string> = new Set(["ai.srv.play.10", "ai.srv.play.100", "ai.srv.win.1", "ai.srv.win.10", "ai.srv.win.50", "ai.srv.win.200", "ai.srv.big100", "ai.srv.250"]);
+const AI_HUNTER_ITEM = "title.ach.ai_hunter";
 export const ACHIEVEMENTS_SERVER_V2: readonly AchievementDef[] = ACHIEVEMENTS_V2.filter((a) => a.verify !== "device").map((a) => ({
   id: a.id,
   group: a.group,
@@ -309,8 +389,29 @@ export const ACHIEVEMENTS_SERVER_V2: readonly AchievementDef[] = ACHIEVEMENTS_V2
   expectedMatches: a.expectedMatches,
   ...(a.hidden ? { hidden: true } : {}),
   ...(a.item ? { item: a.item } : {}),
+  ...(RETIRED_SERVER_AI.has(a.id) ? { retired: true as const } : {}),
+  // the achievement-only item "AI 사냥꾼" moved to the offline AI achievement (its recipients keep it)
+  ...(a.id === "ai.off.play.200" ? { item: AI_HUNTER_ITEM } : {}),
 }));
-export const ACHIEVEMENTS: readonly AchievementDef[] = [...ACHIEVEMENTS_V1, ...ACHIEVEMENTS_SERVER_V2];
+/**
+ * QUEST-ACHIEVE-EXPAND-1 (D-1500): the 34 new achievements. Amounts follow the live formula with the ACHIEVE-2 scale:
+ * base gems = round(1.5·√E) (cap 100), coins = 7·base gems × coins scale, gems = base gems × gems scale.
+ */
+export const ACHIEVEMENTS_V3: readonly AchievementDef[] = ACHIEVEMENTS_V3_ROWS.map((a) => {
+  const base = Math.min(100, Math.round(1.5 * Math.sqrt(a.expected)));
+  return {
+    id: a.id,
+    group: a.group,
+    label: questsKo[`ach.${a.id}` as keyof typeof questsKo],
+    labelKey: `ach.${a.id}`,
+    key: a.key,
+    count: a.count,
+    gems: Math.round(base * ECONOMY.achievementsV2Scale.gems),
+    coins: Math.round(base * 7 * ECONOMY.achievementsV2Scale.coins),
+    expectedMatches: a.expected,
+  };
+});
+export const ACHIEVEMENTS: readonly AchievementDef[] = [...ACHIEVEMENTS_V1, ...ACHIEVEMENTS_SERVER_V2, ...ACHIEVEMENTS_V3];
 export const achievementById = (id: string) => ACHIEVEMENTS.find((a) => a.id === id) ?? null;
 
 /* ------------------------------------------------------------- prices / upgrades ------------------------------------------------------------- */
@@ -362,6 +463,16 @@ export const SLOTS = {
 export const economyDay = (t: number) => Math.floor((t + RESET_OFFSET_MS) / 86_400_000);
 /** Monday-based economy week. Day 0 (1970-01-01) was a Thursday, so +3 aligns weeks to Monday. */
 export const economyWeek = (t: number) => Math.floor((economyDay(t) + 3) / 7);
+/** Calendar month of the economy day (KST), as year × 12 + month index. */
+export const economyMonth = (t: number) => {
+  const d = new Date(economyDay(t) * 86_400_000);
+  return d.getUTCFullYear() * 12 + d.getUTCMonth();
+};
 /** Start of the next economy day / week (UTC ms) — for "resets in" labels. */
 export const nextDayStart = (t: number) => (economyDay(t) + 1) * 86_400_000 - RESET_OFFSET_MS;
+/** Start of the next calendar month (KST). */
+export const nextMonthStart = (t: number) => {
+  const d = new Date(economyDay(t) * 86_400_000);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - RESET_OFFSET_MS;
+};
 export const nextWeekStart = (t: number) => ((economyWeek(t) + 1) * 7 - 3) * 86_400_000 - RESET_OFFSET_MS;

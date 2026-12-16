@@ -91,3 +91,26 @@ test("검색·카테고리·정렬은 상세를 열었다 닫아도, 다른 화�
   await page.goto("#shop");
   await expect(page.getByRole("searchbox", { name: /상품 이름/ })).toHaveValue("번개");
 });
+
+for (const [w, h] of [[667, 375], [740, 360], [844, 390], [915, 412]] as const) {
+  test(`가로 상세 ${w}x${h}: 구매 영역이 단계·함께 보기·연출 조작을 가리지 않고, 조작은 자기 영역에서 스크롤`, async ({ page }) => {
+    await withMotion(page);
+    await page.setViewportSize({ width: w, height: h });
+    await page.route(/workers\.dev|\/api\//, (route) => route.abort());
+    await page.goto("#shop");
+    await page.locator(".shop-side").getByRole("tab", { name: /^보드판/ }).click();
+    await page.getByRole("button", { name: "심해 자세히", exact: true }).click();
+    const detail = page.getByRole("dialog", { name: /상세/ });
+    await expect(detail.getByRole("button", { name: /구매/ }).first()).toBeVisible();
+    const r = await detail.evaluate((el) => {
+      const box = (s: string) => { const b = el.querySelector(s)!.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; };
+      const controls = el.querySelector(".stage-controls") as HTMLElement;
+      return { controls: box(".stage-controls"), actions: box(".item-detail-actions"), levels: box(".level-tabs"), scroll: getComputedStyle(controls).overflowY, dlgScroll: (el as HTMLElement).scrollHeight - (el as HTMLElement).clientHeight, vh: window.innerHeight };
+    });
+    expect(r.controls.bottom, "조작 영역은 구매 영역 위에서 끝남").toBeLessThanOrEqual(r.actions.top + 1);
+    expect(r.actions.bottom, "구매 영역은 화면 안").toBeLessThanOrEqual(r.vh);
+    expect(r.levels.top, "단계 선택은 처음부터 보임").toBeGreaterThanOrEqual(0);
+    expect(r.scroll).toBe("auto");
+    expect(r.dlgScroll, "대화상자 전체는 스크롤하지 않음").toBeLessThanOrEqual(1);
+  });
+}

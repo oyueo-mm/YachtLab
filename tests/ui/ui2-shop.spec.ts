@@ -115,7 +115,7 @@ test("SHOP-FILTER-2: 등급·정렬은 기본 줄, 나머지는 상세 필터. �
   await expect(toolbar.getByRole("combobox", { name: "정렬", exact: true })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "가격대", exact: true })).toHaveCount(0); // folded away until asked for
   await page.getByRole("tab", { name: /^주사위/ }).click();
-  await expect(page.locator(".shop-result-summary")).toContainText("검색 결과");
+  await expect(page.locator(".shop-result-summary")).toHaveCount(0); // category only: the section heading already shows the count
   await pickDetail(page, "가격대", "8,000코인 이상");
   await expect(page.getByRole("button", { name: /^상세 필터/ })).toContainText("1");
   await pickOption(page, "등급", "신화");
@@ -124,7 +124,7 @@ test("SHOP-FILTER-2: 등급·정렬은 기본 줄, 나머지는 상세 필터. �
   await expect(page.locator(".shop-result-summary b")).toHaveText(`${count}개`);
   expect(await noOverflow(page)).toBe(true);
   await page.getByRole("button", { name: "필터 초기화" }).click();
-  await expect(page.locator(".shop-result-summary")).not.toContainText("필터 2개");
+  await expect(page.locator(".shop-result-summary")).toHaveCount(0);
 });
 
 test("상점: 둘러보기(추천·테마·신상품 레일)와 카테고리 전체 그리드 분리, 검색·가격대·정렬·필터 초기화", async ({ page }) => {

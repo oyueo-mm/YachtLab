@@ -75,9 +75,8 @@ describe("DAILY-NEXT-1 (DAILY_RANKING=on, DAILY_EXTRAS 없음, wrangler dev)", (
     const officialA = await playThrough(worker, a, "official" as never, sa.body.attempt.state);
     // extras are closed even after the official attempt, with the ranking on
     for (const mode of ["extra1", "extra2"]) expect((await call(worker, a, "/api/daily/start", { date: DATE, mode })).body.error?.code).toBe("EXTRA_OFF");
-    // practice never reaches the board
-    const pr = await call(worker, a, "/api/daily/start", { date: DATE, mode: "practice" });
-    await playThrough(worker, a, "practice" as never, pr.body.attempt.state);
+    // practice is off, so nothing but the official attempt can reach the board
+    expect((await call(worker, a, "/api/daily/start", { date: DATE, mode: "practice" })).body.error?.code).toBe("PRACTICE_OFF");
     const empty = await call(worker, b, `/api/daily/ranking?date=${DATE}&kind=first`);
     expect(empty.body.me).toBeNull(); // b has not played an official attempt
     expect(empty.body.total).toBe(1);

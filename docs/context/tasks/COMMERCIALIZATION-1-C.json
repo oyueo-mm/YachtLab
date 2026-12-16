@@ -27,12 +27,11 @@
     "detail": "공개 전 OWNER 확인 항목은 DATA-FLOW-INVENTORY §6"
   },
   "next_steps": [
-    "D-1485·D-1486 PR 독립 검증·병합·사이트 배포 뒤 실서비스 비콘·로그인·온라인·상점·광고 OFF 재확인",
+    "개인정보위 추가 질의 Q5(+문체부 Q2) OWNER 전송(docs/legal/INQUIRY-DRAFTS.md)",
+    "순위표 기록 개별 삭제 절차 결정",
     "OWNER 실제 Google 로그인 1회로 쿠키 세션 확인",
     "privacy@ 수신·LEGAL_* 변수",
-    "PLAY_STATS 활성화 PR에서 opt-in 전환",
-    "광고 공급자 확정 시 방침·CSP 갱신",
-    "탈퇴 시 순위표 정리 400일 상한(S-3)"
+    "회신(12-22) 뒤 처리 근거·14세 기준 확정 → PLAY_STATS 활성화 PR 별도"
   ],
   "model_assignment": {
     "tier": "sonnet-medium",
@@ -76,6 +75,26 @@
       "id": "D-1486",
       "what": "사이트 CSP script-src에 Cloudflare Web Analytics 비콘 경로 접두사만 허용, 방침 3·7·8항 갱신",
       "why": "OWNER 12-15 01:15Z A안 결정, 관리자 웹 통계 수집 복구"
+    },
+    {
+      "id": "D-1487",
+      "what": "광고 도입 대비 방침·약관 개정 초안 문서(본문은 광고 활성화 묶음에서 시행일을 나눠 변경), 푸터 링크는 SEO 스레드 구현",
+      "why": "코디네이터 12-15 12:24Z 전달, 방침 5행 약속"
+    },
+    {
+      "id": "D-1488",
+      "what": "오늘의 요트 공식 기록 전체 공개 고정을 처리방침 3·6항에 반영, 처리 근거·개별 삭제 절차는 법률 마커로 남김",
+      "why": "OWNER 12-15 20:14Z 결정, 방침이 사실과 일치해야 함"
+    },
+    {
+      "id": "D-1489",
+      "what": "방침 공개와 PLAY_STATS 활성화 조건 분리, 방침 이용 통계 문구를 미수집·도입 시 동의로 정정, 점검표 문서",
+      "why": "OWNER 12-16 개인정보 지시"
+    },
+    {
+      "id": "D-1479",
+      "what": "PLAY_STATS 동의 카드에 만 14세 이상 확인 버튼, 거절·철회 시 유입 원문 삭제, 방침 8항 정정(PLAY_STATS 꺼짐 유지)",
+      "why": "OWNER 12-16 13:56Z: 통계 동의 안에서만 14세 확인, 게임 이용엔 연령 확인 없음"
     }
   ],
   "metrics": {
@@ -100,5 +119,5 @@
   ],
   "cycle": "COMMERCIALIZATION-1",
   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeHiuKgdNjL9QSC2Q5T332Na",
-  "updated_at": "2026-12-15T01:20:00Z"
+  "updated_at": "2026-12-16T16:12:58Z"
 }
