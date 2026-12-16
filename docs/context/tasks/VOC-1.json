@@ -1,0 +1,49 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "VOC-1",
+  "goal": "경쟁 요트·야추 서비스 리뷰 마이닝을 마케팅 하네스 트랙으로 추가(수집·집계·백로그·실험·정기 분석)하고 읽기 전용 조회 승인 대기 문제를 공통 규칙으로 고친다",
+  "cycle": "GROWTH",
+  "track": "VOC-1",
+  "status": "review",
+  "thread": "Mine competitor reviews for growth",
+  "branch": "claude/project-thread-jxv0cy",
+  "prs": [],
+  "head": null,
+  "last_success_step": "378건·47개 수집(목표 3,000건 미달), voc.mjs·시험·백로그·X19~X21·H-018·D-1558/1559 작성",
+  "tests": [],
+  "depends_on": [],
+  "remaining": [
+    "건수 확대(WebFetch 한도 초기화 뒤 또는 읽기 전용 호스트 허용 시)",
+    "harness/policy.json 원칙 승격(별도 high PR)",
+    "V-01~V-03 구현 확인"
+  ],
+  "decisions": [
+    {
+      "what": "VOC를 별도 체계가 아니라 마케팅 하네스·EXPERIMENTS.json에 합침",
+      "why": "코디네이터·OWNER 지시",
+      "ref": "D-1558"
+    },
+    {
+      "what": "읽기 전용 조회는 승인 없는 경로 우선, 차단은 기록 후 다음 출처",
+      "why": "H-018",
+      "ref": "D-1559"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR CI",
+    "독립 검증(medium)"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "rationale": "조사·문서·도구",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-16T19:33:43Z"
+}
