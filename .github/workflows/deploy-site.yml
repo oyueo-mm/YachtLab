@@ -1,7 +1,8 @@
 name: Deploy YachtDiceLab site (Cloudflare Workers static assets)
-# DOMAIN-2 (D-690, D-695): after a main push passes "Test and deploy YachtLab" AND that run deployed GitHub Pages
-# (so docs-only pushes, which skip the Pages deploy, skip this too), build the same source for the official domain and
-# publish it as static files of the `yachtdicelab-site` Worker (site/wrangler.toml). The site Worker has no code,
+# DOMAIN-2 (D-690, D-695): after a main push passes "Test and deploy YachtLab", build the same source for the official domain
+# and publish it as static files of the `yachtdicelab-site` Worker (site/wrangler.toml). A push whose change since the
+# commit the live site was built from is documentation only skips the release (PAGES-DECOUPLE-1: this no longer depends on
+# whether GitHub Pages was deployed). The site Worker has no code,
 # bindings or secrets, so this is independent of the game Worker's guarded release path (D-143): it never touches
 # worker/ or its release lock.
 #
@@ -44,26 +45,46 @@ jobs:
       sha: ${{ steps.pack.outputs.sha }}
       head: ${{ steps.flag.outputs.head }}
     steps:
-      - name: Only when the triggering run deployed Pages
-        id: flag
+      - name: Head commit
+        id: head
         env:
-          GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
             [ "$GITHUB_REF" = refs/heads/main ] || { echo "Only main can be published."; exit 1; }
-            echo "build=true" >> "$GITHUB_OUTPUT"; echo "head=$GITHUB_SHA" >> "$GITHUB_OUTPUT"; exit 0
+            echo "head=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "head=$RUN_SHA" >> "$GITHUB_OUTPUT"
           fi
-          done=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --jq '[.jobs[] | select(.name=="deploy" and .conclusion=="success")] | length')
-          echo "head=$RUN_SHA" >> "$GITHUB_OUTPUT"
-          if [ "$done" = 1 ]; then echo "build=true" >> "$GITHUB_OUTPUT"; else echo "build=false" >> "$GITHUB_OUTPUT"; printf '### Site deploy\n\n- Skipped: the triggering run did not deploy Pages (docs-only or reused result).\n' >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/checkout@v7
-        if: steps.flag.outputs.build == 'true'
         with:
-          ref: ${{ steps.flag.outputs.head }}
+          ref: ${{ steps.head.outputs.head }}
+          fetch-depth: 0
           persist-credentials: false
+      # PAGES-DECOUPLE-1 (step 2): the same rule as the pipeline's scope step (D-219). Compare with the commit the OFFICIAL site was
+      # built from; a documentation-only change (scripts/ci/classify-changes.mjs) needs no site build. The site not readable, or not
+      # an ancestor of this commit, means build (fail safe: the cost of a wrong guess is one extra build, never a missing deploy).
+      - name: Only when the site changed since the live build
+        id: flag
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_SHA: ${{ steps.head.outputs.head }}
+        run: |
+          echo "head=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = workflow_dispatch ]; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          live=$(curl -fsS --max-time 20 "https://yachtdicelab.app/version.json?t=$(date +%s)" | jq -r '.build // ""' 2>/dev/null | cut -d- -f1 || true)
+          build=true
+          if [[ "$live" =~ ^[0-9a-f]{7,40}$ ]] && full=$(git rev-parse --verify --quiet "$live^{commit}") && git merge-base --is-ancestor "$full" "$HEAD_SHA"; then
+            git diff --no-renames --name-only -z "$full" "$HEAD_SHA" > /tmp/changed-paths 2>/dev/null || : > /tmp/changed-paths
+            mode=$(node scripts/ci/classify-changes.mjs /tmp/changed-paths | sed 's/^mode=//')
+            echo "live site commit: $live, change since then: $mode"
+            [ "$mode" = docs ] && build=false
+          else
+            echo "live site commit: ${live:-unknown} (not comparable): build"
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          if [ "$build" = false ]; then printf '### Site deploy\n\n- Skipped: only documentation changed since the live site build (%s).\n' "$live" >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/setup-node@v7
         if: steps.flag.outputs.build == 'true'
         with:
@@ -83,10 +104,11 @@ jobs:
         run: node scripts/site/build-site.mjs --out dist-site
       # MOBILE-PERF-3 (D-1281): the shop's dice thumbnails, rendered once here instead of on every visitor's phone. This is the build that
       # serves yachtdicelab.app, so the stills must be produced here too. Optional: if it fails the page renders the thumbnails itself.
-      # D-1430: the Pages build of the SAME commit already rendered every still (shop thumbnails and the Canvas2D fallback floors). Reuse them instead of
-      # rendering again under this job's own time budget, which cut the last boards off (65 of 70 fallback floors). Only a complete set counts (index.json
-      # lists files that all exist, and the fallback floors are in it); anything else falls through to the render step below, exactly as before.
-      - name: Reuse the Pages build's stills (same commit)
+      # D-1430: the pipeline's build of the SAME commit already rendered every still (shop thumbnails and the Canvas2D fallback floors), and
+      # uploads them as the artifact `site-stills` (PAGES-DECOUPLE-1: no longer taken from the GitHub Pages artifact). Reuse them instead of
+      # rendering again under this job's own time budget, which cut the last boards off (65 of 70 fallback floors). Only a complete set counts
+      # (index.json lists files that all exist, and the fallback floors are in it); anything else falls through to the render step below.
+      - name: Reuse the pipeline's stills (same commit)
         id: reuse
         if: steps.flag.outputs.build == 'true' && github.event_name == 'workflow_run'
         continue-on-error: true
@@ -96,15 +118,14 @@ jobs:
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
-          art=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" --jq '[.artifacts[] | select(.name=="github-pages" and .expired==false)][0].id')
+          art=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" --jq '[.artifacts[] | select(.name=="site-stills" and .expired==false)][0].id')
           [ -n "$art" ] && [ "$art" != null ]
-          tmp="$RUNNER_TEMP/pages-stills"; rm -rf "$tmp"; mkdir -p "$tmp/x"
+          tmp="$RUNNER_TEMP/site-stills"; rm -rf "$tmp"; mkdir -p "$tmp/stills"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$art/zip" > "$tmp/a.zip"
-          unzip -q -o "$tmp/a.zip" -d "$tmp"
-          tar -xf "$tmp/artifact.tar" -C "$tmp/x"
-          node scripts/perf/check-stills-dir.mjs "$tmp/x/stills"
-          rm -rf dist-site/stills; cp -r "$tmp/x/stills" dist-site/stills
-          echo "Reused $(ls dist-site/stills | wc -l) files from the Pages build of this commit." >> "$GITHUB_STEP_SUMMARY"
+          unzip -q -o "$tmp/a.zip" -d "$tmp/stills"
+          node scripts/perf/check-stills-dir.mjs "$tmp/stills"
+          rm -rf dist-site/stills; cp -r "$tmp/stills" dist-site/stills
+          echo "Reused $(ls dist-site/stills | wc -l) files from the pipeline build of this commit." >> "$GITHUB_STEP_SUMMARY"
       - name: Dice stills (build-time shop thumbnails)
         if: steps.flag.outputs.build == 'true' && steps.reuse.outcome != 'success'
         continue-on-error: true
