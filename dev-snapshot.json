@@ -10382,25 +10382,27 @@
    "track": "PAGES-DECOUPLE",
    "status": "in_progress",
    "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeD9mJsJHFRTChYV3tkFiHAu",
    "branch": "claude/project-thread-nb5dgi",
-   "prs": [],
+   "prs": [
+    717
+   ],
    "head": null,
-   "updatedAt": "2026-12-15T22:16:31Z",
-   "lastStep": "1단계: deploy.yml scope 기준 커밋을 공식 사이트 version.json에서 읽도록 변경(읽지 못하면 full 실행, 안전 방향)",
-   "nextStep": "2단계: deploy-site.yml 트리거를 Pages 배포 성공이 아닌 ci-result 성공 main push로 바꾸고 스틸은 build-dice-stills 폴백 사용",
+   "updatedAt": "2026-12-16T20:42:40Z",
+   "lastStep": "1단계 #717 병합(46474fad). 2단계: deploy-site 판정을 공식 사이트 라이브 커밋+classify-changes로, 스틸을 site-stills 아티팩트로 교체(Pages 산출물·deploy 잡 조회 제거)",
+   "nextStep": "3단계: wait-pages·worker-public-checks 기준 주소를 공식 사이트로(수동 Worker 승인 묶음 대기열)",
    "remaining": 2,
    "remainingFirst": [
-    "1단계 PR 독립 검증·병합",
-    "2~4단계"
+    "2단계 PR 독립 검증·병합",
+    "3~4단계"
    ],
    "dependsOn": [],
    "wait": {
     "kind": "dependency",
-    "detail": "deploy.yml 변경은 high",
+    "detail": "deploy.yml·deploy-site.yml 변경은 high",
     "action": null,
     "since": null
    },
@@ -10410,9 +10412,9 @@
    "deploy": null,
    "approvals": [],
    "tests": {
-    "pass": 0,
+    "pass": 6,
     "fail": 0,
-    "total": 0
+    "total": 6
    },
    "agent": {
     "tier": "sonnet-medium",
