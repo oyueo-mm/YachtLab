@@ -40,3 +40,22 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080], [1366
       await ctx.close();
     }
   });
+
+for (const [w, h] of [[1366, 768], [1440, 900], [1920, 1080]] as const)
+  test(`PC ${w}×${h} 로컬 대전: 점수판 아래 줄이 보드 아래 줄과 맞는다`, async ({ browser }, info) => {
+    test.skip(info.project.name !== "desktop", "PC 프로젝트");
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, baseURL: "http://127.0.0.1:5173/YachtLab/", storageState: returningVisitorState() });
+    const page = await ctx.newPage();
+    try {
+      await withMotion(page, "3d");
+      await page.route(/workers\.dev|\/api\//, (r) => r.abort());
+      await page.goto("#pvp");
+      await page.waitForSelector(".multi-local-game .game-board");
+      const board = await rect(page, ".multi-local-game .game-board");
+      const sheet = await rect(page, ".multi-local-game .multi-scores");
+      expect(Math.abs(board.bottom - sheet.bottom), "아래 줄").toBeLessThanOrEqual(4);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "가로 넘침").toBeLessThanOrEqual(0);
+    } finally {
+      await ctx.close();
+    }
+  });
