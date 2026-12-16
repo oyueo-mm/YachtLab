@@ -84,8 +84,10 @@ jobs:
           # D-219: on main, compare with the commit the LIVE site was built from, not with the previous push. A newer
           # push cancels an older run (cancel-in-progress), so a docs-only push after a cancelled code push must still
           # deploy the code (#180 then #188, 2026-11-29). Unreadable or not an ancestor ⇒ BASE empty ⇒ full.
+          # SP-2: the commit is read from the official site (what users get), not from the old Pages address; the site is
+          # deployed from the same pipeline, so the commit is the same. An unreadable site only costs a full run (fail safe).
           if [ "$EVENT" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
-            live=$(curl -fsS --max-time 20 "https://oyueo-mm.github.io/YachtLab/version.json?t=$(date +%s)" | jq -r '.build // ""' 2>/dev/null | cut -d- -f1 || true)
+            live=$(curl -fsS --max-time 20 "https://yachtdicelab.app/version.json?t=$(date +%s)" | jq -r '.build // ""' 2>/dev/null | cut -d- -f1 || true)
             BASE=""
             if [[ "$live" =~ ^[0-9a-f]{7,40}$ ]] && full=$(git rev-parse --verify --quiet "$live^{commit}") && git merge-base --is-ancestor "$full" "$HEAD"; then BASE=$full; fi
             echo "live site commit: ${live:-unknown} (base ${BASE:-none})"
