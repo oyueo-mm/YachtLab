@@ -141,3 +141,17 @@ OWNER 12-15: 프런트엔드가 Worker보다 먼저 나가 온라인 서비스�
 | `deploy-site.yml` (공식) | 자격 증명 없는 단계가 `wrangler deploy` 앞에서 `dist-site` 계약 검사 | `https://yachtdicelab.app/client-contract.json`의 `build` = `version.json`의 빌드 id | `site-last-good` |
 
 복원 대상은 이 저장소 `main` 실행이 만든 산출물만 쓴다(`head_branch`·`head_repository_id` 확인). 공식 경로의 복원은 기존 배포 명령·토큰·승인 환경을 그대로 쓰고 읽기 전용 `actions: read`만 더했다. 마지막 검증 산출물은 첫 `compatible` 검증 뒤에 생긴다.
+
+## 13. 읽기 전용 우선·막힘 대응(D-1532, 사건 H-018)
+
+12-16 리뷰 조사 스레드가 공개 웹 읽기에서 브라우저 권한 프롬프트에 멈췄다. 원칙(`read-only-first`)만 두지 않고 기존 하네스 안에서 판정·감지를 붙였다.
+
+| 하는 일 | 어디서 | 기존 조각 |
+|---|---|---|
+| 승인 요청이 OWNER 판단 몫인지 분류 | `policy.mjs access classify '<문장>'` (refuse·ask-owner·no-approval·decide-yourself) | 판정 도구 `policy.mjs` |
+| 막혔을 때 다음 길 선택(대기 없음) | `policy.mjs access after-block --source … --tool … --reason … [--tried …] [--sources …] [--work …]` | 같은 CLI, 규칙은 `harness/policy.json` `access` |
+| OWNER 대기 점검(불필요한 승인·이어갈 작업 없음·오래됨) | `policy.mjs access audit`, 시작 브리핑 한 줄, 지표 `owner_waits_audit` | `start.mjs`·`metrics.mjs`·작업 기록 `wait` |
+| 기록 | `incident.mjs add --category unnecessary_approval` | 사건 로그 |
+
+도구 사다리: WebSearch → WebFetch → 공식 API → 저장소 자료 → Chrome 읽기 → 내장 브라우저. 막힌 뒤에는 승인 프롬프트가 필요한 도구(Chrome 읽기·내장 브라우저)를 고르지 않는다. 본인 인증·민감 정보·외부 게시·비용·운영 변경·실기기는 계속 OWNER 몫이고, 권한 모드·허용 규칙·승인 버튼 우회 요청은 거부한다. 판정은 fail closed다: 어느 규칙에도 안 맞는 문장은 `ask-owner [unclassified]`, 읽기와 OWNER 몫이 섞이면 OWNER 몫이 우선(영어·변형 문구 회귀 시험 포함). 한계: 분류는 문구 규칙(proxy), 플랫폼 프롬프트 횟수는 미측정, 강제가 아닌 브리핑·도구 전달.
+
