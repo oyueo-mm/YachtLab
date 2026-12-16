@@ -39,7 +39,7 @@ export const shellChromeKo = {
   "shell.render.perf": "3D 물리 주사위(성능 우선)를 사용 중이에요.",
   "shell.privacy": "개인정보",
   "shell.stats": "이용 통계 보내기",
-  "shell.stats.note": "경기 수·모드·점수 구간 같은 합계만 보내요(국가는 서버가 나라 단위로만 셈). 이름·기기 식별자·정확한 위치는 보내지 않아요. 끄면 이 기기에 모아 둔 통계도 지워요",
+  "shell.stats.note": "경기 수·모드·점수 구간 같은 합계만 보내요(국가는 서버가 나라 단위로만 셈). 이름·기기 식별자·정확한 위치는 보내지 않아요. 만 14세 이상만 켤 수 있어요. 끄면 이 기기에 모아 둔 통계와 홍보 링크 정보도 지워요",
   "shell.controls": "조작",
   "shell.shortcuts": "키보드 단축키",
   "shell.shortcuts.note": "Space 굴리기 · 1~5 고정 · ? 도움말",
