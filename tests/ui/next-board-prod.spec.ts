@@ -137,11 +137,7 @@ test("ENGINE-NEXT-PERF-1: 보드판이 화면에 있는 동안 도착한 예열�
   await expect(page.locator(".nextgfx-canvas")).toHaveCount(1, { timeout: 60000 });
   const contexts = () => page.evaluate(() => (window as unknown as { __yachtlabNextPerf?: { contexts: number } }).__yachtlabNextPerf?.contexts ?? -1);
   expect(await contexts()).toBe(1);
-  await page.evaluate(async () => {
-    const url = "/YachtLab/src/play/next-board-mount.ts";
-    const m = (await import(/* @vite-ignore */ url)) as { prewarmNextBoard: (id: string) => void };
-    m.prewarmNextBoard("board.sakura");
-  });
+  await page.evaluate(() => (window as unknown as { __yachtlabNextPrewarm: (id: string) => void }).__yachtlabNextPrewarm("board.sakura"));
   expect(await contexts()).toBe(1);
   expect(errors).toEqual([]);
 });
