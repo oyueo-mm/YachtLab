@@ -36,12 +36,17 @@
     --split-cols: 2;
     --split-col: 52px;
     /* Visible height for the sheet (main padding and panel border included), split over its rows:
-       title 24, header 38, bonus 44 → the six category rows share the rest, 32–46px each
+       title 28, header 46, bonus 44 → the six category rows share the rest, 32–46px each
        (score buttons stay ≥ 30px tall and ≥ 44px wide). */
     --split-avail: calc(var(--content-height) - var(--safe-bottom) - 16px);
-    --split-row: clamp(32px, calc((var(--split-avail) - 112px) / 6), 46px);
+    --split-row: clamp(32px, calc((var(--split-avail) - 124px) / 6), 54px);
     overflow-x: hidden;
     container-type: inline-size;
+  }
+  @container (min-width: 480px) {
+    :root:root .app-shell.shell-game .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard table {
+      --split-col: 62px;
+    }
   }
   :root:root .app-shell.shell-game .game-grid > .multi-scores > .scoreboard[data-players="1"].scoreboard.scoreboard.scoreboard.scoreboard {
     --split-cols: 1;
@@ -57,7 +62,7 @@
   :root:root .app-shell.shell-game :is(.game-grid > .scoreboard:not(.multi-scoreboard), .game-grid > .multi-scores > .scoreboard:is([data-players="1"], [data-players="2"])) {
     & .score-title {
       min-height: 0;
-      height: 24px;
+      height: 28px;
       padding: 0 12px;
     }
     & .score-title h2 {
@@ -136,7 +141,7 @@
       justify-content: flex-end;
       align-items: center;
       gap: 2px;
-      height: 38px;
+      height: 46px;
       padding: 0 2px 4px;
       border-bottom: 2px solid var(--line);
       font-size: 12px;

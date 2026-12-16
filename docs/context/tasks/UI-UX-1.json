@@ -1,0 +1,52 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "UI-UX-1",
+  "goal": "UI/UX 전반 개선 트랙(P0 상점 fallback, P1 인게임, P2 대기실, P3 관리자, P4 감사) — 운영 사이트 직접 점검 기반",
+  "cycle": "NEXT-UX",
+  "track": "UI-UX",
+  "status": "in_progress",
+  "thread": "Improve UI/UX across the service",
+  "branch": "claude/project-thread-u8n826",
+  "prs": [],
+  "last_success_step": "P1-a: 데스크톱 큰 화면 보드 높이 상한 해제, 521~700px 높이 점수판 머리글 겹침·이름 잘림 수정(CSS)",
+  "tests": [
+    {
+      "name": "playwright a2-solo-layout·multi-landscape-score·visual-qa (desktop+mobile)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "decisions": [
+    {
+      "what": "P0 상점 최초 진입: 운영에서 고정 fallback 미재현(1~2초 후 WebGL 전환), 추가 수정 보류",
+      "why": "신규 방문자 상태로 운영 확인, #712 재시도 반영됨",
+      "ref": "UI-UX-1"
+    }
+  ],
+  "approvals": [],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "verified": "unverifiable",
+    "rationale": "일반 UI·폴백 개발, 실제 실행 모델은 확인 불가(unverifiable)"
+  },
+  "next_steps": [
+    "P1-b 이모티콘/퀵바·다인전",
+    "P2 대기실",
+    "P3 관리자",
+    "P4 감사"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "remaining": [
+    "P1-b",
+    "P2",
+    "P3",
+    "P4"
+  ],
+  "updated_at": "2026-12-13T21:25:15Z",
+  "head": null
+}
