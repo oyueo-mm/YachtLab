@@ -24,3 +24,26 @@ describe("이용 통계 동의 방식", () => {
     expect(needsConsentPrompt("opt-in", "granted")).toBe(false);
   });
 });
+
+describe("동의 카드 14세 확인·철회 시 유입 정보 삭제", () => {
+  it("동의 버튼이 만 14세 이상 확인을 담고 문구에서 부정확한 IP 표현을 뺀다", async () => {
+    const { ko } = await import("../src/i18n/messages");
+    expect(ko["stats.consent.accept"]).toMatch(/14세 이상/);
+    expect(ko["stats.consent.body"]).toMatch(/만 14세 이상/);
+    expect(ko["stats.consent.body"]).not.toMatch(/IP/);
+  });
+  it("clearAttribution은 저장된 첫·마지막 유입 정보를 지운다", async () => {
+    const store = new Map<string, string>();
+    const ls = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+    (globalThis as { localStorage?: unknown }).localStorage = ls;
+    try {
+      const { clearAttribution, readAttribution } = await import("../src/analytics/attribution");
+      ls.setItem("yachtlab.attribution.v1", JSON.stringify({ first: { source: "x", t: 1 }, last: { source: "y", t: 2 } }));
+      expect(readAttribution().first).not.toBeNull();
+      clearAttribution();
+      expect(readAttribution()).toEqual({ first: null, last: null });
+    } finally {
+      delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
+  });
+});
