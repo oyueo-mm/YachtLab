@@ -2,12 +2,12 @@
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
   "tasks": 258,
-  "active": 151,
+  "active": 150,
   "byStage": {
-   "done": 95,
+   "done": 96,
    "deploy": 9,
    "dev": 52,
-   "verify": 75,
+   "verify": 74,
    "merge": 8,
    "research": 13,
    "plan": 1,
@@ -3035,9 +3035,9 @@
     664
    ],
    "head": null,
-   "updatedAt": "2026-12-16T13:40:36Z",
+   "updatedAt": "2026-12-16T16:12:58Z",
    "lastStep": "#671 병합. 운영 CORS 장애 확인, 핫픽스 작성",
-   "nextStep": "PR #708 담당에 안내 문구-공개 필드 불일치 전달",
+   "nextStep": "개인정보위 추가 질의 Q5(+문체부 Q2) OWNER 전송(docs/legal/INQUIRY-DRAFTS.md)",
    "remaining": 2,
    "remainingFirst": [
     "D-1485·D-1486 독립 검증·병합",
@@ -10333,25 +10333,23 @@
    "goal": "OWNER-FEEDBACK-1216 §2·§3: 상품 미리보기 주사위가 판 밖에서 구르다 멈춘 뒤 안으로 이동하는 문제(P0)와 보드판이 정적 Fallback으로 보이는 문제의 원인 조사·수정",
    "cycle": "OWNER-FEEDBACK-1216",
    "track": "PREVIEW-PHYSICS",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Fix dice escaping preview board",
    "branch": "claude/project-thread-iyjxtu",
    "prs": [
-    712
+    712,
+    714
    ],
    "head": null,
-   "updatedAt": "2026-12-15T21:55:20Z",
+   "updatedAt": "2026-12-16T16:33:44Z",
    "lastStep": "#712 병합. 후속: 회귀 시험의 프레임 간격 의존 판정을 시간 기준으로 안정화, 크기 변경 시 판 밖 주사위는 클램프 대신 새 굴림 초반에 미끄러져 들어옴",
-   "nextStep": "후속 PR 병합·배포 확인",
-   "remaining": 2,
-   "remainingFirst": [
-    "실기기에서 크기 변경 외 다른 원인(있다면) 확인",
-    "독립 검증·병합·배포"
-   ],
+   "nextStep": "OWNER 실기기 재확인(증상이 남으면 스크린샷과 보드 구역 data-board-gl 값)",
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
@@ -15051,7 +15049,7 @@
     "task": "COMMERCIALIZATION-1-C",
     "item": "운영자 실명·공식 개인정보 문의 주소·시행일=공개일",
     "ref": "OWNER 12-14 (총괄 전달)",
-    "at": "2026-12-16T13:40:36Z"
+    "at": "2026-12-16T16:12:58Z"
    },
    {
     "task": "QUEST-ACHIEVE-EXPAND-1",
@@ -15122,7 +15120,7 @@
   ]
  },
  "decisions": {
-  "total": 682,
+  "total": 683,
   "latest": [
    {
     "n": 1571,
@@ -15281,6 +15279,12 @@
     "file": "docs/context/decisions/D-1480.md"
    },
    {
+    "n": 1479,
+    "id": "D-1479",
+    "title": "PLAY_STATS 동의 카드에 만 14세 이상 확인을 넣고, 동의 거절·철회 시 유입 원문을 지운다(COMMERCIALIZATION-1 트랙 C).",
+    "file": "docs/context/decisions/D-1479.md"
+   },
+   {
     "n": 1455,
     "id": "D-1455",
     "title": "광고 운영 런북과 광고 도입 시 처리방침 입력을 문서로 고정한다(COMMERCIALIZATION-1 트랙 A, D-1456 포함).",
@@ -15357,12 +15361,6 @@
     "id": "D-1422",
     "title": "CELESTIAL-INFERNAL-2: 천국·지옥 2차 시제품은 1차를 지우지 않고 별도 보드(board.heaven2·board.hell2)로 나란히 둔다",
     "file": "docs/context/decisions/D-1422.md"
-   },
-   {
-    "n": 1421,
-    "id": "D-1421",
-    "title": "CELESTIAL-INFERNAL-1: 천국·지옥 컬렉션(신화 보드 + 전설·신화 주사위)과 같은 테마·교차 시너지는 제안으로만 기록하고 등급·경제는 미정으로 둔다",
-    "file": "docs/context/decisions/D-1421.md"
    }
   ],
   "legacyCount": 431
