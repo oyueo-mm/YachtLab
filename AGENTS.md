@@ -172,6 +172,7 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 9. `mandatory-approvals` — 필수 승인·보안 정책 준수: worker-production-approval, 브랜치 보호, 실패 잠금, 비상 정지, 비밀 값 입력 제한, 플랫폼 권한 확인을 우회하지 않고, Approve·Allow·Review 같은 승인 버튼은 Chrome으로도 누르지 않는다. AI가 안전하다고 판단한 것만으로 객관적 규칙을 무시하지 않는다.
 10. `policy-self-protection` — 정책 자기보호: 자동화 정책·Hooks·권한 설정·승인 규칙을 바꾸는 변경은 high 위험이며 독립 검증이 필요하다. 권한 확대·규칙 약화는 자체 개선을 이유로 적용하지 않고 OWNER 승인 표식(YACHTLAB-OWNER-APPROVAL)을 받는다. 표식은 같은 계정의 댓글도 통과하는 감사 가능한 정지선이지 암호학적 증명이 아니다.
 11. `least-permission-expansion` — 최소 권한 확대(OWNER 12-14): 네트워크·환경·시크릿·저장소 권한 확대는 기존 권한으로 가능한 대체 경로(이미 허용된 도메인·공식 미러·API, Chrome 읽기, OWNER 제공 자료)를 먼저 시도하고, 불가능할 때만 요청한다. 요청은 대상 도메인(구체 호스트)·읽기 전용·적용 기간·다른 작업에 미치는 영향·복구 방법·시도한 대체 경로를 명시하고(`node scripts/harness/permission-request.mjs`), 전체 인터넷 허용·샌드박스 해제·불필요한 파일·시크릿·저장소 권한 확대는 요청하지 않는다.
+12. `read-only-first` — 읽기 전용 우선·막힘 대응(OWNER 12-16): 공개 정보 조회·웹 검색·리뷰 조사 같은 읽기 전용 작업은 승인 없이 쓸 수 있는 도구(WebSearch·WebFetch·공식 API·공개 미러·저장소 안 자료)를 먼저 쓰고, 브라우저·기기 접근은 그 도구로 안 될 때만 쓴다. 권한 프롬프트나 접근 차단에 막히면 기다리지 않고 ① 허용된 대체 경로로 같은 정보를 찾고 ② 안 되면 그 출처를 건너뛴 사실을 기록한 채 다른 출처·다른 작업으로 계속한다(막힌 출처 하나 때문에 작업 전체를 멈추지 않는다). 플랫폼이 강제하는 권한은 우회하지 않는다. OWNER 승인은 본인 인증·민감 정보 접근·외부 게시·비용 발생·운영 환경 변경처럼 실제 판단이 필요한 경우에만 요청한다. 마케팅을 포함한 모든 작업 트랙에 공통이다.
 <!-- harness:principles:end -->
 
 - **위험 등급**: low는 자동, medium은 정책 검사와 독립 검증 뒤 진행, high는 플랫폼·보안 정책의 필수 승인을 지킨다. 판정 도구: `node scripts/harness/policy.mjs command|edit|pr`. 같은 엔진이 Hook(Hook이 도는 세션), `pr-risk`·`merge-readiness`(CI·병합 단계)에서 쓰인다.
