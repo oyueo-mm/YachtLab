@@ -189,6 +189,10 @@ export default function App() {
   const [aiConfig, setAiConfig] = useState<AiMatchConfig>(localAiConfig);
   const [local, setLocal] = useState<LocalConfig>(localConfig);
   const [gameKey, setGameKey] = useState(0);
+  // QUICK-START-1: #quick was resolved to a screen by currentRoute; the address shows where we really are (back works).
+  useEffect(() => {
+    if (location.hash === "#quick") history.replaceState(history.state, "", location.pathname + location.search + "#" + pageRef.current);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Online play needs a configured server; without one the online screen stays "준비 중".
   const [onlineServer] = useState(onlineServerUrl);
   const profile = useProfileEconomy(onlineServer, page === "home");

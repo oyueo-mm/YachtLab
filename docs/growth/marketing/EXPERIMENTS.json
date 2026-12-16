@@ -247,16 +247,16 @@
   },
   {
    "id": "X16",
-   "title": "첫 판 1클릭 시작(마찰 제거)",
+   "title": "첫 판까지 클릭 줄이기: 홍보·검색 랜딩 빠른 시작(#quick)",
    "methods": [
     9
    ],
-   "hypothesis": "AI 첫 판을 3클릭에서 1~2클릭으로 줄이면 첫 판 시작 비율이 오른다.",
-   "predicted": "[추정] 경쟁작 FreeSolitaire는 1클릭, 우리 3클릭(관찰)",
-   "design": "홈 첫 화면 큰 버튼 '바로 AI와 한 판'을 추가(모드 선택은 유지)",
+   "hypothesis": "홍보 링크로 처음 온 방문자를 AI 게임 화면에 바로 두면(환영 창 1클릭) 첫 판 시작 비율이 오른다.",
+   "predicted": "[추정] 첫 판 시작 비율 상승 폭은 알 수 없음. 클릭 수는 코드로 확인: 새 방문자 3클릭→1클릭, 기존 이용자는 홈 그대로",
+   "design": "/go 링크 74개의 이동 주소에 #quick을 붙이고, 앱은 #quick을 새 방문자=AI 게임(환영 창 위), 기존 이용자=홈으로 해석(QUICK-START-1, 홈 화면 변경 없음). 검색 콘텐츠 페이지 CTA 연결은 SEO 스레드와 조율",
    "cost": {
     "cash": "0",
-    "hours": "개발 약 8시간"
+    "hours": "개발 약 4시간(완료)"
    },
    "scores": {
     "impact": 2,
@@ -265,20 +265,20 @@
     "dev": 2,
     "risk": 2
    },
-   "status": "hold",
+   "status": "running",
    "rule": {
-    "metric": "first_game_starts",
-    "min_n": 0,
-    "expand_at": 0,
-    "stop_below": 0
+    "metric": "first_game_starts_per_go_visit",
+    "min_n": 100,
+    "expand_at": 0.5,
+    "stop_below": 0.2
    },
-   "gate": "PLAY_STATS가 꺼져 있어 측정 불가 → 켜질 때까지 보류",
-   "measure": "측정 불가(미측정)",
+   "gate": "제품 변경(독립 검증). 병합 뒤 배포 확인",
+   "measure": "첫 판 시작은 PLAY_STATS가 꺼져 있어 읽을 수 없다(미측정). 관찰 가능한 것: /go 요청 수 대비 채널별 재방문 경로 없음. 그래서 판정은 PLAY_STATS 활성화 전까지 항상 '보류'",
    "evidence": {
     "grade": "C",
     "src": "competitors 관찰, methods #9"
    },
-   "started": null,
+   "started": "2026-12-16",
    "ended": null,
    "result": null,
    "learning": null,

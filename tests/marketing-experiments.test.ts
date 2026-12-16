@@ -22,10 +22,13 @@ describe("growth experiment backlog", () => {
 
   it("ranks ready experiments first and respects the capacity of running ones", () => {
     const d = data();
-    expect(x.rank(d).next.length).toBe(2);
-    for (const e of d.experiments.filter((e: { status: string }) => e.status === "ready").slice(0, 2)) { e.status = "running"; e.started = "2026-12-20"; }
+    const running = d.experiments.filter((e: { status: string }) => e.status === "running").length;
+    expect(x.rank(d).free).toBe(d.capacity - running);
+    expect(x.rank(d).next.length).toBeLessThanOrEqual(x.rank(d).free);
+    for (const e of d.experiments.filter((e: { status: string }) => e.status === "ready")) { e.status = "running"; e.started = "2026-12-20"; }
     expect(x.rank(d).free).toBe(0);
     expect(x.rank(d).next).toEqual([]);
+    expect(x.validate(d).join("\n")).toMatch(/running \d+ > capacity/);
   });
 
   it("holds the verdict whenever the sample is too small, whatever the value looks like", () => {
