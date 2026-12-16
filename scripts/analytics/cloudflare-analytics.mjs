@@ -228,6 +228,50 @@ async function collectQuantiles(fetchFn, token, cfg, w, node, pick) {
 
 /* ---------- HTTP analytics (zone) ---------- */
 
+/**
+ * GROWTH-MEASURE-1: campaign inflow at the edge. Cloudflare already holds the request query string; this reads it as an
+ * AGGREGATE and keeps only closed-vocabulary utm values (the same lists as the client contract, src/analytics/play-stats-contract.ts;
+ * tests/cloudflare-analytics.test.ts compares them). Free text, challenge ids, room codes and every other parameter are
+ * never stored: a value outside the lists is counted as "other". No visitor level data, no new collection, no PLAY_STATS.
+ */
+export const CAMPAIGN_SOURCES = [
+  "google", "naver", "daum", "bing", "kakao", "instagram", "facebook", "x", "threads", "youtube", "tiktok", "discord", "reddit",
+  "everytime", "dcinside", "boardlife", "geeknews", "band", "blog", "cafe", "community", "dreamboat", "slowden", "disquiet", "hackernews", "email", "qr", "friend", "invite", "share", "other", "none",
+];
+export const CAMPAIGN_MEDIUMS = ["cpc", "ad", "social", "post", "invite", "referral", "email", "qr", "organic", "video", "result_card", "daily_card", "other", "none"];
+const CAMPAIGN_ID = /^(?:c\d{3}|none|other)$/;
+const CREATIVE_ID = /^(?:k\d{3}|none|other)$/;
+
+/** `?utm_source=…` → "source|medium|campaign|content", or null when the query holds no utm parameter at all. */
+export function campaignKey(query) {
+  let params;
+  try { params = new URLSearchParams(String(query ?? "").replace(/^\?/, "")); } catch { return null; }
+  if (!["utm_source", "utm_medium", "utm_campaign", "utm_content"].some((k) => params.has(k))) return null;
+  const pick = (name, ok) => { const v = (params.get(name) ?? "").trim().toLowerCase(); if (!v) return "none"; return ok(v) ? v : "other"; };
+  return [
+    pick("utm_source", (v) => CAMPAIGN_SOURCES.includes(v)),
+    pick("utm_medium", (v) => CAMPAIGN_MEDIUMS.includes(v)),
+    pick("utm_campaign", (v) => CAMPAIGN_ID.test(v)),
+    pick("utm_content", (v) => CREATIVE_ID.test(v)),
+  ].join("|");
+}
+
+/** Campaign requests by key. `_like` is tried first; an unsupported filter falls back to "any non-empty query". */
+export async function collectCampaigns(fetchFn, token, ctx, w, metrics) {
+  const run = (more) => grouped(fetchFn, token, "http.campaigns", ctx, { node: HTTP, filter: httpScope(null, w, more), dims: ["clientRequestQuery"], order: "count_DESC", limit: 1000, metrics });
+  let raw;
+  try { raw = await run({ clientRequestQuery_like: "%utm_%" }); } catch (e) {
+    if (!(e instanceof ApiError) || e.kind !== "unsupported-field") throw e;
+    raw = await run({ clientRequestQuery_neq: "" });
+  }
+  const rows = [];
+  for (const r of raw) {
+    const key = campaignKey(r.dimensions?.clientRequestQuery);
+    if (key) rows.push({ ...metricRow(r, ""), key });
+  }
+  return mergeBy(rows, (r) => r.key).slice(0, 100);
+}
+
 const HTTP = "httpRequestsAdaptiveGroups";
 const httpScope = (cfg, w, ...more) => ({ AND: [...timeFilter(w), ...more] });
 
@@ -258,6 +302,7 @@ export async function collectHttp(fetchFn, token, cfg, now, errors) {
     },
     daily, status, cache, source, hosts, paths, countries, devices, errorPaths,
     bots: await guard("bots", () => probeBots(fetchFn, token, cfg, w, ctx, metrics)),
+    campaigns: await guard("campaigns", () => collectCampaigns(fetchFn, token, ctx, w, metrics)),
   };
 }
 
@@ -323,7 +368,7 @@ export async function collect({ fetchFn = fetch, token, cfg, now = Date.now(), s
     notes: [
       "Counts are estimates: adaptive datasets are sampled and each series carries its sampleInterval.",
       "Dates are UTC days; the daily series holds complete days only. `rum.live` adds the last 48 hours including the running hour (in progress, not part of the daily totals).",
-      "Web Analytics does not log query strings, so UTM parameters are not available here.",
+      "Web Analytics (RUM) does not log query strings; `http.campaigns` counts zone requests whose query holds utm parameters (closed lists only, other values become \"other\"). It is an upper bound of visits: one visit can request more than one document.",
       "Cloudflare data cannot separate the owner, tests or CI from other visitors.",
     ],
     rum, http, errors,
@@ -356,6 +401,7 @@ async function main(argv) {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(data, null, 2) + "\n");
   console.log(`Cloudflare analytics collection finished: rum ${data.rum ? "ok" : "missing"}, http ${data.http ? "ok" : "missing"}, ${data.errors.length} error(s)`);
+  console.log(`campaign groups: ${data.http?.campaigns ? data.http.campaigns.length : "missing"}`);
   for (const e of data.errors) console.log(`::warning::${e.split(" (")[0]}`);
   return !data.rum && !data.http ? 1 : 0;
 }

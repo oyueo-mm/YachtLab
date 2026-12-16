@@ -49,7 +49,7 @@ export const ko = {
   "nav.group.shop": "상점",
   "nav.shop": "상점",
   "stats.consent.title": "이용 통계 보내기",
-  "stats.consent.body": "경기 수·화면 이용 같은 합계 숫자만 보내 서비스를 개선해요. 이름·기기 식별자·IP는 보내지 않고, 설정에서 언제든 끌 수 있어요.",
+  "stats.consent.body": "경기 수·화면 이용 같은 합계 숫자만 보내 서비스를 개선해요. 이름·기기 식별자·IP는 보내지 않고, 설정에서 언제든 끌 수 있어요. 만 14세 이상만 동의할 수 있어요.",
   "stats.consent.accept": "동의",
   "stats.consent.decline": "동의 안 함",
   "settings.language.title": "언어",
