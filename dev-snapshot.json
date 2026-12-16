@@ -1,10 +1,10 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 254,
+  "tasks": 255,
   "active": 149,
   "byStage": {
-   "done": 93,
+   "done": 94,
    "deploy": 9,
    "dev": 52,
    "verify": 74,
@@ -2168,6 +2168,52 @@
     "업적 화면의 기기 승리 집계 = 계정의 기기 기록 ∪ 이 기기 기록, 경기 종료·계정 변경 때 다시 계산",
     "결과창에 개인 전적 저장 줄과, 서버 확인 결과별로 퀘스트·업적 반영 여부를 함께 표시. 승리·점수·족보 퀘스트/업적은 온라인 전용임을 안내. duplicate 응답은 '이미 반영",
     "오프라인 보상이 켜져 있으면 퀘스트 카드 중 승리·점수·족보 퀘스트에 '온라인 경기만' 표시"
+   ]
+  },
+  {
+   "id": "BUNDLE-BUDGET-1",
+   "goal": "Issue #715 ③: 첫 번들 성능 회귀를 계측하는 도구와 예산(CI 연결은 후속)",
+   "cycle": "OVERNIGHT-2",
+   "track": "PERF",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Stabilize online matches and continue backlog",
+   "branch": "claude/project-thread-ee0p9v",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-16T09:27:55Z",
+   "lastStep": "측정 스크립트·예산·시험 3건 작성, main 839f672 실측 raw 880494 / gzip 286427",
+   "nextStep": "PR 생성",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR CI·병합",
+    "CI 연결은 scripts/ci 변경이라 high, 다음 CI PR에 묶음"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "default",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "CI에는 연결하지 않고 도구·예산 문서만 먼저 병합"
    ]
   },
   {
@@ -10142,24 +10188,22 @@
    "goal": "Issue #715: 온라인 대전 재접속·유예·턴 제한·연결 끊김 시나리오 회귀 시험과 발견된 결함 수정. 한 명의 연결이 끊겨도 남은 사람이 규칙대로 진행 가능해야 한다",
    "cycle": "OVERNIGHT-2",
    "track": "ONLINE",
-   "status": "in_progress",
-   "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Stabilize online matches and continue backlog",
    "branch": "claude/project-thread-ee0p9v",
-   "prs": [],
-   "head": null,
-   "updatedAt": "2026-12-15T22:09:59Z",
-   "lastStep": "시나리오 시험 6건 작성, 결함 1건 재현·수정(host.ts rearm), 온라인 시험 8개 파일 통과",
-   "nextStep": "PR 생성",
-   "remaining": 3,
-   "remainingFirst": [
-    "PR CI",
-    "독립 검증(YACHTLAB-VERIFY, 서버 권위 상태라 high 가능성)",
-    "병합·Worker 자동 배포 뒤 실서비스 확인"
+   "prs": [
+    716
    ],
+   "head": "839f672",
+   "updatedAt": "2026-12-16T09:28:04Z",
+   "lastStep": "PR #716 병합(839f672, 독립 검증 pass), Worker 자동 배포는 main 배포 흐름에서 진행",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
