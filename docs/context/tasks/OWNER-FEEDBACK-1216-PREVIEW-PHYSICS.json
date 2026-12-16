@@ -4,11 +4,12 @@
   "goal": "OWNER-FEEDBACK-1216 §2·§3: 상품 미리보기 주사위가 판 밖에서 구르다 멈춘 뒤 안으로 이동하는 문제(P0)와 보드판이 정적 Fallback으로 보이는 문제의 원인 조사·수정",
   "cycle": "OWNER-FEEDBACK-1216",
   "track": "PREVIEW-PHYSICS",
-  "status": "review",
+  "status": "done",
   "thread": "Fix dice escaping preview board",
   "branch": "claude/project-thread-iyjxtu",
   "prs": [
-    712
+    712,
+    714
   ],
   "last_success_step": "#712 병합. 후속: 회귀 시험의 프레임 간격 의존 판정을 시간 기준으로 안정화, 크기 변경 시 판 밖 주사위는 클램프 대신 새 굴림 초반에 미끄러져 들어옴",
   "tests": [
@@ -49,17 +50,13 @@
     "rationale": "일반 UI·물리 버그 수정, 실제 실행 모델은 확인 불가"
   },
   "next_steps": [
-    "후속 PR 병합·배포 확인",
-    "OWNER 실기기 재확인"
+    "OWNER 실기기 재확인(증상이 남으면 스크린샷과 보드 구역 data-board-gl 값)"
   ],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "remaining": [
-    "실기기에서 크기 변경 외 다른 원인(있다면) 확인",
-    "독립 검증·병합·배포"
-  ],
-  "updated_at": "2026-12-15T21:55:20Z",
+  "remaining": [],
+  "updated_at": "2026-12-16T16:33:44Z",
   "head": null
 }
