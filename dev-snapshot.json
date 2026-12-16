@@ -7885,9 +7885,9 @@
     689
    ],
    "head": null,
-   "updatedAt": "2026-12-15T18:07:24Z",
+   "updatedAt": "2026-12-16T14:46:37Z",
    "lastStep": "꾸미기 쇼케이스 촬영·카드(OVERNIGHT-1 §5 후속), PR #689 병합 뒤 새 PR",
-   "nextStep": "PR #689 병합 후 새 소재(AI 도전·친구 대전·꾸미기 쇼케이스) 촬영",
+   "nextStep": "오늘의 요트·친구 대전 외 추가 소재: 친구 대전은 두 화면 촬영 틀이 필요(다음 후보)",
    "remaining": 6,
    "remainingFirst": [
     "성장 실험 스레드가 5종 소재로 실험 설계·측정(게시·계정은 OWNER 승인); 친구 대전·AI 도전·개발 과정 소재는 새 촬영 필요",
@@ -7909,9 +7909,9 @@
     }
    ],
    "tests": {
-    "pass": 8,
+    "pass": 11,
     "fail": 3,
-    "total": 11
+    "total": 14
    },
    "agent": {
     "tier": "sonnet-medium",
