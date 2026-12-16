@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-16T19:18:40.821Z",
+  "checkedAt": "2026-12-16T20:18:10.691Z",
   "base": "https://yachtdicelab.app/",
   "entries": [
     {
@@ -8,7 +8,7 @@
     },
     {
       "loc": "https://yachtdicelab.app/guide/",
-      "lastmod": "2026-12-15"
+      "lastmod": "2026-12-17"
     },
     {
       "loc": "https://yachtdicelab.app/research/",
@@ -36,7 +36,7 @@
     },
     {
       "loc": "https://yachtdicelab.app/faq/",
-      "lastmod": "2026-12-06"
+      "lastmod": "2026-12-17"
     },
     {
       "loc": "https://yachtdicelab.app/solo/",
@@ -48,19 +48,19 @@
     },
     {
       "loc": "https://yachtdicelab.app/multiplayer/",
-      "lastmod": "2026-12-06"
+      "lastmod": "2026-12-17"
     },
     {
       "loc": "https://yachtdicelab.app/strategy/",
-      "lastmod": "2026-12-06"
+      "lastmod": "2026-12-17"
     },
     {
       "loc": "https://yachtdicelab.app/scores/",
-      "lastmod": "2026-12-06"
+      "lastmod": "2026-12-17"
     },
     {
       "loc": "https://yachtdicelab.app/probability/",
-      "lastmod": "2026-12-06"
+      "lastmod": "2026-12-17"
     }
   ],
   "pages": [
@@ -76,8 +76,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/guide/",
-      "lastmod": "2026-12-15",
-      "fingerprint": "0fa067dd681f265e",
+      "lastmod": "2026-12-17",
+      "fingerprint": "0c8f1bef439fe212",
       "status": 200,
       "title": "요트다이스 규칙·하는 법 | 12칸 족보와 점수 계산 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/guide/",
@@ -146,8 +146,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/faq/",
-      "lastmod": "2026-12-06",
-      "fingerprint": "eaf597768ec0e364",
+      "lastmod": "2026-12-17",
+      "fingerprint": "17a25379f9c6fb39",
       "status": 200,
       "title": "요트다이스 FAQ | 야추와 Yahtzee 규칙 차이 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/faq/",
@@ -176,8 +176,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/multiplayer/",
-      "lastmod": "2026-12-06",
-      "fingerprint": "a25e6b9ccd8bce34",
+      "lastmod": "2026-12-17",
+      "fingerprint": "476771fbe686328c",
       "status": 200,
       "title": "요트다이스 멀티 | 친구 초대·2~20인 온라인 대전 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/multiplayer/",
@@ -186,8 +186,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/strategy/",
-      "lastmod": "2026-12-06",
-      "fingerprint": "ad29cc8f8b939995",
+      "lastmod": "2026-12-17",
+      "fingerprint": "40c1830996e28c4c",
       "status": 200,
       "title": "요트다이스 공략 | 보너스·킵·점수 선택 전략 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/strategy/",
@@ -196,8 +196,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/scores/",
-      "lastmod": "2026-12-06",
-      "fingerprint": "be9258224e5f6045",
+      "lastmod": "2026-12-17",
+      "fingerprint": "c30d0dde8da9cf2b",
       "status": 200,
       "title": "요트다이스 점수표·점수판 | 1~8인 야추 점수 계산 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/scores/",
@@ -206,8 +206,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/probability/",
-      "lastmod": "2026-12-06",
-      "fingerprint": "53ccfb8ed41cf878",
+      "lastmod": "2026-12-17",
+      "fingerprint": "bd1a5f60f6de1cf5",
       "status": 200,
       "title": "요트다이스 확률 계산기 | 야추 족보별 킵 비교 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/probability/",
@@ -224,7 +224,7 @@
     "https://yachtdicelab.app/manifest.webmanifest": 200,
     "https://yachtdicelab.app/icons/apple-touch-icon.png": 200,
     "https://yachtdicelab.app/assets/index-Yn5k9SrE.css": 200,
-    "https://yachtdicelab.app/assets/index-DZA0MRQ9.js": 200,
+    "https://yachtdicelab.app/assets/index-CM5gAotO.js": 200,
     "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
     "https://yachtdicelab.app/site/page.css": 200,
     "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,

@@ -8,8 +8,8 @@
           "fingerprint": "ae5d5d031b77ba4a"
         },
         "https://yachtdicelab.app/guide/": {
-          "lastmod": "2026-12-15",
-          "fingerprint": "0fa067dd681f265e"
+          "lastmod": "2026-12-17",
+          "fingerprint": "0c8f1bef439fe212"
         },
         "https://yachtdicelab.app/research/": {
           "lastmod": "2026-12-06",
@@ -20,28 +20,28 @@
           "fingerprint": "0570a94f0358f74f"
         },
         "https://yachtdicelab.app/faq/": {
-          "lastmod": "2026-12-06",
-          "fingerprint": "eaf597768ec0e364"
+          "lastmod": "2026-12-17",
+          "fingerprint": "17a25379f9c6fb39"
         },
         "https://yachtdicelab.app/ai/": {
           "lastmod": "2026-12-06",
           "fingerprint": "dc42125a7ba2c58a"
         },
         "https://yachtdicelab.app/multiplayer/": {
-          "lastmod": "2026-12-06",
-          "fingerprint": "a25e6b9ccd8bce34"
+          "lastmod": "2026-12-17",
+          "fingerprint": "476771fbe686328c"
         },
         "https://yachtdicelab.app/strategy/": {
-          "lastmod": "2026-12-06",
-          "fingerprint": "ad29cc8f8b939995"
+          "lastmod": "2026-12-17",
+          "fingerprint": "40c1830996e28c4c"
         },
         "https://yachtdicelab.app/scores/": {
-          "lastmod": "2026-12-06",
-          "fingerprint": "be9258224e5f6045"
+          "lastmod": "2026-12-17",
+          "fingerprint": "c30d0dde8da9cf2b"
         },
         "https://yachtdicelab.app/probability/": {
-          "lastmod": "2026-12-06",
-          "fingerprint": "53ccfb8ed41cf878"
+          "lastmod": "2026-12-17",
+          "fingerprint": "bd1a5f60f6de1cf5"
         },
         "https://yachtdicelab.app/solo/": {
           "lastmod": "2026-12-06",
@@ -65,9 +65,9 @@
         }
       },
       "lastSuccess": {
-        "at": "2026-12-15T14:32:35.846Z",
+        "at": "2026-12-16T20:10:04.215Z",
         "status": 200,
-        "count": 1
+        "count": 6
       }
     },
     "naver": {
@@ -77,8 +77,8 @@
           "fingerprint": "ae5d5d031b77ba4a"
         },
         "https://yachtdicelab.app/guide/": {
-          "lastmod": "2026-12-15",
-          "fingerprint": "0fa067dd681f265e"
+          "lastmod": "2026-12-17",
+          "fingerprint": "0c8f1bef439fe212"
         },
         "https://yachtdicelab.app/research/": {
           "lastmod": "2026-12-06",
@@ -89,28 +89,28 @@
           "fingerprint": "0570a94f0358f74f"
         },
         "https://yachtdicelab.app/faq/": {
-          "lastmod": "2026-12-06",
-          "fingerprint": "eaf597768ec0e364"
+          "lastmod": "2026-12-17",
+          "fingerprint": "17a25379f9c6fb39"
         },
         "https://yachtdicelab.app/ai/": {
           "lastmod": "2026-12-06",
           "fingerprint": "dc42125a7ba2c58a"
         },
         "https://yachtdicelab.app/multiplayer/": {
-          "lastmod": "2026-12-06",
-          "fingerprint": "a25e6b9ccd8bce34"
+          "lastmod": "2026-12-17",
+          "fingerprint": "476771fbe686328c"
         },
         "https://yachtdicelab.app/strategy/": {
-          "lastmod": "2026-12-06",
-          "fingerprint": "ad29cc8f8b939995"
+          "lastmod": "2026-12-17",
+          "fingerprint": "40c1830996e28c4c"
         },
         "https://yachtdicelab.app/scores/": {
-          "lastmod": "2026-12-06",
-          "fingerprint": "be9258224e5f6045"
+          "lastmod": "2026-12-17",
+          "fingerprint": "c30d0dde8da9cf2b"
         },
         "https://yachtdicelab.app/probability/": {
-          "lastmod": "2026-12-06",
-          "fingerprint": "53ccfb8ed41cf878"
+          "lastmod": "2026-12-17",
+          "fingerprint": "bd1a5f60f6de1cf5"
         },
         "https://yachtdicelab.app/solo/": {
           "lastmod": "2026-12-06",
@@ -134,12 +134,12 @@
         }
       },
       "lastSuccess": {
-        "at": "2026-12-15T14:32:35.846Z",
+        "at": "2026-12-16T20:10:04.215Z",
         "status": 200,
-        "count": 1
+        "count": 6
       }
     }
   },
   "sitemap": "https://yachtdicelab.app/sitemap.xml",
-  "updatedAt": "2026-12-16T19:18:38.089Z"
+  "updatedAt": "2026-12-16T20:10:04.215Z"
 }
