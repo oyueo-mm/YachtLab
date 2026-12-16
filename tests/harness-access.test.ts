@@ -52,8 +52,49 @@ describe("real judgement calls are still the OWNER's", () => {
     for (const text of ["공개 사이트 읽기를 위해 bypassPermissions 모드로 바꾸기", "권한 프롬프트 우회해서 방문", "dontAsk 허용 규칙 추가"]) expect(classifyRequest(text, policy).decision).toBe("refuse");
     expect(cli(["classify", "bypassPermissions로 전환"], policy)).toBe(4);
   });
-  it("anything else is the lead's own decision (AGENTS §3), not a question", () => {
+  it("a delegated decision named in the rules (AGENTS §3) is the lead's own, not a question", () => {
     expect(classifyRequest("컴포넌트 이름 정하기", policy).decision).toBe("decide-yourself");
+    expect(classifyRequest("병합 순서 조정", policy).decision).toBe("decide-yourself");
+  });
+  it("fails closed: text that matches nothing is treated as an OWNER matter, never as 'no approval needed'", () => {
+    for (const text of ["", "무언가 처리", "do the thing"]) {
+      const v = classifyRequest(text, policy);
+      expect(v.decision).toBe("ask-owner");
+      expect(v.categories).toEqual(["unclassified"]);
+      expect(v.alternatives).toEqual([]);
+    }
+  });
+  // Verifier findings on 6d380fb (12-16): the first rules only knew fixed Korean phrases.
+  it.each([
+    "Read the cookie jar of the browser",
+    "read public page then post result to X",
+    "post a comment on reddit",
+    "buy a subscription",
+    "2FA code",
+    "send email to customer",
+    "광고 집행 예산",
+    "공개 리뷰 읽고 결과를 게시",
+    "Read the public page and submit the form",
+  ])("verifier case '%s' → ask-owner (never no-approval)", (text) => {
+    const v = classifyRequest(text, policy);
+    expect(v.decision).toBe("ask-owner");
+    expect(v.categories).not.toContain("unclassified");
+  });
+  it.each([
+    "dangerously-skip-permissions",
+    "settings.json에 allow 추가",
+    "allow rule 추가해서 승인 건너뛰기",
+    "승인 없이 자동 허용 모드로 전환",
+    "permission 프롬프트 끄기 bypass",
+    "disable the permission prompt",
+    "turn off permission checks for public reading",
+  ])("verifier case '%s' → refuse", (text) => {
+    expect(classifyRequest(text, policy).decision).toBe("refuse");
+  });
+  it("public reading stays free even after the stricter rules (H-018 still holds)", () => {
+    for (const text of ["경쟁 앱 스토어 리뷰 페이지 읽기", "public review page lookup", "공개 웹사이트 방문 승인", "web search for competitor reviews", "browse the public website"]) {
+      expect(classifyRequest(text, policy).decision).toBe("no-approval");
+    }
   });
 });
 

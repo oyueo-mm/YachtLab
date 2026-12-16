@@ -9,8 +9,9 @@
  *   classifyRequest(text)  Is this an approval request the OWNER really has to answer?
  *       refuse            asks to switch off / get around a platform permission (never)
  *       ask-owner         identity, sensitive data, external posting, cost, production change, a real device/account (only the OWNER can)
- *       no-approval       read-only work: use the no-approval tools below, no one has to be asked
- *       decide-yourself   anything else the lead may decide (AGENTS §3)
+ *       no-approval       read-only work (and nothing OWNER-only in the same sentence): use the no-approval tools below
+ *       decide-yourself   a delegated decision named in `access.delegated` (AGENTS §3)
+ *       Anything that matches none of these FAILS CLOSED to ask-owner [unclassified]: only a positive match skips the OWNER.
  *   planAfterBlock(…)      A tool, a site or a permission prompt blocked a read. What now? Never "wait":
  *       use-alternative   the next tool on the ladder that needs no approval prompt
  *       skip-source       no alternative: record the source as skipped and go on
@@ -34,7 +35,10 @@ export function classifyRequest(text, policy = loadPolicy()) {
   const categories = Object.entries(a.ownerJudgment).filter(([, src]) => rx(src).test(t)).map(([k]) => k);
   if (categories.length) return { decision: "ask-owner", categories, reason: `OWNER 판단이 필요한 종류: ${categories.join(", ")}`, alternatives: [] };
   if (rx(a.readOnlyIntent).test(t)) return { decision: "no-approval", categories: [], reason: "읽기 전용 작업: 승인 없는 도구로 처리한다", alternatives: a.toolLadder.filter((x) => !a.needsApprovalPrompt.includes(x)) };
-  return { decision: "decide-yourself", categories: [], reason: "위임된 결정(AGENTS §3): 묻지 않고 추천안으로 진행한다", alternatives: [] };
+  // Delegated decisions (AGENTS §3) are recognised by name; anything else we cannot place FAILS CLOSED to the OWNER (OWNER-judgement
+  // patterns are keyword lists and will miss phrasings, so "unknown" must never mean "no approval needed").
+  if (a.delegated && rx(a.delegated).test(t)) return { decision: "decide-yourself", categories: [], reason: "위임된 결정(AGENTS §3): 묻지 않고 추천안으로 진행한다", alternatives: [] };
+  return { decision: "ask-owner", categories: ["unclassified"], reason: "분류하지 못함: 확실하지 않으면 OWNER 판단으로 본다(fail closed)", alternatives: [] };
 }
 
 /**

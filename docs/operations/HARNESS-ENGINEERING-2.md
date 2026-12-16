@@ -153,5 +153,5 @@ OWNER 12-15: 프런트엔드가 Worker보다 먼저 나가 온라인 서비스�
 | OWNER 대기 점검(불필요한 승인·이어갈 작업 없음·오래됨) | `policy.mjs access audit`, 시작 브리핑 한 줄, 지표 `owner_waits_audit` | `start.mjs`·`metrics.mjs`·작업 기록 `wait` |
 | 기록 | `incident.mjs add --category unnecessary_approval` | 사건 로그 |
 
-도구 사다리: WebSearch → WebFetch → 공식 API → 저장소 자료 → Chrome 읽기 → 내장 브라우저. 막힌 뒤에는 승인 프롬프트가 필요한 도구(Chrome 읽기·내장 브라우저)를 고르지 않는다. 본인 인증·민감 정보·외부 게시·비용·운영 변경·실기기는 계속 OWNER 몫이고, 권한 모드·허용 규칙·승인 버튼 우회 요청은 거부한다. 한계: 분류는 문구 규칙(proxy), 플랫폼 프롬프트 횟수는 미측정, 강제가 아닌 브리핑·도구 전달.
+도구 사다리: WebSearch → WebFetch → 공식 API → 저장소 자료 → Chrome 읽기 → 내장 브라우저. 막힌 뒤에는 승인 프롬프트가 필요한 도구(Chrome 읽기·내장 브라우저)를 고르지 않는다. 본인 인증·민감 정보·외부 게시·비용·운영 변경·실기기는 계속 OWNER 몫이고, 권한 모드·허용 규칙·승인 버튼 우회 요청은 거부한다. 판정은 fail closed다: 어느 규칙에도 안 맞는 문장은 `ask-owner [unclassified]`, 읽기와 OWNER 몫이 섞이면 OWNER 몫이 우선(영어·변형 문구 회귀 시험 포함). 한계: 분류는 문구 규칙(proxy), 플랫폼 프롬프트 횟수는 미측정, 강제가 아닌 브리핑·도구 전달.
 
