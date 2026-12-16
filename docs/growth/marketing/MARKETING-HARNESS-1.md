@@ -54,3 +54,10 @@
 3. **백로그**: [EXPERIMENTS.json](EXPERIMENTS.json) X10~X18. `node scripts/marketing/experiments.mjs rank`로 다음 실험(동시 2개 상한), `validate`로 기록 규칙(예상 잠금·$0·결과는 종료 후) 점검, `conclude`로 판정(표본 부족이면 보류).
 4. **주간**: `harness.mjs report`(채널 요청·시험 분리) → `experiments.mjs conclude` → `harness.mjs prioritize`·`experiments.mjs rank`로 다음 주 선정 → OWNER 승인 묶음 갱신.
 5. 우리 개발 자산을 유입 수단으로 쓰는 안: 확률·DP 연구 글(X12), 최적 수 도구(X14), 도전장 경로화(X13), AI 결과 카드는 이미 있음(X06c).
+
+## 경쟁 서비스 VOC 트랙 (D-1558, 12-16)
+리뷰·커뮤니티 글을 의역 레코드로 모아(작성자 정보 없음, 비용 0, 승인 없는 읽기 경로만) 주제별로 집계하고 개발 백로그([BACKLOG](../voc/BACKLOG.md))와 실험(X19~X21)으로 잇는다. 첫 수집은 378건·47개 이름으로 목표(3,000건)에 못 미치며 한계는 [VOC-1](../voc/VOC-1.md) §1.
+- 도구: `node scripts/marketing/voc.mjs validate|report|merge <dir>`, 출처 사다리 [SOURCES](../voc/SOURCES.md).
+- **주간 루프 4번(경쟁 분석)에 월 1회 추가**: 사다리를 승인 없는 경로로 돌려 새 레코드를 합치고 `report`로 최근 12개월·한국어 건수와 주제 변화를 본다. 막힌 출처는 기록하고 넘어간다(읽기 전용 조회 원칙은 하네스 스레드 PR #737).
+- 홍보 문구는 검증된 사실만, "광고 없음" 약속 금지, 경쟁작 비방·단정 비교 금지.
+
