@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 252,
-  "active": 147,
+  "tasks": 253,
+  "active": 148,
   "byStage": {
    "done": 93,
    "deploy": 9,
    "dev": 51,
-   "verify": 73,
+   "verify": 74,
    "merge": 8,
    "research": 13,
    "live": 4,
@@ -10557,6 +10557,68 @@
    ]
   },
   {
+   "id": "QUEST-ACHIEVE-EXPAND-1",
+   "goal": "OWNER-FEEDBACK-1216 §10 주간 퀘스트·업적 확장: 전수 조사, 후보 설계, 주간·월간 발행량 시뮬레이션(확정은 OWNER 승인)",
+   "cycle": "OWNER-FEEDBACK-1216",
+   "track": "F 경제",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Expand weekly quests and achievements",
+   "branch": "claude/project-thread-ga42sx",
+   "prs": [
+    709
+   ],
+   "head": null,
+   "updatedAt": "2026-12-15T20:52:53Z",
+   "lastStep": "구현(config·rewards·worker 이벤트·월간 탭·i18n 키)·시험·정책 승인 기록(proposed) 완료, 독립 검증 대기",
+   "nextStep": "독립 검증 요청",
+   "remaining": 3,
+   "remainingFirst": [
+    "독립 검증(경제·보안, high)",
+    "수동 Worker 승인(D-143) 링크 안내(병합·배포 가능해진 뒤)",
+    "LANG-EN-1(#710) 병합 뒤 questsEn을 영어 사전에 등록"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "패키지 B·후보 규모·월간 ×0.5 코인만·오프라인 승리 퀘스트 보류·교체 1회 유지(방향)",
+     "state": "approved"
+    },
+    {
+     "item": "구현 후 Worker 배포(D-143 수동 승인)·정책 승인 기록",
+     "state": "pending"
+    },
+    {
+     "item": "AI 사냥꾼 아이템 이관·신규 업적 보석 유지·#708 보고만",
+     "state": "approved"
+    }
+   ],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "패키지 B 채택, 이력 기반 배정(최근 4주 평균 ≥ 목표, 없으면 현행 풀), 월간 ×0.5 코인만, 서버 AI 조건 제거"
+   ]
+  },
+  {
    "id": "QUEST-WALLET",
    "goal": "NEXT-1 추가 §6·§7: 퀘스트 화면의 재화 내역을 상단 잔액의 지갑 시트(잔액·최근·획득/사용·전체 내역, 회원·게스트)로 옮기고 일일·주간 퀘스트 UI를 개편한다. 원장·퀘스트 조건·교체 정책·보상 금액 불변. 병합·배포·실서비스 확인까지.",
    "cycle": "NEXT-1",
@@ -14631,6 +14693,19 @@
    },
    {
     "state": "prep",
+    "category": "worker",
+    "action": "구현 후 Worker 배포(D-143 수동 승인)·정책 승인 기록",
+    "detail": null,
+    "tasks": [
+     "QUEST-ACHIEVE-EXPAND-1"
+    ],
+    "sources": [
+     "tasks/QUEST-ACHIEVE-EXPAND-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "other",
     "action": "위험 수용·외부 침투 시험 등 비용·수용 항목",
     "detail": null,
@@ -14733,6 +14808,12 @@
   ],
   "doneRecent": [
    {
+    "task": "QUEST-ACHIEVE-EXPAND-1",
+    "item": "AI 사냥꾼 아이템 이관·신규 업적 보석 유지·#708 보고만",
+    "ref": "코디네이터 전달(OWNER 결정, 12-16)",
+    "at": "2026-12-15T20:52:53Z"
+   },
+   {
     "task": "COMMERCIALIZATION-1-C",
     "item": "운영자 실명·공식 개인정보 문의 주소·시행일=공개일",
     "ref": "OWNER 12-14 (총괄 전달)",
@@ -14797,17 +14878,11 @@
     "item": "뽑기 풀 방향(판매 종료 이모티콘 제외)",
     "ref": "OWNER 12-02 22:57Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeEneUnUmgu7GaAbM9m8G1mz",
     "at": "2026-12-03T02:56:00Z"
-   },
-   {
-    "task": "ANALYTICS-3",
-    "item": "집계형 확장·플래그 OFF 구현",
-    "ref": "OWNER 12-02 05:27Z ANALYTICS-3 지시",
-    "at": "2026-12-02T05:35:04Z"
    }
   ]
  },
  "decisions": {
-  "total": 677,
+  "total": 678,
   "latest": [
    {
     "n": 1571,
@@ -14886,6 +14961,12 @@
     "id": "D-1510",
     "title": "결제 경로: 웹은 국내 PG 우선, 해외 MoR 제외, 앱은 출시 시 별도(COMMERCIALIZATION-1 트랙 G)",
     "file": "docs/context/decisions/D-1510.md"
+   },
+   {
+    "n": 1500,
+    "id": "D-1500",
+    "title": "주간 퀘스트 풀을 28종으로 늘리고 월간 도전 11종(3칸, ×0.5·코인만)과 신규 업적 34종을 신설하되, 보상 단가는 올리지 않고 플레이 이력 기반으로 배정하며 폐기된 서버 AI를 조건에서 뺀다.",
+    "file": "docs/context/decisions/D-1500.md"
    },
    {
     "n": 1490,
@@ -15042,12 +15123,6 @@
     "id": "D-1390",
     "title": "오늘의 요트 순위는 첫 공식 도전 점수로만 켜고, 추가 도전·최고 기록·추가 보상은 별도 스위치(DAILY_EXTRAS, 기본 꺼짐)로 분리한다(DAILY-NEXT-1 1부).",
     "file": "docs/context/decisions/D-1390.md"
-   },
-   {
-    "n": 1388,
-    "id": "D-1388",
-    "title": "해도 보드판(board.sea_chart)을 대항해시대 고지도로 재설계한다(BOARD-ART-REBUILD-3 §1).",
-    "file": "docs/context/decisions/D-1388.md"
    }
   ],
   "legacyCount": 431
