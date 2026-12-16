@@ -15120,7 +15120,7 @@
   ]
  },
  "decisions": {
-  "total": 684,
+  "total": 685,
   "latest": [
    {
     "n": 1571,
@@ -15139,6 +15139,12 @@
     "id": "D-1560",
     "title": "다국어는 영어를 첫 완성 언어로 하고, 로케일 9종 구조를 지금 정의하되 선택 가능한 언어(SELECTABLE_LOCALES)와 자동 감지(AUTO_DETECT_LOCALES)는 영어 출시 기준(LANGUAGE-ROLLOUT §3)을 충족할 때까지 꺼 둔다. 언어 선택기는 LANGUAG",
     "file": "docs/context/decisions/D-1560.md"
+   },
+   {
+    "n": 1555,
+    "id": "D-1555",
+    "title": "홍보·검색 랜딩의 빠른 시작: #quick — 처음 온 방문자는 AI 게임 위에 환영 창 1회, 기존 이용자는 홈 (QUICK-START-1)",
+    "file": "docs/context/decisions/D-1555.md"
    },
    {
     "n": 1554,
@@ -15355,12 +15361,6 @@
     "id": "D-1424",
     "title": "CELESTIAL-INFERNAL-3: 천국·지옥을 정식 상품 4종(보드판 2·주사위 2, 모두 신화, 상시 판매)으로 등록한다",
     "file": "docs/context/decisions/D-1424.md"
-   },
-   {
-    "n": 1423,
-    "id": "D-1423",
-    "title": "CELESTIAL-INFERNAL-2: 천국·지옥 전용 주사위 4종은 연구실 전용 외형(DiceLook 직접 주입)으로만 만들고 카탈로그에 넣지 않는다",
-    "file": "docs/context/decisions/D-1423.md"
    }
   ],
   "legacyCount": 431
