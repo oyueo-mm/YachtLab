@@ -65,6 +65,13 @@
         "date": "2026-12-03",
         "by": "claude",
         "ref": "Proposed by Claude (D-219), ECON-PAIR-3 / PAIR-3b / OFFLINE-REWARD-2 (D-1130~D-1132), OWNER decisions in project message cmsg_012b5mPN1bhJJ1JNbsYDmRxe8SRKrmsd3h1YWJmFi2rKWs (2026-12-03) and the earlier direction cmsg_012b5mPN1bhJJ1JNbsYDmRxe5ZV542n7Dw38rYtcEHRwbP section 5. (1) Same-opponent daily reward limit abolished for friend, multiplayer and guest-seat-tag matches (it stays 10 for quick/random matches only: independent verification found the matchmaker's repeat-pair avoidance soft); multiplayer bonus freshness limit ECONOMY.multi.freshBelow 3 -> null (bonus still 24 a match, 40 a day). (2) PAIR-3b: a normally completed friend match beyond the 10th of the day pays the reduced 3 coins (within the 30 daily positions) and progresses quests and achievements under their existing caps; an opponent's forfeit beyond the cap pays nothing; self-play, forfeit, guest-seat cap (5 a day), duplicate-payout and automation defenses unchanged. (3) REC-B offline amounts (OFF-O3@2): AI complete 8 (was 4), win bonus by difficulty +1/+2/+3/+5/+6 (was +1/+1/+2/+3/+3), solo 6 (was 3), local 8 (was 4); daily match bonus, first-win bonuses and the 10 a day cap unchanged. NOT approved for activation: counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
+      },
+      {
+        "fingerprint": "991f5bc2a838c01d78f320fa0c060b9179a1f61ca40315ad193c6e5acb9b9806",
+        "status": "proposed",
+        "date": "2026-12-16",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-1500), QUEST-ACHIEVE-EXPAND-1 (OWNER-FEEDBACK-1216 section 10). OWNER decision in project message cmsg_012b5mPN1bhJJ1JNbsYDmRxeP14qebpHoNvL4vVWCFgDrX (2026-12-16): package B - 28 weekly quest candidates (18 new, slot rewards unchanged), a monthly challenge of 3 slots from 11 candidates (coins only: 50/80/130 plus 60 for all three, no gems), 34 new achievements at the live formula (coins x1, gems x0.5), history-based assignment (no player's weekly quest intake drops), the 8 unreachable server-AI achievements retired (earned ones kept) and the AI hunter item moved to the offline AI 200 achievement (coordinator relay of the OWNER decision), Today's Yacht / Puzzle events counted once. Simulation: docs/economy/QUEST-ACHIEVE-EXPAND-1.md. NOT approved for activation: counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this fingerprint"
       }
     ],
     "draw": [
@@ -185,6 +192,13 @@
         "date": "2026-12-01",
         "by": "claude",
         "ref": "Proposed by Claude (D-219): DAILY-REWARD-1. Owner adopted the daily puzzle rewards (easy 10 / normal 20 / hard 35 coins, all-clear +30, max 95 per day) on 2026-12-01T08:21:42Z (message cmsg_012b5mPN1bhJJ1JNbsYDmRxeLD2BVpHmNAxJ8oBLeoTGYG) after delegating the amounts to the simulation optimum on 2026-12-01T08:20:23Z (cmsg_012b5mPN1bhJJ1JNbsYDmRxe92ycqQHckMKQdifznpuvvB); research docs/economy/DAILY-REWARD-1-RESEARCH.md. The daily challenge coins are 10 / 5 / 5 for the official and the two extra free challenges (max 20 per day); the owner proposed this alternative himself on 2026-12-01T08:21:42Z in the same message and the coordinator adopted it. Counts as approved only once the owner approves a manual release whose review shows this entry. Contract: DAILY_REWARDS_APPROVED = true, DAILY_PUZZLE_REWARDS, DAILY_CHALLENGE_REWARDS."
+      },
+      {
+        "fingerprint": "5890ac378546e49e83bdb28a566aec770f724e3a63da902f628bd85008d290a8",
+        "status": "proposed",
+        "date": "2026-12-15",
+        "by": "claude",
+        "ref": "Proposed by Claude (D-219), PUZZLE-4/PUZZLE-AD-RETRY (D-1570, D-1571). OWNER adopted the daily puzzle set 쉬움/보통/보통/어려움 with 10/20/20/35 coins, all-clear bonus +30 kept, max 115 per day, activation target 2026-12-17 KST, existing dates keep their records and rewards, in message cmsg_012b5mPN1bhJJ1JNbsYDmRxeSc7VmdxYqbZnT4UeYafbEJ (2026-12-15T20:23:15Z, via coordinator relay); the extra 보통 pays like the first. The same change carries the mock-only DAILY_PUZZLE_RETRY constants (no real ad; real ads keep their own approval gates). Simulation docs/economy/PUZZLE-4-SIMULATION.md. Counts as approved only once the owner approves a manual release whose review shows this entry."
       }
     ],
     "economy": [

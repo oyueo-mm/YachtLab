@@ -1,3 +1,4 @@
+import { ACHIEVEMENTS_V3 } from "../../src/economy/live/config";
 import { returningVisitorState } from "./visitor";
 import { devices, expect, test, type Browser, type BrowserContext } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
@@ -12,6 +13,8 @@ import { dayStart } from "../../src/daily/calendar";
  */
 let worker: LocalWorker;
 let idp: FakeIdp;
+/** QUEST-ACHIEVE-EXPAND-1: the first correct puzzle answer also unlocks the achievement "pz.1" once (paid on top of the 10 coins). */
+const PZ1 = ACHIEVEMENTS_V3.find((a) => a.id === "pz.1")!.coins;
 const ORIGIN = "http://127.0.0.1:5173";
 const DATE = "2026-12-04";
 const contexts: BrowserContext[] = [];
@@ -78,7 +81,7 @@ for (const width of [undefined, 360, 320] as const) {
     await popup.getByRole("button", { name: "다음 난이도 풀기" }).click();
     await expect(popup).toHaveCount(0);
     await expect(page.getByRole("tab", { name: /쉬움/ })).toContainText(correct ? "클리어" : "오답");
-    if (correct) await expect(coins).toHaveAttribute("data-value", String(before + 10));
+    if (correct) await expect(coins).toHaveAttribute("data-value", String(before + 10 + PZ1));
     await expect(page.getByRole("tab", { name: /보통/ })).toHaveAttribute("aria-selected", "true");
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     if (width) for (const b of await page.locator(".daily-level-tabs button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(36);
@@ -159,7 +162,7 @@ for (const mode of ["motion", "reduced"] as const) {
     await popup.getByRole("button", { name: "다음 난이도 풀기" }).waitFor();
     await page.keyboard.press("Escape");
     await expect(popup).toHaveCount(0);
-    await expect(coins).toHaveAttribute("data-value", String(before + 10));
+    await expect(coins).toHaveAttribute("data-value", String(before + 10 + PZ1));
     await expect(page.getByRole("tab", { name: /쉬움/ })).toContainText("클리어");
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     // reload and revisit: the saved result shows, the popup does not come back
@@ -167,7 +170,7 @@ for (const mode of ["motion", "reduced"] as const) {
     await page.getByRole("button", { name: /퍼즐 풀기|이어서 풀기/ }).click();
     await expect(page.getByRole("tab", { name: /쉬움/ })).toContainText("클리어");
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByTestId("coins").first()).toHaveAttribute("data-value", String(before + 10));
+    await expect(page.getByTestId("coins").first()).toHaveAttribute("data-value", String(before + 10 + PZ1));
   });
 }
 

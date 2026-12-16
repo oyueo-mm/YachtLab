@@ -283,7 +283,9 @@ export function DailyHomeCards({ today, member, onOfficial, onExtra, onPuzzles, 
             {today.puzzles.map((p) => {
               const r = solved.find((x) => x.puzzleId === p.id);
               const coin = reward ? ` · ${reward[p.level as PuzzleLevel]}코인` : "";
-              return <li key={p.id} className={r ? (r.correct ? "ok" : "no") : ""}>{LEVEL_LABELS[p.level as PuzzleLevel]}{coin}{r ? (r.correct ? " ✓ 클리어" : " ✗ 오답") : ""}</li>;
+              const same = today.puzzles.filter((x) => x.level === p.level);
+              const twin = same.length > 1 ? ` ${same.indexOf(p) + 1}` : "";
+              return <li key={p.id} className={r ? (r.correct ? "ok" : "no") : ""}>{LEVEL_LABELS[p.level as PuzzleLevel]}{twin}{coin}{r ? (r.correct ? " ✓ 클리어" : " ✗ 오답") : ""}</li>;
             })}
           </ul>
           {reward && today.puzzles.length > 0 && (
