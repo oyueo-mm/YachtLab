@@ -590,7 +590,11 @@ export class RoomHost {
    */
   private rearm() {
     if (this.deleted) return;
-    const candidates = [this.room?.match.status === "playing" ? this.turnDeadline : null, this.helloDeadline(), this.cleanupAt(), this.seatDeadlines().next, this.retryAt].filter((x): x is number => x !== null);
+    // A seat whose grace already ran out while nobody was left to carry on (seatDeadlines holds it back
+    // until someone is present) is due right away once somebody reconnects: without this the player who
+    // came back would wait for an unrelated alarm (turn limit / idle cleanup, possibly many minutes).
+    const seats = this.seatDeadlines();
+    const candidates = [this.room?.match.status === "playing" ? this.turnDeadline : null, this.helloDeadline(), this.cleanupAt(), seats.due.length ? this.now() : seats.next, this.retryAt].filter((x): x is number => x !== null);
     if (!candidates.length) return;
     const next = Math.min(...candidates);
     if (this.alarmAt !== null && this.alarmAt <= next) return;

@@ -39,6 +39,7 @@ function api(over: (q: string) => Response | undefined = () => undefined) {
     else if (dim === "date") rows = [row("2026-12-04", 100), row("2026-12-05", 200)];
     else if (dim === "datetimeHour") rows = [row("2026-12-05T15:00:00Z", 30), row("2026-12-05T16:00:00Z", 70)];
     else if (dim === "clientRequestPath" || dim === "requestPath") rows = [row("/room/AB12CD?x=1", 5), row("/room/ZZ99YY", 7), row("/faq/", 3)];
+    else if (dim === "clientRequestQuery") rows = [row("utm_source=share&utm_medium=referral&utm_campaign=c006&utm_content=k013&ch=ABCD1234&t=212", 30), row("?utm_source=share&utm_medium=referral&utm_campaign=c006&utm_content=k013", 10), row("utm_source=reddit&utm_medium=post&utm_campaign=my%20own%20text", 6), row("utm_source=freetext&utm_medium=zzz", 2), row("page=2&token=SECRETSECRET", 4)];
     else if (dim === "edgeResponseStatus") rows = [row("200", 90), row("304", 5), row("404", 3), row("503", 2)];
     else if (dim === "cacheStatus") rows = [row("hit", 60), row("miss", 20), row("dynamic", 20)];
     else if (dim) rows = [row("x", 4)];
@@ -62,6 +63,57 @@ describe("cloudflare analytics collector", () => {
       expect(list.length).toBeLessThanOrEqual(24);
       expect(list.every((n) => /^(largestContentfulPaint|interactionToNextPaint|cumulativeLayoutShift|firstContentfulPaint|timeToFirstByte)P(50|75|90)$/.test(n))).toBe(true);
     }
+  });
+
+  it("counts campaign inflow from closed utm vocabularies only and never stores free text or other parameters", async () => {
+    const a = api();
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.errors).toEqual([]);
+    const byKey = Object.fromEntries(out.http.campaigns.map((r: { key: string; count: number }) => [r.key, r.count]));
+    expect(byKey).toEqual({ "share|referral|c006|k013": 40, "reddit|post|other|none": 6, "other|other|none|none": 2 });
+    const text = JSON.stringify(out.http.campaigns);
+    for (const leak of ["ABCD1234", "SECRETSECRET", "my%20own", "freetext", "token"]) expect(text).not.toContain(leak);
+    expect(a.queries.some((c) => c.q.includes("clientRequestQuery_like"))).toBe(true);
+  });
+
+  it("collects short-path campaign entries (/go/<channel>/<k###>/) without any query access", async () => {
+    const row = (path: string, count: number, date = "2026-12-16") => ({ count, sum: { visits: 1, edgeResponseBytes: 10 }, avg: { sampleInterval: 4 }, dimensions: { date, clientRequestPath: path } });
+    const a = api((q) => (q.includes("dimensions { date clientRequestPath }") ? ok({ viewer: { zones: [{ rows: [row("/go/youtube-shorts/k023/", 5), row("/go/youtube-shorts/k023", 2), row("/go/youtube-shorts/k023/", 4, "2026-12-17"), row("/go/not-a-channel/k023/", 9), row("/go/tiktok/free%20text/", 3), row("/faq/", 50)] }] } }) : undefined));
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.errors).toEqual([]);
+    expect(out.http.goLinks).toHaveLength(1);
+    expect(out.http.goLinks[0]).toMatchObject({ key: "youtube-shorts|k023", count: 11, sampleInterval: 4 });
+    // per day, so the harness can leave out requests from before a channel was posted (tests)
+    expect(out.http.goLinksDaily.map((r: { key: string; count: number }) => [r.key, r.count])).toEqual([["2026-12-16|youtube-shorts|k023", 7], ["2026-12-17|youtube-shorts|k023", 4]]);
+    expect(JSON.stringify(out.http.goLinks)).not.toMatch(/not-a-channel|free/);
+  });
+
+  it("falls back to a non-empty-query filter when _like is not supported, and keeps the other sections", async () => {
+    const a = api((q) => (q.includes("clientRequestQuery_like") ? gqlErr("unknown field clientRequestQuery_like") : undefined));
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.http.campaigns.length).toBeGreaterThan(0);
+    expect(a.queries.some((c) => c.q.includes("clientRequestQuery_neq"))).toBe(true);
+  });
+
+  it("keeps the campaign lists identical to the client contract", async () => {
+    const c = await import("../src/analytics/play-stats-contract");
+    expect(cf.CAMPAIGN_SOURCES).toEqual([...c.UTM_SOURCES]);
+    expect(cf.CAMPAIGN_MEDIUMS).toEqual([...c.UTM_MEDIUMS]);
+    expect(cf.campaignKey("page=1")).toBeNull();
+    expect(cf.campaignKey("utm_campaign=c012&utm_source=INSTAGRAM")).toBe("instagram|none|c012|none");
+  });
+
+  it("makes one safe public log line from an API message (newlines, workflow commands, token-like strings, ids)", () => {
+    const nasty = `http.campaigns: no-access (zone ${ZONE} denied\n::add-mask::hunter2\r\n##[error]boom cfut_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789 Bearer abc.def)`;
+    const line = cf.logLine(nasty);
+    expect(line).not.toMatch(/[\r\n]/);
+    expect(line).not.toContain("::");
+    expect(line).not.toContain(ZONE);
+    expect(line).not.toContain("cfut_AbCdEf");
+    expect(line).not.toContain("abc.def");
+    expect(line).not.toMatch(/[\[\]#()]/);
+    expect(line.length).toBeLessThanOrEqual(100);
+    expect(cf.logLine("http.campaigns: unsupported-field (Cannot query field clientRequestQuery_like)")).toContain("clientRequestQuery_like");
   });
 
   it("collects RUM and HTTP sections with sampling and never leaks the token", async () => {

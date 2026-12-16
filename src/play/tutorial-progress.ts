@@ -38,6 +38,16 @@ export const PRIOR_ACTIVITY = [
 ];
 const meaningful = (value: string | null) => !!value && !/^\s*(\[\s*\]|\{\s*\}|null|0|)\s*$/.test(value);
 
+/** True for a browser that is not a first-time visitor: it answered the welcome, was seen before the visit marker existed, or holds real play or sign-in data. */
+export function hasPlayedBefore() {
+  try {
+    const visit = localStorage.getItem(VISIT_KEY);
+    return (!!visit && visit !== "new") || !!localStorage.getItem(OUTCOME_KEY) || !!localStorage.getItem(AUTO_KEY) || PRIOR_ACTIVITY.some((key) => meaningful(localStorage.getItem(key)));
+  } catch {
+    return true;
+  }
+}
+
 export function needsWelcome() {
   try {
     return localStorage.getItem(VISIT_KEY) === "new" && !localStorage.getItem(AUTO_KEY) && !localStorage.getItem(OUTCOME_KEY) &&

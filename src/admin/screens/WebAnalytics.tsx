@@ -26,7 +26,7 @@ type Http = {
   range: { from: string; to: string; days: number; timezone: string };
   totals: { requests: number; bytes: number; sampleInterval: number | null; status2xx: number | null; status3xx: number | null; status4xx: number | null; status5xx: number | null; cacheHitRatio: number | null };
   daily: { date: string; requests: number; bytes: number | null; sampleInterval: number | null }[];
-  status: Counted[] | null; cache: Counted[] | null; source: Counted[] | null; hosts: Counted[] | null; paths: Counted[] | null; countries: Counted[] | null; devices: Counted[] | null; errorPaths: Counted[] | null;
+  status: Counted[] | null; cache: Counted[] | null; source: Counted[] | null; hosts: Counted[] | null; paths: Counted[] | null; countries: Counted[] | null; devices: Counted[] | null; errorPaths: Counted[] | null; campaigns?: Counted[] | null; goLinks?: Counted[] | null;
   bots: { supported: { field: string; rows: Counted[] }[]; unsupported: { field: string; reason: string }[]; note?: string } | null;
 };
 type Data = { generatedAt: string; host: string; notes: string[]; rum: Rum | null; http: Http | null; errors: string[]; history?: { rum: Rum["daily"]; http: Http["daily"] } };
@@ -179,6 +179,12 @@ function HttpTab({ http, history }: { http: Http | null; history?: Http["daily"]
       <BarList title="호스트" items={cats(http.hosts)} unit="건" state={http.hosts ? undefined : "error"} csvName="cloudflare-호스트" />
       <Card title="요청 경로" description="상위 25개. 식별자처럼 보이는 부분은 :id로 묶고 쿼리 문자열은 저장하지 않아요.">
         <DataTable<Counted> rows={http.paths ?? []} rowKey={(r) => r.key} columns={countedCols("경로", false)} empty="경로 데이터가 없어요." dense />
+      </Card>
+      <Card title="캠페인 유입(채널별)" description="링크의 출처·매체·캠페인·소재 코드(미리 정한 목록만, 그 밖의 값은 other)별 요청 수예요. 방문자 단위 정보가 아니고, 한 방문이 요청을 여러 번 만들 수 있어 방문 수의 상한에 가까워요.">
+        <DataTable<Counted> rows={http.campaigns ?? []} rowKey={(r) => r.key} columns={countedCols("출처 | 매체 | 캠페인 | 소재", false)} empty={http.campaigns ? "캠페인 링크로 들어온 요청이 아직 없어요." : "수집하지 못했어요(다음 수집 때 다시 시도해요)."} dense />
+      </Card>
+      <Card title="짧은 링크 유입(채널·소재별)" description="/go/채널/소재 경로로 들어온 요청 수예요. 등록된 채널 이름과 소재 코드만 집계하고, 방문 수의 상한에 가까워요.">
+        <DataTable<Counted> rows={http.goLinks ?? []} rowKey={(r) => r.key} columns={countedCols("채널 | 소재", false)} empty={http.goLinks ? "짧은 링크로 들어온 요청이 아직 없어요." : "수집하지 못했어요(다음 수집 때 다시 시도해요)."} dense />
       </Card>
       <Card title="서버 오류(5xx) 경로">
         <DataTable<Counted> rows={http.errorPaths ?? []} rowKey={(r) => r.key} columns={countedCols("경로", false)} empty="5xx 응답이 없어요." dense />

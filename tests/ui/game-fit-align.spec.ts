@@ -1,0 +1,64 @@
+import { expect, test, type Page } from "@playwright/test";
+import { returningVisitorState } from "./visitor";
+import { withMotion } from "./helpers";
+
+/**
+ * UI-UX-1 P1: on a PC the board and the score sheet start and end on the same lines (the sheet's row height follows the height the board takes), and
+ * neither moves nor changes size while the game is played: a throw, a score pick and the opponent's turn leave the board's box where it was.
+ */
+const rect = (page: Page, sel: string) =>
+  page.evaluate((s) => {
+    const b = document.querySelector(s)!.getBoundingClientRect();
+    return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), width: Math.round(b.width), height: Math.round(b.height) };
+  }, sel);
+
+for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080], [1366, 650]] as const)
+  test(`PC ${w}×${h}: 보드와 점수판의 위·아래 줄이 맞고, 굴림·점수 기록·상대 차례에도 보드가 움직이지 않는다`, async ({ browser }, info) => {
+    test.skip(info.project.name !== "desktop", "PC 프로젝트");
+    test.setTimeout(90_000);
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, baseURL: "http://127.0.0.1:5173/YachtLab/", storageState: returningVisitorState() });
+    const page = await ctx.newPage();
+    try {
+      await withMotion(page, "3d");
+      await page.route(/workers\.dev|\/api\//, (r) => r.abort());
+      await page.goto("#play-setup");
+      await page.getByRole("button", { name: /게임 시작/ }).click();
+      await page.waitForSelector(".game-board .physical-dice[data-ready=true]", { timeout: 20_000 });
+      const board0 = await rect(page, ".game-board");
+      const sheet0 = await rect(page, ".game-grid > .scoreboard");
+      expect(Math.abs(board0.top - sheet0.top), "위 줄").toBeLessThanOrEqual(2);
+      expect(Math.abs(board0.bottom - sheet0.bottom), "아래 줄").toBeLessThanOrEqual(4);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "가로 넘침").toBeLessThanOrEqual(0);
+      await page.getByRole("button", { name: /주사위 굴리기/ }).click();
+      await expect.poll(() => page.evaluate(() => (window as unknown as { __yachtlabDice?: { table?: () => { flying?: boolean }[] } }).__yachtlabDice?.table?.().some((d) => d.flying) ?? true), { timeout: 20_000 }).toBe(false);
+      expect(await rect(page, ".game-board"), "굴린 뒤").toEqual(board0);
+      await page.locator(".game-grid > .scoreboard .score-option:enabled").first().click();
+      await page.waitForTimeout(2500); // the AI answers
+      expect(await rect(page, ".game-board"), "점수 기록·상대 차례 뒤").toEqual(board0);
+      expect(await rect(page, ".game-grid > .scoreboard"), "점수판").toEqual(sheet0);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+for (const [w, h] of [[1366, 768], [1440, 900], [1920, 1080], [1366, 700], [1366, 650], [1440, 675], [1100, 640]] as const)
+  test(`PC ${w}×${h} 로컬 대전: 점수판 아래 줄이 보드 아래 줄과 맞는다`, async ({ browser }, info) => {
+    test.skip(info.project.name !== "desktop", "PC 프로젝트");
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, baseURL: "http://127.0.0.1:5173/YachtLab/", storageState: returningVisitorState() });
+    const page = await ctx.newPage();
+    try {
+      await withMotion(page, "3d");
+      await page.route(/workers\.dev|\/api\//, (r) => r.abort());
+      await page.goto("#pvp");
+      await page.waitForSelector(".multi-local-game .game-board");
+      const board = await rect(page, ".multi-local-game .game-board");
+      const sheet = await rect(page, ".multi-local-game .multi-scores");
+      console.log(`local ${w}×${h} board ${board.bottom} sheet ${sheet.bottom} scrollH ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
+      // tall windows: the rows follow the board; short laptop windows (<701px) keep the previous rows, which must never run past the board
+      if (h >= 701) expect(Math.abs(board.bottom - sheet.bottom), "아래 줄").toBeLessThanOrEqual(4);
+      else expect(sheet.bottom - board.bottom, "점수판이 보드보다 길어지지 않음").toBeLessThanOrEqual(60);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "가로 넘침").toBeLessThanOrEqual(0);
+    } finally {
+      await ctx.close();
+    }
+  });

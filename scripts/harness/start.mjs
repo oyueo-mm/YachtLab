@@ -17,6 +17,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPolicy } from "./engine.mjs";
+import { auditWaits, summarizeAudit } from "./access.mjs";
 import { coverage as shardCoverage, readMeasured } from "../ci/shard-health.mjs";
 import { readTimings, specFiles } from "../ci/shard-plan.mjs";
 
@@ -88,6 +89,14 @@ export function brief({ compact = false, hook = false, overlap = null, remote = 
   }
   const open = readIncidents().filter((i) => i.status === "open");
   L.push(`열린 하네스 사건 ${open.length}건` + (open.length ? `: ${open.slice(0, 5).map((i) => `${i.id} ${i.category}`).join(", ")}` : "") + " · 기록: node scripts/harness/incident.mjs add …");
+  try {
+    // D-1532 (H-018): OWNER waits that were not needed, left nothing else lined up, or are stale. Detection only; the fix is in the record.
+    const waits = auditWaits(tasks, { policy });
+    if (waits.length) {
+      const c = summarizeAudit(waits);
+      L.push(`OWNER 대기 점검: ${c.flagged}건 (불필요한 승인 ${c.unneeded_approval} · 이어갈 작업 없음 ${c.no_continuation} · 오래됨 ${c.stale})` + ` · ${waits.slice(0, 4).map((w) => `${w.id}[${w.flags.join("/")}]`).join(", ")} · 상세: node scripts/harness/policy.mjs access audit`);
+    }
+  } catch { /* the brief never fails on a side check */ }
   try {
     // CI shard time table (DEVOPS-7, D-1207): offline coverage/age check so a stale table is seen at the start of every thread
     const c = shardCoverage(specFiles(), readTimings(), readMeasured());

@@ -203,6 +203,9 @@ export function prewarmScene(factory: SceneFactory, q: QualityName, art: Rt["art
   const caps = probeCaps();
   if (!caps.ok) return;
   const par = QUALITY[q];
+  // A mount holds the pool's context right now (the player is already on a board): warming would not find a free slot and would create a second
+  // context for nothing (two at once is what a phone's WebGL limit counts), so the warm-up is skipped; the mount compiled what it needs itself.
+  if (pool.some((s) => s.busy)) return;
   const { slot } = acquireSlot(par.aa);
   const scene = factory();
   try {
