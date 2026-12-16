@@ -9,6 +9,12 @@ describe("static search pages (D-062)", () => {
   it("committed HTML and sitemap match the generator", () => {
     expect(build({ check: true })).toEqual([]);
   });
+  it("the primary play links use the fast-start route (#quick, D-1555)", () => {
+    for (const page of PAGES as { path: string }[]) {
+      const html = readFileSync(new URL(`../public/${page.path}index.html`, import.meta.url), "utf8");
+      expect(html).toMatch(/<a class="play" href="[^"]*#quick">/);
+    }
+  });
   it("every page has its own title, description, canonical and one h1", () => {
     const titles = new Set<string>();
     for (const page of PAGES as { path: string; lang?: string }[]) {

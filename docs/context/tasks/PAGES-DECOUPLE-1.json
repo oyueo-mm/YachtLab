@@ -1,0 +1,30 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PAGES-DECOUPLE-1",
+  "goal": "공식 도메인(yachtdicelab.app) 배포·판정이 GitHub Pages(github.io)에 의존하지 않게 단계별로 분리한다. 기존 배포 안정성 유지, 각 단계는 독립 되돌리기 가능",
+  "track": "PAGES-DECOUPLE",
+  "cycle": "OPS-INDEPENDENCE",
+  "status": "in_progress",
+  "branch": "claude/project-thread-nb5dgi",
+  "prs": [],
+  "last_success_step": "1단계: deploy.yml scope 기준 커밋을 공식 사이트 version.json에서 읽도록 변경(읽지 못하면 full 실행, 안전 방향)",
+  "approvals": [],
+  "wait": { "kind": "dependency", "on": ["PR"], "note": "1단계 PR 독립 검증·병합", "detail": "deploy.yml 변경은 high" },
+  "next_steps": [
+    "2단계: deploy-site.yml 트리거를 Pages 배포 성공이 아닌 ci-result 성공 main push로 바꾸고 스틸은 build-dice-stills 폴백 사용",
+    "3단계: wait-pages·worker-public-checks의 기준 주소를 공식 사이트로(수동 Worker 릴리스 흐름이라 별도 PR, Worker 승인 묶음 대기열)",
+    "4단계: 안정 확인 뒤 Pages 빌드·deploy-pages·pages-last-good 제거, github.io에는 이사 셸만 유지(ALLOWED_ORIGINS·CSP·MOVE_SOURCES 불변)"
+  ],
+  "model_assignment": { "tier": "sonnet-medium", "rationale": "배포 스크립트 단계 변경", "verified": "unverifiable", "model": "claude-sonnet-5-5", "effort": "medium" },
+  "decisions": [
+    { "what": "한 번에 제거하지 않고 4단계로 나눠 각 PR이 독립 되돌리기 가능하게 함", "why": "공식 사이트 배포가 Pages 배포 성공에 묶여 있어 한 번에 바꾸면 배포 중단 위험" },
+    { "what": "1단계는 기준을 공식 사이트로 바꾸되 폴백 없음(실패 시 full)", "why": "읽기 실패의 결과가 더 큰 검증뿐이라 안전, 이중 의존을 남기지 않음" }
+  ],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "tests": [],
+  "depends_on": [],
+  "remaining": ["1단계 PR 독립 검증·병합", "2~4단계"],
+  "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeD9mJsJHFRTChYV3tkFiHAu",
+  "updated_at": "2026-12-15T22:16:31Z",
+  "head": null
+}

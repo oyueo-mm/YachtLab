@@ -8,7 +8,7 @@ import { FAQ_GROUPS, FAQ_ITEMS, GUIDE } from "./rules-content.mjs";
 import { researchPages } from "./research-content.mjs";
 import { optimalPages } from "./optimal-content.mjs";
 
-const play = (label = "지금 무료로 플레이", href = "../#online") => `<p class="cta"><a class="button" href="${href}">${label}</a> <a class="button ghost" href="../#play-setup">AI와 연습하기</a></p>`;
+const play = (label = "지금 무료로 플레이", href = "../#quick") => `<p class="cta"><a class="button" href="${href}">${label}</a> <a class="button ghost" href="../#play-setup">AI와 연습하기</a></p>`;
 
 const faqItems = FAQ_ITEMS.map(([q, a]) => [q, a]);
 const faqHtml = FAQ_GROUPS.map(([title, items], i) => `<section class="faq-group" id="faq-${i + 1}">
