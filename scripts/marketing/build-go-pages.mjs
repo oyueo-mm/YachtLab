@@ -22,7 +22,7 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g
 /** Relative target: from /go/<id>/<k>/ three levels up is the site root on both the official domain and the legacy /YachtLab/ base. */
 export function pageHtml(c, content) {
   const q = new URLSearchParams({ utm_source: c.source, utm_medium: c.medium, utm_campaign: c.campaign, utm_content: content }).toString();
-  const to = `../../../?${q}`;
+  const to = `../../../?${q}#quick`;
   return `<!doctype html>
 <html lang="ko">
 <head>
