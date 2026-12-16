@@ -28,6 +28,11 @@
 | k020 | 소재 | 네이버 블로그 글 링크 | blog | 준비 |
 | k021 | 소재 | 티스토리 글 링크 | blog | 준비 |
 | k022 | 소재 | dev.to 영문 개발기 링크 | blog | 준비 |
+| k023 | 소재 | 가벼운 클립 q1: 퀴즈 1/1296 | youtube, instagram, tiktok | 준비([08](../growth/MARKETING-KNOWLEDGE-1/08-LIGHT-CLIPS-1.md)) |
+| k024 | 소재 | 가벼운 클립 m1: 밈 "오늘 운 다 썼다" | youtube, instagram, tiktok | 준비 |
+| k025 | 소재 | 가벼운 클립 q2: 퀴즈 마지막 한 개 약 31% | youtube, instagram, tiktok | 준비 |
+| k026 | 소재 | 가벼운 클립 m2: 밈 "제발 6" (q2와 A/B) | youtube, instagram, tiktok | 준비 |
+| k027 | 소재 | 가벼운 클립 s1: 주사위 소리 ASMR | youtube, instagram, tiktok | 준비 |
 | k003 | 소재 | 숏폼 10초: 천국 보드판 요트 | youtube, instagram, tiktok | 준비 |
 | k004 | 소재 | 숏폼: 지옥 보드판 요트 | youtube, instagram, tiktok | 준비 |
 | k005 | 소재 | 숏폼: 기본 주사위 요트 | youtube, instagram, tiktok | 준비 |
