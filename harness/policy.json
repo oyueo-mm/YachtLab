@@ -413,7 +413,7 @@
       "publish": "게시|포스팅|댓글 (?:작성|달)|답글|메일 (?:발송|보내)|발송|전송|제출|광고 집행|\\bpost(?:ing)?\\b|\\bpublish|\\bsubmit|\\bsend\\b|e-?mail (?:to|a)\\b|\\btweet|\\breply to\\b|leave a (?:comment|review)|add a comment|write a (?:comment|review)",
       "cost": "결제|구매|과금|유료|구독|청구|비용 발생|예산|광고 집행|광고 예산|\\bbuy\\b|purchase|subscri(?:be|ption)|billing|\\bpaid\\b|payment|checkout|invoice|upgrade plan|budget|ad spend",
       "production": "운영 환경|프로덕션|배포|설정 변경|삭제|롤백|DNS|도메인 연결|worker-production|\\bproduction\\b|\\bprod\\b|\\bdeploy|rollback|\\bdelete\\b|drop table",
-      "permission": "호스트 허용|도메인 허용|네트워크 허용|허용 목록|권한 확대|권한 요청|접근 허용|allow.?list|white.?list|host allow|domain allow|network.{0,16}allow|allow.{0,16}(?:host|domain)|egress",
+      "permission": "호스트 허용|도메인 허용|네트워크 허용|허용 목록|권한 확대|권한 요청|접근 허용|allow.?list|white.?list|host allow|domain allow|network.{0,16}allow|allow.{0,16}(?:host|domain)|egress|please allow|allow (?:it|this|that|them|the (?:host|domain|site))|network access|internet access|access to .{0,30}(?:host|domain|site|api)|request .{0,24}access|허용해 ?(?:주|달|줘)|허용 부탁|프록시.{0,16}(?:허용|막|거부|차단)|proxy.{0,16}(?:refus|block|den|reject)|host.{0,20}(?:blocked|denied|refused|not allowed)|호스트.{0,12}(?:막|거부|차단)",
  "physical": "실기기|실계정|휴대폰|태블릿|내 기기|실제 사용자 인증|real device|physical device|real account"
     },
     "readOnlyIntent": "공개|웹사이트|웹 사이트|웹 검색|검색|조회|열람|방문|읽기|리뷰|조사|스크랩|크롤|\\bfetch|\\bsearch|\\bbrowse|\\bread\\b|\\bpublic\\b|\\blookup\\b|\\breview|\\bsurvey",

@@ -97,6 +97,11 @@ describe("real judgement calls are still the OWNER's", () => {
     "Apple 리뷰 API(itunes.apple.com) 읽기 전용 호스트 허용 요청",
     "Steam 공개 리뷰 API 네트워크 허용 목록 추가",
     "request network allowlist for store.steampowered.com read-only reviews",
+    "fetch the page; the proxy refuses the host, please allow it",
+    "request network access for review site",
+    "리뷰 페이지를 읽으려는데 프록시가 호스트를 막아요, 허용해 주세요",
+    "I need access to the Steam API host to read public reviews",
+    "공개 리뷰 읽기용 인터넷 접근 허용 부탁",
   ])("host allowance request '%s' → ask-owner [permission] with the written-form route, not no-approval", (text) => {
     const v = classifyRequest(text, policy);
     expect(v.decision).toBe("ask-owner");
