@@ -698,5 +698,51 @@
   "url": "https://spectrumcomputing.co.uk/reviews/13896",
   "status": "blocked",
   "n": 0
+ },
+ {
+  "url": "https://itunes.apple.com/us/rss/customerreviews/id=6743082604",
+  "status": "ok",
+  "n": 15,
+  "app": "Yatzy - 클래식 주사위 게임",
+  "avg": 0,
+  "rating_count": 0
+ },
+ {
+  "url": "https://itunes.apple.com/ca/rss/customerreviews/id=797625615",
+  "status": "ok",
+  "n": 38,
+  "app": "Stress Free Yatzy Dice Game",
+  "avg": 5,
+  "rating_count": 9
+ },
+ {
+  "url": "https://itunes.apple.com/us/rss/customerreviews/id=6478950175",
+  "status": "ok",
+  "n": 50,
+  "app": "Yatzy Blitz: Classic Dice Game",
+  "avg": 3,
+  "rating_count": 2
+ },
+ {
+  "url": "https://itunes.apple.com/au/rss/customerreviews/id=1263170258",
+  "status": "ok",
+  "n": 5,
+  "app": "Doodle God Yatzy Dice AR",
+  "avg": 0,
+  "rating_count": 0
+ },
+ {
+  "url": "https://itunes.apple.com/ca/rss/customerreviews/id=1627423740",
+  "status": "ok",
+  "n": 1,
+  "app": "Yatzy!! - Classic Dice Game",
+  "avg": 3.33333,
+  "rating_count": 3
+ },
+ {
+  "url": "https://store.steampowered.com/appreviews/<appid>",
+  "status": "blocked",
+  "n": 0,
+  "note": "302 redirect to store home for every app id tested, including a known app (12-17); Steam search API works"
  }
 ]
