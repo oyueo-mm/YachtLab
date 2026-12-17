@@ -18,6 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPolicy } from "./engine.mjs";
 import { auditWaits, summarizeAudit } from "./access.mjs";
+import { summarizeJudgments } from "./judgment.mjs";
 import { coverage as shardCoverage, readMeasured } from "../ci/shard-health.mjs";
 import { readTimings, specFiles } from "../ci/shard-plan.mjs";
 
@@ -96,6 +97,11 @@ export function brief({ compact = false, hook = false, overlap = null, remote = 
       const c = summarizeAudit(waits);
       L.push(`OWNER 대기 점검: ${c.flagged}건 (불필요한 승인 ${c.unneeded_approval} · 이어갈 작업 없음 ${c.no_continuation} · 오래됨 ${c.stale})` + ` · ${waits.slice(0, 4).map((w) => `${w.id}[${w.flags.join("/")}]`).join(", ")} · 상세: node scripts/harness/policy.mjs access audit`);
     }
+  } catch { /* the brief never fails on a side check */ }
+  try {
+    // D-1538 (H-021): judgments written before an "impossible"/hand-to-OWNER call; flag the ones that would not survive a re-check.
+    const j = summarizeJudgments(readTasks(), { policy });
+    L.push(`판단 점검: 기록 ${j.judgments}건 · 불가능 판단 ${j.infeasible}건 중 중단 근거로 건전한 것 ${j.may_stop}건` + (j.flagged.length ? ` · 재검토 필요 ${j.flagged.slice(0, 3).map((f) => `${f.task}/${f.judgment ?? "?"}[${f.codes.join("/")}]`).join(", ")}` : "") + " · 불가능·OWNER 요청 전: policy.mjs judgment template → check");
   } catch { /* the brief never fails on a side check */ }
   try {
     // CI shard time table (DEVOPS-7, D-1207): offline coverage/age check so a stale table is seen at the start of every thread

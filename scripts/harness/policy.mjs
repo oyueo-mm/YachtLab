@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { classifyCommand, classifyEdit, classifyPr, loadPolicy, missingOwnerApprovals } from "./engine.mjs";
 import { principlesMarkdown } from "./start.mjs";
 import { cli as accessCli } from "./access.mjs";
+import { cli as judgmentCli } from "./judgment.mjs";
 import { readTasks } from "./start.mjs";
 
 export const AGENTS_FILE = fileURLToPath(new URL("../../AGENTS.md", import.meta.url));
@@ -73,7 +74,8 @@ async function main(argv) {
     return 0;
   }
   if (cmd === "access") return accessCli(rest, policy, () => readTasks());
-  console.error("usage: policy.mjs command|edit|pr|principles|rules|access …");
+  if (cmd === "judgment") return judgmentCli(rest, policy);
+  console.error("usage: policy.mjs command|edit|pr|principles|rules|access|judgment …");
   return 2;
 }
 
