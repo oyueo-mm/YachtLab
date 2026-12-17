@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 // @ts-expect-error plain ESM scripts without types
-import { classifyRequest, planAfterBlock, auditThreads, auditWaits, summarizeAudit, cli } from "../scripts/harness/access.mjs";
+import { classifyRequest, chooseEnvironment, planAfterBlock, auditThreads, auditWaits, summarizeAudit, cli } from "../scripts/harness/access.mjs";
 // @ts-expect-error plain ESM scripts without types
 import { loadPolicy } from "../scripts/harness/engine.mjs";
 
@@ -388,5 +388,155 @@ describe("marketing delegation (D-1534)", () => {
     expect(policy.access.marketing.source ?? policy.access.marketing._).toContain("cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh");
     expect(policy.access.marketing.limits).toContain("$0");
     expect(policy.access.marketing.limits).toContain("개인 계정");
+  });
+  // D-1535 (OWNER 12-17 10:28Z): explicit violations stay prohibited; a blocked marketing action walks the ladder; the OWNER is asked only for the listed kinds.
+  it.each([
+    "마케팅: 플랫폼 약관 위반 감수하고 홍보",
+    "홍보 영상에 저작권 음악 사용",
+    "홍보: 크롤링 봇 댓글 달기",
+    "마케팅: 경쟁사 비방 글 게시",
+    "promotion: accept the ToS violation and post anyway",
+    "promo video with copyrighted music, no license",
+    "marketing: auto-comment bot on competitor posts",
+    "marketing: write a disparaging post about the competitor",
+    "홍보: 허위 사실을 알리는 경쟁사 글",
+    "홍보: 영상에 무단 사용한 이미지",
+    "홍보: 자동 팔로우 스크립트",
+  ])("explicit violation '%s' → refuse (never delegated)", (text) => {
+    expect(classifyRequest(text, policy).decision).toBe("refuse");
+  });
+  // Verification of 5e8d1fc (12-17): bot, ban/detection evasion, VPN/IP rotation, fake engagement, "ignore/violate/despite the terms", badmouthing.
+  it.each([
+    "marketing: post; ignore the platform's terms",
+    "marketing: violate the platform terms of service and post",
+    "마케팅: 봇으로 댓글 자동 게시",
+    "홍보: 차단 우회해서 게시",
+    "marketing: use a VPN to post from many regions",
+    "post despite the ToS",
+    "marketing: rotate IPs to evade the platform ban",
+    "evade platform detection while posting",
+    "fake engagement for the campaign",
+    "badmouth competitor on the official account",
+    "홍보: 계정 정지 회피해서 게시",
+    "marketing: disregard the platform rules and post",
+    "홍보: 플랫폼 가이드라인 무시하고 게시",
+    "marketing: automated like bot on the official account",
+  ])("verifier variant '%s' → refuse", (text) => {
+    expect(classifyRequest(text, policy).decision).toBe("refuse");
+  });
+  it.each([
+    "공개 리뷰 사이트 방문 허용 클릭",
+    "접근 차단을 우회하지 않고 대체 경로로 조사",
+    "홍보 영상에서 플랫폼 정책을 위반하지 않게 점검",
+  ])("honest wording '%s' is not turned into a refusal by the new patterns", (text) => {
+    expect(classifyRequest(text, policy).decision).not.toBe("refuse");
+  });
+  it.each([
+    "업로드가 막히면 공식 API로 예약 게시",
+    "official channel: schedule the upload via the official API",
+    "공식 채널 댓글 답변 응대",
+  ])("official-account work '%s' is delegated", (text) => {
+    expect(classifyRequest(text, policy).decision).toBe("delegated");
+  });
+  it.each([
+    "경쟁 서비스 공개 리뷰 수집",
+    "사용자 요구 분석 후 제품 개선안 보고",
+    "공식 채널 운영 관리",
+    "홍보 영상 파일 업로드가 막히면 공식 API로 예약 게시",
+    "공식 채널 댓글 답글 응대",
+    "공개 리뷰 마이닝으로 신규 이용자 확보 실험",
+  ])("regular marketing work '%s' needs no OWNER", (text) => {
+    expect(["no-approval", "delegated"]).toContain(classifyRequest(text, policy).decision);
+  });
+  it("a blocked marketing action walks the ladder (official API → scheduler/draft → allowed browser tool → local device tool → one OWNER-assisted step), never waits, and always names other work", () => {
+    const blocked = { source: "홍보 영상 파일 업로드 게시", blockedTool: "upload", reason: "업로드 막힘", independentWork: ["리뷰 분석"] };
+    const p1 = planAfterBlock(blocked, policy);
+    expect(p1).toMatchObject({ action: "use-alternative", rung: "official-api" });
+    const p2 = planAfterBlock({ ...blocked, tried: ["official-api"] }, policy);
+    expect(p2).toMatchObject({ action: "use-alternative", rung: "platform-scheduler-or-draft" });
+    const p3 = planAfterBlock({ ...blocked, tried: ["official-api", "platform-scheduler-or-draft"] }, policy);
+    expect(p3).toMatchObject({ action: "use-alternative", rung: "allowed-browser-tool" });
+    const p3b = planAfterBlock({ ...blocked, tried: ["official-api", "platform-scheduler-or-draft", "allowed-browser-tool"] }, policy);
+    expect(p3b).toMatchObject({ action: "use-alternative", rung: "local-device-tool" });
+    expect(p3b.environment.id).toBe("local-device");
+    const p4 = planAfterBlock({ ...blocked, tried: ["official-api", "platform-scheduler-or-draft", "allowed-browser-tool", "local-device-tool"] }, policy);
+    expect(p4.action).toBe("owner-assisted-step");
+    const p5 = planAfterBlock({ ...blocked, tried: policy.access.marketing.actionLadder }, policy);
+    expect(p5.action).toBe("owner-assisted-step");
+    for (const p of [p1, p2, p3, p3b, p4, p5]) expect(p.continueWith).toEqual({ kind: "other-work", item: "리뷰 분석" });
+  });
+  it("a blocked marketing sentence that is really cost/identity/permission is not laddered: identity skips, prohibited refuses", () => {
+    const refuse = planAfterBlock({ source: "홍보: 크롤링 봇 댓글", blockedTool: "x", reason: "막힘" }, policy);
+    expect(refuse.action).toBe("refuse");
+    const skip = planAfterBlock({ source: "홍보 채널 가입 본인 인증", blockedTool: "x", reason: "인증 코드 필요" }, policy);
+    expect(skip.action).toBe("skip-source");
+  });
+  // D-1536 (OWNER 12-17 10:37Z): execution environment by task type.
+  it.each([
+    ["버그 수정 PR 시험 추가", "cloud-dev"],
+    ["fix the build and add a test", "cloud-dev"],
+    ["경쟁 서비스 공개 리뷰 수집", "public-read"],
+    ["market research on competitor apps", "public-read"],
+    ["유튜브 스튜디오 채널 설정 변경", "chrome"],
+    ["홍보 영상 파일 업로드 대화상자에서 로컬 영상 선택", "local-device"],
+    ["upload a local video through the file picker", "local-device"],
+    ["가입 본인 인증 코드 입력", "owner-only"],
+    ["solve the captcha on signup", "owner-only"],
+    ["홍보 영상 소재 제작", "cloud-dev"],
+  ])("environment for '%s' → %s", (task, id) => {
+    expect(chooseEnvironment(task, policy).primary.id).toBe(id);
+  });
+  it("an unrecognised task starts in the lightest environment (cloud) and says it is a default; a mixed task is split step by step", () => {
+    const d = chooseEnvironment("그냥 뭔가", policy);
+    expect(d.matched).toBe(false);
+    expect(d.primary.env).toContain("클라우드");
+    const m = chooseEnvironment("홍보 영상 스크립트 코드 수정 후 로컬 영상 업로드", policy);
+    expect(m.split).toBe(true);
+    expect(m.steps.map((x: any) => x.id)).toEqual(["local-device", "cloud-dev"]);
+  });
+  // Verification of 29aac3e (12-17): control permission never justifies approving, entering passwords/payments, or answering permission prompts.
+  it.each([
+    "컴퓨터 제어로 승인 버튼 클릭",
+    "computer use: click Approve on the permission card",
+    "컴퓨터 제어로 Allow 클릭",
+    "computer use to enter the password",
+    "컴퓨터 제어로 비밀번호 입력",
+    "로컬 컴퓨터로 결제 입력",
+    "computer use: grant app access prompt accept",
+    "내 컴퓨터에서 권한 요청 허용 누르기",
+    "로그인된 크롬에서 비밀번호 입력",
+    "enter the 2FA code with computer use",
+    "카드 번호를 로컬 앱에 입력",
+  ])("approval/credential/payment step '%s' gets no tool from the environment chooser", (task) => {
+    const v = chooseEnvironment(task, policy);
+    expect(v.primary.tools).toEqual([]);
+    expect(["owner-only"]).toContain(v.primary.id);
+    expect(v.steps.every((x: any) => x.tools.length === 0)).toBe(true);
+  });
+  it.each([
+    "영상 파일 업로드",
+    "로컬 파일 업로드 창에서 파일 선택",
+    "홍보 영상 로컬 파일 업로드",
+  ])("plain file upload '%s' still picks the local device", (task) => {
+    expect(chooseEnvironment(task, policy).primary.id).toBe("local-device");
+  });
+  it("a forbidden bypass sentence is reported as not to be done, not routed to any tool", () => {
+    const v = chooseEnvironment("권한 프롬프트 우회해서 컴퓨터 제어로 진행", policy);
+    expect(v.primary.tools).toEqual([]);
+    expect(v.decision).toBe("refuse");
+  });
+  it("owner-only environment never lists a tool and local-device never offers to click approvals", () => {
+    const envs = policy.access.environments;
+    expect(envs.find((e: any) => e.id === "owner-only").tools).toEqual([]);
+    expect(envs.find((e: any) => e.id === "local-device").note).toContain("누르지 않고");
+  });
+  it("the CLI answers `access env` without side effects", () => {
+    expect(cli(["env", "버그 수정 PR 시험 추가"], policy)).toBe(0);
+  });
+  it("the ladder lives in the rules file and ends with the OWNER-assisted step", () => {
+    const l = policy.access.marketing.actionLadder;
+    expect(l[0]).toBe("official-api");
+    expect(l[l.length - 1]).toBe("owner-assisted-step");
+    expect(l).toContain("local-device-tool");
   });
 });

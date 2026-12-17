@@ -18,6 +18,7 @@
  *       use-alternative   the next tool on the ladder that needs no approval prompt
  *       skip-source       no alternative: record the source as skipped and go on
  *       and `continueWith` always names independent work (or says there is none and why).
+ *   chooseEnvironment(task) Which environment/tool class fits a task (cloud, public read tools, OWNER's local device, Claude in Chrome); D-1536.
  *   auditThreads(sessions) Thread list: working but silent for too long (`idle-working`) and `blocked` threads, to be woken or checked.
  *   auditWaits(records)    Task records that wait on the OWNER: flag the ones that were not needed (`unneeded-approval`), that left
  *                          nothing else lined up (`no-continuation`) and that have waited too long (`stale`).
@@ -70,6 +71,31 @@ export function classifyRequest(text, policy = loadPolicy()) {
 }
 
 /**
+ * Pick the execution environment(s) for a task by its type (D-1536, OWNER 12-17 10:37Z). Pure. Lightest and narrowest first:
+ * `steps` lists every matching class in policy order (local device, Chrome, public read, cloud dev); `primary` is the first. Several matches
+ * mean "split the task" (e.g. cloud edits the video script, the local device does the file upload). Nothing matched → the cloud default.
+ * It never grants anything: platform permission/app-access prompts and approval buttons are still not clicked or bypassed.
+ */
+export function chooseEnvironment(task, policy = loadPolicy()) {
+  const a = cfg(policy);
+  const t = String(task ?? "");
+  // Tools never make an OWNER-only or forbidden step possible: approvals, passwords, payments, identity and permission prompts are
+  // not done by computer control or any device tool, whatever else the sentence mentions (verification of 29aac3e).
+  const verdict = classifyRequest(t, policy);
+  const ownerOnly = (a.environments ?? []).find((e) => e.id === "owner-only");
+  if (ownerOnly && (verdict.decision === "refuse" || verdict.categories.some((c) => ["identity", "sensitive", "cost", "legal", "accountControl", "permission"].includes(c)))) {
+    const step = { id: ownerOnly.id, env: verdict.decision === "refuse" ? "하지 않음(금지·우회 요청)" : ownerOnly.env, tools: [], note: verdict.decision === "refuse" ? verdict.reason : ownerOnly.note };
+    return { primary: step, steps: [step], split: false, matched: true, decision: verdict.decision };
+  }
+  const steps = (a.environments ?? []).filter((e) => rx(e.when).test(t)).map(({ id, env, tools, note }) => ({ id, env, tools, note }));
+  // An OWNER-only match wins outright: no other environment is offered next to it (the step is bundled to the OWNER, other work continues).
+  const owner = steps.find((e) => e.id === "owner-only");
+  if (owner) return { primary: owner, steps: [owner], split: false, matched: true, decision: verdict.decision };
+  const fallback = a.environmentDefault ?? { env: "클라우드 세션", tools: [], note: "" };
+  return { primary: steps[0] ?? { id: "default", ...fallback }, steps, split: steps.length > 1, matched: steps.length > 0 };
+}
+
+/**
  * A read was blocked. Choose what to do next without waiting. Pure.
  * { source, blockedTool, reason, tried[], remainingSources[], independentWork[] }
  */
@@ -82,6 +108,15 @@ export function planAfterBlock({ source = "", blockedTool = "", reason = "", tri
   // A login wall or an owner-only kind of access is an identity/sensitive matter: skip the source, bundle the ask for later.
   if (request.categories.some((c) => c === "identity" || c === "sensitive" || c === "permission")) {
     return { action: "skip-source", record: `${source || "출처"}: 건너뜀(${request.reason})`, ownerOption: request.route ?? "로그인·민감 접근이 꼭 필요한 출처면 다른 요청과 묶어 한 번에 OWNER에게 요청한다", continueWith };
+  }
+  // A blocked marketing ACTION (e.g. a file upload refused by one tool) walks the action ladder instead of waiting: official API →
+  // platform scheduler/draft → an allowed browser tool → (last) one OWNER-assisted step. Never "wait"; other work continues (D-1535).
+  const ladder = a.marketing?.actionLadder;
+  if (request.decision === "delegated" && Array.isArray(ladder) && ladder.length) {
+    const rung = ladder.find((r) => !triedAll.has(r));
+    if (rung === undefined) return { action: "owner-assisted-step", ladder, ownerOption: "허용된 경로를 모두 시도했다: 막힌 한 단계만 다른 요청과 묶어 OWNER에게 요청한다(본인 인증·필수 보안 승인·비용·계약·개인정보 처리 변경이 아니면 요청하지 않고 건너뛴 사실을 기록한다)", continueWith };
+    if (rung === ladder[ladder.length - 1]) return { action: "owner-assisted-step", rung, ladder, ownerOption: "앞선 허용 경로가 모두 막혔을 때만, 막힌 한 단계만 다른 요청과 묶어 요청한다", continueWith };
+    return { action: "use-alternative", rung, ladder, environment: chooseEnvironment(`${source} ${reason} ${rung === "local-device-tool" ? "로컬 파일 업로드" : ""}`, policy).primary, continueWith };
   }
   // The block came from a platform permission prompt or an access wall: only tools that need no approval prompt qualify.
   const next = a.toolLadder.find((tool) => !triedAll.has(tool) && !a.needsApprovalPrompt.includes(tool));
@@ -141,6 +176,11 @@ export function cli(argv, policy = loadPolicy(), readRecords = () => []) {
     console.log(`${v.decision}${v.categories.length ? ` [${v.categories.join(",")}]` : ""} — ${v.reason}${v.alternatives.length ? `\n  승인 없는 도구: ${v.alternatives.join(" → ")}` : ""}${v.route ? `\n  경로: ${v.route}` : ""}${v.note ? `\n  참고: ${v.note}` : ""}`);
     return v.decision === "ask-owner" ? 3 : v.decision === "refuse" ? 4 : 0;
   }
+  if (cmd === "env") {
+    const v = chooseEnvironment(rest.join(" "), policy);
+    console.log(`${v.primary.env} — ${v.primary.tools.join(", ") || "도구 없음"}${v.primary.note ? `\n  ${v.primary.note}` : ""}${v.split ? `\n  나눠서 진행: ${v.steps.map((x) => `${x.id}(${x.env})`).join(" → ")}` : ""}${v.matched ? "" : "\n  (유형을 알아보지 못해 기본값)"}`);
+    return 0;
+  }
   if (cmd === "after-block") {
     const opt = (n) => { const i = rest.indexOf(`--${n}`); return i >= 0 ? rest[i + 1] : ""; };
     const list = (n) => opt(n).split(",").map((x) => x.trim()).filter(Boolean);
@@ -161,6 +201,6 @@ export function cli(argv, policy = loadPolicy(), readRecords = () => []) {
     console.log(f.length ? f.map((x) => `${x.thread_id} [${x.flag}] ${x.title} (${x.idle_minutes ?? "?"}분) → ${x.next}`).join("\n") : "스레드 점검: 멈춘 스레드 없음");
     return f.length ? 1 : 0;
   }
-  console.error("usage: policy.mjs access classify '<요청 문장>' | after-block --source S --tool T --reason R [--tried a,b] [--sources x,y] [--work a,b] | audit | threads <list.json>");
+  console.error("usage: policy.mjs access classify '<요청 문장>' | env '<작업>' | after-block --source S --tool T --reason R [--tried a,b] [--sources x,y] [--work a,b] | audit | threads <list.json>");
   return 2;
 }

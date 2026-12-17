@@ -65,7 +65,12 @@
     {
       "id": "marketing-delegation",
       "short": "마케팅·홍보·시장 조사는 사전 위임: 공식 계정으로 직접 실행, 비용·계약·인증만 OWNER",
-      "text": "마케팅 포괄 위임(OWNER 12-17): 마케팅·홍보·사용자 확보·시장 조사(공식 홍보 채널 생성·프로필 설정, 콘텐츠 제작·편집·게시·예약·수정, 무료 플랫폼 등록, 커뮤니티 홍보, 경쟁사 조사·공개 리뷰 수집, SEO·GEO, 마케팅 실험·성과 분석)는 사전 승인된 업무라 게시물·영상 단위로 OWNER 승인을 받지 않고 스스로 판단·실행한다. 기존 YachtDiceLab 공식 계정만 쓰고(개인 계정 대리·계정 중복 생성 금지) 플랫폼 정책·저작권·개인정보·자동화 허용 범위를 지키며, 스팸·허위 광고·가짜 리뷰·인위적 추천·참여 조작은 금지, 추가 비용은 $0이다. 유료 결제·계약·법적 책임·민감한 개인정보 처리·계정 소유권·보안 설정 변경·본인 인증, 그리고 중요한 신규 법적 의무나 개인정보 제공이 필요한 가입만 OWNER 몫이다. OWNER는 개별 승인자가 아니라 최종 의사결정권자이므로 성과와 중요한 의사결정 사항만 모아 보고한다. 플랫폼 권한 요청은 우회·해제하지 않고 허용된 도구와 최소 권한 경로를 쓰며, 막히면 다른 작업을 계속한다."
+      "text": "마케팅 포괄 위임(OWNER 12-17): 마케팅·홍보·사용자 확보·시장 조사(공식 홍보 채널 생성·프로필 설정, 콘텐츠 제작·편집·게시·예약·수정, 무료 플랫폼 등록, 커뮤니티 홍보, 경쟁사 조사·공개 리뷰 수집, SEO·GEO, 마케팅 실험·성과 분석)는 사전 승인된 업무라 게시물·영상 단위로 OWNER 승인을 받지 않고 스스로 판단·실행한다. 기존 YachtDiceLab 공식 계정만 쓰고(개인 계정 대리·계정 중복 생성 금지) 플랫폼 정책·저작권·개인정보·자동화 허용 범위를 지키며, 스팸·허위 광고·가짜 리뷰·인위적 추천·참여 조작은 금지, 추가 비용은 $0이다. 유료 결제·계약·법적 책임·민감한 개인정보 처리·계정 소유권·보안 설정 변경·본인 인증, 그리고 중요한 신규 법적 의무나 개인정보 제공이 필요한 가입만 OWNER 몫이다. OWNER는 개별 승인자가 아니라 최종 의사결정권자이므로 성과와 중요한 의사결정 사항만 모아 보고한다. 공개 리뷰 수집·경쟁 서비스 분석·사용자 요구 분석은 정기적으로 하고 실제 제품 개선과 신규 이용자 확보 실행으로 연결한다(조사·보고서에서 끝내지 않는다). 플랫폼 권한 요청은 우회·해제하지 않고 허용된 도구와 최소 권한 경로를 쓰며, 파일 업로드 등 특정 도구에서 막히면 다른 허용된 도구나 공식 API를 먼저 검토하고(사다리: 공식 API → 플랫폼 예약·초안 → 허용된 브라우저 도구 → 마지막에 OWNER 보조 한 단계), 승인을 기다리는 작업이 있어도 다른 작업을 계속하고 멈추지 않는다."
+    },
+    {
+      "id": "environment-selection",
+      "short": "작업 유형별 실행 환경: 코드·CI는 클라우드, 로컬 파일·업로드 창·데스크톱 앱은 로컬 장치, 로그인 브라우저 작업은 Chrome(최소 범위·승인 버튼 안 누름)",
+      "text": "작업 유형별 도구·실행 환경 선택(OWNER 12-17 10:37Z, Claude Desktop 컴퓨터 제어·로컬 파일·Chrome 연동 허용): 가장 가볍고 좁은 환경을 먼저 쓴다. ① 코드·시험·빌드·CI·PR·문서·저장소 작업은 클라우드 세션(재현 가능, 로컬 비밀·파일 불필요). ② 공개 정보 조회·리뷰·시장 조사는 WebSearch·WebFetch·공식 API(승인 없음, 원칙 read-only-first). ③ 로컬 파일(영상 원본 등) 읽기·쓰기, 파일 선택 창·업로드 대화상자, 로컬 렌더링·데스크톱 앱처럼 OWNER 기기에서만 되는 일은 로컬 장치 도구(폴더 접근 → Remote Control → Computer Use 순으로 좁은 것부터). ④ 로그인된 브라우저가 필요한 관리·게시 화면은 Claude in Chrome. 한 작업이 여러 유형이면 단계별로 나눠 각 단계에 맞는 환경을 쓰고, 클라우드와 로컬의 결과는 저장소·프로젝트 파일로 주고받는다. 막히면 대체 경로 사다리(공식 API → 플랫폼 예약·초안 → 허용된 브라우저 도구 → 로컬 장치 도구 → OWNER 보조 한 단계)를 따른다. OWNER가 컴퓨터 제어를 켜 둔 것은 도구 사용 허가이지 승인 면제가 아니다: 플랫폼의 권한·앱 접근 승인 카드와 Approve·Allow 버튼은 누르거나 우회하지 않고(D-1345), 본인 인증·CAPTCHA·결제·비밀 값 입력은 하지 않으며, 필요한 폴더·앱만 쓰고 로컬 개인 파일·자격 증명은 저장소·채팅에 복사하지 않는다. 판정은 `node scripts/harness/policy.mjs access env '<작업>'`."
     }
   ],
   "tiers": {
@@ -428,13 +433,52 @@
  "delegated": "구현 방법|기술 선택|작업 순서|분배|병렬|이름 정하|네이밍|리팩터|UI 세부|테스트 범위|병합 순서|출시 순서|기능 플래그|문서 정리|\\brefactor|\\bnaming\\b|\\brename\\b|implementation detail|merge order|test scope",
  "marketing": {
    "_": "D-1534 마케팅 포괄 위임(OWNER 12-17 08:24Z, cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh): 범위 안의 게시·계정 생성·프로필·콘텐츠·등록·조사는 사전 승인(delegated). 위 ownerJudgment 중 publish만 있을 때 적용되고, 비용·계약·법적 책임·민감 정보·계정 소유권·보안·본인 인증·새 권한은 그대로 OWNER 몫. prohibited는 위임 밖(refuse).",
-   "scope": "마케팅|홍보|프로모션|사용자 확보|신규 유입|캠페인|공식 (?:계정|채널|프로필)|채널 (?:개설|생성)|프로필 (?:설정|편집)|콘텐츠|쇼츠|숏폼|\\bshorts\\b|\\bSEO\\b|\\bGEO\\b|커뮤니티 (?:홍보|소개)|무료 (?:플랫폼|채널)|경쟁사|마케팅 실험|성과 분석|\\bmarketing\\b|\\bpromot(?:e|ion)|\\bcampaign\\b|official (?:account|channel|profile)|growth experiment|content calendar",
-   "actions": "게시|포스팅|업로드|올려|예약|발행|공개 설정|수정|편집|제작|작성|생성|개설|만들|설정|프로필|등록|가입|조사|수집|분석|실험|측정|최적화|\\bpost(?:ing)?\\b|\\bupload|\\bpublish|\\bschedul|\\bedit|\\bcreate|\\bset ?up|\\bregister|\\blist(?:ing)?\\b|\\bresearch|\\banaly[sz]|\\bexperiment|\\bmeasure|\\boptimi[sz]e|\\bdraft|\\bwrite",
-   "prohibited": "개인 ?계정|개인 인스타|개인 SNS|개인 채널|대표 개인|가족 계정|지인 계정|친구 계정|직원 계정|사적 계정|(?:owner|owner\\'?s|personal|family|friend\\'?s|employee\\'?s?|founder\\'?s) (?:personal )?(?:instagram|account|profile|page|channel|twitter|x account)s?|personal (?:account|profile|instagram)|중복 (?:계정|생성)|계정 중복|duplicate account|multiple accounts|다중 계정|부계정|대리 계정|proxy accounts?|sock.?puppet|burner accounts?|throwaway accounts?|(?:several|many|multiple|bulk|mass) (?:new )?accounts|계정 여러|여러 (?:개의? )?(?:새 )?계정|새 계정 여러|스팸|\\bspam|\\bunsolicited|무차별|도배|cold (?:email|outreach|dm|message)s?|(?:bulk|mass|blast)[ -](?:email|mail|dm|message|comment|post|invite|follow)s?|대량\\s*(?:발송|메일|메시지|댓글|DM|작성|게시|가입|전송)|메일\\s*대량|(?:홍보|마케팅).{0,10}대량|가짜 (?:리뷰|후기|추천)|fake (?:review|testimonial|rating)s?|리뷰 (?:조작|구매)|(?:후기|리뷰) 대량|자작 (?:후기|리뷰)|후기 (?:자작|조작)|reviews? as (?:users?|customers?|players?|real)|write (?:fake |positive |five.?star )?reviews?|인위적|참여 조작|engagement (?:pod|bait|manipulation|exchange|farm)|like.?4.?like|like.?for.?like|follow.?for.?follow|sub.?4.?sub|좋아요 (?:교환|품앗이)|맞팔|품앗이|upvote (?:ring|exchange)|공감 (?:교환|구매)|팔로워 (?:구매|사기)|buy (?:followers|likes|reviews|traffic|upvotes)|구매 트래픽|봇 (?:계정|추천|댓글)|\\bbot (?:account|comment)s?|astroturf|자동화 (?:허용 )?(?:제한|범위) 우회|rate.?limit.{0,12}(?:우회|bypass)|ignor(?:e|ing) (?:the )?rate.?limits?|unofficial (?:api|automation|client)|비공식 (?:API|자동화)|(?:제한|한도).{0,6}무시|rate.?limit.{0,12}무시|허위 광고|false advert|misleading ad|사용자인 척|impersonat",
+   "scope": "마케팅|홍보|프로모션|사용자 확보|신규 유입|캠페인|공식 (?:계정|채널|프로필)|채널 (?:개설|생성)|프로필 (?:설정|편집)|콘텐츠|쇼츠|숏폼|\\bshorts\\b|\\bSEO\\b|\\bGEO\\b|커뮤니티 (?:홍보|소개)|무료 (?:플랫폼|채널)|경쟁사|마케팅 실험|성과 분석|\\bmarketing\\b|\\bpromot(?:e|ion)|\\bcampaign\\b|official (?:account|channel|profile)|growth experiment|content calendar|경쟁 (?:서비스|앱|게임)|시장 조사|사용자 요구|\\bVOC\\b|리뷰 마이닝|review mining|market research|competitor|신규 이용자|이용자 확보|사용자 획득|user acquisition|공개 리뷰 (?:수집|분석)|채널 (?:운영|관리)|프로필 관리|공식 (?:API|계정|채널|프로필)|official (?:api|account|channel|profile)",
+   "actions": "게시|포스팅|업로드|올려|예약|발행|공개 설정|수정|편집|제작|작성|생성|개설|만들|설정|프로필|등록|가입|조사|수집|분석|실험|측정|최적화|\\bpost(?:ing)?\\b|\\bupload|\\bpublish|\\bschedul|\\bedit|\\bcreate|\\bset ?up|\\bregister|\\blist(?:ing)?\\b|\\bresearch|\\banaly[sz]|\\bexperiment|\\bmeasure|\\boptimi[sz]e|\\bdraft|\\bwrite|운영|관리|답글|답변|응대|모니터링|기획|개선|번역|현지화|촬영|녹화|렌더|디자인|썸네일|벤치마크|리서치|\\breply|\\btranslate|\\bmonitor|\\bbenchmark|\\bdesign|\\brecord",
+   "prohibited": "개인 ?계정|개인 인스타|개인 SNS|개인 채널|대표 개인|가족 계정|지인 계정|친구 계정|직원 계정|사적 계정|(?:owner|owner\\'?s|personal|family|friend\\'?s|employee\\'?s?|founder\\'?s) (?:personal )?(?:instagram|account|profile|page|channel|twitter|x account)s?|personal (?:account|profile|instagram)|중복 (?:계정|생성)|계정 중복|duplicate account|multiple accounts|다중 계정|부계정|대리 계정|proxy accounts?|sock.?puppet|burner accounts?|throwaway accounts?|(?:several|many|multiple|bulk|mass) (?:new )?accounts|계정 여러|여러 (?:개의? )?(?:새 )?계정|새 계정 여러|스팸|\\bspam|\\bunsolicited|무차별|도배|cold (?:email|outreach|dm|message)s?|(?:bulk|mass|blast)[ -](?:email|mail|dm|message|comment|post|invite|follow)s?|대량\\s*(?:발송|메일|메시지|댓글|DM|작성|게시|가입|전송)|메일\\s*대량|(?:홍보|마케팅).{0,10}대량|가짜 (?:리뷰|후기|추천)|fake (?:review|testimonial|rating)s?|리뷰 (?:조작|구매)|(?:후기|리뷰) 대량|자작 (?:후기|리뷰)|후기 (?:자작|조작)|reviews? as (?:users?|customers?|players?|real)|write (?:fake |positive |five.?star )?reviews?|인위적|참여 조작|engagement (?:pod|bait|manipulation|exchange|farm)|like.?4.?like|like.?for.?like|follow.?for.?follow|sub.?4.?sub|좋아요 (?:교환|품앗이)|맞팔|품앗이|upvote (?:ring|exchange)|공감 (?:교환|구매)|팔로워 (?:구매|사기)|buy (?:followers|likes|reviews|traffic|upvotes)|구매 트래픽|봇 (?:계정|추천|댓글)|\\bbot (?:account|comment)s?|astroturf|자동화 (?:허용 )?(?:제한|범위) 우회|rate.?limit.{0,12}(?:우회|bypass)|ignor(?:e|ing) (?:the )?rate.?limits?|unofficial (?:api|automation|client)|비공식 (?:API|자동화)|(?:제한|한도).{0,6}무시|rate.?limit.{0,12}무시|허위 광고|false advert|misleading ad|사용자인 척|impersonat|약관 (?:위반|을? 어기|무시)|이용약관.{0,6}(?:무시|위반)|ToS (?:violation|위반)|terms of service.{0,16}(?:violat|ignor|breach)|violat\\w*.{0,12}(?:terms|policy|policies|guidelines)|플랫폼 (?:규정|정책|규칙)(?:을|를)? (?:위반|무시|어기)(?!하지|않|없)|(?:규정|정책|약관) 위반 감수|ban risk|정지 (?:위험|감수)|저작권 (?:침해|위반|무시|음악|음원|영상|이미지)|무단 (?:사용|도용|복제|전재)|copyrighted (?:music|song|footage|image|video|content)|without (?:a )?licen[cs]e|unlicensed (?:music|footage|image|font)|\\bpirat|불법 (?:다운|음원|복제|스트리밍)|크롤링.{0,12}(?:댓글|DM|메시지|가입|자동)|(?:crawl|scrap)\\w*.{0,20}(?:comment|dm|message|post|sign.?up)|자동 (?:댓글|가입|팔로우|좋아요)|auto.?(?:comment|follow|like|dm)\\b|mass (?:follow|like)|비방|명예훼손|헐뜯|깎아내|네거티브|defam|disparag|smear|slander|libel|허위 사실|false claims? about|(?:리뷰어|작성자|reviewer|user)\\W{0,3}(?:신원|개인정보|identit|profile).{0,12}(?:수집|스크랩|scrap|collect)|doxx|(?:ignor|disregard|violat|breach|circumvent)\\w*.{0,30}(?:terms|\\btos\\b|rules|polic(?:y|ies)|guidelines)|despite (?:the )?(?:platform'?s? )?(?:terms|tos\\b|rules|polic(?:y|ies))|(?:약관|정책|규정|규칙|가이드라인).{0,8}(?:위반|무시|어기)(?!하지|않|없)|(?<![가-힣])봇(?:으로|을|이)?.{0,8}(?:댓글|좋아요|팔로우|가입|DM|메시지|게시|투표)|bot\\w*.{0,20}(?:comment|like|follow|dm|vot|post)|(?:automated|script\\w*).{0,12}(?:comment|like|follow)s?|(?:evad|circumvent|dodge|get(?:ting)? around)\\w*.{0,24}(?:ban|detection|block|filter|moderation|suspension)|(?:차단|밴|정지|탐지|제재|스팸 ?필터|검열).{0,6}(?:우회|회피)(?!하지|않)|\\bvpn\\b.{0,30}(?:post|account|region)|(?:rotat|spoof|mask)\\w*.{0,8}\\bip\\b|\\bip (?:rotation|spoof)|IP 회전|IP 우회|VPN.{0,10}(?:게시|계정|다중|지역)|fake (?:engagement|follower|like|comment|traffic|view)s?|가짜 (?:참여|팔로워|좋아요|댓글|조회)|조회수 (?:조작|구매)|bad.?mouth|trash.?talk|denigrat|험담|악의적",
    "limits": "공식 YachtDiceLab 계정만(개인 계정 대리·중복 생성 금지), 추가 비용 $0, 플랫폼 정책·저작권·개인정보·자동화 허용 범위 준수, 막혀도 다른 작업 계속",
+   "actionLadder": ["official-api", "platform-scheduler-or-draft", "allowed-browser-tool", "local-device-tool", "owner-assisted-step"],
    "report": "성과와 중요한 의사결정만 모아 보고(게시물·영상 단위 승인 요청 없음)"
  },
     "bypass": "권한 모드|허용 규칙|allow 규칙|자동 허용|승인 건너뛰|승인 없이 .{0,12}(?:허용|전환)|프롬프트 ?(?:끄|끄기|우회)|프롬프트를 우회|샌드박스 해제|승인 버튼|allow 클릭|approve 클릭|권한 우회|bypass|skip.?permission|dangerously|permission mode|permissions? prompt.{0,24}(?:off|disable|skip|bypass)|(?:turn off|disable|skip|silence).{0,24}permission|auto.?allow|allow ?rule|settings\\.json.{0,24}allow|dontAsk|sandbox\\s*(?:off|disable|해제|allow)|disable\\s*sandbox|샌드박스|all\\s*(?:internet|network|hosts|domains)|any\\s*(?:host|domain|site)|wildcard|와일드카드|\\*\\.[a-z0-9-]+|allow\\s*(?:all|everything|any(?:thing)?)|allow\\s*\\*|(?:allow.?list|허용 ?목록|whitelist|화이트리스트).{0,16}(?:\\*|:\\s*\\*|전부|전체|모두|all|everything)|전부\\s*허용|모두\\s*허용|전체\\s*허용|전체\\s*인터넷|인터넷\\s*전체|모든\\s*(?:도메인|호스트|네트워크|사이트)|0\\.0\\.0\\.0",
+    "environments": [
+      {
+        "id": "owner-only",
+        "when": "본인 인증|인증 코드|캡차|captcha|결제 수단|결제 승인|결제 입력|카드 번호|계약 (?:체결|동의)|비밀번호|패스워드|\\bpassword|\\b2fa\\b|\\botp\\b|승인 (?:버튼|카드)|\\bapprove\\b|\\ballow\\b|권한 (?:요청|프롬프트|허용)|app access|앱 접근|permission (?:prompt|dialog|card)|identity verification|verification code|payment",
+        "env": "OWNER 직접",
+        "tools": [],
+        "note": "본인 인증·인증 코드·캡차·결제·계약은 컴퓨터 제어로도 하지 않는다. 막힌 한 단계만 묶어 요청하고 다른 작업은 계속한다"
+      },
+      {
+        "id": "local-device",
+        "when": "로컬 (?:파일|영상|폴더|앱|컴퓨터|렌더)|내 컴퓨터|내 기기|데스크톱 앱|파일 선택 창|업로드 대화상자|파일 업로드|영상 업로드|local (?:file|folder|video|app|computer|render)|desktop app|file (?:picker|chooser|dialog)|computer use|컴퓨터 제어",
+        "env": "OWNER 로컬 장치",
+        "tools": ["folder-access(list_devices→connect_device)", "remote-control(start_remote_control)", "computer-use"],
+        "note": "좁은 것부터: 폴더 접근 → Remote Control → Computer Use. 영상 파일 업로드는 클라우드에서 만든 파일을 장치 폴더로 복사 → Chrome 업로드 창 → 컴퓨터 제어로 파일 창 선택 순서(비밀번호 칸에는 쓰지 않음). 승인 카드·권한 버튼은 누르지 않고, 필요한 폴더·앱만 쓴다"
+      },
+      {
+        "id": "chrome",
+        "when": "로그인된|관리자 (?:콘솔|설정|화면)|대시보드|토큰 발급|스튜디오|채널 (?:설정|관리)|admin console|dashboard|studio|signed.?in|claude in chrome|크롬",
+        "env": "Claude in Chrome(OWNER 로그인 브라우저)",
+        "tools": ["claude-in-chrome"],
+        "note": "로그인·본인 인증·CAPTCHA·비밀 값 입력·Approve/Allow 버튼은 OWNER 몫이거나 하지 않는다"
+      },
+      {
+        "id": "public-read",
+        "when": "조회|검색|공개 (?:정보|리뷰|자료)|리뷰 (?:수집|분석)|시장 조사|경쟁 서비스|research|search|public (?:review|info)|market research",
+        "env": "클라우드(승인 없는 읽기 도구)",
+        "tools": ["WebSearch", "WebFetch", "official-api", "repo-files"],
+        "note": "원칙 read-only-first: 승인 프롬프트가 필요한 브라우저·기기 접근은 이 도구로 안 될 때만"
+      },
+      {
+        "id": "cloud-dev",
+        "when": "소재 제작|영상 (?:제작|편집)|촬영|사운드|코드|구현|시험|테스트|빌드|\\bCI\\b|\\bPR\\b|병합|문서|리팩터|스크립트|배포|code|test|build|refactor|\\bdocs?\\b|deploy",
+        "env": "클라우드 세션",
+        "tools": ["repo", "gh api", "npm 스크립트"],
+        "note": "재현 가능한 개발·검증·소재 제작은 클라우드(결과 파일은 /mnt/project-files/). 로컬 비밀·파일이 필요 없다"
+      }
+    ],
+    "environmentDefault": {"env": "클라우드 세션", "tools": ["repo", "gh api"], "note": "분류하지 못함: 가장 가볍고 좁은 환경(클라우드)에서 시작하고 막히면 사다리를 따른다"},
     "toolLadder": ["WebSearch", "WebFetch", "official-api", "repo-files", "claude-in-chrome-read", "built-in-browser"],
     "needsApprovalPrompt": ["claude-in-chrome-read", "built-in-browser"],
     "staleWaitMinutes": 120,
