@@ -7177,7 +7177,7 @@
     666
    ],
    "head": null,
-   "updatedAt": "2026-12-17T10:40:00Z",
+   "updatedAt": "2026-12-17T11:16:30Z",
    "lastStep": "#679 병합(D-1531). D-1532(원칙 read-only-first + access.mjs 판정·감지, 사건 H-018) 구현·시험 통과, PR #737 대기",
    "nextStep": "D-1535 PR 독립 검증·병합(#747 분류 보완)",
    "remaining": 5,
@@ -15224,7 +15224,7 @@
   ]
  },
  "decisions": {
-  "total": 693,
+  "total": 694,
   "latest": [
    {
     "n": 1571,
@@ -15303,6 +15303,12 @@
     "id": "D-1540",
     "title": "홍보 영상은 프레임 고정 촬영 + 보드 주인공 구도 + 합성음 + 품질표(100점, 목표 85, 독립 평가)로 만들고, 최종 승인은 OWNER 주관 판단으로 한다(MARKETING-KNOWLEDGE-1).",
     "file": "docs/context/decisions/D-1540.md"
+   },
+   {
+    "n": 1537,
+    "id": "D-1537",
+    "title": "업로드가 파일 창에서 막히면 OWNER에게 넘기기 전에 파일 직접 전달·지원되는 자동화·공식 API를 시도하고, OWNER 요청에는 단계별 근거를 붙인다",
+    "file": "docs/context/decisions/D-1537.md"
    },
    {
     "n": 1536,
@@ -15459,12 +15465,6 @@
     "id": "D-1454",
     "title": "광고 서버 킬스위치: Worker ADS_DISPLAY를 /api/features의 ads로 내려 클라이언트 광고 표시를 서버가 통제한다(COMMERCIALIZATION-1 트랙 A).",
     "file": "docs/context/decisions/D-1454.md"
-   },
-   {
-    "n": 1450,
-    "id": "D-1450",
-    "title": "COMMERCIALIZATION-1 트랙 A: 광고 관리 계층(src/ads)을 기본 OFF·모의 전용으로 추가하고 사업화 로드맵을 신설한다.",
-    "file": "docs/context/decisions/D-1450.md"
    }
   ],
   "legacyCount": 431
