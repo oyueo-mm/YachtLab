@@ -79,7 +79,18 @@ export function classifyRequest(text, policy = loadPolicy()) {
 export function chooseEnvironment(task, policy = loadPolicy()) {
   const a = cfg(policy);
   const t = String(task ?? "");
+  // Tools never make an OWNER-only or forbidden step possible: approvals, passwords, payments, identity and permission prompts are
+  // not done by computer control or any device tool, whatever else the sentence mentions (verification of 29aac3e).
+  const verdict = classifyRequest(t, policy);
+  const ownerOnly = (a.environments ?? []).find((e) => e.id === "owner-only");
+  if (ownerOnly && (verdict.decision === "refuse" || verdict.categories.some((c) => ["identity", "sensitive", "cost", "legal", "accountControl", "permission"].includes(c)))) {
+    const step = { id: ownerOnly.id, env: verdict.decision === "refuse" ? "하지 않음(금지·우회 요청)" : ownerOnly.env, tools: [], note: verdict.decision === "refuse" ? verdict.reason : ownerOnly.note };
+    return { primary: step, steps: [step], split: false, matched: true, decision: verdict.decision };
+  }
   const steps = (a.environments ?? []).filter((e) => rx(e.when).test(t)).map(({ id, env, tools, note }) => ({ id, env, tools, note }));
+  // An OWNER-only match wins outright: no other environment is offered next to it (the step is bundled to the OWNER, other work continues).
+  const owner = steps.find((e) => e.id === "owner-only");
+  if (owner) return { primary: owner, steps: [owner], split: false, matched: true, decision: verdict.decision };
   const fallback = a.environmentDefault ?? { env: "클라우드 세션", tools: [], note: "" };
   return { primary: steps[0] ?? { id: "default", ...fallback }, steps, split: steps.length > 1, matched: steps.length > 0 };
 }

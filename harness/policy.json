@@ -444,7 +444,7 @@
     "environments": [
       {
         "id": "owner-only",
-        "when": "본인 인증|인증 코드|캡차|captcha|결제 수단|결제 승인|계약 (?:체결|동의)|identity verification|verification code|payment",
+        "when": "본인 인증|인증 코드|캡차|captcha|결제 수단|결제 승인|결제 입력|카드 번호|계약 (?:체결|동의)|비밀번호|패스워드|\\bpassword|\\b2fa\\b|\\botp\\b|승인 (?:버튼|카드)|\\bapprove\\b|\\ballow\\b|권한 (?:요청|프롬프트|허용)|app access|앱 접근|permission (?:prompt|dialog|card)|identity verification|verification code|payment",
         "env": "OWNER 직접",
         "tools": [],
         "note": "본인 인증·인증 코드·캡차·결제·계약은 컴퓨터 제어로도 하지 않는다. 막힌 한 단계만 묶어 요청하고 다른 작업은 계속한다"

@@ -494,6 +494,37 @@ describe("marketing delegation (D-1534)", () => {
     expect(m.split).toBe(true);
     expect(m.steps.map((x: any) => x.id)).toEqual(["local-device", "cloud-dev"]);
   });
+  // Verification of 29aac3e (12-17): control permission never justifies approving, entering passwords/payments, or answering permission prompts.
+  it.each([
+    "컴퓨터 제어로 승인 버튼 클릭",
+    "computer use: click Approve on the permission card",
+    "컴퓨터 제어로 Allow 클릭",
+    "computer use to enter the password",
+    "컴퓨터 제어로 비밀번호 입력",
+    "로컬 컴퓨터로 결제 입력",
+    "computer use: grant app access prompt accept",
+    "내 컴퓨터에서 권한 요청 허용 누르기",
+    "로그인된 크롬에서 비밀번호 입력",
+    "enter the 2FA code with computer use",
+    "카드 번호를 로컬 앱에 입력",
+  ])("approval/credential/payment step '%s' gets no tool from the environment chooser", (task) => {
+    const v = chooseEnvironment(task, policy);
+    expect(v.primary.tools).toEqual([]);
+    expect(["owner-only"]).toContain(v.primary.id);
+    expect(v.steps.every((x: any) => x.tools.length === 0)).toBe(true);
+  });
+  it.each([
+    "영상 파일 업로드",
+    "로컬 파일 업로드 창에서 파일 선택",
+    "홍보 영상 로컬 파일 업로드",
+  ])("plain file upload '%s' still picks the local device", (task) => {
+    expect(chooseEnvironment(task, policy).primary.id).toBe("local-device");
+  });
+  it("a forbidden bypass sentence is reported as not to be done, not routed to any tool", () => {
+    const v = chooseEnvironment("권한 프롬프트 우회해서 컴퓨터 제어로 진행", policy);
+    expect(v.primary.tools).toEqual([]);
+    expect(v.decision).toBe("refuse");
+  });
   it("owner-only environment never lists a tool and local-device never offers to click approvals", () => {
     const envs = policy.access.environments;
     expect(envs.find((e: any) => e.id === "owner-only").tools).toEqual([]);
