@@ -464,6 +464,14 @@
         "category": "wrong_stop",
         "fix": "가정만으로 불가능을 선언하지 않는다: 확인 가능한 사실로 바꾸거나 unknown으로 둔다"
       },
+      "invalid-source": {
+        "category": "stale_evidence",
+        "fix": "1차 근거로 적은 출처가 공식 문서의 https 주소가 아니거나 블로그·커뮤니티 호스트다: 공식 문서·변경 이력을 직접 읽고 그 주소를 적는다"
+      },
+      "future-date": {
+        "category": "unverified_completion",
+        "fix": "근거의 날짜·읽은 시각이 미래다: 실제로 읽은 시각과 문서의 실제 날짜를 적는다(기록이 사실이 아니면 판단도 신뢰할 수 없다)"
+      },
       "no-changelog-check": {
         "category": "stale_evidence",
         "fix": "변하는 사실(API·정책·한도·가격)은 공식 변경 이력(revision history·릴리스 노트)을 직접 읽어 현재 상태를 확인한다"

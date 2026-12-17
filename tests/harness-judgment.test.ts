@@ -95,11 +95,61 @@ describe("general procedure: same checks for any changing fact", () => {
     const old = sound(); old.evidence = old.evidence.map((e: any) => ({ ...e, retrievedAt: "2026-12-01T00:00:00Z" }));
     expect(codes(old)).toContain("stale-retrieval");
   });
-  it("a claim that does not change over time does not require a change history", () => {
-    const stable = sound({ claim: "이 함수는 정렬하지 않는다", timeSensitive: false, evidence: [{ source: "https://repo.local/a.ts", type: "tool-output", supports: "claim" }, { source: "https://repo.other.io/b.ts", type: "tool-output", supports: "claim" }] });
-    expect(codes(stable)).not.toContain("no-changelog-check");
+  it("a non-impossible fact that does not change over time may skip the change history, but never an 'impossible' verdict", () => {
+    const ev = [{ source: "https://repo.local/a.ts", type: "tool-output", date: "2026-12-17", retrievedAt: "2026-12-17T11:00:00Z", supports: "claim" }];
+    expect(codes({ ...sound({ claim: "이 함수는 정렬하지 않는다", timeSensitive: false, verdict: "feasible", evidence: ev }) })).not.toContain("no-changelog-check");
+    expect(review(sound({ claim: "이 함수는 정렬하지 않는다", verdict: "feasible", evidence: ev })).issues.some((i: any) => i.code === "no-changelog-check")).toBe(false);
   });
   it("an infeasible verdict needs a primary source", () => { expect(codes(sound({ evidence: [{ source: "https://a.blog.com/x", type: "community", supports: "claim" }, { source: "https://b.forum.org/y", type: "community", supports: "claim" }] }))).toContain("no-primary"); });
+});
+
+// Bypass attempts found by the independent verifier on #751 (f1ac1b7): each used to come out "sound / mayStop".
+describe("bypass resistance (verifier probes on #751)", () => {
+  const stale = (over: any = {}) => ({
+    id: "J-B", author: "a", claim: "업로드는 안 됨", kind: "fact", verdict: "infeasible",
+    evidence: [
+      { source: "https://docs.example.com/limits", type: "primary-official", date: "2020-07-28", retrievedAt: "2020-07-28T00:00:00Z", supports: "claim" },
+      { source: "https://api.other-vendor.io/status", type: "tool-output", date: "2020-07-28", retrievedAt: "2020-07-28T00:00:00Z", supports: "claim" },
+    ],
+    alternatives: [{ route: "A", status: "tried", result: "x" }, { route: "B", status: "tried", result: "y" }, { route: "C", status: "ruled-out", reason: "z" }],
+    independentReview: { by: "verifier", result: "confirmed" }, ...over,
+  });
+  it("① timeSensitive:false cannot switch off the freshness checks of an impossible verdict", () => {
+    const r = review(stale({ timeSensitive: false })); expect(r.mayStop).toBe(false);
+    expect(codes(stale({ timeSensitive: false }))).toEqual(expect.arrayContaining(["no-changelog-check", "stale-retrieval"]));
+  });
+  it("② a claim worded to dodge the keyword list is still checked", () => {
+    for (const claim of ["업로드는 안 됨", "it cannot be done", "이건 못 한다"]) expect(review(stale({ claim })).mayStop).toBe(false);
+  });
+  it("③ a future read time, a future document date and an impossible date are rejected", () => {
+    const base = stale().evidence;
+    const mk = (over: any) => ({ id: "J-F", author: "a", claim: "x", kind: "fact", verdict: "infeasible", evidence: [{ source: "https://docs.example.com/c", type: "changelog", date: "2026-12-10", retrievedAt: "2026-12-17T11:00:00Z", supports: "claim" }, { source: "https://docs.example.com/limits", type: "primary-official", date: "2026-12-10", retrievedAt: "2026-12-17T11:00:00Z", supports: "claim" }, { source: "https://api.other-vendor.io/s", type: "tool-output", date: "2026-12-10", retrievedAt: "2026-12-17T11:00:00Z", supports: "claim" }].map((e) => ({ ...e, ...over })), alternatives: stale().alternatives, independentReview: stale().independentReview });
+    expect(base.length).toBe(2);
+    expect(mk({}).evidence.length).toBe(3);
+    expect(review(mk({})).mayStop).toBe(true);
+    expect(codes(mk({ retrievedAt: "2099-01-01T00:00:00Z" }))).toContain("future-date");
+    expect(codes(mk({ date: "2099-01-01" }))).toContain("future-date");
+    expect(codes(mk({ date: "9999-99-99" }))).toContain("undated-source");
+    expect(gradeEvidence({ source: "https://docs.example.com/c", type: "changelog", date: "9999-99-99", retrievedAt: "2026-12-17T11:00:00Z" }, { now: NOW, policy })).toBe("B");
+    expect(gradeEvidence({ source: "https://docs.example.com/c", type: "changelog", date: "2026-12-10", retrievedAt: "2099-01-01T00:00:00Z" }, { now: NOW, policy })).toBe("B");
+  });
+  it("④ a contradicting primary source with no date, or the same date, blocks", () => {
+    const sup = { source: "https://docs.example.com/limits", type: "primary-official", date: "2026-12-10", retrievedAt: "2026-12-17T11:00:00Z", supports: "claim" };
+    const full = (c: any) => ({ id: "J-C", author: "a", claim: "x", kind: "fact", verdict: "infeasible", evidence: [sup, { source: "https://docs.example.com/c", type: "changelog", date: "2026-12-10", retrievedAt: "2026-12-17T11:00:00Z", supports: "claim" }, { source: "https://api.other-vendor.io/s", type: "tool-output", date: "2026-12-10", retrievedAt: "2026-12-17T11:00:00Z", supports: "claim" }, c], alternatives: stale().alternatives, independentReview: stale().independentReview });
+    expect(review(full({ source: "https://developers.other.com/rev", type: "changelog", retrievedAt: "2026-12-17T11:00:00Z", supports: "contradicts" })).status).toBe("unreliable");
+    expect(codes(full({ source: "https://developers.other.com/rev", type: "changelog", date: "2026-12-10", retrievedAt: "2026-12-17T11:00:00Z", supports: "contradicts" }))).toContain("contradicted-by-newer");
+    expect(codes(full({ source: "https://developers.other.com/rev", type: "changelog", date: "2020-01-01", retrievedAt: "2026-12-17T11:00:00Z", supports: "contradicts" }))).not.toContain("contradicted-by-newer");
+  });
+  it("⑤ the independent reviewer must differ from the author after normalising case, spaces and width", () => {
+    for (const by of ["A", " a ", "ａ"]) expect(codes(stale({ independentReview: { by, result: "confirmed" } }))).toContain("no-independent-review");
+  });
+  it("⑥ a 'primary' source that is free text, plain http or a blog host does not count as primary", () => {
+    const only = (source: string, type = "primary-official") => ({ ...stale(), evidence: [{ source, type, date: "2026-12-10", retrievedAt: "2026-12-17T11:00:00Z", supports: "claim" }] });
+    for (const src of ["내가 읽은 공식 문서", "http://docs.example.com/x", "https://someone.medium.com/post", "https://foo.tistory.com/1"]) {
+      const c = codes(only(src)); expect(c).toContain("invalid-source"); expect(c).toContain("no-primary");
+    }
+    expect(codes(only("https://docs.github.com/en/x"))).not.toContain("invalid-source");
+  });
 });
 
 describe("integration", () => {

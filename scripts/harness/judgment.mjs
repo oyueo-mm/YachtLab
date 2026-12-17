@@ -29,18 +29,34 @@ const DAY = 86_400_000;
 const host = (src) => { try { return new URL(src).hostname.replace(/^www\./, ""); } catch { return String(src ?? "").trim().toLowerCase(); } };
 const rootDomain = (h) => h.split(".").slice(-2).join(".");
 const cfg = (policy) => policy.judgment;
+const norm = (x) => String(x ?? "").normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
+// A valid calendar date (an impossible one like 9999-99-99 parses to NaN) that is not in the future.
+const dateMs = (d) => (/^\d{4}-\d{2}-\d{2}/.test(String(d ?? "")) ? Date.parse(d) : NaN);
+const COMMUNITY_HOST = /(^|\.)(blogspot|medium|tistory|velog|reddit|stackoverflow|stackexchange|quora|wordpress|substack|brunch\.co|blog\.naver|cafe\.naver|dcinside|fmkorea|ruliweb|discord|twitter|facebook)\.(com|co\.kr|io|net|me|kr)$/i;
+const PRIMARY_NEEDS_URL = ["primary-official", "changelog"];
+/** Why a claimed primary source cannot count as primary (free text, non-https, a known community/blog host), else null. Heuristic, not proof. */
+export function sourceProblem(e) {
+  if (!PRIMARY_NEEDS_URL.includes(e?.type)) return null;
+  let u; try { u = new URL(e.source); } catch { return "출처가 URL이 아니다(자유 문장은 1차 근거가 못 된다)"; }
+  if (u.protocol !== "https:") return "https URL이 아니다";
+  if (COMMUNITY_HOST.test(u.hostname.replace(/^www\./, ""))) return `${u.hostname}은 공식 문서가 아니라 블로그·커뮤니티·저장소 호스트로 보인다(유형 불일치)`;
+  return null;
+}
+const effectiveType = (e) => (sourceProblem(e) ? "community" : e?.type);
 const isTimeSensitive = (r, policy) => r.timeSensitive === true || (r.timeSensitive !== false && new RegExp(cfg(policy).timeSensitive, "i").test(String(r.claim ?? "")));
 
 /** A–D grade of one piece of evidence at `now`. */
 export function gradeEvidence(e, { now = Date.now(), policy = loadPolicy() } = {}) {
   const c = cfg(policy);
-  const primary = c.primaryTypes.includes(e?.type);
-  const retrieved = Date.parse(e?.retrievedAt ?? "");
-  const fresh = Number.isFinite(retrieved) && now - retrieved <= c.retrievalFreshDays * DAY;
-  const dated = /^\d{4}-\d{2}-\d{2}/.test(String(e?.date ?? ""));
+  const type = effectiveType(e);
+  const primary = c.primaryTypes.includes(type);
+  const retrieved = dateMs(e?.retrievedAt);
+  const fresh = Number.isFinite(retrieved) && retrieved <= now + 5 * 60_000 && now - retrieved <= c.retrievalFreshDays * DAY;
+  const d = dateMs(e?.date);
+  const dated = Number.isFinite(d) && d <= now + DAY;
   if (primary && dated && fresh) return "A";
   if (primary) return "B";
-  if (e?.type === "secondary") return "C";
+  if (type === "secondary") return "C";
   return "D";
 }
 
@@ -54,7 +70,9 @@ export function reviewJudgment(r, { now = Date.now(), policy = loadPolicy() } = 
   const supporting = evidence.filter((e) => e.supports !== "contradicts");
   const contradicting = evidence.filter((e) => e.supports === "contradicts");
   const infeasible = r?.verdict === "infeasible";
-  const sensitive = isTimeSensitive(r ?? {}, policy);
+  // An "impossible" verdict is always checked as if the facts could change: the record cannot switch the freshness checks off
+  // (timeSensitive:false, or a claim worded to dodge the keyword list). Only a non-impossible fact may opt out.
+  const sensitive = infeasible || isTimeSensitive(r ?? {}, policy);
 
   if (!c.kinds.includes(r?.kind)) issues.push(issue("unlabeled-kind", "block", "사실·추정·가정 구분이 없다", "kind를 fact|inference|assumption 중 하나로 적는다"));
   if (!c.verdicts.includes(r?.verdict)) issues.push(issue("unlabeled-kind", "block", "판정(verdict)이 없다", "feasible|infeasible|unknown 중 하나"));
@@ -63,32 +81,38 @@ export function reviewJudgment(r, { now = Date.now(), policy = loadPolicy() } = 
   if (infeasible && r?.kind === "assumption") issues.push(issue("assumption-as-basis", "block", "가정만으로 불가능을 선언했다", "확인 가능한 사실로 바꾸거나 verdict를 unknown으로 둔다"));
 
   for (const e of evidence) {
+    const sp = sourceProblem(e);
+    if (sp) issues.push(issue("invalid-source", infeasible ? "block" : "warn", `${e.source}: ${e.type}라고 적었지만 ${sp}`, "공식 문서·변경 이력의 https 주소를 적거나 type을 secondary·community로 바꾼다"));
     if (!c.sourceTypes.includes(e.type)) issues.push(issue("no-evidence", "warn", `알 수 없는 출처 유형 ${e.type}`, `type은 ${c.sourceTypes.join("|")}`));
   }
 
   if (sensitive && (infeasible || r?.kind === "fact")) {
     // Facts that change need the CURRENT state of the official source and its change history, read recently.
-    const log = supporting.concat(contradicting).filter((e) => e.type === "changelog");
+    const log = supporting.concat(contradicting).filter((e) => effectiveType(e) === "changelog");
     if (log.length === 0) issues.push(issue("no-changelog-check", infeasible ? "block" : "warn", "변하는 사실인데 공식 변경 이력(revision history·릴리스 노트)을 확인한 기록이 없다", "변경 이력 페이지를 읽고 type=changelog 근거로 적는다"));
     for (const e of evidence) {
-      if (!c.primaryTypes.includes(e.type)) continue;
-      const t = Date.parse(e.retrievedAt ?? "");
-      if (!Number.isFinite(t) || now - t > c.retrievalFreshDays * DAY) issues.push(issue("stale-retrieval", infeasible ? "block" : "warn", `${e.source}: 읽은 시각이 없거나 ${c.retrievalFreshDays}일보다 오래됐다`, "지금 다시 읽고 retrievedAt을 갱신한다"));
-      if (!/^\d{4}-\d{2}-\d{2}/.test(String(e.date ?? ""))) issues.push(issue("undated-source", "warn", `${e.source}: 문서 날짜(최종 수정·게시)가 없다`, "문서의 최종 수정일을 적는다"));
+      if (!c.primaryTypes.includes(effectiveType(e))) continue;
+      const t = dateMs(e.retrievedAt);
+      if (!Number.isFinite(t) || now - t > c.retrievalFreshDays * DAY) issues.push(issue("stale-retrieval", infeasible ? "block" : "warn", `${e.source}: 읽은 시각이 없거나 올바르지 않거나 ${c.retrievalFreshDays}일보다 오래됐다`, "지금 다시 읽고 retrievedAt을 갱신한다"));
+      else if (t > now + 5 * 60_000) issues.push(issue("future-date", "block", `${e.source}: 읽은 시각이 미래다`, "실제로 읽은 시각을 적는다"));
+      const d = dateMs(e.date);
+      if (!Number.isFinite(d)) issues.push(issue("undated-source", infeasible ? "block" : "warn", `${e.source}: 문서 날짜(최종 수정·게시)가 없거나 올바른 날짜가 아니다`, "문서의 최종 수정일을 YYYY-MM-DD로 적는다"));
+      else if (d > now + DAY) issues.push(issue("future-date", "block", `${e.source}: 문서 날짜가 미래다`, "문서의 실제 날짜를 적는다"));
     }
   }
 
   if (infeasible) {
-    const primary = supporting.filter((e) => c.primaryTypes.includes(e.type));
+    const primary = supporting.filter((e) => c.primaryTypes.includes(effectiveType(e)));
     if (primary.length === 0) issues.push(issue("no-primary", "block", "불가능을 뒷받침하는 1차 근거(공식 문서·변경 이력·도구 출력)가 없다", "공식 출처나 실제 시도 결과(tool-output)를 적는다"));
     const roots = new Set(supporting.map((e) => rootDomain(host(e.source))).filter(Boolean));
     if (roots.size < c.minIndependentSources) issues.push(issue("single-source", "block", `독립된 출처가 ${roots.size}곳뿐이다(최소 ${c.minIndependentSources})`, "다른 도메인·다른 종류의 출처로 교차 확인한다"));
 
     // A newer primary source that says the opposite beats an older one (the YouTube case: a 2026 changelog reversed a 2020 rule).
-    const date = (e) => Date.parse(e.date ?? "") || 0;
-    const newestSupport = Math.max(0, ...supporting.map(date));
-    const newer = contradicting.filter((e) => c.primaryTypes.includes(e.type) && date(e) > newestSupport);
-    if (newer.length) issues.push(issue("contradicted-by-newer", "block", `더 새로운 1차 출처가 반대로 말한다: ${newer.map((e) => e.source).join(", ")}`, "그쪽을 따르고 판단을 철회·갱신한다"));
+    // Contradicting primary evidence must be strictly OLDER than every supporting date to be ignored; a missing/invalid date or the same day counts as contradicting.
+    const date = (e) => dateMs(e.date);
+    const newestSupport = Math.max(0, ...supporting.map((e) => date(e)).filter(Number.isFinite));
+    const newer = contradicting.filter((e) => c.primaryTypes.includes(effectiveType(e)) && (!Number.isFinite(date(e)) || date(e) >= newestSupport));
+    if (newer.length) issues.push(issue("contradicted-by-newer", "block", `1차 출처가 반대로 말하고 더 새롭거나 같은 날이거나 날짜를 알 수 없다: ${newer.map((e) => e.source).join(", ")}`, "그쪽을 따르고 판단을 철회·갱신한다"));
 
     const routes = (r.alternatives ?? []).filter((a) => a.route);
     const settled = routes.filter((a) => (a.status === "tried" && String(a.result ?? "").trim()) || (a.status === "ruled-out" && String(a.reason ?? "").trim()));
@@ -96,7 +120,7 @@ export function reviewJudgment(r, { now = Date.now(), policy = loadPolicy() } = 
     if (settled.length < c.minRoutesConsidered || untried.length) issues.push(issue("untried-routes", "block", `시도했거나 근거 있게 배제한 경로가 ${settled.length}개${untried.length ? `, 미시도 ${untried.length}개 남음` : ""}(최소 ${c.minRoutesConsidered})`, "남은 경로를 시도하거나 배제 이유를 적는다"));
 
     const rv = r.independentReview;
-    if (!rv || !rv.by || String(rv.by) === String(r.author) || !rv.result) issues.push(issue("no-independent-review", "block", "작성자가 아닌 다른 스레드·검증자의 독립 재검토가 없다", "다른 스레드에 근거를 주고 재검토를 받는다"));
+    if (!rv || !rv.by || norm(rv.by) === norm(r.author) || !rv.result) issues.push(issue("no-independent-review", "block", "작성자가 아닌 다른 스레드·검증자의 독립 재검토가 없다", "다른 스레드에 근거를 주고 재검토를 받는다"));
     else if (rv.result === "overturned") issues.push(issue("review-overturned", "block", "독립 재검토가 판단을 뒤집었다", "불가능 판단을 철회하고 해당 경로를 시도한다"));
     else if (rv.result === "inconclusive") issues.push(issue("review-inconclusive", "block", "독립 재검토가 결론을 못 냈다", "unknown으로 두고 추가 확인한다"));
   }
