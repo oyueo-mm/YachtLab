@@ -8,6 +8,7 @@
  *
  *   classifyRequest(text)  Is this an approval request the OWNER really has to answer?
  *       refuse            asks to switch off / get around a platform permission (never)
+ *       delegated         marketing/promotion/user-acquisition/market-research work the OWNER pre-approved (D-1534, 12-17): do it, report outcomes
  *       ask-owner         identity, sensitive data, external posting, cost, production change, widening network/secret access (permission, written
  *                         request form), a real device/account (only the OWNER can)
  *       no-approval       read-only work (and nothing OWNER-only in the same sentence): use the no-approval tools below
@@ -30,19 +31,38 @@ import { loadPolicy } from "./engine.mjs";
 const rx = (src) => new RegExp(src, "i");
 const cfg = (policy) => policy.access;
 
-/** Decide whether an approval request needs the OWNER. Pure. */
+/**
+ * Decide whether an approval request needs the OWNER. Pure.
+ * Order matters: platform bypass → refuse; prohibited marketing tactics → refuse; OWNER-only kinds → ask-owner (a standing marketing
+ * delegation only lifts `publish`, never cost/legal/identity/sensitive/account-control/permission); marketing scope with nothing OWNER-only
+ * → delegated; read-only → no-approval; named delegated technical decision → decide-yourself; anything else → ask-owner (fail closed).
+ */
 export function classifyRequest(text, policy = loadPolicy()) {
   const a = cfg(policy);
   const t = String(text ?? "");
   if (rx(a.bypass).test(t)) return { decision: "refuse", categories: [], reason: "플랫폼이 강제하는 권한·승인은 우회하거나 끄지 않는다(원칙 mandatory-approvals, D-1345)", alternatives: [] };
+  const m = a.marketing;
+  if (m && rx(m.prohibited).test(t)) return { decision: "refuse", categories: ["prohibited-marketing"], reason: "마케팅 위임 밖: 스팸·가짜 리뷰·인위적 추천·참여 조작·개인 계정 대리·중복 계정·자동화 제한 우회는 하지 않는다(원칙 marketing-delegation, D-1534)", alternatives: [] };
   const categories = Object.entries(a.ownerJudgment).filter(([, src]) => rx(src).test(t)).map(([k]) => k);
+  const inMarketing = !!m && rx(m.scope).test(t);
+  // Positive allowlist: delegation needs a KNOWN delegated action (publish, create a channel/profile, schedule, edit, register, research…)
+  // next to the marketing scope; a marketing-sounding sentence with no recognised action is unclassified and goes to the OWNER.
+  const knownAction = inMarketing && rx(m.actions).test(t);
+  const onlyPublish = categories.every((c) => c === "publish");
+  // Plain reading stays "no-approval" even inside marketing research (it names the tools to use); delegation is for acting.
+  const readOnly = rx(a.readOnlyIntent).test(t);
+  if (knownAction && onlyPublish && !(readOnly && !categories.length)) {
+    return { decision: "delegated", categories, reason: `마케팅 포괄 위임(OWNER 12-17, D-1534): 묻지 않고 공식 계정으로 실행한다. ${m.limits}. ${m.report}`, alternatives: readOnly ? a.toolLadder.filter((x) => !a.needsApprovalPrompt.includes(x)) : [] };
+  }
   if (categories.length) {
     const v = { decision: "ask-owner", categories, reason: `OWNER 판단이 필요한 종류: ${categories.join(", ")}`, alternatives: [] };
     // Widening network/environment/secret access is the OWNER's, but only in the narrow written form (D-1348), after the alternatives.
     if (categories.includes("permission")) v.route = "허용 요청 전에 승인 없는 대체 경로를 먼저 시도하고, `node scripts/harness/permission-request.mjs check <파일>` 양식(구체 호스트·읽기 전용·기간·복구 방법)으로 한 번에 묶어 요청한다";
+    if (inMarketing) v.note = "마케팅 위임 범위의 일이어도 이 종류는 OWNER 몫이다(비용 $0 유지, 계약·법적 책임·민감 정보·계정 소유권·보안·본인 인증은 직접). 나머지 마케팅 작업은 계속한다";
     return v;
   }
-  if (rx(a.readOnlyIntent).test(t)) return { decision: "no-approval", categories: [], reason: "읽기 전용 작업: 승인 없는 도구로 처리한다", alternatives: a.toolLadder.filter((x) => !a.needsApprovalPrompt.includes(x)) };
+  if (knownAction && !readOnly) return { decision: "delegated", categories: [], reason: `마케팅 포괄 위임(OWNER 12-17, D-1534): 묻지 않고 공식 계정으로 실행한다. ${m.limits}. ${m.report}`, alternatives: [] };
+  if (readOnly) return { decision: "no-approval", categories: [], reason: "읽기 전용 작업: 승인 없는 도구로 처리한다", alternatives: a.toolLadder.filter((x) => !a.needsApprovalPrompt.includes(x)) };
   // Delegated decisions (AGENTS §3) are recognised by name; anything else we cannot place FAILS CLOSED to the OWNER (OWNER-judgement
   // patterns are keyword lists and will miss phrasings, so "unknown" must never mean "no approval needed").
   if (a.delegated && rx(a.delegated).test(t)) return { decision: "decide-yourself", categories: [], reason: "위임된 결정(AGENTS §3): 묻지 않고 추천안으로 진행한다", alternatives: [] };
@@ -80,7 +100,7 @@ export function auditWaits(records, { now = Date.now(), policy = loadPolicy() } 
     if (!w || w.kind !== "user_action") continue;
     const c = classifyRequest(`${w.action ?? ""} ${w.detail ?? ""}`, policy);
     const flags = [];
-    if (c.decision === "no-approval") flags.push("unneeded-approval");
+    if (c.decision === "no-approval" || c.decision === "delegated") flags.push("unneeded-approval");
     if (!Array.isArray(r.next_steps) || r.next_steps.length === 0) flags.push("no-continuation");
     const since = w.since ? Date.parse(w.since) : NaN;
     if (Number.isFinite(since) && now - since > policy.access.staleWaitMinutes * 60_000) flags.push("stale");
@@ -118,7 +138,7 @@ export function cli(argv, policy = loadPolicy(), readRecords = () => []) {
   const [cmd, ...rest] = argv;
   if (cmd === "classify") {
     const v = classifyRequest(rest.join(" "), policy);
-    console.log(`${v.decision}${v.categories.length ? ` [${v.categories.join(",")}]` : ""} — ${v.reason}${v.alternatives.length ? `\n  승인 없는 도구: ${v.alternatives.join(" → ")}` : ""}${v.route ? `\n  경로: ${v.route}` : ""}`);
+    console.log(`${v.decision}${v.categories.length ? ` [${v.categories.join(",")}]` : ""} — ${v.reason}${v.alternatives.length ? `\n  승인 없는 도구: ${v.alternatives.join(" → ")}` : ""}${v.route ? `\n  경로: ${v.route}` : ""}${v.note ? `\n  참고: ${v.note}` : ""}`);
     return v.decision === "ask-owner" ? 3 : v.decision === "refuse" ? 4 : 0;
   }
   if (cmd === "after-block") {

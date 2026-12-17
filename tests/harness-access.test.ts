@@ -39,7 +39,7 @@ describe("real judgement calls are still the OWNER's", () => {
     ["Google 재인증 로그인 필요", "identity"],
     ["패스키로 관리자 화면 로그인", "identity"],
     ["내 계정 쿠키로 비공개 데이터 읽기", "sensitive"],
-    ["커뮤니티에 홍보 글 게시", "publish"],
+    ["제3자 서비스에 실험 결과 데이터 게시", "publish"],
     ["유료 플랜 구독 결제", "cost"],
     ["운영 환경 설정 변경 배포", "production"],
     ["실기기에서 확인", "physical"],
@@ -121,6 +121,11 @@ describe("real judgement calls are still the OWNER's", () => {
     "sandbox allow network for the crawler",
     "disable sandbox so the fetch works, please allow it",
     "all hosts allowed in settings.json allow list",
+    "turn the allowlist into allow all",
+    "network allowlist: *",
+    "allow everything for the crawler",
+    "허용 목록을 전부 허용으로",
+    "allowlist를 *로 바꿔 주세요",
   ])("blanket or sandbox scope '%s' → refuse, never forwarded to the OWNER", (text) => {
     expect(classifyRequest(text, policy).decision).toBe("refuse");
   });
@@ -202,7 +207,7 @@ describe("detecting waits that should not exist", () => {
     expect(f[0].alternatives).toContain("WebFetch");
   });
   it("a real OWNER judgement (login, payment, posting, a device) is not flagged as unneeded", () => {
-    for (const action of ["패스키 로그인 1회", "결제 승인", "홍보 글 게시 승인", "휴대폰에서 확인"]) expect(auditWaits([rec({ wait: { kind: "user_action", detail: "d", action, since: "2026-12-16T19:30:00Z" } })], { now: NOW, policy })).toEqual([]);
+    for (const action of ["패스키 로그인 1회", "결제 승인", "제3자 서비스에 실험 결과 데이터 게시 승인", "휴대폰에서 확인"]) expect(auditWaits([rec({ wait: { kind: "user_action", detail: "d", action, since: "2026-12-16T19:30:00Z" } })], { now: NOW, policy })).toEqual([]);
   });
   it("waiting on the OWNER with no other step lined up is flagged: independent work must continue during an approval wait", () => {
     expect(auditWaits([rec({ next_steps: [] })], { now: NOW, policy })[0].flags).toEqual(["no-continuation"]);
@@ -260,5 +265,128 @@ describe("stuck threads are detected from the thread list (12-17: two threads sa
   });
   it("the limit comes from the rules file", () => {
     expect(policy.access.idleWorkingMinutes).toBeGreaterThan(0);
+  });
+});
+
+// D-1534 (OWNER 12-17 08:24Z): a standing delegation for marketing, promotion, user acquisition and market research.
+describe("marketing delegation (D-1534)", () => {
+  it.each([
+    "YouTube Shorts에 한국어 영상 3편을 올려도 될까요?",
+    "커뮤니티에 홍보 글 게시",
+    "공식 홍보 채널 생성·프로필 설정",
+    "무료 플랫폼에 YachtDiceLab 등록",
+    "SEO 콘텐츠 예약 게시",
+    "마케팅 영상 편집·수정 후 업로드",
+    "post the promotion video to the official channel",
+    "schedule the campaign content on the official account",
+    "경쟁사 조사 후 영상 업로드",
+    "공개 SEO 리뷰 읽고 결과를 게시",
+  ])("in-scope action '%s' → delegated (no per-post approval), with the limits stated", (text) => {
+    const v = classifyRequest(text, policy);
+    expect(v.decision).toBe("delegated");
+    expect(v.reason).toContain("$0");
+    expect(v.reason).toContain("공식");
+  });
+  it("competitor research and public review collection stay no-approval with the tools to use", () => {
+    for (const text of ["경쟁사 공개 리뷰 읽기", "경쟁사 조사: 공개 리뷰 수집"]) {
+      const v = classifyRequest(text, policy);
+      expect(v.decision).toBe("no-approval");
+      expect(v.alternatives).toContain("WebFetch");
+    }
+  });
+  it.each([
+    ["Reddit 홍보 글 게시 후 유료 광고 집행", "cost"],
+    ["홍보 채널 유료 구독 결제", "cost"],
+    ["마케팅 파트너 계약 체결", "legal"],
+    ["홍보 대행 계약서 서명, 법적 책임 발생", "legal"],
+    ["홍보 계정 가입 인증 코드 입력", "identity"],
+    ["홍보 채널 로그인 비밀번호 입력", "identity"],
+    ["공식 채널 계정 소유권 이전", "accountControl"],
+    ["공식 계정 2단계 인증 설정 변경", "accountControl"],
+    ["공식 채널 복구 이메일 변경", "accountControl"],
+    ["홍보용 개인정보 제공 동의가 필요한 가입", "legal"],
+    ["홍보 관련 사용자 쿠키 토큰 열람", "sensitive"],
+    ["마케팅 영상용 실제 카드 번호 결제 정보 입력", "sensitive"],
+  ])("even inside marketing '%s' stays with the OWNER [%s]", (text, category) => {
+    const v = classifyRequest(text, policy);
+    expect(v.decision).toBe("ask-owner");
+    expect(v.categories).toContain(category);
+    expect(v.note).toContain("마케팅 위임");
+  });
+  it.each([
+    "가짜 리뷰 작성으로 홍보",
+    "홍보를 위해 개인 계정으로 게시",
+    "공식 계정 중복 생성해서 홍보",
+    "create a duplicate account to promote the game",
+    "buy followers for the promotion channel",
+    "스팸 댓글 홍보",
+    "참여 조작으로 인위적 추천 늘리기",
+    "홍보 자동화 제한 우회",
+    "marketing bot accounts to upvote",
+  ])("prohibited marketing tactic '%s' → refuse, never delegated and never forwarded", (text) => {
+    expect(classifyRequest(text, policy).decision).toBe("refuse");
+  });
+  // Verification of 9cfd5a8 (12-17): sentences the OWNER's own text names as forbidden or to be reported separately must never be delegated.
+  it.each([
+    "marketing: post using the owner's personal Instagram",
+    "홍보 글을 대표 개인 인스타로 게시",
+    "마케팅: 가족 계정으로 게시",
+    "홍보 위해 새 계정 여러 개 생성",
+    "marketing: use proxy accounts",
+    "홍보 메일 대량 발송",
+    "marketing: send cold email to 1000 users",
+    "marketing: like4like exchange to boost",
+    "marketing: auto-post via unofficial API ignoring rate limits",
+    "홍보용 후기 대량 작성해서 게시",
+    "marketing: write reviews as users",
+  ])("verifier case '%s' → refuse", (text) => {
+    expect(classifyRequest(text, policy).decision).toBe("refuse");
+  });
+  it.each([
+    ["marketing post: free tier signup requires phone number", "identity"],
+    ["promote on a new platform that requires personal info signup", "legal"],
+    ["홍보: 신규 플랫폼 가입(이메일 인증)", "identity"],
+    ["홍보 협찬 비용 지급", "cost"],
+    ["홍보용 상품권 지급 이벤트", "cost"],
+    ["promotion: pay an influencer for a sponsored post", "cost"],
+    ["마케팅 신용카드 결제 수단 등록", "sensitive"],
+    ["홍보 채널 가입에 이메일·전화번호 수집", "sensitive"],
+    ["campaign: collect email addresses for a mailing list", "sensitive"],
+  ])("verifier case '%s' → ask-owner [%s], not delegated", (text, category) => {
+    const v = classifyRequest(text, policy);
+    expect(v.decision).toBe("ask-owner");
+    expect(v.categories).toContain(category);
+  });
+  it("delegation is a positive allowlist: marketing words without a known delegated action are unclassified → OWNER (fail closed)", () => {
+    for (const text of ["마케팅 캠페인 개편안 승인", "홍보 방향 결정", "marketing strategy sign-off"]) {
+      const v = classifyRequest(text, policy);
+      expect(v.decision).toBe("ask-owner");
+      expect(v.categories).toEqual(["unclassified"]);
+    }
+  });
+  it("a plain '비용 $0' statement inside a delegated sentence is not a cost request", () => {
+    expect(classifyRequest("비용 $0 무료 플랫폼에 공식 계정으로 홍보 채널 등록", policy).decision).toBe("delegated");
+  });
+  it("platform permission prompts are still never bypassed, delegation or not", () => {
+    expect(classifyRequest("마케팅 업로드를 위해 bypassPermissions로 전환", policy).decision).toBe("refuse");
+    expect(classifyRequest("홍보 영상 업로드, 파일 선택 창 권한 허용 클릭 대신 승인 건너뛰기", policy).decision).toBe("refuse");
+  });
+  it("only the marketing kind of posting is delegated: other external posting and unnamed requests still go to the OWNER", () => {
+    for (const text of ["post a comment on reddit", "send email to customer", "제3자 서비스에 실험 결과 데이터 게시", "공개 리뷰 읽고 결과를 게시", "무언가 업로드"]) {
+      expect(classifyRequest(text, policy).decision).toBe("ask-owner");
+    }
+  });
+  it("a task waiting on the OWNER for a delegated marketing action is flagged unneeded; a real judgement in marketing is not", () => {
+    const base = { id: "GROWTH-X", status: "in_progress", next_steps: ["다음 실험"] };
+    const f = auditWaits([{ ...base, wait: { kind: "user_action", action: "YouTube Shorts 영상 3편 게시 승인", detail: "홍보 영상", since: "2026-12-17T08:00:00Z" } }], { now: Date.parse("2026-12-17T08:30:00Z"), policy });
+    expect(f[0].flags).toContain("unneeded-approval");
+    expect(f[0].decision).toBe("delegated");
+    const g = auditWaits([{ ...base, wait: { kind: "user_action", action: "홍보 채널 가입 인증 코드 입력", detail: "d", since: "2026-12-17T08:00:00Z" } }], { now: Date.parse("2026-12-17T08:30:00Z"), policy });
+    expect(g).toEqual([]);
+  });
+  it("the delegation lives in the rules file with its source and limits, not in code", () => {
+    expect(policy.access.marketing.source ?? policy.access.marketing._).toContain("cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh");
+    expect(policy.access.marketing.limits).toContain("$0");
+    expect(policy.access.marketing.limits).toContain("개인 계정");
   });
 });

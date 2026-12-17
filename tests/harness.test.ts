@@ -229,10 +229,14 @@ describe("harness hook adapter", () => {
 });
 
 describe("single source of truth", () => {
-  const expected = ["automation-first", "chrome-first", "minimal-owner-intervention", "parallel-independent-work", "no-duplicate-work", "no-extra-cost", "respect-decisions", "independent-verification", "mandatory-approvals", "policy-self-protection", "least-permission-expansion", "read-only-first"];
+  const expected = ["automation-first", "chrome-first", "minimal-owner-intervention", "parallel-independent-work", "no-duplicate-work", "no-extra-cost", "respect-decisions", "independent-verification", "mandatory-approvals", "policy-self-protection", "least-permission-expansion", "read-only-first", "marketing-delegation"];
   it("the permanent principles are exactly the ones the OWNER asked for, with unique ids", () => {
     expect(policy.principles.map((p: any) => p.id)).toEqual(expected);
     for (const p of policy.principles) { expect(p.text.length).toBeGreaterThan(20); expect(p.short.length).toBeGreaterThan(5); }
+  });
+  it("marketing-delegation (OWNER 12-17): pre-approved marketing work on the official accounts; only cost, contracts, identity, ownership and security stay with the OWNER", () => {
+    const t = policy.principles.find((p: any) => p.id === "marketing-delegation").text;
+    for (const needle of ["공식 계정", "게시물·영상 단위", "개인 계정", "스팸", "가짜 리뷰", "$0", "유료 결제", "계약", "본인 인증", "계정 소유권", "최종 의사결정권자", "우회·해제하지 않고", "다른 작업을 계속"]) expect(t).toContain(needle);
   });
   it("read-only-first (OWNER 12-16): no-approval tools first, continue on a block, no bypass, approval only for real judgement calls", () => {
     const t = policy.principles.find((p: any) => p.id === "read-only-first").text;
