@@ -289,15 +289,30 @@ export function goLinkKey(path, channelIds) {
   return m && channelIds.has(m[1]) ? `${m[1]}|${m[2]}` : null;
 }
 
+/**
+ * Challenge links /c/<number>/<score>/ (X13, D-1557): the player-made link of the daily challenge. Each one is its own path, so
+ * the page of 1,000 rows (largest first) may leave out single requests of a busy week: the figures are a lower bound.
+ * Only the shape is kept (a random 6-12 character number and a score), never a path that does not match it.
+ */
+export function challengeLinkId(path) {
+  const m = /^\/c\/([a-z2-9]{6,12})\/\d{1,3}\/?$/.exec(String(path ?? "").split(/[?#]/)[0]);
+  return m ? m[1] : null;
+}
+
 export async function collectGoLinksByDay(fetchFn, token, ctx, w, metrics, channelIds) {
   const raw = await grouped(fetchFn, token, "http.goLinks", ctx, { node: HTTP, filter: httpScope(null, w), dims: ["date", "clientRequestPath"], order: "count_DESC", limit: 1000, metrics });
   const rows = [];
+  const challenge = new Map();
   for (const r of raw) {
+    const cid = challengeLinkId(r.dimensions?.clientRequestPath);
+    if (cid) challenge.set(cid, (challenge.get(cid) ?? 0) + num(r.count) * (si(r) ?? 1));
     const key = goLinkKey(r.dimensions?.clientRequestPath, channelIds);
     const date = String(r.dimensions?.date ?? "").slice(0, 10);
     if (key) rows.push({ ...metricRow(r, ""), key, date });
   }
   return {
+    // distinct links entered and requests across them (edge requests, no dedupe, no bot exclusion; a lower bound, see challengeLinkId)
+    challenge: { links: challenge.size, requests: [...challenge.values()].reduce((a, b) => a + b, 0) },
     total: mergeBy(rows, (r) => r.key).slice(0, 100),
     // one row per day and link: the harness counts a channel only from the day it was posted, so test requests before that never reach its result
     daily: mergeBy(rows.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date)).map((r) => ({ ...r, key: `${r.date}|${r.key}` })), (r) => r.key).slice(0, 500).map(({ date, ...r }) => r),
@@ -355,7 +370,7 @@ export async function collectHttp(fetchFn, token, cfg, now, errors) {
     daily, status, cache, source, hosts, paths, countries, devices, errorPaths,
     bots: await guard("bots", () => probeBots(fetchFn, token, cfg, w, ctx, metrics)),
     campaigns: await guard("campaigns", () => collectCampaigns(fetchFn, token, ctx, w, metrics)),
-    ...(await (async () => { const g = await guard("goLinks", () => collectGoLinksByDay(fetchFn, token, ctx, w, metrics, registryChannelIds())); return { goLinks: g?.total ?? null, goLinksDaily: g?.daily ?? null }; })()),
+    ...(await (async () => { const g = await guard("goLinks", () => collectGoLinksByDay(fetchFn, token, ctx, w, metrics, registryChannelIds())); return { goLinks: g?.total ?? null, goLinksDaily: g?.daily ?? null, challengeLinks: g?.challenge ?? null }; })()),
   };
 }
 

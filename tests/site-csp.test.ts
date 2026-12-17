@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs build script
-import { cspReportOnly, headersFile, inlineScriptHashes } from "../scripts/site/build-site.mjs";
+import { cspReportOnly, headersFile, inlineScriptHashes, redirectsFile } from "../scripts/site/build-site.mjs";
 
 describe("SECURITY-2 P-7: site CSP (enforced, D-1481)", () => {
   it("hashes own inline scripts and skips JSON-LD, external and empty scripts", () => {
@@ -52,5 +52,18 @@ describe("SECURITY-2 P-7: site CSP (enforced, D-1481)", () => {
     expect(csp).not.toMatch(/googlesyndication|doubleclick|googletagmanager|adservice/);
     expect(csp).toContain("img-src 'self' data: blob:");
     expect(csp).not.toMatch(/frame-src/); // frames fall back to default-src 'self'
+  });
+});
+
+describe("challenge link redirect (D-1557)", () => {
+  it("sends /c/<number>/<score>/ to the query form with the registered campaign codes, and nowhere else", () => {
+    const rules = redirectsFile().split("\n").filter((l: string) => l && !l.startsWith("#"));
+    expect(rules).toHaveLength(2);
+    for (const rule of rules) {
+      const [from, to, code] = rule.split(" ");
+      expect(from).toMatch(/^\/c\/:id\/:t\/?$/);
+      expect(to).toBe("/?ch=:id&t=:t&utm_source=share&utm_medium=referral&utm_campaign=c006&utm_content=k013#daily");
+      expect(code).toBe("302");
+    }
   });
 });

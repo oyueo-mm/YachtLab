@@ -1,6 +1,6 @@
 {
  "schema": "experiments-1",
- "updated": "2026-12-16",
+ "updated": "2026-12-17",
  "note": "예상(hypothesis·predicted·rule)은 시작 전에 적고 잠근다. result·learning은 끝난 뒤에만. n이 rule.min_n보다 작으면 결론은 '보류'. 점수 = impact×confidence×measurability÷(dev+risk), 각 1~5. 기존 X01~X09는 EXPERIMENT-REGISTER.md.",
  "capacity": 2,
  "experiments": [
@@ -127,14 +127,14 @@
   },
   {
    "id": "X13",
-   "title": "도전장 링크의 경로화(측정 가능한 바이럴 루프)",
+   "title": "도전장 링크의 경로화(/c/<번호>/<점수>/, 재유입 집계)",
    "methods": [
     6,
     10
    ],
-   "hypothesis": "도전장 링크를 경로형으로 바꾸면 생성 수 대비 재유입을 셀 수 있다(지금은 쿼리라 집계 불가).",
-   "predicted": "[추정] 생성 대비 재유입 0.1~0.5",
-   "design": "도전장 링크를 /c/<코드>/ 같은 정적 경로 진입으로 두고 등록부 코드를 붙인다(서버·기록 없음 유지). 설계 먼저",
+   "hypothesis": "도전장 링크를 경로형으로 바꾸면 만든 링크가 다시 열린 횟수를 셀 수 있다(쿼리형은 집계 불가). 링크당 평균 1회 이상이면 확장한다.",
+   "predicted": "[추정] 링크당 재유입 요청 0.1~0.5",
+   "design": "도전장 링크를 /c/<번호>/<점수>/ 경로로 만들고 사이트가 기존 쿼리형(c006·k013)으로 302 이동한다(site _redirects). 에지 경로 집계로 고유 링크 수·요청 수를 세고(http.challengeLinks, 하한), 생성 수는 PLAY_STATS가 꺼져 있어 못 센다. 서버·기록 없음 유지, 옛 쿼리형 링크도 그대로 동작",
    "cost": {
     "cash": "0",
     "hours": "개발 약 6시간"
@@ -146,20 +146,20 @@
     "dev": 2,
     "risk": 1
    },
-   "status": "design",
+   "status": "running",
    "rule": {
-    "metric": "challenge_reentry_ratio",
+    "metric": "challenge_requests_per_link",
     "min_n": 50,
-    "expand_at": 0.3,
-    "stop_below": 0.05
+    "expand_at": 1.0,
+    "stop_below": 0.2
    },
    "gate": "제품 변경(독립 검증, 개인정보 영향 없음 확인)",
-   "measure": "도전장 생성 수(클라이언트 이벤트 없음 → 경로 요청 수로만) 대비 경로 요청 수",
+   "measure": "스냅샷 http.challengeLinks = {고유 링크 수, 요청 수}(에지 요청 수, 중복·봇 제외 없음, 하한). 링크당 평균 요청이 재유입 대리 지표. 생성 수 대비 비율은 PLAY_STATS 별도 승인 전까지 못 구함 → 판정 보류",
    "evidence": {
     "grade": "C",
     "src": "methods #6·#10, 이번 점검에서 쿼리 집계 불가 확인"
    },
-   "started": null,
+   "started": "2026-12-17",
    "ended": null,
    "result": null,
    "learning": null,
