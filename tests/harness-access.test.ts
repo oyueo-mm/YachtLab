@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 // @ts-expect-error plain ESM scripts without types
-import { classifyRequest, planAfterBlock, auditThreads, auditWaits, summarizeAudit, cli } from "../scripts/harness/access.mjs";
+import { classifyRequest, chooseEnvironment, planAfterBlock, auditThreads, auditWaits, summarizeAudit, cli } from "../scripts/harness/access.mjs";
 // @ts-expect-error plain ESM scripts without types
 import { loadPolicy } from "../scripts/harness/engine.mjs";
 
@@ -448,7 +448,7 @@ describe("marketing delegation (D-1534)", () => {
   ])("regular marketing work '%s' needs no OWNER", (text) => {
     expect(["no-approval", "delegated"]).toContain(classifyRequest(text, policy).decision);
   });
-  it("a blocked marketing action walks the ladder (official API → scheduler/draft → allowed browser tool → one OWNER-assisted step), never waits, and always names other work", () => {
+  it("a blocked marketing action walks the ladder (official API → scheduler/draft → allowed browser tool → local device tool → one OWNER-assisted step), never waits, and always names other work", () => {
     const blocked = { source: "홍보 영상 파일 업로드 게시", blockedTool: "upload", reason: "업로드 막힘", independentWork: ["리뷰 분석"] };
     const p1 = planAfterBlock(blocked, policy);
     expect(p1).toMatchObject({ action: "use-alternative", rung: "official-api" });
@@ -456,11 +456,14 @@ describe("marketing delegation (D-1534)", () => {
     expect(p2).toMatchObject({ action: "use-alternative", rung: "platform-scheduler-or-draft" });
     const p3 = planAfterBlock({ ...blocked, tried: ["official-api", "platform-scheduler-or-draft"] }, policy);
     expect(p3).toMatchObject({ action: "use-alternative", rung: "allowed-browser-tool" });
-    const p4 = planAfterBlock({ ...blocked, tried: ["official-api", "platform-scheduler-or-draft", "allowed-browser-tool"] }, policy);
+    const p3b = planAfterBlock({ ...blocked, tried: ["official-api", "platform-scheduler-or-draft", "allowed-browser-tool"] }, policy);
+    expect(p3b).toMatchObject({ action: "use-alternative", rung: "local-device-tool" });
+    expect(p3b.environment.id).toBe("local-device");
+    const p4 = planAfterBlock({ ...blocked, tried: ["official-api", "platform-scheduler-or-draft", "allowed-browser-tool", "local-device-tool"] }, policy);
     expect(p4.action).toBe("owner-assisted-step");
     const p5 = planAfterBlock({ ...blocked, tried: policy.access.marketing.actionLadder }, policy);
     expect(p5.action).toBe("owner-assisted-step");
-    for (const p of [p1, p2, p3, p4, p5]) expect(p.continueWith).toEqual({ kind: "other-work", item: "리뷰 분석" });
+    for (const p of [p1, p2, p3, p3b, p4, p5]) expect(p.continueWith).toEqual({ kind: "other-work", item: "리뷰 분석" });
   });
   it("a blocked marketing sentence that is really cost/identity/permission is not laddered: identity skips, prohibited refuses", () => {
     const refuse = planAfterBlock({ source: "홍보: 크롤링 봇 댓글", blockedTool: "x", reason: "막힘" }, policy);
@@ -468,9 +471,41 @@ describe("marketing delegation (D-1534)", () => {
     const skip = planAfterBlock({ source: "홍보 채널 가입 본인 인증", blockedTool: "x", reason: "인증 코드 필요" }, policy);
     expect(skip.action).toBe("skip-source");
   });
+  // D-1536 (OWNER 12-17 10:37Z): execution environment by task type.
+  it.each([
+    ["버그 수정 PR 시험 추가", "cloud-dev"],
+    ["fix the build and add a test", "cloud-dev"],
+    ["경쟁 서비스 공개 리뷰 수집", "public-read"],
+    ["market research on competitor apps", "public-read"],
+    ["유튜브 스튜디오 채널 설정 변경", "chrome"],
+    ["홍보 영상 파일 업로드 대화상자에서 로컬 영상 선택", "local-device"],
+    ["upload a local video through the file picker", "local-device"],
+    ["가입 본인 인증 코드 입력", "owner-only"],
+    ["solve the captcha on signup", "owner-only"],
+    ["홍보 영상 소재 제작", "cloud-dev"],
+  ])("environment for '%s' → %s", (task, id) => {
+    expect(chooseEnvironment(task, policy).primary.id).toBe(id);
+  });
+  it("an unrecognised task starts in the lightest environment (cloud) and says it is a default; a mixed task is split step by step", () => {
+    const d = chooseEnvironment("그냥 뭔가", policy);
+    expect(d.matched).toBe(false);
+    expect(d.primary.env).toContain("클라우드");
+    const m = chooseEnvironment("홍보 영상 스크립트 코드 수정 후 로컬 영상 업로드", policy);
+    expect(m.split).toBe(true);
+    expect(m.steps.map((x: any) => x.id)).toEqual(["local-device", "cloud-dev"]);
+  });
+  it("owner-only environment never lists a tool and local-device never offers to click approvals", () => {
+    const envs = policy.access.environments;
+    expect(envs.find((e: any) => e.id === "owner-only").tools).toEqual([]);
+    expect(envs.find((e: any) => e.id === "local-device").note).toContain("누르지 않고");
+  });
+  it("the CLI answers `access env` without side effects", () => {
+    expect(cli(["env", "버그 수정 PR 시험 추가"], policy)).toBe(0);
+  });
   it("the ladder lives in the rules file and ends with the OWNER-assisted step", () => {
     const l = policy.access.marketing.actionLadder;
     expect(l[0]).toBe("official-api");
     expect(l[l.length - 1]).toBe("owner-assisted-step");
+    expect(l).toContain("local-device-tool");
   });
 });

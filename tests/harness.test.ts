@@ -229,7 +229,7 @@ describe("harness hook adapter", () => {
 });
 
 describe("single source of truth", () => {
-  const expected = ["automation-first", "chrome-first", "minimal-owner-intervention", "parallel-independent-work", "no-duplicate-work", "no-extra-cost", "respect-decisions", "independent-verification", "mandatory-approvals", "policy-self-protection", "least-permission-expansion", "read-only-first", "marketing-delegation"];
+  const expected = ["automation-first", "chrome-first", "minimal-owner-intervention", "parallel-independent-work", "no-duplicate-work", "no-extra-cost", "respect-decisions", "independent-verification", "mandatory-approvals", "policy-self-protection", "least-permission-expansion", "read-only-first", "marketing-delegation", "environment-selection"];
   it("the permanent principles are exactly the ones the OWNER asked for, with unique ids", () => {
     expect(policy.principles.map((p: any) => p.id)).toEqual(expected);
     for (const p of policy.principles) { expect(p.text.length).toBeGreaterThan(20); expect(p.short.length).toBeGreaterThan(5); }
@@ -237,6 +237,10 @@ describe("single source of truth", () => {
   it("marketing-delegation (OWNER 12-17): pre-approved marketing work on the official accounts; only cost, contracts, identity, ownership and security stay with the OWNER", () => {
     const t = policy.principles.find((p: any) => p.id === "marketing-delegation").text;
     for (const needle of ["공식 계정", "게시물·영상 단위", "개인 계정", "스팸", "가짜 리뷰", "$0", "유료 결제", "계약", "본인 인증", "계정 소유권", "최종 의사결정권자", "우회·해제하지 않고", "다른 작업을 계속", "공식 API", "제품 개선", "신규 이용자 확보"]) expect(t).toContain(needle);
+  });
+  it("environment-selection (OWNER 12-17 10:37Z): task type decides cloud / read tools / local device / Chrome; control permission is not an approval waiver", () => {
+    const t = policy.principles.find((p: any) => p.id === "environment-selection").text;
+    for (const needle of ["클라우드 세션", "WebSearch", "로컬 장치", "Claude in Chrome", "사다리", "승인 면제가 아니다", "Approve·Allow", "본인 인증·CAPTCHA·결제", "access env"]) expect(t).toContain(needle);
   });
   it("read-only-first (OWNER 12-16): no-approval tools first, continue on a block, no bypass, approval only for real judgement calls", () => {
     const t = policy.principles.find((p: any) => p.id === "read-only-first").text;
