@@ -1,12 +1,12 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 260,
-  "active": 152,
+  "tasks": 261,
+  "active": 153,
   "byStage": {
    "done": 96,
    "deploy": 9,
-   "dev": 54,
+   "dev": 55,
    "verify": 74,
    "merge": 8,
    "research": 13,
@@ -5289,6 +5289,58 @@
    "decisions": [
     "카탈로그·경제·Worker 파일을 바꾸지 않고 emoteArt 분기로 19종을 다이 엔진에 연결",
     "무료 4종의 효과음도 Lv.2로 맞춤(신규 19종 한정)"
+   ]
+  },
+  {
+   "id": "DISCOVERY-1",
+   "goal": "능동적 제품 발견·사업 운영 루프: 9개 관점 정기 발굴, 기회·가정 등록부, 평가·게이트 규칙, 기존 성장·마케팅 하네스에 통합",
+   "cycle": "DISCOVERY",
+   "track": "GROWTH",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": null,
+   "thread": "Build proactive product discovery loop",
+   "branch": "claude/project-thread-feford",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-17T11:56:00Z",
+   "lastStep": "12-17 첫 발굴 스윕 5개 관점 → 기회 9건·가정 6건 등록, discover.mjs·시험 작성, O-001 보안 패치 시험 중",
+   "nextStep": "#752 검증 후 병합, 이후 새 스윕·하네스 PR 없음",
+   "remaining": 3,
+   "remainingFirst": [
+    "#752 독립 검증·병합",
+    "하네스 연결 후속 PR과 남은 4개 관점 추가 스윕은 보류(OWNER 12-17 11:52Z: 하네스 작업 신규 확대 금지, 실행 우선)",
+    "O-005 오류 수집 등 서비스 개선 항목은 우선순위 6번 개발 대기열로 넘김"
+   ],
+   "dependsOn": [
+    "GROWTH-FIRST-1",
+    "HARNESS-ENGINEERING-1"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 0,
+    "fail": 0,
+    "total": 0
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "새 체계를 만들지 않고 EXPERIMENTS.json·VOC·CHANNELS 위에 기회·가정 등록부만 더한다(D-1590)",
+    "harness/policy.json·AGENTS.md·scripts/harness/*는 이 PR에서 건드리지 않는다",
+    "하네스 연결 후속 PR·추가 스윕 보류"
    ]
   },
   {
@@ -15224,8 +15276,14 @@
   ]
  },
  "decisions": {
-  "total": 695,
+  "total": 696,
   "latest": [
+   {
+    "n": 1590,
+    "id": "D-1590",
+    "title": "DISCOVERY-1: 능동적 발견 루프를 성장·마케팅 하네스의 발굴 단계로 둔다",
+    "file": "docs/context/decisions/D-1590.md"
+   },
    {
     "n": 1571,
     "id": "D-1571",
@@ -15459,12 +15517,6 @@
     "id": "D-1479",
     "title": "PLAY_STATS 동의 카드에 만 14세 이상 확인을 넣고, 동의 거절·철회 시 유입 원문을 지운다(COMMERCIALIZATION-1 트랙 C).",
     "file": "docs/context/decisions/D-1479.md"
-   },
-   {
-    "n": 1455,
-    "id": "D-1455",
-    "title": "광고 운영 런북과 광고 도입 시 처리방침 입력을 문서로 고정한다(COMMERCIALIZATION-1 트랙 A, D-1456 포함).",
-    "file": "docs/context/decisions/D-1455.md"
    }
   ],
   "legacyCount": 431
