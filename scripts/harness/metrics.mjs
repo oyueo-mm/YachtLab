@@ -16,6 +16,7 @@ import { readTasks, readIncidents } from "./start.mjs";
 import { summarize } from "./incident.mjs";
 import { classifyPr, loadPolicy } from "./engine.mjs";
 import { auditWaits, summarizeAudit } from "./access.mjs";
+import { summarizeJudgments } from "./judgment.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const REPO = process.env.GITHUB_REPOSITORY || "oyueo-mm/YachtLab";
@@ -40,6 +41,26 @@ export function taskMetrics(tasks, { reconcile = true } = {}) {
     // D-1532 (H-018): of the records that wait on the OWNER, how many were not needed / left nothing else lined up / are stale (proxy: text rules, not a count of platform prompts)
     owner_waits_audit: summarizeAudit(auditWaits(tasks)),
     note: "owner_questions·manual_interventions는 스레드의 자기 보고 값(과소 기록 가능). stale은 PR이 모두 병합됐는데 done이 아닌 기록(main 체크아웃 기준).",
+  };
+}
+
+/**
+ * Problem-solving quality (D-1538, OWNER 12-17 11:24Z). Everything is derived from records: incidents (wrong stops, stale evidence,
+ * unneeded OWNER interventions), task outcomes and the `judgments` arrays on task records. These are proxies for "did the agent solve the
+ * task without a wrong stop or an unneeded OWNER step"; the platform does not record prompts, per-thread success or OWNER wait time.
+ */
+export function problemSolvingMetrics(tasks, incidents, { policy = loadPolicy() } = {}) {
+  const count = (cats) => incidents.filter((i) => cats.includes(i.category)).length;
+  const done = tasks.filter((t) => t.status === "done").length, abandoned = tasks.filter((t) => t.status === "abandoned").length;
+  const j = summarizeJudgments(tasks, { policy });
+  return {
+    kind: "proxy",
+    wrong_stops_recorded: count(["wrong_stop"]),
+    stale_evidence_recorded: count(["stale_evidence"]),
+    unneeded_owner_interventions_recorded: count(["unnecessary_approval", "unnecessary_manual_task"]),
+    task_outcomes: { done, abandoned, blocked: tasks.filter((t) => t.status === "blocked").length, of: tasks.length },
+    judgments: j,
+    note: "사건·작업 기록에 남은 것만 센다(과소 기록 가능). 개선 효과는 같은 도구로 기간 전후를 비교한다. judgments는 불가능 판단 기록을 검사한 결과(sound·needs_review·unreliable·may_stop).",
   };
 }
 
@@ -95,10 +116,12 @@ export function collect({ github = true, prs = 40 } = {}) {
     at: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
     tasks: taskMetrics(tasks),
     incidents: summarize(incidents),
+    problem_solving: problemSolvingMetrics(tasks, incidents),
     hook_audit: audit,
     github: github ? githubMetrics(prs) : { available: false, skipped: true },
     unmeasured: [
       "OWNER 개입 시간(분): 플랫폼이 기록하지 않음. 사건 기록의 owner_minutes는 알 때만 적는다",
+      "스레드별 작업 성공률·잘못된 중단 실제 횟수: 사건·판단 기록에 남은 것만 측정(problem_solving). 기록하지 않은 중단은 센 수 없다",
       "플랫폼 권한 확인 프롬프트 횟수: 세션 밖에서 읽을 수 없음(사건 H-002·H-003처럼 발생 시 기록)",
       "불필요했던 승인 횟수: 사건 기록 category=unnecessary_approval 집계 + 작업 기록의 OWNER 대기 점검(owner_waits_audit, 문구 규칙 기반 proxy). 플랫폼 프롬프트 자체의 횟수는 세션 밖에서 읽을 수 없어 미측정",
       "정체 감지→복구 소요 시간: 감시 도구는 감지만 기록(Actions 실행 이력). 복구 시점은 병합 시각(delivery-metrics)으로만 추정",
@@ -111,6 +134,7 @@ export function collect({ github = true, prs = 40 } = {}) {
 
 export function toMarkdown(m) {
   const L = [`# 하네스 지표 (${m.at})`, "", "## 작업 기록", `- 기록 ${m.tasks.records}건 · 상태 ${JSON.stringify(m.tasks.status)}`, `- 기록된 OWNER 질문 ${m.tasks.owner_questions_recorded} · 수동 개입 ${m.tasks.manual_interventions_recorded}(자기 보고)`, `- 대기 종류 ${JSON.stringify(m.tasks.waiting_by_kind)} · 오래된 기록(PR 모두 병합, 미완료 상태) ${m.tasks.stale_records_all_prs_merged ?? "미측정"}건`, "", "## 사건", `- ${JSON.stringify(m.incidents)}`];
+  const ps = m.problem_solving; if (ps) L.splice(L.indexOf("## 사건"), 0, "## 문제 해결 품질(proxy)", `- 잘못된 중단 ${ps.wrong_stops_recorded}건 · 낡은 근거 ${ps.stale_evidence_recorded}건 · 불필요한 OWNER 개입 ${ps.unneeded_owner_interventions_recorded}건(사건 기록 기준) · 작업 결과 완료 ${ps.task_outcomes.done}/중단 ${ps.task_outcomes.abandoned}/막힘 ${ps.task_outcomes.blocked}(기록 ${ps.task_outcomes.of}건, 성공률 아님)`, `- 판단 기록 ${ps.judgments.judgments}건: 건전 ${ps.judgments.sound} · 재검토 필요 ${ps.judgments.needs_review} · 신뢰 불가 ${ps.judgments.unreliable} · 불가능 선언 허용 ${ps.judgments.may_stop}`, "");
   if (m.github.available) {
     const g = m.github; L.push("", "## GitHub", `- 병합 PR 표본 ${g.delivery.merged_prs_sampled}건: 열림→병합 p50 ${g.delivery.open_to_merge_min.p50}분 · CI p50 ${g.delivery.ci_min.p50}분 p90 ${g.delivery.ci_min.p90}분 · 병합→Pages p50 ${g.delivery.merge_to_pages_min.p50}분`, `- CI 낭비: 취소 ${Math.round(g.delivery.ci_waste.cancelled_share * 1000) / 10}% · 실패 ${Math.round(g.delivery.ci_waste.failed_share * 1000) / 10}%(PR 실행 ${g.delivery.ci_waste.runs}회)`);
     if (g.delivery.merge_stalls) L.push(`- 병합 정체 대리 지표(proxy, 정당한 대기 포함): CI 통과→병합 ${g.delivery.merge_stalls.threshold_min}분 초과 ${g.delivery.merge_stalls.green_to_merge_over}/${g.delivery.merge_stalls.of}건 · 병합 간격 60분 초과 ${g.delivery.merge_stalls.merge_gaps_over_60min}회 · CI 통과→병합 p50 ${g.delivery.ci_green_to_merge_min?.p50 ?? "미측정"}분 p90 ${g.delivery.ci_green_to_merge_min?.p90 ?? "미측정"}분 · 최악 ${(g.delivery.merge_stalls.worst_green_to_merge ?? []).join(", ") || "없음"}`);

@@ -167,3 +167,17 @@ OWNER 12-15: 프런트엔드가 Worker보다 먼저 나가 온라인 서비스�
 | 회귀 시험 | `tests/harness-access.test.ts` "marketing delegation", `tests/harness.test.ts`의 원칙 목록 |
 
 순서: 우회 → refuse, 금지 전술(스팸·가짜 리뷰·개인 계정 대리·중복 계정·참여 조작·자동화 제한 우회) → refuse, OWNER 몫 종류 → ask-owner, 마케팅 범위 + OWNER 몫이 게시뿐 → delegated. 위임은 게시만 풀고 비용·계약·법적 책임·인증·민감 정보·계정 소유권·보안·네트워크 허용은 계속 OWNER 몫이다. 마케팅 하네스(`scripts/marketing/harness.mjs`)와 `docs/growth/**`의 옛 "OWNER 승인 후 게시" 규칙은 마케팅 스레드가 위임에 맞춰 갱신한다(D-1534 5항 목록). 한계: 문구 규칙(proxy), 낱말이 없는 요청은 안전 쪽으로 가며, 도구를 부르지 않으면 강제되지 않는다.
+
+**보완(D-1535, OWNER 12-17 10:28Z)**: 약관 위반 감수·저작권 침해·크롤링 봇 댓글·비방 같은 명시적 위반 문구는 `prohibited`(refuse)로 막고, 정기 조사·채널 운영 문구는 범위·행위 목록에 추가했다. 마케팅 행위가 도구에 막히면 `planAfterBlock`이 `access.marketing.actionLadder`(공식 API → 플랫폼 예약·초안 → 허용된 브라우저 도구 → OWNER 보조 한 단계)의 다음 단계를 고르고 항상 다른 작업을 이어간다.
+
+## 15. 작업 유형별 실행 환경 선택(D-1536, OWNER 12-17 10:37Z)
+
+원칙 `environment-selection`: 가장 가볍고 좁은 환경부터 쓴다. 코드·시험·CI·PR·문서·소재 제작 → 클라우드, 공개 조회 → WebSearch·WebFetch·공식 API, 로컬 파일·파일 선택 창·로컬 앱 → OWNER 로컬 장치(폴더 접근 → Remote Control → Computer Use), 로그인된 관리·게시 화면 → Claude in Chrome, 본인 인증·캡차·결제·계약 → OWNER 직접. 판정은 `policy.mjs access env '<작업>'`(규칙 `access.environments`), 막힘 사다리(§14)는 로컬 장치 도구 단계를 포함한다. 컴퓨터 제어 허용은 도구 사용 허가일 뿐 승인 면제가 아니며 승인 카드·Approve/Allow 버튼은 누르지 않는다.
+
+## 16. 업로드 막힘 사다리와 시도 근거(D-1537, 사건 H-020, OWNER 12-17 11:13Z)
+
+파일이 이미 있는데 브라우저 파일 창에서 막히면 OWNER에게 창 조작을 넘기기 전에 `access.marketing.uploadLadder`를 따른다: 파일 직접 전달 → 지원되는 브라우저 자동화 → 공식 API → 예약·초안 → 컴퓨터 제어 → OWNER 한 단계. `policy.mjs access after-block --source … --reason … --tried a,b --attempts 'rung=근거;…'`가 다음 단계를 고르고, 앞 단계 시도 근거가 모두 있어야 OWNER 요청(`owner-assisted-step` + `evidence`)을 낸다. 플랫폼 앱 등급·권한 카드·승인 버튼은 우회하지 않는다. 12-17 YouTube 실측과 미시도 후보는 [D-1537](../context/decisions/D-1537.md) 5항.
+
+## 17. 조사·판단·문제 해결 품질 관리(D-1538, 사건 H-021, OWNER 12-17 11:24Z)
+
+하네스는 권한·승인·병합에 더해 에이전트의 판단도 검사한다. 불가능이라고 하거나 OWNER에게 넘기기 전, 또는 변하는 사실(API·쿼터·정책·가격)에 기대기 전에 판단 기록을 쓰고 `node scripts/harness/policy.mjs judgment check <파일>`(양식 `judgment template [feasible|infeasible]`)로 검사한다. 불가능 판단은 날짜 있는 1차 근거·공식 변경 이력·읽은 지 3일 이내·독립 도메인 2곳·시도했거나 배제 이유를 단 경로 3개·작성자 아닌 검증자의 재검토가 모두 있어야 `mayStop`이다. 더 새로운 1차 출처가 반대로 말하면 신뢰 불가다. 근거 등급 A~D는 `judgment.mjs gradeEvidence`, 설정은 `harness/policy.json`의 `judgment`. `access after-block --judgment <파일>`이 사다리 끝의 OWNER 요청 전에 이 검사를 건다(약하면 `recheck-judgment`). 측정은 `metrics.mjs`의 `problem_solving`(proxy), 시작 브리핑의 "판단 점검" 줄. 틀린 판단은 `incident.mjs add`로 `wrong_stop`·`stale_evidence`로 기록한다. 상세·한계·재측정 계획은 [D-1538](../context/decisions/D-1538.md). 강제가 아니라 검사 도구이므로 에이전트가 쓰지 않으면 작동하지 않는다는 한계를 그대로 둔다.

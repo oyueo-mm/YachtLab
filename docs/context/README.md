@@ -66,6 +66,9 @@
 > **검색 콘텐츠 및 공개 AI 연구** → [검색어·경쟁 페이지 조사](./SEARCH-INTENT-2026-11-26.md), [한국어 연구 보고서](https://oyueo-mm.github.io/YachtLab/research/), [English research report](https://oyueo-mm.github.io/YachtLab/research/en/).
 >
 > **이용자 피드백·이용자 유형 기록(2026-12-03, 항목별 담당 트랙 매핑)** → [CUSTOMER-FEEDBACK-1](./CUSTOMER-FEEDBACK-1.md).
+>
+> **능동적 발견 루프(2026-12-17: 9개 관점 정기 스윕, 기회·가정 등록부, 증거 등급·게이트, OWNER 결정은 report-only)** → [DISCOVERY-1](../growth/discovery/DISCOVERY-1.md) (D-1590, `node scripts/discovery/discover.mjs`)
+>
 > **제품 개선·성장 기반(2026-11-26: CI 샤드, 게임판 중심 UI, 비회원 상점, SEO 페이지·계산기, 공유, UTM)** → [GROWTH-2026-11-26](./GROWTH-2026-11-26.md) (D-060~D-065, 완료/미완료 구분).
 
 > **AI 승률 연구(Win DP v5, 정확 PMF·정확 2인 종반)** → [V5-APEX-RESEARCH](./V5-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V5-1). 확증: v5-R vs Win DP v2 **50.626%**(100k, 99% CI 50.372–50.879), vs v3 50.479%, vs DP Expert 51.223%.

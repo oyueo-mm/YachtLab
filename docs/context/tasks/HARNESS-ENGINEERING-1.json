@@ -119,6 +119,22 @@
     {
       "what": "D-1534: 마케팅·홍보·사용자 확보·시장 조사 포괄 위임을 영구 정책으로 통합(원칙 marketing-delegation, access.marketing, 분류기 delegated 판정, 대기 감시·시험), allow all 우회 패턴 보강 동봉",
       "why": "OWNER 12-17 08:24Z: 게시물·영상 단위 승인 대신 최종 의사결정권자로서 성과·중요 결정만 보고, 비용 $0, 공식 계정만, 플랫폼 정책 준수. 위임은 게시만 풀고 비용·계약·인증·계정 통제는 OWNER 몫으로 유지. 마케팅 하네스·docs/growth 갱신은 마케팅 스레드 몫으로 목록 전달"
+    },
+    {
+      "what": "D-1535: #747 분류 보완 — 약관 위반·저작권 침해·크롤링 봇·비방 문구 refuse, 정기 조사·채널 운영을 위임 범위에 추가, 막힌 마케팅 행위의 대체 경로 사다리(planAfterBlock)",
+      "why": "OWNER 12-17 10:28Z: 독립 검증이 남긴 명시적 위반 문구가 delegated로 새고, 업로드 등 막힘 때 공식 API·다른 허용 도구를 먼저 보며 승인 대기가 다른 작업을 멈추지 않아야 한다는 원칙을 기존 하네스 안에서 코드·시험으로 반영(새 체계 없음)"
+    },
+    {
+      "what": "D-1536: 작업 유형별 도구·실행 환경 선택 원칙(environment-selection)·access env 판정·사다리에 로컬 장치 단계 추가",
+      "why": "OWNER 12-17 10:37Z: Claude Desktop 컴퓨터 제어·로컬 파일·Chrome 연동 허용 뒤 막힌 영상 업로드 재시도와 환경 선택 원칙 반영. 기존 하네스 판정 조각에 통합, 승인 카드·버튼은 우회 안 함, 새 권한·비용 없음"
+    },
+    {
+      "what": "D-1537: 업로드 막힘 사다리(파일 직접 전달 → 지원되는 자동화 → 공식 API → 예약·초안 → 컴퓨터 제어 → OWNER)와 OWNER 요청 전 단계별 근거 필수(document-attempts), 사건 H-020, D-1535 비차단 후속(부정문·VPN) 동봉",
+      "why": "OWNER 12-17 11:13Z: 파일이 이미 있는데 왜 파일 창을 직접 조작해야 하는지, 막힌 방식만 고집하지 말고 가능한 경로를 실제로 시도하라. 마케팅 스레드 실측 결과를 근거에 기록, 플랫폼 앱 등급·승인 우회 없음"
+    },
+    {
+      "what": "D-1538: 조사·판단·문제 해결 품질 관리(원칙 15 judgment-quality, judgment.mjs 근거 등급·판단 기록 검사, access after-block --judgment, 시작 브리핑 판단 점검, metrics problem_solving), 사건 H-021",
+      "why": "OWNER 12-17 11:24Z: YouTube API 정책 오판을 개별 사건으로 끝내지 말고 공식 문서 최신성·복수 출처·독립 재검토·대체 경로·사실/추측 구분·원인 분석·회귀 시험·측정을 일반 체계로. 특정 사례 예외 규칙 없음, 새 권한·비용 없음"
     }
   ],
   "approvals": [
@@ -129,13 +145,15 @@
     }
   ],
   "next_steps": [
-    "D-1534 PR 독립 검증·병합(OWNER 12-17 위임 반영, 시험 기대값 2곳 의도적 변경 공개)",
     "마케팅 스레드가 scripts/marketing/harness.mjs·CHANNELS.json·docs/growth를 위임에 맞춰 갱신하는지 확인(D-1534 5항)",
     "병합 뒤 새로 생기는 스레드의 첫 기록에서 게시물 단위 승인 요청이 멈췄는지·불필요한 승인이 없는지 확인(H-018 mitigated→structural)",
     "코디네이터·병합 담당이 스레드 목록을 access threads에 넣어 멈춘 스레드를 깨우는지 첫 사용 확인(H-019)",
     "H-016·H-017·H-018·H-019 상태 갱신, 복원 경로 실행 확인",
     "병합 담당 쌍 첫 장애 복구 경로 확인",
-    "12-21 metrics 재측정"
+    "12-21 metrics 재측정",
+    "#750(D-1537) 독립 검증·병합 뒤 D-1538 PR 독립 검증·병합",
+    "12-24 재측정: metrics problem_solving 전후 비교(잘못된 중단·낡은 근거 사건 수, 판단 기록 건수·건전 비율), 마케팅 등 새 스레드가 judgment check를 실제로 썼는지 확인(H-021 mitigated→structural)",
+    "제품 탐색 스레드(discover.mjs brief·proactive-discovery 원칙)는 별도 PR로 조율"
   ],
   "model_assignment": {
     "tier": "sonnet-medium",
@@ -148,5 +166,38 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-17T08:30:09Z"
+  "updated_at": "2026-12-17T11:33:08Z",
+  "judgments": [
+    {
+      "id": "J-YT-1",
+      "author": "HARNESS-ENGINEERING-1",
+      "claim": "미인증 API 프로젝트의 videos.insert 업로드 제한(비공개 강제)은 2026-11-02에 해제되었고 기본 쿼터 안에서는 감사가 필요 없다",
+      "kind": "fact",
+      "verdict": "feasible",
+      "evidence": [
+        {
+          "source": "https://developers.google.com/youtube/v3/revision_history",
+          "type": "changelog",
+          "date": "2026-11-02",
+          "retrievedAt": "2026-12-17T11:00:00Z",
+          "supports": "claim"
+        },
+        {
+          "source": "https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits",
+          "type": "primary-official",
+          "date": "2026-11-23",
+          "retrievedAt": "2026-12-17T11:05:00Z",
+          "supports": "claim"
+        },
+        {
+          "source": "https://developers.google.com/youtube/v3/guides/uploading_a_video",
+          "type": "primary-official",
+          "date": "2026-11-23",
+          "retrievedAt": "2026-12-17T11:06:00Z",
+          "supports": "claim"
+        }
+      ],
+      "note": "원 판단(비공개 잠금, 마케팅 스레드)은 낡은 근거로 기각됨(사건 H-021). 남은 실제 제약: OAuth 동의 화면 테스트 상태의 리프레시 토큰 7일 만료, 동의 클릭은 OWNER 몫. 읽은 시각은 12-17이라 3일 뒤부터 stale로 표시되는 것이 정상(재사용 전 다시 읽기)."
+    }
+  ]
 }
