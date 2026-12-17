@@ -89,6 +89,6 @@
 | 1 | Claude in Chrome의 파일 입력 도구 | 이 확장에는 로컬 파일 경로를 넣는 도구가 없다(`upload_image`는 내 스크린샷 ID만 받음) |
 | 2 | 컴퓨터 제어(전체 제어)로 Chrome 파일 창 조작 | 켜졌지만 브라우저는 플랫폼이 읽기 전용 등급으로만 허용(클릭·입력 불가). 우회하지 않는다 |
 | 3 | 페이지 JS로 `input[type=file]`에 `File` 주입 | Studio는 `connect-src` 제한이 없어 CORS가 열린 공개 URL이면 가능. 그러나 claude.ai 계열 주소는 JS 실행이 막히고(자동 모드), 영상을 올릴 CORS 가능 공개 호스팅이 마땅치 않다(공개 저장소에 영상 커밋·제3자 파일 호스팅·운영 Cloudflare 계정에 임시 Worker는 하지 않음, 읽기 전용 토큰으로는 계정 조회도 안 됨) |
-| 4 | YouTube Data API `videos.insert` | 구글 클라우드 프로젝트·OAuth 동의(약관·OAuth 권한은 OWNER 몫) 필요, 2020-07-28 이후 만든 미검증 프로젝트의 업로드는 비공개로 잠김([공식 문서](https://developers.google.com/youtube/v3/docs/videos/insert)) → 지금은 부적합 |
+| 4 | YouTube Data API `videos.insert` | **가능(정정)**: 처음에는 "미검증 프로젝트 업로드는 비공개로 잠김"(2020-07-28 정책)으로 판단했으나, 변경 이력의 2026-11-02 항목이 이를 폐지했다([변경 이력](https://developers.google.com/youtube/v3/revision_history)). 남은 몫은 클라우드 프로젝트·OAuth 클라이언트 생성(Chrome으로 시도 가능)과 OWNER의 동의 클릭 1회, 비밀 값 보관(테스트 모드는 refresh token 7일 만료). 반복 업로드가 정해지면 이 경로가 낫고, 한 번 올릴 때는 파일 선택 한 번이 더 싸다 |
 | 5 | 파일 탐색기에서 Chrome으로 끌어다 놓기 | Chrome에 마우스 입력이 들어가므로 읽기 전용 등급을 우회하는 것으로 보고 하지 않는다 |
 | 6 | OWNER가 파일 선택 창에서 파일만 고르기 | 한 번. 이후 제목·설명·링크·게시는 에이전트 |
