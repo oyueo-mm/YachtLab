@@ -15224,7 +15224,7 @@
   ]
  },
  "decisions": {
-  "total": 688,
+  "total": 689,
   "latest": [
    {
     "n": 1571,
@@ -15249,6 +15249,12 @@
     "id": "D-1558",
     "title": "VOC-1: 경쟁 서비스 리뷰 마이닝을 마케팅 하네스의 한 트랙으로 둔다",
     "file": "docs/context/decisions/D-1558.md"
+   },
+   {
+    "n": 1557,
+    "id": "D-1557",
+    "title": "도전장 링크를 /c/<번호>/<점수>/ 경로로 (X13, 재유입 집계)",
+    "file": "docs/context/decisions/D-1557.md"
    },
    {
     "n": 1556,
@@ -15459,12 +15465,6 @@
     "id": "D-1428",
     "title": "CELESTIAL-INFERNAL-5: 운영 천국·지옥 디자인을 유지하고 연출·효과만 개선한다",
     "file": "docs/context/decisions/D-1428.md"
-   },
-   {
-    "n": 1427,
-    "id": "D-1427",
-    "title": "CELESTIAL-INFERNAL-4: 천국·지옥 3차 개선안을 연구실 비교안(.r3, 각 3안)으로 둔다",
-    "file": "docs/context/decisions/D-1427.md"
    }
   ],
   "legacyCount": 431
