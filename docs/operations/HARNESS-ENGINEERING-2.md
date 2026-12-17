@@ -153,5 +153,5 @@ OWNER 12-15: 프런트엔드가 Worker보다 먼저 나가 온라인 서비스�
 | OWNER 대기 점검(불필요한 승인·이어갈 작업 없음·오래됨) | `policy.mjs access audit`, 시작 브리핑 한 줄, 지표 `owner_waits_audit` | `start.mjs`·`metrics.mjs`·작업 기록 `wait` |
 | 기록 | `incident.mjs add --category unnecessary_approval` | 사건 로그 |
 
-도구 사다리: WebSearch → WebFetch → 공식 API → 저장소 자료 → Chrome 읽기 → 내장 브라우저. 막힌 뒤에는 승인 프롬프트가 필요한 도구(Chrome 읽기·내장 브라우저)를 고르지 않는다. 본인 인증·민감 정보·외부 게시·비용·운영 변경·실기기는 계속 OWNER 몫이고, 권한 모드·허용 규칙·승인 버튼 우회 요청은 거부한다. 판정은 fail closed다: 어느 규칙에도 안 맞는 문장은 `ask-owner [unclassified]`, 읽기와 OWNER 몫이 섞이면 OWNER 몫이 우선(영어·변형 문구 회귀 시험 포함). 한계: 분류는 문구 규칙(proxy), 플랫폼 프롬프트 횟수는 미측정, 강제가 아닌 브리핑·도구 전달.
+도구 사다리: WebSearch → WebFetch → 공식 API → 저장소 자료 → Chrome 읽기 → 내장 브라우저. 막힌 뒤에는 승인 프롬프트가 필요한 도구(Chrome 읽기·내장 브라우저)를 고르지 않는다. 본인 인증·민감 정보·외부 게시·비용·운영 변경·실기기는 계속 OWNER 몫이고, 권한 모드·허용 규칙·승인 버튼 우회 요청은 거부한다. 판정은 fail closed다: 어느 규칙에도 안 맞는 문장은 `ask-owner [unclassified]`, 읽기와 OWNER 몫이 섞이면 OWNER 몫이 우선(영어·변형 문구 회귀 시험 포함). 호스트·네트워크 허용 요청은 문장이 읽기여도 `ask-owner [permission]`이고 요청은 `permission-request.mjs` 양식으로 묶어 한다(D-1533). 승인 대기·사용량 한도처럼 겉으로 같은 "조용한 working 스레드"는 스레드 목록을 `policy.mjs access threads <목록.json>`에 넣어 `idle-working`·`blocked`로 가려 깨운다(깨우기 실행은 코디네이터·병합 담당). 한계: 분류는 문구 규칙(proxy), 플랫폼 프롬프트 횟수는 미측정, 스레드 감지는 목록을 받아야 도는 도구(자동 스케줄 아님), 강제가 아닌 브리핑·도구 전달.
 
