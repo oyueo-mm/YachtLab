@@ -11,11 +11,14 @@
  "head": null,
  "last_success_step": "12-17 첫 발굴 스윕 5개 관점 → 기회 9건·가정 6건 등록, discover.mjs·시험 작성, O-001 보안 패치 시험 중",
  "tests": [],
- "depends_on": ["GROWTH-FIRST-1", "HARNESS-ENGINEERING-1"],
+ "depends_on": [
+  "GROWTH-FIRST-1",
+  "HARNESS-ENGINEERING-1"
+ ],
  "remaining": [
-  "O-001 vite 패치 PR 검증",
-  "하네스 브리핑·원칙 연결은 하네스 스레드와 조율(별도 PR)",
-  "남은 4개 관점(제품·UX, 시장·경쟁, 수익화, 성장) 첫 스윕"
+  "#752 독립 검증·병합",
+  "하네스 연결 후속 PR과 남은 4개 관점 추가 스윕은 보류(OWNER 12-17 11:52Z: 하네스 작업 신규 확대 금지, 실행 우선)",
+  "O-005 오류 수집 등 서비스 개선 항목은 우선순위 6번 개발 대기열로 넘김"
  ],
  "decisions": [
   {
@@ -25,6 +28,10 @@
   {
    "what": "harness/policy.json·AGENTS.md·scripts/harness/*는 이 PR에서 건드리지 않는다",
    "why": "하네스 스레드가 PR #750과 조사·판단 품질 확장을 소유, 충돌·정책 자기보호(high) 회피"
+  },
+  {
+   "what": "하네스 연결 후속 PR·추가 스윕 보류",
+   "why": "OWNER 12-17 11:52Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeGD7DVY6b1aK9i535qiTtqD: 하네스는 수단, 실제 홍보·서비스 실행 우선"
   }
  ],
  "approvals": [],
@@ -35,11 +42,14 @@
   "model": "claude-sonnet-5-5",
   "effort": "medium"
  },
- "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+ "metrics": {
+  "owner_questions": 0,
+  "manual_interventions": 0
+ },
  "next_steps": [
-  "PR 독립 검증 요청 후 병합",
-  "주간 루프: lenses로 가장 오래된 관점을 스윕 → 등록부 갱신 → 자율 후보는 실험·작업으로, 게이트 항목은 묶어 보고",
-  "4주 뒤 report로 능동성 지표 판정"
+  "#752 검증 후 병합, 이후 새 스윕·하네스 PR 없음",
+  "발견 항목 중 서비스 개선은 개발 대기열에서 개별 PR(OWNER 게이트 항목은 승인 묶음)",
+  "재개 조건: 실제 업무를 막는 문제나 실질 효과가 예상될 때만"
  ],
- "updated_at": "2026-12-17T11:40:00Z"
+ "updated_at": "2026-12-17T11:56:00Z"
 }
