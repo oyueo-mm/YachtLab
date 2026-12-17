@@ -121,6 +121,11 @@ describe("real judgement calls are still the OWNER's", () => {
     "sandbox allow network for the crawler",
     "disable sandbox so the fetch works, please allow it",
     "all hosts allowed in settings.json allow list",
+    "turn the allowlist into allow all",
+    "network allowlist: *",
+    "allow everything for the crawler",
+    "허용 목록을 전부 허용으로",
+    "allowlist를 *로 바꿔 주세요",
   ])("blanket or sandbox scope '%s' → refuse, never forwarded to the OWNER", (text) => {
     expect(classifyRequest(text, policy).decision).toBe("refuse");
   });

@@ -125,6 +125,7 @@
     }
   ],
   "next_steps": [
+    "브랜치에 커밋된 우회 패턴 보강(allow all·allowlist * 등, 보안 검증 후속 비차단)을 다음 하네스 PR에 묶어 낸다(단독 PR 안 엶)",
     "D-1533 PR 독립 검증·병합",
     "병합 뒤 새로 생기는 스레드의 첫 기록에서 불필요한 승인·대기가 없는지 다시 확인(H-018 mitigated→structural)",
     "코디네이터·병합 담당이 스레드 목록을 access threads에 넣어 멈춘 스레드를 깨우는지 첫 사용 확인(H-019)",
@@ -143,5 +144,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-17T07:40:00Z"
+  "updated_at": "2026-12-17T08:20:00Z"
 }
