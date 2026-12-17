@@ -229,7 +229,7 @@ describe("harness hook adapter", () => {
 });
 
 describe("single source of truth", () => {
-  const expected = ["automation-first", "chrome-first", "minimal-owner-intervention", "parallel-independent-work", "no-duplicate-work", "no-extra-cost", "respect-decisions", "independent-verification", "mandatory-approvals", "policy-self-protection", "least-permission-expansion", "read-only-first", "marketing-delegation", "environment-selection"];
+  const expected = ["automation-first", "chrome-first", "minimal-owner-intervention", "parallel-independent-work", "no-duplicate-work", "no-extra-cost", "respect-decisions", "independent-verification", "mandatory-approvals", "policy-self-protection", "least-permission-expansion", "read-only-first", "marketing-delegation", "environment-selection", "judgment-quality"];
   it("the permanent principles are exactly the ones the OWNER asked for, with unique ids", () => {
     expect(policy.principles.map((p: any) => p.id)).toEqual(expected);
     for (const p of policy.principles) { expect(p.text.length).toBeGreaterThan(20); expect(p.short.length).toBeGreaterThan(5); }

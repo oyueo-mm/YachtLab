@@ -71,6 +71,11 @@
       "id": "environment-selection",
       "short": "작업 유형별 실행 환경: 코드·CI는 클라우드, 로컬 파일·업로드 창·데스크톱 앱은 로컬 장치, 로그인 브라우저 작업은 Chrome(최소 범위·승인 버튼 안 누름)",
       "text": "작업 유형별 도구·실행 환경 선택(OWNER 12-17 10:37Z, Claude Desktop 컴퓨터 제어·로컬 파일·Chrome 연동 허용): 가장 가볍고 좁은 환경을 먼저 쓴다. ① 코드·시험·빌드·CI·PR·문서·저장소 작업은 클라우드 세션(재현 가능, 로컬 비밀·파일 불필요). ② 공개 정보 조회·리뷰·시장 조사는 WebSearch·WebFetch·공식 API(승인 없음, 원칙 read-only-first). ③ 로컬 파일(영상 원본 등) 읽기·쓰기, 파일 선택 창·업로드 대화상자, 로컬 렌더링·데스크톱 앱처럼 OWNER 기기에서만 되는 일은 로컬 장치 도구(폴더 접근 → Remote Control → Computer Use 순으로 좁은 것부터). ④ 로그인된 브라우저가 필요한 관리·게시 화면은 Claude in Chrome. 한 작업이 여러 유형이면 단계별로 나눠 각 단계에 맞는 환경을 쓰고, 클라우드와 로컬의 결과는 저장소·프로젝트 파일로 주고받는다. 막히면 대체 경로 사다리(공식 API → 플랫폼 예약·초안 → 허용된 브라우저 도구 → 로컬 장치 도구 → OWNER 보조 한 단계)를 따른다. OWNER가 컴퓨터 제어를 켜 둔 것은 도구 사용 허가이지 승인 면제가 아니다: 플랫폼의 권한·앱 접근 승인 카드와 Approve·Allow 버튼은 누르거나 우회하지 않고(D-1345), 본인 인증·CAPTCHA·결제·비밀 값 입력은 하지 않으며, 필요한 폴더·앱만 쓰고 로컬 개인 파일·자격 증명은 저장소·채팅에 복사하지 않는다. 파일 업로드가 브라우저 파일 창에서 막히면(OWNER 12-17 11:13Z, 파일은 이미 있다) OWNER에게 파일 창 조작을 넘기기 전에 ① 파일 직접 전달(확장 업로드 도구·지원되는 자동화로 input[type=file]에 경로 전달) ② 지원되는 브라우저 자동화 ③ 공식 API(무료 범위, 가입·약관 동의가 OWNER 몫인지 구체 확인) ④ 예약·초안 ⑤ 컴퓨터 제어 순으로 실제로 시도하고, 모두 불가능할 때만 시도별 근거와 함께 막힌 한 단계를 요청한다. 판정은 `node scripts/harness/policy.mjs access env '<작업>'`."
+    },
+    {
+      "id": "judgment-quality",
+      "short": "'불가능'·OWNER 넘기기·변하는 사실(API·정책·한도)에 기대기 전에 판단 기록: 사실/추정 구분, 공식 최신 문서·변경 이력, 출처 2곳 교차, 대체 경로, 독립 재검토",
+      "text": "조사·판단·문제 해결 품질(OWNER 12-17 11:24Z, 출발 사례 H-021 YouTube API 정책 오판): 작업을 '불가능'이라 판단하거나 OWNER에게 넘기거나 API·정책·한도·가격처럼 변하는 사실에 기대기 전에 판단 기록(judgment)을 쓴다. ① 사실·추정·가정을 구분해 적는다. ② 근거마다 출처·날짜·읽은 시각을 적고, 변하는 사실은 공식 문서의 현재 내용과 변경 이력(revision history·릴리스 노트)을 직접 읽어 확인한다(기억·검색 요약·날짜 없는 도움말은 약한 근거). ③ 독립된 출처 2곳 이상으로 교차 확인하고, 어긋나면 더 새롭고 1차인 쪽을 따르며 어긋남을 적는다. ④ 대체 도구·경로를 3개 이상 실제로 시도하거나 불가 이유를 적는다. ⑤ '불가능' 판단은 작성자가 아닌 다른 스레드·검증자의 독립 재검토를 받는다. ⑥ 틀린 판단은 원인을 분류해 사건(wrong_stop·stale_evidence)으로 기록하고 같은 유형을 회귀 시험 묶음에 넣는다. 특정 사례의 예외 규칙을 늘리지 않고 이 절차를 모든 작업에 적용한다. 검사는 `node scripts/harness/policy.mjs judgment check <파일>`, 측정은 metrics `problem_solving`(기록 기반 대리 지표, 미측정 항목은 그렇게 표시)."
     }
   ],
   "tiers": {
@@ -400,7 +405,9 @@
     "unnecessary_manual_task": "불필요한 사용자 수동 작업",
     "unverified_completion": "검증되지 않은 완료 보고",
     "automatable_setup_missed": "자동화로 처리할 수 있었던 설정 작업",
-    "platform_confirmation": "플랫폼 필수 확인(우회 대상 아님, 측정만)"
+    "platform_confirmation": "플랫폼 필수 확인(우회 대상 아님, 측정만)",
+    "wrong_stop": "잘못된 작업 불가·중단 판단(실제로는 가능했다)",
+    "stale_evidence": "낡거나 확인되지 않은 근거로 한 판단"
   },
   "incidentCauses": {
     "prompt": "프롬프트·지침 부족",
@@ -414,6 +421,90 @@
   "deletedProtectedFileGate": {
     "gate": "policy-weakening",
     "text": "보호 경로 파일을 삭제함"
+  },
+  "judgment": {
+    "_": "D-1538 조사·판단·문제 해결 품질(OWNER 12-17 11:24Z, 출발 사례 H-021 YouTube API 정책 오판). 판단 기록(judgment) 검사 규칙: 사실·추정 구분, 근거의 최신성·변경 이력·교차 검증, 불가능 판단의 대체 경로·독립 재검토.",
+    "kinds": [
+      "fact",
+      "inference",
+      "assumption"
+    ],
+    "verdicts": [
+      "feasible",
+      "infeasible",
+      "unknown"
+    ],
+    "sourceTypes": [
+      "primary-official",
+      "changelog",
+      "tool-output",
+      "secondary",
+      "community",
+      "memory"
+    ],
+    "primaryTypes": [
+      "primary-official",
+      "changelog",
+      "tool-output"
+    ],
+    "timeSensitive": "api|쿼터|quota|한도|limit|정책|policy|약관|terms|가격|pricing|요금|deprecat|지원 중단|버전|version|제한|restrict|심사|audit|승인|플랫폼|platform|지원|가능 여부|잠금|locked",
+    "retrievalFreshDays": 3,
+    "minIndependentSources": 2,
+    "minRoutesConsidered": 3,
+    "diagnosis": {
+      "no-evidence": {
+        "category": "unverified_completion",
+        "fix": "근거 없는 사실 주장은 하지 않는다: 출처와 읽은 시각을 적는다"
+      },
+      "unlabeled-kind": {
+        "category": "unverified_completion",
+        "fix": "사실·추정·가정을 구분해 적는다"
+      },
+      "assumption-as-basis": {
+        "category": "wrong_stop",
+        "fix": "가정만으로 불가능을 선언하지 않는다: 확인 가능한 사실로 바꾸거나 unknown으로 둔다"
+      },
+      "no-changelog-check": {
+        "category": "stale_evidence",
+        "fix": "변하는 사실(API·정책·한도·가격)은 공식 변경 이력(revision history·릴리스 노트)을 직접 읽어 현재 상태를 확인한다"
+      },
+      "stale-retrieval": {
+        "category": "stale_evidence",
+        "fix": "근거를 읽은 시각이 오래됐다: 현재 내용을 다시 읽는다"
+      },
+      "undated-source": {
+        "category": "stale_evidence",
+        "fix": "날짜 없는 출처는 약한 근거다: 날짜가 있는 1차 출처로 보강한다"
+      },
+      "single-source": {
+        "category": "stale_evidence",
+        "fix": "독립된 출처 2곳 이상으로 교차 확인한다"
+      },
+      "no-primary": {
+        "category": "stale_evidence",
+        "fix": "1차 출처(공식 문서·변경 이력·도구 출력)가 하나도 없다: 기억·커뮤니티·검색 요약만으로 불가능을 선언하지 않는다"
+      },
+      "contradicted-by-newer": {
+        "category": "wrong_stop",
+        "fix": "더 새롭고 1차인 출처가 반대로 말한다: 그쪽을 따르고 어긋남을 적는다"
+      },
+      "untried-routes": {
+        "category": "wrong_stop",
+        "fix": "대체 경로를 더 시도하거나 불가 이유를 적는다(최소 경로 수는 policy judgment.minRoutesConsidered)"
+      },
+      "no-independent-review": {
+        "category": "wrong_stop",
+        "fix": "불가능 판단은 작성자가 아닌 다른 스레드·검증자의 독립 재검토를 받는다"
+      },
+      "review-overturned": {
+        "category": "wrong_stop",
+        "fix": "독립 재검토가 판단을 뒤집었다: 불가능 판단을 철회하고 해당 경로를 시도한다"
+      },
+      "review-inconclusive": {
+        "category": "wrong_stop",
+        "fix": "재검토가 결론을 못 냈다: 결론이 날 때까지 불가능이라 부르지 않고 unknown으로 둔다"
+      }
+    }
   },
   "access": {
     "_": "D-1532 읽기 전용 우선: 승인 요청이 정말 OWNER 판단 몫인지 가르고, 막혔을 때 허용된 대체 경로를 고르는 규칙의 원본(scripts/harness/access.mjs). 새 허용 규칙·권한 모드가 아니다.",

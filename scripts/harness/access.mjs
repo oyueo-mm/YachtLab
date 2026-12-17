@@ -26,6 +26,7 @@
  * Nothing here grants a permission or changes a platform setting; it only stops the harness from asking when no judgement is
  * needed and from stopping when a way around the block (an allowed one) exists.
  */
+import { reviewJudgment } from "./judgment.mjs";
 import { readFileSync } from "node:fs";
 import { loadPolicy } from "./engine.mjs";
 
@@ -99,7 +100,7 @@ export function chooseEnvironment(task, policy = loadPolicy()) {
  * A read was blocked. Choose what to do next without waiting. Pure.
  * { source, blockedTool, reason, tried[], remainingSources[], independentWork[] }
  */
-export function planAfterBlock({ source = "", blockedTool = "", reason = "", tried = [], attempts = {}, remainingSources = [], independentWork = [] } = {}, policy = loadPolicy()) {
+export function planAfterBlock({ source = "", blockedTool = "", reason = "", tried = [], attempts = {}, remainingSources = [], independentWork = [], judgment = null } = {}, policy = loadPolicy()) {
   const a = cfg(policy);
   const triedAll = new Set([...tried, blockedTool].filter(Boolean));
   const request = classifyRequest(`${source} ${reason}`, policy);
@@ -125,7 +126,13 @@ export function planAfterBlock({ source = "", blockedTool = "", reason = "", tri
       const earlier = ladder.slice(0, -1);
       const missing = earlier.filter((r) => !String(attempts?.[r] ?? "").trim());
       if (missing.length) return { action: "document-attempts", missing, ladder, ownerOption: "OWNER에게 넘기기 전에 아래 단계를 실제로 시도하고, 시도한 것과 안 되는 구체적 이유를 단계별로 적는다", continueWith };
-      return { action: "owner-assisted-step", rung: last, ladder, evidence: earlier.map((r) => ({ rung: r, result: String(attempts[r]).trim() })), ownerOption: "모든 허용 경로의 시도 근거를 붙여 막힌 한 단계만 다른 요청과 묶어 요청한다(본인 인증·필수 보안 승인·비용·계약·개인정보 처리 변경이 아니면 요청하지 않고 건너뛴 사실을 기록한다)", continueWith };
+      // D-1538 (H-021): "every route is impossible" is itself a judgment. When a judgment record is supplied it must survive review first
+      // (fresh primary sources, change history, 2+ independent sources, 3+ routes, independent re-review); a weak one is re-checked, not forwarded.
+      if (judgment) {
+        const rv = reviewJudgment(judgment, { policy });
+        if (!rv.mayStop) return { action: "recheck-judgment", status: rv.status, issues: rv.issues.filter((x) => x.level === "block").map((x) => x.code), nextChecks: rv.nextChecks, ownerOption: "불가능 판단이 검사를 통과하기 전에는 OWNER에게 넘기지 않는다: nextChecks를 실제로 수행하고 다시 검사한다", continueWith };
+      }
+      return { action: "owner-assisted-step", rung: last, ladder, ...(judgment ? { judgmentChecked: true } : { judgmentMissing: "근거 판단 기록 없음: node scripts/harness/policy.mjs judgment template 로 작성·검사 뒤 --judgment <파일>을 붙인다" }), evidence: earlier.map((r) => ({ rung: r, result: String(attempts[r]).trim() })), ownerOption: "모든 허용 경로의 시도 근거를 붙여 막힌 한 단계만 다른 요청과 묶어 요청한다(본인 인증·필수 보안 승인·비용·계약·개인정보 처리 변경이 아니면 요청하지 않고 건너뛴 사실을 기록한다)", continueWith };
     }
     return { action: "use-alternative", rung, ladder, ...(notes[rung] ? { how: notes[rung] } : {}), environment: chooseEnvironment(`${source} ${reason} ${rung === "local-device-tool" ? "로컬 파일 업로드" : ""}`, policy).primary, continueWith };
   }
@@ -196,7 +203,7 @@ export function cli(argv, policy = loadPolicy(), readRecords = () => []) {
     const opt = (n) => { const i = rest.indexOf(`--${n}`); return i >= 0 ? rest[i + 1] : ""; };
     const list = (n) => opt(n).split(",").map((x) => x.trim()).filter(Boolean);
     const attempts = Object.fromEntries(opt("attempts").split(";").map((x) => x.split("=")).filter((x) => x[0].trim() && x[1]).map(([k, ...v]) => [k.trim(), v.join("=").trim()]));
-    const v = planAfterBlock({ source: opt("source"), blockedTool: opt("tool"), reason: opt("reason"), tried: list("tried"), attempts, remainingSources: list("sources"), independentWork: list("work") }, policy);
+    const v = planAfterBlock({ source: opt("source"), blockedTool: opt("tool"), reason: opt("reason"), tried: list("tried"), attempts, remainingSources: list("sources"), independentWork: list("work"), judgment: opt("judgment") ? JSON.parse(readFileSync(opt("judgment"), "utf8")) : null }, policy);
     console.log(JSON.stringify(v, null, 2));
     return v.action === "refuse" ? 4 : 0;
   }
@@ -213,6 +220,6 @@ export function cli(argv, policy = loadPolicy(), readRecords = () => []) {
     console.log(f.length ? f.map((x) => `${x.thread_id} [${x.flag}] ${x.title} (${x.idle_minutes ?? "?"}분) → ${x.next}`).join("\n") : "스레드 점검: 멈춘 스레드 없음");
     return f.length ? 1 : 0;
   }
-  console.error("usage: policy.mjs access classify '<요청 문장>' | env '<작업>' | after-block --source S --tool T --reason R [--tried a,b] [--attempts 'rung=근거;rung=근거'] [--sources x,y] [--work a,b] | audit | threads <list.json>");
+  console.error("usage: policy.mjs access classify '<요청 문장>' | env '<작업>' | after-block --source S --tool T --reason R [--tried a,b] [--attempts 'rung=근거;rung=근거'] [--sources x,y] [--work a,b] [--judgment <판단.json>] | audit | threads <list.json>");
   return 2;
 }
