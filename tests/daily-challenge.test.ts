@@ -23,6 +23,11 @@ describe("도전장 번호와 링크", () => {
     expect([...url.searchParams.keys()].sort()).toEqual(["ch", "t", "utm_campaign", "utm_content", "utm_medium", "utm_source"]);
     expect(parseChallenge(url.search)).toEqual({ id: "abcd2345", target: 187 });
   });
+  it("공식 사이트 링크는 /c/<번호>/<점수>/ 경로이고, 다른 주소는 쿼리형을 유지한다", () => {
+    expect(challengeUrl("abcd2345", 187, "https://yachtdicelab.app/")).toBe("https://yachtdicelab.app/c/abcd2345/187/");
+    expect(challengeUrl("abcd2345", 5000, "https://yachtdicelab.app/")).toBe("https://yachtdicelab.app/c/abcd2345/999/");
+    expect(challengeUrl("abcd2345", 187, "https://oyueo-mm.github.io/YachtLab/")).toContain("?ch=abcd2345&t=187");
+  });
   it("잘못된 번호·점수는 무시한다", () => {
     expect(parseChallenge("")).toBeNull();
     expect(parseChallenge("?ch=abc")).toBeNull();

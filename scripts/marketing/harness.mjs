@@ -144,7 +144,7 @@ export function report(data, snapshot, { stats = null, now = Date.now() } = {}) 
     return { id: c.id, name: c.name, status: c.status, ageDays: age, requests, testRequests, perDay: Math.round((requests / days) * 10) / 10, consentedVisits: visitsConsented, firstGames, firstGameRate: visitsConsented ? Math.round((firstGames / visitsConsented) * 1000) / 10 : null, verdict };
   });
   const unattributed = [...viaUtm].filter(([k]) => !known.has(k)).reduce((a, [, n]) => a + Math.round(n), 0);
-  return { window: range ?? null, note: "요청 수는 방문 수의 상한(한 방문이 문서를 여러 번 요청할 수 있음, 중복 방문·봇 제외 없음). 게시일 이전 요청(시험 트래픽)은 testRequests로 따로 둔다. 짧은 경로(/go/)와 utm 질의 두 읽기 중 큰 값을 쓴다. 전환은 동의한 방문자 표본 기준이며 PLAY_STATS가 꺼져 있으면 null.", channels: out, unattributed };
+  return { window: range ?? null, note: "요청 수는 방문 수의 상한(한 방문이 문서를 여러 번 요청할 수 있음, 중복 방문·봇 제외 없음). 게시일 이전 요청(시험 트래픽)은 testRequests로 따로 둔다. 짧은 경로(/go/)와 utm 질의 두 읽기 중 큰 값을 쓴다. 전환은 동의한 방문자 표본 기준이며 PLAY_STATS가 꺼져 있으면 null.", channels: out, unattributed, challengeLinks: snapshot?.http?.challengeLinks ?? null };
 }
 
 /**

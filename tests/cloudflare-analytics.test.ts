@@ -88,6 +88,15 @@ describe("cloudflare analytics collector", () => {
     expect(JSON.stringify(out.http.goLinks)).not.toMatch(/not-a-channel|free/);
   });
 
+  it("counts challenge links (/c/<number>/<score>/) as distinct links and requests, keeping only the right shape", async () => {
+    const row = (path: string, count: number) => ({ count, sum: { visits: 1, edgeResponseBytes: 10 }, avg: { sampleInterval: 2 }, dimensions: { date: "2026-12-17", clientRequestPath: path } });
+    const rows = [row("/c/abcd2345/187/", 3), row("/c/abcd2345/187", 1), row("/c/wxyz9876/40/", 2), row("/c/ab/1/", 9), row("/c/abcd2345/187/x", 9), row("/c/ABCD2345/1/", 9), row("/c/abcd2345/1000/", 9)];
+    const a = api((q) => (q.includes("dimensions { date clientRequestPath }") ? ok({ viewer: { zones: [{ rows }] } }) : undefined));
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.http.challengeLinks).toEqual({ links: 2, requests: 12 });
+    expect(JSON.stringify(out.http)).not.toMatch(/abcd2345|wxyz9876/);
+  });
+
   it("falls back to a non-empty-query filter when _like is not supported, and keeps the other sections", async () => {
     const a = api((q) => (q.includes("clientRequestQuery_like") ? gqlErr("unknown field clientRequestQuery_like") : undefined));
     const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });

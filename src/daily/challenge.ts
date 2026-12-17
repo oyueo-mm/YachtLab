@@ -17,6 +17,8 @@ const ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 export const CHALLENGE_ID_LENGTH = 8;
 const ID_PATTERN = /^[a-z2-9]{6,12}$/;
 const MAX_TARGET = 999;
+/** The only host whose site build carries the `/c/<number>/<score>/` redirect. */
+const OFFICIAL_HOST = "yachtdicelab.app";
 
 export type ChallengeLink = { id: string; target: number | null };
 
@@ -49,9 +51,15 @@ export function parseChallenge(search: string): ChallengeLink | null {
 
 /** The link a player sends after a finished challenge: the same dice and the score to beat. No name, no account. */
 export function challengeUrl(id: string, score: number, base: string = SITE_URL): string {
+  const target = Math.max(0, Math.min(MAX_TARGET, Math.round(score)));
+  // On the official site the link is a plain path (`/c/<number>/<score>/`) that the site redirects to the query form below
+  // (site/_redirects): a path is countable at the edge where a query is not, so a re-entry can be counted without any statistic
+  // of ours. Other hosts (the old Pages address, a local build) have no such redirect and keep the query form.
+  const origin = new URL(base);
+  if (origin.hostname === OFFICIAL_HOST) return `${origin.origin}/c/${id}/${target}/`;
   const url = new URL(base);
   url.searchParams.set("ch", id);
-  url.searchParams.set("t", String(Math.max(0, Math.min(MAX_TARGET, Math.round(score)))));
+  url.searchParams.set("t", String(target));
   url.searchParams.set("utm_source", "share");
   url.searchParams.set("utm_medium", "referral");
   url.searchParams.set("utm_campaign", "c006");
