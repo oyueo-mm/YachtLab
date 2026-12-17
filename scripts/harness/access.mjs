@@ -83,6 +83,15 @@ export function planAfterBlock({ source = "", blockedTool = "", reason = "", tri
   if (request.categories.some((c) => c === "identity" || c === "sensitive" || c === "permission")) {
     return { action: "skip-source", record: `${source || "출처"}: 건너뜀(${request.reason})`, ownerOption: request.route ?? "로그인·민감 접근이 꼭 필요한 출처면 다른 요청과 묶어 한 번에 OWNER에게 요청한다", continueWith };
   }
+  // A blocked marketing ACTION (e.g. a file upload refused by one tool) walks the action ladder instead of waiting: official API →
+  // platform scheduler/draft → an allowed browser tool → (last) one OWNER-assisted step. Never "wait"; other work continues (D-1535).
+  const ladder = a.marketing?.actionLadder;
+  if (request.decision === "delegated" && Array.isArray(ladder) && ladder.length) {
+    const rung = ladder.find((r) => !triedAll.has(r));
+    if (rung === undefined) return { action: "owner-assisted-step", ladder, ownerOption: "허용된 경로를 모두 시도했다: 막힌 한 단계만 다른 요청과 묶어 OWNER에게 요청한다(본인 인증·필수 보안 승인·비용·계약·개인정보 처리 변경이 아니면 요청하지 않고 건너뛴 사실을 기록한다)", continueWith };
+    if (rung === ladder[ladder.length - 1]) return { action: "owner-assisted-step", rung, ladder, ownerOption: "앞선 허용 경로가 모두 막혔을 때만, 막힌 한 단계만 다른 요청과 묶어 요청한다", continueWith };
+    return { action: "use-alternative", rung, ladder, continueWith };
+  }
   // The block came from a platform permission prompt or an access wall: only tools that need no approval prompt qualify.
   const next = a.toolLadder.find((tool) => !triedAll.has(tool) && !a.needsApprovalPrompt.includes(tool));
   if (next) return { action: "use-alternative", tool: next, continueWith };

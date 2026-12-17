@@ -236,7 +236,7 @@ describe("single source of truth", () => {
   });
   it("marketing-delegation (OWNER 12-17): pre-approved marketing work on the official accounts; only cost, contracts, identity, ownership and security stay with the OWNER", () => {
     const t = policy.principles.find((p: any) => p.id === "marketing-delegation").text;
-    for (const needle of ["공식 계정", "게시물·영상 단위", "개인 계정", "스팸", "가짜 리뷰", "$0", "유료 결제", "계약", "본인 인증", "계정 소유권", "최종 의사결정권자", "우회·해제하지 않고", "다른 작업을 계속"]) expect(t).toContain(needle);
+    for (const needle of ["공식 계정", "게시물·영상 단위", "개인 계정", "스팸", "가짜 리뷰", "$0", "유료 결제", "계약", "본인 인증", "계정 소유권", "최종 의사결정권자", "우회·해제하지 않고", "다른 작업을 계속", "공식 API", "제품 개선", "신규 이용자 확보"]) expect(t).toContain(needle);
   });
   it("read-only-first (OWNER 12-16): no-approval tools first, continue on a block, no bypass, approval only for real judgement calls", () => {
     const t = policy.principles.find((p: any) => p.id === "read-only-first").text;
