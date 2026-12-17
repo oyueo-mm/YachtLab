@@ -28,6 +28,8 @@ const PKCE_FILE = join(CONFIG_DIR, "youtube-pkce.json");
 export const REDIRECT = "http://127.0.0.1:8765/";
 const SCOPE = "https://www.googleapis.com/auth/youtube.upload";
 const SITE = "https://yachtdicelab.app";
+/** The official channel (@YachtDiceLab). A video that lands anywhere else stops the run (PR #753 verification note). */
+export const OFFICIAL_CHANNEL_ID = "UCn9QZD-AwZloA5aXKKEl5jg";
 
 const b64url = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 export const pkcePair = () => { const verifier = b64url(randomBytes(48)); return { verifier, challenge: b64url(createHash("sha256").update(verifier).digest()) }; };
@@ -104,6 +106,7 @@ async function uploadOne(v, token, privacy) {
   const put = await fetch(url, { method: "PUT", headers: { "content-type": "video/mp4", "content-length": String(size) }, body: createReadStream(v.file), duplex: "half" });
   const body = await put.json().catch(() => ({}));
   if (!put.ok) throw new Error(`upload ${put.status}: ${JSON.stringify(body).slice(0, 300)}`);
+  if (body.snippet?.channelId !== OFFICIAL_CHANNEL_ID) throw new Error(`uploaded ${body.id} to channel ${body.snippet?.channelId}, expected ${OFFICIAL_CHANNEL_ID}; stopping`);
   return body.id;
 }
 
