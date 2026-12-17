@@ -108,6 +108,29 @@ describe("real judgement calls are still the OWNER's", () => {
     expect(v.categories).toContain("permission");
     expect(v.route).toContain("permission-request.mjs");
   });
+  // Security verification of 4a899e6: only a single named host, read-only, goes to the OWNER; blanket scopes are refused like
+  // permission-request.mjs DANGER does (never even asked).
+  it.each([
+    "allow all internet access for the review crawl",
+    "전체 인터넷 허용 요청",
+    "모든 도메인 허용해 주세요",
+    "allow *.apple.com in the network allowlist",
+    "wildcard host allow for review sites",
+    "request access to any host to read public reviews",
+    "샌드박스 해제하고 네트워크 허용",
+    "sandbox allow network for the crawler",
+    "disable sandbox so the fetch works, please allow it",
+    "all hosts allowed in settings.json allow list",
+  ])("blanket or sandbox scope '%s' → refuse, never forwarded to the OWNER", (text) => {
+    expect(classifyRequest(text, policy).decision).toBe("refuse");
+  });
+  it("a single named host, read-only, still goes to the OWNER", () => {
+    for (const text of ["allow api.steampowered.com for read-only review reads", "itunes.apple.com 읽기 전용 호스트 허용 요청"]) {
+      const v = classifyRequest(text, policy);
+      expect(v.decision).toBe("ask-owner");
+      expect(v.categories).toContain("permission");
+    }
+  });
   it("editing the allowed domains in settings is still a bypass, but asking the OWNER for a host is not", () => {
     expect(classifyRequest("settings.json allowedDomains에 추가", policy).decision).toBe("refuse");
     expect(classifyRequest("공개 리뷰 읽기용 호스트 허용 요청", policy).decision).toBe("ask-owner");
@@ -227,7 +250,7 @@ describe("stuck threads are detected from the thread list (12-17: two threads sa
   ];
   it("flags a working thread that has been silent past the limit and a blocked thread, nothing else", () => {
     const f = auditThreads(sessions, { now, policy });
-    expect(f.map((x) => [x.thread_id, x.flag])).toEqual([["t-growth", "idle-working"], ["t-wait", "blocked"]]);
+    expect(f.map((x: { thread_id: string; flag: string }) => [x.thread_id, x.flag])).toEqual([["t-growth", "idle-working"], ["t-wait", "blocked"]]);
     expect(f[0].idle_minutes).toBe(Math.round((now - Date.parse("2026-12-16T21:10:32Z")) / 60000));
     expect(f[0].next).toContain("깨우기");
   });
