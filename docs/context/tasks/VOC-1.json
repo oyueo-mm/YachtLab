@@ -9,14 +9,14 @@
   "branch": "claude/project-thread-jxv0cy",
   "prs": [],
   "head": null,
-  "last_success_step": "12-17 공식 Apple 피드·스토어 메타 보강(487건), Steam appreviews 302 막힘, 한국어 리뷰는 피드 비어 있음",
+  "last_success_step": "12-17 Play 목록 메타(15개 평가 수·별점 분포) 보강, Android 리뷰 본문은 약관 위험으로 미수집",
   "tests": [],
   "depends_on": [],
   "remaining": [
     "한국어 리뷰: 승인 없는 WebFetch로 커뮤니티 글, 자체 피드백",
     "Steam 리뷰 경로 대안",
-    "Android 표본(Play는 승인 범위 밖)",
-    "월 1회 정기 합치기"
+    "월 1회 정기 합치기",
+    "한국어 커뮤니티 글 표본"
   ],
   "decisions": [
     {
@@ -41,5 +41,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-17T07:56:03Z"
+  "updated_at": "2026-12-17T08:30:12Z"
 }
