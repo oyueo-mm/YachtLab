@@ -1,0 +1,234 @@
+{
+  "lighting": {
+    "strength": 0.3,
+    "ambient": 0.75,
+    "specular": 0.15,
+    "emissive": 0.8,
+    "key": {
+      "angle": 60,
+      "height": 0.9,
+      "intensity": 0.35,
+      "color": [
+        1,
+        0.93,
+        0.8
+      ],
+      "drift": 0.15
+    }
+  },
+  "moments": {
+    "yacht": {
+      "duration": 4,
+      "glow": 1.2,
+      "spawn": [
+        "butterfly"
+      ],
+      "overlay": "curtain-shadow"
+    },
+    "win": {
+      "duration": 5,
+      "glow": 1.0999999999999999,
+      "spawn": [
+        "butterfly"
+      ]
+    }
+  },
+  "format": "yachtlab-art-pack/1",
+  "id": "dessert_cafe.r001-C1",
+  "theme": "dessert_cafe",
+  "name": "디저트 카페 차분한 우드 카페 (r001-C1)",
+  "license": "AI 생성 시안(Cloudflare Workers AI · FLUX.2 klein 4B (reference pictures), 2026-12-17). FLUX.2 klein 4B: Apache-2.0 model licence (Black Forest Labs), served by Cloudflare Workers AI. OWNER 선택 전 후보이며 운영 보드판에는 연결하지 않음",
+  "credit": "ART-PIPELINE-1 r001 방향 C 시드 783342084 · 맵은 그림에서 자동 계산",
+  "aspect": 1.6,
+  "images": {
+    "base": "base.webp",
+    "cup": "cup.webp",
+    "plate": "plate.webp",
+    "vase": "vase.webp",
+    "napkin": "napkin.webp",
+    "butterfly": "butterfly.webp",
+    "curtain-shadow": "curtain-shadow.webp",
+    "steam": "steam.webp",
+    "petal": "petal.webp",
+    "depth": "depth.webp",
+    "roughness": "roughness.webp",
+    "emissive": "emissive.webp",
+    "interact": "interact.webp"
+  },
+  "base": "base",
+  "maps": {
+    "depth": "depth",
+    "roughness": "roughness",
+    "emissive": "emissive",
+    "interact": "interact",
+    "interactDefault": 0
+  },
+  "sprites": [
+    {
+      "x": 0.1,
+      "y": 0.12,
+      "w": 0.09,
+      "z": 2,
+      "react": {
+        "push": 0.03,
+        "radius": 0.2,
+        "tilt": 3
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "cup",
+      "image": "cup"
+    },
+    {
+      "x": 0.9,
+      "y": 0.88,
+      "w": 0.11,
+      "z": 2,
+      "react": {
+        "push": 0.02,
+        "radius": 0.2,
+        "tilt": 3
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "plate",
+      "image": "plate"
+    },
+    {
+      "x": 0.92,
+      "y": 0.12,
+      "w": 0.07,
+      "z": 2,
+      "bend": {
+        "amp": 0.03,
+        "speed": 1,
+        "phase": 2.85
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "vase",
+      "image": "vase"
+    },
+    {
+      "x": 0.08,
+      "y": 0.9,
+      "w": 0.08,
+      "z": 2,
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "napkin",
+      "image": "napkin"
+    }
+  ],
+  "actors": [
+    {
+      "size": 0.05,
+      "every": [
+        30,
+        60
+      ],
+      "speed": [
+        0.03,
+        0.06
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 1,
+      "minLevel": 3,
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "butterfly",
+      "image": "butterfly",
+      "sheet": {
+        "cols": 4,
+        "rows": 2,
+        "frames": 6,
+        "fps": 10
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "kind": "rise",
+      "count": 8,
+      "size": 0.02,
+      "speed": 0.03,
+      "area": [
+        0.05,
+        0.05,
+        0.2,
+        0.25
+      ],
+      "sway": 0.02,
+      "opacity": 0.35,
+      "minLevel": 2,
+      "id": "steam",
+      "image": "steam"
+    },
+    {
+      "kind": "fall",
+      "count": 8,
+      "size": 0.012,
+      "speed": 0.03,
+      "area": [
+        0,
+        0,
+        1,
+        0.7
+      ],
+      "sway": 0.02,
+      "opacity": 0.7,
+      "minLevel": 3,
+      "id": "petal",
+      "image": "petal"
+    }
+  ],
+  "overlays": [
+    {
+      "blend": "multiply",
+      "opacity": 0.22,
+      "scroll": [
+        0.004,
+        0
+      ],
+      "scale": 1.5,
+      "minLevel": 2,
+      "id": "curtain-shadow",
+      "image": "curtain-shadow"
+    }
+  ]
+}
