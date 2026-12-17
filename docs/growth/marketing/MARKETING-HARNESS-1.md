@@ -76,9 +76,19 @@
 | 코드·문서·등록부·시험·PR | 저장소 도구, `harness.mjs`·`experiments.mjs` | - | 클라우드 |
 | 소재 제작(촬영·편집·사운드·QC) | `scripts/promo/*` | - | 클라우드(결과는 `/mnt/project-files/`) |
 | 웹 관리·채널 설정·문안 입력·게시 | Claude in Chrome(공식 계정 확인 후) | 공식 API | OWNER Chrome |
-| 파일 업로드(영상 등 OS 파일 창) | 장치 폴더 접근으로 파일 복사(`device_commit_files`) → Chrome 업로드 창 → 컴퓨터 제어로 파일 창 선택 | 공식 업로드 API(가입·심사 필요 시 OWNER 몫) | 로컬 PC |
+| 파일 업로드(영상 등 OS 파일 창) | 아래 "업로드 경로 사다리" 순서 | 모두 막히면 OWNER에게 한 단계만(구체 근거와 함께) | 로컬 PC·클라우드 |
 | 로컬 파일·앱 작업 | 장치 폴더 접근·`device_bash` | 컴퓨터 제어 | 로컬 PC |
 | 본인 인증·인증 코드·캡차·결제·계약 | OWNER가 직접 | - | OWNER |
 
 - 영상 파일은 클라우드에서 만들고 로컬 PC 폴더(`동영상\YachtDiceLab`)로 복사한 뒤 선택한다. 비밀번호 칸에는 컴퓨터 제어를 쓰지 않는다.
 - 업로드 전 로그인된 계정이 공식 YachtDiceLab 채널인지 확인한다(개인 채널 업로드 금지).
+
+### 업로드 경로 사다리 (12-17 11:2xZ 실측, YouTube Studio 기준)
+| 단계 | 경로 | 결과 |
+|---|---|---|
+| 1 | Claude in Chrome의 파일 입력 도구 | 이 확장에는 로컬 파일 경로를 넣는 도구가 없다(`upload_image`는 내 스크린샷 ID만 받음) |
+| 2 | 컴퓨터 제어(전체 제어)로 Chrome 파일 창 조작 | 켜졌지만 브라우저는 플랫폼이 읽기 전용 등급으로만 허용(클릭·입력 불가). 우회하지 않는다 |
+| 3 | 페이지 JS로 `input[type=file]`에 `File` 주입 | Studio는 `connect-src` 제한이 없어 CORS가 열린 공개 URL이면 가능. 그러나 claude.ai 계열 주소는 JS 실행이 막히고(자동 모드), 영상을 올릴 CORS 가능 공개 호스팅이 마땅치 않다(공개 저장소에 영상 커밋·제3자 파일 호스팅·운영 Cloudflare 계정에 임시 Worker는 하지 않음, 읽기 전용 토큰으로는 계정 조회도 안 됨) |
+| 4 | YouTube Data API `videos.insert` | 구글 클라우드 프로젝트·OAuth 동의(약관·OAuth 권한은 OWNER 몫) 필요, 2020-07-28 이후 만든 미검증 프로젝트의 업로드는 비공개로 잠김([공식 문서](https://developers.google.com/youtube/v3/docs/videos/insert)) → 지금은 부적합 |
+| 5 | 파일 탐색기에서 Chrome으로 끌어다 놓기 | Chrome에 마우스 입력이 들어가므로 읽기 전용 등급을 우회하는 것으로 보고 하지 않는다 |
+| 6 | OWNER가 파일 선택 창에서 파일만 고르기 | 한 번. 이후 제목·설명·링크·게시는 에이전트 |
