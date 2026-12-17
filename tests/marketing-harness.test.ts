@@ -17,11 +17,27 @@ describe("marketing harness", () => {
     const posted = d.channels.find((c: { id: string }) => c.id === "geeknews");
     posted.status = "posted";
     posted.posted_at = "2026-12-20";
+    posted.approval = { need: "delegated", state: "pending" };
     const bad = h.validate(d).join("\n");
     expect(bad).toContain("cost must be 0");
     expect(bad).toContain("c999 is not in CAMPAIGN-REGISTRY");
     expect(bad).toContain("mystery not in the closed list");
     expect(bad).toContain("geeknews: posted needs an approved approval with a ref");
+  });
+
+  it("delegates posting: the OWNER bundle lists only OWNER-owned steps and drafted channels without one are ready", () => {
+    const d = data();
+    for (const c of d.channels) if (!["dropped", "measuring", "posted"].includes(c.status)) expect(c.approval.ref).toBe("cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh");
+    const bundle = h.approvals(d);
+    expect(bundle).not.toContain("승인 전에는");
+    expect(bundle).toContain("OWNER만 할 수 있는 일");
+    const q = h.queue(d);
+    expect(q.owner.every((c: { owner_steps?: string[] }) => (c.owner_steps ?? []).length > 0)).toBe(true);
+    const free = d.channels.find((c: { status: string; owner_steps?: string[] }) => c.status === "drafted");
+    if (free) {
+      free.owner_steps = [];
+      expect(h.queue(d).ready.map((c: { id: string }) => c.id)).toContain(free.id);
+    }
   });
 
   it("refuses posting into a channel whose rules the OWNER has not confirmed", () => {
