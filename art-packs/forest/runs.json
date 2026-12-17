@@ -1,0 +1,683 @@
+{
+  "format": "yachtlab-art-runs/1",
+  "theme": "forest",
+  "runs": [
+    {
+      "id": "r001",
+      "at": "2026-12-17T16:54:42.706Z",
+      "theme": "forest",
+      "provider": {
+        "concept": "cf-flux1-schnell",
+        "assets": "cf-flux2-klein-4b",
+        "fallbackUsed": false
+      },
+      "stage": "candidates",
+      "directions": [
+        {
+          "id": "A",
+          "name": "이끼 낀 숲 바닥",
+          "summary": "낙엽과 이끼가 깔린 촉촉한 숲의 낮",
+          "palette": [
+            "#0f2a1a",
+            "#27502e",
+            "#5a8f3d",
+            "#b6c46b",
+            "#6b4a2b"
+          ]
+        },
+        {
+          "id": "B",
+          "name": "반딧불 저녁 숲",
+          "summary": "푸른 어스름에 반딧불이 떠다니는 숲",
+          "palette": [
+            "#0b1d24",
+            "#173e3b",
+            "#2f7d5b",
+            "#a3e635",
+            "#f7e08a"
+          ]
+        },
+        {
+          "id": "C",
+          "name": "가을 숲",
+          "summary": "붉고 노란 낙엽이 깔린 가을 숲 바닥",
+          "palette": [
+            "#2e1d12",
+            "#6b3e1e",
+            "#b5651d",
+            "#e0a030",
+            "#8a9a4b"
+          ]
+        }
+      ],
+      "counts": {
+        "generated": 35,
+        "retries": 3,
+        "failed": 0,
+        "judgeCalls": 0
+      },
+      "neurons": 3322.69,
+      "usd": 0,
+      "candidates": [
+        {
+          "pack": "r001-C1",
+          "direction": "C",
+          "concept": {
+            "seed": 0,
+            "score": 0.908
+          },
+          "seed": 783342084,
+          "score": 0.946,
+          "consistency": 0.917,
+          "judge": null,
+          "checks": [
+            {
+              "id": "not-blank",
+              "pass": true,
+              "value": 33.969,
+              "score": 1
+            },
+            {
+              "id": "exposure",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "sharpness",
+              "pass": true,
+              "value": 90.633,
+              "score": 1
+            },
+            {
+              "id": "centre-calm",
+              "pass": true,
+              "value": 0.749,
+              "score": 1
+            },
+            {
+              "id": "palette",
+              "pass": true,
+              "value": 20.788,
+              "score": 0.91
+            },
+            {
+              "id": "coverage",
+              "pass": true,
+              "value": 0.638,
+              "score": 1
+            },
+            {
+              "id": "key-clean",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "margin",
+              "pass": true,
+              "value": 2,
+              "score": 1
+            },
+            {
+              "id": "single-object",
+              "pass": false,
+              "value": 8,
+              "score": 0
+            },
+            {
+              "id": "soft-edge",
+              "pass": true,
+              "value": 0.147,
+              "score": 0.76
+            },
+            {
+              "id": "style-match",
+              "pass": true,
+              "value": 35.211,
+              "score": 0.6
+            },
+            {
+              "id": "frame-drift",
+              "pass": false,
+              "value": 0.286,
+              "score": 0
+            },
+            {
+              "id": "frame-size",
+              "pass": false,
+              "value": 0.197,
+              "score": 0
+            },
+            {
+              "id": "loop-seam",
+              "pass": true,
+              "value": 0.616,
+              "score": 1
+            },
+            {
+              "id": "low-contrast",
+              "pass": true,
+              "value": 39.697,
+              "score": 1
+            },
+            {
+              "id": "seamless",
+              "pass": true,
+              "value": 0.545,
+              "score": 1
+            }
+          ],
+          "textureMB": 22.1,
+          "bytes": 590221,
+          "images": 16,
+          "usd": 0,
+          "status": "candidate"
+        },
+        {
+          "pack": "r001-A1",
+          "direction": "A",
+          "concept": {
+            "seed": 0,
+            "score": 0.917
+          },
+          "seed": 2020076107,
+          "score": 0.932,
+          "consistency": 0.895,
+          "judge": null,
+          "checks": [
+            {
+              "id": "not-blank",
+              "pass": true,
+              "value": 42.573,
+              "score": 1
+            },
+            {
+              "id": "exposure",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "sharpness",
+              "pass": true,
+              "value": 74.013,
+              "score": 1
+            },
+            {
+              "id": "centre-calm",
+              "pass": true,
+              "value": 0.754,
+              "score": 1
+            },
+            {
+              "id": "palette",
+              "pass": true,
+              "value": 13.974,
+              "score": 1
+            },
+            {
+              "id": "coverage",
+              "pass": true,
+              "value": 0.072,
+              "score": 1
+            },
+            {
+              "id": "key-clean",
+              "pass": true,
+              "value": 0,
+              "score": 1
+            },
+            {
+              "id": "margin",
+              "pass": true,
+              "value": 2,
+              "score": 1
+            },
+            {
+              "id": "single-object",
+              "pass": false,
+              "value": 42,
+              "score": 0
+            },
+            {
+              "id": "soft-edge",
+              "pass": true,
+              "value": 0.147,
+              "score": 0.76
+            },
+            {
+              "id": "style-match",
+              "pass": false,
+              "value": 40.34,
+              "score": 0.44
+            },
+            {
+              "id": "frame-drift",
+              "pass": true,
+              "value": 0.001,
+              "score": 1
+            },
+            {
+              "id": "frame-size",
+              "pass": false,
+              "value": 0.43,
+              "score": 0
+            },
+            {
+              "id": "loop-seam",
+              "pass": true,
+              "value": 0.626,
+              "score": 1
+            },
+            {
+              "id": "low-contrast",
+              "pass": true,
+              "value": 41.843,
+              "score": 1
+            },
+            {
+              "id": "seamless",
+              "pass": true,
+              "value": 0.555,
+              "score": 1
+            }
+          ],
+          "textureMB": 22.1,
+          "bytes": 700697,
+          "images": 16,
+          "usd": 0,
+          "status": "candidate"
+        }
+      ],
+      "note": "run stopped at a limit: Free quota guard: 9000 neurons in 24 hours would be passed.",
+      "calls": [
+        [
+          "cf-flux1-schnell",
+          1024,
+          640,
+          0,
+          "concept-A0",
+          109.4,
+          "ok"
+        ],
+        [
+          "cf-flux1-schnell",
+          1024,
+          640,
+          0,
+          "concept-A1",
+          109.4,
+          "ok"
+        ],
+        [
+          "cf-flux1-schnell",
+          1024,
+          640,
+          0,
+          "concept-B0",
+          109.4,
+          "ok"
+        ],
+        [
+          "cf-flux1-schnell",
+          1024,
+          640,
+          0,
+          "concept-B1",
+          109.4,
+          "ok"
+        ],
+        [
+          "cf-flux1-schnell",
+          1024,
+          640,
+          0,
+          "concept-C0",
+          109.4,
+          "ok"
+        ],
+        [
+          "cf-flux1-schnell",
+          1024,
+          640,
+          0,
+          "concept-C1",
+          109.4,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          2048,
+          1280,
+          1,
+          "base",
+          349.8,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          448,
+          1,
+          "mushroom-a",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          640,
+          768,
+          1,
+          "fern-a",
+          120.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          768,
+          704,
+          1,
+          "fern-b",
+          120.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          768,
+          448,
+          1,
+          "root-a",
+          63.2,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          1024,
+          576,
+          1,
+          "branch-a",
+          120.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          320,
+          1,
+          "bird-1",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          320,
+          2,
+          "bird-2",
+          40.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          384,
+          1,
+          "butterfly-1",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          384,
+          2,
+          "butterfly-2",
+          40.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          1,
+          "firefly-1",
+          34.6,
+          "retry"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          1,
+          "firefly-1",
+          34.6,
+          "retry"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          1,
+          "firefly-1",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          2,
+          "firefly-2",
+          40.5,
+          "retry"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          2,
+          "firefly-2",
+          40.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          320,
+          1,
+          "leaf-shadow",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          320,
+          1,
+          "sunbeam",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          1,
+          "leaf",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          2048,
+          1280,
+          1,
+          "base",
+          349.8,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          448,
+          1,
+          "mushroom-a",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          640,
+          768,
+          1,
+          "fern-a",
+          120.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          768,
+          704,
+          1,
+          "fern-b",
+          120.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          768,
+          448,
+          1,
+          "root-a",
+          63.2,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          1024,
+          576,
+          1,
+          "branch-a",
+          120.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          320,
+          1,
+          "bird-1",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          320,
+          2,
+          "bird-2",
+          40.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          384,
+          1,
+          "butterfly-1",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          384,
+          2,
+          "butterfly-2",
+          40.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          1,
+          "firefly-1",
+          34.6,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          512,
+          2,
+          "firefly-2",
+          40.5,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          2048,
+          1280,
+          1,
+          "base",
+          349.8,
+          "ok"
+        ],
+        [
+          "cf-flux2-klein-4b",
+          512,
+          448,
+          1,
+          "mushroom-a",
+          34.6,
+          "ok"
+        ]
+      ],
+      "failures": {
+        "concept": {
+          "attempts": 6,
+          "checks": {
+            "upscale": 6,
+            "palette": 2
+          }
+        },
+        "base": {
+          "attempts": 3,
+          "checks": {
+            "palette": 1
+          }
+        },
+        "sprite": {
+          "attempts": 11,
+          "checks": {
+            "single-object": 2,
+            "style-match": 3
+          }
+        },
+        "actor": {
+          "attempts": 15,
+          "checks": {
+            "single-object": 4,
+            "soft-edge": 2,
+            "style-match": 7
+          }
+        },
+        "overlay": {
+          "attempts": 2,
+          "checks": {
+            "seamless": 1
+          }
+        },
+        "particle": {
+          "attempts": 1,
+          "checks": {
+            "single-object": 1
+          }
+        }
+      }
+    }
+  ],
+  "adopted": null
+}
