@@ -1,15 +1,15 @@
 # 마케팅 하네스 1 (MARKETING-HARNESS-1)
 
-목표는 문서가 아니라 **실제 신규 이용자 증가**다(OWNER 12-16). 하네스는 "찾기 → 분석 → 만들기 → 승인 → 게시 → 측정 → 개선"을 한 주기로 돌리는 도구와 규칙이다. 비용은 0원이고, 외부 게시·계정·유료 홍보·PLAY_STATS 켜기는 OWNER 게이트다.
+목표는 문서가 아니라 **실제 신규 이용자 증가**다(OWNER 12-16). 하네스는 "찾기 → 분석 → 만들기 → 승인 → 게시 → 측정 → 개선"을 한 주기로 돌리는 도구와 규칙이다. 비용은 0원이고, 유료 홍보·PLAY_STATS 켜기·저장소 비공개 전환은 OWNER 게이트다. 외부 게시·계정 생성·무료 등록은 12-17 포괄 위임(아래 "위임")으로 에이전트가 진행한다.
 
 ## 구성 요소 (이미 있는 것과 이번에 더한 것)
 | 단계 | 도구 | 상태 |
 |---|---|---|
 | 채널 등록부 | [CHANNELS.json](CHANNELS.json) — 채널 23개, 상태·규정 확인·승인·ICE·코드 | 신규 |
-| 규칙 검사 | `node scripts/marketing/harness.mjs validate` — 비용 0, 등록 코드·닫힌 출처 목록, OWNER 승인 참조 없이 게시 금지, 규정 미확인 채널 게시 금지 | 신규(시험 `tests/marketing-harness.test.ts`) |
+| 규칙 검사 | `node scripts/marketing/harness.mjs validate` — 비용 0, 등록 코드·닫힌 출처 목록, 위임 근거(approval.ref) 없이 게시 금지, 규정 미확인 채널 게시 금지 | 신규(시험 `tests/marketing-harness.test.ts`) |
 | 링크 | `harness.mjs links` — 붙여 넣을 UTM 링크 | 신규 |
 | 할 일 큐 | `harness.mjs queue` — 에이전트 몫·OWNER 승인 대기·게시 가능·측정 중, ICE 순 | 신규 |
-| 승인 묶음 | `harness.mjs approvals` — OWNER 조작을 한 표로 | 신규 |
+| OWNER 몫 묶음 | `harness.mjs approvals` — 채널별 `owner_steps`(본인 인증·코드·개인 관계 전달·규정 열람)만 한 표로 | 갱신(12-17) |
 | 채널별 유입 ① | 짧은 진입 경로 `/go/<채널 id>/<소재 코드>/`(정적 페이지, 방문하면 utm이 붙은 홈으로 이동). 기존 Cloudflare 경로 집계로 읽어 **쿼리 접근이 필요 없다**(`http.goLinks`, 등록부 채널 id만 저장). 플랫폼이 단축·리다이렉트를 금지하는 곳(GeekNews 등)은 쓰지 않는다. 페이지 생성 `node scripts/marketing/build-go-pages.mjs`(동기화 시험) | 신규 |
 | 채널별 유입 ② | Cloudflare 에지 질의문 집계 `http.campaigns`(첫 수집에서 `no-access`, 원인 확인 중 PR #725). 두 읽기 중 큰 값을 쓴다(합산 금지) | 신규 |
 | 관리자 화면 | 웹 통계의 "캠페인 유입"·"짧은 링크 유입" 표 | 신규 |
@@ -61,3 +61,8 @@
 - **주간 루프 4번(경쟁 분석)에 월 1회 추가**: 사다리를 승인 없는 경로로 돌려 새 레코드를 합치고 `report`로 최근 12개월·한국어 건수와 주제 변화를 본다. 막힌 출처는 기록하고 넘어간다(읽기 전용 조회 원칙은 하네스 스레드 PR #737).
 - 홍보 문구는 검증된 사실만, "광고 없음" 약속 금지, 경쟁작 비방·단정 비교 금지.
 
+
+## 위임 (OWNER 12-17 08:24Z, ref `cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh`)
+- 공식 YachtDiceLab 계정으로 채널 생성·프로필·콘텐츠 게시·예약·수정·무료 등록·커뮤니티 홍보·리뷰 수집·실험은 사전 승인이다. 게시 단위 승인을 받지 않는다. 비용 0, 가짜 후기·다중 계정·구매 트래픽·스팸·참여 조작·플랫폼 규정 위반은 그대로 금지.
+- `CHANNELS.json`의 `approval`은 `{need: "delegated", state: "approved", ref: <위 id>}`이고, OWNER만 할 수 있는 단계는 채널별 `owner_steps`에 둔다. `owner_steps`가 비어 있고 규정이 확인된 `drafted` 채널은 `queue().ready`(에이전트가 게시)로 간다.
+- OWNER에게 가는 것은 결제·계약·법적 책임·민감 개인정보·계정 소유권/보안 설정·본인 인증·가입 시 중요한 법적 의무뿐이다. 정책 분류기·원칙 쪽 통합은 하네스 스레드(PR #747, D-1534)가 맡는다.
