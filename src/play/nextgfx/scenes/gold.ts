@@ -89,6 +89,19 @@ void main(){
       }
     }
   }
+  // gems set in the corners: round-cut stones with facets, a gold bezel and a glint that travels with the light
+  for (int k = 0; k < 4; k++) {
+    vec2 c = vec2(k < 2 ? .06 : uA - .06, (k & 1) == 0 ? .09 : .91);
+    vec2 q = (p - c) / .04; float r = length(q), a = atan(q.y, q.x);
+    float bezel = smoothstep(1.35, 1.25, r) * smoothstep(.95, 1.05, r);
+    float facet = floor(a / 6.2832 * 8. + .5);
+    float fa = hash11(facet + float(k) * 7.);
+    vec3 gem = mix(k % 2 == 0 ? vec3(.55, .05, .12) : vec3(.08, .2, .62), k % 2 == 0 ? vec3(1., .35, .4) : vec3(.5, .75, 1.), fa) * (.6 + .6 * smoothstep(.0, 1., 1. - r));
+    gem += vec3(1.) * smoothstep(.12, .0, length(q - vec2(-.35, .4))) * .8;
+    gem += vec3(1., .95, .8) * pow(.5 + .5 * sin(t * 1.2 + float(k) * 1.5 + a * 2.), 12.) * smoothstep(1., .4, r) * .6;
+    col = mix(col, vec3(.95, .74, .3) * (.6 + .5 * smoothstep(1.35, 1., r)), bezel);
+    col = mix(col, gem, smoothstep(1., .95, r));
+  }
   vec2 vq = (vUv - .5) * vec2(1.1, 1.);
   col *= 1. - smoothstep(.45, 1., length(vq)) * .35;
   o = vec4(max(col, 0.), 1.);
