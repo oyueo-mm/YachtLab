@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { startOnlineServer } from "../../server/online/server";
 import { nick } from "./helpers";
 import { returningVisitorState } from "./visitor";
+import { openScenario } from "./layout/scenarios";
 
 /** UI-UX-1: in a 3-player online room on a PC the sheet ends on the board's bottom line, and a throw does not move the board. */
 for (const [W, H] of [[1366, 768], [1920, 1080]] as const)
@@ -52,3 +53,24 @@ for (const [W, H] of [[1366, 768], [1920, 1080]] as const)
       await server.close?.();
     }
   });
+
+/** 1:1 online and spectating use a shorter board than AI games (items.css); the sheet's rows follow it. */
+for (const mode of ["online-1v1", "spectate"] as const)
+  for (const [W, H] of [[1366, 768], [1440, 900], [1920, 1080]] as const)
+    test(`${mode} PC ${W}×${H}: 점수판 아래 줄이 보드 아래 줄과 맞는다`, async ({ browser }, info) => {
+      test.skip(info.project.name !== "desktop", "PC 프로젝트");
+      test.setTimeout(180_000);
+      const s = await openScenario(browser, mode, { name: `d${W}x${H}`, w: W, h: H, mobile: false } as never);
+      try {
+        await s.page.waitForTimeout(2000);
+        const r = await s.page.evaluate(() => {
+          const f = (q: string) => { const b = document.querySelector(q)!.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
+          return { board: f(".game-board"), sheet: f(".game-grid > .scoreboard"), ov: document.documentElement.scrollWidth - innerWidth };
+        });
+        expect(Math.abs(r.board.bottom - r.sheet.bottom), "아래 줄").toBeLessThanOrEqual(4);
+        expect(Math.abs(r.board.top - r.sheet.top), "위 줄").toBeLessThanOrEqual(2);
+        expect(r.ov, "가로 넘침").toBeLessThanOrEqual(0);
+      } finally {
+        await s.close();
+      }
+    });

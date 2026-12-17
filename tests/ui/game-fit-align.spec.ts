@@ -53,7 +53,6 @@ for (const [w, h] of [[1366, 768], [1440, 900], [1920, 1080], [1366, 700], [1366
       await page.waitForSelector(".multi-local-game .game-board");
       const board = await rect(page, ".multi-local-game .game-board");
       const sheet = await rect(page, ".multi-local-game .multi-scores");
-      console.log(`local ${w}×${h} board ${board.bottom} sheet ${sheet.bottom} scrollH ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
       // tall windows: the rows follow the board; short laptop windows (<701px) keep the previous rows, which must never run past the board
       if (h >= 701) expect(Math.abs(board.bottom - sheet.bottom), "아래 줄").toBeLessThanOrEqual(4);
       else expect(sheet.bottom - board.bottom, "점수판이 보드보다 길어지지 않음").toBeLessThanOrEqual(60);
@@ -74,13 +73,16 @@ for (const count of [3, 4] as const)
         await withMotion(page, "3d");
         await page.route(/workers\.dev|\/api\//, (r) => r.abort());
         await startLocal(page, { count });
+        await page.waitForSelector(".multi-local-game .game-board .physical-dice[data-ready=true]", { timeout: 20_000 });
+        await page.waitForTimeout(800); // the tray measures itself once; the board settles after that
         const board0 = await rect(page, ".multi-local-game .game-board");
         const sheet = await rect(page, ".multi-local-game .multi-scores");
         expect(Math.abs(board0.bottom - sheet.bottom), "아래 줄").toBeLessThanOrEqual(20);
         expect(Math.abs(board0.top - sheet.top), "위 줄").toBeLessThanOrEqual(2);
         await page.getByRole("button", { name: /주사위 굴리기/ }).click();
         await page.waitForTimeout(3000);
-        expect(await rect(page, ".multi-local-game .game-board"), "굴린 뒤").toEqual(board0);
+        const board1 = await rect(page, ".multi-local-game .game-board");
+        expect(board1, "굴린 뒤").toEqual(board0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "가로 넘침").toBeLessThanOrEqual(0);
       } finally {
         await ctx.close();
