@@ -1,0 +1,45 @@
+{
+ "schema": "yachtlab-task-v1",
+ "id": "DISCOVERY-1",
+ "goal": "능동적 제품 발견·사업 운영 루프: 9개 관점 정기 발굴, 기회·가정 등록부, 평가·게이트 규칙, 기존 성장·마케팅 하네스에 통합",
+ "cycle": "DISCOVERY",
+ "track": "GROWTH",
+ "status": "in_progress",
+ "thread": "Build proactive product discovery loop",
+ "branch": "claude/project-thread-feford",
+ "prs": [],
+ "head": null,
+ "last_success_step": "12-17 첫 발굴 스윕 5개 관점 → 기회 9건·가정 6건 등록, discover.mjs·시험 작성, O-001 보안 패치 시험 중",
+ "tests": [],
+ "depends_on": ["GROWTH-FIRST-1", "HARNESS-ENGINEERING-1"],
+ "remaining": [
+  "O-001 vite 패치 PR 검증",
+  "하네스 브리핑·원칙 연결은 하네스 스레드와 조율(별도 PR)",
+  "남은 4개 관점(제품·UX, 시장·경쟁, 수익화, 성장) 첫 스윕"
+ ],
+ "decisions": [
+  {
+   "what": "새 체계를 만들지 않고 EXPERIMENTS.json·VOC·CHANNELS 위에 기회·가정 등록부만 더한다(D-1590)",
+   "why": "OWNER 12-17: 중복 시스템 금지, 기존 하네스 통합"
+  },
+  {
+   "what": "harness/policy.json·AGENTS.md·scripts/harness/*는 이 PR에서 건드리지 않는다",
+   "why": "하네스 스레드가 PR #750과 조사·판단 품질 확장을 소유, 충돌·정책 자기보호(high) 회피"
+  }
+ ],
+ "approvals": [],
+ "model_assignment": {
+  "tier": "sonnet-medium",
+  "rationale": "조사·도구·문서",
+  "verified": "unverifiable",
+  "model": "claude-sonnet-5-5",
+  "effort": "medium"
+ },
+ "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+ "next_steps": [
+  "PR 독립 검증 요청 후 병합",
+  "주간 루프: lenses로 가장 오래된 관점을 스윕 → 등록부 갱신 → 자율 후보는 실험·작업으로, 게이트 항목은 묶어 보고",
+  "4주 뒤 report로 능동성 지표 판정"
+ ],
+ "updated_at": "2026-12-17T11:40:00Z"
+}
