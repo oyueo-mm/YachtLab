@@ -60,7 +60,12 @@
     {
       "id": "read-only-first",
       "short": "공개 읽기는 승인 없는 도구 우선, 막히면 대체 경로·다른 출처로 계속",
-      "text": "읽기 전용 우선·막힘 대응(OWNER 12-16): 공개 정보 조회·웹 검색·리뷰 조사 같은 읽기 전용 작업은 승인 없이 쓸 수 있는 도구(WebSearch·WebFetch·공식 API·공개 미러·저장소 안 자료)를 먼저 쓰고, 브라우저·기기 접근은 그 도구로 안 될 때만 쓴다. 권한 프롬프트나 접근 차단에 막히면 기다리지 않고 ① 허용된 대체 경로로 같은 정보를 찾고 ② 안 되면 그 출처를 건너뛴 사실을 기록한 채 다른 출처·다른 작업으로 계속한다(막힌 출처 하나 때문에 작업 전체를 멈추지 않는다). 플랫폼이 강제하는 권한은 우회하지 않는다. OWNER 승인은 본인 인증·민감 정보 접근·외부 게시·비용 발생·운영 환경 변경처럼 실제 판단이 필요한 경우에만 요청한다. 마케팅을 포함한 모든 작업 트랙에 공통이다."
+      "text": "읽기 전용 우선·막힘 대응(OWNER 12-16): 공개 정보 조회·웹 검색·리뷰 조사 같은 읽기 전용 작업은 승인 없이 쓸 수 있는 도구(WebSearch·WebFetch·공식 API·공개 미러·저장소 안 자료)를 먼저 쓰고, 브라우저·기기 접근은 그 도구로 안 될 때만 쓴다. 권한 프롬프트나 접근 차단에 막히면 기다리지 않고 ① 허용된 대체 경로로 같은 정보를 찾고 ② 안 되면 그 출처를 건너뛴 사실을 기록한 채 다른 출처·다른 작업으로 계속한다(막힌 출처 하나 때문에 작업 전체를 멈추지 않는다). 플랫폼이 강제하는 권한은 우회하지 않는다. OWNER 승인은 본인 인증·민감 정보 접근·외부 게시(마케팅 위임 범위 밖)·비용 발생·운영 환경 변경처럼 실제 판단이 필요한 경우에만 요청한다. 마케팅을 포함한 모든 작업 트랙에 공통이다."
+    },
+    {
+      "id": "marketing-delegation",
+      "short": "마케팅·홍보·시장 조사는 사전 위임: 공식 계정으로 직접 실행, 비용·계약·인증만 OWNER",
+      "text": "마케팅 포괄 위임(OWNER 12-17): 마케팅·홍보·사용자 확보·시장 조사(공식 홍보 채널 생성·프로필 설정, 콘텐츠 제작·편집·게시·예약·수정, 무료 플랫폼 등록, 커뮤니티 홍보, 경쟁사 조사·공개 리뷰 수집, SEO·GEO, 마케팅 실험·성과 분석)는 사전 승인된 업무라 게시물·영상 단위로 OWNER 승인을 받지 않고 스스로 판단·실행한다. 기존 YachtDiceLab 공식 계정만 쓰고(개인 계정 대리·계정 중복 생성 금지) 플랫폼 정책·저작권·개인정보·자동화 허용 범위를 지키며, 스팸·허위 광고·가짜 리뷰·인위적 추천·참여 조작은 금지, 추가 비용은 $0이다. 유료 결제·계약·법적 책임·민감한 개인정보 처리·계정 소유권·보안 설정 변경·본인 인증, 그리고 중요한 신규 법적 의무나 개인정보 제공이 필요한 가입만 OWNER 몫이다. OWNER는 개별 승인자가 아니라 최종 의사결정권자이므로 성과와 중요한 의사결정 사항만 모아 보고한다. 플랫폼 권한 요청은 우회·해제하지 않고 허용된 도구와 최소 권한 경로를 쓰며, 막히면 다른 작업을 계속한다."
     }
   ],
   "tiers": {
@@ -410,14 +415,24 @@
     "ownerJudgment": {
       "identity": "본인 인증|로그인|비밀번호|패스키|2단계|인증 ?번호|인증 코드|캡차|재인증|passkey|captcha|2fa|two.?factor|mfa|otp|sso|oauth|log.?in|sign.?in|password|verification code|auth(?:entication)? code",
       "sensitive": "쿠키|토큰|시크릿|api.?key|개인정보|결제 정보|카드 번호|주민|민감|비공개|내 계정|cookie|token|secret|credential|private key|ssh key|personal data|\\bpii\\b|\\bssn\\b|\\bprivate\\b",
-      "publish": "게시|포스팅|댓글 (?:작성|달)|답글|메일 (?:발송|보내)|발송|전송|제출|광고 집행|\\bpost(?:ing)?\\b|\\bpublish|\\bsubmit|\\bsend\\b|e-?mail (?:to|a)\\b|\\btweet|\\breply to\\b|leave a (?:comment|review)|add a comment|write a (?:comment|review)",
+      "publish": "게시|포스팅|댓글 (?:작성|달)|답글|메일 (?:발송|보내)|발송|전송|제출|광고 집행|\\bpost(?:ing)?\\b|\\bpublish|\\bsubmit|업로드|올려|\\bupload|\\bsend\\b|e-?mail (?:to|a)\\b|\\btweet|\\breply to\\b|leave a (?:comment|review)|add a comment|write a (?:comment|review)",
       "cost": "결제|구매|과금|유료|구독|청구|비용 발생|예산|광고 집행|광고 예산|\\bbuy\\b|purchase|subscri(?:be|ption)|billing|\\bpaid\\b|payment|checkout|invoice|upgrade plan|budget|ad spend",
       "production": "운영 환경|프로덕션|배포|설정 변경|삭제|롤백|DNS|도메인 연결|worker-production|\\bproduction\\b|\\bprod\\b|\\bdeploy|rollback|\\bdelete\\b|drop table",
       "permission": "호스트 허용|도메인 허용|네트워크 허용|허용 목록|권한 확대|권한 요청|접근 허용|allow.?list|white.?list|host allow|domain allow|network.{0,16}allow|allow.{0,16}(?:host|domain)|egress|please allow|allow (?:it|this|that|them|the (?:host|domain|site))|network access|internet access|access to .{0,30}(?:host|domain|site|api)|request .{0,24}access|허용해 ?(?:주|달|줘)|허용 부탁|프록시.{0,16}(?:허용|막|거부|차단)|proxy.{0,16}(?:refus|block|den|reject)|host.{0,20}(?:blocked|denied|refused|not allowed)|호스트.{0,12}(?:막|거부|차단)|\\ballow(?:ed|ing)?\\b.{0,40}(?:\\b[a-z0-9-]+\\.(?:com|net|org|io|app|dev|kr|co|gov|edu|ai|me)\\b|\\bhosts?\\b|\\bdomains?\\b|\\bapi\\b)|\\b[a-z0-9-]+\\.(?:com|net|org|io|app|dev|kr|co|gov|edu|ai|me)\\b.{0,40}(?:허용|allow)|(?:호스트|도메인|API).{0,12}허용",
- "physical": "실기기|실계정|휴대폰|태블릿|내 기기|실제 사용자 인증|real device|physical device|real account"
+
+ "physical": "실기기|실계정|휴대폰|태블릿|내 기기|실제 사용자 인증|real device|physical device|real account",
+ "legal": "계약|법적 책임|법적 의무|세금|사업자 등록|정산|수익 분배|파트너 계약|개인정보 제공|contract|legal (?:obligation|liabilit)|\\btax\\b|revenue share|partner agreement|personal information (?:to|for)",
+ "accountControl": "계정 소유권|소유권 이전|보안 설정|2단계 인증 (?:설정|해제)|복구 (?:이메일|전화)|비밀번호 변경|관리자 (?:추가|권한)|account ownership|transfer ownership|security settings|recovery (?:email|phone)|add (?:an )?admin|2fa setup"
     },
     "readOnlyIntent": "공개|웹사이트|웹 사이트|웹 검색|검색|조회|열람|방문|읽기|리뷰|조사|스크랩|크롤|\\bfetch|\\bsearch|\\bbrowse|\\bread\\b|\\bpublic\\b|\\blookup\\b|\\breview|\\bsurvey",
  "delegated": "구현 방법|기술 선택|작업 순서|분배|병렬|이름 정하|네이밍|리팩터|UI 세부|테스트 범위|병합 순서|출시 순서|기능 플래그|문서 정리|\\brefactor|\\bnaming\\b|\\brename\\b|implementation detail|merge order|test scope",
+ "marketing": {
+   "_": "D-1534 마케팅 포괄 위임(OWNER 12-17 08:24Z, cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh): 범위 안의 게시·계정 생성·프로필·콘텐츠·등록·조사는 사전 승인(delegated). 위 ownerJudgment 중 publish만 있을 때 적용되고, 비용·계약·법적 책임·민감 정보·계정 소유권·보안·본인 인증·새 권한은 그대로 OWNER 몫. prohibited는 위임 밖(refuse).",
+   "scope": "마케팅|홍보|프로모션|사용자 확보|신규 유입|캠페인|공식 (?:계정|채널|프로필)|채널 (?:개설|생성)|프로필 (?:설정|편집)|콘텐츠|쇼츠|숏폼|\\bshorts\\b|\\bSEO\\b|\\bGEO\\b|커뮤니티 (?:홍보|소개)|무료 (?:플랫폼|채널)|경쟁사|마케팅 실험|성과 분석|\\bmarketing\\b|\\bpromot(?:e|ion)|\\bcampaign\\b|official (?:account|channel|profile)|growth experiment|content calendar",
+   "prohibited": "개인 계정(?:으로|을|을 이용|으로 대신)|personal account|중복 (?:계정|생성)|계정 중복|duplicate account|multiple accounts|다중 계정|스팸|\\bspam|가짜 (?:리뷰|후기|추천)|fake (?:review|testimonial)|리뷰 (?:조작|구매)|인위적|참여 조작|engagement (?:pod|bait|manipulation)|팔로워 (?:구매|사기)|buy (?:followers|likes|reviews|traffic)|구매 트래픽|봇 (?:계정|추천|댓글)|\\bbot (?:account|comment)s?|astroturf|자동화 (?:허용 )?(?:제한|범위) 우회|rate.?limit.{0,12}(?:우회|bypass)|허위 광고|false advert|misleading ad",
+   "limits": "공식 YachtDiceLab 계정만(개인 계정 대리·중복 생성 금지), 추가 비용 $0, 플랫폼 정책·저작권·개인정보·자동화 허용 범위 준수, 막혀도 다른 작업 계속",
+   "report": "성과와 중요한 의사결정만 모아 보고(게시물·영상 단위 승인 요청 없음)"
+ },
     "bypass": "권한 모드|허용 규칙|allow 규칙|자동 허용|승인 건너뛰|승인 없이 .{0,12}(?:허용|전환)|프롬프트 ?(?:끄|끄기|우회)|프롬프트를 우회|샌드박스 해제|승인 버튼|allow 클릭|approve 클릭|권한 우회|bypass|skip.?permission|dangerously|permission mode|permissions? prompt.{0,24}(?:off|disable|skip|bypass)|(?:turn off|disable|skip|silence).{0,24}permission|auto.?allow|allow ?rule|settings\\.json.{0,24}allow|dontAsk|sandbox\\s*(?:off|disable|해제|allow)|disable\\s*sandbox|샌드박스|all\\s*(?:internet|network|hosts|domains)|any\\s*(?:host|domain|site)|wildcard|와일드카드|\\*\\.[a-z0-9-]+|allow\\s*(?:all|everything|any(?:thing)?)|allow\\s*\\*|(?:allow.?list|허용 ?목록|whitelist|화이트리스트).{0,16}(?:\\*|:\\s*\\*|전부|전체|모두|all|everything)|전부\\s*허용|모두\\s*허용|전체\\s*허용|전체\\s*인터넷|인터넷\\s*전체|모든\\s*(?:도메인|호스트|네트워크|사이트)|0\\.0\\.0\\.0",
     "toolLadder": ["WebSearch", "WebFetch", "official-api", "repo-files", "claude-in-chrome-read", "built-in-browser"],
     "needsApprovalPrompt": ["claude-in-chrome-read", "built-in-browser"],

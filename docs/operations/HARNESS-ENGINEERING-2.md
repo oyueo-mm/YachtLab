@@ -155,3 +155,15 @@ OWNER 12-15: 프런트엔드가 Worker보다 먼저 나가 온라인 서비스�
 
 도구 사다리: WebSearch → WebFetch → 공식 API → 저장소 자료 → Chrome 읽기 → 내장 브라우저. 막힌 뒤에는 승인 프롬프트가 필요한 도구(Chrome 읽기·내장 브라우저)를 고르지 않는다. 본인 인증·민감 정보·외부 게시·비용·운영 변경·실기기는 계속 OWNER 몫이고, 권한 모드·허용 규칙·승인 버튼 우회 요청은 거부한다. 판정은 fail closed다: 어느 규칙에도 안 맞는 문장은 `ask-owner [unclassified]`, 읽기와 OWNER 몫이 섞이면 OWNER 몫이 우선(영어·변형 문구 회귀 시험 포함). 호스트·네트워크 허용 요청은 문장이 읽기여도 `ask-owner [permission]`이고 요청은 `permission-request.mjs` 양식으로 묶어 한다(D-1533). 승인 대기·사용량 한도처럼 겉으로 같은 "조용한 working 스레드"는 스레드 목록을 `policy.mjs access threads <목록.json>`에 넣어 `idle-working`·`blocked`로 가려 깨운다(깨우기 실행은 코디네이터·병합 담당). 한계: 분류는 문구 규칙(proxy), 플랫폼 프롬프트 횟수는 미측정, 스레드 감지는 목록을 받아야 도는 도구(자동 스케줄 아님), 강제가 아닌 브리핑·도구 전달.
 
+## 14. 마케팅 포괄 위임(D-1534, OWNER 12-17)
+
+마케팅·홍보·사용자 확보·시장 조사는 사전 승인된 업무다(원칙 `marketing-delegation`). 일회성 지시가 아니라 §13의 판정·감지 조각에 통합했다.
+
+| 하는 일 | 어디서 |
+|---|---|
+| 위임 범위·금지 전술·한계 원본 | `harness/policy.json` `access.marketing`(범위·prohibited·limits·report), 원칙 13 |
+| 요청이 위임인지 OWNER 몫인지 판정 | `policy.mjs access classify '<문장>'` → `delegated`(묻지 않고 실행)·`no-approval`(읽기, 도구 안내)·`ask-owner`·`refuse` |
+| 위임 업무를 OWNER에게 기다리는 기록 감시 | `access audit`, 시작 브리핑 "OWNER 대기 점검", 지표 `owner_waits_audit`(`unneeded-approval`) |
+| 회귀 시험 | `tests/harness-access.test.ts` "marketing delegation", `tests/harness.test.ts`의 원칙 목록 |
+
+순서: 우회 → refuse, 금지 전술(스팸·가짜 리뷰·개인 계정 대리·중복 계정·참여 조작·자동화 제한 우회) → refuse, OWNER 몫 종류 → ask-owner, 마케팅 범위 + OWNER 몫이 게시뿐 → delegated. 위임은 게시만 풀고 비용·계약·법적 책임·인증·민감 정보·계정 소유권·보안·네트워크 허용은 계속 OWNER 몫이다. 마케팅 하네스(`scripts/marketing/harness.mjs`)와 `docs/growth/**`의 옛 "OWNER 승인 후 게시" 규칙은 마케팅 스레드가 위임에 맞춰 갱신한다(D-1534 5항 목록). 한계: 문구 규칙(proxy), 낱말이 없는 요청은 안전 쪽으로 가며, 도구를 부르지 않으면 강제되지 않는다.
