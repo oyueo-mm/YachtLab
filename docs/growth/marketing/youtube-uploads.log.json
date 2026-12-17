@@ -1,0 +1,44 @@
+{
+ "uploads": [
+  {
+   "id": "crane",
+   "videoId": "uS687np56LM",
+   "url": "https://www.youtube.com/watch?v=uS687np56LM",
+   "k": "k030",
+   "privacy": "public",
+   "at": "2026-12-17T13:05:28.248Z"
+  },
+  {
+   "id": "ai",
+   "videoId": "B_8WqHz8Uko",
+   "url": "https://www.youtube.com/watch?v=B_8WqHz8Uko",
+   "k": "k034",
+   "privacy": "public",
+   "at": "2026-12-17T13:05:37.274Z"
+  },
+  {
+   "id": "daily",
+   "videoId": "Wa_EILFhZ4Y",
+   "url": "https://www.youtube.com/watch?v=Wa_EILFhZ4Y",
+   "k": "k036",
+   "privacy": "public",
+   "at": "2026-12-17T13:05:39.173Z"
+  },
+  {
+   "id": "tour",
+   "videoId": "3_te50pAKCQ",
+   "url": "https://www.youtube.com/watch?v=3_te50pAKCQ",
+   "k": "k028",
+   "privacy": "public",
+   "at": "2026-12-17T13:05:41.518Z"
+  },
+  {
+   "id": "custom",
+   "videoId": "WveFbdul6Uk",
+   "url": "https://www.youtube.com/watch?v=WveFbdul6Uk",
+   "k": "k032",
+   "privacy": "public",
+   "at": "2026-12-17T13:05:43.316Z"
+  }
+ ]
+}
