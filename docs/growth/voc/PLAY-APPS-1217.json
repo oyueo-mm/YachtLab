@@ -1,0 +1,608 @@
+{
+ "collected": "2026-12-17",
+ "source": "Google Play public listing pages (ko-KR)",
+ "apps": [
+  {
+   "id": "com.playvalve.yatzy",
+   "name": "Yatzy - 주사위 게임",
+   "rating": 4.489999771118164,
+   "rating_count": 386850,
+   "star_histogram": {
+    "1": 32156,
+    "2": 6890,
+    "3": 6890,
+    "4": 28711,
+    "5": 284816
+   },
+   "author": null
+  },
+  {
+   "id": "com.scopely.yux",
+   "name": "Yahtzee® With Buddies: Dice",
+   "rating": 3.190476179122925,
+   "rating_count": 299453,
+   "star_histogram": {
+    "1": 94279,
+    "2": 13468,
+    "3": 26937,
+    "4": 22447,
+    "5": 121216
+   },
+   "author": null
+  },
+  {
+   "id": "com.LoopGames.Yatzy",
+   "name": "Yatzy",
+   "rating": 3.9600000381469727,
+   "rating_count": 84648,
+   "star_histogram": {
+    "1": 12769,
+    "2": 2973,
+    "3": 5247,
+    "4": 4460,
+    "5": 49680
+   },
+   "author": null
+  },
+  {
+   "id": "com.airlinemates.yahtzee",
+   "name": "Five Dice",
+   "rating": 4.888888835906982,
+   "rating_count": 19785,
+   "star_histogram": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 1092,
+    "5": 15291
+   },
+   "author": null
+  },
+  {
+   "id": "loppipoppi.yatzy",
+   "name": "Yatzy: Dice Game Online",
+   "rating": 4.102564334869385,
+   "rating_count": 19042,
+   "star_histogram": {
+    "1": 2789,
+    "2": 464,
+    "3": 929,
+    "4": 1394,
+    "5": 11158
+   },
+   "author": null
+  },
+  {
+   "id": "com.supercosi.cosiyatzy",
+   "name": "Yatzy Royale: Dice Game Online",
+   "rating": 4.333333492279053,
+   "rating_count": 18457,
+   "star_histogram": {
+    "1": 2729,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 13649
+   },
+   "author": null
+  },
+  {
+   "id": "com.spigo.yatzy",
+   "name": "Yatzy",
+   "rating": 2.1111111640930176,
+   "rating_count": 6285,
+   "star_histogram": {
+    "1": 3462,
+    "2": 0,
+    "3": 432,
+    "4": 0,
+    "5": 865
+   },
+   "author": null
+  },
+  {
+   "id": "net.androgames.yams",
+   "name": "Yatzy • 주사위 게임",
+   "rating": 4.2727274894714355,
+   "rating_count": 5711,
+   "star_histogram": {
+    "1": 1100,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 3301
+   },
+   "author": null
+  },
+  {
+   "id": "com.vanniktech.yatzy",
+   "name": "Yatzy Scoring Card for Yahtzee",
+   "rating": 4.5,
+   "rating_count": 3557,
+   "star_histogram": {
+    "1": 410,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 2871
+   },
+   "author": null
+  },
+  {
+   "id": "com.zengardenapps.yatzy",
+   "name": "Yatzy - Classic Fun Dice Game",
+   "rating": 2.8333332538604736,
+   "rating_count": 2745,
+   "star_histogram": {
+    "1": 1232,
+    "2": 0,
+    "3": 0,
+    "4": 410,
+    "5": 821
+   },
+   "author": null
+  },
+  {
+   "id": "com.hypervation.yatzy",
+   "name": "Yatzy Pure",
+   "rating": 5,
+   "rating_count": 288,
+   "star_histogram": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 263
+   },
+   "author": null
+  },
+  {
+   "id": "com.kelbicom.yaht3d",
+   "name": "Yaht 3D - Yatzy Dice Game",
+   "rating": 4.26086950302124,
+   "rating_count": 168,
+   "star_histogram": {
+    "1": 17,
+    "2": 3,
+    "3": 6,
+    "4": 24,
+    "5": 96
+   },
+   "author": null
+  },
+  {
+   "id": "com.n2dev.YachtDice",
+   "name": "Yacht Dice",
+   "rating": 4.132075309753418,
+   "rating_count": 148,
+   "star_histogram": {
+    "1": 17,
+    "2": 2,
+    "3": 8,
+    "4": 11,
+    "5": 100
+   },
+   "author": null
+  },
+  {
+   "id": "kr.zello.ydice",
+   "name": "요트다이스: 온라인 랭크",
+   "rating": 4.5714287757873535,
+   "rating_count": 40,
+   "star_histogram": {
+    "1": 3,
+    "2": 0,
+    "3": 1,
+    "4": 1,
+    "5": 31
+   },
+   "author": null
+  },
+  {
+   "id": "com.koojae.yacht",
+   "name": "야추 온라인",
+   "rating": 4.909090995788574,
+   "rating_count": 11,
+   "star_histogram": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 10
+   },
+   "author": null
+  },
+  {
+   "id": "com.comitagames.yachtdice",
+   "name": "요트 다이스 : 주사위 대결",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.RedbeanPaw.YachtDiceCalc",
+   "name": "요트다이스 점수 계산기",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.KomoriGameDev.YachtWithAI",
+   "name": "Yacht Dice Online",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.righthand.dicecove",
+   "name": "요트 다이스: 야추 주사위 게임",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "studio.pupik.fivecup",
+   "name": "Fivecup: 요트다이스",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "dev.flyingpigs.yacht",
+   "name": "YAcht: Dice Game",
+   "rating": 4,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.appfactory.pipwren",
+   "name": "요트 다이스: 야추 주사위 게임 오프라인",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.jyp.luckydice",
+   "name": "럭키 다이스: 요트다이스 온라인 주사위 보드게임",
+   "rating": 3,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "studio.feeldifferent.yachtclub",
+   "name": "Yacht Club: 요트 다이스",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.blackout.yatzyduel",
+   "name": "야찌 듀얼 - 주사위 게임",
+   "rating": 4.7,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.ritzcarltonyachtcollection.guestapp",
+   "name": "Yacht Journey",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.yatzy.classic.dice.duel.game",
+   "name": "Yatzy GO! Classic Dice Game",
+   "rating": 4.7,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.funcraft.diceyatzy",
+   "name": "Dice Yatzy - Classic Fun Game",
+   "rating": 4,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "io.yachtswipe.app",
+   "name": "Yacht Swipe",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.godlike.yahtzee",
+   "name": "Yatzy - Classic Dice Game",
+   "rating": 3.9,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.appstellr.dicelark",
+   "name": "요트 다이스: 야추 다이스 게임",
+   "rating": 4,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.fiogonia.yatzy",
+   "name": "Yazy the yatzy dice game",
+   "rating": 4.6,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.bigcake.android.classicyatzy",
+   "name": "Yatzy",
+   "rating": 4,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.dudqn.yacht",
+   "name": "Simple Yacht Dice - 클래식 주사위 게임",
+   "rating": 5,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.modnygames.yachtwar",
+   "name": "Yachtwar: 주사위 로그라이크 RPG",
+   "rating": 4.9,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "yatzy.nomercy.dice.duel.board.bombayplay",
+   "name": "Yatzy No Mercy! Dice Duel",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.hawumo.yatzyclassic",
+   "name": "Yatzy Classic: 주사위 게임",
+   "rating": 4,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.crossfield.yatzy",
+   "name": "Yatzy Infinity",
+   "rating": 4.6,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "kosmos.yatzy.social.roll.dice.poker.tabletop.generala",
+   "name": "Yatzy Social Dice with Friends",
+   "rating": 4.8,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.sandermenke.diceycombos",
+   "name": "Dicey Combos: Yatzy Scorecard",
+   "rating": 4,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.akuapps.yatzy",
+   "name": "야찌: 오프라인 주사위 게임",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.thrudam.yatzy",
+   "name": "Yatzy Score Card",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.kynect.arcanedice",
+   "name": "Arcane Dice: Yatzy",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.bongpal.yatzee.app",
+   "name": "야찌 타임",
+   "rating": 4.7,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.games798.yatzy",
+   "name": "Yatzy - Social dice game",
+   "rating": 3.4,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.mani.justyahtzee",
+   "name": "Just Yatzy: Dice Game",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.ly.yatzyclassic",
+   "name": "Yatzy Classic",
+   "rating": 4,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.mobilityware.YachtDice",
+   "name": "Yatzy Dice Game: Yatzy Plus",
+   "rating": 4.7,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.zengames.yatzy.offlinegame.boardgame",
+   "name": "Yatzy Offline: Dice Game",
+   "rating": 4.9,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.squidstudios.yachtzeeandroid",
+   "name": "Yacht Zee: Farkle &amp; Yatzy Dice",
+   "rating": 4.7,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.dreamatronics.fivedice",
+   "name": "Yatzy Offline: Five Dice Game",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.kunpitech.yahtzee",
+   "name": "Yatzy: Dice &amp; Tournaments",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.antada.yatzy3d",
+   "name": "Yatzy 3D - Dice Game Online",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "click.jis.ponapp.saikoroyacht",
+   "name": "yacht : Dice Game",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.xhika.yatzy",
+   "name": "Yatzy",
+   "rating": 4.4,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.yatzyclassic.offlinedice",
+   "name": "Yatzy Classic: 주사위 보드게임",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.gookkis.yatzy",
+   "name": "Yatzy Offline: Maxi Dice Game",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.yatzy.online.dice.roll.game",
+   "name": "Party Dice: Yatzy Game",
+   "rating": 4,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.yatzyatlantis.dicelagoon",
+   "name": "Yatzy Atlantis: 요트다이스 주사위 게임",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.game.classicyatzy",
+   "name": "Yatzy Craze: Classic Dice Game",
+   "rating": 4.5,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.martostudio.yahtzee.scorecard",
+   "name": "Yahtzee Scorekeeper",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "net.gargoris.chris.wxyams.multi",
+   "name": "wxYam의 멀티",
+   "rating": null,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.fromfpf.SailingGame",
+   "name": "Yacht Racing Game",
+   "rating": 4.6,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  },
+  {
+   "id": "com.valesk.yacht",
+   "name": "Yacht",
+   "rating": 4.4,
+   "rating_count": null,
+   "star_histogram": null,
+   "author": null
+  }
+ ]
+}

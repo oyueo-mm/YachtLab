@@ -68,7 +68,7 @@ export function report(records) {
 }
 
 export function merge(dir, current = read()) {
-  const key = (r) => `${r.src}\u0000${r.gist}`;
+  const key = (r) => (r.rid ? `rid:${r.rid}` : `${r.src}\u0000${r.gist}`);
   const seen = new Set(current.map(key));
   const out = [...current];
   let added = 0;
