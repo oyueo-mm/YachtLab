@@ -7177,9 +7177,9 @@
     666
    ],
    "head": null,
-   "updatedAt": "2026-12-17T11:16:30Z",
+   "updatedAt": "2026-12-17T11:33:08Z",
    "lastStep": "#679 병합(D-1531). D-1532(원칙 read-only-first + access.mjs 판정·감지, 사건 H-018) 구현·시험 통과, PR #737 대기",
-   "nextStep": "D-1535 PR 독립 검증·병합(#747 분류 보완)",
+   "nextStep": "마케팅 스레드가 scripts/marketing/harness.mjs·CHANNELS.json·docs/growth를 위임에 맞춰 갱신하는지 확인(D-1534 5항)",
    "remaining": 5,
    "remainingFirst": [
     "병합 뒤 새 스레드에서 Hook 실동작 확인(echo $HARNESS_PROBE_TOKEN)",
@@ -15224,7 +15224,7 @@
   ]
  },
  "decisions": {
-  "total": 694,
+  "total": 695,
   "latest": [
    {
     "n": 1571,
@@ -15303,6 +15303,12 @@
     "id": "D-1540",
     "title": "홍보 영상은 프레임 고정 촬영 + 보드 주인공 구도 + 합성음 + 품질표(100점, 목표 85, 독립 평가)로 만들고, 최종 승인은 OWNER 주관 판단으로 한다(MARKETING-KNOWLEDGE-1).",
     "file": "docs/context/decisions/D-1540.md"
+   },
+   {
+    "n": 1538,
+    "id": "D-1538",
+    "title": "에이전트의 조사·판단·문제 해결 품질을 하네스가 관리한다: 불가능 선언·OWNER 요청 전에 근거 있는 판단 기록을 만들고 검사한다 (HARNESS-ENGINEERING-1, 사건 H-021, OWNER 12-17 11:24Z)",
+    "file": "docs/context/decisions/D-1538.md"
    },
    {
     "n": 1537,
@@ -15459,12 +15465,6 @@
     "id": "D-1455",
     "title": "광고 운영 런북과 광고 도입 시 처리방침 입력을 문서로 고정한다(COMMERCIALIZATION-1 트랙 A, D-1456 포함).",
     "file": "docs/context/decisions/D-1455.md"
-   },
-   {
-    "n": 1454,
-    "id": "D-1454",
-    "title": "광고 서버 킬스위치: Worker ADS_DISPLAY를 /api/features의 ads로 내려 클라이언트 광고 표시를 서버가 통제한다(COMMERCIALIZATION-1 트랙 A).",
-    "file": "docs/context/decisions/D-1454.md"
    }
   ],
   "legacyCount": 431
