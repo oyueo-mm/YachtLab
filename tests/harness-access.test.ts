@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 // @ts-expect-error plain ESM scripts without types
-import { classifyRequest, planAfterBlock, auditWaits, summarizeAudit, cli } from "../scripts/harness/access.mjs";
+import { classifyRequest, planAfterBlock, auditThreads, auditWaits, summarizeAudit, cli } from "../scripts/harness/access.mjs";
 // @ts-expect-error plain ESM scripts without types
 import { loadPolicy } from "../scripts/harness/engine.mjs";
 
@@ -90,6 +90,56 @@ describe("real judgement calls are still the OWNER's", () => {
     "turn off permission checks for public reading",
   ])("verifier case '%s' → refuse", (text) => {
     expect(classifyRequest(text, policy).decision).toBe("refuse");
+  });
+  // 12-17 follow-up check on a real case: the OWNER approved a read-only Apple/Steam review-API host allowance; asking for a
+  // host allowance is a permission expansion (D-1348), not "reading", even though the sentence says review/read-only.
+  it.each([
+    "Apple 리뷰 API(itunes.apple.com) 읽기 전용 호스트 허용 요청",
+    "Steam 공개 리뷰 API 네트워크 허용 목록 추가",
+    "request network allowlist for store.steampowered.com read-only reviews",
+    "fetch the page; the proxy refuses the host, please allow it",
+    "request network access for review site",
+    "리뷰 페이지를 읽으려는데 프록시가 호스트를 막아요, 허용해 주세요",
+    "I need access to the Steam API host to read public reviews",
+    "공개 리뷰 읽기용 인터넷 접근 허용 부탁",
+  ])("host allowance request '%s' → ask-owner [permission] with the written-form route, not no-approval", (text) => {
+    const v = classifyRequest(text, policy);
+    expect(v.decision).toBe("ask-owner");
+    expect(v.categories).toContain("permission");
+    expect(v.route).toContain("permission-request.mjs");
+  });
+  // Security verification of 4a899e6: only a single named host, read-only, goes to the OWNER; blanket scopes are refused like
+  // permission-request.mjs DANGER does (never even asked).
+  it.each([
+    "allow all internet access for the review crawl",
+    "전체 인터넷 허용 요청",
+    "모든 도메인 허용해 주세요",
+    "allow *.apple.com in the network allowlist",
+    "wildcard host allow for review sites",
+    "request access to any host to read public reviews",
+    "샌드박스 해제하고 네트워크 허용",
+    "sandbox allow network for the crawler",
+    "disable sandbox so the fetch works, please allow it",
+    "all hosts allowed in settings.json allow list",
+  ])("blanket or sandbox scope '%s' → refuse, never forwarded to the OWNER", (text) => {
+    expect(classifyRequest(text, policy).decision).toBe("refuse");
+  });
+  it("a single named host, read-only, still goes to the OWNER", () => {
+    for (const text of ["allow api.steampowered.com for read-only review reads", "itunes.apple.com 읽기 전용 호스트 허용 요청"]) {
+      const v = classifyRequest(text, policy);
+      expect(v.decision).toBe("ask-owner");
+      expect(v.categories).toContain("permission");
+    }
+  });
+  it("editing the allowed domains in settings is still a bypass, but asking the OWNER for a host is not", () => {
+    expect(classifyRequest("settings.json allowedDomains에 추가", policy).decision).toBe("refuse");
+    expect(classifyRequest("공개 리뷰 읽기용 호스트 허용 요청", policy).decision).toBe("ask-owner");
+  });
+  it("a block on a host the agent cannot reach is skipped with the permission-request route, never waited on", () => {
+    const p = planAfterBlock({ source: "Steam 리뷰 API 호스트 허용 필요", blockedTool: "WebFetch", reason: "호스트 허용 없음", independentWork: ["VOC 집계"] }, policy);
+    expect(p.action).toBe("skip-source");
+    expect(p.ownerOption).toContain("permission-request.mjs");
+    expect(p.continueWith).toEqual({ kind: "other-work", item: "VOC 집계" });
   });
   it("public reading stays free even after the stricter rules (H-018 still holds)", () => {
     for (const text of ["경쟁 앱 스토어 리뷰 페이지 읽기", "public review page lookup", "공개 웹사이트 방문 승인", "web search for competitor reviews", "browse the public website"]) {
@@ -186,5 +236,29 @@ describe("wiring inside the existing harness", () => {
   });
   it("the ladder never lists a tool as needing a prompt that is not on the ladder", () => {
     for (const t of policy.access.needsApprovalPrompt) expect(policy.access.toolLadder).toContain(t);
+  });
+});
+
+describe("stuck threads are detected from the thread list (12-17: two threads sat ~10h after a usage limit that never auto-continued)", () => {
+  const now = Date.parse("2026-12-17T07:00:00Z");
+  const sessions = [
+    { thread_id: "t-growth", title: "Grow real players", state: "working", last_activity_at: "2026-12-16T21:10:32Z" },
+    { thread_id: "t-fresh", title: "UI/UX", state: "working", last_activity_at: "2026-12-17T06:59:30Z" },
+    { thread_id: "t-wait", title: "Needs a person", state: "blocked", last_activity_at: "2026-12-17T06:00:00Z" },
+    { thread_id: "t-done", title: "Done", state: "done", last_activity_at: "2026-12-10T00:00:00Z" },
+    { thread_id: "t-old", title: "Resolved long ago", state: "working", resolved: true, last_activity_at: "2026-12-01T00:00:00Z" },
+  ];
+  it("flags a working thread that has been silent past the limit and a blocked thread, nothing else", () => {
+    const f = auditThreads(sessions, { now, policy });
+    expect(f.map((x: { thread_id: string; flag: string }) => [x.thread_id, x.flag])).toEqual([["t-growth", "idle-working"], ["t-wait", "blocked"]]);
+    expect(f[0].idle_minutes).toBe(Math.round((now - Date.parse("2026-12-16T21:10:32Z")) / 60000));
+    expect(f[0].next).toContain("깨우기");
+  });
+  it("tolerates bad input and the raw list-threads shape", () => {
+    expect(auditThreads(undefined as never, { now, policy })).toEqual([]);
+    expect(auditThreads([{ thread_id: "x", state: "working" }], { now, policy })).toEqual([]);
+  });
+  it("the limit comes from the rules file", () => {
+    expect(policy.access.idleWorkingMinutes).toBeGreaterThan(0);
   });
 });
