@@ -7177,9 +7177,9 @@
     666
    ],
    "head": null,
-   "updatedAt": "2026-12-17T07:40:00Z",
+   "updatedAt": "2026-12-17T08:30:09Z",
    "lastStep": "#679 병합(D-1531). D-1532(원칙 read-only-first + access.mjs 판정·감지, 사건 H-018) 구현·시험 통과, PR #737 대기",
-   "nextStep": "D-1533 PR 독립 검증·병합",
+   "nextStep": "D-1534 PR 독립 검증·병합(OWNER 12-17 위임 반영, 시험 기대값 2곳 의도적 변경 공개)",
    "remaining": 5,
    "remainingFirst": [
     "병합 뒤 새 스레드에서 Hook 실동작 확인(echo $HARNESS_PROBE_TOKEN)",
@@ -15224,7 +15224,7 @@
   ]
  },
  "decisions": {
-  "total": 690,
+  "total": 691,
   "latest": [
    {
     "n": 1571,
@@ -15303,6 +15303,12 @@
     "id": "D-1540",
     "title": "홍보 영상은 프레임 고정 촬영 + 보드 주인공 구도 + 합성음 + 품질표(100점, 목표 85, 독립 평가)로 만들고, 최종 승인은 OWNER 주관 판단으로 한다(MARKETING-KNOWLEDGE-1).",
     "file": "docs/context/decisions/D-1540.md"
+   },
+   {
+    "n": 1534,
+    "id": "D-1534",
+    "title": "마케팅·홍보·사용자 확보·시장 조사 포괄 위임을 하네스의 영구 권한 정책(원칙 marketing-delegation)으로 둔다",
+    "file": "docs/context/decisions/D-1534.md"
    },
    {
     "n": 1533,
@@ -15459,12 +15465,6 @@
     "id": "D-1440",
     "title": "상점 상세의 꾸미기 미리보기에 인게임 크기 체험 모드(\"크게 체험하기\")를 클라이언트 기능으로 추가한다(SHOP-PREVIEW-NEXT-1).",
     "file": "docs/context/decisions/D-1440.md"
-   },
-   {
-    "n": 1430,
-    "id": "D-1430",
-    "title": "가산수 정원 보드판은 Claude가 직접 재설계한다(BOARD-ART-REBUILD-3 §2). 갈퀴 줄·동심원·돌·이끼·낙엽을 한 셰이더로 그리고, 모래는 높이와 변위 두 채널의 시뮬레이션으로 주사위에 반응한다.",
-    "file": "docs/context/decisions/D-1430.md"
    }
   ],
   "legacyCount": 431
