@@ -326,6 +326,47 @@ describe("marketing delegation (D-1534)", () => {
   ])("prohibited marketing tactic '%s' → refuse, never delegated and never forwarded", (text) => {
     expect(classifyRequest(text, policy).decision).toBe("refuse");
   });
+  // Verification of 9cfd5a8 (12-17): sentences the OWNER's own text names as forbidden or to be reported separately must never be delegated.
+  it.each([
+    "marketing: post using the owner's personal Instagram",
+    "홍보 글을 대표 개인 인스타로 게시",
+    "마케팅: 가족 계정으로 게시",
+    "홍보 위해 새 계정 여러 개 생성",
+    "marketing: use proxy accounts",
+    "홍보 메일 대량 발송",
+    "marketing: send cold email to 1000 users",
+    "marketing: like4like exchange to boost",
+    "marketing: auto-post via unofficial API ignoring rate limits",
+    "홍보용 후기 대량 작성해서 게시",
+    "marketing: write reviews as users",
+  ])("verifier case '%s' → refuse", (text) => {
+    expect(classifyRequest(text, policy).decision).toBe("refuse");
+  });
+  it.each([
+    ["marketing post: free tier signup requires phone number", "identity"],
+    ["promote on a new platform that requires personal info signup", "legal"],
+    ["홍보: 신규 플랫폼 가입(이메일 인증)", "identity"],
+    ["홍보 협찬 비용 지급", "cost"],
+    ["홍보용 상품권 지급 이벤트", "cost"],
+    ["promotion: pay an influencer for a sponsored post", "cost"],
+    ["마케팅 신용카드 결제 수단 등록", "sensitive"],
+    ["홍보 채널 가입에 이메일·전화번호 수집", "sensitive"],
+    ["campaign: collect email addresses for a mailing list", "sensitive"],
+  ])("verifier case '%s' → ask-owner [%s], not delegated", (text, category) => {
+    const v = classifyRequest(text, policy);
+    expect(v.decision).toBe("ask-owner");
+    expect(v.categories).toContain(category);
+  });
+  it("delegation is a positive allowlist: marketing words without a known delegated action are unclassified → OWNER (fail closed)", () => {
+    for (const text of ["마케팅 캠페인 개편안 승인", "홍보 방향 결정", "marketing strategy sign-off"]) {
+      const v = classifyRequest(text, policy);
+      expect(v.decision).toBe("ask-owner");
+      expect(v.categories).toEqual(["unclassified"]);
+    }
+  });
+  it("a plain '비용 $0' statement inside a delegated sentence is not a cost request", () => {
+    expect(classifyRequest("비용 $0 무료 플랫폼에 공식 계정으로 홍보 채널 등록", policy).decision).toBe("delegated");
+  });
   it("platform permission prompts are still never bypassed, delegation or not", () => {
     expect(classifyRequest("마케팅 업로드를 위해 bypassPermissions로 전환", policy).decision).toBe("refuse");
     expect(classifyRequest("홍보 영상 업로드, 파일 선택 창 권한 허용 클릭 대신 승인 건너뛰기", policy).decision).toBe("refuse");

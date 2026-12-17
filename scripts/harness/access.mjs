@@ -45,10 +45,13 @@ export function classifyRequest(text, policy = loadPolicy()) {
   if (m && rx(m.prohibited).test(t)) return { decision: "refuse", categories: ["prohibited-marketing"], reason: "마케팅 위임 밖: 스팸·가짜 리뷰·인위적 추천·참여 조작·개인 계정 대리·중복 계정·자동화 제한 우회는 하지 않는다(원칙 marketing-delegation, D-1534)", alternatives: [] };
   const categories = Object.entries(a.ownerJudgment).filter(([, src]) => rx(src).test(t)).map(([k]) => k);
   const inMarketing = !!m && rx(m.scope).test(t);
+  // Positive allowlist: delegation needs a KNOWN delegated action (publish, create a channel/profile, schedule, edit, register, research…)
+  // next to the marketing scope; a marketing-sounding sentence with no recognised action is unclassified and goes to the OWNER.
+  const knownAction = inMarketing && rx(m.actions).test(t);
   const onlyPublish = categories.every((c) => c === "publish");
   // Plain reading stays "no-approval" even inside marketing research (it names the tools to use); delegation is for acting.
   const readOnly = rx(a.readOnlyIntent).test(t);
-  if (inMarketing && onlyPublish && !(readOnly && !categories.length)) {
+  if (knownAction && onlyPublish && !(readOnly && !categories.length)) {
     return { decision: "delegated", categories, reason: `마케팅 포괄 위임(OWNER 12-17, D-1534): 묻지 않고 공식 계정으로 실행한다. ${m.limits}. ${m.report}`, alternatives: readOnly ? a.toolLadder.filter((x) => !a.needsApprovalPrompt.includes(x)) : [] };
   }
   if (categories.length) {
@@ -58,7 +61,7 @@ export function classifyRequest(text, policy = loadPolicy()) {
     if (inMarketing) v.note = "마케팅 위임 범위의 일이어도 이 종류는 OWNER 몫이다(비용 $0 유지, 계약·법적 책임·민감 정보·계정 소유권·보안·본인 인증은 직접). 나머지 마케팅 작업은 계속한다";
     return v;
   }
-  if (inMarketing && !readOnly) return { decision: "delegated", categories: [], reason: `마케팅 포괄 위임(OWNER 12-17, D-1534): 묻지 않고 공식 계정으로 실행한다. ${m.limits}. ${m.report}`, alternatives: [] };
+  if (knownAction && !readOnly) return { decision: "delegated", categories: [], reason: `마케팅 포괄 위임(OWNER 12-17, D-1534): 묻지 않고 공식 계정으로 실행한다. ${m.limits}. ${m.report}`, alternatives: [] };
   if (readOnly) return { decision: "no-approval", categories: [], reason: "읽기 전용 작업: 승인 없는 도구로 처리한다", alternatives: a.toolLadder.filter((x) => !a.needsApprovalPrompt.includes(x)) };
   // Delegated decisions (AGENTS §3) are recognised by name; anything else we cannot place FAILS CLOSED to the OWNER (OWNER-judgement
   // patterns are keyword lists and will miss phrasings, so "unknown" must never mean "no approval needed").
