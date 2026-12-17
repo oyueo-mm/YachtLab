@@ -240,7 +240,7 @@ describe("single source of truth", () => {
   });
   it("environment-selection (OWNER 12-17 10:37Z): task type decides cloud / read tools / local device / Chrome; control permission is not an approval waiver", () => {
     const t = policy.principles.find((p: any) => p.id === "environment-selection").text;
-    for (const needle of ["클라우드 세션", "WebSearch", "로컬 장치", "Claude in Chrome", "사다리", "승인 면제가 아니다", "Approve·Allow", "본인 인증·CAPTCHA·결제", "access env"]) expect(t).toContain(needle);
+    for (const needle of ["클라우드 세션", "WebSearch", "로컬 장치", "Claude in Chrome", "사다리", "승인 면제가 아니다", "Approve·Allow", "본인 인증·CAPTCHA·결제", "access env", "파일 직접 전달", "input[type=file]", "시도별 근거"]) expect(t).toContain(needle);
   });
   it("read-only-first (OWNER 12-16): no-approval tools first, continue on a block, no bypass, approval only for real judgement calls", () => {
     const t = policy.principles.find((p: any) => p.id === "read-only-first").text;

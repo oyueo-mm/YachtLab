@@ -99,7 +99,7 @@ export function chooseEnvironment(task, policy = loadPolicy()) {
  * A read was blocked. Choose what to do next without waiting. Pure.
  * { source, blockedTool, reason, tried[], remainingSources[], independentWork[] }
  */
-export function planAfterBlock({ source = "", blockedTool = "", reason = "", tried = [], remainingSources = [], independentWork = [] } = {}, policy = loadPolicy()) {
+export function planAfterBlock({ source = "", blockedTool = "", reason = "", tried = [], attempts = {}, remainingSources = [], independentWork = [] } = {}, policy = loadPolicy()) {
   const a = cfg(policy);
   const triedAll = new Set([...tried, blockedTool].filter(Boolean));
   const request = classifyRequest(`${source} ${reason}`, policy);
@@ -109,14 +109,25 @@ export function planAfterBlock({ source = "", blockedTool = "", reason = "", tri
   if (request.categories.some((c) => c === "identity" || c === "sensitive" || c === "permission")) {
     return { action: "skip-source", record: `${source || "출처"}: 건너뜀(${request.reason})`, ownerOption: request.route ?? "로그인·민감 접근이 꼭 필요한 출처면 다른 요청과 묶어 한 번에 OWNER에게 요청한다", continueWith };
   }
-  // A blocked marketing ACTION (e.g. a file upload refused by one tool) walks the action ladder instead of waiting: official API →
-  // platform scheduler/draft → an allowed browser tool → (last) one OWNER-assisted step. Never "wait"; other work continues (D-1535).
-  const ladder = a.marketing?.actionLadder;
+  // A blocked marketing ACTION (e.g. a file upload refused by one tool) walks a ladder instead of waiting. An upload that is stuck at the
+  // browser's file dialog uses the upload ladder (D-1537, OWNER 12-17 11:13Z: the file already exists, so hand it over directly before asking
+  // the OWNER to operate a dialog): direct file handoff → supported browser automation → official API → scheduler/draft → computer control →
+  // (last) one OWNER-assisted step. Any other block uses the action ladder (D-1535). Never "wait"; other work continues.
+  const m = a.marketing;
+  const isUpload = !!m?.uploadBlock && rx(m.uploadBlock).test(`${source} ${blockedTool} ${reason}`);
+  const ladder = isUpload && Array.isArray(m.uploadLadder) ? m.uploadLadder : m?.actionLadder;
   if (request.decision === "delegated" && Array.isArray(ladder) && ladder.length) {
+    const last = ladder[ladder.length - 1];
+    const notes = (isUpload && m.uploadLadderNotes) || {};
     const rung = ladder.find((r) => !triedAll.has(r));
-    if (rung === undefined) return { action: "owner-assisted-step", ladder, ownerOption: "허용된 경로를 모두 시도했다: 막힌 한 단계만 다른 요청과 묶어 OWNER에게 요청한다(본인 인증·필수 보안 승인·비용·계약·개인정보 처리 변경이 아니면 요청하지 않고 건너뛴 사실을 기록한다)", continueWith };
-    if (rung === ladder[ladder.length - 1]) return { action: "owner-assisted-step", rung, ladder, ownerOption: "앞선 허용 경로가 모두 막혔을 때만, 막힌 한 단계만 다른 요청과 묶어 요청한다", continueWith };
-    return { action: "use-alternative", rung, ladder, environment: chooseEnvironment(`${source} ${reason} ${rung === "local-device-tool" ? "로컬 파일 업로드" : ""}`, policy).primary, continueWith };
+    if (rung === undefined || rung === last) {
+      // The OWNER is asked only with a concrete reason for every earlier step (tried and why it cannot work), never because the first tool failed.
+      const earlier = ladder.slice(0, -1);
+      const missing = earlier.filter((r) => !String(attempts?.[r] ?? "").trim());
+      if (missing.length) return { action: "document-attempts", missing, ladder, ownerOption: "OWNER에게 넘기기 전에 아래 단계를 실제로 시도하고, 시도한 것과 안 되는 구체적 이유를 단계별로 적는다", continueWith };
+      return { action: "owner-assisted-step", rung: last, ladder, evidence: earlier.map((r) => ({ rung: r, result: String(attempts[r]).trim() })), ownerOption: "모든 허용 경로의 시도 근거를 붙여 막힌 한 단계만 다른 요청과 묶어 요청한다(본인 인증·필수 보안 승인·비용·계약·개인정보 처리 변경이 아니면 요청하지 않고 건너뛴 사실을 기록한다)", continueWith };
+    }
+    return { action: "use-alternative", rung, ladder, ...(notes[rung] ? { how: notes[rung] } : {}), environment: chooseEnvironment(`${source} ${reason} ${rung === "local-device-tool" ? "로컬 파일 업로드" : ""}`, policy).primary, continueWith };
   }
   // The block came from a platform permission prompt or an access wall: only tools that need no approval prompt qualify.
   const next = a.toolLadder.find((tool) => !triedAll.has(tool) && !a.needsApprovalPrompt.includes(tool));
@@ -184,7 +195,8 @@ export function cli(argv, policy = loadPolicy(), readRecords = () => []) {
   if (cmd === "after-block") {
     const opt = (n) => { const i = rest.indexOf(`--${n}`); return i >= 0 ? rest[i + 1] : ""; };
     const list = (n) => opt(n).split(",").map((x) => x.trim()).filter(Boolean);
-    const v = planAfterBlock({ source: opt("source"), blockedTool: opt("tool"), reason: opt("reason"), tried: list("tried"), remainingSources: list("sources"), independentWork: list("work") }, policy);
+    const attempts = Object.fromEntries(opt("attempts").split(";").map((x) => x.split("=")).filter((x) => x[0].trim() && x[1]).map(([k, ...v]) => [k.trim(), v.join("=").trim()]));
+    const v = planAfterBlock({ source: opt("source"), blockedTool: opt("tool"), reason: opt("reason"), tried: list("tried"), attempts, remainingSources: list("sources"), independentWork: list("work") }, policy);
     console.log(JSON.stringify(v, null, 2));
     return v.action === "refuse" ? 4 : 0;
   }
@@ -201,6 +213,6 @@ export function cli(argv, policy = loadPolicy(), readRecords = () => []) {
     console.log(f.length ? f.map((x) => `${x.thread_id} [${x.flag}] ${x.title} (${x.idle_minutes ?? "?"}분) → ${x.next}`).join("\n") : "스레드 점검: 멈춘 스레드 없음");
     return f.length ? 1 : 0;
   }
-  console.error("usage: policy.mjs access classify '<요청 문장>' | env '<작업>' | after-block --source S --tool T --reason R [--tried a,b] [--sources x,y] [--work a,b] | audit | threads <list.json>");
+  console.error("usage: policy.mjs access classify '<요청 문장>' | env '<작업>' | after-block --source S --tool T --reason R [--tried a,b] [--attempts 'rung=근거;rung=근거'] [--sources x,y] [--work a,b] | audit | threads <list.json>");
   return 2;
 }
