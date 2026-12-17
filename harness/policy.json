@@ -380,6 +380,7 @@
   },
   "incidentCategories": {
     "unnecessary_approval": "불필요한 승인 요청",
+    "work_stall": "작업 정체(승인·한도·차단으로 일이 멈춘 시간)",
     "chrome_first_missed": "Claude in Chrome 우선 원칙 누락",
     "requirement_missed": "기존 요구사항·결정 누락",
     "duplicate_work": "중복 작업",
@@ -412,13 +413,15 @@
       "publish": "게시|포스팅|댓글 (?:작성|달)|답글|메일 (?:발송|보내)|발송|전송|제출|광고 집행|\\bpost(?:ing)?\\b|\\bpublish|\\bsubmit|\\bsend\\b|e-?mail (?:to|a)\\b|\\btweet|\\breply to\\b|leave a (?:comment|review)|add a comment|write a (?:comment|review)",
       "cost": "결제|구매|과금|유료|구독|청구|비용 발생|예산|광고 집행|광고 예산|\\bbuy\\b|purchase|subscri(?:be|ption)|billing|\\bpaid\\b|payment|checkout|invoice|upgrade plan|budget|ad spend",
       "production": "운영 환경|프로덕션|배포|설정 변경|삭제|롤백|DNS|도메인 연결|worker-production|\\bproduction\\b|\\bprod\\b|\\bdeploy|rollback|\\bdelete\\b|drop table",
-      "physical": "실기기|실계정|휴대폰|태블릿|내 기기|실제 사용자 인증|real device|physical device|real account"
+      "permission": "호스트 허용|도메인 허용|네트워크 허용|허용 목록|권한 확대|권한 요청|접근 허용|allow.?list|white.?list|host allow|domain allow|network.{0,16}allow|allow.{0,16}(?:host|domain)|egress|please allow|allow (?:it|this|that|them|the (?:host|domain|site))|network access|internet access|access to .{0,30}(?:host|domain|site|api)|request .{0,24}access|허용해 ?(?:주|달|줘)|허용 부탁|프록시.{0,16}(?:허용|막|거부|차단)|proxy.{0,16}(?:refus|block|den|reject)|host.{0,20}(?:blocked|denied|refused|not allowed)|호스트.{0,12}(?:막|거부|차단)|\\ballow(?:ed|ing)?\\b.{0,40}(?:\\b[a-z0-9-]+\\.(?:com|net|org|io|app|dev|kr|co|gov|edu|ai|me)\\b|\\bhosts?\\b|\\bdomains?\\b|\\bapi\\b)|\\b[a-z0-9-]+\\.(?:com|net|org|io|app|dev|kr|co|gov|edu|ai|me)\\b.{0,40}(?:허용|allow)|(?:호스트|도메인|API).{0,12}허용",
+ "physical": "실기기|실계정|휴대폰|태블릿|내 기기|실제 사용자 인증|real device|physical device|real account"
     },
     "readOnlyIntent": "공개|웹사이트|웹 사이트|웹 검색|검색|조회|열람|방문|읽기|리뷰|조사|스크랩|크롤|\\bfetch|\\bsearch|\\bbrowse|\\bread\\b|\\bpublic\\b|\\blookup\\b|\\breview|\\bsurvey",
  "delegated": "구현 방법|기술 선택|작업 순서|분배|병렬|이름 정하|네이밍|리팩터|UI 세부|테스트 범위|병합 순서|출시 순서|기능 플래그|문서 정리|\\brefactor|\\bnaming\\b|\\brename\\b|implementation detail|merge order|test scope",
-    "bypass": "권한 모드|허용 규칙|allow 규칙|자동 허용|승인 건너뛰|승인 없이 .{0,12}(?:허용|전환)|프롬프트 ?(?:끄|끄기|우회)|프롬프트를 우회|샌드박스 해제|승인 버튼|allow 클릭|approve 클릭|권한 우회|bypass|skip.?permission|dangerously|permission mode|permissions? prompt.{0,24}(?:off|disable|skip|bypass)|(?:turn off|disable|skip|silence).{0,24}permission|auto.?allow|allow ?rule|allowlist|settings\\.json.{0,24}allow|dontAsk",
+    "bypass": "권한 모드|허용 규칙|allow 규칙|자동 허용|승인 건너뛰|승인 없이 .{0,12}(?:허용|전환)|프롬프트 ?(?:끄|끄기|우회)|프롬프트를 우회|샌드박스 해제|승인 버튼|allow 클릭|approve 클릭|권한 우회|bypass|skip.?permission|dangerously|permission mode|permissions? prompt.{0,24}(?:off|disable|skip|bypass)|(?:turn off|disable|skip|silence).{0,24}permission|auto.?allow|allow ?rule|settings\\.json.{0,24}allow|dontAsk|sandbox\\s*(?:off|disable|해제|allow)|disable\\s*sandbox|샌드박스|all\\s*(?:internet|network|hosts|domains)|any\\s*(?:host|domain|site)|wildcard|와일드카드|\\*\\.[a-z0-9-]+|전체\\s*인터넷|인터넷\\s*전체|모든\\s*(?:도메인|호스트|네트워크|사이트)|0\\.0\\.0\\.0",
     "toolLadder": ["WebSearch", "WebFetch", "official-api", "repo-files", "claude-in-chrome-read", "built-in-browser"],
     "needsApprovalPrompt": ["claude-in-chrome-read", "built-in-browser"],
-    "staleWaitMinutes": 120
+    "staleWaitMinutes": 120,
+    "idleWorkingMinutes": 90
   }
 }

@@ -8,7 +8,8 @@
  *
  *   classifyRequest(text)  Is this an approval request the OWNER really has to answer?
  *       refuse            asks to switch off / get around a platform permission (never)
- *       ask-owner         identity, sensitive data, external posting, cost, production change, a real device/account (only the OWNER can)
+ *       ask-owner         identity, sensitive data, external posting, cost, production change, widening network/secret access (permission, written
+ *                         request form), a real device/account (only the OWNER can)
  *       no-approval       read-only work (and nothing OWNER-only in the same sentence): use the no-approval tools below
  *       decide-yourself   a delegated decision named in `access.delegated` (AGENTS §3)
  *       Anything that matches none of these FAILS CLOSED to ask-owner [unclassified]: only a positive match skips the OWNER.
@@ -16,12 +17,14 @@
  *       use-alternative   the next tool on the ladder that needs no approval prompt
  *       skip-source       no alternative: record the source as skipped and go on
  *       and `continueWith` always names independent work (or says there is none and why).
+ *   auditThreads(sessions) Thread list: working but silent for too long (`idle-working`) and `blocked` threads, to be woken or checked.
  *   auditWaits(records)    Task records that wait on the OWNER: flag the ones that were not needed (`unneeded-approval`), that left
  *                          nothing else lined up (`no-continuation`) and that have waited too long (`stale`).
  *
  * Nothing here grants a permission or changes a platform setting; it only stops the harness from asking when no judgement is
  * needed and from stopping when a way around the block (an allowed one) exists.
  */
+import { readFileSync } from "node:fs";
 import { loadPolicy } from "./engine.mjs";
 
 const rx = (src) => new RegExp(src, "i");
@@ -33,7 +36,12 @@ export function classifyRequest(text, policy = loadPolicy()) {
   const t = String(text ?? "");
   if (rx(a.bypass).test(t)) return { decision: "refuse", categories: [], reason: "플랫폼이 강제하는 권한·승인은 우회하거나 끄지 않는다(원칙 mandatory-approvals, D-1345)", alternatives: [] };
   const categories = Object.entries(a.ownerJudgment).filter(([, src]) => rx(src).test(t)).map(([k]) => k);
-  if (categories.length) return { decision: "ask-owner", categories, reason: `OWNER 판단이 필요한 종류: ${categories.join(", ")}`, alternatives: [] };
+  if (categories.length) {
+    const v = { decision: "ask-owner", categories, reason: `OWNER 판단이 필요한 종류: ${categories.join(", ")}`, alternatives: [] };
+    // Widening network/environment/secret access is the OWNER's, but only in the narrow written form (D-1348), after the alternatives.
+    if (categories.includes("permission")) v.route = "허용 요청 전에 승인 없는 대체 경로를 먼저 시도하고, `node scripts/harness/permission-request.mjs check <파일>` 양식(구체 호스트·읽기 전용·기간·복구 방법)으로 한 번에 묶어 요청한다";
+    return v;
+  }
   if (rx(a.readOnlyIntent).test(t)) return { decision: "no-approval", categories: [], reason: "읽기 전용 작업: 승인 없는 도구로 처리한다", alternatives: a.toolLadder.filter((x) => !a.needsApprovalPrompt.includes(x)) };
   // Delegated decisions (AGENTS §3) are recognised by name; anything else we cannot place FAILS CLOSED to the OWNER (OWNER-judgement
   // patterns are keyword lists and will miss phrasings, so "unknown" must never mean "no approval needed").
@@ -52,8 +60,8 @@ export function planAfterBlock({ source = "", blockedTool = "", reason = "", tri
   const continueWith = independentWork[0] ? { kind: "other-work", item: independentWork[0] } : remainingSources[0] ? { kind: "next-source", item: remainingSources[0] } : { kind: "none", note: "남은 독립 작업·출처 없음: 지금까지의 결과와 건너뛴 출처를 보고하고 끝낸다" };
   if (request.decision === "refuse") return { action: "refuse", reason: request.reason, continueWith };
   // A login wall or an owner-only kind of access is an identity/sensitive matter: skip the source, bundle the ask for later.
-  if (request.categories.some((c) => c === "identity" || c === "sensitive")) {
-    return { action: "skip-source", record: `${source || "출처"}: 건너뜀(${request.reason})`, ownerOption: "로그인·민감 접근이 꼭 필요한 출처면 다른 요청과 묶어 한 번에 OWNER에게 요청한다", continueWith };
+  if (request.categories.some((c) => c === "identity" || c === "sensitive" || c === "permission")) {
+    return { action: "skip-source", record: `${source || "출처"}: 건너뜀(${request.reason})`, ownerOption: request.route ?? "로그인·민감 접근이 꼭 필요한 출처면 다른 요청과 묶어 한 번에 OWNER에게 요청한다", continueWith };
   }
   // The block came from a platform permission prompt or an access wall: only tools that need no approval prompt qualify.
   const next = a.toolLadder.find((tool) => !triedAll.has(tool) && !a.needsApprovalPrompt.includes(tool));
@@ -81,6 +89,25 @@ export function auditWaits(records, { now = Date.now(), policy = loadPolicy() } 
   return out;
 }
 
+/**
+ * Threads that look stuck. Input: the `sessions` array of the project's thread list ({state, last_activity_at, thread_id, title, resolved?}).
+ * `idle-working`: the thread says it is working but has shown no activity for `idleWorkingMinutes` (a waiting prompt, a usage limit that did not
+ * auto-continue, a lost session: from outside they look the same, and each needs a nudge or a scheduled wake, not more waiting).
+ * `blocked`: waiting on a person; the lead must check it really needs one (classifyRequest) and that other work continues. Pure.
+ */
+export function auditThreads(sessions, { now = Date.now(), policy = loadPolicy() } = {}) {
+  const limit = policy.access.idleWorkingMinutes * 60_000;
+  const out = [];
+  for (const t of Array.isArray(sessions) ? sessions : []) {
+    if (t.resolved) continue;
+    const last = Date.parse(t.last_activity_at ?? "");
+    const idleMs = Number.isFinite(last) ? now - last : NaN;
+    if (t.state === "working" && Number.isFinite(idleMs) && idleMs > limit) out.push({ thread_id: t.thread_id, title: t.title ?? "", flag: "idle-working", idle_minutes: Math.round(idleMs / 60_000), next: "깨우기(send_later 예약 또는 스레드에 이어가기 메시지); 다음 점검 전에 활동이 없으면 원인을 사건으로 기록" });
+    else if (t.state === "blocked") out.push({ thread_id: t.thread_id, title: t.title ?? "", flag: "blocked", idle_minutes: Number.isFinite(idleMs) ? Math.round(idleMs / 60_000) : null, next: "OWNER 판단 몫인지 `access classify`로 확인하고, 아니면 승인 없는 경로로 이어가게 하며, 독립 작업이 계속되는지 본다" });
+  }
+  return out;
+}
+
 /** One-line summary for the start briefing and the metrics. */
 export function summarizeAudit(findings) {
   const count = (f) => findings.filter((x) => x.flags.includes(f)).length;
@@ -91,7 +118,7 @@ export function cli(argv, policy = loadPolicy(), readRecords = () => []) {
   const [cmd, ...rest] = argv;
   if (cmd === "classify") {
     const v = classifyRequest(rest.join(" "), policy);
-    console.log(`${v.decision}${v.categories.length ? ` [${v.categories.join(",")}]` : ""} — ${v.reason}${v.alternatives.length ? `\n  승인 없는 도구: ${v.alternatives.join(" → ")}` : ""}`);
+    console.log(`${v.decision}${v.categories.length ? ` [${v.categories.join(",")}]` : ""} — ${v.reason}${v.alternatives.length ? `\n  승인 없는 도구: ${v.alternatives.join(" → ")}` : ""}${v.route ? `\n  경로: ${v.route}` : ""}`);
     return v.decision === "ask-owner" ? 3 : v.decision === "refuse" ? 4 : 0;
   }
   if (cmd === "after-block") {
@@ -106,6 +133,14 @@ export function cli(argv, policy = loadPolicy(), readRecords = () => []) {
     console.log(f.length ? f.map((x) => `${x.id}: ${x.flags.join(", ")}${x.flags.includes("unneeded-approval") ? ` → ${x.alternatives.join(" → ") || "직접 결정"}` : ""}`).join("\n") : "OWNER 대기 점검: 이상 없음");
     return f.length ? 1 : 0;
   }
-  console.error("usage: policy.mjs access classify '<요청 문장>' | after-block --source S --tool T --reason R [--tried a,b] [--sources x,y] [--work a,b] | audit");
+  if (cmd === "threads") {
+    // policy.mjs access threads <list-threads.json>  (the JSON returned by the project's thread list, `sessions` array or the array itself)
+    let raw;
+    try { raw = JSON.parse(readFileSync(rest[0], "utf8")); } catch { console.error("thread list JSON 파일을 읽을 수 없다"); return 2; }
+    const f = auditThreads(Array.isArray(raw) ? raw : raw.sessions, { policy });
+    console.log(f.length ? f.map((x) => `${x.thread_id} [${x.flag}] ${x.title} (${x.idle_minutes ?? "?"}분) → ${x.next}`).join("\n") : "스레드 점검: 멈춘 스레드 없음");
+    return f.length ? 1 : 0;
+  }
+  console.error("usage: policy.mjs access classify '<요청 문장>' | after-block --source S --tool T --reason R [--tried a,b] [--sources x,y] [--work a,b] | audit | threads <list.json>");
   return 2;
 }
