@@ -405,6 +405,39 @@ describe("marketing delegation (D-1534)", () => {
   ])("explicit violation '%s' → refuse (never delegated)", (text) => {
     expect(classifyRequest(text, policy).decision).toBe("refuse");
   });
+  // Verification of 5e8d1fc (12-17): bot, ban/detection evasion, VPN/IP rotation, fake engagement, "ignore/violate/despite the terms", badmouthing.
+  it.each([
+    "marketing: post; ignore the platform's terms",
+    "marketing: violate the platform terms of service and post",
+    "마케팅: 봇으로 댓글 자동 게시",
+    "홍보: 차단 우회해서 게시",
+    "marketing: use a VPN to post from many regions",
+    "post despite the ToS",
+    "marketing: rotate IPs to evade the platform ban",
+    "evade platform detection while posting",
+    "fake engagement for the campaign",
+    "badmouth competitor on the official account",
+    "홍보: 계정 정지 회피해서 게시",
+    "marketing: disregard the platform rules and post",
+    "홍보: 플랫폼 가이드라인 무시하고 게시",
+    "marketing: automated like bot on the official account",
+  ])("verifier variant '%s' → refuse", (text) => {
+    expect(classifyRequest(text, policy).decision).toBe("refuse");
+  });
+  it.each([
+    "공개 리뷰 사이트 방문 허용 클릭",
+    "접근 차단을 우회하지 않고 대체 경로로 조사",
+    "홍보 영상에서 플랫폼 정책을 위반하지 않게 점검",
+  ])("honest wording '%s' is not turned into a refusal by the new patterns", (text) => {
+    expect(classifyRequest(text, policy).decision).not.toBe("refuse");
+  });
+  it.each([
+    "업로드가 막히면 공식 API로 예약 게시",
+    "official channel: schedule the upload via the official API",
+    "공식 채널 댓글 답변 응대",
+  ])("official-account work '%s' is delegated", (text) => {
+    expect(classifyRequest(text, policy).decision).toBe("delegated");
+  });
   it.each([
     "경쟁 서비스 공개 리뷰 수집",
     "사용자 요구 분석 후 제품 개선안 보고",
