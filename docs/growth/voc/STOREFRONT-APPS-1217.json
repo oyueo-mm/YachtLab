@@ -1,0 +1,1414 @@
+{
+ "collected": "2026-12-17",
+ "source": "iTunes Search API (official, read-only)",
+ "storefronts": {
+  "kr": [
+   {
+    "id": 1407804709,
+    "name": "Yatzy 클래식",
+    "seller": "Loop Games",
+    "rating_count": 387,
+    "avg": 4.4,
+    "price": "무료",
+    "updated": "2026-03-10"
+   },
+   {
+    "id": 640135436,
+    "name": "Yatzy Multiplayer - Play Dice",
+    "seller": "LITE Games GmbH",
+    "rating_count": 96,
+    "avg": 4.5,
+    "price": "무료",
+    "updated": "2026-09-15"
+   },
+   {
+    "id": 6769630699,
+    "name": "요트다이스: 온라인 랭크",
+    "seller": "ZELLO Incorporated",
+    "rating_count": 50,
+    "avg": 4.1,
+    "price": "무료",
+    "updated": "2026-10-19"
+   },
+   {
+    "id": 1602149052,
+    "name": "Yatzy - 주사위 게임",
+    "seller": "Bluetile Games S.L.",
+    "rating_count": 28,
+    "avg": 4.5,
+    "price": "무료",
+    "updated": "2026-12-08"
+   },
+   {
+    "id": 1206967173,
+    "name": "Yahtzee® with Buddies Dice",
+    "seller": "Scopely, Inc.",
+    "rating_count": 23,
+    "avg": 4.1,
+    "price": "무료",
+    "updated": "2026-12-07"
+   },
+   {
+    "id": 6444775332,
+    "name": "Word Yatzy - Fun Word Puzzler",
+    "seller": "FunCraft, Inc",
+    "rating_count": 22,
+    "avg": 5,
+    "price": "무료",
+    "updated": "2026-12-03"
+   },
+   {
+    "id": 1273883788,
+    "name": "Yatzy Master - 5 Dice Roller",
+    "seller": "Digital Smoke",
+    "rating_count": 9,
+    "avg": 4.6,
+    "price": "무료",
+    "updated": "2026-07-18"
+   },
+   {
+    "id": 413498712,
+    "name": "Yatzy",
+    "seller": "KAU, Inc",
+    "rating_count": 9,
+    "avg": 3,
+    "price": "무료",
+    "updated": "2026-09-18"
+   },
+   {
+    "id": 1182341536,
+    "name": "Yazy yatzy dice game",
+    "seller": "FIOGONIA LIMITED",
+    "rating_count": 8,
+    "avg": 4.9,
+    "price": "무료",
+    "updated": "2026-12-02"
+   },
+   {
+    "id": 673126066,
+    "name": "Yatzy.",
+    "seller": "baKno Games",
+    "rating_count": 4,
+    "avg": 1.3,
+    "price": "무료",
+    "updated": "2017-07-13"
+   },
+   {
+    "id": 419337611,
+    "name": "Yatzy Yacht",
+    "seller": "Anders Lundberg",
+    "rating_count": 4,
+    "avg": 5,
+    "price": "￦3,300",
+    "updated": "2026-06-23"
+   },
+   {
+    "id": 440997884,
+    "name": "Yatzy Yacht Lite",
+    "seller": "Anders Lundberg",
+    "rating_count": 3,
+    "avg": 1.3,
+    "price": "무료",
+    "updated": "2026-06-24"
+   },
+   {
+    "id": 6756290775,
+    "name": "Ordinary Yacht Dice",
+    "seller": "JONG WOO JANG",
+    "rating_count": 3,
+    "avg": 5,
+    "price": "무료",
+    "updated": "2026-02-06"
+   },
+   {
+    "id": 6769221702,
+    "name": "요트다이스 점수계산",
+    "seller": "Sidore Company",
+    "rating_count": 2,
+    "avg": 5,
+    "price": "무료",
+    "updated": "2026-09-21"
+   },
+   {
+    "id": 6778925864,
+    "name": "럭키 다이스: 요트다이스 온라인 주사위 보드게임",
+    "seller": "JUYOUNG PARK",
+    "rating_count": 2,
+    "avg": 5,
+    "price": "무료",
+    "updated": "2026-11-09"
+   },
+   {
+    "id": 1524476197,
+    "name": "Dice Go: Yatzy Game Online",
+    "seller": "NewPubCo, Inc",
+    "rating_count": 2,
+    "avg": 5,
+    "price": "무료",
+    "updated": "2026-12-16"
+   },
+   {
+    "id": 1546441406,
+    "name": "Yatzy Scoring Card for Yahtzee",
+    "seller": "Niklas Baudy",
+    "rating_count": 1,
+    "avg": 5,
+    "price": "무료",
+    "updated": "2026-12-03"
+   },
+   {
+    "id": 6563146936,
+    "name": "Yacht Dice Online",
+    "seller": "Yusuke Tsujimoto",
+    "rating_count": 1,
+    "avg": 1,
+    "price": "무료",
+    "updated": "2026-09-02"
+   },
+   {
+    "id": 6471679383,
+    "name": "Yatzy Royal - Dice Game",
+    "seller": "SUPERCOSI",
+    "rating_count": 1,
+    "avg": 5,
+    "price": "무료",
+    "updated": "2026-12-15"
+   },
+   {
+    "id": 446950616,
+    "name": "Yatzy HD",
+    "seller": "Florian Letz",
+    "rating_count": 1,
+    "avg": 4,
+    "price": "무료",
+    "updated": "2026-12-13"
+   },
+   {
+    "id": 1581250421,
+    "name": "Yatzy Offline and Online",
+    "seller": "D2M STUDIO COMPANY LIMITED",
+    "rating_count": 1,
+    "avg": 2,
+    "price": "무료",
+    "updated": "2022-12-22"
+   },
+   {
+    "id": 1532005276,
+    "name": "Yatzy Hero",
+    "seller": "Zirconia Games LTD",
+    "rating_count": 1,
+    "avg": 5,
+    "price": "무료",
+    "updated": "2026-08-17"
+   },
+   {
+    "id": 542981152,
+    "name": "Yatzy World",
+    "seller": "Mattias Simonsson",
+    "rating_count": 1,
+    "avg": 5,
+    "price": "무료",
+    "updated": "2025-11-09"
+   },
+   {
+    "id": 6845508151,
+    "name": "OK Yatzy - 야찌 보드게임·퍼즐",
+    "seller": "LIPIS Inc.",
+    "rating_count": 1,
+    "avg": 5,
+    "price": "무료",
+    "updated": "2026-12-15"
+   },
+   {
+    "id": 946090245,
+    "name": "Yacht - Classic with variants",
+    "seller": "MmpApps Corp.",
+    "rating_count": 1,
+    "avg": 2,
+    "price": "무료",
+    "updated": "2019-07-04"
+   },
+   {
+    "id": 1453179491,
+    "name": "요트 다이스 점수표",
+    "seller": "David Colin",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-11-26"
+   },
+   {
+    "id": 6814567017,
+    "name": "Cinquo: 요트 다이스 게임",
+    "seller": "Leo Makkinje",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-12-16"
+   },
+   {
+    "id": 6847509634,
+    "name": "Fivecup: 요트다이스",
+    "seller": "Alon Dayan",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-12-16"
+   },
+   {
+    "id": 6842210761,
+    "name": "요다디: 요트 다이스 디펜스",
+    "seller": "Deokwon Kim",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-12-06"
+   },
+   {
+    "id": 495831767,
+    "name": "Yatzy Scorecard",
+    "seller": "Jorg Bleyel",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2025-03-10"
+   },
+   {
+    "id": 1489460204,
+    "name": "Yatzy Party 3D — Multiplayer",
+    "seller": "Peter Gredenberg",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2019-12-10"
+   },
+   {
+    "id": 6702015273,
+    "name": "Yatzy Classic - Dice Game",
+    "seller": "勇 雷",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-08-03"
+   },
+   {
+    "id": 6467465652,
+    "name": "Dice Yatzy - Classic Fun Game",
+    "seller": "FunCraft, Inc",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-12-11"
+   },
+   {
+    "id": 6657991384,
+    "name": "Yatzy Dice Game: Yatzy Plus",
+    "seller": "MobilityWare",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-10-19"
+   },
+   {
+    "id": 1215639422,
+    "name": "Yatzy Offline",
+    "seller": "SNG Bilisim Yazilim Danismanlik ve Pazarlama Dis Ticaret Ltd. Sti.",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-12-04"
+   },
+   {
+    "id": 6457514656,
+    "name": "Yatzy / Yahtzee Scores",
+    "seller": "Valentin Walker",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-11-30"
+   },
+   {
+    "id": 6504456544,
+    "name": "3D 주사위 롤러: Yahtzee, Ludo",
+    "seller": "Kai Chi Tsao",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-01-02"
+   },
+   {
+    "id": 886033425,
+    "name": "Yatzy!!",
+    "seller": "CLASSIC GAMES NETWORK LLC",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2017-03-17"
+   },
+   {
+    "id": 996853848,
+    "name": "Dice Clubs® Yatzy Multiplayer",
+    "seller": "b-interaktive GmbH",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-11-10"
+   },
+   {
+    "id": 6766995197,
+    "name": "FIVE - Play Yatzy",
+    "seller": "Recompile LLC",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-06-01"
+   },
+   {
+    "id": 6780535689,
+    "name": "Yahtzee Score Tracker",
+    "seller": "Sol Torres",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-12-16"
+   },
+   {
+    "id": 1051323698,
+    "name": "Save Throw Yatzy",
+    "seller": "Visual Data ApS",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2023-08-14"
+   },
+   {
+    "id": 6477965248,
+    "name": "­Yatzy",
+    "seller": "Staple Games, LLC",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-11-06"
+   },
+   {
+    "id": 6502430790,
+    "name": "Yatzy GO: Classic Dice Game",
+    "seller": "Xian Diankou Software Technology Co., Ltd.",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-12-08"
+   },
+   {
+    "id": 6740508341,
+    "name": "YatzyClassic",
+    "seller": "Purple Owl Interactive Inc.",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2025-01-15"
+   },
+   {
+    "id": 6741849073,
+    "name": "Yatzy Duel - 주사위 게임",
+    "seller": "Blackout Lab SL",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2025-03-13"
+   },
+   {
+    "id": 6743082604,
+    "name": "Yatzy - 클래식 주사위 게임",
+    "seller": "Shanghai Diguo Network Technology Co., Ltd.",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-09-24"
+   },
+   {
+    "id": 1261744380,
+    "name": "Yatzy Go: Classic Dice Game",
+    "seller": "sathyaraj shettigar",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-07-22"
+   },
+   {
+    "id": 1578150166,
+    "name": "yacht : Dice Game",
+    "seller": "Tadayoshi Yasuda",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2021-08-19"
+   },
+   {
+    "id": 6791400904,
+    "name": "Yatzy - Classic Fun Dice Game",
+    "seller": "Doodle Mobile Limited",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-12-07"
+   },
+   {
+    "id": 1667402828,
+    "name": "Yacht - Dice Game",
+    "seller": "Wayne Perry",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-12-02"
+   },
+   {
+    "id": 6472050717,
+    "name": "Family Yacht Dice",
+    "seller": "Happy Figs SLU",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2025-07-11"
+   },
+   {
+    "id": 6670732867,
+    "name": "Yatzy for fun",
+    "seller": "Cueup, LLC",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2024-09-24"
+   },
+   {
+    "id": 1466075683,
+    "name": "Dice With Friends - Yatzy King",
+    "seller": "Anivale Private Limited",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-04-16"
+   },
+   {
+    "id": 6749776962,
+    "name": "Basic Yacht Dice Game",
+    "seller": "Charles Cuny",
+    "rating_count": 0,
+    "avg": null,
+    "price": "￦3,300",
+    "updated": "2026-10-31"
+   },
+   {
+    "id": 6844346208,
+    "name": "Yacht Dice Club: Dice Game",
+    "seller": "KLR WEB SOLUTIONS LLC",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-12-10"
+   },
+   {
+    "id": 6765777769,
+    "name": "Yacht Ultra",
+    "seller": "Jonathan Clarke",
+    "rating_count": 0,
+    "avg": null,
+    "price": "￦3,300",
+    "updated": "2026-11-29"
+   },
+   {
+    "id": 966587925,
+    "name": "Word Yacht",
+    "seller": "MmpApps Corp.",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2019-01-10"
+   },
+   {
+    "id": 6443734466,
+    "name": "Yatzy - Offline Dice Game",
+    "seller": "APPZITTER TECHNOLOGIES LLP",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2025-07-14"
+   },
+   {
+    "id": 523499690,
+    "name": "FiveOAK, yatzy dice game",
+    "seller": "ZingMagic Limited",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2025-12-22"
+   },
+   {
+    "id": 1659859775,
+    "name": "Yatzy Game Dice Offline",
+    "seller": "Bharath Bn",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2023-08-10"
+   },
+   {
+    "id": 1158699171,
+    "name": "Yatzy for iMessage",
+    "seller": "Yomba Limited",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2016-09-29"
+   },
+   {
+    "id": 6755118160,
+    "name": "Yatzy Room",
+    "seller": "Dmitry Ostromogilski",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2025-12-12"
+   },
+   {
+    "id": 1583259951,
+    "name": "Original Yatzy",
+    "seller": "Scott Slocum",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-12-11"
+   },
+   {
+    "id": 6746449189,
+    "name": "Yatzy Social Dice with Friends",
+    "seller": "Kosmos Games Cyprus Ltd",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-12-11"
+   },
+   {
+    "id": 6473594792,
+    "name": "Yatzy Vacation dice game",
+    "seller": "Skill Kep, OOO",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2025-07-21"
+   },
+   {
+    "id": 6448643263,
+    "name": "Yatzy Plus Scorecard",
+    "seller": "Matthijs Zandvliet",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-07-06"
+   },
+   {
+    "id": 6747128372,
+    "name": "Yahtzee Dice: Classic Game",
+    "seller": "EDEV GROUP LIMITED",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2025-12-09"
+   },
+   {
+    "id": 6794910138,
+    "name": "Yahtzee Hub!",
+    "seller": "Iain Hoolahan",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-11-30"
+   },
+   {
+    "id": 6748534776,
+    "name": "DiceEye - Yahtzee Scorecard",
+    "seller": "Marcin Kondratiuk",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-06-25"
+   },
+   {
+    "id": 6797915307,
+    "name": "YACHT - Neon Dice Game",
+    "seller": "Tatsuki Nagashima",
+    "rating_count": 0,
+    "avg": null,
+    "price": "무료",
+    "updated": "2026-08-13"
+   },
+   {
+    "id": 6473010751,
+    "name": "ヨット スコアボード",
+    "seller": "shoma ono",
+    "rating_count": 0,
+    "avg": null,
+    "price": "￦3,300",
+    "updated": "2026-10-16"
+   }
+  ],
+  "jp": [
+   {
+    "id": 1407804709,
+    "name": "Yatzy クラシック",
+    "seller": "Loop Games",
+    "rating_count": 337,
+    "avg": 4.5,
+    "price": "無料",
+    "updated": "2026-03-10"
+   },
+   {
+    "id": 6449207013,
+    "name": "ヨット：Yatzy Infinity　定番サイコロゲーム",
+    "seller": "Cross Field Inc.",
+    "rating_count": 115,
+    "avg": 4.1,
+    "price": "無料",
+    "updated": "2026-07-07"
+   },
+   {
+    "id": 1602149052,
+    "name": "Yatzy - The Classic Dice Game",
+    "seller": "Bluetile Games S.L.",
+    "rating_count": 108,
+    "avg": 4.5,
+    "price": "無料",
+    "updated": "2026-12-08"
+   },
+   {
+    "id": 640135436,
+    "name": "Yatzy Multiplayer - Play Dice",
+    "seller": "LITE Games GmbH",
+    "rating_count": 79,
+    "avg": 4.4,
+    "price": "無料",
+    "updated": "2026-09-15"
+   },
+   {
+    "id": 1206967173,
+    "name": "Yahtzee® with Buddies Dice",
+    "seller": "Scopely, Inc.",
+    "rating_count": 49,
+    "avg": 4.4,
+    "price": "無料",
+    "updated": "2026-12-07"
+   },
+   {
+    "id": 6444775332,
+    "name": "Word Yatzy - Fun Word Puzzler",
+    "seller": "FunCraft, Inc",
+    "rating_count": 49,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2026-12-03"
+   },
+   {
+    "id": 6762142947,
+    "name": "ひとりヨット",
+    "seller": "MASATO KOYAMA",
+    "rating_count": 27,
+    "avg": 4.5,
+    "price": "無料",
+    "updated": "2026-06-11"
+   },
+   {
+    "id": 622350345,
+    "name": "Yacht Game",
+    "seller": "Kouichi Hayashi",
+    "rating_count": 26,
+    "avg": 4,
+    "price": "無料",
+    "updated": "2026-10-21"
+   },
+   {
+    "id": 6769630699,
+    "name": "ヨットダイス：オンラインランク戦",
+    "seller": "ZELLO Incorporated",
+    "rating_count": 24,
+    "avg": 4.3,
+    "price": "無料",
+    "updated": "2026-10-19"
+   },
+   {
+    "id": 6563146936,
+    "name": "3Dヨット オンライン対戦",
+    "seller": "Yusuke Tsujimoto",
+    "rating_count": 16,
+    "avg": 3.3,
+    "price": "無料",
+    "updated": "2026-09-02"
+   },
+   {
+    "id": 1578150166,
+    "name": "ヨット：サイコロゲーム",
+    "seller": "Tadayoshi Yasuda",
+    "rating_count": 16,
+    "avg": 2.7,
+    "price": "無料",
+    "updated": "2021-08-19"
+   },
+   {
+    "id": 6473010751,
+    "name": "ヨット スコアボード",
+    "seller": "shoma ono",
+    "rating_count": 11,
+    "avg": 3.5,
+    "price": "¥180",
+    "updated": "2026-10-16"
+   },
+   {
+    "id": 673126066,
+    "name": "Yatzy.",
+    "seller": "baKno Games",
+    "rating_count": 10,
+    "avg": 2,
+    "price": "無料",
+    "updated": "2017-07-13"
+   },
+   {
+    "id": 6471679383,
+    "name": "Yatzy Royal - Dice Game",
+    "seller": "SUPERCOSI",
+    "rating_count": 9,
+    "avg": 4.9,
+    "price": "無料",
+    "updated": "2026-12-15"
+   },
+   {
+    "id": 413498712,
+    "name": "Yatzy",
+    "seller": "KAU, Inc",
+    "rating_count": 9,
+    "avg": 3,
+    "price": "無料",
+    "updated": "2026-09-18"
+   },
+   {
+    "id": 797625615,
+    "name": "Stress Free Yatzy Dice Game",
+    "seller": "Boy Howdy Technology LLC",
+    "rating_count": 9,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2026-09-08"
+   },
+   {
+    "id": 1013837586,
+    "name": "Yatzy Arena® ヨット　サイコロ - ヤッツィー",
+    "seller": "LazyLand LTD",
+    "rating_count": 8,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2026-11-18"
+   },
+   {
+    "id": 1182341536,
+    "name": "Yazy yatzy dice game",
+    "seller": "FIOGONIA LIMITED",
+    "rating_count": 7,
+    "avg": 4.9,
+    "price": "無料",
+    "updated": "2026-12-02"
+   },
+   {
+    "id": 1141547145,
+    "name": "Yatzy Dice Game for Buddies",
+    "seller": "Cessabit Games LLC",
+    "rating_count": 7,
+    "avg": 4.1,
+    "price": "無料",
+    "updated": "2026-12-04"
+   },
+   {
+    "id": 474425308,
+    "name": "Yatzy Addict",
+    "seller": "ROBERT SUH LLC",
+    "rating_count": 6,
+    "avg": 4,
+    "price": "無料",
+    "updated": "2014-10-17"
+   },
+   {
+    "id": 996853848,
+    "name": "Dice Clubs® Yatzy Multiplayer",
+    "seller": "b-interaktive GmbH",
+    "rating_count": 5,
+    "avg": 4.8,
+    "price": "無料",
+    "updated": "2026-11-10"
+   },
+   {
+    "id": 1466075683,
+    "name": "ヨット サイコロ 日本語 . サイコロゲーム",
+    "seller": "Anivale Private Limited",
+    "rating_count": 5,
+    "avg": 3.2,
+    "price": "無料",
+    "updated": "2026-04-16"
+   },
+   {
+    "id": 473630743,
+    "name": "Yatzy Ultimate Lite",
+    "seller": "Snoubol DOO",
+    "rating_count": 5,
+    "avg": 3.4,
+    "price": "無料",
+    "updated": "2026-12-09"
+   },
+   {
+    "id": 446950616,
+    "name": "Yatzy HD",
+    "seller": "Florian Letz",
+    "rating_count": 5,
+    "avg": 4.8,
+    "price": "無料",
+    "updated": "2026-12-13"
+   },
+   {
+    "id": 468638702,
+    "name": "Yatzy Ultimate",
+    "seller": "Snoubol DOO",
+    "rating_count": 4,
+    "avg": 4.8,
+    "price": "¥1,500",
+    "updated": "2026-06-26"
+   },
+   {
+    "id": 6751429782,
+    "name": "ヨット",
+    "seller": "Ichito Nitta",
+    "rating_count": 4,
+    "avg": 4,
+    "price": "無料",
+    "updated": "2026-08-24"
+   },
+   {
+    "id": 440997884,
+    "name": "Yatzy Yacht Lite",
+    "seller": "Anders Lundberg",
+    "rating_count": 3,
+    "avg": 2.3,
+    "price": "無料",
+    "updated": "2026-06-24"
+   },
+   {
+    "id": 6657991384,
+    "name": "Yatzy Dice Game: Yatzy Plus",
+    "seller": "MobilityWare",
+    "rating_count": 3,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2026-10-19"
+   },
+   {
+    "id": 6778925864,
+    "name": "ラッキーダイス：ヨットダイス サイコロゲーム オンライン対戦",
+    "seller": "JUYOUNG PARK",
+    "rating_count": 2,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2026-11-09"
+   },
+   {
+    "id": 1273883788,
+    "name": "Yatzy Master - 5 Dice Roller",
+    "seller": "Digital Smoke",
+    "rating_count": 2,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2026-07-18"
+   },
+   {
+    "id": 381091241,
+    "name": "Yacht Free",
+    "seller": "William Jockusch",
+    "rating_count": 2,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2016-03-30"
+   },
+   {
+    "id": 1604328346,
+    "name": "Yatzy Duel",
+    "seller": "MalangGames Corp.",
+    "rating_count": 2,
+    "avg": 4.5,
+    "price": "無料",
+    "updated": "2022-03-30"
+   },
+   {
+    "id": 6467465652,
+    "name": "Dice Yatzy - クラシック楽しいゲーム",
+    "seller": "FunCraft, Inc",
+    "rating_count": 2,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2026-12-11"
+   },
+   {
+    "id": 542981152,
+    "name": "Yatzy World",
+    "seller": "Mattias Simonsson",
+    "rating_count": 2,
+    "avg": 4.5,
+    "price": "無料",
+    "updated": "2025-11-09"
+   },
+   {
+    "id": 1524476197,
+    "name": "Dice Go: Yatzy Game Online",
+    "seller": "NewPubCo, Inc",
+    "rating_count": 2,
+    "avg": 3,
+    "price": "無料",
+    "updated": "2026-12-16"
+   },
+   {
+    "id": 6477965248,
+    "name": "­Yatzy",
+    "seller": "Staple Games, LLC",
+    "rating_count": 2,
+    "avg": 2,
+    "price": "無料",
+    "updated": "2026-11-06"
+   },
+   {
+    "id": 1584929044,
+    "name": "Yatzy Cash - Win Real Money",
+    "seller": "Golden Wood Co., Ltd.",
+    "rating_count": 2,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2025-11-11"
+   },
+   {
+    "id": 6478950175,
+    "name": "Yatzy Blitz: Classic Dice Game",
+    "seller": "Playdayy Technologies Pte. Ltd.",
+    "rating_count": 2,
+    "avg": 3,
+    "price": "無料",
+    "updated": "2026-11-25"
+   },
+   {
+    "id": 6797915307,
+    "name": "YACHT - Neon Dice Game",
+    "seller": "Tatsuki Nagashima",
+    "rating_count": 1,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2026-08-13"
+   },
+   {
+    "id": 1453179491,
+    "name": "ヨット サイコロ得点表",
+    "seller": "David Colin",
+    "rating_count": 1,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2026-11-26"
+   },
+   {
+    "id": 6457514656,
+    "name": "Yatzy / Yahtzee Scores",
+    "seller": "Valentin Walker",
+    "rating_count": 1,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2026-11-30"
+   },
+   {
+    "id": 1493466267,
+    "name": "Yatzy Royale: Card Board Game",
+    "seller": "Tether Studios, LLC",
+    "rating_count": 1,
+    "avg": 5,
+    "price": "無料",
+    "updated": "2026-08-12"
+   },
+   {
+    "id": 6769221702,
+    "name": "요트다이스 점수계산",
+    "seller": "Sidore Company",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-09-21"
+   },
+   {
+    "id": 6842210761,
+    "name": "요다디: 요트 다이스 디펜스",
+    "seller": "Deokwon Kim",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-06"
+   },
+   {
+    "id": 6779112167,
+    "name": "ヨット - サイコロゲーム",
+    "seller": "shoma ono",
+    "rating_count": 0,
+    "avg": null,
+    "price": "¥500",
+    "updated": "2026-06-16"
+   },
+   {
+    "id": 1667402828,
+    "name": "Yacht - Dice Game",
+    "seller": "Wayne Perry",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-02"
+   },
+   {
+    "id": 1489460204,
+    "name": "Yatzy Party 3D — Multiplayer",
+    "seller": "Peter Gredenberg",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2019-12-10"
+   },
+   {
+    "id": 6472050717,
+    "name": "Family Yacht Dice",
+    "seller": "Happy Figs SLU",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2025-07-11"
+   },
+   {
+    "id": 6748318454,
+    "name": "Yacht-Zee Farkle & Yatzy Dice",
+    "seller": "Steven Johnson",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-07"
+   },
+   {
+    "id": 946090245,
+    "name": "Yacht - Classic with variants",
+    "seller": "MmpApps Corp.",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2019-07-04"
+   },
+   {
+    "id": 6760933261,
+    "name": "Alle Augen：ヨットダイス得点表",
+    "seller": "Hannes Marla Meister",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-01"
+   },
+   {
+    "id": 523499690,
+    "name": "FiveOAK, yatzy dice game",
+    "seller": "ZingMagic Limited",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2025-12-22"
+   },
+   {
+    "id": 495831767,
+    "name": "Yatzy Scorecard",
+    "seller": "Jorg Bleyel",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2025-03-10"
+   },
+   {
+    "id": 1546441406,
+    "name": "ヤッツィー用得点カード",
+    "seller": "Niklas Baudy",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-03"
+   },
+   {
+    "id": 6502430790,
+    "name": "Yatzy GO: Classic Dice Game",
+    "seller": "Xian Diankou Software Technology Co., Ltd.",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-08"
+   },
+   {
+    "id": 1215639422,
+    "name": "Yatzy Offline",
+    "seller": "SNG Bilisim Yazilim Danismanlik ve Pazarlama Dis Ticaret Ltd. Sti.",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-04"
+   },
+   {
+    "id": 1209429865,
+    "name": "Yatzy Addict+",
+    "seller": "Anusha s t",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2017-03-13"
+   },
+   {
+    "id": 1263170258,
+    "name": "Doodle God Yatzy Dice AR",
+    "seller": "JoyBits Co Ltd.",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2018-08-21"
+   },
+   {
+    "id": 941205311,
+    "name": "Yatzy Mania - Classic Dice Ace",
+    "seller": "Fragranze Games Ltd",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-07"
+   },
+   {
+    "id": 6740508341,
+    "name": "YatzyClassic",
+    "seller": "Purple Owl Interactive Inc.",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2025-01-15"
+   },
+   {
+    "id": 6741849073,
+    "name": "Yatzy Duel - Dice Game",
+    "seller": "Blackout Lab SL",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2025-03-13"
+   },
+   {
+    "id": 1581250421,
+    "name": "Yatzy Offline and Online",
+    "seller": "D2M STUDIO COMPANY LIMITED",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2022-12-22"
+   },
+   {
+    "id": 1261744380,
+    "name": "Yatzy Go: Classic Dice Game",
+    "seller": "sathyaraj shettigar",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-07-22"
+   },
+   {
+    "id": 1301950382,
+    "name": "Yatzy Duels Dice ヤッツィー  ダイス",
+    "seller": "LazyLand LTD",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-11-17"
+   },
+   {
+    "id": 6756290775,
+    "name": "Ordinary Yacht Dice",
+    "seller": "JONG WOO JANG",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-02-06"
+   },
+   {
+    "id": 6795054391,
+    "name": "YACHT ROGUE ダイスローグライク",
+    "seller": "RENZYU, LIMITED LIABILITY COMPANY",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-08-22"
+   },
+   {
+    "id": 6847509634,
+    "name": "Fivecup: ヨット サイコロ",
+    "seller": "Alon Dayan",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-16"
+   },
+   {
+    "id": 6749776962,
+    "name": "Basic Yacht Dice Game",
+    "seller": "Charles Cuny",
+    "rating_count": 0,
+    "avg": null,
+    "price": "¥300",
+    "updated": "2026-10-31"
+   },
+   {
+    "id": 6844346208,
+    "name": "Yacht Dice Club: Dice Game",
+    "seller": "KLR WEB SOLUTIONS LLC",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-10"
+   },
+   {
+    "id": 6814193196,
+    "name": "みんなでヨット",
+    "seller": "High Tune",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-09-30"
+   },
+   {
+    "id": 6791400904,
+    "name": "Yatzy - Classic Fun Dice Game",
+    "seller": "Doodle Mobile Limited",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-07"
+   },
+   {
+    "id": 6767460412,
+    "name": "Mr.B. Yatzy",
+    "seller": "Simon Petersson",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-08"
+   },
+   {
+    "id": 6758518131,
+    "name": "Yatzy Basic",
+    "seller": "Olav Lindkjolen",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-04-10"
+   },
+   {
+    "id": 1158699171,
+    "name": "Yatzy for iMessage",
+    "seller": "Yomba Limited",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2016-09-29"
+   },
+   {
+    "id": 1583259951,
+    "name": "Original Yatzy",
+    "seller": "Scott Slocum",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-11"
+   },
+   {
+    "id": 6467423551,
+    "name": "Yatzy Classic Dice Board fun",
+    "seller": "Shobha R",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2025-09-18"
+   },
+   {
+    "id": 1659859775,
+    "name": "Yatzy Game Dice Offline",
+    "seller": "Bharath Bn",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2023-08-10"
+   },
+   {
+    "id": 6702015273,
+    "name": "Yatzy Classic - Dice Game",
+    "seller": "勇 雷",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-08-03"
+   },
+   {
+    "id": 6747128372,
+    "name": "Yahtzee Dice: Classic Game",
+    "seller": "EDEV GROUP LIMITED",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2025-12-09"
+   },
+   {
+    "id": 6814567017,
+    "name": "Cinquo: ヨット サイコロゲーム",
+    "seller": "Leo Makkinje",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-16"
+   },
+   {
+    "id": 6846422207,
+    "name": "ヨットダイス｜最大4人で対戦",
+    "seller": "KUNUGI SEIYU",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-15"
+   },
+   {
+    "id": 6758087201,
+    "name": "Yahtz! - 5通りで遊べるヨット",
+    "seller": "App4Life Sweden AB",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-11-14"
+   },
+   {
+    "id": 6831925215,
+    "name": "Dice Atlas: ヨット & サイコロ",
+    "seller": "Youssef Ziat",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-11-23"
+   },
+   {
+    "id": 6742786864,
+    "name": "Dicey Combos Yahtzee Scorecard",
+    "seller": "Fortivus",
+    "rating_count": 0,
+    "avg": null,
+    "price": "無料",
+    "updated": "2026-12-15"
+   }
+  ]
+ }
+}

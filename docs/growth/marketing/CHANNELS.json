@@ -1,7 +1,7 @@
 {
   "schema": "yachtlab-marketing-channels-v1",
   "updated": "2026-12-16",
-  "rules": "비용 0원만. 외부 게시·계정 생성은 approval.state가 approved이고 ref가 있어야 status를 approved 이상으로 둔다. 가짜 후기·다중 계정·구매 트래픽·스팸 금지. utm 값은 등록부 코드만. link=go: 짧은 진입 경로 /go/<채널 id>/<소재 코드>/ (정적 페이지, 방문 시 utm이 붙은 홈으로 이동). link=direct: 플랫폼이 단축·리다이렉트 링크를 금지하는 곳(GeekNews 등)이라 utm 직접 링크.",
+  "rules": "비용 0원만. 12-17 OWNER 포괄 위임(ref 아래 approval.ref): 공식 YachtDiceLab 계정으로 채널 생성·프로필·게시·예약·수정·무료 등록·커뮤니티 홍보는 승인 없이 진행한다. OWNER 몫(owner_steps)은 본인 인증·인증 코드·캡차·결제·계약·법적 의무·민감 개인정보·계정 소유권·보안 설정뿐이다. 가짜 후기·다중 계정·구매 트래픽·스팸·참여 조작 금지, 플랫폼 규정·저작권·개인정보 준수. 개인 계정 대리 사용·기존 계정 중복 생성 금지. utm 값은 등록부 코드만. link=go: 짧은 진입 경로 /go/<채널 id>/<소재 코드>/ (정적 페이지, 방문 시 utm이 붙은 홈으로 이동). link=direct: 플랫폼이 단축·리다이렉트 링크를 금지하는 곳(GeekNews 등)이라 utm 직접 링크.",
   "statuses": [
     "idea",
     "researched",
@@ -93,9 +93,9 @@
         "url": null
       },
       "approval": {
-        "need": "owner-send",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         5,
@@ -107,6 +107,9 @@
       "link": "go",
       "contents": [
         "k012"
+      ],
+      "owner_steps": [
+        "지인에게 직접 전달(개인 관계)"
       ]
     },
     {
@@ -125,9 +128,9 @@
         "url": "https://support.google.com/youtube/answer/10059070"
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         6,
@@ -157,6 +160,9 @@
         "k006",
         "k007",
         "k008"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -175,9 +181,9 @@
         "url": null
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         6,
@@ -207,6 +213,9 @@
         "k006",
         "k007",
         "k008"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -225,9 +234,9 @@
         "url": null
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         5,
@@ -257,6 +266,9 @@
         "k006",
         "k007",
         "k008"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -275,9 +287,9 @@
         "url": "https://news.hada.io/guidelines"
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         6,
@@ -289,6 +301,9 @@
       "link": "direct",
       "contents": [
         "k009"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -307,9 +322,9 @@
         "url": "https://news.ycombinator.com/showhn.html"
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         5,
@@ -321,6 +336,9 @@
       "link": "direct",
       "contents": [
         "k009"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -339,9 +357,9 @@
         "url": "https://disquiet.io/announcement"
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         4,
@@ -353,6 +371,9 @@
       "link": "go",
       "contents": [
         "k009"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -403,9 +424,9 @@
         "url": null
       },
       "approval": {
-        "need": "owner-rules+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         6,
@@ -417,6 +438,9 @@
       "link": "go",
       "contents": [
         "k010"
+      ],
+      "owner_steps": [
+        "규정 열람(에이전트 접속 차단)"
       ]
     },
     {
@@ -435,9 +459,9 @@
         "url": null
       },
       "approval": {
-        "need": "owner-rules+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         5,
@@ -449,6 +473,9 @@
       "link": "go",
       "contents": [
         "k010"
+      ],
+      "owner_steps": [
+        "규정 열람(에이전트 접속 차단)"
       ]
     },
     {
@@ -467,9 +494,9 @@
         "url": "https://www.reddit.com/r/playmygame/"
       },
       "approval": {
-        "need": "owner-rules+account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         4,
@@ -481,6 +508,10 @@
       "link": "go",
       "contents": [
         "k009"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)",
+        "규정 열람(에이전트 접속 차단)"
       ]
     },
     {
@@ -499,9 +530,9 @@
         "url": "https://www.indiedb.com"
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         3,
@@ -513,6 +544,9 @@
       "link": "go",
       "contents": [
         "k014"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -531,9 +565,9 @@
         "url": "https://gamejolt.com"
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         3,
@@ -545,6 +579,9 @@
       "link": "go",
       "contents": [
         "k015"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -563,9 +600,9 @@
         "url": "https://www.igdb.com"
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         3,
@@ -577,6 +614,9 @@
       "link": "go",
       "contents": [
         "k016"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -595,9 +635,9 @@
         "url": "https://alternativeto.net"
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         3,
@@ -609,6 +649,9 @@
       "link": "go",
       "contents": [
         "k017"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -627,9 +670,9 @@
         "url": "https://www.newgrounds.com"
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         2,
@@ -641,6 +684,9 @@
       "link": "go",
       "contents": [
         "k018"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -659,9 +705,9 @@
         "url": "https://games.gg"
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         2,
@@ -673,6 +719,9 @@
       "link": "go",
       "contents": [
         "k019"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -691,9 +740,9 @@
         "url": "https://itch.io/docs/creators/html5"
       },
       "approval": {
-        "need": "owner-account+post+build",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         3,
@@ -705,6 +754,9 @@
       "link": "go",
       "contents": [
         "k011"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -723,9 +775,9 @@
         "url": null
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         5,
@@ -737,6 +789,9 @@
       "link": "go",
       "contents": [
         "k020"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -755,9 +810,9 @@
         "url": null
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         4,
@@ -769,6 +824,9 @@
       "link": "go",
       "contents": [
         "k021"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -787,9 +845,9 @@
         "url": "https://dev.to/p/community-rules"
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         3,
@@ -801,6 +859,9 @@
       "link": "go",
       "contents": [
         "k022"
+      ],
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
       ]
     },
     {
@@ -815,9 +876,9 @@
         "url": null
       },
       "approval": {
-        "need": "owner-rules+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         4,
@@ -847,9 +908,9 @@
         "url": "https://help.producthunt.com/en/articles/9883485-product-hunt-featuring-guidelines"
       },
       "approval": {
-        "need": "owner-account+post",
-        "state": "pending",
-        "ref": null
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
       },
       "ice": [
         2,
@@ -865,7 +926,10 @@
       "contents": [
         "k019"
       ],
-      "posted_at": null
+      "posted_at": null,
+      "owner_steps": [
+        "가입 본인 인증(인증 코드·캡차)"
+      ]
     }
   ]
 }

@@ -4,18 +4,19 @@
   "goal": "경쟁 요트·야추 서비스 리뷰 마이닝을 마케팅 하네스 트랙으로 추가(수집·집계·백로그·실험·정기 분석)하고 읽기 전용 조회 승인 대기 문제를 공통 규칙으로 고친다",
   "cycle": "GROWTH",
   "track": "VOC-1",
-  "status": "review",
+  "status": "in_progress",
   "thread": "Mine competitor reviews for growth",
   "branch": "claude/project-thread-jxv0cy",
   "prs": [],
   "head": null,
-  "last_success_step": "378건 수집, V-01~V-04 코드 확인(갭 아님 3·신고 미충족 1), 확인 시험 추가",
+  "last_success_step": "12-17 Play 목록 메타(15개 평가 수·별점 분포) 보강, Android 리뷰 본문은 약관 위험으로 미수집",
   "tests": [],
   "depends_on": [],
   "remaining": [
-    "건수 확대(WebFetch 한도 초기화 뒤, 승인 없는 경로)",
-    "V-02 플레이어 신고(증거 대기, high)",
-    "독립 검증 기록(코디네이터 요청)"
+    "한국어 리뷰: 승인 없는 WebFetch로 커뮤니티 글, 자체 피드백",
+    "Steam 리뷰 경로 대안",
+    "월 1회 정기 합치기",
+    "한국어 커뮤니티 글 표본"
   ],
   "decisions": [
     {
@@ -40,5 +41,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-16T19:58:56Z"
+  "updated_at": "2026-12-17T08:30:12Z"
 }

@@ -6,7 +6,7 @@
  *   node scripts/marketing/harness.mjs links [--channel id]     # the exact UTM links to paste
  *   node scripts/marketing/harness.mjs queue                    # what to do next, ICE-ranked, split by who acts
  *   node scripts/marketing/harness.mjs prioritize [--snapshot f]  # next-week ranking: ICE, re-scored by measured inflow
- *   node scripts/marketing/harness.mjs approvals                # ONE markdown bundle of everything that needs the OWNER
+ *   node scripts/marketing/harness.mjs approvals                # ONE markdown bundle of only the OWNER-owned steps (posting is delegated)
  *   node scripts/marketing/harness.mjs report --snapshot cloudflare-analytics.json [--stats stats-rows.json] [--now 2026-12-23]
  *
  * Data: docs/growth/marketing/CHANNELS.json (one row per channel). Nothing here posts, signs up or spends anything:
@@ -23,7 +23,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const SITE = "https://yachtdicelab.app/";
 export const STATUS_ORDER = ["idea", "researched", "drafted", "awaiting-owner", "approved", "posted", "measuring", "dropped"];
 const LIVE = new Set(["posted", "measuring"]);
-const needs = (c) => c.approval.state !== "approved" && c.status !== "dropped";
+/** What only the OWNER can do for a channel (identity verification, codes, own-person messages, rule pages the agent cannot open). */
+export const ownerSteps = (c) => (Array.isArray(c.owner_steps) ? c.owner_steps : []);
+/** A channel waits on the OWNER only for a real OWNER-owned step, or while its approval is not yet recorded (OWNER 12-17 delegation: posting itself is pre-approved). */
+const needs = (c) => c.status !== "dropped" && (c.approval.state !== "approved" || ownerSteps(c).length > 0);
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
 
 export function loadChannels(path = join(ROOT, "docs/growth/marketing/CHANNELS.json")) { return readJson(path); }
@@ -80,19 +83,16 @@ export function queue(data) {
   const rank = (a, b) => iceScore(b) - iceScore(a);
   const agent = open.filter((c) => ["idea", "researched"].includes(c.status)).sort(rank);
   const owner = open.filter((c) => ["drafted", "awaiting-owner"].includes(c.status) && needs(c)).sort(rank);
-  const ready = open.filter((c) => c.status === "approved").sort(rank);
+  // delegated + no OWNER-owned step left: the agent publishes it, no per-post approval
+  const ready = open.filter((c) => c.status === "approved" || (c.status === "drafted" && !needs(c))).sort(rank);
   return { agent, owner, ready, live: data.channels.filter((c) => LIVE.has(c.status)) };
 }
 
-const NEED_TEXT = {
-  "owner-send": "OWNER가 직접 전달", "owner-account+post": "계정(OWNER 소유) + 게시", "owner-account+post+build": "계정 + 게시 + 별도 빌드 결정",
-  "owner-rules+post": "커뮤니티 규정 확인 + 게시", "owner-rules+account+post": "규정 확인 + 계정 + 게시"
-};
-/** One bundle of everything that needs the OWNER (accounts, posts, rule checks), grouped by action. */
+/** One bundle of what only the OWNER can do (identity verification, codes, own-person messages, rule pages the agent cannot open). Everything else is delegated (OWNER 12-17 08:24Z). */
 export function approvals(data) {
   const rows = queue(data).owner.concat(queue(data).agent.filter((c) => needs(c)));
-  const lines = ["# OWNER 승인 묶음(자동 생성)", "", "모두 무료. 승인 전에는 아무것도 게시·생성하지 않습니다.", "", "| 채널 | 필요한 일 | 규정 확인 | ICE | 링크 |", "|---|---|---|---|---|"];
-  for (const c of rows) lines.push(`| ${c.name} | ${NEED_TEXT[c.approval.need] ?? c.approval.need} | ${c.rules.state}${c.rules.url ? ` ([규정](${c.rules.url}))` : ""} | ${iceScore(c)} | \`${pasteLink(c)}\` |`);
+  const lines = ["# OWNER 직접 처리 묶음(자동 생성)", "", "모두 무료. 게시·계정 생성·콘텐츠는 위임되어 에이전트가 진행하고, 아래는 OWNER만 할 수 있는 단계(본인 인증·인증 코드·개인 관계 전달·에이전트가 열 수 없는 규정 열람, 결제·계약·법적 의무)만 모았습니다.", "", "| 채널 | OWNER만 할 수 있는 일 | 규정 확인 | ICE | 링크 |", "|---|---|---|---|---|"];
+  for (const c of rows) lines.push(`| ${c.name} | ${ownerSteps(c).join("; ") || c.approval.need} | ${c.rules.state}${c.rules.url ? ` ([규정](${c.rules.url}))` : ""} | ${iceScore(c)} | \`${pasteLink(c)}\` |`);
   return lines.join("\n");
 }
 
@@ -167,8 +167,10 @@ export function prioritize(data, snapshot = null, opts = {}) {
       else if (m.verdict.startsWith("개선")) { score = base * 0.5; action = "문안·위치 하나만 바꿔 재시도 또는 중단"; }
       else if (m.verdict.startsWith("반복")) { score = base * (1 + Math.min(1, m.perDay / 10)); action = "같은 형식 반복·인접 채널 확대"; }
       else { action = "유지"; }
-    } else if (c.approval.state !== "approved") action = "OWNER 승인·규정 확인 대기";
-    else action = "게시 가능";
+    } else if (c.approval.state !== "approved") action = "승인 기록 필요";
+    else if (ownerSteps(c).length) action = `OWNER만 할 수 있는 단계 대기: ${ownerSteps(c).join("; ")}`;
+    else if (["idea", "researched"].includes(c.status)) action = "에이전트가 규정 확인·문안 후 게시";
+    else action = "게시 가능(위임)";
     return { id: c.id, name: c.name, status: c.status, ice: base, score: Math.round(score * 10) / 10, action };
   }).sort((a, b) => b.score - a.score);
   const content = new Map();
