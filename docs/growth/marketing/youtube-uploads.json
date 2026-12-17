@@ -1,0 +1,86 @@
+{
+ "_": "YouTube 업로드 목록(공식 YachtDiceLab 채널, k### 등록부 코드). 파일은 저장소 밖 /mnt/project-files/promo-2/gameplay/. 비밀 값 없음.",
+ "channel": "youtube-shorts",
+ "videos": [
+  {
+   "id": "crane",
+   "k": "k030",
+   "file": "/mnt/project-files/promo-2/gameplay/crane_ko.mp4",
+   "lang": "ko",
+   "title": "인형뽑기로 캡슐을 뽑는 요트 다이스 | 요트다이스랩",
+   "hook": "뽑기를 인형뽑기 기계로. 집게로 캡슐을 집고 열면 바로 장착!",
+   "note": "(연출 재현 장면입니다. 실제 결과는 서버가 정합니다.)",
+   "tags": [
+    "인형뽑기",
+    "캡슐",
+    "요트다이스",
+    "보드게임"
+   ],
+   "privacy": "public"
+  },
+  {
+   "id": "ai",
+   "k": "k034",
+   "file": "/mnt/project-files/promo-2/gameplay/ai_ko.mp4",
+   "lang": "ko",
+   "title": "AI와 한 판, '어려움'으로 붙어 봤어요 | 요트다이스랩",
+   "hook": "AI가 직접 고정하고 다시 굴려요. 점수표가 채워지는 한 판.",
+   "note": "(고정 시드로 다시 찍은 장면이며 결과는 판마다 달라요.)",
+   "tags": [
+    "AI대전",
+    "요트다이스",
+    "보드게임",
+    "주사위"
+   ],
+   "privacy": "public"
+  },
+  {
+   "id": "daily",
+   "k": "k036",
+   "file": "/mnt/project-files/promo-2/gameplay/daily_ko.mp4",
+   "lang": "ko",
+   "title": "오늘의 요트: 모두 같은 주사위, 하루 한 번 | 요트다이스랩",
+   "hook": "오늘의 요트: 모두 같은 주사위로, 하루 한 번.",
+   "note": "(테스트 계정으로 촬영한 첫 3라운드입니다.)",
+   "tags": [
+    "오늘의요트",
+    "요트다이스",
+    "데일리게임",
+    "주사위"
+   ],
+   "privacy": "public"
+  },
+  {
+   "id": "tour",
+   "k": "k028",
+   "file": "/mnt/project-files/promo-2/gameplay/tour_ko.mp4",
+   "lang": "ko",
+   "title": "주사위가 진짜 굴러가요 | 천국·지옥·심해·숲 보드판 | 요트다이스랩",
+   "hook": "주사위가 진짜 굴러가요. 천국·지옥·심해·숲, 보드판이 바뀌어도요.",
+   "note": "(고정 시드로 다시 찍은 장면이며 결과는 판마다 달라요.)",
+   "tags": [
+    "요트다이스",
+    "보드게임",
+    "주사위",
+    "물리"
+   ],
+   "privacy": "public"
+  },
+  {
+   "id": "custom",
+   "k": "k032",
+   "file": "/mnt/project-files/promo-2/gameplay/custom_ko.mp4",
+   "lang": "ko",
+   "title": "같은 한 판, 다른 세계 | 보드판·주사위 꾸미기 | 요트다이스랩",
+   "hook": "같은 한 판, 다른 세계. 보드판과 주사위를 내 취향대로.",
+   "note": "(고정 시드로 다시 찍은 장면이며 결과는 판마다 달라요.)",
+   "tags": [
+    "꾸미기",
+    "요트다이스",
+    "게임",
+    "주사위"
+   ],
+   "privacy": "public"
+  }
+ ]
+}
