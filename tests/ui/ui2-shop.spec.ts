@@ -47,11 +47,6 @@ async function open(page: Page, hash: string, acc = account(), who = "a") {
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드 이동, 일시정지, 컬렉션 바로가기 (판매 정책 없음)", async ({ page }) => {
-  // 30+ real clicks on a page whose dice cards draw their 3D stills live in the test build (the build-time stills exist only in deploy builds,
-  // src/dice3d/static-stills.ts). Measured: 17.8 s on an idle machine, but with the CPU slowed 4x one click takes 1 s and the page runs a
-  // 7 s long task (toDataURL/WebGL of those stills), so on a busy CI shard the 45 s default ran out (#781, #763 reruns). Nothing in the app is
-  // stuck: every click completes; the flow needs the longer budget. Every assertion stays.
-  test.slow();
   await page.goto("#shop");
   const promo = page.getByRole("region", { name: "추천 컬렉션" });
   await expect(promo).toBeVisible();
