@@ -32,6 +32,7 @@ import { useGameSounds, useThrowGesture } from "./game-feel";
 import { Celebrate } from "./ui/Celebrate";
 import { ConfirmDialog, type PendingAction } from "./ui/ConfirmDialog";
 import { Segmented } from "./ui/kit";
+import { seatsOf, teamOf, teamStandings, winningTeams } from "./rules/team-mode";
 import { orderPlayers, type LocalOrder } from "./setup";
 import { useDiceBusy } from "./useDiceBusy";
 import { announceScore, clearScoreFx } from "./score-fx";
@@ -44,6 +45,7 @@ import { useTicketLifecycle } from "./offline/use-ticket";
 import { trackFinish } from "./analytics/play-stats";
 import { usePlayStats } from "./analytics/use-play-stats";
 import { BoardSplitter } from "./ui/BoardSplitter";
+import { tr } from "./i18n/tm";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const asPlayers = (names: string[]) => names.map((name) => ({ type: "human" as const, name }));
@@ -56,6 +58,7 @@ const asPlayers = (names: string[]) => names.map((name) => ({ type: "human" as c
 export default function LocalGame({
   players: inputNames,
   order,
+  team = false,
   onChangeSetup,
   onLeave,
   onProgress,
@@ -63,12 +66,15 @@ export default function LocalGame({
   /** Final names in input order (already de-duplicated / defaulted). */
   players: string[];
   order: LocalOrder;
+  /** 2:2 팀전(4명, 좌석 0·2 = A팀, 1·3 = B팀). 입력 순서를 그대로 쓴다. */
+  team?: boolean;
   onChangeSetup: () => void;
   onLeave: () => void;
   onProgress?: (inProgress: boolean) => void;
 }) {
-  const [names, setNames] = useState(() => orderPlayers(inputNames, order));
+  const [names, setNames] = useState(() => (team && inputNames.length === 4 ? inputNames : orderPlayers(inputNames, order)));
   const count = names.length;
+  const teamPlay = team && count === 4;
   // OFFLINE-I: a server ticket seeds the game when one is at hand (one device, one wallet; paid after verification)
   const ticket = useRef<HeldTicket | null>(null);
   const [offline, setOffline] = useState<OfflineOutcome | null>(null);
@@ -83,7 +89,7 @@ export default function LocalGame({
   const [pending, setPending] = useState<PendingAction>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const record = useRef<MultiReplay | null>(null);
-  if (!record.current) record.current = newMultiReplay(state, asPlayers(names), "사람 vs 사람");
+  if (!record.current) record.current = newMultiReplay(state, asPlayers(names), tr("사람 vs 사람"));
   const rolling = useDiceBusy();
   // One device, one owner: this device's equipped dice and board for every seat (presentation only).
   const look = useOwnLook();
@@ -118,13 +124,13 @@ export default function LocalGame({
       setState(next.finalState);
       if (action.type === "roll") setRollEvent((n) => n + 1);
       if (next.finalState.done && !state.done) {
-        void saveMultiReplay(next).catch((e) => setError("기보 자동 저장 실패: " + (e instanceof Error ? e.message : String(e))));
+        void saveMultiReplay(next).catch((e) => setError(tr("기보 자동 저장 실패: ") + (e instanceof Error ? e.message : String(e))));
         // REC-SYNC: this device's record of the game (the id is the replay's, so the 기보 is found by it)
         const totals = next.finalState.cards.map((c) => total(c));
         saveLocalMatchRecord({
           recordId: next.metadata.id, rules: RULES_ID, source: "device", verification: "client-reported",
           startedAt: Date.parse(next.metadata.createdAt) || Date.now(), endedAt: Date.now(),
-          players: names.map((name, i) => ({ name: name.slice(0, 80) || `플레이어 ${i + 1}`, score: totals[i] ?? 0 })),
+          players: names.map((name, i) => ({ name: name.slice(0, 80) || tr("플레이어 {p0}", { p0: i + 1 }), score: totals[i] ?? 0 })),
           winners: totals.flatMap((t, i) => (t === Math.max(...totals) ? [i] : [])),
         });
         // ANALYTICS-2: anonymous counters only (no-op while statistics are off); one shared device, so no win/loss
@@ -151,7 +157,7 @@ export default function LocalGame({
     ticket.current = takeTicket(onlineServerUrl());
     setOffline(null);
     const fresh = createMultiGame(seats.length, ticket.current?.seed ?? newSeed());
-    record.current = newMultiReplay(fresh, asPlayers(seats), "사람 vs 사람");
+    record.current = newMultiReplay(fresh, asPlayers(seats), tr("사람 vs 사람"));
     setNames(seats);
     setState(fresh);
     setError("");
@@ -170,6 +176,8 @@ export default function LocalGame({
     setMobileScoreOpen(false);
   };
   const standings = state.done ? multiStandings(state) : [];
+  const teams = teamPlay ? teamStandings(state) : [];
+  const winnerSeats = teamPlay && state.done ? winningTeams(state).flatMap((t) => seatsOf(t)).sort() : state.winners;
   const gesture = useThrowGesture(canAct && state.rolls < 3 && !allDiceHeld(state), () => act({ type: "roll" }));
   const yachtReady = useYachtReady(state.dice, state.rolls, !state.done && state.cards[state.player]?.yacht === undefined);
   const celebration = useGameSounds(state.cards, state.done, state.done ? "win" : null);
@@ -180,8 +188,8 @@ export default function LocalGame({
     const ids = names.map((_, i) => "s" + i);
     return {
       mode: "local",
-      seats: names.map((name, i) => ({ id: ids[i], name, kind: "human" as const, card: { ...state.cards[i] } })),
-      winners: state.winners.map((i) => ids[i]),
+      seats: names.map((name, i) => ({ id: ids[i], name: teamPlay ? (teamOf(i) === 0 ? tr("A팀") : tr("B팀")) + " · " + name : name, kind: "human" as const, card: { ...state.cards[i] }, ...(teamPlay ? { teamPoints: teams.find((r) => r.team === teamOf(i))!.points } : null) })),
+      winners: winnerSeats.map((i) => ids[i]),
       steps: stepsFromCards(cardsHistoryFromMulti(record.current), ids),
       startedAt: Date.parse(record.current.metadata.createdAt) || null,
       endedAt: Date.now(),
@@ -199,42 +207,59 @@ export default function LocalGame({
     <div className="multi-local-game">
       <div className="game-tools multi-game-tools">
         <span className="multi-game-meta">
-          로컬 대전 · {count}명 · {state.round}/12
+          {tr("로컬 대전 ·")} {count}{tr("명 ·")} {state.round}/12
         </span>
         <button className="text-button" onClick={() => setViewReplay(record.current!)}>
-          <History size={15} /> 기보 보기
+          <History size={15} /> {tr("기보 보기")}
         </button>
         {!state.done && <>
         <button
           className="text-button"
-          onClick={() => guarded({ title: "새 경기를 시작할까요?", message: "진행 중인 경기는 기록되지 않고 같은 설정으로 새 경기를 시작해요." + leaveNote(ticket.current), confirmLabel: "재대결", run: restart })}
+          onClick={() => guarded({ title: tr("새 경기를 시작할까요?"), message: tr("진행 중인 경기는 기록되지 않고 같은 설정으로 새 경기를 시작해요.") + leaveNote(ticket.current), confirmLabel: tr("재대결"), run: restart })}
         >
-          <RotateCcw size={15} /> 재대결
+          <RotateCcw size={15} /> {tr("재대결")}
         </button>
         <button
           className="text-button"
-          onClick={() => guarded({ title: "설정을 바꿀까요?", message: "진행 중인 경기를 그만두고 상세 설정 화면으로 이동해요." + leaveNote(ticket.current), confirmLabel: "설정 변경", run: onChangeSetup })}
+          onClick={() => guarded({ title: tr("설정을 바꿀까요?"), message: tr("진행 중인 경기를 그만두고 상세 설정 화면으로 이동해요.") + leaveNote(ticket.current), confirmLabel: tr("설정 변경"), run: onChangeSetup })}
         >
-          <SlidersHorizontal size={15} /> 설정 변경
+          <SlidersHorizontal size={15} /> {tr("설정 변경")}
         </button>
         </>}
       </div>
       <div className={"game-grid multi-game-grid " + (count <= 4 ? "multi-small" : count <= 8 ? "multi-medium" : "multi-wide")} style={{ "--np": count } as React.CSSProperties}>
         <div className="game-left">
+          {teamPlay && (
+            <div className="multi-player-strip team-strip" aria-label={tr("팀 점수 요약")}>
+              {([0, 1] as const).map((t) => {
+                const row = teams.find((r) => r.team === t)!;
+                const mine = !state.done && teamOf(state.player) === t;
+                return (
+                  <div key={t} className={"multi-player-chip team-chip team-" + (t === 0 ? "a" : "b") + (mine ? " selected" : "")}>
+                    <span>{t === 0 ? tr("A팀") : tr("B팀")} · {seatsOf(t).map((i) => names[i]).join(" + ")}</span>
+                    <strong>
+                      <ScoreTotal value={row.points} />
+                      <small>{tr("점")}</small>
+                    </strong>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {count === 2 && (
-            <div className="multi-player-strip" aria-label="참가자 점수 요약" ref={railRef}>
+            <div className="multi-player-strip" aria-label={tr("참가자 점수 요약")} ref={railRef}>
               {state.cards.map((card, i) => (
                 <div key={i} className={"multi-player-chip " + (!state.done && state.player === i ? "selected" : "")}>
                   <span title={names[i]}>{names[i]}</span>
                   <strong>
                     <ScoreTotal value={total(card)} />
-                    <small>점</small>
+                    <small>{tr("점")}</small>
                   </strong>
                 </div>
               ))}
             </div>
           )}
-          <section className={"game-board throw-tray " + (state.rolls === 0 ? "multi-dice-ready" : "") + (canAct && nearYacht(state.dice, state.rolls, state.cards[state.player]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label="사람 vs 사람 게임 보드" {...gesture}>
+          <section className={"game-board throw-tray " + (state.rolls === 0 ? "multi-dice-ready" : "") + (canAct && nearYacht(state.dice, state.rolls, state.cards[state.player]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label={tr("사람 vs 사람 게임 보드")} {...gesture}>
             <Celebrate value={celebration} />
             <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
             <BonusMoments scope={String(state.seed)} players={state.cards.map((c, i) => ({ id: "s" + i, name: names[i], card: c, mine: false, look }))} />
@@ -254,40 +279,45 @@ export default function LocalGame({
             <div className="board-top">
               <span className="turn-indicator">
                 <i />
-                {state.done ? "경기 종료" : current + "의 차례"}
+                {state.done ? tr("경기 종료") : current + tr("의 차례")}
               </span>
               <span className="board-rolls">
-                라운드 {state.round}/12 · 굴림 <b>{state.rolls}</b>/3
+                {tr("라운드")} {state.round}{tr("/12 · 굴림")} <b>{state.rolls}</b>/3
               </span>
             </div>
             <DiceArea state={state} card={state.cards[state.player]} colors={diceLookOf(look)} material={diceMaterialOf(look)} interactive={canAct} animate={active} rollEvent={rollEvent} onToggle={(id) => act({ type: "hold", ids: state.dice.filter((d) => (d.id === id ? !d.held : d.held)).map((d) => d.id) })} onOrder={(ids) => act({ type: "order", ids })} />
             <div className="roll-area">
               <button className="primary roll-button" disabled={!canAct || state.rolls >= 3 || allDiceHeld(state)} onClick={() => act({ type: "roll" })}>
                 <Dices size={20} />
-                {state.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}
-                <span>{3 - state.rolls}회 남음</span>
+                {state.rolls === 0 ? tr("주사위 굴리기") : tr("다시 굴리기")}
+                <span>{3 - state.rolls}{tr("회 남음")}</span>
               </button>
-              {!state.done && !rolling && state.rolls === 3 && <p>점수 칸을 선택하세요</p>}
+              {!state.done && !rolling && state.rolls === 3 && <p>{tr("점수 칸을 선택하세요")}</p>}
               {keys.label && <p className="kbd-pick" role="status">{keys.label}</p>}
             </div>
+            {state.done && teamPlay && (
+              <p className="team-result" role="status">
+                {teams[0].rank === teams[1].rank ? tr("무승부") : (teams[0].team === 0 ? tr("A팀") : tr("B팀")) + " " + tr("승리")} · {teams.map((r) => (r.team === 0 ? "A " : "B ") + r.points).join(" : ")}
+              </p>
+            )}
             {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}
             {state.done && resultInput && (
               <MatchResultPanel key={record.current!.metadata.id} waiting={!!celebration} input={resultInput} review={count === 2 ? () => fromMultiReplay(record.current!) : count <= 4 ? () => { const r = fromMultiReplayN(record.current!); return typeof r === "string" ? undefined : r; } : undefined}
-                {...(state.winners.length === 1 ? winEffect(look, record.current!.metadata.id) : null)}
+                {...(winnerSeats.length === (teamPlay ? 2 : 1) ? winEffect(look, record.current!.metadata.id) : null)}
                 actions={{
                   onRematch: restart,
-                  rematchLabel: "한 번 더 플레이",
+                  rematchLabel: tr("한 번 더 플레이"),
                   reviewSlot: count === 2 ? <ReviewLauncher source={() => fromMultiReplay(record.current!)} label={t("review.detailOpen")} /> : count <= 4 ? <ReviewLauncher source={() => fromMultiReplayN(record.current!)} label={t("review.detailOpen")} /> : undefined,
                   onHome: onLeave,
-                  homeLabel: "나가기",
+                  homeLabel: tr("나가기"),
                 }} />
             )}
           </section>
           <MobileScoreButton onClick={() => setMobileScoreOpen(true)} rolls={rolling ? 0 : state.rolls} canScore={canAct} yacht={yachtReady} />
           {mobileScoreOpen && (
             <MobileScoreSheet onClose={() => setMobileScoreOpen(false)}>
-              <Segmented label="점수판 보기 방식" className="ui1-sheet-switch" value={sheetView} onChange={setSheetView}
-                options={[{ value: "quick", label: "현재 차례" }, { value: "table", label: "전체 점수표" }]} />
+              <Segmented label={tr("점수판 보기 방식")} className="ui1-sheet-switch" value={sheetView} onChange={setSheetView}
+                options={[{ value: "quick", label: tr("현재 차례") }, { value: "table", label: tr("전체 점수표") }]} />
               {sheetView === "quick"
                 ? <MobileQuickScore cards={state.cards} dice={state.dice} rolls={rolling ? 0 : state.rolls} current={state.player} labels={names} canScore={canAct} onScore={recordScore} />
                 : <MultiScoreboard state={state} labels={names} compact select={canAct ? recordScore : undefined} />}
@@ -303,10 +333,10 @@ export default function LocalGame({
           {count >= 9 && (
             <div className="multi-view-switch">
               <button type="button" className={!allScores ? "active" : ""} aria-pressed={!allScores} onClick={() => setAllScores(false)}>
-                현재 차례만
+                {tr("현재 차례만")}
               </button>
               <button type="button" className={allScores ? "active" : ""} aria-pressed={allScores} onClick={() => setAllScores(true)}>
-                전체 점수표
+                {tr("전체 점수표")}
               </button>
             </div>
           )}
@@ -319,7 +349,7 @@ export default function LocalGame({
         open={!!pending}
         title={pending?.title ?? ""}
         message={pending?.message ?? ""}
-        confirmLabel={pending?.confirmLabel ?? "확인"}
+        confirmLabel={pending?.confirmLabel ?? tr("확인")}
         onCancel={() => setPending(null)}
         onConfirm={() => {
           const run = pending?.run;

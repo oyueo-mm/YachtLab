@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { BUILD_ID } from "../version";
 import "./update-notice.css";
+import { tr } from "../i18n/tm";
 
 /**
  * "A newer site is published" notice (NEXT-1 1-H). It floats above the page (portal into <body>) so the
@@ -34,11 +35,11 @@ export function UpdateNotice({ show }: { show: boolean }) {
   };
   return createPortal(
     <div className="update-notice" role="status" aria-live="polite">
-      <p>새 버전이 나왔어요.</p>
+      <p>{tr("새 버전이 나왔어요.")}</p>
       <button type="button" className="update-notice-reload" onClick={() => location.reload()}>
-        새로고침
+        {tr("새로고침")}
       </button>
-      <button type="button" className="update-notice-close" onClick={dismiss} aria-label="나중에">
+      <button type="button" className="update-notice-close" onClick={dismiss} aria-label={tr("나중에")}>
         <X size={16} aria-hidden="true" />
       </button>
     </div>,

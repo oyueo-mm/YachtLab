@@ -3,6 +3,7 @@ import { reviewV5 } from "../product-ai/worker-client";
 import { cachedReview, reviewKey, saveAnalysis } from "./cache";
 import { productReviewModel, reviewAlgorithmVersion, reviewModel, type Assessment, type ReviewEvent, type ReviewMatch, type ReviewResults } from "./model";
 import { createReviewReport, type ReviewAnalysisStatus } from "./report";
+import { tr } from "../i18n/tm";
 
 const history = new Map<string, ReviewResults>();
 
@@ -81,9 +82,9 @@ export function useReviewAnalysis(match: ReviewMatch) {
 
       try {
         worker = new Worker(new URL("./review-worker.ts", import.meta.url), { type: "module" });
-        timer = window.setTimeout(() => fail("분석 시간이 초과됐어요. 다시 시도할 수 있어요."), 60_000);
-        worker.onerror = () => fail("분석 작업이 중단됐어요. 다시 시도할 수 있어요.");
-        worker.onmessageerror = () => fail("분석 응답을 읽을 수 없어요.");
+        timer = window.setTimeout(() => fail(tr("분석 시간이 초과됐어요. 다시 시도할 수 있어요.")), 60_000);
+        worker.onerror = () => fail(tr("분석 작업이 중단됐어요. 다시 시도할 수 있어요."));
+        worker.onmessageerror = () => fail(tr("분석 응답을 읽을 수 없어요."));
         worker.onmessage = ({ data }: MessageEvent<ReviewEvent>) => {
           if (data.type === "progress") progress(data.completed);
           else if (data.type === "error") fail(data.message);
@@ -91,7 +92,7 @@ export function useReviewAnalysis(match: ReviewMatch) {
         };
         worker.postMessage({ steps: match.steps, unpairedFirstRolls: match.unpairedFirstRolls });
       } catch {
-        fail("기기에서 분석 작업을 시작할 수 없어요.");
+        fail(tr("기기에서 분석 작업을 시작할 수 없어요."));
       }
     };
     void start();

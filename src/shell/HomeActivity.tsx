@@ -5,6 +5,7 @@ import { ACHIEVEMENTS } from "../economy/live/config";
 import type { Features } from "../online/client";
 import type { Route } from "../routes";
 import type { Entry } from "./entries";
+import { tr } from "../i18n/tm";
 
 type Go = (route: Route) => void;
 
@@ -31,25 +32,25 @@ export function HomeActivity({ server, features, entries, snapshot, navigate, wa
     const loaded = view && view !== "error" ? view : null;
     const attendance = loaded?.status.attendance;
     const waiting = loaded?.inbox.length ?? 0;
-    const parts = [!attendance ? "확인하기" : attendance.claimedToday ? "출석 완료" : "출석 전", waiting ? `보상 ${waiting}개` : ""].filter(Boolean);
-    tiles.push({ id: "attendance", go: () => navigate("rewards"), icon: <CalendarCheck size={18} />, title: "출석", status: parts.join(" · "), due: (!!attendance && !attendance.claimedToday) || waiting > 0 });
+    const parts = [!attendance ? tr("확인하기") : attendance.claimedToday ? tr("출석 완료") : tr("출석 전"), waiting ? tr("보상 {waiting}개", { waiting }) : ""].filter(Boolean);
+    tiles.push({ id: "attendance", go: () => navigate("rewards"), icon: <CalendarCheck size={18} />, title: tr("출석"), status: parts.join(" · "), due: (!!attendance && !attendance.claimedToday) || waiting > 0 });
   }
   if (economyOn) {
     const daily = snapshot.state.daily ?? [];
     const done = daily.filter((q) => q.done).length;
     tiles.push({
-      id: "quests", go: () => navigate("quests"), icon: <ListChecks size={18} />, title: "퀘스트",
-      status: daily.length === 0 ? "확인하기" : done === daily.length ? "모두 완료" : `일일 ${done}/${daily.length}`,
+      id: "quests", go: () => navigate("quests"), icon: <ListChecks size={18} />, title: tr("퀘스트"),
+      status: daily.length === 0 ? tr("확인하기") : done === daily.length ? tr("모두 완료") : tr("일일 {done}/{p1}", { done, p1: daily.length }),
       progress: daily.length ? done / daily.length : undefined,
     });
     const got = new Set(snapshot.state.achievements ?? []).size;
-    tiles.push({ id: "achievements", go: () => navigate("achievements"), icon: <Award size={18} />, title: "업적", status: `${got}/${ACHIEVEMENTS.length}` });
+    tiles.push({ id: "achievements", go: () => navigate("achievements"), icon: <Award size={18} />, title: tr("업적"), status: `${got}/${ACHIEVEMENTS.length}` });
   }
-  if (server && watch) tiles.push({ id: "watch", go: watch, icon: <Eye size={18} />, title: "관전방", status: "공개 경기" });
-  if (dailyOn) tiles.push({ id: "daily", go: () => navigate("daily"), icon: <Puzzle size={18} />, title: "오늘의 요트", status: "오늘의 퍼즐" });
+  if (server && watch) tiles.push({ id: "watch", go: watch, icon: <Eye size={18} />, title: tr("관전방"), status: "공개 경기" });
+  if (dailyOn) tiles.push({ id: "daily", go: () => navigate("daily"), icon: <Puzzle size={18} />, title: tr("오늘의 요트"), status: "오늘의 퍼즐" });
   if (tiles.length === 0) return null;
   return (
-    <nav className="lobby-today home-activity" aria-label="오늘">
+    <nav className="lobby-today home-activity" aria-label={tr("오늘")}>
       <ul className={"home-activity-list n" + tiles.length}>
         {tiles.map((t) => (
           <li key={t.id}>

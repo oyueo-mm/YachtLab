@@ -10,6 +10,7 @@ import { useSocialV2 } from "../shell/entries";
 import { ProfileAvatar, type PlayerTone } from "../play/Looks";
 import { FriendRequestButton } from "./FriendRequestButton";
 import "./player-card.css";
+import { tr } from "../i18n/tm";
 
 /**
  * A player's card during (and after) an online match — NEXT-2 add-on §1. One tap on a seat chip opens
@@ -67,7 +68,7 @@ export function PlayerCard({ server, seat, room, turn, onClose }: { server: stri
     let alive = true;
     loadProfile(server, userId)
       .then((p) => alive && setProfile(p))
-      .catch((e: Error) => alive && setError(e.message || "프로필을 불러오지 못했어요."));
+      .catch((e: Error) => alive && setError(e.message || tr("프로필을 불러오지 못했어요.")));
     return () => {
       alive = false;
     };
@@ -93,9 +94,9 @@ export function PlayerCard({ server, seat, room, turn, onClose }: { server: stri
   const titleItem = itemById(look?.title);
   const title = titleItem?.look.text ?? "";
   const myTurnNow = !!turn && turn.mine && !turn.finished;
-  const label = mine ? "내 프로필" : `${seat.name} 프로필`;
+  const label = mine ? tr("내 프로필") : tr("{name} 프로필", { name: seat.name });
   const rate = profile ? winRate(profile.online) : null;
-  const badge = mine ? "나" : seat.role === "ai" ? "AI" : seat.role === "guest" ? "비회원" : null;
+  const badge = mine ? tr("나") : seat.role === "ai" ? "AI" : seat.role === "guest" ? tr("비회원") : null;
 
   return createPortal(
     <div className="player-card-layer" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -108,37 +109,37 @@ export function PlayerCard({ server, seat, room, turn, onClose }: { server: stri
               {badge && <em className={"player-card-badge" + (seat.role === "ai" ? " ai" : "")}>{seat.role === "ai" && <Bot size={12} aria-hidden="true" />}{badge}</em>}
             </p>
             {title && <span className={"player-title" + (titleItem?.look.css ? " " + titleItem.look.css : "")} data-title={titleItem?.id}>{title}</span>}
-            {profile && <p className="player-card-since">{new Date(profile.joinedAt).toLocaleDateString(localeTag(), { year: "numeric", month: "long" })} 가입</p>}
+            {profile && <p className="player-card-since">{new Date(profile.joinedAt).toLocaleDateString(localeTag(), { year: "numeric", month: "long" })} {tr("가입")}</p>}
           </div>
-          <button type="button" className="player-card-x" aria-label="프로필 닫기" onClick={onClose}>
+          <button type="button" className="player-card-x" aria-label={tr("프로필 닫기")} onClick={onClose}>
             <X size={18} aria-hidden="true" />
           </button>
         </header>
 
         {seat.role === "ai" ? (
-          <p className="player-card-note">서버에서 움직이는 AI 상대예요. 전적과 친구 기능이 없어요.</p>
+          <p className="player-card-note">{tr("서버에서 움직이는 AI 상대예요. 전적과 친구 기능이 없어요.")}</p>
         ) : !userId ? (
-          <p className="player-card-note">비회원 플레이어라 공개 전적이 없어요.{mine ? " 로그인하면 전적이 쌓여요." : ""}</p>
+          <p className="player-card-note">{tr("비회원 플레이어라 공개 전적이 없어요.")}{mine ? tr(" 로그인하면 전적이 쌓여요.") : ""}</p>
         ) : error ? (
           <p className="player-card-note" role="alert">{error}</p>
         ) : !profile ? (
-          <dl className="player-card-stats loading" aria-busy="true" aria-label="전적 불러오는 중">
+          <dl className="player-card-stats loading" aria-busy="true" aria-label={tr("전적 불러오는 중")}>
             {[0, 1, 2, 3].map((i) => <div key={i}><dt>&nbsp;</dt><dd>&nbsp;</dd></div>)}
           </dl>
         ) : (
           <>
-            <dl className="player-card-stats" aria-label="온라인 대전 전적 (서버 확인)">
-              <div><dt>온라인 대전</dt><dd>{profile.online.games}<small>경기</small></dd></div>
-              <div><dt>승 · 무 · 패</dt><dd>{profile.online.wins} · {profile.online.draws} · {profile.online.losses}</dd></div>
-              <div><dt>승률</dt><dd>{rate === null ? "—" : <>{rate}<small>%</small></>}</dd></div>
-              <div><dt>최고 점수</dt><dd>{profile.online.best ?? "—"}{profile.online.best !== null && <small>점</small>}</dd></div>
+            <dl className="player-card-stats" aria-label={tr("온라인 대전 전적 (서버 확인)")}>
+              <div><dt>{tr("온라인 대전")}</dt><dd>{profile.online.games}<small>{tr("경기")}</small></dd></div>
+              <div><dt>{tr("승 · 무 · 패")}</dt><dd>{profile.online.wins} · {profile.online.draws} · {profile.online.losses}</dd></div>
+              <div><dt>{tr("승률")}</dt><dd>{rate === null ? "—" : <>{rate}<small>%</small></>}</dd></div>
+              <div><dt>{tr("최고 점수")}</dt><dd>{profile.online.best ?? "—"}{profile.online.best !== null && <small>{tr("점")}</small>}</dd></div>
             </dl>
             {v2 && profile.pins && profile.pins.length > 0 && (
-              <ul className="player-card-pins" aria-label="대표 업적">
+              <ul className="player-card-pins" aria-label={tr("대표 업적")}>
                 {profile.pins.map((id) => <li key={id}><Medal size={13} aria-hidden="true" />{achievementById(id)?.label ?? id}</li>)}
               </ul>
             )}
-            <p className="player-card-fine"><Trophy size={12} aria-hidden="true" /> 서버가 확인한 온라인 경기 기준</p>
+            <p className="player-card-fine"><Trophy size={12} aria-hidden="true" /> {tr("서버가 확인한 온라인 경기 기준")}</p>
           </>
         )}
 
@@ -148,12 +149,12 @@ export function PlayerCard({ server, seat, room, turn, onClose }: { server: stri
           {turn && !turn.finished && (
             <p role="status" aria-live="polite">
               <Clock size={14} aria-hidden="true" />
-              {myTurnNow ? "나의 차례예요" : `${turn.name} 님의 차례`}
+              {myTurnNow ? tr("나의 차례예요") : tr("{name} 님의 차례", { name: turn.name })}
               {turn.remaining !== null && <b>{clock(turn.remaining)}</b>}
             </p>
           )}
           <button ref={closeRef} type="button" className={myTurnNow ? "primary" : "secondary"} onClick={onClose}>
-            {myTurnNow ? "내 차례 진행하기" : "경기로 돌아가기"}
+            {myTurnNow ? tr("내 차례 진행하기") : tr("경기로 돌아가기")}
           </button>
         </footer>
       </div>

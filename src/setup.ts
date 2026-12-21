@@ -3,6 +3,7 @@ import { type Algorithm } from "./ai";
 import { isSelectable, type ModelId } from "./model-catalog";
 import { gameDifficulties } from "./GameDifficulty";
 import { DEFAULT_RULESET, isPlayableRuleset, type RulesetId } from "./rulesets";
+import { tr } from "./i18n/tm";
 
 /**
  * Pre-game setup for offline modes. Values are kept per browser so that going back and forth
@@ -22,11 +23,11 @@ export type AiSetup = {
   speed: AiSpeed;
 };
 export type LocalOrder = "input" | "random";
-export type LocalSetup = { ruleset: RulesetId; count: number; names: string[]; order: LocalOrder };
+export type LocalSetup = { ruleset: RulesetId; count: number; names: string[]; order: LocalOrder; /** 2:2 팀전(4명일 때만 유효, D-1580) */ team: boolean };
 
 export const MAX_LOCAL_PLAYERS = 50;
-export const DEFAULT_HUMAN_NAME = "나";
-export const defaultLocalName = (index: number) => `플레이어 ${index + 1}`;
+export const DEFAULT_HUMAN_NAME = tr("나");
+export const defaultLocalName = (index: number) => tr("플레이어 {p0}", { p0: index + 1 });
 export const aiSpeedScale: Record<AiSpeed, number> = { slow: 1.5, normal: 1, fast: 0.5 };
 
 export const defaultAiSetup: AiSetup = {
@@ -43,6 +44,7 @@ export const defaultLocalSetup = (): LocalSetup => ({
   count: 2,
   names: Array.from({ length: MAX_LOCAL_PLAYERS }, () => ""),
   order: "input",
+  team: false,
 });
 
 const AI_KEY = "yachtlab.setup.ai.v1";
@@ -89,6 +91,7 @@ export function sanitizeLocalSetup(raw: unknown): LocalSetup {
     count,
     names,
     order: pick(v.order, ["input", "random"] as const, "input"),
+    team: v.team === true && count === 4,
   };
 }
 

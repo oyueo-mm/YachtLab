@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Download, Share2, X } from "lucide-react";
 import { promptInstall, useInstallState } from "../pwa/install";
 import "./install-banner.css";
+import { tr } from "../i18n/tm";
 
 const DISMISS_KEY = "yachtlab.install-dismissed.v1";
 
@@ -49,18 +50,18 @@ export default function InstallBanner({ active }: { active: boolean }) {
   const offer = state.path === "prompt";
   if (!active || !phone || dismissed || state.installed || (!offer && state.path !== "ios-safari")) return null;
   return createPortal(
-    <aside className="install-banner" aria-label="앱 설치">
+    <aside className="install-banner" aria-label={tr("앱 설치")}>
       <img src={`${import.meta.env.BASE_URL}icons/app-192.png`} alt="" width={32} height={32} />
       <div>
-        <strong>요트다이스랩 설치</strong>
-        <p>{instructions ? "Safari의 공유 메뉴에서 ‘홈 화면에 추가’를 선택하세요." : "홈 화면에서 바로 열어요."}</p>
+        <strong>{tr("요트다이스랩 설치")}</strong>
+        <p>{instructions ? tr("Safari의 공유 메뉴에서 ‘홈 화면에 추가’를 선택하세요.") : tr("홈 화면에서 바로 열어요.")}</p>
       </div>
       {offer ? (
-        <button type="button" className="secondary" onClick={() => void install()}><Download size={16} aria-hidden="true" /> 설치</button>
+        <button type="button" className="secondary" onClick={() => void install()}><Download size={16} aria-hidden="true" /> {tr("설치")}</button>
       ) : (
-        <button type="button" className="secondary" aria-expanded={instructions} onClick={() => setInstructions(!instructions)}><Share2 size={16} aria-hidden="true" /> 추가 방법</button>
+        <button type="button" className="secondary" aria-expanded={instructions} onClick={() => setInstructions(!instructions)}><Share2 size={16} aria-hidden="true" /> {tr("추가 방법")}</button>
       )}
-      <button type="button" className="icon-button" aria-label="설치 안내 닫기" onClick={dismiss}><X size={18} aria-hidden="true" /></button>
+      <button type="button" className="icon-button" aria-label={tr("설치 안내 닫기")} onClick={dismiss}><X size={18} aria-hidden="true" /></button>
     </aside>, document.body
   );
 }

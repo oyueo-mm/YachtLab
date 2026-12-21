@@ -1,6 +1,7 @@
 import type { MatchRecord } from "../identity/records";
 import type { SoloRecord } from "../solo/records";
 import { aiDisplayName, aiSeatName, legacyServerAiName } from "../ai-display";
+import { tr } from "../i18n/tm";
 
 /**
  * PROFILE (D-267): one feed of finished games for the profile — online / AI (MatchRecord) and 1인 플레이
@@ -11,13 +12,13 @@ export type FeedItem = { type: "match"; record: MatchRecord } | { type: "solo"; 
 export type Kind = "quick" | "friend" | "online-ai" | "online-multi" | "online" | "ai" | "solo";
 
 export const KIND_LABEL: Record<Kind, string> = {
-  quick: "빠른 대전",
-  friend: "친구 대전",
-  "online-ai": "온라인 AI 대전",
-  "online-multi": "온라인 다인전",
-  online: "온라인",
-  ai: "AI 대전",
-  solo: "1인 플레이",
+  quick: tr("빠른 대전"),
+  friend: tr("친구 대전"),
+  "online-ai": tr("온라인 AI 대전"),
+  "online-multi": tr("온라인 다인전"),
+  online: tr("온라인"),
+  ai: tr("AI 대전"),
+  solo: tr("1인 플레이"),
 };
 
 export function recordKind(item: FeedItem): Kind {
@@ -47,15 +48,15 @@ export function endReasonText(r: MatchRecord): string | null {
   if (r.endReason === "completed") return null;
   const many = !!r.field && r.field.players > 2;
   if (many) {
-    if (r.endReason === "timeout") return "시간 초과";
-    if (r.endReason === "left") return "연결 끊김";
+    if (r.endReason === "timeout") return tr("시간 초과");
+    if (r.endReason === "left") return tr("연결 끊김");
     if (r.endReason !== "resign") return null;
-    return r.outcome === "loss" ? "기권" : "다른 플레이어 이탈";
+    return r.outcome === "loss" ? tr("기권") : tr("다른 플레이어 이탈");
   }
   const mine = r.outcome !== "win";
-  if (r.endReason === "resign") return mine ? "기권" : "상대 기권";
-  if (r.endReason === "timeout") return mine ? "시간 초과" : "상대 시간 초과";
-  if (r.endReason === "left") return mine ? "연결 끊김" : "상대 연결 끊김";
+  if (r.endReason === "resign") return mine ? tr("기권") : tr("상대 기권");
+  if (r.endReason === "timeout") return mine ? tr("시간 초과") : tr("상대 시간 초과");
+  if (r.endReason === "left") return mine ? tr("연결 끊김") : tr("상대 연결 끊김");
   return null; // an unknown reason (newer server) is not guessed
 }
 

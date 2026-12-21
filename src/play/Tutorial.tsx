@@ -11,17 +11,18 @@ import { finishTutorial } from "./tutorial-progress";
 import { t } from "../i18n";
 import { Scoreboard } from "../Scoreboard";
 import { Spotlight } from "../ui/Spotlight";
+import { tr } from "../i18n/tm";
 
 const steps = [
-  { kind: "roll", values: [6, 6, 3, 2, 1], text: "굴려요" },
-  { kind: "keep", id: 0, text: "킵해요" },
-  { kind: "keep", id: 1, text: "하나 더 킵해요" },
-  { kind: "release", id: 1, text: "다시 누르면 풀려요" },
-  { kind: "keep", id: 1, text: "다시 킵해요" },
-  { kind: "roll", values: [6, 6, 6, 4, 2], text: "킵 안 한 것만 다시 굴려요" },
-  { kind: "keep", id: 2, text: "6이 늘었어요, 킵해요" },
-  { kind: "roll", values: [6, 6, 6, 6, 2], text: "마지막 굴림이에요" },
-  { kind: "score", text: "헥사 24점, 눌러 기록해요" },
+  { kind: "roll", values: [6, 6, 3, 2, 1], text: tr("굴려요") },
+  { kind: "keep", id: 0, text: tr("킵해요") },
+  { kind: "keep", id: 1, text: tr("하나 더 킵해요") },
+  { kind: "release", id: 1, text: tr("다시 누르면 풀려요") },
+  { kind: "keep", id: 1, text: tr("다시 킵해요") },
+  { kind: "roll", values: [6, 6, 6, 4, 2], text: tr("킵 안 한 것만 다시 굴려요") },
+  { kind: "keep", id: 2, text: tr("6이 늘었어요, 킵해요") },
+  { kind: "roll", values: [6, 6, 6, 6, 2], text: tr("마지막 굴림이에요") },
+  { kind: "score", text: tr("헥사 24점, 눌러 기록해요") },
 ] as const;
 
 /**
@@ -94,24 +95,24 @@ export default function Tutorial({ onExit, practiceOnly = false, lesson = false 
   }
 
   return (
-    <section className={`tutorial guided-tutorial${lesson ? " lesson-practice" : ""}`} aria-label={lesson ? "조작 연습" : practiceOnly ? "한 차례 연습하기" : "튜토리얼"}>
+    <section className={`tutorial guided-tutorial${lesson ? " lesson-practice" : ""}`} aria-label={lesson ? tr("조작 연습") : practiceOnly ? tr("한 차례 연습하기") : tr("튜토리얼")}>
       {!lesson && <header className="tutorial-heading">
-        <h1>{practiceOnly ? "한 차례 연습하기" : "첫 차례 튜토리얼"}</h1>
+        <h1>{practiceOnly ? tr("한 차례 연습하기") : tr("첫 차례 튜토리얼")}</h1>
         {!completed && <button type="button" className="secondary" onClick={() => {
           if (!practiceOnly) finishTutorial("skipped");
           onExit();
-        }}>{practiceOnly ? "나가기" : "건너뛰기"}</button>}
+        }}>{practiceOnly ? tr("나가기") : tr("건너뛰기")}</button>}
       </header>}
       {completed ? (
         <div className="tutorial-result">
-          <p className="game-feedback" role="status"><Check size={16} aria-hidden="true" /> 헥사 {game.cards[0].sixes}점 기록 완료</p>
+          <p className="game-feedback" role="status"><Check size={16} aria-hidden="true" /> {tr("헥사")} {game.cards[0].sixes}{tr("점 기록 완료")}</p>
           {!practiceOnly && !lesson && <TutorialRules />}
-          <button type="button" className="primary" onClick={onExit}>{lesson ? "다음" : practiceOnly ? "오프라인 대전으로" : "계속하기"}</button>
+          <button type="button" className="primary" onClick={onExit}>{lesson ? tr("다음") : practiceOnly ? tr("오프라인 대전으로") : tr("계속하기")}</button>
         </div>
       ) : (
         <div className="guided-board">
-          <div className="guided-sheet" aria-hidden="true" inert><Scoreboard state={game} labels={["나", "상대"]} tones={["me", "opp"]} round={1} /></div>
-          <section className="game-board throw-tray" aria-label="연습 보드">
+          <div className="guided-sheet" aria-hidden="true" inert><Scoreboard state={game} labels={[tr("나"), tr("상대")]} tones={["me", "opp"]} round={1} /></div>
+          <section className="game-board throw-tray" aria-label={tr("연습 보드")}>
             <div className="board-top">
               <span className="turn-indicator"><i />{t("tut.turn")}</span>
               <span><span className="board-round">{t("tut.round")}</span>{t("tut.rolls")} <b>{game.rolls}</b> / 3</span>
@@ -121,15 +122,15 @@ export default function Tutorial({ onExit, practiceOnly = false, lesson = false 
                 forceRenderer={wants3d && !rendererRequested ? "2.5d" : undefined}
                 onRendererReady={prepare3d ? rendererDidBecomeReady : undefined} />
             </div>
-            <p className="guided-instruction sr-only" role="status">{preparing ? "주사위를 준비하고 있어요." : instruction.text}</p>
+            <p className="guided-instruction sr-only" role="status">{preparing ? tr("주사위를 준비하고 있어요.") : instruction.text}</p>
             {!preparing && <Spotlight selectors={spotlightSelectors} text={instruction.text} step={instruction.kind} />}
             <div className="roll-area">
               <button type="button" className={`primary roll-button${instruction.kind === "roll" ? " guided-target" : ""}`} disabled={preparing || queuedRoll || busy || instruction.kind !== "roll"} onClick={roll}>
-                <Dices size={20} aria-hidden="true" /> {game.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}<span>{t("tut.left", { n: 3 - game.rolls })}</span>
+                <Dices size={20} aria-hidden="true" /> {game.rolls === 0 ? tr("주사위 굴리기") : tr("다시 굴리기")}<span>{t("tut.left", { n: 3 - game.rolls })}</span>
               </button>
             </div>
             <div className={scoreTurn ? "guided-target" : "guided-inactive"} inert={!scoreTurn}>
-              <MobileQuickScore cards={[game.cards[0]]} dice={game.dice} rolls={game.rolls} current={0} labels={["내 점수"]} onlyCategory="sixes" canScore={scoreTurn && !busy} onScore={(category) => {
+              <MobileQuickScore cards={[game.cards[0]]} dice={game.dice} rolls={game.rolls} current={0} labels={[tr("내 점수")]} onlyCategory="sixes" canScore={scoreTurn && !busy} onScore={(category) => {
                 if (busy || !scoreTurn || category !== "sixes") return;
                 advance(transition(game, { type: "score", category }));
                 playSfx("score");

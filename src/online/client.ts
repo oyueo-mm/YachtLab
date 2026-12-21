@@ -10,6 +10,7 @@ import type { AiSeat, ApiError, HoldState, JoinResponse, LobbyState, RematchOp, 
 import type { PublicLook } from "../economy/live/catalog";
 import type { MatchKind } from "../economy/live/config";
 import { labHeaders, labServerUrl, labSlot, labSocketQuery } from "../testlab/mode";
+import { tr } from "../i18n/tm";
 
 /**
  * Browser side of YachtLab Online (Phase 2): server address, saved seats, HTTP calls and a
@@ -179,7 +180,7 @@ export const savedName = (): string => {
 /** "요트러" + four random digits (always passes the nickname policy). */
 export function defaultNickname(): string {
   const n = crypto.getRandomValues(new Uint16Array(1))[0] % 10000;
-  return "요트러" + String(n).padStart(4, "0");
+  return tr("요트러") + String(n).padStart(4, "0");
 }
 export const saveName = (name: string) => {
   try {
@@ -208,10 +209,10 @@ async function call<T>(base: string, path: string, body?: unknown): Promise<T> {
       ...credentialsFor(base),
     });
   } catch {
-    throw new OnlineApiError("NETWORK", "서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.");
+    throw new OnlineApiError("NETWORK", tr("서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요."));
   }
   const data = (await res.json().catch(() => null)) as T | ApiError | null;
-  if (!res.ok || !data) throw new OnlineApiError((data as ApiError)?.error?.code ?? "SERVER", (data as ApiError)?.error?.message ?? "요청을 처리하지 못했어요.");
+  if (!res.ok || !data) throw new OnlineApiError((data as ApiError)?.error?.code ?? "SERVER", (data as ApiError)?.error?.message ?? tr("요청을 처리하지 못했어요."));
   return data as T;
 }
 /** A friend room for 2..20 players (the host picks the size; 2 = the classic 1:1 room). */
@@ -398,7 +399,7 @@ export class QuickMatch {
 
   start() {
     savePending(this.pending);
-    this.deadline = setTimeout(() => this.end("EXPIRED", "매칭 대기 시간이 끝났어요."), Math.max(0, this.pending.at + 5 * 60_000 + 15_000 - Date.now()));
+    this.deadline = setTimeout(() => this.end("EXPIRED", tr("매칭 대기 시간이 끝났어요.")), Math.max(0, this.pending.at + 5 * 60_000 + 15_000 - Date.now()));
     this.open();
   }
 
@@ -457,7 +458,7 @@ export class QuickMatch {
       } else if (m.t === "cancelled") {
         this.end("CANCELLED", "");
       } else if (m.t === "expired") {
-        this.end("EXPIRED", String(m.message ?? "상대를 찾지 못했어요."));
+        this.end("EXPIRED", String(m.message ?? tr("상대를 찾지 못했어요.")));
       } else if (m.t === "error" && m.code !== "PAIRING") {
         this.end(String(m.code), String(m.message), typeof m.room === "string" ? m.room : undefined);
       }
@@ -465,14 +466,14 @@ export class QuickMatch {
     ws.onclose = (event) => {
       if (this.ws !== ws || this.done) return;
       clearInterval(this.alive);
-      if (event.code === 4010) return this.end("REPLACED", "다른 화면에서 매칭을 이어가고 있어요.");
+      if (event.code === 4010) return this.end("REPLACED", tr("다른 화면에서 매칭을 이어가고 있어요."));
       this.reconnect();
     };
   }
   private reconnect() {
     if (++this.attempts > 6) {
       this.stop();
-      return this.events.onEnd("NETWORK", "서버와 연결이 끊어졌어요. 같은 매칭을 다시 확인할 수 있어요.");
+      return this.events.onEnd("NETWORK", tr("서버와 연결이 끊어졌어요. 같은 매칭을 다시 확인할 수 있어요."));
     }
     this.events.onReconnect?.();
     this.retry = setTimeout(() => this.open(), Math.min(8000, 500 * 2 ** this.attempts));
@@ -659,14 +660,14 @@ export class OnlineConnection {
         this.setStatus("closed");
         this.events.onFatal(
           e.code === 4004
-            ? "방이 닫혔어요."
+            ? tr("방이 닫혔어요.")
             : e.code === 4002
-              ? "방에서 나왔어요."
+              ? tr("방에서 나왔어요.")
               : e.code === 4003
-                ? "관전이 종료되었어요. 플레이어가 관전을 허용하지 않았거나 링크가 바뀌었어요."
+                ? tr("관전이 종료되었어요. 플레이어가 관전을 허용하지 않았거나 링크가 바뀌었어요.")
                 : e.code === 4005
-                  ? "관전 인원이 가득 찼어요. 잠시 후 다시 시도해 주세요."
-                  : "이 방에 다시 들어갈 수 없어요. 참가 정보가 만료되었어요.",
+                  ? tr("관전 인원이 가득 찼어요. 잠시 후 다시 시도해 주세요.")
+                  : tr("이 방에 다시 들어갈 수 없어요. 참가 정보가 만료되었어요."),
           e.code === 4004 ? "closed" : e.code === 4002 ? "left" : e.code === 4001 ? "token" : "watch",
         );
         return;
@@ -695,7 +696,7 @@ export class OnlineConnection {
         this.stopped = true;
         clearTimeout(this.retryTimer);
         this.setStatus("closed");
-        this.events.onFatal("방이 이미 정리되었어요. 오래 비어 있었거나 경기가 끝난 방이에요.", "gone");
+        this.events.onFatal(tr("방이 이미 정리되었어요. 오래 비어 있었거나 경기가 끝난 방이에요."), "gone");
       })
       .finally(() => {
         this.probing = false;

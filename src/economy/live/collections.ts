@@ -5,6 +5,7 @@ import { COLLECTION4_KO as C4 } from "../../i18n/collection4-ko";
 import { COLLECTION6_KO as C6 } from "../../i18n/collection6-ko";
 import { COLLECTION5_KO as C5 } from "../../i18n/collection5-ko";
 import { COLLECTION7_KO as C7 } from "../../i18n/collection7-ko";
+import { tr } from "../../i18n/tm";
 
 /**
  * Theme collections (2026-11-27). A collection links items that share one theme — at least a die and a
@@ -33,35 +34,35 @@ export type Collection = {
 };
 
 export const COLLECTIONS: readonly Collection[] = [
-  { id: "lightning", name: "번개", kind: "lightning", color: "#8fb4ff", dice: ["dice.thunder"], boards: ["board.storm"], extras: ["emote.bolt"],
-    synergy: "구르는 길이 전선처럼 지지직 빛나고, 멈춘 주사위 사이로 연쇄 번개가 튀어요" },
-  { id: "meadow", name: "초원", kind: "meadow", color: "#8cc152", dice: ["dice.meadow"], boards: ["board.meadow"], extras: ["emote.clover", "profile.clover"],
-    synergy: "주사위가 지나간 길로 풀이 빗질되고, 멈춘 주사위들을 풀잎 줄기가 이어요" },
-  { id: "bloom", name: "꽃밭", kind: "bloom", color: "#ff8fb0", dice: ["dice.flower", "dice.pastel_peach"], boards: ["board.flower_field"], extras: [],
-    synergy: "구르는 길을 따라 작은 꽃이 줄지어 피고, 멈춘 주사위들이 꽃줄로 이어져요" },
-  { id: "sakura", name: "벚꽃", kind: "sakura", color: "#ffb7c9", dice: ["dice.sakura"], boards: ["board.sakura"], extras: ["profile.blossom"],
-    synergy: "주사위 뒤로 꽃잎이 따라 날리고, 멈춘 주사위들을 꽃가지가 이어요" },
-  { id: "forest", name: "숲", kind: "forest", color: "#6fae6a", dice: ["dice.wood_oak", "dice.wood_walnut"], boards: ["board.forest", "board.wood_oak"], extras: [],
-    synergy: "지나간 길에 덩굴과 잎이 자라고, 멈춘 주사위들을 뿌리가 이어요" },
-  { id: "abyss", name: "심해", kind: "abyss", color: "#3fe0d0", dice: ["dice.abyss", "dice.sapphire"], boards: ["board.deep_sea"], extras: ["emote.whale", "profile.wave"],
-    synergy: "지나간 자리에 빛나는 물길과 기포가 남고, 멈춘 주사위들을 빛의 물결이 이어요" },
-  { id: "lava", name: "용암", kind: "lava", color: "#ff6a1a", dice: ["dice.lava"], boards: ["board.volcano"], extras: ["emote.fire"],
-    synergy: "지나간 길이 용암 자국으로 달아올랐다 식고, 멈춘 주사위 사이로 용암이 흘러요" },
-  { id: "frost", name: "얼음", kind: "frost", color: "#bfe9ff", dice: ["dice.frost", "dice.glass_blue"], boards: ["board.ice"], extras: ["bubble.frost"],
-    synergy: "지나간 길이 얼어붙어 결정이 돋고, 멈춘 주사위들을 얼음 다리가 이어요" },
-  { id: "cosmos", name: "우주", kind: "cosmos", color: "#c6a3ff", dice: ["dice.galaxy"], boards: ["board.space"], extras: ["profile.planet"],
-    synergy: "주사위가 혜성처럼 꼬리를 남기고, 멈춘 주사위들을 별자리가 이어요" },
-  { id: "aurora", name: "오로라", kind: "aurora", color: "#7dffcb", dice: ["dice.aurora"], boards: ["board.aurora"], extras: ["bubble.aurora"],
-    synergy: "구르는 길을 따라 오로라 띠가 흐르고, 멈춘 주사위 위로 빛의 아치가 걸려요" },
+  { id: "lightning", name: tr("번개"), kind: "lightning", color: "#8fb4ff", dice: ["dice.thunder"], boards: ["board.storm"], extras: ["emote.bolt"],
+    synergy: tr("구르는 길이 전선처럼 지지직 빛나고, 멈춘 주사위 사이로 연쇄 번개가 튀어요") },
+  { id: "meadow", name: tr("초원"), kind: "meadow", color: "#8cc152", dice: ["dice.meadow"], boards: ["board.meadow"], extras: ["emote.clover", "profile.clover"],
+    synergy: tr("주사위가 지나간 길로 풀이 빗질되고, 멈춘 주사위들을 풀잎 줄기가 이어요") },
+  { id: "bloom", name: tr("꽃밭"), kind: "bloom", color: "#ff8fb0", dice: ["dice.flower", "dice.pastel_peach"], boards: ["board.flower_field"], extras: [],
+    synergy: tr("구르는 길을 따라 작은 꽃이 줄지어 피고, 멈춘 주사위들이 꽃줄로 이어져요") },
+  { id: "sakura", name: tr("벚꽃"), kind: "sakura", color: "#ffb7c9", dice: ["dice.sakura"], boards: ["board.sakura"], extras: ["profile.blossom"],
+    synergy: tr("주사위 뒤로 꽃잎이 따라 날리고, 멈춘 주사위들을 꽃가지가 이어요") },
+  { id: "forest", name: tr("숲"), kind: "forest", color: "#6fae6a", dice: ["dice.wood_oak", "dice.wood_walnut"], boards: ["board.forest", "board.wood_oak"], extras: [],
+    synergy: tr("지나간 길에 덩굴과 잎이 자라고, 멈춘 주사위들을 뿌리가 이어요") },
+  { id: "abyss", name: tr("심해"), kind: "abyss", color: "#3fe0d0", dice: ["dice.abyss", "dice.sapphire"], boards: ["board.deep_sea"], extras: ["emote.whale", "profile.wave"],
+    synergy: tr("지나간 자리에 빛나는 물길과 기포가 남고, 멈춘 주사위들을 빛의 물결이 이어요") },
+  { id: "lava", name: tr("용암"), kind: "lava", color: "#ff6a1a", dice: ["dice.lava"], boards: ["board.volcano"], extras: ["emote.fire"],
+    synergy: tr("지나간 길이 용암 자국으로 달아올랐다 식고, 멈춘 주사위 사이로 용암이 흘러요") },
+  { id: "frost", name: tr("얼음"), kind: "frost", color: "#bfe9ff", dice: ["dice.frost", "dice.glass_blue"], boards: ["board.ice"], extras: ["bubble.frost"],
+    synergy: tr("지나간 길이 얼어붙어 결정이 돋고, 멈춘 주사위들을 얼음 다리가 이어요") },
+  { id: "cosmos", name: tr("우주"), kind: "cosmos", color: "#c6a3ff", dice: ["dice.galaxy"], boards: ["board.space"], extras: ["profile.planet"],
+    synergy: tr("주사위가 혜성처럼 꼬리를 남기고, 멈춘 주사위들을 별자리가 이어요") },
+  { id: "aurora", name: tr("오로라"), kind: "aurora", color: "#7dffcb", dice: ["dice.aurora"], boards: ["board.aurora"], extras: ["bubble.aurora"],
+    synergy: tr("구르는 길을 따라 오로라 띠가 흐르고, 멈춘 주사위 위로 빛의 아치가 걸려요") },
   // COSMETIC-COLLECTION-2 (2026-12-03, catalog rev 7)
   { id: "zen", name: C2.collection.zen.name, kind: "zen", color: "#e8d9a0", dice: ["dice.pebble"], boards: ["board.zen_garden"], extras: [],
     synergy: C2.collection.zen.synergy },
   { id: "cafe", name: C2.collection.cafe.name, kind: "cafe", color: "#ffb7c9", dice: ["dice.cookie"], boards: ["board.cafe"], extras: [],
     synergy: C2.collection.cafe.synergy },
-  { id: "arcade", name: "레트로 아케이드", kind: "arcade", color: "#35f0ff", dice: ["dice.pixel_cube"], boards: ["board.arcade_screen"], extras: [],
-    synergy: "주사위가 굴러간 길에 픽셀 블록이 찍히고, 멈출 때마다 +점수 글자가 튀며 CRT 줄무늬가 번쩍여요" },
-  { id: "nautical", name: "항해 지도", kind: "nautical", color: "#c9a14a", dice: ["dice.brass_parchment"], boards: ["board.sea_chart"], extras: [],
-    synergy: "주사위가 굴러간 길이 항로 점선으로 남고, 멈춘 주사위들 사이로 점선이 이어지며 작은 배가 지나가요" },
+  { id: "arcade", name: tr("레트로 아케이드"), kind: "arcade", color: "#35f0ff", dice: ["dice.pixel_cube"], boards: ["board.arcade_screen"], extras: [],
+    synergy: tr("주사위가 굴러간 길에 픽셀 블록이 찍히고, 멈출 때마다 +점수 글자가 튀며 CRT 줄무늬가 번쩍여요") },
+  { id: "nautical", name: tr("항해 지도"), kind: "nautical", color: "#c9a14a", dice: ["dice.brass_parchment"], boards: ["board.sea_chart"], extras: [],
+    synergy: tr("주사위가 굴러간 길이 항로 점선으로 남고, 멈춘 주사위들 사이로 점선이 이어지며 작은 배가 지나가요") },
   { id: "ink", name: C3.collection.ink.name, kind: "ink", color: "#8e8c86", dice: ["dice.ink_hanji"], boards: ["board.ink_landscape"], extras: [],
     synergy: C3.collection.ink.synergy },
   // ART-NEXT-GENERATION-1 §5 (catalog rev 11): 바다 separated from 심해 (own die + board synergy)

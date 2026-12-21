@@ -1,4 +1,5 @@
 import { categories, names, type Card } from "../engine";
+import { tr } from "../i18n/tm";
 
 /**
  * Daily result sharing. Only the outcome is shared — score and which categories scored —
@@ -21,9 +22,9 @@ export function shareText(input: ShareInput): string {
   const lowerRow = categories.slice(6).map((c) => mark(card, c)).join("");
   const upper = categories.slice(0, 6).reduce((s, c) => s + (card[c] ?? 0), 0);
   const lines = [
-    `오늘의 요트 ${input.date} · ${input.score}점`,
+    tr("오늘의 요트 {date} · {score}점", { date: input.date, score: input.score }),
     // D-141: no rank in a share (non-competitive daily content)
-    `${upperRow} ${upper >= 63 ? "보너스 +35" : `상단 ${upper}/63`}`,
+    `${upperRow} ${upper >= 63 ? tr("보너스 +35") : tr("상단 {upper}/63", { upper })}`,
     lowerRow,
     input.url,
   ];
@@ -33,5 +34,5 @@ export function shareText(input: ShareInput): string {
 /** Accessible one-line summary (alt text of the share image). */
 export function shareSummary(input: ShareInput) {
   const zeros = categories.filter((c) => input.card[c] === 0).map((c) => names[c]);
-  return `오늘의 요트 ${input.date} ${input.score}점`  + (zeros.length ? `, 0점 칸: ${zeros.join(", ")}` : "");
+  return tr("오늘의 요트 {date} {score}점", { date: input.date, score: input.score })  + (zeros.length ? tr(", 0점 칸: {p0}", { p0: zeros.join(", ") }) : "");
 }

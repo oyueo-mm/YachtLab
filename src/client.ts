@@ -2,6 +2,7 @@ import type { Request } from "./worker";
 import type { Game } from "./engine";
 import type { Options, Decision } from "./ai";
 import type { ModelId } from "./ai-models";
+import { tr } from "./i18n/tm";
 type Job = Request extends infer R
   ? R extends Request
     ? Omit<R, "id">
@@ -23,7 +24,7 @@ export function createDecisionSession() {
   const cancel = () => {
     closed = true;
     worker.terminate();
-    for (const p of pending.values()) p.reject(Error("작업이 취소되었습니다."));
+    for (const p of pending.values()) p.reject(Error(tr("작업이 취소되었습니다.")));
     pending.clear();
   };
   worker.onmessage = ({ data }) => {
@@ -37,7 +38,7 @@ export function createDecisionSession() {
     closed = true;
     worker.terminate();
     for (const p of pending.values())
-      p.reject(Error(e.message || "AI 작업 오류"));
+      p.reject(Error(e.message || tr("AI 작업 오류")));
     pending.clear();
   };
   return {
@@ -45,7 +46,7 @@ export function createDecisionSession() {
     decide: (state: Game, algorithm: ModelId, options?: Options) =>
       new Promise<Decision>((resolve, reject) => {
         if (closed) {
-          reject(Error("AI 계산 세션이 종료되었습니다."));
+          reject(Error(tr("AI 계산 세션이 종료되었습니다.")));
           return;
         }
         const current = ++id;
@@ -81,7 +82,7 @@ export function runJob<T>(
     };
     worker.onerror = (e) => {
       worker.terminate();
-      reject(Error(e.message || "AI 작업 오류"));
+      reject(Error(e.message || tr("AI 작업 오류")));
     };
     worker.postMessage({ ...request, id: 1 });
   });
@@ -89,7 +90,7 @@ export function runJob<T>(
     promise,
     cancel: () => {
       worker.terminate();
-      rejectJob(Error("작업이 취소되었습니다."));
+      rejectJob(Error(tr("작업이 취소되었습니다.")));
     },
   };
 }

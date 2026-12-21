@@ -53,8 +53,10 @@ import { preloadScreensWhenIdle } from "./screen-preload";
 import { ScreenBoundary, ScreenFailure, loadScreen, loadWithRetry, reloadOnceWhenOnline } from "./screen-recovery";
 import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
+import { teamModeEnabled } from "./rules/team-flag";
 import { aiMatchConfig, finalizeNames, getAiSetup, getLocalSetup, type AiMatchConfig, type LocalOrder } from "./setup";
 import { flushOffline, pageLeaveNote, refillTickets } from "./offline/rewards";
+import { tr } from "./i18n/tm";
 
 /**
  * DEVOPS-7 (D-1204): every screen the home page does not need is its own chunk, so the first bundle carries the shell
@@ -64,7 +66,7 @@ import { flushOffline, pageLeaveNote, refillTickets } from "./offline/rewards";
  * page is shown (src/screen-preload.ts) and are part of the offline cache (vite.config.ts), so a tap on a screen finds
  * its code already there.
  */
-const LoadingNote = () => <p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p>;
+const LoadingNote = () => <p className="econ-note" role="status"><BrandMark /> {tr("불러오는 중…")}</p>;
 /**
  * A screen in its own chunk. Not `React.lazy`: a lazy component that suspends keeps its fallback on screen for at least about
  * 300 ms (React's reveal throttle) even when the code is already cached, which delayed entering a room that was just joined.
@@ -127,10 +129,10 @@ const DailyPage = lazy(() => import("./daily/DailyPage"));
 const QuestsPage = lazy(() => import("./shell/quests/QuestsPage").then((module) => ({ default: module.QuestsPage })));
 const RewardsPage = lazy(() => import("./rewards/RewardsPage"));
 
-type LocalConfig = { players: string[]; order: LocalOrder };
+type LocalConfig = { players: string[]; order: LocalOrder; team: boolean };
 const localConfig = (): LocalConfig => {
   const setup = getLocalSetup();
-  return { players: finalizeNames(setup.names, setup.count), order: setup.order };
+  return { players: finalizeNames(setup.names, setup.count), order: setup.order, team: setup.team && setup.count === 4 && teamModeEnabled() };
 };
 
 const localAiConfig = () => {
@@ -154,11 +156,11 @@ const inOnlineFlow = (r: Route) => r === "online" || r === "online-room" || r ==
 const WELCOME_HIDDEN: ReadonlySet<Route> = new Set<Route>(["tutorial", "practice", "learn", "spectate", "admin", "daily"]);
 /** The welcome's last button says where the player goes next (the screen under it). */
 function welcomeDestination(page: Route): string {
-  if (page === "online" || page === "online-room") return "온라인 대전으로";
-  if (page === "play" || page === "play-setup") return "AI 대전으로";
-  if (page === "solo") return "1인 플레이로";
-  if (page === "pvp" || page === "pvp-setup") return "오프라인 대전으로";
-  return "게임 시작하기";
+  if (page === "online" || page === "online-room") return tr("온라인 대전으로");
+  if (page === "play" || page === "play-setup") return tr("AI 대전으로");
+  if (page === "solo") return tr("1인 플레이로");
+  if (page === "pvp" || page === "pvp-setup") return tr("오프라인 대전으로");
+  return tr("게임 시작하기");
 }
 
 /** Background music by screen (a match, the review and the result dialog ask for their own). */
@@ -400,7 +402,7 @@ export default function App() {
         setResuming({ code: choice.code, kind: choice.resume });
         enterRoom(choice.code);
       } else if (choice.kind === "many") {
-        setOnlineNotice("참가 중인 방이 여러 개예요. 돌아갈 방을 골라 주세요.");
+        setOnlineNotice(tr("참가 중인 방이 여러 개예요. 돌아갈 방을 골라 주세요."));
         go("online");
       }
     });
@@ -607,7 +609,7 @@ export default function App() {
         {/* UI-1 §11: ADMIN-1 important notice (flag features.notices), never during a game. */}
         {(shell === "lobby" || shell === "page") && page !== "tutorial" && page !== "learn" && <ImportantNotice server={onlineServer} />}
         <MatchPopup match={match} onAi={() => navigate("play-setup")} onRoom={(code) => enterRoom(code)} offerAfterMs={30_000} practicePaused={inProgress.current && preserve(page)} />
-        {suspended && page !== "online-room" && <button type="button" className="secondary" onClick={restoreActivity}>이전 활동으로 돌아가기</button>}
+        {suspended && page !== "online-room" && <button type="button" className="secondary" onClick={restoreActivity}>{tr("이전 활동으로 돌아가기")}</button>}
         <InstallBanner active={page === "home" && !updateNoticeVisible} />
         <InAppNotice active={page === "home" && !updateNoticeVisible} />
         <StatsConsentCard active={page === "home"} />
@@ -666,7 +668,7 @@ export default function App() {
               inProgress.current = false;
               if (pendingOnline.current === onlineCode) {
                 pendingOnline.current = null;
-                match.entryFailed(message ?? "경기에 입장하지 못했어요.", onlineCode);
+                match.entryFailed(message ?? tr("경기에 입장하지 못했어요."), onlineCode);
               }
               setOnlineNotice(message ?? "");
               setOnlineCode(null);
@@ -704,21 +706,21 @@ export default function App() {
         {page === "spectate" && !onlineServer && <OnlineSoon navigate={navigate} />}
         {page === "spectate" && onlineServer && (watchTarget ? <OnlineWatch key={watchTarget.code + watchTarget.key} server={onlineServer} code={watchTarget.code} watchKey={watchTarget.key} onLeave={() => returnHome(inOnlineFlow)} /> : (
           <p className="online-connecting" role="alert">
-            관전 링크가 올바르지 않아요.
+            {tr("관전 링크가 올바르지 않아요.")}
           </p>
         ))}
         {page === "online-room" && onlineServer && !onlineCode && !onlineHeld && <OnlineEntry server={onlineServer} onBack={() => navigate("home")} onEnter={enterRoom} match={match} onWatch={enterWatch} />}
         {page === "play-setup" && <AiSetupScreen onBack={() => stepBack(inGameFlow, "home")} onStart={() => startLocalGame("play")} />}
         {page === "pvp-setup" && <LocalSetupScreen onBack={() => stepBack(inGameFlow, "home")} onStart={() => startLocalGame("pvp")} />}
         {activity("play", <HumanGame key={gameKey} suspended={page !== "play"} config={aiConfig} onBranch={branch} onAnalyze={analyze} onChangeSetup={() => go("play-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "play") progress(value); }} />)}
-        {activity("pvp", <LocalGame key={gameKey} players={local.players} order={local.order} onChangeSetup={() => go("pvp-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "pvp") progress(value); }} />)}
-        {activity("solo", <SoloGame key={gameKey} name={nickname || getAiSetup().name || "나"} server={onlineServer} onLeave={() => returnHome(inGameFlow)} onRecords={() => go("records")} onProgress={(value) => { if (pageRef.current === "solo") progress(value); }} />)}
+        {activity("pvp", <LocalGame key={gameKey} players={local.players} order={local.order} team={local.team} onChangeSetup={() => go("pvp-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "pvp") progress(value); }} />)}
+        {activity("solo", <SoloGame key={gameKey} name={nickname || getAiSetup().name || tr("나")} server={onlineServer} onLeave={() => returnHome(inGameFlow)} onRecords={() => go("records")} onProgress={(value) => { if (pageRef.current === "solo") progress(value); }} />)}
         {activity("records", <MyGames server={onlineServer} onBranch={branch} onAnalyze={analyze} />)}
         {shell === "lab" && (
           <Suspense
             fallback={
               <p className="lab-loading" role="status">
-                <BrandMark /> 연구실을 불러오는 중
+                <BrandMark /> {tr("연구실을 불러오는 중")}
               </p>
             }
           >
@@ -749,9 +751,9 @@ export default function App() {
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} inGame={shell === "game"} />
       <ConfirmDialog
         open={leaveTo !== null}
-        title="게임을 나갈까요?"
-        message={"진행 중인 경기는 저장되지 않아요." + (leaveTo !== null ? pageLeaveNote() : "")}
-        confirmLabel="나가기"
+        title={tr("게임을 나갈까요?")}
+        message={tr("진행 중인 경기는 저장되지 않아요.") + (leaveTo !== null ? pageLeaveNote() : "")}
+        confirmLabel={tr("나가기")}
         onCancel={() => {
           setLeaveTo(null);
           const pending = pendingHistory.current;

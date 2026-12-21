@@ -18,6 +18,7 @@ import { setPuzzleShell } from "./puzzle-shell";
 import { BoardSplitter } from "../ui/BoardSplitter";
 import { publishBalance } from "./balance";
 import { KIND_NAMES, LEVEL_LABELS, keepKey, scoreKey, type PuzzleLevel } from "./puzzles/types";
+import { tr } from "../i18n/tm";
 
 /**
  * 오늘의 전략 퍼즐. The question comes without its answer; the server grades the first answer of a
@@ -25,14 +26,14 @@ import { KIND_NAMES, LEVEL_LABELS, keepKey, scoreKey, type PuzzleLevel } from ".
  * can answer, the key comes with the grade, nothing is recorded.
  */
 /** Goal line above the question: what the answer is judged by, then the kind when it adds something. */
-const GOAL_NAMES: Record<string, string> = { expected: "기대 최종점수 최대화", win: "승리 확률 최대화", probability: "확률 문제" };
+const GOAL_NAMES: Record<string, string> = { expected: tr("기대 최종점수 최대화"), win: tr("승리 확률 최대화"), probability: tr("확률 문제") };
 const eyebrow = (q: PuzzleItem["question"]) => {
   const goal = GOAL_NAMES[q.objective] ?? "";
   const kind = q.kind !== "expected" && q.kind !== "win" && q.kind !== "probability" ? KIND_NAMES[q.kind] : "";
-  return [kind, goal, q.method === "estimate" ? "추정값" : ""].filter(Boolean).join(" · ");
+  return [kind, goal, q.method === "estimate" ? tr("추정값") : ""].filter(Boolean).join(" · ");
 };
 /** The reroll button says how many dice stay and how many roll again. */
-const rollLabel = (kept: number) => (kept === 0 ? "모두 다시 굴리기" : kept === 5 ? "굴릴 주사위가 없어요" : `${kept}개 남기고 ${5 - kept}개 굴리기`);
+const rollLabel = (kept: number) => (kept === 0 ? tr("모두 다시 굴리기") : kept === 5 ? tr("굴릴 주사위가 없어요") : tr("{kept}개 남기고 {p1}개 굴리기", { kept, p1: 5 - kept }));
 
 export default function DailyPuzzles({ server, date, closed, onBack, onAnswered }: { server: string; date: string; closed: boolean; onBack: () => void; onAnswered?: () => void }) {
   const [items, setItems] = useState<PuzzleItem[] | null>(null);
@@ -48,8 +49,8 @@ export default function DailyPuzzles({ server, date, closed, onBack, onAnswered 
     loadPuzzles(server, date).then((r) => { setItems(r.puzzles); setRewards(r.rewards ?? null); setRetry(r.retry ?? null); }).catch((e: Error) => setError(e.message));
   }, [server, date]);
   if (error) return <p role="alert" className="error">{error}</p>;
-  if (!items) return <p className="econ-note" role="status">퍼즐을 불러오는 중…</p>;
-  if (!items.length) return <section className="econ-page daily-page"><p className="econ-note">이 날짜에는 퍼즐이 없어요.</p><button className="secondary" onClick={onBack}>돌아가기</button></section>;
+  if (!items) return <p className="econ-note" role="status">{tr("퍼즐을 불러오는 중…")}</p>;
+  if (!items.length) return <section className="econ-page daily-page"><p className="econ-note">{tr("이 날짜에는 퍼즐이 없어요.")}</p><button className="secondary" onClick={onBack}>{tr("돌아가기")}</button></section>;
   const item = items[index];
   const payable = !!rewards?.enabled && !closed;
   const cleared = items.filter((x) => x.result?.correct).length;
@@ -57,7 +58,7 @@ export default function DailyPuzzles({ server, date, closed, onBack, onAnswered 
   return (
     <section className="solo-game daily-game daily-puzzles" aria-labelledby="daily-puzzle-title">
       <div className="daily-puzzle-head">
-        <h1 id="daily-puzzle-title">{closed ? `지난 퍼즐 ${date}` : "오늘의 전략 퍼즐"}</h1>
+        <h1 id="daily-puzzle-title">{closed ? tr("지난 퍼즐 {date}", { date }) : tr("오늘의 전략 퍼즐")}</h1>
         <PuzzleLevels items={items} index={index} rewards={payable ? rewards : null} cleared={cleared} closed={closed} onPick={setIndex} />
       </div>
       <PuzzleCard key={item.question.id} server={server} date={date} closed={closed} item={item} rewards={payable ? rewards : null}
@@ -78,14 +79,14 @@ export default function DailyPuzzles({ server, date, closed, onBack, onAnswered 
  */
 export function PuzzleLevels({ items, index, rewards, cleared, closed, onPick }: { items: PuzzleItem[]; index: number; rewards: PuzzleRewards | null; cleared: number; closed: boolean; onPick: (i: number) => void }) {
   return (
-    <div className="daily-levels" aria-label="오늘의 퍼즐 현황">
-      <div role="tablist" aria-label="퍼즐 난이도" className="daily-level-tabs">
+    <div className="daily-levels" aria-label={tr("오늘의 퍼즐 현황")}>
+      <div role="tablist" aria-label={tr("퍼즐 난이도")} className="daily-level-tabs">
         {items.map((it, i) => {
           const level = it.question.level as PuzzleLevel;
           const state = it.result ? (it.result.correct ? "ok" : "no") : "";
           // PUZZLE-4: two 보통 puzzles a day are told apart by a number
           const twin = items.filter((x) => x.question.level === level).length > 1 ? ` ${items.filter((x, j) => j <= i && x.question.level === level).length}` : "";
-          const sub = it.result ? (it.result.correct ? "클리어" : "오답") : rewards ? `${rewards[level]}코인` : "";
+          const sub = it.result ? (it.result.correct ? tr("클리어") : tr("오답")) : rewards ? tr("{p0}코인", { p0: rewards[level] }) : "";
           return (
             <button key={it.question.id} role="tab" aria-selected={i === index} className={"daily-level-tab" + (i === index ? " active" : "") + (state ? " is-" + state : "")} onClick={() => onPick(i)}>
               <span className="daily-level-name">
@@ -97,7 +98,7 @@ export function PuzzleLevels({ items, index, rewards, cleared, closed, onPick }:
           );
         })}
       </div>
-      {rewards && !closed && items.length > 0 && <p className="daily-allclear">전체 클리어 {cleared}/{items.length} · 보너스 +{rewards.allClear}코인{cleared === items.length ? " 달성" : ""}</p>}
+      {rewards && !closed && items.length > 0 && <p className="daily-allclear">{tr("전체 클리어")} {cleared}/{items.length} {tr("· 보너스 +")}{rewards.allClear}{tr("코인")}{cleared === items.length ? tr(" 달성") : ""}</p>}
     </div>
   );
 }
@@ -221,7 +222,7 @@ function PuzzleCard({ server, date, closed, item, rewards, retry, onRetryLeft, a
   } : null;
   const heldCount = [0, 1, 2, 3, 4].filter((i) => held & (1 << i)).length;
   const keptKey = turn ? keepKey(pos.dice.filter((_, i) => held & (1 << i))) : "";
-  const verdict = answered && item.result ? (item.result.correct ? "정답" : "오답") : "";
+  const verdict = answered && item.result ? (item.result.correct ? tr("정답") : tr("오답")) : "";
   const popupNode = popup && <PuzzleRewardPopup state={popup} hasNext={hasNext} allCleared={allCleared} onContinue={() => closePopup()} onNext={() => closePopup(onNext)} onBack={() => closePopup(onBack)} onRetry={() => void retryPayout()} onAdRetry={popup.kind === "wrong" && retryOffer ? () => closePopup(() => void startAdRetry()) : undefined} />;
   const retryNode = (retryOffer || retryReady || adTicket) && (
     <div className="daily-retry-row">
@@ -233,7 +234,7 @@ function PuzzleCard({ server, date, closed, item, rewards, retry, onRetryLeft, a
   );
   const leave = (
     <div className="game-tools solo-tools">
-      <button className="text-button" onClick={onBack} aria-label="돌아가기" title="돌아가기"><LogOut size={15} /> <span className="tool-label">돌아가기</span></button>
+      <button className="text-button" onClick={onBack} aria-label={tr("돌아가기")} title={tr("돌아가기")}><LogOut size={15} /> <span className="tool-label">{tr("돌아가기")}</span></button>
     </div>
   );
   if (!(turn && game)) {
@@ -243,13 +244,13 @@ function PuzzleCard({ server, date, closed, item, rewards, retry, onRetryLeft, a
         <h2>{q.prompt}</h2>
         {q.choices && (
           <div className="daily-choices">
-            {pos && <p className="daily-kept">남긴 주사위: {pos.dice.filter((v) => v > 0).join(" · ")}</p>}
+            {pos && <p className="daily-kept">{tr("남긴 주사위:")} {pos.dice.filter((v) => v > 0).join(" · ")}</p>}
             {q.choices.map((c) => (
               <button key={c.id} className={"secondary" + (item.result?.answer === "o:" + c.id ? " chosen" : "")} disabled={!canAnswer} onClick={() => void submit("o:" + c.id)}>{c.id}. {c.label}</button>
             ))}
           </div>
         )}
-        {!answered && !closed && !signedIn() && <p className="econ-note">오늘의 퍼즐은 로그인하면 풀 수 있어요. 지난 퍼즐은 누구나 풀 수 있어요.</p>}
+        {!answered && !closed && !signedIn() && <p className="econ-note">{tr("오늘의 퍼즐은 로그인하면 풀 수 있어요. 지난 퍼즐은 누구나 풀 수 있어요.")}</p>}
         {error && <p role="alert" className="error">{error}</p>}
         {retryNode}
         {popupNode}
@@ -261,30 +262,30 @@ function PuzzleCard({ server, date, closed, item, rewards, retry, onRetryLeft, a
       <p className="daily-prompt"><b>{q.prompt.replace(/\s*\(기대 최종점수 기준\)$/, "")}</b>{eyebrow(q) && <small>{eyebrow(q)}</small>}</p>
       <div className="game-grid solo-grid">
         <div className="game-left">
-          <div className="score-summary solo-summary" aria-label="퍼즐 진행">
+          <div className="score-summary solo-summary" aria-label={tr("퍼즐 진행")}>
             <div className="tone-me" data-role="human">
-              <span>현재 점수</span>
-              <strong>{total(pos.card)}<small>점</small></strong>
+              <span>{tr("현재 점수")}</span>
+              <strong>{total(pos.card)}<small>{tr("점")}</small></strong>
             </div>
             {pos.opponent && (
               <div className="solo-best">
-                <span>상대</span>
-                <strong>{pos.opponent.total}<small>점</small></strong>
+                <span>{tr("상대")}</span>
+                <strong>{pos.opponent.total}<small>{tr("점")}</small></strong>
               </div>
             )}
             <div className="round">
-              <span>라운드</span>
+              <span>{tr("라운드")}</span>
               <strong>{Math.min(12, pos.round)}<small>/ 12</small></strong>
             </div>
             <BonusChip card={pos.card} />
             {leave}
           </div>
-          <section className={"game-board throw-tray" + theme.className} style={theme.style} ref={boardRef} aria-label="퍼즐 보드">
+          <section className={"game-board throw-tray" + theme.className} style={theme.style} ref={boardRef} aria-label={tr("퍼즐 보드")}>
             <BoardFx itemId={look.board} level={look.boardLv ?? 1} host={boardRef} />
             <SynergyFx dice={look.dice} board={look.board} level={Math.min(look.diceLv ?? 1, look.boardLv ?? 1)} host={boardRef} />
             <div className="board-top">
-              <span className="turn-indicator"><i />{verdict || (q.prompt.includes("남기고") ? "킵 판단" : "점수 선택")}</span>
-              <span>굴림 <b>{3 - pos.rollsLeft}</b> / 3</span>
+              <span className="turn-indicator"><i />{verdict || (q.prompt.includes("남기고") ? tr("킵 판단") : tr("점수 선택"))}</span>
+              <span>{tr("굴림")} <b>{3 - pos.rollsLeft}</b> / 3</span>
             </div>
             {/* the same table as a real game: the player's renderer setting, the hold shelf and die order. The dice lie as the puzzle sets them (no throw), scattered like a settled throw */}
             <DiceArea state={game} colors={diceLookOf(look)} material={diceMaterialOf(look)} interactive={canAnswer && pos.rollsLeft > 0} animate scatter={seedOf(q.id)} onToggle={(id) => setHeld((m) => m ^ (1 << id))} onOrder={setOrder} />
@@ -292,18 +293,18 @@ function PuzzleCard({ server, date, closed, item, rewards, retry, onRetryLeft, a
               <button className="primary roll-button" disabled={!canAnswer || pos.rollsLeft === 0 || heldCount === 5} onClick={() => void submit(keptKey)}>
                 <Dices size={20} />
                 {rollLabel(heldCount)}
-                <span>{pos.rollsLeft}회 남음</span>
+                <span>{pos.rollsLeft}{tr("회 남음")}</span>
               </button>
-              {canAnswer && pos.rollsLeft === 0 && <p>점수 칸을 선택하세요</p>}
+              {canAnswer && pos.rollsLeft === 0 && <p>{tr("점수 칸을 선택하세요")}</p>}
             </div>
           </section>
-          {pos.duel && pos.opponent && <p className="solo-pace">남은 칸 {12 - Object.keys(pos.opponent.card ?? {}).length}개 · {pos.duel.youFirst ? "내가 선공" : "상대가 먼저 둠"}{pos.opponent.finished ? " · 경기 종료" : ""}</p>}
-          {!answered && !closed && !signedIn() && <p className="econ-note">오늘의 퍼즐은 로그인하면 풀 수 있어요. 지난 퍼즐은 누구나 풀 수 있어요.</p>}
+          {pos.duel && pos.opponent && <p className="solo-pace">{tr("남은 칸")} {12 - Object.keys(pos.opponent.card ?? {}).length}{tr("개 ·")} {pos.duel.youFirst ? tr("내가 선공") : tr("상대가 먼저 둠")}{pos.opponent.finished ? tr(" · 경기 종료") : ""}</p>}
+          {!answered && !closed && !signedIn() && <p className="econ-note">{tr("오늘의 퍼즐은 로그인하면 풀 수 있어요. 지난 퍼즐은 누구나 풀 수 있어요.")}</p>}
           {error && <p role="alert" className="error">{error}</p>}
           {retryNode}
         </div>
         <div className="multi-scores solo-scores">
-          <MultiScoreboard state={game} labels={game.cards.length > 1 ? ["나", "상대"] : ["나"]} pinned={0} select={canAnswer ? (c: Category) => void submit(scoreKey(c)) : undefined} />
+          <MultiScoreboard state={game} labels={game.cards.length > 1 ? [tr("나"), tr("상대")] : [tr("나")]} pinned={0} select={canAnswer ? (c: Category) => void submit(scoreKey(c)) : undefined} />
         </div>
         <BoardSplitter />
       </div>

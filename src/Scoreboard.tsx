@@ -18,6 +18,7 @@ import { DieIcon } from "./Dice";
 import { CategoryGuide, CategoryHelp } from "./CategoryHelp";
 import type { PlayerTone } from "./play/Looks";
 import { Tooltip } from "./ui/Tooltip";
+import { tr } from "./i18n/tm";
 export function BonusProgress({ card }: { card: Card }) {
   const points = upper(card), remaining = Math.max(0, 63 - points), achieved = bonus(card) > 0, finished = categories.slice(0, 6).every((c) => card[c] !== undefined);
   // The cell and its bar light up for a moment when this card earns the bonus while the sheet is open.
@@ -25,8 +26,8 @@ export function BonusProgress({ card }: { card: Card }) {
   return (
     <div className={"bonus-progress" + (achieved ? " achieved" : "") + (just ? " just" : "")}>
       <strong>{achieved ? "+35" : points + "/63"}</strong>
-      <small>{achieved ? "달성!" : finished ? remaining + "점 부족" : remaining + "점 남음"}</small>
-      <div className="bonus-track" role="progressbar" aria-label="상단 보너스 진행도" aria-valuemin={0} aria-valuemax={63} aria-valuenow={Math.min(63, points)}>
+      <small>{achieved ? tr("달성!") : finished ? remaining + tr("점 부족") : remaining + tr("점 남음")}</small>
+      <div className="bonus-track" role="progressbar" aria-label={tr("상단 보너스 진행도")} aria-valuemin={0} aria-valuemax={63} aria-valuenow={Math.min(63, points)}>
         <i style={{ width: Math.min(100, (points / 63) * 100) + "%" }} />
       </div>
     </div>
@@ -47,7 +48,7 @@ export function CategoryIcon({ category }: { category: Category }) {
       className={`category-icon ${values && values.length > 1 ? "category-pattern" : ""}`}
       role="img"
       aria-label={
-        values ? `${names[category]}: ${values.join(", ")}` : "초이스"
+        values ? `${names[category]}: ${values.join(", ")}` : tr("초이스")
       }
     >
       {values ? (
@@ -62,7 +63,7 @@ export function CategoryIcon({ category }: { category: Category }) {
 }
 export function Scoreboard({
   state,
-  labels = ["나", "AI"],
+  labels = [tr("나"), "AI"],
   select,
   selected = null,
   onConfirm,
@@ -108,19 +109,19 @@ export function Scoreboard({
     />
   );
   return (
-    <section className={"scoreboard panel" + (tones ? " toned" : "")} aria-label="점수판">
+    <section className={"scoreboard panel" + (tones ? " toned" : "")} aria-label={tr("점수판")}>
       <div className="score-title">
-        <h2>점수판</h2>
+        <h2>{tr("점수판")}</h2>
         {round !== undefined && (
-          <span className="score-round" aria-label={`라운드 ${Math.min(12, round)} / 12`}>
-            {state.done ? "경기 종료" : `${Math.min(12, round)} / 12 라운드`}
+          <span className="score-round" aria-label={tr("라운드 {p0} / 12", { p0: Math.min(12, round) })}>
+            {state.done ? tr("경기 종료") : tr("{p0} / 12 라운드", { p0: Math.min(12, round) })}
           </span>
         )}
       </div>
       <table>
         <thead>
           <tr>
-            <th scope="col"><span className="score-head-full">카테고리</span><span className="score-head-half" aria-hidden="true">상단</span><CategoryGuide /></th>
+            <th scope="col"><span className="score-head-full">{tr("카테고리")}</span><span className="score-head-half" aria-hidden="true">{tr("상단")}</span><CategoryGuide /></th>
             {cols.map((i) => (
               <th
                 scope="col"
@@ -129,7 +130,7 @@ export function Scoreboard({
                 aria-current={state.player === i && !state.done ? "true" : undefined}
               >
                 <Tooltip text={labels[i]} describe={false}><span className="score-col-name">{labels[i]}</span></Tooltip>
-                {state.player === i && !state.done && <span className="turn-badge">차례</span>}
+                {state.player === i && !state.done && <span className="turn-badge">{tr("차례")}</span>}
               </th>
             ))}
           </tr>
@@ -140,7 +141,7 @@ export function Scoreboard({
         <tbody className="score-upper">
           <tr className="section-row">
             <th colSpan={3}>
-              상단
+              {tr("상단")}
             </th>
           </tr>
           {categories.slice(0, 6).map((c) => rows(c))}
@@ -148,7 +149,7 @@ export function Scoreboard({
             <th>
               <span className="category-cell">
                 <span className="category-label">
-                  <Star size={16} /> 상단 보너스 <small>+35</small>
+                  <Star size={16} /> {tr("상단 보너스")} <small>+35</small>
                 </span>
                 <CategoryHelp topic="bonus" />
               </span>
@@ -159,7 +160,7 @@ export function Scoreboard({
         <tbody className="score-lower">
           {/* The lower half's own column header, shown only when the halves sit side by side. */}
           <tr className="score-half-head" aria-hidden="true">
-            <td>하단</td>
+            <td>{tr("하단")}</td>
             {cols.map((i) => (
               <td key={i} className={(state.player === i && !state.done ? "current" : "") + (tones ? " tone-" + tones[i] : "")}>
                 <span className="score-col-name">{labels[i]}</span>
@@ -168,13 +169,13 @@ export function Scoreboard({
           </tr>
           <tr className="section-row">
             <th colSpan={3}>
-              하단
+              {tr("하단")}
             </th>
           </tr>
           {categories.slice(6).map((c) => rows(c))}
           <tr className="total-row">
             <th>
-              <Sigma size={17} /> 총점
+              <Sigma size={17} /> {tr("총점")}
             </th>
             {cols.map((i) => (
               <td key={i} className={tones ? "tone-" + tones[i] : undefined}><ScoreTotal value={total(state.cards[i])} /></td>
@@ -183,9 +184,9 @@ export function Scoreboard({
         </tbody>
       </table>
       {selected && select && onConfirm && state.player === selectPlayer && state.rolls > 0 && state.cards[selectPlayer][selected] === undefined && (
-        <div className="score-confirm-bar" role="group" aria-label="점수 기록 확인">
-          <div className="score-confirm-info"><span>선택한 점수</span><strong>{names[selected]} · {score(state.dice.map((d) => d.value), selected)}점</strong></div>
-          <div className="score-confirm-actions"><button type="button" className="score-confirm-cancel" onClick={onClear}>취소</button><button type="button" className="primary score-confirm-button" onClick={onConfirm}>점수 기록 확정</button></div>
+        <div className="score-confirm-bar" role="group" aria-label={tr("점수 기록 확인")}>
+          <div className="score-confirm-info"><span>{tr("선택한 점수")}</span><strong>{names[selected]} · {score(state.dice.map((d) => d.value), selected)}{tr("점")}</strong></div>
+          <div className="score-confirm-actions"><button type="button" className="score-confirm-cancel" onClick={onClear}>{tr("취소")}</button><button type="button" className="primary score-confirm-button" onClick={onConfirm}>{tr("점수 기록 확정")}</button></div>
         </div>
       )}
     </section>
@@ -244,10 +245,10 @@ function Rows({
                   className="score-option"
                   aria-pressed={selected === c}
                   onClick={() => select?.(c)}
-                  aria-label={`${names[c]} ${score(
+                  aria-label={tr("{p0} {p1}점 {p2}", { p0: names[c], p1: score(
                     state.dice.map((d) => d.value),
                     c,
-                  )}점 ${needsConfirmation ? "선택" : "기록"}`}
+                  ), p2: needsConfirmation ? tr("선택") : tr("기록") })}
                 >
                   {score(
                     state.dice.map((d) => d.value),
@@ -255,7 +256,7 @@ function Rows({
                   )}
                 </button>
               ) : card[c] !== undefined ? (
-                <span className="fixed-score" aria-label={`${card[c]}점 기록됨`}>{card[c]}</span>
+                <span className="fixed-score" aria-label={tr("{p0}점 기록됨", { p0: card[c] })}>{card[c]}</span>
               ) : (
                 <span className="empty-score">—</span>
               )}

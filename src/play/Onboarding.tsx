@@ -7,6 +7,7 @@ import Tutorial from "./Tutorial";
 import { ScoreTour } from "./ScoreTour";
 import { Spotlight } from "../ui/Spotlight";
 import { clearLessonStep, saveLessonStep, savedLessonStep, type TutorialOutcome } from "./tutorial-progress";
+import { tr } from "../i18n/tm";
 
 /**
  * ONBOARDING-2 (D-470~D-474): the rules lesson for players new to Yacht Dice.
@@ -48,7 +49,7 @@ export function ServiceTiles() {
 }
 
 /** TUTORIAL-ACTION-1: the lesson is hands-on only — operate the dice, then pick the best category. No text pages to page through. */
-const PAGES = ["주사위 조작", "점수판", "족보 고르기"] as const;
+const PAGES = [tr("주사위 조작"), tr("점수판"), tr("족보 고르기")] as const;
 
 export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "lesson"; context: LessonContext; onFinish: (outcome: TutorialOutcome) => void }) {
   // A reload in the middle of the lesson comes back to the same page (this tab only).
@@ -62,12 +63,12 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
     clearLessonStep();
     onFinish(outcome);
   };
-  const skipLabel = mode === "welcome" ? (context.invite ? "건너뛰고 방으로" : "건너뛰기") : "나가기";
+  const skipLabel = mode === "welcome" ? (context.invite ? tr("건너뛰고 방으로") : tr("건너뛰기")) : tr("나가기");
   return (
     <div className="onboarding" data-step={step}>
       <header className="onboarding-head">
         <h2 id="onboarding-title">
-          <BookOpen size={18} aria-hidden="true" /> {step === 0 ? "요트다이스에 오신 걸 환영해요" : "요트다이스 규칙 배우기"}
+          <BookOpen size={18} aria-hidden="true" /> {step === 0 ? tr("요트다이스에 오신 걸 환영해요") : tr("요트다이스 규칙 배우기")}
         </h2>
         {step > 0 && <button type="button" className="text-button onboarding-skip" onClick={() => finish(mode === "welcome" ? "skipped" : "completed")}>
           <X size={16} aria-hidden="true" /> {skipLabel}
@@ -75,11 +76,11 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
       </header>
       {context.invite && (
         <p className="onboarding-invite" role="note">
-          초대받은 방 <b>{context.invite}</b> · {step === 0 ? "고른 뒤 바로 참가 화면으로 가요." : "언제든 건너뛰면 바로 참가 화면으로 가요."}
+          {tr("초대받은 방")} <b>{context.invite}</b> · {step === 0 ? tr("고른 뒤 바로 참가 화면으로 가요.") : tr("언제든 건너뛰면 바로 참가 화면으로 가요.")}
         </p>
       )}
       {step > 0 && (
-        <ol className="onboarding-steps" aria-label={`${step}/${PAGES.length}단계 · ${PAGES[step - 1]}`}>
+        <ol className="onboarding-steps" aria-label={tr("{step}/{p1}단계 · {p2}", { step, p1: PAGES.length, p2: PAGES[step - 1] })}>
           {PAGES.map((label, index) => <li key={label} data-state={index + 1 < step ? "done" : index + 1 === step ? "current" : "next"} aria-current={index + 1 === step ? "step" : undefined}>
             <span className="sr-only">{label}</span>
           </li>)}
@@ -94,7 +95,7 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
       {step > 0 && (
         <footer className="onboarding-nav">
           <span />
-          <button type="button" className="text-button" onClick={() => (step < PAGES.length ? setStep(step + 1) : finish("completed"))}>이 단계 건너뛰기</button>
+          <button type="button" className="text-button" onClick={() => (step < PAGES.length ? setStep(step + 1) : finish("completed"))}>{tr("이 단계 건너뛰기")}</button>
         </footer>
       )}
     </div>
@@ -103,30 +104,30 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
 
 function Welcome({ invite, intro, onKnow, onLearn }: { invite: string | null; intro: boolean; onKnow: () => void; onLearn: () => void }) {
   return (
-    <section className="onboarding-page onboarding-welcome" aria-label="경험 선택">
+    <section className="onboarding-page onboarding-welcome" aria-label={tr("경험 선택")}>
       {intro && <ServiceTiles />}
-      <p className="onboarding-lead">요트다이스를 해 본 적 있나요?</p>
+      <p className="onboarding-lead">{tr("요트다이스를 해 본 적 있나요?")}</p>
       <div className="onboarding-choices">
         <button type="button" className="primary onboarding-choice" onClick={onLearn} autoFocus>
           <Sparkles size={20} aria-hidden="true" />
-          <strong>처음이에요</strong>
-          <span>직접 해 보며 배워요</span>
+          <strong>{tr("처음이에요")}</strong>
+          <span>{tr("직접 해 보며 배워요")}</span>
         </button>
         <button type="button" className="secondary onboarding-choice" onClick={onKnow}>
           <Dices size={20} aria-hidden="true" />
-          <strong>규칙을 알아요</strong>
-          <span>{invite ? "바로 방에 참가해요" : "바로 시작해요"}</span>
+          <strong>{tr("규칙을 알아요")}</strong>
+          <span>{invite ? tr("바로 방에 참가해요") : tr("바로 시작해요")}</span>
         </button>
       </div>
-      <p className="onboarding-note">연습은 기록·보상에 반영되지 않아요.</p>
+      <p className="onboarding-note">{tr("연습은 기록·보상에 반영되지 않아요.")}</p>
     </section>
   );
 }
 
 const QUESTIONS: { dice: number[]; options: Category[]; tip: string }[] = [
-  { dice: [2, 3, 4, 5, 6], options: ["small", "large", "choice"], tip: "5개 연속은 라지 30점." },
-  { dice: [3, 3, 5, 5, 5], options: ["fives", "full", "four"], tip: "3개+2개는 풀 하우스, 합계 21점." },
-  { dice: [6, 6, 6, 6, 2], options: ["yacht", "sixes", "four"], tip: "같은 눈 4개는 포커, 합계 26점." },
+  { dice: [2, 3, 4, 5, 6], options: ["small", "large", "choice"], tip: tr("5개 연속은 라지 30점.") },
+  { dice: [3, 3, 5, 5, 5], options: ["fives", "full", "four"], tip: tr("3개+2개는 풀 하우스, 합계 21점.") },
+  { dice: [6, 6, 6, 6, 2], options: ["yacht", "sixes", "four"], tip: tr("같은 눈 4개는 포커, 합계 26점.") },
 ];
 
 /** Interactive check: pick the category that scores most for a fixed roll (computed with the real engine). */
@@ -150,25 +151,25 @@ function Quiz({ onDone }: { onDone: () => void }) {
   }, [right, index]);
   return (
     <section className="onboarding-page onboarding-quiz" aria-labelledby="ob-quiz">
-      <Spotlight selectors={[".onboarding-quiz"]} text="가장 높은 칸을 눌러요" step="quiz" />
-      <h3 id="ob-quiz">어느 칸에 기록할까요? ({index + 1}/{QUESTIONS.length})</h3>
-      <span className="tutorial-example-dice onboarding-quiz-dice" aria-label={`주사위 ${question.dice.join(", ")}`}>
+      <Spotlight selectors={[".onboarding-quiz"]} text={tr("가장 높은 칸을 눌러요")} step="quiz" />
+      <h3 id="ob-quiz">{tr("어느 칸에 기록할까요? (")}{index + 1}/{QUESTIONS.length})</h3>
+      <span className="tutorial-example-dice onboarding-quiz-dice" aria-label={tr("주사위 {p0}", { p0: question.dice.join(", ") })}>
         {question.dice.map((value, id) => <DieIcon key={id} value={value} aria-hidden="true" />)}
       </span>
-      <div className="onboarding-quiz-options" role="group" aria-label="기록할 칸">
+      <div className="onboarding-quiz-options" role="group" aria-label={tr("기록할 칸")}>
         {question.options.map((category) => {
           const state = !picked ? undefined : category === best ? "best" : category === picked ? "wrong" : "other";
           return (
             <button key={category} type="button" className="secondary" data-state={state} aria-pressed={picked === category} disabled={!!picked && right} onClick={() => setPicked(category)}>
               <span>{names[category]}</span>
-              {picked && <b>{score(question.dice, category)}점</b>}
+              {picked && <b>{score(question.dice, category)}{tr("점")}</b>}
             </button>
           );
         })}
       </div>
       {picked && (
         <p className={right ? "game-feedback onboarding-quiz-result" : "onboarding-quiz-result wrong"} role="status">
-          {right ? "정답이에요! " : "아쉬워요. 다른 칸을 눌러 보세요. "}{question.tip}
+          {right ? tr("정답이에요! ") : tr("아쉬워요. 다른 칸을 눌러 보세요. ")}{question.tip}
         </p>
       )}
       {right && (
@@ -177,7 +178,7 @@ function Quiz({ onDone }: { onDone: () => void }) {
             setIndex(index + 1);
             setPicked(null);
           } else onDone();
-        }}>{index + 1 < QUESTIONS.length ? "다음 문제" : "다음"}</button>
+        }}>{index + 1 < QUESTIONS.length ? tr("다음 문제") : tr("다음")}</button>
       )}
     </section>
   );
@@ -223,7 +224,7 @@ export function ServiceIntroDialog({ onClose }: { onClose: () => void }) {
 export function LessonPage({ onExit }: { onExit: () => void }) {
   return (
     <section className="onboarding-route" aria-labelledby="onboarding-title">
-      <Onboarding mode="lesson" context={{ invite: null, destination: "다 배웠어요" }} onFinish={onExit} />
+      <Onboarding mode="lesson" context={{ invite: null, destination: tr("다 배웠어요") }} onFinish={onExit} />
     </section>
   );
 }

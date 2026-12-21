@@ -4,6 +4,7 @@ import type { Card } from "../engine";
 import type { PublicLook } from "../economy/live/catalog";
 import { ScoreTotal } from "../ui/GameMoments";
 import { PlayerTag, toneOf } from "./Looks";
+import { tr } from "../i18n/tm";
 
 export type SeatPlayer = { playerId: string; name: string; total: number; card: Card };
 
@@ -44,19 +45,19 @@ export function SeatChips({ players, me, turn, finished, looks, online, aiSeat, 
         const tone = toneOf(i, left, meIndex);
         const current = !finished && turn === p.playerId;
         const away = online && !online.includes(p.playerId) && p.playerId !== aiSeat;
-        const label = `${p.name}${mine ? " (나)" : ""}, ${p.total}점${current ? ", 차례" : ""}${onProfile ? " · 프로필 보기" : ""}`;
+        const label = tr("{name}{p1}, {total}점{p3}{p4}", { name: p.name, p1: mine ? tr(" (나)") : "", total: p.total, p3: current ? tr(", 차례") : "", p4: onProfile ? tr(" · 프로필 보기") : "" });
         const inner = (
           <>
             <PlayerTag name={p.name} look={looks[p.playerId]} me={mine} compact tone={tone} />
             <span className="seat-chip-meta" aria-hidden="true">
-              {mine && <em>나</em>}
+              {mine && <em>{tr("나")}</em>}
               {p.playerId === aiSeat && <em className="ai-badge">AI</em>}
               {away && <WifiOff size={12} />}
-              {current && <i className="seat-turn">차례</i>}
+              {current && <i className="seat-turn">{tr("차례")}</i>}
             </span>
             <strong>
               <ScoreTotal value={p.total} />
-              <small>점</small>
+              <small>{tr("점")}</small>
             </strong>
           </>
         );

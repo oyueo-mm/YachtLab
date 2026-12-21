@@ -46,9 +46,10 @@ describe("locale selection", () => {
     expect(detectLocale(["en-US"])).toBeNull();
     expect(detectLocale(["fr", "en-US"], ["en"])).toBe("en");
   });
-  it("?lang= wins, unknown or unreleased languages are ignored", () => {
+  it("?lang= previews any known locale, unknown tags are ignored", () => {
     expect(resolveInitialLocale("?lang=en", ["ko"])).toBe("en");
-    expect(resolveInitialLocale("?lang=ja", ["ko"])).toBe("ko");
+    expect(resolveInitialLocale("?lang=ja", ["ko"])).toBe("ja");
+    expect(resolveInitialLocale("?lang=xx", ["ko"])).toBe("ko");
     expect(resolveInitialLocale("", ["en-US"])).toBe("ko");
   });
 });

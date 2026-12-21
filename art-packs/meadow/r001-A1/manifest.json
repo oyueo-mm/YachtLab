@@ -1,0 +1,348 @@
+{
+  "lighting": {
+    "strength": 0.3,
+    "ambient": 0.75,
+    "specular": 0.1,
+    "emissive": 0.8,
+    "key": {
+      "angle": 120,
+      "height": 0.9,
+      "intensity": 0.3,
+      "color": [
+        1,
+        0.97,
+        0.85
+      ],
+      "drift": 0.15
+    }
+  },
+  "moments": {
+    "straight": {
+      "duration": 3,
+      "spawn": [
+        "bee"
+      ]
+    },
+    "yacht": {
+      "duration": 4,
+      "glow": 1.1,
+      "spawn": [
+        "butterfly"
+      ],
+      "overlay": "wind-shade"
+    },
+    "win": {
+      "duration": 5,
+      "glow": 1,
+      "spawn": [
+        "butterfly",
+        "bee"
+      ]
+    }
+  },
+  "format": "yachtlab-art-pack/1",
+  "id": "meadow.r001-A1",
+  "theme": "meadow",
+  "name": "초원 맑은 낮 초원 (r001-A1)",
+  "license": "AI 생성 시안(Cloudflare Workers AI · FLUX.2 klein 4B (reference pictures), 2026-12-21). FLUX.2 klein 4B: Apache-2.0 model licence (Black Forest Labs), served by Cloudflare Workers AI. OWNER 선택 전 후보이며 운영 보드판에는 연결하지 않음",
+  "credit": "ART-PIPELINE-1 r001 방향 A 시드 2020076107 · 맵은 그림에서 자동 계산",
+  "aspect": 1.6,
+  "images": {
+    "base": "base.webp",
+    "grass-a": "grass-a.webp",
+    "grass-b": "grass-b.webp",
+    "wildflower-a": "wildflower-a.webp",
+    "clover": "clover.webp",
+    "stone": "stone.webp",
+    "bee": "bee.webp",
+    "butterfly": "butterfly.webp",
+    "grasshopper": "grasshopper.webp",
+    "wind-shade": "wind-shade.webp",
+    "seed": "seed.webp",
+    "depth": "depth.webp",
+    "roughness": "roughness.webp",
+    "emissive": "emissive.webp",
+    "interact": "interact.webp"
+  },
+  "base": "base",
+  "maps": {
+    "depth": "depth",
+    "roughness": "roughness",
+    "emissive": "emissive",
+    "interact": "interact",
+    "interactDefault": 0
+  },
+  "sprites": [
+    {
+      "x": 0.07,
+      "y": 0.95,
+      "w": 0.08,
+      "z": 2,
+      "bend": {
+        "amp": 0.06,
+        "speed": 1,
+        "phase": 0.22
+      },
+      "react": {
+        "push": 0.08,
+        "radius": 0.2,
+        "tilt": 3
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "grass-a",
+      "image": "grass-a"
+    },
+    {
+      "x": 0.93,
+      "y": 0.93,
+      "w": 0.09,
+      "z": 2,
+      "bend": {
+        "amp": 0.06,
+        "speed": 1,
+        "phase": 2.88
+      },
+      "react": {
+        "push": 0.08,
+        "radius": 0.2,
+        "tilt": 3
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "grass-b",
+      "image": "grass-b"
+    },
+    {
+      "x": 0.9,
+      "y": 0.12,
+      "w": 0.05,
+      "z": 2,
+      "bend": {
+        "amp": 0.05,
+        "speed": 1,
+        "phase": 2.79
+      },
+      "react": {
+        "push": 0.06,
+        "radius": 0.2,
+        "tilt": 3
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "wildflower-a",
+      "image": "wildflower-a"
+    },
+    {
+      "x": 0.1,
+      "y": 0.12,
+      "w": 0.06,
+      "z": 2,
+      "react": {
+        "push": 0.03,
+        "radius": 0.2,
+        "tilt": 3
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "clover",
+      "image": "clover"
+    },
+    {
+      "x": 0.2,
+      "y": 0.98,
+      "w": 0.07,
+      "z": 2,
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "stone",
+      "image": "stone"
+    }
+  ],
+  "actors": [
+    {
+      "size": 0.03,
+      "every": [
+        6,
+        10
+      ],
+      "speed": [
+        0.05,
+        0.1
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 2,
+      "minLevel": 2,
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "bee",
+      "image": "bee",
+      "sheet": {
+        "cols": 4,
+        "rows": 1,
+        "frames": 4,
+        "fps": 14
+      }
+    },
+    {
+      "size": 0.045,
+      "every": [
+        10,
+        16
+      ],
+      "speed": [
+        0.03,
+        0.06
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 2,
+      "minLevel": 2,
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "butterfly",
+      "image": "butterfly",
+      "sheet": {
+        "cols": 4,
+        "rows": 2,
+        "frames": 6,
+        "fps": 10
+      }
+    },
+    {
+      "size": 0.04,
+      "every": [
+        12,
+        20
+      ],
+      "speed": [
+        0.05,
+        0.1
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 1,
+      "minLevel": 2,
+      "layer": "back",
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "grasshopper",
+      "image": "grasshopper",
+      "sheet": {
+        "cols": 4,
+        "rows": 2,
+        "frames": 6,
+        "fps": 8
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "kind": "drift",
+      "count": 10,
+      "size": 0.012,
+      "speed": 0.025,
+      "area": [
+        0,
+        0,
+        1,
+        0.9
+      ],
+      "sway": 0.02,
+      "opacity": 0.8,
+      "minLevel": 2,
+      "id": "seed",
+      "image": "seed"
+    }
+  ],
+  "overlays": [
+    {
+      "blend": "multiply",
+      "opacity": 0.2,
+      "scroll": [
+        0.01,
+        0.003
+      ],
+      "scale": 1.5,
+      "minLevel": 2,
+      "id": "wind-shade",
+      "image": "wind-shade",
+      "tile": true
+    }
+  ]
+}

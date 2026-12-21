@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { itemById } from "../../economy/live/catalog";
 import { ItemThumb } from "../ItemViews";
 import type { PromoSlide } from "./curation";
+import { tr } from "../../i18n/tm";
 
 const INTERVAL = 6500;
 const reducedMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -42,7 +43,7 @@ export function PromoCarousel({ slides, onCollection, onItem, unavailable }: {
   }, [running, index, go]);
   if (!count) return null;
   return (
-    <section className="promo" aria-roledescription="carousel" aria-label="추천 컬렉션"
+    <section className="promo" aria-roledescription="carousel" aria-label={tr("추천 컬렉션")}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onFocus={() => setFocus(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocus(false); }}
       onKeyDown={(e) => {
@@ -72,12 +73,12 @@ export function PromoCarousel({ slides, onCollection, onItem, unavailable }: {
               <div key={slide.id} className="promo-slide" role="group" aria-roledescription="slide" aria-label={`${n + 1} / ${count}: ${slide.title}`}
                 aria-hidden={n !== index} inert={n !== index ? true : undefined} style={{ "--col": slide.color } as React.CSSProperties}>
                 <div className="promo-copy">
-                  <span className="promo-kicker">{slide.kicker}{preparing ? " · 판매 준비 중" : ""}</span>
+                  <span className="promo-kicker">{slide.kicker}{preparing ? tr(" · 판매 준비 중") : ""}</span>
                   <h2>{slide.title}</h2>
                   <p>{slide.body}</p>
                   <div className="promo-actions">
-                    <button type="button" className="primary" onClick={() => onCollection(slide.collection)}>{slide.collection ? "컬렉션 보기" : "추천 상품 보기"}</button>
-                    {lead && <button type="button" className="secondary" onClick={() => onItem(lead)}>{itemById(lead)?.name} 미리보기</button>}
+                    <button type="button" className="primary" onClick={() => onCollection(slide.collection)}>{slide.collection ? tr("컬렉션 보기") : tr("추천 상품 보기")}</button>
+                    {lead && <button type="button" className="secondary" onClick={() => onItem(lead)}>{itemById(lead)?.name} {tr("미리보기")}</button>}
                   </div>
                 </div>
                 <div className="promo-art" aria-hidden="true">
@@ -92,15 +93,15 @@ export function PromoCarousel({ slides, onCollection, onItem, unavailable }: {
         </div>
       </div>
       <div className="promo-controls">
-        <button type="button" className="icon-button" aria-label="이전 슬라이드" onClick={() => go(index - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
+        <button type="button" className="icon-button" aria-label={tr("이전 슬라이드")} onClick={() => go(index - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
         <span className="promo-count" aria-hidden="true">{index + 1} / {slides.length}</span>
         <div className="promo-dots">
           {slides.map((s, n) => (
-            <button key={s.id} type="button" aria-label={`${n + 1}번째 슬라이드: ${s.title}`} aria-current={n === index ? "true" : undefined} onClick={() => go(n)} style={{ "--col": s.color } as React.CSSProperties} />
+            <button key={s.id} type="button" aria-label={tr("{p0}번째 슬라이드: {title}", { p0: n + 1, title: s.title })} aria-current={n === index ? "true" : undefined} onClick={() => go(n)} style={{ "--col": s.color } as React.CSSProperties} />
           ))}
         </div>
-        <button type="button" className="icon-button" aria-label="다음 슬라이드" onClick={() => go(index + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
-        <button type="button" className="icon-button" aria-label={paused ? "자동 넘김 켜기" : "자동 넘김 멈추기"} aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+        <button type="button" className="icon-button" aria-label={tr("다음 슬라이드")} onClick={() => go(index + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
+        <button type="button" className="icon-button" aria-label={paused ? tr("자동 넘김 켜기") : tr("자동 넘김 멈추기")} aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
           {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
         </button>
       </div>

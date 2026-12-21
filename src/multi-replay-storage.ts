@@ -1,12 +1,13 @@
 import { validateMultiReplay, type MultiReplay } from "./multi-replay";
+import { tr } from "./i18n/tm";
 
 function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("YachtLabMultiReplays", 1);
     request.onupgradeneeded = () => { request.result.createObjectStore("replays", { keyPath: "metadata.id" }); };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(Error("다인전 기보 저장소를 열 수 없습니다."));
-    request.onblocked = () => reject(Error("다른 탭의 기보 저장소를 닫고 다시 시도해주세요."));
+    request.onerror = () => reject(Error(tr("다인전 기보 저장소를 열 수 없습니다.")));
+    request.onblocked = () => reject(Error(tr("다른 탭의 기보 저장소를 닫고 다시 시도해주세요.")));
   });
 }
 async function transaction<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
@@ -16,7 +17,7 @@ async function transaction<T>(mode: IDBTransactionMode, run: (store: IDBObjectSt
       const tx = db.transaction("replays", mode);
       const req = run(tx.objectStore("replays"));
       tx.oncomplete = () => resolve(req.result);
-      tx.onerror = () => reject(Error("기보 저장소 오류입니다. JSON 내보내기로 보존할 수 있습니다."));
+      tx.onerror = () => reject(Error(tr("기보 저장소 오류입니다. JSON 내보내기로 보존할 수 있습니다.")));
       tx.onabort = tx.onerror;
     });
   } finally { db.close(); }
@@ -32,7 +33,7 @@ export async function deleteMultiReplay(id: string) {
   await transaction("readwrite", (store) => store.delete(id));
 }
 export async function renameMultiReplay(replay: MultiReplay, title: string) {
-  if (!title.trim()) throw Error("기보 이름을 입력해주세요.");
+  if (!title.trim()) throw Error(tr("기보 이름을 입력해주세요."));
   await saveMultiReplay({ ...replay, metadata: { ...replay.metadata, name: title.trim().slice(0, 80) } });
 }
 /** One saved replay by id (REC-SYNC kibo upload); undefined when this device does not have it. */

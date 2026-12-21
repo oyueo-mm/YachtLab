@@ -23,6 +23,7 @@ import { PreviewStage, type PreviewStageHandle } from "./shop/PreviewStage";
 import { ExperienceStage } from "./shop/ExperienceStage";
 // INT-1 (UI-2 §6.4): dice cards upgrade to FX-1 static 3D stills (one shared offscreen renderer).
 import "./shop/fx1-stills";
+import { tr } from "../i18n/tm";
 
 /**
  * Item visuals for the shop and the inventory (E/F/G, 2026-11-25).
@@ -107,11 +108,11 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
   else if (item.category === "bubble")
     body = (
       <span className={"feed-msg chat sample " + (look.css ?? "")}>
-        <b className="feed-from">친구</b> 안녕하세요!
+        <b className="feed-from">{tr("친구")}</b> {tr("안녕하세요!")}
       </span>
     );
   else if (item.category === "profile") body = <span className={"player-icon big " + (look.text ? "" : "is-default ") + (look.css ?? "")}>{look.text || <DefaultAvatar />}</span>;
-  else if (item.category === "nameFx") body = <span className={`player-name ${look.css ?? ""} fx-lv${level}`} data-text="닉네임">닉네임</span>;
+  else if (item.category === "nameFx") body = <span className={`player-name ${look.css ?? ""} fx-lv${level}`} data-text="닉네임">{tr("닉네임")}</span>;
   else if (item.category === "fx")
     // The default effect ("기본 연출") has no particles: it used to dereference `look.fx` and crash the whole
     // inventory's 특수 연출 tab (UI-2). It now shows a plain "no extra effect" sample.
@@ -123,8 +124,8 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
           </i>
         ))}
       </span>
-    ) : <span className="fx-sample fx-none">기본</span>;
-  else if (item.category === "title") body = look.text ? <span className={"player-title " + (look.css ?? "")}>{look.text}</span> : <span className="item-none">없음</span>;
+    ) : <span className="fx-sample fx-none">{tr("기본")}</span>;
+  else if (item.category === "title") body = look.text ? <span className={"player-title " + (look.css ?? "")}>{look.text}</span> : <span className="item-none">{tr("없음")}</span>;
   return (
     <span ref={ref} className={"item-thumb cat-" + item.category + (inView ? "" : " offscreen")}>
       {body}
@@ -151,7 +152,7 @@ function lookWith(item: ItemDef, level: number, equipped?: PublicLook | null): P
 }
 
 /** Sample lines for the bubble preview: one calm, one cheering, one questioning (never the live catalog). */
-const BUBBLE_LINES = ["안녕하세요!", "대단해요!", "정말요?"].map((text, i) => ({ id: "chat.hello", item: { id: "preview.line." + i, kind: "chat" as const, text, label: text, tier: "basic" as const, style: "default" as const } }));
+const BUBBLE_LINES = [tr("안녕하세요!"), tr("대단해요!"), tr("정말요?")].map((text, i) => ({ id: "chat.hello", item: { id: "preview.line." + i, kind: "chat" as const, text, label: text, tier: "basic" as const, style: "default" as const } }));
 
 
 /**
@@ -160,7 +161,7 @@ const BUBBLE_LINES = ["안녕하세요!", "대단해요!", "정말요?"].map((te
  * no separate "listen" button. `replay` changing (the same Lv. tab clicked again) plays it again from the
  * start. Closing the dialog unmounts the stage and fades out every sound it started.
  */
-export function ItemStage({ item, level, name = "내 닉네임", partnerId, replay: replayRequest = 0, levels, actions }: { item: ItemDef; level: number; name?: string; partnerId?: string | null; replay?: number; levels?: ReactNode; actions?: ReactNode }) {
+export function ItemStage({ item, level, name = tr("내 닉네임"), partnerId, replay: replayRequest = 0, levels, actions }: { item: ItemDef; level: number; name?: string; partnerId?: string | null; replay?: number; levels?: ReactNode; actions?: ReactNode }) {
   const look = lookAt(item, level);
   // Single active stage (preview-registry): the newest stage owns the token; an older one goes static.
   const [token] = useState(claimStage);
@@ -233,13 +234,13 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
         {collection && (
           <label className="stage-pair">
             <input type="checkbox" checked={pair} onChange={(e) => { setPair(e.target.checked); if (e.target.checked) setPairOwn(false); }} />
-            <span><b>{collection.name} 컬렉션 미리보기</b></span>
+            <span><b>{collection.name} {tr("컬렉션 미리보기")}</b></span>
           </label>
         )}
         {ownChoice && !(collection && (collection.dice.includes(ownChoice.id) || collection.boards.includes(ownChoice.id)) && pair) && (
           <label className="stage-pair-own">
             <input type="checkbox" checked={pairOwn && !pair} onChange={(e) => { setPairOwn(e.target.checked); if (e.target.checked) setPair(false); }} />
-            <span><b>내 {ownChoice.category === "board" ? "보드판" : "주사위"}({ownChoice.name})과 함께 보기</b></span>
+            <span><b>{tr("내")} {ownChoice.category === "board" ? tr("보드판") : tr("주사위")}({ownChoice.name}{tr(")과 함께 보기")}</b></span>
           </label>
         )}
       </div>
@@ -267,15 +268,15 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
         {/* Throws sound by themselves (this die's material on this board's surface): no listen button.
             The match moments sit in the same row as the throw so they are seen at once. The board's
             score reaction is part of the yacht / large straight moments (one button each). */}
-        <div className="stage-actions stage-moments" role="group" aria-label="경기 연출 미리보기">
+        <div className="stage-actions stage-moments" role="group" aria-label={tr("경기 연출 미리보기")}>
           <button type="button" className="primary stage-action" onClick={() => stage.current?.roll()}>
-            <Dices size={17} /> 굴려 보기
+            <Dices size={17} /> {tr("굴려 보기")}
           </button>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("yacht")}>요트 연출</button>
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("straight")}>라지 스트레이트 연출</button>
-          {boardItem && <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("full")}>풀 하우스 연출</button>}
-          {boardItem && <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("bonus")}>상단 보너스 연출</button>}
-          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("win")}>승리 연출</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("yacht")}>{tr("요트 연출")}</button>
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("straight")}>{tr("라지 스트레이트 연출")}</button>
+          {boardItem && <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("full")}>{tr("풀 하우스 연출")}</button>}
+          {boardItem && <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("bonus")}>{tr("상단 보너스 연출")}</button>}
+          <button type="button" className="secondary stage-action" onClick={() => stage.current?.moment("win")}>{tr("승리 연출")}</button>
         </div>
         </div>
       </div>
@@ -290,10 +291,10 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
       <div className="item-stage">
         <div className="stage-preview"><div className="stage-feed">
           <div className="table-feed">
-            {s && <ChatMessage key={replay} item={item.category === "bubble" ? sample.item : s} from="친구" bubbleCss={css} level={lv} effects={!reduced} staticMode={reduced} />}
+            {s && <ChatMessage key={replay} item={item.category === "bubble" ? sample.item : s} from={tr("친구")} bubbleCss={css} level={lv} effects={!reduced} staticMode={reduced} />}
           </div>
           {item.category === "bubble" && (
-            <div className="stage-chips" role="group" aria-label="미리볼 문구">
+            <div className="stage-chips" role="group" aria-label={tr("미리볼 문구")}>
               {BUBBLE_LINES.map((l, i) => <button key={l.id} type="button" aria-pressed={i === bubbleLine} onClick={() => { setBubbleLine(i); setReplay((n) => n + 1); }}>{l.item.text}</button>)}
             </div>
           )}
@@ -307,7 +308,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
             setReplay((n) => n + 1);
             if (item.category === "emote" || (s && s.style !== "default")) playEmoteSfx(item.id, lv);
           }}>
-            <Play size={15} /> 다시 보기
+            <Play size={15} /> {tr("다시 보기")}
           </button>
         </div>
         </div>
@@ -316,23 +317,23 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
   }
   if (item.category === "fx" && look.fx) {
     const kinds: { id: FxKind; label: string; min: number }[] = [
-      { id: "win", label: "승리", min: 1 },
-      { id: "yacht", label: "요트", min: 2 },
-      { id: "large", label: "라지 스트레이트", min: 2 },
+      { id: "win", label: tr("승리"), min: 1 },
+      { id: "yacht", label: tr("요트"), min: 2 },
+      { id: "large", label: tr("라지 스트레이트"), min: 2 },
     ];
     const shown = kinds.filter((k) => item.maxLevel === 1 ? k.id === "win" : true);
     const active = fxKind === "win" || level >= 2 ? fxKind : "win";
     return (
       <div className="item-stage">
-        <div className="stage-preview"><div className={"stage-result stage-fx-" + active} role="img" aria-label={`${kinds.find((k) => k.id === active)?.label} 연출 미리보기`}>
+        <div className="stage-preview"><div className={"stage-result stage-fx-" + active} role="img" aria-label={tr("{label} 연출 미리보기", { label: kinds.find((k) => k.id === active)?.label })}>
           <FxBurst key={`${replay}-${level}`} fx={look.fx} level={level} seed={`preview-${item.id}-${replay}`} kind={active} />
-          {active === "win" ? <strong>승리했습니다!</strong> : active === "yacht" ? <strong>요트!</strong> : <strong className="stage-large"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></strong>}
-          <small>{level >= 3 ? "전용 효과음 포함" : ""}</small>
+          {active === "win" ? <strong>{tr("승리했습니다!")}</strong> : active === "yacht" ? <strong>{tr("요트!")}</strong> : <strong className="stage-large"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></strong>}
+          <small>{level >= 3 ? tr("전용 효과음 포함") : ""}</small>
         </div></div>
         <div className="stage-controls">
         {levels}
         {shown.length > 1 && (
-          <div className="stage-chips" role="group" aria-label="연출 종류">
+          <div className="stage-chips" role="group" aria-label={tr("연출 종류")}>
             {shown.map((k) => <button key={k.id} type="button" aria-pressed={k.id === active} disabled={level < k.min} onClick={() => { setFxKind(k.id); setReplay((n) => n + 1); }}>{k.label}{level < k.min ? " (Lv.2~)" : ""}</button>)}
           </div>
         )}
@@ -341,7 +342,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
             unlockAudio();
             silenceSfx();
             setReplay((n) => n + 1);
-          }}><Play size={15} /> 연출 재생</button>
+          }}><Play size={15} /> {tr("연출 재생")}</button>
         </div>
         </div>
       </div>
@@ -350,9 +351,9 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
   if (item.category === "fx") {
     return (
       <div className="item-stage">
-        <div className="stage-preview"><div className="stage-result stage-fx-none" role="img" aria-label="기본 연출 미리보기">
-          <strong>승리했습니다!</strong>
-          <small>추가 입자 효과 없이 결과만 보여 줘요.</small>
+        <div className="stage-preview"><div className="stage-result stage-fx-none" role="img" aria-label={tr("기본 연출 미리보기")}>
+          <strong>{tr("승리했습니다!")}</strong>
+          <small>{tr("추가 입자 효과 없이 결과만 보여 줘요.")}</small>
         </div></div>
         <div className="stage-controls">{levels}</div>
       </div>
@@ -366,7 +367,7 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
       <div className="stage-preview">
       <div className="profile-card-sample">
         <PlayerTag name={name} look={worn} me />
-        <small>{own && own !== GUEST_LOOK ? "지금 장착한 다른 꾸미기와 함께 보여요." : "상대 화면과 관전 화면에 이렇게 보여요."}</small>
+        <small>{own && own !== GUEST_LOOK ? tr("지금 장착한 다른 꾸미기와 함께 보여요.") : tr("상대 화면과 관전 화면에 이렇게 보여요.")}</small>
       </div>
       <div className="profile-card-seat" aria-hidden="true"><PlayerTag name={name} look={worn} me tone="me" compact /></div>
       </div>
@@ -377,8 +378,8 @@ export function ItemStage({ item, level, name = "내 닉네임", partnerId, repl
 
 /** Short words for levels that have no own description (boards and emotes share one ladder). */
 const LEVEL_FALLBACK: Partial<Record<ItemDef["category"], readonly string[]>> = {
-  board: ["정적 표면", "움직이는 조명", "굴림·킵·족보 반응"],
-  emote: ["기본 이모티콘", "애니메이션", "강화 애니메이션과 빛"],
+  board: [tr("정적 표면"), tr("움직이는 조명"), tr("굴림·킵·족보 반응")],
+  emote: [tr("기본 이모티콘"), tr("애니메이션"), tr("강화 애니메이션과 빛")],
 };
 
 /**
@@ -395,7 +396,7 @@ export function LevelTabs({ item, level, setLevel, unlocked, onReplay }: { item:
   const locked = (lv: number) => unlocked !== undefined && lv > unlocked;
   return (
     <div className="level-picker">
-      <div className="level-tabs" role="tablist" aria-label="강화 단계 비교" style={{ "--lv-count": item.maxLevel } as CSSProperties}>
+      <div className="level-tabs" role="tablist" aria-label={tr("강화 단계 비교")} style={{ "--lv-count": item.maxLevel } as CSSProperties}>
         {lvls.map((lv) => (
           <button key={lv} id={`${uid}-lv${lv}`} type="button" role="tab" aria-selected={level === lv} aria-controls={`${uid}-desc`}
             className={(level === lv ? "active" : "") + (locked(lv) ? " locked" : "")}
@@ -410,12 +411,12 @@ export function LevelTabs({ item, level, setLevel, unlocked, onReplay }: { item:
               setLevel(next);
               document.getElementById(`${uid}-lv${next}`)?.focus();
             }}>
-            <b>Lv.{lv}</b>{locked(lv) && <small> 잠김</small>}
+            <b>Lv.{lv}</b>{locked(lv) && <small> {tr("잠김")}</small>}
           </button>
         ))}
       </div>
       <p className="level-desc" role="tabpanel" id={`${uid}-desc`} aria-labelledby={`${uid}-lv${level}`}>
-        {desc ?? `Lv.${level} 모습`}
+        {desc ?? tr("Lv.{level} 모습", { level })}
       </p>
     </div>
   );

@@ -2,6 +2,7 @@ import { localeTag } from "./i18n/locale";
 import { observe, actionMask } from "./ppo";
 import { categories, type Game } from "./engine";
 import type { Decision } from "./ai";
+import { tr } from "./i18n/tm";
 export type DistilledName = "Distilled Policy" | "Distilled PPO";
 type Model = {
   format: number;
@@ -84,12 +85,10 @@ export function distilledDecision(state: Game, name: DistilledName): Decision {
       label:
         a >= 32
           ? categories[a - 32]
-          : `고정 ${
-              sorted
+          : tr("고정 {p0}", { p0: sorted
                 .filter((_, i) => a & (1 << i))
                 .map((d) => d.value)
-                .join("·") || "없음"
-            }`,
+                .join("·") || tr("없음") }),
     }))
     .filter((c) => c.value > 0)
     .sort((a, b) => b.value - a.value);
@@ -97,7 +96,7 @@ export function distilledDecision(state: Game, name: DistilledName): Decision {
   const common = {
     value: probabilities[action],
     candidates,
-    note: `${name === "Distilled Policy" ? "DP 교사 모방학습" : "모방학습 초기화 + 실제 보상 PPO"} ${model.steps.toLocaleString(localeTag())}${name === "Distilled Policy" ? "회 업데이트" : " 환경 스텝 체크포인트"} · 마스킹 후 정책 확률`,
+    note: tr("{p0} {p1}{p2} · 마스킹 후 정책 확률", { p0: name === "Distilled Policy" ? tr("DP 교사 모방학습") : tr("모방학습 초기화 + 실제 보상 PPO"), p1: model.steps.toLocaleString(localeTag()), p2: name === "Distilled Policy" ? tr("회 업데이트") : tr(" 환경 스텝 체크포인트") }),
   };
   return action >= 32
     ? { type: "score", category: categories[action - 32], ...common }
