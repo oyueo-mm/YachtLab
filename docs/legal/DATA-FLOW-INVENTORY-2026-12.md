@@ -19,7 +19,7 @@
 | 9 | 신고·제재·이의제기·감사 기록 | ADMIN DO | 가명, IP는 키 있는 HMAC 변환 값 | `admin/store.ts`, `index.ts` `clientKey` | ✅ | |
 | 10 | 요청 제한용 IP | DO 메모리·짧은 행 | `AUTH_SECRET` 키 HMAC(복원 불가) | `index.ts` `clientKey` | ✅ | |
 | 11 | 서버 운영 로그 | Cloudflare Workers Logs | 응용 로그만(오류 코드, 계정 정리 횟수 등. 계정·IP·본문 없음) | `wrangler.toml` `invocation_logs=false`, `redact_query_string=true`, 코드의 `console.*` 전수 확인 | ⚠️→✅ | **보관 기간이 3일→7일로 바뀜**(Cloudflare 문서 2026-12-11 갱신, 요금제 개편 2026-12-01). 방침 4항 고침 |
-| 12 | 이용 통계(PLAY_STATS) | STATS DO 합계 | 합계 숫자만 | `play-stats.ts`, `src/analytics` | ✅ | **운영 켜짐**(`PLAY_STATS="on"`, D-1478, 수동 Worker 승인 뒤). `STATS_CONSENT_MODE="opt-in"`(기본 꺼짐, 동의 전 기기 저장·전송 0), 동의 카드에 만 14세 이상 확인, 철회·거절 시 대기분·유입 원문 삭제. 보존: 서버 합계 90일, 임시 묶음 3일, 기기 대기 14일. 처리 근거는 동의(개인정보위 회신 뒤 문구 확정) |
+| 12 | 이용 통계(PLAY_STATS) | STATS DO 합계 | 합계 숫자만 | `play-stats.ts`, `src/analytics` | ✅ | **운영 꺼짐**(`PLAY_STATS="off"`). Opt-in 코드는 있으나 `STATS_CONSENT_MODE`가 아직 `opt-out`(활성화 PR에서 함께 전환, §3) |
 | 13 | 웹 통계·검색 노출 수집 | GitHub Actions 비공개 저장소, 관리자 화면 | 합계(Cloudflare 영역 통계, Search Console 합계) | `cf-analytics-1`, `seo-search-console.yml` | ✅ | 사이트에 분석 스크립트·픽셀 없음(아래 §2) |
 | 14 | 사이트 주소 이전("이사") | move_box(서버, 암호문) | 암호화됨, 키는 URL `#` 조각 | `move.ts`, `src/move/transfer.ts` | ⚠️→✅ | 최대 10분 임시 보관·1회 수령 시 삭제. 방침 8항에 한 줄 추가 |
 | 15 | 브라우저 저장(localStorage·IndexedDB) | 이용자 기기 | | `src` 전체 `yachtlab.*` 키 | ✅ | 쿠키는 로그인 중 10분 쿠키 하나뿐(클라이언트 `document.cookie` 사용 없음) |
@@ -41,7 +41,7 @@
 |---|---|---|
 | 회원 탈퇴·삭제 | 구현·시험됨(앱 안 계정 삭제, 30일 재가입 쿨다운 기록만 보관) | 오늘의 요트 기록 삭제 폭이 최근 400일 기록으로 제한됨(§4 S-3) |
 | 열람 | 앱 안 내 기록·프로필, 이메일 요청 경로 | |
-| 이용 통계 동의/철회 | Opt-in 코드·동의 카드(14세 이상 확인)·설정 스위치 구현, `STATS_CONSENT_MODE="opt-in"` | 켜는 PR(D-1478)에서 `PLAY_STATS="on"`. 켠 뒤 동의 카드 표시·거절 시 전송 0·철회 시 대기분 삭제 확인 |
+| 이용 통계 동의/철회 | Opt-in 코드·동의 카드·설정 스위치 구현. 모드 상수는 `opt-out` | **PLAY_STATS를 켜는 PR과 같은 PR에서** `STATS_CONSENT_MODE="opt-in"`으로 바꾸고 `tests/stats-consent.test.ts`를 고친다. 지금 바꾸면 기능이 꺼진 상태에서 동의 카드가 떠 오히려 혼란이므로 바꾸지 않음. 카드의 표시 조건에 서버 `playStats` 상태를 묶는 것도 그 PR의 몫 |
 | 만 14세 확인 | 로그인 시작 시 자기 확인(AGE-GATE-1) | 게스트의 나이를 알 수 없어 "14세 미만 근거 없으면 미수집" 원칙과 게스트 통계 수집이 충돌할 수 있음 → **OWNER 결정**(§6) |
 | 광고·행태정보 동의 | 없음(광고 없음) | 광고 트랙과 설계(§5) |
 | 국가별 동의(EEA·영국 등) | 없음 | 해외 사용자 비중(Cloudflare 국가 합계)을 본 뒤 결정, 광고 공급자의 동의 도구 요건과 함께 |

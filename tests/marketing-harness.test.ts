@@ -113,9 +113,9 @@ describe("marketing harness", () => {
 import { gates } from "../scripts/marketing/play-stats-readiness.mjs";
 
 describe("PLAY_STATS readiness", () => {
-  it("reads the real gates: switch on (D-1478), opt-in and age wording closed, release var unreadable here", () => {
+  it("reads the real gates and never reports activation as ready while the switch is off", () => {
     const g = Object.fromEntries(gates().map((x: { id: string; state: string }) => [x.id, x.state]));
-    expect(g["server-switch"]).toBe("on");
+    expect(g["server-switch"]).toBe("off");
     expect(g["opt-in-consent"]).toBe("closed");
     expect(g["consent-age-wording"]).toBe("closed");
     expect(g["legal-release-var"]).toBe("unknown");
