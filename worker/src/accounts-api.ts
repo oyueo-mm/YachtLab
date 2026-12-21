@@ -123,6 +123,9 @@ export interface UserApi {
   claimAttendance?(): Promise<RewardResult>;
   claimReward?(txId: string | "all"): Promise<RewardResult>;
   redeemCode?(code: string): Promise<RewardResult>;
+  /** ONBOARDING-1 new-player missions (optional like the other C5 routes). */
+  onboardingStatus?(): Promise<RewardResult>;
+  reportOnboarding?(mission: unknown): Promise<RewardResult>;
 }
 export type RewardResult = ({ ok: true } & Record<string, unknown>) | { ok: false; code: string; message: string };
 /** Status of a refused reward request. */
@@ -513,12 +516,14 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
   if (path === "/api/me/economy" && method === "GET" && user.economy) return econ(await user.economy(ledgerLimit(url.searchParams.get("ledger"))));
   if (path === "/api/me/shop/draw" && method === "GET" && user.drawStatus) return econ(await user.drawStatus());
   /* ---------------- C5 rewards: attendance, streaks, reward inbox, redeem codes ---------------- */
+  const rewardsOff = () => fail(404, "RETENTION_OFF", "출석·연속 활동 보상은 아직 준비 중이에요.");
   const rewardReply = (r: RewardResult) => {
     if (!r.ok) return fail(REWARD_STATUS[r.code] ?? 400, r.code, r.message);
     const { ok: _ok, ...rest } = r;
     return reply(200, rest);
   };
-  if (path === "/api/me/rewards" && method === "GET") return user.rewards ? rewardReply(await user.rewards()) : fail(404, "RETENTION_OFF", "출석·연속 활동 보상은 아직 준비 중이에요.");
+  if (path === "/api/me/rewards" && method === "GET") return user.rewards ? rewardReply(await user.rewards()) : rewardsOff();
+  if (path === "/api/me/onboarding" && method === "GET") return user.onboardingStatus ? rewardReply(await user.onboardingStatus()) : rewardsOff();
   if (method !== "POST") return fail(404, "NOT_FOUND", "없는 주소입니다.");
   // ADMIN-1: a suspended account may still read, sign out and delete itself — nothing else.
   if (me.suspended && path !== "/api/me/logout" && path !== "/api/me/logout-all" && path !== "/api/me/delete") return fail(403, "SUSPENDED", SUSPENDED_MESSAGE);
@@ -535,8 +540,13 @@ export async function handleAccountRoute(request: Request, url: URL, cfg: AuthCo
     if (me.restricted) return fail(403, "RESTRICTED", SUSPENDED_MESSAGE);
     return reply(200, await issueSocketToken(cfg.secret, me.userId, Date.now()));
   }
+  if (path === "/api/me/onboarding/report") {
+    if (!user.reportOnboarding) return rewardsOff();
+    const input = await body(request, 512);
+    return rewardReply(await user.reportOnboarding(input.mission));
+  }
   if (path === "/api/me/rewards/attendance" || path === "/api/me/rewards/claim" || path === "/api/me/rewards/redeem") {
-    if (!user.rewards) return fail(404, "RETENTION_OFF", "출석·연속 활동 보상은 아직 준비 중이에요.");
+    if (!user.rewards) return rewardsOff();
     const input = await body(request, 1024);
     if (path === "/api/me/rewards/attendance") return rewardReply(await user.claimAttendance!());
     if (path === "/api/me/rewards/claim") {

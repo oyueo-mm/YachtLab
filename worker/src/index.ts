@@ -10,11 +10,13 @@ import { EconomyStore, type EconSql, type GuestMergePayload, type Quote } from "
 import { GUEST_ID, GUEST_WALLET_POLICY, GuestWalletStore, guestIdFromKey } from "./guest-wallet";
 import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline-play";
 import type { OfflineDifficulty, OfflineMode } from "../../src/economy/live/offline";
-import { RewardGrants, type GrantRecord } from "./grants";
+import { APPROVED_SOURCES, RewardGrants, type GrantRecord, type GrantSource } from "./grants";
 import { RetentionStore, type DailyContentActivity } from "./retention";
+import { OnboardingStore } from "./onboarding";
+import { isMissionId, missionDef, ONBOARDING_EQUIP_SLOTS, type MissionId } from "../../src/economy/onboarding/policy";
 import { guestTag, type DailyEvent, type RewardInput } from "../../src/economy/live/rewards";
 import { ECONOMY } from "../../src/economy/live/config";
-import { itemById } from "../../src/economy/live/catalog";
+import { DEFAULT_LOADOUT, itemById } from "../../src/economy/live/catalog";
 
 /** Coin balance bucket for the privacy-light balance distribution. */
 const bucket = (c: number) => (c < 100 ? "0-99" : c < 500 ? "100-499" : c < 2000 ? "500-1999" : c < 10000 ? "2000-9999" : c < 50000 ? "10k-49k" : "50k+");
@@ -132,6 +134,12 @@ export interface Env extends ConfigVars {
    * activation is a separate owner approval (docs/economy/C5-RETENTION-RESEARCH.md §11).
    */
   RETENTION?: string;
+  /**
+   * ONBOARDING-1 rewarded new-player missions (proposal ONB-1, docs/economy/ONBOARDING-MISSIONS-1.md): "on" lets the
+   * `onboarding` grant source pay (needs ECONOMY="on" and RETENTION="on"); anything else — the default — keeps the
+   * missions listed but unpaid. Activation needs the OWNER-confirmed amounts and the policy approval record.
+   */
+  ONBOARDING?: string;
   /**
    * Purchase-like requests (buy / upgrade / slot / draw): "required" refuses requests without the quote
    * fields (CLIENT_UPDATE_REQUIRED); anything else — the default — accepts them (older pages).
@@ -631,6 +639,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   private econ: EconomyStore;
   private grants: RewardGrants;
   private retention: RetentionStore;
+  private onboarding: OnboardingStore;
   private friends: FriendStore;
   private cleanup: CleanupQueue;
   /** SEC-1 2차 INT-7: admin-index / board jobs in a table an older Worker never reads (rollback-safe). */
@@ -647,8 +656,9 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.dailyStore = new DailyPlayStore(this.econSql() as unknown as DailySql);
     this.econ = new EconomyStore(this.econSql());
     // C5-CORE + AR-1 sources can pay (operator, suggestion, redeem codes need the admin switches; daily content: off)
-    this.grants = new RewardGrants(this.econSql(), this.econ);
+    this.grants = new RewardGrants(this.econSql(), this.econ, { enabled: this.grantSources() });
     this.retention = new RetentionStore(this.econSql(), this.grants);
+    this.onboarding = new OnboardingStore(this.econSql(), this.grants);
     this.friends = new FriendStore(this.econSql() as unknown as FriendSql);
     this.cleanup = new CleanupQueue(ctx.storage.sql as unknown as Sql);
     this.extCleanup = new CleanupQueue(ctx.storage.sql as unknown as Sql, EXT_CLEANUP_TABLE);
@@ -657,6 +667,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       this.econ.init();
       this.grants.init();
       this.retention.init();
+      this.onboarding.init();
       this.friends.init();
       this.cleanup.init();
       this.extCleanup.init();
@@ -726,6 +737,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const coins = DAILY_CHALLENGE_REWARDS[mode as keyof typeof DAILY_CHALLENGE_REWARDS];
     const r = this.grants.issue(p.userId, { txId: `daily-challenge:${date}:${mode}`, source: "daily-content", coins, gems: 0, policyVersion: DAILY_REWARD_POLICY, label: mode === "official" ? "오늘의 도전 완료" : "오늘의 도전 추가 완료", actor: "system", delivery: "direct" }, now);
     if (r.ok && !r.duplicate) await Promise.all([...grantCounts([r.record]), [`daily.challenge.reward.${mode}`, 1] as [string, number]].map(([k, n]) => this.hub().count(k, n))).catch(() => undefined);
+    if (mode === "official") await this.onboardingEvent("daily");
   }
   async dailyStart(date: string, mode: DailyMode) {
     const p = this.store.profile();
@@ -841,6 +853,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     // DAILY-REWARD-1: only the FIRST answer of a puzzle is graded for the record, so only a correct first answer can pay
     // (a retry of the same answer re-runs the idempotent grant, so a failed payout heals; a paid one is a duplicate)
     const paid = stored.result.correct ? this.payDailyPuzzle(date, stored.result.puzzleId) : null;
+    if (stored.result.correct && !stored.result.puzzleId.startsWith("rerun:")) await this.onboardingEvent("puzzle");
     // OPS counters (no account id): clears and coins per level, all-clears, and the shared `grant.daily-content.*` issuance counters
     if (stored.first) await this.hub().count(`daily.puzzle.${stored.result.correct ? "clear" : "miss"}.${puzzleById(stored.result.puzzleId)?.level ?? "unknown"}`).catch(() => undefined);
     if (stored.retried) await this.hub().count(`daily.puzzle.retry.${stored.result.correct ? "clear" : "miss"}`).catch(() => undefined);
@@ -985,6 +998,10 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   private get economyOn() {
     return this.env.ECONOMY === "on";
   }
+  /** The grant sources this account object may pay: the approved ones, plus `onboarding` only with ONBOARDING=on (ONB-1). */
+  private grantSources(): ReadonlySet<GrantSource> {
+    return this.env.ONBOARDING === "on" ? new Set([...APPROVED_SOURCES, "onboarding"] as GrantSource[]) : APPROVED_SOURCES;
+  }
   private get retentionOn() {
     return this.economyOn && this.env.RETENTION === "on";
   }
@@ -1100,7 +1117,9 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return this.econAction("buy", (u, n) => this.econ.buy(u, itemId, currency, requestId, n, quote), () => [`buy.${tier}.${currency === "gems" ? "gems" : "coins"}`, ...(itemById(itemId) ? [`item.${itemById(itemId)!.id}`] : [])]);
   }
   async claimStarter(itemId: unknown) {
-    return this.econAction("starter", (u, n) => this.econ.claimStarter(u, itemId, n), () => ["shop.starter"]);
+    const r = await this.econAction("starter", (u, n) => this.econ.claimStarter(u, itemId, n), () => ["shop.starter"]);
+    if (r.ok) await this.onboardingEvent("starter");
+    return r;
   }
   async upgrade(itemId: unknown, requestId: string, quote: Quote = {}) {
     return this.econAction("upgrade", (u, n) => this.econ.upgrade(u, itemId, requestId, n, quote), () => {
@@ -1112,7 +1131,13 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return this.econAction("slot", (u, n) => this.econ.buySlot(u, kind, currency, requestId, n, quote), () => `slot.${kind === "chat" ? "chat" : "emote"}`);
   }
   async setLoadout(loadout: unknown) {
-    return this.econAction("loadout", (u, n) => this.econ.setLoadout(u, loadout, n));
+    const r = await this.econAction("loadout", (u, n) => this.econ.setLoadout(u, loadout, n));
+    // ONBOARDING-1: any cosmetic slot that differs from the default look counts as "equipped something"
+    if (r.ok) {
+      const l = r.snapshot.loadout as Record<string, unknown>;
+      if (ONBOARDING_EQUIP_SLOTS.some((k) => l[k] !== (DEFAULT_LOADOUT as Record<string, unknown>)[k])) await this.onboardingEvent("equip");
+    }
+    return r;
   }
   async rerollQuest(index: number | "all", period: "daily" | "weekly" = "daily", expected?: number) {
     return this.econAction("reroll", (u, n) => this.econ.rerollQuest(u, index, n, period, expected), () => "quest.reroll");
@@ -1151,6 +1176,37 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       wallet: this.econ.balance(),
       ...(changed ? { snapshot: this.econ.snapshot(userId, now) } : {}),
     };
+  }
+  /** One server-seen mission event: pays what it earns (ONB-1) and counts it (no ids). Never throws into the caller's flow. */
+  private async onboardingEvent(id: MissionId): Promise<void> {
+    try {
+      if (!this.retentionOn || !this.onboarding.enabled) return;
+      const p = this.store.profile();
+      if (!p) return;
+      const now = Date.now();
+      if (this.member.standing(now).suspended) return;
+      this.welcome(now);
+      const paid = this.onboarding.event(p.userId, p.createdAt, id, now);
+      if (paid.length) await Promise.all([...grantCounts(paid), [`onboarding.mission.${id}`, 1] as [string, number]].map(([k, n]) => this.hub().count(k, n))).catch(() => undefined);
+    } catch (e) {
+      console.error("ONBOARDING_EVENT_FAILED", id, e instanceof Error ? e.message : String(e));
+    }
+  }
+  /** GET /api/me/onboarding — the checklist (listed even while payouts are off; `enabled` says whether it pays). */
+  async onboardingStatus() {
+    const gate = this.retentionGate();
+    if (gate) return gate;
+    const p = this.store.profile()!;
+    return { ok: true as const, onboarding: this.onboarding.view(p.createdAt, Date.now()) };
+  }
+  /** POST /api/me/onboarding/report — a client-side experience (tutorial, shop preview, review). Once per account, inside the 14-day window. */
+  async reportOnboarding(id: unknown) {
+    const gate = this.retentionGate();
+    if (gate) return gate;
+    if (!isMissionId(id) || missionDef(id).kind !== "client") return { ok: false as const, code: "INVALID", message: "Unknown mission." };
+    const p = this.store.profile()!;
+    await this.onboardingEvent(id);
+    return { ok: true as const, onboarding: this.onboarding.view(p.createdAt, Date.now()), snapshot: this.econ.snapshot(p.userId, Date.now()) };
   }
   private retentionGate(): { ok: false; code: string; message: string } | null {
     if (!this.retentionOn) return { ok: false, code: "RETENTION_OFF", message: "출석·연속 활동 보상은 아직 준비 중이에요." };
@@ -1474,10 +1530,12 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.econ = new EconomyStore(this.econSql());
     this.econ.init();
     // SEC-1 2차 ECO-1: the C5 stores too (their tables were dropped, and they hold the old EconomyStore)
-    this.grants = new RewardGrants(this.econSql(), this.econ);
+    this.grants = new RewardGrants(this.econSql(), this.econ, { enabled: this.grantSources() });
     this.grants.init();
     this.retention = new RetentionStore(this.econSql(), this.grants);
     this.retention.init();
+    this.onboarding = new OnboardingStore(this.econSql(), this.grants);
+    this.onboarding.init();
     this.friends = new FriendStore(this.econSql() as unknown as FriendSql);
     this.friends.init();
     this.socialStore.reset();
@@ -1594,6 +1652,11 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       return receipt.quests.length || receipt.grants.length || receipt.achievements?.length || receipt.limit ? receipt : undefined;
     }));
     const result = settlement.current;
+    // ONBOARDING-1: a rewarded, server-verified match ticks "first match", and a friend match "friend" (self-play and capped matches are never reason "ok")
+    if (result?.reason === "ok" && record.source === "server" && record.verification === "server-verified") {
+      await this.onboardingEvent("match");
+      if (record.kind === "friend") await this.onboardingEvent("friend");
+    }
     if (result) {
       // Privacy-light operations counters (no ids): issuance, quests, achievements, daily actives.
       const coins = result.grants.reduce((a, g) => a + g.coins, 0);

@@ -1,3 +1,4 @@
+import { display } from "./i18n/hook";
 export const categories = [
   "aces",
   "deuces",
@@ -13,19 +14,21 @@ export const categories = [
   "yacht",
 ] as const;
 export type Category = (typeof categories)[number];
+/** Shared with the Worker, so it cannot import the client catalogue: `tr` goes through the display hook. */
+const tr = (source: string): string => display.tr(source);
 export const names: Record<Category, string> = {
-  aces: "에이스 (1)",
-  deuces: "듀스 (2)",
-  threes: "트리플 (3)",
-  fours: "쿼드 (4)",
-  fives: "펜타 (5)",
-  sixes: "헥사 (6)",
-  choice: "초이스",
-  four: "포커",
-  full: "풀 하우스",
-  small: "스몰 스트레이트",
-  large: "라지 스트레이트",
-  yacht: "요트",
+  get aces() { return tr("에이스 (1)"); },
+  get deuces() { return tr("듀스 (2)"); },
+  get threes() { return tr("트리플 (3)"); },
+  get fours() { return tr("쿼드 (4)"); },
+  get fives() { return tr("펜타 (5)"); },
+  get sixes() { return tr("헥사 (6)"); },
+  get choice() { return tr("초이스"); },
+  get four() { return tr("포커"); },
+  get full() { return tr("풀 하우스"); },
+  get small() { return tr("스몰 스트레이트"); },
+  get large() { return tr("라지 스트레이트"); },
+  get yacht() { return tr("요트"); },
 };
 export type Card = Partial<Record<Category, number>>;
 export type Die = { id: number; value: number; held: boolean };
