@@ -19,7 +19,7 @@ YachtDiceLab is a dice game you play in a web browser on PC, phone or tablet. Ro
 
 - Play against an AI with five difficulty levels
 - Pass and play on one device
-- Invite friends with a link or a 6-digit code (2 to 20 players)
+- Invite friends with a link or a 6-character code (2 to 20 players)
 - Customize your dice and boards
 - Free to play, no sign-up needed to start
 
@@ -34,7 +34,7 @@ YachtDiceLab（ヨットダイスラボ）は、PC・スマホ・タブレット
 
 - 5段階の強さのAIと対戦
 - 1台の端末で交代しながら対戦
-- 招待リンクか6桁のコードでフレンドと対戦（2〜20人）
+- 招待リンクか6文字のコードでフレンドと対戦（2〜20人）
 - サイコロとボードのカスタマイズ
 - 無料、登録なしですぐ遊べます
 
