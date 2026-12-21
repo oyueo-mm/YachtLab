@@ -601,10 +601,10 @@
           "note": "총괄이 바꿀 수 없다. 기본 모델은 OWNER 설정"
         },
         {
-          "lever": "start_thread effort",
+          "lever": "start_thread effort·model",
           "who": "coordinator",
           "applies": "새 스레드",
-          "note": "model 인자는 과거 거부된 이력(DEVOPS-4)이라 effort만 확인된 수단"
+          "note": "코디네이터의 start_thread 도구 정의에 model 인자가 있다(12-21 코디네이터 확인, 사용자가 특정 모델을 요청했을 때만 사용). 과거 거부 이력(DEVOPS-4)이 있어 동작은 미확인이고 첫 시험 결과를 기록한다. 확인된 수단은 effort"
         },
         {
           "lever": "Agent 도구 model 별칭(sonnet·opus·haiku·fable)",
