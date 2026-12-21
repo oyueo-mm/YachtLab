@@ -139,7 +139,7 @@ test("온라인: 상대 입장 효과음은 새 입장에만 한 번, 재접속�
     await expect(player.getByRole("img", { name: "박수" }).or(player.locator(".table-feed .feed-text[aria-label=박수]"))).toBeVisible();
     await expect.poll(async () => (await sounds(player)).filter((name) => name === "emote" || name === "emoteLv3").length).toBe(1);
   }
-  await b.getByRole("button", { name: /^더보기/ }).click();
+  await b.getByRole("button", { name: /^빠른 반응/ }).click();
   await b.getByLabel("다른 사람 메시지 숨기기").check();
   await b.keyboard.press("Escape");
   await quickSend(a, "좋아요");

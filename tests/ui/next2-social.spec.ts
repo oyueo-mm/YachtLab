@@ -2,7 +2,7 @@ import { returningVisitorState } from "./visitor";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 import { fakeLogin, startFakeIdp, type FakeIdp } from "../helpers/fake-idp";
-import { quickSend } from "./helpers";
+import { quickFirstEmote, quickSend } from "./helpers";
 
 /**
  * NEXT-2 add-on §1–§2 in a real online match (isolated local Worker + fake sign-in, two members):
@@ -105,7 +105,7 @@ for (const [label, size, touch] of [["태블릿 가로", { width: 1024, height: 
       const targets = r(phone ? ".roll-button, .game-grid > .scoreboard, .dice-hold-area" : ".game-board .die-button, .roll-button, .game-grid > .scoreboard, .dice-hold-area");
       return { shown: feed.length, covers: feed.some((f) => targets.some((t) => hit(f, t))) };
     });
-    await b.locator(".quick-cell.is-emote").first().click();
+    await quickFirstEmote(b);
     const emote = a.locator(".anchored-feed .feed-msg.emote .emote-glyph");
     await expect(emote).toBeVisible({ timeout: 8000 });
     await a.waitForTimeout(500);
