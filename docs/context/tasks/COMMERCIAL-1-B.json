@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-hnxgxp",
   "prs": [],
   "head": null,
-  "last_success_step": "법령 원문 대조(A)와 일반과세 추천 검증·정정",
+  "last_success_step": "12-21 추가 원문 대조(통신판매 면제 고시, 접속기록 보관 기준, 약관규제법 제7조, 민법 제5조)",
   "tests": [
     {
       "name": "node scripts/context/task-state.mjs check",
@@ -32,9 +32,9 @@
   "approvals": [],
   "wait": {
     "kind": "external_reply",
-    "detail": "게임위 Q3 회신, 병무청·부대 확인(OWNER)"
+    "detail": "게임위 Q3 회신, 세무서 업종·간이과세 배제 확인, 병무청·소속 기관 확인(모두 OWNER)"
   },
-  "updated_at": "2026-12-14T13:11:22Z",
+  "updated_at": "2026-12-21T22:07:28Z",
   "next_steps": [
     "게임위 Q3 회신 반영",
     "군 복무 확인 결과로 §5 갱신"
