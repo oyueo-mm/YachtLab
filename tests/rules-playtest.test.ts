@@ -60,3 +60,12 @@ describe("2:2 팀전", () => {
     expect(() => teamStandings({ cards: [{}, {}] })).toThrow();
   });
 });
+
+import { sanitizeLocalSetup } from "../src/setup";
+describe("팀전 설정", () => {
+  it("team은 4명일 때만 유지된다", () => {
+    expect(sanitizeLocalSetup({ count: 4, team: true }).team).toBe(true);
+    expect(sanitizeLocalSetup({ count: 3, team: true }).team).toBe(false);
+    expect(sanitizeLocalSetup({ count: 4 }).team).toBe(false);
+  });
+});

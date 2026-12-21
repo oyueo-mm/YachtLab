@@ -32,6 +32,7 @@ import { useGameSounds, useThrowGesture } from "./game-feel";
 import { Celebrate } from "./ui/Celebrate";
 import { ConfirmDialog, type PendingAction } from "./ui/ConfirmDialog";
 import { Segmented } from "./ui/kit";
+import { seatsOf, teamOf, teamStandings, winningTeams } from "./rules/team-mode";
 import { orderPlayers, type LocalOrder } from "./setup";
 import { useDiceBusy } from "./useDiceBusy";
 import { announceScore, clearScoreFx } from "./score-fx";
@@ -57,6 +58,7 @@ const asPlayers = (names: string[]) => names.map((name) => ({ type: "human" as c
 export default function LocalGame({
   players: inputNames,
   order,
+  team = false,
   onChangeSetup,
   onLeave,
   onProgress,
@@ -64,12 +66,15 @@ export default function LocalGame({
   /** Final names in input order (already de-duplicated / defaulted). */
   players: string[];
   order: LocalOrder;
+  /** 2:2 팀전(4명, 좌석 0·2 = A팀, 1·3 = B팀). 입력 순서를 그대로 쓴다. */
+  team?: boolean;
   onChangeSetup: () => void;
   onLeave: () => void;
   onProgress?: (inProgress: boolean) => void;
 }) {
-  const [names, setNames] = useState(() => orderPlayers(inputNames, order));
+  const [names, setNames] = useState(() => (team && inputNames.length === 4 ? inputNames : orderPlayers(inputNames, order)));
   const count = names.length;
+  const teamPlay = team && count === 4;
   // OFFLINE-I: a server ticket seeds the game when one is at hand (one device, one wallet; paid after verification)
   const ticket = useRef<HeldTicket | null>(null);
   const [offline, setOffline] = useState<OfflineOutcome | null>(null);
@@ -171,6 +176,8 @@ export default function LocalGame({
     setMobileScoreOpen(false);
   };
   const standings = state.done ? multiStandings(state) : [];
+  const teams = teamPlay ? teamStandings(state) : [];
+  const winnerSeats = teamPlay && state.done ? winningTeams(state).flatMap((t) => seatsOf(t)).sort() : state.winners;
   const gesture = useThrowGesture(canAct && state.rolls < 3 && !allDiceHeld(state), () => act({ type: "roll" }));
   const yachtReady = useYachtReady(state.dice, state.rolls, !state.done && state.cards[state.player]?.yacht === undefined);
   const celebration = useGameSounds(state.cards, state.done, state.done ? "win" : null);
@@ -182,7 +189,7 @@ export default function LocalGame({
     return {
       mode: "local",
       seats: names.map((name, i) => ({ id: ids[i], name, kind: "human" as const, card: { ...state.cards[i] } })),
-      winners: state.winners.map((i) => ids[i]),
+      winners: winnerSeats.map((i) => ids[i]),
       steps: stepsFromCards(cardsHistoryFromMulti(record.current), ids),
       startedAt: Date.parse(record.current.metadata.createdAt) || null,
       endedAt: Date.now(),
@@ -222,6 +229,23 @@ export default function LocalGame({
       </div>
       <div className={"game-grid multi-game-grid " + (count <= 4 ? "multi-small" : count <= 8 ? "multi-medium" : "multi-wide")} style={{ "--np": count } as React.CSSProperties}>
         <div className="game-left">
+          {teamPlay && (
+            <div className="multi-player-strip team-strip" aria-label={tr("팀 점수 요약")}>
+              {([0, 1] as const).map((t) => {
+                const row = teams.find((r) => r.team === t)!;
+                const mine = !state.done && teamOf(state.player) === t;
+                return (
+                  <div key={t} className={"multi-player-chip team-chip team-" + (t === 0 ? "a" : "b") + (mine ? " selected" : "")}>
+                    <span>{t === 0 ? tr("A팀") : tr("B팀")} · {seatsOf(t).map((i) => names[i]).join(" + ")}</span>
+                    <strong>
+                      <ScoreTotal value={row.points} />
+                      <small>{tr("점")}</small>
+                    </strong>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {count === 2 && (
             <div className="multi-player-strip" aria-label={tr("참가자 점수 요약")} ref={railRef}>
               {state.cards.map((card, i) => (
@@ -271,10 +295,15 @@ export default function LocalGame({
               {!state.done && !rolling && state.rolls === 3 && <p>{tr("점수 칸을 선택하세요")}</p>}
               {keys.label && <p className="kbd-pick" role="status">{keys.label}</p>}
             </div>
+            {state.done && teamPlay && (
+              <p className="team-result" role="status">
+                {teams[0].rank === teams[1].rank ? tr("무승부") : (teams[0].team === 0 ? tr("A팀") : tr("B팀")) + " " + tr("승리")} · {teams.map((r) => (r.team === 0 ? "A " : "B ") + r.points).join(" : ")}
+              </p>
+            )}
             {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}
             {state.done && resultInput && (
               <MatchResultPanel key={record.current!.metadata.id} waiting={!!celebration} input={resultInput} review={count === 2 ? () => fromMultiReplay(record.current!) : count <= 4 ? () => { const r = fromMultiReplayN(record.current!); return typeof r === "string" ? undefined : r; } : undefined}
-                {...(state.winners.length === 1 ? winEffect(look, record.current!.metadata.id) : null)}
+                {...(winnerSeats.length === (teamPlay ? 2 : 1) ? winEffect(look, record.current!.metadata.id) : null)}
                 actions={{
                   onRematch: restart,
                   rematchLabel: tr("한 번 더 플레이"),
