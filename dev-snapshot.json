@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 262,
-  "active": 154,
+  "tasks": 263,
+  "active": 155,
   "byStage": {
    "done": 96,
    "deploy": 9,
    "dev": 55,
-   "verify": 75,
+   "verify": 76,
    "merge": 8,
    "research": 13,
    "plan": 1,
@@ -10306,6 +10306,62 @@
    ]
   },
   {
+   "id": "ONBOARDING-1",
+   "goal": "OWNER 12-21 지시 2번: 신규 이용자 보상형 온보딩 미션(기존 보상 재사용, 이중 지급·어뷰징 방지, 경제 시뮬레이션 제안)",
+   "cycle": "OWNER-12-21",
+   "track": "F 경제",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Build rewarded new-player onboarding missions",
+   "branch": "claude/project-thread-m9001t",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-21T08:59:01Z",
+   "lastStep": "구현(기본 꺼짐)·시험·시뮬레이션·문서 완료, PR 대기",
+   "nextStep": "PR 생성",
+   "remaining": 3,
+   "remainingFirst": [
+    "독립 검증(경제·보안, high: grants·정책 승인 기록)",
+    "OWNER 금액 확정과 ONBOARDING=on 승인",
+    "수동 Worker 승인(D-143)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "미션 금액 확정과 ONBOARDING=on",
+     "state": "pending"
+    },
+    {
+     "item": "수동 Worker 승인(grants 지문)",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "기존 보상이 있는 단계는 새 코인 없이 체크만, 새 코인 최대 260코인·10보석, 기본 꺼짐"
+   ]
+  },
+  {
    "id": "ONBOARDING-2",
    "goal": "신규 사용자 규칙·플레이 튜토리얼: 최초 접속 경험 여부 선택, 규칙 학습(목표·턴·굴림·킵/해제·기록·12족보·63점 보너스·승리)과 인터랙티브 연습, 모든 진입 경로(초대 링크 포함) 지원, 다시 보기",
    "cycle": "NEXT-3",
@@ -15124,6 +15180,32 @@
    },
    {
     "state": "prep",
+    "category": "decision",
+    "action": "미션 금액 확정과 ONBOARDING=on",
+    "detail": null,
+    "tasks": [
+     "ONBOARDING-1"
+    ],
+    "sources": [
+     "tasks/ONBOARDING-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
+    "category": "worker",
+    "action": "수동 Worker 승인(grants 지문)",
+    "detail": null,
+    "tasks": [
+     "ONBOARDING-1"
+    ],
+    "sources": [
+     "tasks/ONBOARDING-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
     "category": "worker",
     "action": "Worker 운영 배포(worker-production-approval)",
     "detail": "D-143",
@@ -15339,7 +15421,7 @@
   ]
  },
  "decisions": {
-  "total": 699,
+  "total": 700,
   "latest": [
    {
     "n": 1590,
@@ -15522,6 +15604,12 @@
     "file": "docs/context/decisions/D-1502.md"
    },
    {
+    "n": 1501,
+    "id": "D-1501",
+    "title": "ONBOARDING-1: 신규 이용자 보상형 미션을 기존 RewardGrants 위에 기본 꺼짐으로 구현한다",
+    "file": "docs/context/decisions/D-1501.md"
+   },
+   {
     "n": 1500,
     "id": "D-1500",
     "title": "주간 퀘스트 풀을 28종으로 늘리고 월간 도전 11종(3칸, ×0.5·코인만)과 신규 업적 34종을 신설하되, 보상 단가는 올리지 않고 플레이 이력 기반으로 배정하며 폐기된 서버 AI를 조건에서 뺀다.",
@@ -15574,12 +15662,6 @@
     "id": "D-1483",
     "title": "광고 동의 UI를 기능 꺼짐 상태로 구현한다(COMMERCIALIZATION-1 트랙 C).",
     "file": "docs/context/decisions/D-1483.md"
-   },
-   {
-    "n": 1482,
-    "id": "D-1482",
-    "title": "로그인 세션을 공식 사이트에서 HttpOnly 쿠키로 보관한다(COMMERCIALIZATION-1 트랙 C).",
-    "file": "docs/context/decisions/D-1482.md"
    }
   ],
   "legacyCount": 431
