@@ -48,6 +48,9 @@
     "퍼널 서버 지표 갭 분석"
   ],
   "tests": [
-    "tests/ops-alerts.test.ts"
+    {
+      "name": "tests/ops-alerts.test.ts",
+      "result": "pass"
+    }
   ]
 }
