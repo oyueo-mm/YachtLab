@@ -69,3 +69,12 @@ describe("팀전 설정", () => {
     expect(sanitizeLocalSetup({ count: 4 }).team).toBe(false);
   });
 });
+
+import { standingsOf } from "../src/match-result/model";
+describe("팀전 결과 순위", () => {
+  it("팀 합계 순으로 순위를 매기고 같은 팀은 같은 순위", () => {
+    const seat = (id: string, total: number, teamPoints: number) => ({ id, name: id, card: {}, total, teamPoints });
+    const rows = standingsOf([seat("a1", 40, 90), seat("b1", 64, 80), seat("a2", 50, 90), seat("b2", 16, 80)], ["a1", "a2"]);
+    expect(rows.map((r) => [r.seat.id, r.rank])).toEqual([["a2", 1], ["a1", 1], ["b1", 3], ["b2", 3]]);
+  });
+});
