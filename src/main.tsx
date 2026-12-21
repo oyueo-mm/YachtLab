@@ -2,6 +2,7 @@
 import { labBoot, labFailureText } from "./testlab/boot";
 // LANG-EN-1: the language and its catalogues are settled (top-level await) before App and the translating modules evaluate.
 import "./i18n/boot";
+import { getLocale } from "./i18n/locale";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
@@ -55,6 +56,9 @@ import { captureTrafficClass, excludedFromStats } from "./analytics/traffic-clas
 import { getSettings } from "./settings";
 import { onlineServerUrl, serverFeatures } from "./online/client";
 import { preboot } from "./move/preboot";
+
+// LANG-EN-1: shared catalogue data (item names, achievements, ...) is translated once for non-Korean languages.
+if (getLocale() !== "ko") (await import("./i18n/localize-data")).localizeData();
 
 if (labBoot) {
   // TEST-LAB-1: a lab seat page is only the game: no old-address move, service worker, install offer, campaign
