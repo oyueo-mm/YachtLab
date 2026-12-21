@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain ESM scripts without types
-import { diagnose, deployChain, retryCapReached, render, DEFAULTS, collectionStatus, renderCollection, COLLECTION } from "../scripts/ci/stall-watch.mjs";
+import { diagnose, deployChain, retryCapReached, render, DEFAULTS, collectionStatus, renderCollection, COLLECTION, pendingApprovals } from "../scripts/ci/stall-watch.mjs";
 // @ts-expect-error plain ESM scripts without types
 import { planQueue } from "../scripts/ci/merge-queue.mjs";
 
@@ -106,5 +106,28 @@ describe("web statistics collection watch", () => {
   it("renders a healthy and a delayed state in Korean", () => {
     expect(renderCollection(status([run(5)]))).toContain("정상");
     expect(renderCollection(status([run(20)]))).toContain("지연");
+  });
+});
+
+describe("ready OWNER approvals are never silently left waiting (D-1539, incident H-022)", () => {
+  const run = (id: number, createdMin: number, o: Record<string, any> = {}) => ({ id, name: "Deploy YachtLab Online Worker (manual)", status: "waiting", created_at: ago(createdMin), html_url: `https://github.com/o/r/actions/runs/${id}`, ...o });
+  it("the incident: a manual Worker release waiting ~2 hours is reported with its link, even though the PR queue looked healthy", () => {
+    const d = diag([R(1, { waiting: [], state: "ready", autoMerge: true, updatedAt: ago(2) })]);
+    const a = pendingApprovals([run(50818760289, 125)], { now: NOW });
+    expect(a).toEqual([expect.objectContaining({ id: 50818760289, minutes: 125, late: true, url: expect.stringContaining("50818760289") })]);
+    const text = render(d, [], a);
+    expect(text).toContain("OWNER 승인 대기");
+    expect(text).toContain("지금 OWNER에게 직접 전달");
+    expect(text).not.toContain("정체 없음");
+  });
+  it("a fresh waiting run is listed as a link to hand over but is not yet late; non-waiting runs are ignored", () => {
+    const a = pendingApprovals([run(1, 5), run(2, 125, { status: "in_progress" }), run(3, 200, { status: "completed" })], { now: NOW });
+    expect(a).toHaveLength(1);
+    expect(a[0].late).toBe(false);
+    expect(render(diag([]), [], a)).toContain("링크 전달 대상");
+  });
+  it("sorted oldest first, and the threshold is the shared approvalMin", () => {
+    const a = pendingApprovals([run(1, DEFAULTS.approvalMin - 1), run(2, DEFAULTS.approvalMin)], { now: NOW });
+    expect(a.map((x: any) => [x.id, x.late])).toEqual([[2, true], [1, false]]);
   });
 });
