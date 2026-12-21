@@ -65,3 +65,9 @@ OWNER 요청(CUSTOMER-FIRST & GROWTH-2 §10). **이 문서는 설계·구현 기
 - 같은 함수(`src/admin/report/shape.ts`)를 서버와 콘솔이 쓴다.
 - 크기 실측(시험 픽스처, 문자 수, 운영 실데이터 아님): 들여쓰기 전체 JSON 39,658 → 압축 전체 26,140(−34%) → 압축 핵심 요약 16,751(−58%) → 압축 변경분 7,245(−82%). 토큰 수는 측정하지 못했고(대략 문자 수의 1/3 안팎은 추정), Claude in Chrome 작업 시간 절감도 측정하지 못했다. 여러 화면(통계 5개+이용 행동+웹 통계+검색 노출 등)을 도는 대신 화면 1개에서 한 번 만들 수 있다는 구조적 차이만 확인했다.
 - **Claude가 브라우저를 반복 조작하지 않는 방법:** 현재는 관리자 패스키 세션이 필요해 사람이 연 관리자 탭에서만 읽을 수 있다. 외부 호출용 읽기 전용 토큰·원격 MCP는 새 시크릿·권한 확대라 구현하지 않았다. OWNER 승인과 보안 검증 뒤 별도 작업으로만 진행한다(§6).
+
+## 8. 통계 전용 읽기 토큰 (STATS-TOKEN-1, D-1602)
+
+클라우드 세션이 브라우저 없이 같은 보고서를 읽는 길. `GET /api/admin/stats-read/report?days=7&view=summary&compact=1` + `Authorization: Bearer ystat1.…`. 쿼리는 §7과 같다(`audience`·`view`·`compact`·`sections`·`from`·`to`·`compare`). 이 토큰은 이 경로 외에는 아무 권한도 없다(다른 경로는 404). 서버는 secret의 해시만 저장하고, 만료(기본 30일, 최대 90일)·동시 3개·하루 200회·분당 12회·즉시 폐기·접근 기록(`stats.report.token`)을 둔다. 발급·폐기는 owner + 패스키 확인이며 secret은 한 번만 보인다.
+
+운영: ① owner가 "통계 내보내기" 화면에서 토큰을 만들어 ② 클라우드 환경 시크릿(예: `YACHT_STATS_TOKEN`)에 직접 등록하고(채팅·저장소에 붙여 넣지 않음) ③ 세션에서 `curl -H "Authorization: Bearer $YACHT_STATS_TOKEN" <관리자 호스트>/api/admin/stats-read/report?...`로 읽는다. 환경의 네트워크 정책이 관리자 호스트(workers.dev)를 허용해야 한다. 만료 전 새 토큰으로 교체하고 이전 토큰을 폐기한다.

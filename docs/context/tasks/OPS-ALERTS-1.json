@@ -9,7 +9,7 @@
   "branch": "claude/project-thread-8dpx8u",
   "prs": [],
   "head": null,
-  "last_success_step": "evaluateAlerts·/api/ops/alerts·ops-status 연결, 단위 시험 통과",
+  "last_success_step": "evaluateAlerts·/api/ops/alerts·ops-status 연결, 단위 시험 통과 · STATS-TOKEN-1 구현·시험 7개 통과(D-1602)",
   "approvals": [
     {
       "item": "PLAY_STATS 활성화",
@@ -19,7 +19,8 @@
   ],
   "next_steps": [
     "#762 병합 뒤 브랜치를 main에서 다시 시작해 REPORT-EXPORT 커밋을 새 PR로",
-    "배포 뒤 /api/ops/alerts·관리자 내보내기 확인"
+    "배포 뒤 /api/ops/alerts·관리자 내보내기 확인",
+    "STATS-TOKEN-1: 보안 검증 뒤 Worker 승인·토큰 발급·시크릿 등록(OWNER)"
   ],
   "metrics": {
     "owner_questions": 0,
