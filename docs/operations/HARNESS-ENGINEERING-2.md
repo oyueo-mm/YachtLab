@@ -181,3 +181,7 @@ OWNER 12-15: 프런트엔드가 Worker보다 먼저 나가 온라인 서비스�
 ## 17. 조사·판단·문제 해결 품질 관리(D-1538, 사건 H-021, OWNER 12-17 11:24Z)
 
 하네스는 권한·승인·병합에 더해 에이전트의 판단도 검사한다. 불가능이라고 하거나 OWNER에게 넘기기 전, 또는 변하는 사실(API·쿼터·정책·가격)에 기대기 전에 판단 기록을 쓰고 `node scripts/harness/policy.mjs judgment check <파일>`(양식 `judgment template [feasible|infeasible]`)로 검사한다. 불가능 판단은 날짜 있는 1차 근거·공식 변경 이력·읽은 지 3일 이내·독립 도메인 2곳·시도했거나 배제 이유를 단 경로 3개·작성자 아닌 검증자의 재검토가 모두 있어야 `mayStop`이다. 더 새로운 1차 출처가 반대로 말하면 신뢰 불가다. 근거 등급 A~D는 `judgment.mjs gradeEvidence`, 설정은 `harness/policy.json`의 `judgment`. `access after-block --judgment <파일>`이 사다리 끝의 OWNER 요청 전에 이 검사를 건다(약하면 `recheck-judgment`). 측정은 `metrics.mjs`의 `problem_solving`(proxy), 시작 브리핑의 "판단 점검" 줄. 틀린 판단은 `incident.mjs add`로 `wrong_stop`·`stale_evidence`로 기록한다. 상세·한계·재측정 계획은 [D-1538](../context/decisions/D-1538.md). 강제가 아니라 검사 도구이므로 에이전트가 쓰지 않으면 작동하지 않는다는 한계를 그대로 둔다.
+
+## 18. 준비된 OWNER 승인 감지와 전달 시한(D-1539, 사건 H-022, OWNER 12-21)
+
+수동 Worker 런이 약 2시간 OWNER 클릭을 기다렸는데 `stall-watch check`가 "정체 없음"이었던 사건. 원인은 ① PR 큐·main push 배포만 보고 `workflow_dispatch` 수동 런과 OWNER 대기를 정체로 세지 않던 감지 사각, ② 준비된 승인 링크의 보류 시한 부재(묶음·부재 규칙이 무기한 보류로 쓰임). 수정: `stall-watch.mjs`가 `status=waiting` 실행을 `OWNER 승인 대기` 줄로 링크와 함께 보이고 30분을 넘으면 `::error::`·종료 코드 1, 병합 점검 예약 프롬프트가 그 줄을 보면 즉시 코디네이터에 링크를 보내게 하며, AGENTS §16이 준비된 승인을 묶음·부재 규칙으로 30분 넘게 보류하지 못하게 한다. 승인은 OWNER가 누른다(에이전트는 누르지 않음). 상세·한계는 [D-1539](../context/decisions/D-1539.md).
