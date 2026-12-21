@@ -13,7 +13,7 @@ import { INVENTORY_STEPS } from "../ui/feature-guides";
 import { DUPLICATE_COINS_BY_TIER } from "../economy/live/draw";
 import { shopDrawCost, shopPrice, shopSlotPrice, shopSlotRange, shopUpgradeCost } from "../economy/live/price-sheet";
 import { ACHIEVEMENTS, ECONOMY, SLOTS, TIERS, type TierId } from "../economy/live/config";
-import { QUICK_DEFAULT, normalizeQuick, splitByKind } from "../social/quick";
+import { QUICK_DEFAULT, normalizeQuick, replaceQuick, splitByKind } from "../social/quick";
 import { t } from "../i18n";
 import { CATEGORIES, DEFAULT_LOADOUT, ITEMS, SINGLE_SLOTS, isOnSale, itemById, lookAt, publicLook, sellableOn, slotPool, upgradeSupportedOn, type ItemCategory, type ItemDef, type Loadout } from "../economy/live/catalog";
 import { createAutosaver, type Autosaver, type AutosaveStatus } from "./shop/loadout-autosave";
@@ -25,6 +25,8 @@ import { DieIcon } from "../Dice";
 import { ConfirmDialog, ConfirmSummary } from "../ui/ConfirmDialog";
 import { SlotExpander } from "./shop/SlotExpander";
 import { InvOrder, arrayMove } from "./shop/InvOrder";
+import { SwapDialog, type SwapEntry } from "./shop/SwapDialog";
+import { EmoteFace } from "../play/EmoteGlyph";
 import { BrandMark } from "../ui/BrandLoading";
 import { Tooltip } from "../ui/Tooltip";
 import { motionLevel, useSettings } from "../settings";
@@ -1051,6 +1053,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   const [cat, setCat] = useState<ItemCategory>("dice");
   const [open, setOpen] = useState<ItemDef | null>(null);
   const [combo, setCombo] = useState(false);
+  const [swapFor, setSwapFor] = useState<ItemDef | null>(null);
   const [confirmUp, setConfirmUp] = useState<{ item: ItemDef; cost: number; to: number } | null>(null);
   const [text, setText] = useState("");
   const [sort, setSort] = useState<InvSort>("recent");
@@ -1093,7 +1096,11 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
           count(statKey("social.equip", i.id, "off"));
           return { ...d, [key]: d[key].filter((x) => x !== i.id), quick: order.filter((x) => x !== i.id) };
         }
-        if (order.length >= slotPool(snap.slots)) return d;
+        if (order.length >= slotPool(snap.slots)) {
+          // INVENTORY-SWAP-1: full → choose the slot to take over instead of unequip + equip + re-order
+          setSwapFor(i);
+          return d;
+        }
         count(statKey("social.equip", i.id, "on"));
         return { ...d, [key]: [...d[key], i.id], quick: [...order, i.id] };
       }
@@ -1104,6 +1111,20 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
       if (!on) return { ...d, [slot]: DEFAULT_LOADOUT[slot] };
       return { ...d, [slot]: i.id };
     });
+  const swapIn = (outId: string) => {
+    const inItem = swapFor;
+    setSwapFor(null);
+    if (!inItem) return;
+    change((d) => {
+      const order = normalizeQuick(d.quick, d.emotes, d.chats);
+      if (!order.includes(outId) || order.includes(inItem.id)) return d;
+      const moved = replaceQuick(order, outId, inItem.id);
+      const kinds = splitByKind(moved, (id) => { const c = itemById(id)?.category; return c === "emote" || c === "chat" ? c : null; });
+      count(statKey("social.equip", outId, "off"));
+      count(statKey("social.equip", inItem.id, "on"));
+      return { ...d, quick: moved, emotes: kinds.emotes, chats: kinds.chats };
+    });
+  };
   const reorder = (from: number, to: number) =>
     change((d) => {
       const order = normalizeQuick(d.quick, d.emotes, d.chats);
@@ -1187,7 +1208,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                   <div className="loadout-card">
                     <PlayerTag name={name} look={publicLook(draft, owned)} me />
                     <span className={"feed-msg chat sample " + (lookAt(itemById(draft.bubble), shownLevel(itemById(draft.bubble)!)).css ?? "")}><b className="feed-from">{name}</b> {tr("좋은 경기 해요!")}</span>
-                    <span className="loadout-emotes">{draft.emotes.map((id) => itemById(id)?.look.text).join(" ")}</span>
+                    <span className="loadout-emotes">{draft.emotes.map((id) => <span key={id} className="loadout-emote"><EmoteFace id={id} text={itemById(id)?.look.text ?? ""} /></span>)}</span>
                   </div>
                   <button type="button" className="secondary loadout-roll" onClick={() => setCombo(true)}><Dices size={15} aria-hidden="true" /> {tr("이 조합으로 굴려 보기")}</button>
                 </div>
@@ -1209,7 +1230,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     <li key={kind}>
                       <button type="button" className={"loadout-slot" + (cat === kind ? " active" : "")} onClick={() => focusCategory(kind)} aria-label={tr("{p0} {p1}개 — 바꾸기", { p0: kind === "emote" ? tr("이모티콘") : tr("채팅"), p1: draft[listKey(kind)].length })}>
                         <span className="loadout-slot-count">{draft[listKey(kind)].length}</span>
-                        <span><small>{kind === "emote" ? tr("이모티콘") : tr("채팅")}</small><b>{kind === "emote" ? draft.emotes.map((id) => itemById(id)?.look.text).join(" ") : tr("{p0}개 문구", { p0: draft.chats.length })}</b></span>
+                        <span><small>{kind === "emote" ? tr("이모티콘") : tr("채팅")}</small><b>{kind === "emote" ? draft.emotes.map((id) => <span key={id} className="loadout-emote"><EmoteFace id={id} text={itemById(id)?.look.text ?? ""} /></span>) : tr("{p0}개 문구", { p0: draft.chats.length })}</b></span>
                       </button>
                     </li>
                   ))}
@@ -1368,6 +1389,11 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
         </ItemDetail>
       )}
       {active && combo && draft && diceItem && <ComboDialog dice={diceItem} board={boardItem} level={shownLevel(diceItem)} onClose={() => setCombo(false)} />}
+      {(() => {
+        const toEntry = (id: string): SwapEntry => { const it = itemById(id); return { id, text: it?.look.text ?? "", name: it?.name ?? tr("항목"), kind: it?.category === "emote" ? "emote" : "chat" }; };
+        const order = draft ? normalizeQuick(draft.quick, draft.emotes, draft.chats) : [];
+        return <SwapDialog open={active && !!swapFor && !!draft} incoming={swapFor ? toEntry(swapFor.id) : null} entries={order.map(toEntry)} barCount={QUICK_DEFAULT} onPick={swapIn} onCancel={() => setSwapFor(null)} />;
+      })()}
       <ConfirmDialog
         open={active && !!confirmUp}
         title={tr("강화할까요?")}

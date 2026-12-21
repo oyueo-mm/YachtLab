@@ -150,3 +150,18 @@
 /* Test environment (?lab=1#cosmetics-lab): every live line and emote in the real bar at the width a match gives it */
 .quick-audit { display: grid; gap: 6px; margin-top: 8px; }
 .quick-audit-dock { width: var(--audit-w, 337px); max-width: 100%; padding: 6px 0; border-radius: 12px; background: #16171b; }
+
+/* INVENTORY-SWAP-1: pick the slot a new emote/line replaces; equipped list shows the real emote pictures */
+.swap-dialog .swap-incoming { display: flex; align-items: center; gap: 8px; justify-content: center; }
+.swap-slots { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.swap-slot { position: relative; width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: center; padding: 6px; border-radius: 10px; border: 1px solid #aaa; background: transparent; color: inherit; cursor: pointer; }
+.swap-slot.in-bar { outline: 2px solid var(--orange, #f08a24); outline-offset: -2px; }
+.swap-no { position: absolute; top: 2px; left: 5px; font-size: 10px; opacity: 0.7; }
+.swap-face { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; font-size: 22px; }
+.swap-face > * { max-width: 100%; max-height: 100%; }
+.swap-line { font-size: 11px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.swap-slot .swap-line { width: 100%; }
+.inv-order .inv-order-face { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; }
+.loadout-emotes { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.loadout-emote { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; font-size: 18px; }
+.loadout-emote > * { max-width: 100%; max-height: 100%; }
