@@ -37,7 +37,8 @@ export const pkcePair = () => { const verifier = b64url(randomBytes(48)); return
 /** Description = hook + short link + disclosures. The link is the registered /go path, so the visit is counted per channel/creative. */
 export function buildDescription(v, channelId = "youtube-shorts") {
   const link = `${SITE}/go/${channelId}/${v.k}/`;
-  const parts = [v.hook, "", `무료 · 가입 없이 바로 플레이: ${link}`];
+  // 영상이 보여 주는 기능이 로그인을 요구하면(cta 지정) "가입 없이"를 붙이지 않는다. 링크가 여는 곳은 가입 없는 AI 대전이다.
+  const parts = [v.hook, "", `${v.cta ?? "무료 · 가입 없이 바로 플레이"}: ${link}`];
   if (v.note) parts.push("", v.note);
   parts.push("", (v.tags ?? []).map((t) => `#${t}`).join(" "));
   return parts.join("\n").trim();

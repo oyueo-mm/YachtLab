@@ -25,6 +25,14 @@ describe("youtube upload manifest", () => {
     for (const v of manifest().videos) expect(y.buildDescription(v)).toContain(`https://yachtdicelab.app/go/youtube-shorts/${v.k}/`);
   });
 
+  it("does not claim 'no sign-up' for videos whose feature needs a login", () => {
+    for (const v of manifest().videos) {
+      const d = y.buildDescription(v);
+      if (["crane", "daily"].includes(v.id)) expect(d).not.toContain("가입 없이");
+      else expect(d).toContain("가입 없이");
+    }
+  });
+
   it("builds a public, not-made-for-kids resource in the gaming category", () => {
     const r = y.buildResource(manifest().videos[0]);
     expect(r.status).toMatchObject({ privacyStatus: "public", selfDeclaredMadeForKids: false });

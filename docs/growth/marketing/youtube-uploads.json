@@ -4,6 +4,7 @@
  "videos": [
   {
    "id": "crane",
+   "cta": "무료 · 바로 플레이(뽑기는 로그인 후)",
    "k": "k030",
    "file": "/mnt/project-files/promo-2/gameplay/crane_ko.mp4",
    "lang": "ko",
@@ -36,6 +37,7 @@
   },
   {
    "id": "daily",
+   "cta": "무료 · 바로 플레이(오늘의 요트는 로그인 후)",
    "k": "k036",
    "file": "/mnt/project-files/promo-2/gameplay/daily_ko.mp4",
    "lang": "ko",
