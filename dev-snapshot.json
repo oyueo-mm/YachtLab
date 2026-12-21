@@ -1,10 +1,10 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 266,
+  "tasks": 267,
   "active": 156,
   "byStage": {
-   "done": 98,
+   "done": 99,
    "verify": 77,
    "deploy": 9,
    "dev": 55,
@@ -10868,6 +10868,52 @@
     "뒤로 가기·리뷰 닫기 위치 복원(뒤로 진입시에만)",
     "계정 관리 #account로 분리, 동작 불변",
     "스크롤 위치는 언마운트가 아니라 scroll 이벤트에서 history 항목 번호와 함께 저장"
+   ]
+  },
+  {
+   "id": "PROMO-COPY-JA-EN",
+   "goal": "일본어·영어 홍보 문구 중 빠진 것(플랫폼 소개글, Shorts 제목·설명, 일본어 커뮤니티 글) 초안 작성. Sonnet 5.6 저위험 시험 작업(D-1610 절차)",
+   "cycle": "GROWTH-EXECUTION-1",
+   "track": "PROMO",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
+   "priority": null,
+   "risk": "low",
+   "thread": "Draft Japanese and English promo copy",
+   "branch": "claude/project-thread-vsmsbe",
+   "prs": [
+    777
+   ],
+   "head": "10cb4f56d031b3b07ebde6088c855d15b2924952",
+   "updatedAt": "2026-12-21T21:15:24Z",
+   "lastStep": "CI 통과, 병합 적격",
+   "nextStep": "성장 스레드가 게시에 사용(영어·일본어 화면 공개 뒤, 원어민 검수 전)",
+   "remaining": 0,
+   "remainingFirst": [],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "verified": "confirmed"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "기존 영어 문구는 재사용하고 빠진 것만 추가",
+    "일본어·영어 문구에 화면이 한국어라고 명시"
    ]
   },
   {
