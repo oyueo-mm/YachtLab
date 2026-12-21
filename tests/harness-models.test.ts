@@ -121,6 +121,18 @@ describe("second-opinion findings (Opus 5.6 review of this change)", () => {
     }
     for (let i = 0; i < 100; i++) expect(resolve({ kind: "translation", taskId: `N${i}` }, policy).trial).toBe(false); // no risk label → no trial
   });
+  it("1b. (verifier #776) odd risk labels and kind spellings fail closed: never a trial model, always deep", () => {
+    const risks = ["High", "HIGH", " high ", "critical", "urgent", "", "hi", 3, null];
+    const kinds = ["auth-admin", "Online Server", "payments", "Economy", "user-privacy", "Security Audit", "admin-write", "reward-ledger"];
+    for (let i = 0; i < 100; i++) {
+      for (const risk of risks) { const r = resolve({ risk, difficulty: "high", kind: "feature", taskId: `V${i}` }, policy); expect(r.trial).toBe(false); expect(r.class).toBe("deep"); }
+      for (const kind of kinds) for (const risk of ["low", "Low", "medium"]) { const r = resolve({ risk, kind, taskId: `K${i}` }, policy); expect(r.trial).toBe(false); expect(r.class).toBe("deep"); }
+    }
+    expect(classify({ risk: "critical", kind: "translation" }, policy).highRisk).toBe(true);
+    // normalisation must not close the trial path for ordinary work
+    let trials = 0; for (let i = 0; i < 200; i++) if (resolve({ risk: " Low ", kind: "Translation", taskId: `T${i}` }, policy).trial) trials++;
+    expect(trials).toBeGreaterThan(40);
+  });
   it("2. promote needs every quality metric measured on both sides, enough baseline data, and like-for-like classes", () => {
     const noBase = Array.from({ length: 8 }, (_, i) => rec("claude-sonnet-5-6", i, out()));
     expect(compare(noBase, "claude-sonnet-5-6", undefined, policy).verdict).toBe("insufficient-data");

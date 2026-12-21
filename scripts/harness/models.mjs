@@ -20,6 +20,11 @@ const RISK = ["low", "medium", "high"];
 const EFFORT = ["low", "medium", "high", "xhigh", "max"];
 const cfg = (policy) => policy.models;
 const riskRank = (r) => Math.max(0, RISK.indexOf(r));
+// A caller-supplied label is normalised, and anything outside low|medium|high is treated as HIGH (fail closed): a typo, "High" or "critical" must never open the trial path.
+const normRisk = (r) => { if (r === undefined) return { value: "medium", valid: true }; const v = String(r).trim().toLowerCase(); return RISK.includes(v) ? { value: v, valid: true } : { value: "high", valid: false }; };
+// kinds are matched as keywords inside the normalised label ("auth-admin", "Online Server", "payments" all hit), also failing closed
+const normKind = (k) => String(k ?? "").trim().toLowerCase();
+const isDeepKind = (k, kinds) => kinds.some((kw) => k === kw || k.includes(kw));
 // stable 0..99 from a task id so the same task always lands in the same arm
 const bucket = (id) => { let h = 2166136261; for (const c of String(id ?? "")) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h % 100; };
 const med = (xs) => { const s = xs.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
@@ -28,10 +33,11 @@ const rate = (n, d) => (d ? Math.round((n / d) * 1000) / 1000 : null);
 /** Capability class of a task. Risk and kind decide first (security etc. are never "efficient"), then difficulty. */
 export function classify({ difficulty = "medium", risk = "medium", kind = "" } = {}, policy = loadPolicy()) {
   const s = cfg(policy).selection, reasons = [];
-  const k = String(kind).toLowerCase();
+  const k = normKind(kind), r = normRisk(risk);
+  risk = r.value; difficulty = String(difficulty ?? "medium").trim().toLowerCase();
   // highRisk = security/auth/economy/online-server… by KIND or risk "high": decided here once, because a trial model must never serve it
   // whatever the caller wrote in `risk` (a security task labelled risk "low" is still high-risk work).
-  if (risk === "high" || s.deepRiskKinds.includes(k)) { reasons.push(risk === "high" ? "위험도 high" : `고위험 종류 ${k}`); return { class: "deep", highRisk: true, reasons }; }
+  if (risk === "high" || isDeepKind(k, s.deepRiskKinds)) { reasons.push(!r.valid ? "위험도 표기를 알 수 없어 high로 취급" : risk === "high" ? "위험도 high" : `고위험 종류 ${k}`); return { class: "deep", highRisk: true, reasons }; }
   if (difficulty === s.difficultyToDeep) { reasons.push("난이도 high"); return { class: "deep", highRisk: false, reasons }; }
   if (s.lightKinds.includes(k) && risk === "low") { reasons.push(`가벼운 종류 ${k}`); return { class: "light", highRisk: false, reasons }; }
   if (s.efficientKinds.includes(k) && risk === "low") { reasons.push(`효율 종류 ${k}`); return { class: "efficient", highRisk: false, reasons }; }
@@ -50,7 +56,7 @@ export function resolve(task = {}, policy = loadPolicy()) {
   const pool = entries(policy).filter((m) => m.classes.includes(cl.class));
   // the default of a class = the NEWEST "default" entry that serves it (so promoting a candidate is only flipping its status; the old one stays as the fallback)
   const base = pool.filter((m) => m.status === "default").sort((a, b) => String(b.since).localeCompare(String(a.since)) || a.rank - b.rank)[0] ?? null;
-  const risk = task.risk ?? "medium";
+  const risk = normRisk(task.risk).value;
   let pick = base, trial = false;
   // a trial model needs an EXPLICIT risk label within its ceiling, a task that is not high-risk by kind, and a ceiling below "high" (check() enforces the latter too)
   const eligible = task.risk !== undefined && !cl.highRisk;

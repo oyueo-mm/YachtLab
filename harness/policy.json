@@ -451,7 +451,16 @@
         "online-server",
         "migration",
         "irreversible",
-        "abuse"
+        "abuse",
+        "econom",
+        "admin",
+        "online",
+        "payment",
+        "currency",
+        "reward",
+        "privacy",
+        "permission",
+        "secret"
       ],
       "efficientKinds": [
         "simple-impl",
@@ -604,7 +613,7 @@
           "lever": "start_thread effort·model",
           "who": "coordinator",
           "applies": "새 스레드",
-          "note": "코디네이터의 start_thread 도구 정의에 model 인자가 있다(12-21 코디네이터 확인, 사용자가 특정 모델을 요청했을 때만 사용). 과거 거부 이력(DEVOPS-4)이 있어 동작은 미확인이고 첫 시험 결과를 기록한다. 확인된 수단은 effort"
+          "note": "코디네이터의 start_thread model 인자가 12-21 21:12Z에 받아들여졌다(claude-sonnet-5-6 요청, 응답 model 값 claude-sonnet-5-6[1m]; 사용자가 특정 모델을 요청했을 때만 사용). 실제 실행 모델은 시험 스레드가 get_session으로 확인해 기록하기 전까지 미확인. effort도 지정 가능"
         },
         {
           "lever": "Agent 도구 model 별칭(sonnet·opus·haiku·fable)",
