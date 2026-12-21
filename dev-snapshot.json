@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 263,
-  "active": 155,
+  "tasks": 264,
+  "active": 156,
   "byStage": {
    "done": 96,
    "deploy": 9,
    "dev": 55,
-   "verify": 76,
+   "verify": 77,
    "merge": 8,
    "research": 13,
    "plan": 1,
@@ -10503,6 +10503,70 @@
    ]
   },
   {
+   "id": "OPS-ALERTS-1",
+   "goal": "사용자 제보 없이 서비스 오류·비정상 재화 지급을 발견하는 운영 모니터링(기존 서버 카운터, PLAY_STATS 불필요)",
+   "cycle": "OPS-ALERTS-1",
+   "track": "OPS-ALERTS-1",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": "P2",
+   "risk": "high",
+   "thread": "Improve user behavior analytics and monitoring",
+   "branch": "claude/project-thread-8dpx8u",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-21T12:10:27Z",
+   "lastStep": "evaluateAlerts·/api/ops/alerts·ops-status 연결, 단위 시험 통과 · STATS-TOKEN-1 구현·시험 7개 통과(D-1602)",
+   "nextStep": "#762 병합 뒤 브랜치를 main에서 다시 시작해 REPORT-EXPORT 커밋을 새 PR로",
+   "remaining": 1,
+   "remainingFirst": [
+    "퍼널 서버 지표 갭 분석"
+   ],
+   "dependsOn": [
+    "ANALYTICS-1"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "verification-pending"
+   },
+   "deploy": {
+    "path": "worker-manual",
+    "state": "pending",
+    "liveCheck": null,
+    "blockedBy": "worker-production-approval"
+   },
+   "approvals": [
+    {
+     "item": "PLAY_STATS 활성화",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "새 수집 없이 기존 일 카운터로 이상 감지",
+    "통합 내보내기에 audience·view·compact 추가, xlsx·외부 토큰은 보류"
+   ]
+  },
+  {
    "id": "OWNER-FEEDBACK-1216-PREVIEW-PHYSICS",
    "goal": "OWNER-FEEDBACK-1216 §2·§3: 상품 미리보기 주사위가 판 밖에서 구르다 멈춘 뒤 안으로 이동하는 문제(P0)와 보드판이 정적 Fallback으로 보이는 문제의 원인 조사·수정",
    "cycle": "OWNER-FEEDBACK-1216",
@@ -15014,11 +15078,13 @@
     "detail": "처리방침 공개·법률 마커 해소·정책 승인 기록·수동 Worker 승인 뒤",
     "tasks": [
      "GROWTH-ACTIVATE-1",
-     "GROWTH-ANALYTICS-1"
+     "GROWTH-ANALYTICS-1",
+     "OPS-ALERTS-1"
     ],
     "sources": [
      "tasks/GROWTH-ACTIVATE-1.json approvals",
-     "tasks/GROWTH-ANALYTICS-1.json approvals"
+     "tasks/GROWTH-ANALYTICS-1.json approvals",
+     "tasks/OPS-ALERTS-1.json approvals"
     ],
     "since": null
    },
@@ -15421,8 +15487,26 @@
   ]
  },
  "decisions": {
-  "total": 700,
+  "total": 703,
   "latest": [
+   {
+    "n": 1602,
+    "id": "D-1602",
+    "title": "STATS-TOKEN-1: 클라우드 세션이 집계 보고서만 읽는 통계 전용 읽기 토큰",
+    "file": "docs/context/decisions/D-1602.md"
+   },
+   {
+    "n": 1601,
+    "id": "D-1601",
+    "title": "REPORT-EXPORT: 통합 내보내기에 이용자 구분·핵심 요약·변경분·압축 JSON을 더한다",
+    "file": "docs/context/decisions/D-1601.md"
+   },
+   {
+    "n": 1600,
+    "id": "D-1600",
+    "title": "OPS-ALERTS-1: 기존 서버 카운터로 오류·비정상 재화 지급을 자동 감지한다",
+    "file": "docs/context/decisions/D-1600.md"
+   },
    {
     "n": 1590,
     "id": "D-1590",
@@ -15644,24 +15728,6 @@
     "id": "D-1486",
     "title": "사이트 CSP에 Cloudflare Web Analytics 비콘 경로만 허용한다(COMMERCIALIZATION-1 트랙 C).",
     "file": "docs/context/decisions/D-1486.md"
-   },
-   {
-    "n": 1485,
-    "id": "D-1485",
-    "title": "쿠키 세션 사용 여부를 클라이언트가 서버에 직접 확인한다(자기 확인 프로브, COMMERCIALIZATION-1 트랙 C).",
-    "file": "docs/context/decisions/D-1485.md"
-   },
-   {
-    "n": 1484,
-    "id": "D-1484",
-    "title": "쿠키 세션 요청을 Worker 릴리스 뒤에만 켠다(운영 장애 핫픽스, COMMERCIALIZATION-1 트랙 C).",
-    "file": "docs/context/decisions/D-1484.md"
-   },
-   {
-    "n": 1483,
-    "id": "D-1483",
-    "title": "광고 동의 UI를 기능 꺼짐 상태로 구현한다(COMMERCIALIZATION-1 트랙 C).",
-    "file": "docs/context/decisions/D-1483.md"
    }
   ],
   "legacyCount": 431
