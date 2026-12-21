@@ -29,3 +29,14 @@ describe("check-stills-dir", () => {
     expect(r.stderr).toContain("fallback floors are missing");
   });
 });
+
+describe("check-stills-dir: image validity", () => {
+  it("accepts only real WebP files", async () => {
+    // @ts-expect-error a plain .mjs script without declarations
+    const { isWebp } = await import("../scripts/perf/check-stills-dir.mjs");
+    const ok = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WEBP"), Buffer.alloc(200)]);
+    expect(isWebp(ok)).toBe(true);
+    expect(isWebp(Buffer.from("x"))).toBe(false);
+    expect(isWebp(Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("PNG "), Buffer.alloc(200)]))).toBe(false);
+  });
+});
