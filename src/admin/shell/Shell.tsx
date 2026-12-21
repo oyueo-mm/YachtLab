@@ -8,7 +8,7 @@ import type { AdminSession } from "../admin-client";
 import { Badge, Button, Count, IconButton, Segmented } from "../ui/components";
 import { Icon } from "../ui/icons";
 import { usePrefs, type Theme } from "../ui/prefs";
-import { GROUPS, SECTIONS, menuById, visibleMenus, type Badge as BadgeId, type Menu, type MenuItem } from "./nav";
+import { GROUPS, menuById, visibleMenus, type Badge as BadgeId, type Menu, type MenuItem } from "./nav";
 import "./shell.css";
 
 export type Counts = Partial<Record<BadgeId, { n: number; more: boolean } | null>>;
@@ -29,6 +29,9 @@ function useNow(ms = 30_000) {
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [ms]);
   return now;
 }
+
+/** Sidebar scroll position; module-level so it survives the drawer and the shell re-mounting between menus. */
+let navScroll = 0;
 
 const ROLE: Record<string, string> = { owner: "소유자", operator: "운영자", support: "지원", viewer: "조회 전용" };
 const THEMES: { value: Theme; label: string }[] = [{ value: "system", label: "시스템" }, { value: "light", label: "밝게" }, { value: "dark", label: "어둡게" }];
@@ -103,7 +106,7 @@ export function Shell({ admin, menu, onNavigate, counts, onReauth, reauthBusy, o
           <kbd aria-hidden>/</kbd>
         </div>
       )}
-      <nav className="adm-nav" aria-label="관리 메뉴 목록">
+      <nav className="adm-nav" aria-label="관리 메뉴 목록" tabIndex={-1} ref={(el) => { if (el && !el.dataset.restored) { el.dataset.restored = "1"; el.scrollTop = navScroll; } }} onScroll={(e) => { navScroll = e.currentTarget.scrollTop; }}>
         {matches ? (
           <ul className="adm-nav-list">{matches.length ? matches.map((m) => link(m)) : <li className="adm-nav-empty">일치하는 메뉴가 없어요.</li>}</ul>
         ) : (
@@ -114,15 +117,12 @@ export function Shell({ admin, menu, onNavigate, counts, onReauth, reauthBusy, o
             {GROUPS.map((g) => {
               const list = items.filter((m) => m.group === g.id);
               if (!list.length) return null;
-              // D-622: the one-entry 대시보드 group shows its entry without a heading (and cannot be folded away)
-              const solo = g.id === "dashboard" && list.length === 1;
+              // D-622: the 대시보드 group shows its entries without a heading (and cannot be folded away)
+              const solo = g.id === "dashboard";
               const closed = prefs.closedGroups.includes(g.id) && !rail && !solo && !list.some((m) => m.id === menu);
               const pending = list.reduce((a, m) => a + (m.badge ? counts[m.badge]?.n ?? 0 : 0), 0);
-              const section = SECTIONS.find((x) => x.groups.includes(g.id));
-              const firstOfSection = section && section.groups.find((id) => items.some((m) => m.group === id)) === g.id;
               return (
                 <div key={g.id} className="adm-nav-group">
-                  {!rail && firstOfSection && section && <div className="adm-nav-section">{section.label}</div>}
                   {!rail && !solo && (
                     <button type="button" className="adm-nav-group-title" aria-expanded={!closed} onClick={() => toggleGroup(g.id)}>
                       <span>{g.label}</span>{closed && pending > 0 && <Count n={pending} tone="warn" />}<Icon name={closed ? "chevronRight" : "chevronDown"} size={14} />

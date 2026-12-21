@@ -66,7 +66,7 @@ export function Insights({ ctx }: { ctx: Ctx }) {
   ];
   return (
     <>
-      <PageHeader title="분석 종합" description="분석에 쓰는 모든 출처를 한곳에서 봐요. 출처마다 세는 대상이 달라서 숫자를 합치거나 서로 비교하지 않아요."
+      <PageHeader title="데이터 출처·수집 상태" description="분석에 쓰는 모든 출처를 한곳에서 봐요. 출처마다 세는 대상이 달라서 숫자를 합치거나 서로 비교하지 않아요."
         actions={<Button icon="refresh" loading={loading} onClick={reload}>새로고침</Button>} />
       <Callout tone="info" title="방문 수는 출처마다 뜻이 달라요">
         Cloudflare 방문(다른 사이트·직접 진입 조회), Search Console 클릭, 기기 보고 방문, 회원 활동 수는 서로 다른 단위예요. 사람 수와도 같지 않고, 운영자·테스트·지인 방문이 섞인 출처(Cloudflare)는 외부 이용자 수로 읽지 않아요.
