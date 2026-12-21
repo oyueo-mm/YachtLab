@@ -4,6 +4,7 @@ import type { SessionUser } from "../accounts-api";
 import { adminRewardPolicy } from "../grants";
 import { ACTION_KINDS, CONFIRM_ISSUANCE_AT, GRANT_CAPS, can, permissionsOf, type ActionKind, type AdminSettings, type Permission, type Role } from "./roles";
 import { CODE_NO_END, cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
+import { compactReport, isReportView, selectView } from "../../../src/admin/report/shape";
 import { buildReport, SECTIONS, type PlayInput, type Section, type ActDay } from "./report";
 import { economyStats, endStats, itemStats, ledgerStats, matchStats, matchingStats, payoutStats, quality, questStats, summary, systemStats, type DayCounters, type LedgerReport } from "./stats";
 import type { InboxView } from "./member";
@@ -519,13 +520,20 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
         const inR = (d: string) => d >= isoDate(r.from) && d <= isoDate(r.to);
         const days = (activity?.days ?? []) as ActDay[];
         const pick = (rep: LedgerReport, lo: number, hi: number): LedgerReport => (rep ? { ...rep, rows: rep.rows.filter((x) => x.day >= isoDate(lo) && x.day <= isoDate(hi)) } : null);
-        await audit("stats.report", "ok", "", { sections: sections.join(","), days: r.len });
-        return reply(200, buildReport({
+        const audience = (["all", "member", "guest"] as const).find((x) => x === url.searchParams.get("audience")) ?? "all";
+        const asView = url.searchParams.get("view");
+        const view = isReportView(asView) ? asView : "full";
+        const compact = url.searchParams.get("compact") === "1";
+        await audit("stats.report", "ok", "", { sections: sections.join(","), days: r.len, audience, view, compact: compact ? "1" : "0" });
+        const built = buildReport({
           now, sections, compare, range: { from: isoDate(r.from), to: isoDate(r.to), days: r.len }, prev: { from: isoDate(r.prevFrom), to: isoDate(r.prevTo) },
           hub: hub.days, hubPrev: prevHub ? prevHub.days : null, hourlySince: (hub as { hourlySince?: string }).hourlySince ?? null,
           act: days.filter((x) => inR(x.day)), actPrev: compare ? days.filter((x) => !inR(x.day)) : [], indexed: activity?.indexedMembers ?? null, actSince: (activity as { since?: string | null } | null)?.since ?? null,
-          ledger: pick(ledger, r.from, r.to), ledgerPrev: compare ? pick(ledger, r.prevFrom, r.prevTo) : null, play, usage, search, web,
-        }));
+          ledger: pick(ledger, r.from, r.to), ledgerPrev: compare ? pick(ledger, r.prevFrom, r.prevTo) : null, play, usage, search, web, audience,
+        });
+        // REPORT-EXPORT: same numbers, fewer tokens for the reader (summary / changes only, texts stored once)
+        const shaped = selectView(built as never, view);
+        return reply(200, compact ? compactReport(shaped) : shaped);
       }
       if (path === "/api/admin/stats/ledger-scan") {
         const denied = need("stats.read"); if (denied) return denied;

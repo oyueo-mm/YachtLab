@@ -18,9 +18,8 @@
     }
   ],
   "next_steps": [
-    "PR·CI·독립 검증",
-    "Worker 배포 뒤 /api/ops/alerts 확인",
-    "퍼널(첫 방문→첫 경기→재방문) 서버 지표 갭 분석"
+    "#762 병합 뒤 브랜치를 main에서 다시 시작해 REPORT-EXPORT 커밋을 새 PR로",
+    "배포 뒤 /api/ops/alerts·관리자 내보내기 확인"
   ],
   "metrics": {
     "owner_questions": 0,
@@ -38,9 +37,14 @@
       "what": "새 수집 없이 기존 일 카운터로 이상 감지",
       "why": "PLAY_STATS 비활성 유지·개인정보 부담 없음·$0",
       "ref": "D-1600"
+    },
+    {
+      "what": "통합 내보내기에 audience·view·compact 추가, xlsx·외부 토큰은 보류",
+      "why": "새 수집·권한 확대 없이 기존 report API 확장",
+      "ref": "D-1601"
     }
   ],
-  "updated_at": "2026-12-21T08:23:13Z",
+  "updated_at": "2026-12-21T12:10:27Z",
   "depends_on": [
     "ANALYTICS-1"
   ],
@@ -50,6 +54,14 @@
   "tests": [
     {
       "name": "tests/ops-alerts.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "tests/audience-model.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "tests/report-shape.test.ts",
       "result": "pass"
     }
   ]

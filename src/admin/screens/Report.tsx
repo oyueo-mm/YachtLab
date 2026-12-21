@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { useLoad, type Ctx } from "../core";
 import { Badge, Button, Callout, Card, Checkbox, ErrorState, Loading, PageHeader, PeriodPicker, Segmented, UpdatedAt, useToast } from "../ui/components";
 import { usePeriod } from "../ui/period";
+import { AudienceBar, useAudience } from "./audience";
+import { compactReport, selectView, type ReportView } from "../report/shape";
 import { pickSections, REPORT_SECTIONS, reportFileName, reportToCsv, toMarkdown, type ReportJson } from "../report/format";
 import "./screens.css";
 
@@ -22,12 +24,15 @@ export function Report({ ctx }: { ctx: Ctx }) {
   const [picked, setPicked] = useState<string[]>(REPORT_SECTIONS.map((s) => s.id));
   const [compare, setCompare] = useState(true);
   const [view, setView] = useState<View>("markdown");
+  const [audience, setAudience] = useAudience();
+  const [shape, setShape] = useState<ReportView>("full");
+  const [compact, setCompact] = useState(true);
   const toast = useToast();
-  const q = `/api/admin/report?from=${period.from}&to=${period.to}&compare=${compare ? 1 : 0}&sections=${picked.join(",")}`;
+  const q = `/api/admin/report?from=${period.from}&to=${period.to}&compare=${compare ? 1 : 0}&sections=${picked.join(",")}&audience=${audience}`;
   const { data, error, loading, at, reload } = useLoad<ReportJson>(ctx, picked.length ? q : null);
-  const shown = useMemo(() => (data ? pickSections(data, picked) : null), [data, picked]);
+  const shown = useMemo(() => (data ? selectView(pickSections(data, picked), shape) : null), [data, picked, shape]);
   const md = useMemo(() => (shown ? toMarkdown(shown) : ""), [shown]);
-  const json = useMemo(() => (shown ? JSON.stringify(shown, null, 2) : ""), [shown]);
+  const json = useMemo(() => (shown ? (compact ? JSON.stringify(compactReport(shown)) : JSON.stringify(shown, null, 2)) : ""), [shown, compact]);
   const toggle = (id: string, on: boolean) => setPicked((p) => (on ? REPORT_SECTIONS.map((s) => s.id).filter((x) => x === id || p.includes(x)) : p.filter((x) => x !== id)));
   const copy = async () => {
     try { await navigator.clipboard.writeText(md); toast({ tone: "ok", title: "AI 분석용 보고서를 복사했어요", body: "붙여 넣기 전에 아래 미리보기를 확인해 주세요." }); }
@@ -43,6 +48,11 @@ export function Report({ ctx }: { ctx: Ctx }) {
         <div className="ui-row ui-wrap ui-gap-3">
           {REPORT_SECTIONS.map((s) => <Checkbox key={s.id} checked={picked.includes(s.id)} onChange={(v) => toggle(s.id, v)} label={s.label} />)}
           <Checkbox checked={compare} onChange={setCompare} label="이전 기간과 비교" hint="같은 길이의 바로 앞 기간" />
+        </div>
+        <div className="ui-row ui-wrap ui-gap-3" style={{ marginTop: 12 }}>
+          <AudienceBar value={audience} onChange={setAudience} />
+          <Segmented<ReportView> label="내용" size="sm" value={shape} onChange={setShape} options={[{ value: "full", label: "전체" }, { value: "summary", label: "핵심 요약" }, { value: "changes", label: "변경분만" }]} />
+          <Checkbox checked={compact} onChange={setCompact} label="JSON 압축(AI용)" hint="반복되는 정의·비고를 한 번만 싣고 일별 추이를 한 줄로" />
         </div>
       </Card>
       {!picked.length ? <Callout tone="warn" title="구획을 하나 이상 선택해 주세요." />
