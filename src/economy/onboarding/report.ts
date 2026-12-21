@@ -19,6 +19,23 @@ const read = (): Partial<Record<Reportable, number>> => {
   }
 };
 
+/**
+ * A preview must not touch the account (shop tests assert it sends no request), so it only leaves a local note;
+ * the checklist card reports the noted mission when it opens.
+ */
+const NOTE_KEY = "yachtlab.onboarding-noted.v1";
+export function noteMission(id: Reportable) {
+  try {
+    if (!read()[id]) localStorage.setItem(NOTE_KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(NOTE_KEY) ?? "{}"), [id]: 1 }));
+  } catch {}
+}
+export function flushNotedMissions() {
+  try {
+    const noted = JSON.parse(localStorage.getItem(NOTE_KEY) ?? "{}") as Partial<Record<Reportable, number>>;
+    for (const id of ["tutorial", "preview", "review"] as const) if (noted[id]) reportMission(id);
+  } catch {}
+}
+
 export function reportMission(id: Reportable) {
   try {
     if (tried.has(id) || !signedIn() || read()[id]) return;

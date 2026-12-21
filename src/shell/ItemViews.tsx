@@ -1,5 +1,5 @@
 import { clearScoreFx } from "../score-fx";
-import { reportMission } from "../economy/onboarding/report";
+import { noteMission } from "../economy/onboarding/report";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { t } from "../i18n";
 import { Dices, Maximize2, Play } from "lucide-react";
@@ -164,7 +164,7 @@ const BUBBLE_LINES = [tr("안녕하세요!"), tr("대단해요!"), tr("정말요
  */
 export function ItemStage({ item, level, name = tr("내 닉네임"), partnerId, replay: replayRequest = 0, levels, actions }: { item: ItemDef; level: number; name?: string; partnerId?: string | null; replay?: number; levels?: ReactNode; actions?: ReactNode }) {
   const look = lookAt(item, level);
-  useEffect(() => reportMission("preview"), []); // ONBOARDING-1: opening an item preview counts once per account (signed in only)
+  useEffect(() => noteMission("preview"), []); // ONBOARDING-1: opening an item preview is noted locally (no request); the mission card reports it
   // Single active stage (preview-registry): the newest stage owns the token; an older one goes static.
   const [token] = useState(claimStage);
   const [active, setActive] = useState(true);

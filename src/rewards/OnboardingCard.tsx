@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, Gift } from "lucide-react";
 import { onboarding, signedIn, type OnboardingView } from "../identity/economy-client";
-import { reportMission } from "../economy/onboarding/report";
+import { flushNotedMissions, reportMission } from "../economy/onboarding/report";
 import { missionExisting, missionLabel } from "../economy/onboarding/policy";
 import { OUTCOME_KEY } from "../play/tutorial-progress";
 import type { Route } from "../routes";
@@ -24,6 +24,7 @@ export default function OnboardingCard({ server, go }: { server: string; go: (r:
     try {
       if (localStorage.getItem(OUTCOME_KEY) === "completed") reportMission("tutorial");
     } catch {}
+    flushNotedMissions();
     onboarding(server).then((v) => alive && setView(v), () => undefined);
     return () => {
       alive = false;
