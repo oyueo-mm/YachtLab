@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 267,
-  "active": 156,
+  "tasks": 268,
+  "active": 157,
   "byStage": {
    "done": 99,
-   "verify": 77,
+   "verify": 78,
    "deploy": 9,
    "dev": 55,
    "merge": 8,
@@ -12441,6 +12441,52 @@
    "decisions": [
     "작은 스테이지를 언마운트하고 같은 FxPreview를 전체 화면 dialog에 마운트",
     "FxMoment small, scoreFx small/full 보강"
+   ]
+  },
+  {
+   "id": "SHOP-THUMB-BROKEN-1",
+   "goal": "천사·악마 주사위 썸네일이 상점에서 깨져 보이는 문제의 근본 원인 수정과 상점 이미지 파손 검사의 빌드 검증 통합",
+   "cycle": "OWNER-12-22",
+   "track": "상점",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Fix broken angel and devil dice thumbnails",
+   "branch": "claude/project-thread-y3m4vz",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-21T22:25:00Z",
+   "lastStep": "원인 재현(운영 사이트, 스틸 404 뒤 새로고침) 및 수정·시험 완료, PR 대기",
+   "nextStep": "PR 생성",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR 병합",
+    "배포 뒤 운영 확인(새로고침 후 깨진 이미지 0)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "standard",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "원인: 빌드 시점 스틸의 blob URL이 sessionStorage 캐시에 저장돼, 새로고침하면 죽은 blob을 <img>가 가리킴. 저장·복원에서 blob 제외, <img> 오"
    ]
   },
   {
