@@ -802,6 +802,19 @@
   max-height: 46vh;
   overflow-y: auto;
 }
+/* FRIEND-ROOM-1: a participant whose page is away (watches the next match if the host starts now). */
+.online-tag.away {
+  color: #9a3412;
+  background: #fff1e6;
+}
+.room-size-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.lobby-away {
+  text-align: center;
+}
 .online-tag.ready {
   background: var(--soft);
   color: var(--muted);

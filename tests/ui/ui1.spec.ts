@@ -1,6 +1,6 @@
 import { expect, test, devices, type Page } from "@playwright/test";
 import { returningVisitorState } from "./visitor";
-import { nick, scoreCategory, startAI, startLocal, dicePortrait } from "./helpers";
+import { nick, scoreCategory, startAI, startLocal, dicePortrait, lobbyConnected } from "./helpers";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 
 /**
@@ -464,7 +464,6 @@ test.describe("online (local Worker): A3 results for 3+ players and spectators",
       await host.goto(entry());
       await host.getByRole("tab", { name: "친구 대전" }).click();
       await nick(host, "결과방장");
-      await host.getByLabel("최대 인원").selectOption("3");
       await host.getByRole("button", { name: "방 만들기" }).click();
       await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
       await expect(host.getByLabel("초대 코드", { exact: true })).toHaveText(/^[A-Z2-9]{6}$/);
@@ -475,13 +474,13 @@ test.describe("online (local Worker): A3 results for 3+ players and spectators",
         await g.goto(entry(code));
         await nick(g, name);
         await g.getByRole("button", { name: "입장하기" }).click();
-        await g.getByRole("button", { name: "준비 완료" }).click();
         guests.push(g);
       }
       await host.getByRole("button", { name: "관전 설정" }).click();
       await host.getByLabel("관전 범위").selectOption("invite");
       const link = await host.getByLabel("관전 링크").inputValue();
       await host.locator("body").click({ position: { x: 5, y: 5 } });
+      await lobbyConnected(host, 3);
       await host.getByRole("button", { name: /게임 시작/ }).click();
       const watcher = await open();
       await watcher.goto(link);

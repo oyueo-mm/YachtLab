@@ -548,6 +548,9 @@ for (const kind of ["node", "workers"] as const) {
         // refreshing the link afterwards goes straight back to the seat
         await b.reload();
         await expect(b.getByText("방장이 게임을 시작하면 바로 시작돼요.")).toBeVisible();
+        // FRIEND-ROOM-1: the host narrows the room to the two people in it (same room, same code)
+        await a.getByLabel("최대 인원").selectOption("2");
+        await expect(b.getByText("방장이 게임을 시작하면 바로 시작돼요.")).toBeVisible();
         // a third browser: full room, then in progress; an unknown code says the room is gone
         const c = await device(browser, "desktop");
         await c.goto(entry(code));
