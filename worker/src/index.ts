@@ -32,7 +32,8 @@ import type { MatchRecord } from "../../src/identity/records";
 import type { SeatSpec } from "../../src/online/room";
 import type { PublicLook } from "../../src/economy/live/catalog";
 import type { MatchKind } from "../../src/economy/live/config";
-import { HubCore, type HubSql, type QueueSeat } from "./hub";
+import { HubCore, kstDayOf, type HubSql, type QueueSeat } from "./hub";
+import { evaluateAlerts } from "./ops-alerts";
 import { PresenceHub, SocialStore, type SocialSql } from "./social";
 import { BODY_LIMITS, readJsonObject } from "./limits";
 import { clearStaleReservations, migrateReservations, reserve, type ReservationSql } from "./reservations";
@@ -2429,6 +2430,14 @@ export default {
           ads: env.ADS_DISPLAY === "on",
           // INT-1 entry flags (src/shell/entries.ts): every member feature is hidden unless its own variable is "on".
           retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", offlineRewards: !!auth && env.ECONOMY === "on" && env.OFFLINE_REWARDS === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
+      // OPS-ALERTS-1: anomaly codes derived from the existing counters (codes and severities only, no counts, no identifiers).
+      if (url.pathname === "/api/ops/alerts" && request.method === "GET") {
+        const today = kstDayOf(Date.now());
+        const range = await hub().reportRange(today - 8, today).catch(() => null);
+        if (!range) return json(200, { status: "unavailable" }, allowed, "public, max-age=60");
+        const { alerts } = evaluateAlerts(range.days as never);
+        return json(200, { status: alerts.some((x) => x.severity === "high") ? "alert" : alerts.length ? "watch" : "ok", alerts: alerts.map(({ code, severity, message }) => ({ code, severity, message })) }, allowed, "public, max-age=300");
+      }
       if (url.pathname === "/api/activity" && request.method === "GET") {
         if (isolateLimited("activity:" + (await clientKey(request)), 15)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
         // PR118-02: one hub call (the hub caches the directory lookup), and this isolate reuses the

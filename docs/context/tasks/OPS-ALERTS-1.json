@@ -1,0 +1,53 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "OPS-ALERTS-1",
+  "goal": "사용자 제보 없이 서비스 오류·비정상 재화 지급을 발견하는 운영 모니터링(기존 서버 카운터, PLAY_STATS 불필요)",
+  "cycle": "OPS-ALERTS-1",
+  "track": "OPS-ALERTS-1",
+  "status": "review",
+  "thread": "Improve user behavior analytics and monitoring",
+  "branch": "claude/project-thread-8dpx8u",
+  "prs": [],
+  "head": null,
+  "last_success_step": "evaluateAlerts·/api/ops/alerts·ops-status 연결, 단위 시험 통과",
+  "approvals": [
+    {
+      "item": "PLAY_STATS 활성화",
+      "state": "pending",
+      "ref": "D-614, 개인정보위 회신 대기"
+    }
+  ],
+  "next_steps": [
+    "PR·CI·독립 검증",
+    "Worker 배포 뒤 /api/ops/alerts 확인",
+    "퍼널(첫 방문→첫 경기→재방문) 서버 지표 갭 분석"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "rationale": "일반 개발",
+    "verified": "unverifiable",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "decisions": [
+    {
+      "what": "새 수집 없이 기존 일 카운터로 이상 감지",
+      "why": "PLAY_STATS 비활성 유지·개인정보 부담 없음·$0",
+      "ref": "D-1600"
+    }
+  ],
+  "updated_at": "2026-12-21T08:23:13Z",
+  "depends_on": [
+    "ANALYTICS-1"
+  ],
+  "remaining": [
+    "퍼널 서버 지표 갭 분석"
+  ],
+  "tests": [
+    "tests/ops-alerts.test.ts"
+  ]
+}
