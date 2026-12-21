@@ -39,8 +39,9 @@ export type GrantSource =
   | "suggestion"
   | "compensation"
   | "event"
-  | "onboarding";
-export const GRANT_SOURCES: readonly GrantSource[] = ["attendance", "daily-play", "daily-content", "activity-streak", "weekly-streak", "return", "operator", "redeem-code", "suggestion", "compensation", "event", "onboarding"];
+  | "onboarding"
+  | "referral";
+export const GRANT_SOURCES: readonly GrantSource[] = ["attendance", "daily-play", "daily-content", "activity-streak", "weekly-streak", "return", "operator", "redeem-code", "suggestion", "compensation", "event", "onboarding", "referral"];
 /** Approved policy C5-CORE (2026-11-28): the automatic retention sources. */
 export const C5_CORE_SOURCES: ReadonlySet<GrantSource> = new Set(["attendance", "activity-streak", "weekly-streak"]);
 /**
@@ -115,6 +116,8 @@ export const GRANT_LIMITS: Record<GrantSource, { coins: number; gems: number; it
   event: { coins: 1000, gems: 50, items: 1 },
   // ONBOARDING-1 (proposal ONB-1): bounded by the policy total (260 coins, 10 gems); pays only while the Worker enables the source
   onboarding: { coins: 200, gems: 10, items: 0 },
+  // REFERRAL-1 (REF-1@1): one side of a referral, 500 coins at most; pays only while the Worker enables the source (REFERRAL=on)
+  referral: { coins: 500, gems: 0, items: 0 },
 };
 /** Sources that only an authenticated operator call may use (never a client request). */
 export const OPERATOR_SOURCES: ReadonlySet<GrantSource> = new Set(["operator", "suggestion", "compensation"]);
