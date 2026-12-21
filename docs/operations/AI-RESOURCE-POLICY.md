@@ -2,18 +2,18 @@
 
 OWNER 지시(2026-11-30). 사용량 초기화·컨텍스트 압축·새 스레드·스레드 재개·총괄 교체 뒤에도 항상 적용한다. 핵심 규칙은 [AGENTS.md](../../AGENTS.md) §7(개발 생산성·배포는 §8, [DEVELOPMENT-DELIVERY-POLICY](./DEVELOPMENT-DELIVERY-POLICY.md)), 현행 색인은 [POLICIES](../context/POLICIES.md). 이 문서는 상세만 둔다.
 
-## 1. 모델·Effort 배정
+## 1. 모델·Effort 배정 (능력 등급, D-1610)
 
-기본 모델은 **Sonnet**. Opus Medium을 기본값으로 쓰지 않는다.
+배정은 **모델 이름이 아니라 능력 등급**으로 한다. 등급과 등급별 모델·추론 강도는 [`harness/policy.json`](../../harness/policy.json)의 `models`(레지스트리)에 있고, 규칙·문서·코드에는 모델 이름을 적지 않는다. 판정: `node scripts/harness/policy.mjs models resolve --difficulty … --risk … --kind … --task <ID>`.
 
-| 등급 | 용도 |
-|---|---|
-| Opus High~Extra High | 고난도 AI·수학 연구, SOTA 설계, 심층 보안 감사, 경제 어뷰징·복잡 취약점, 어려운 시스템 설계, 일반 모델로 안 풀린 문제 |
-| Opus Medium | 총괄, 주요 기술 판단, 경제 정책 연구, 중요한 통합 검토 |
-| Sonnet Medium | 일반 기능·UI/UX·모바일·관리자 콘솔·통계·버그 수정·테스트·일반 독립 검증·코드 리뷰 |
-| Sonnet Low | 단순 변경, 검증 완료 PR 병합, 일반 운영·배포, 반복 개발 |
-| Haiku Low | 로그 분석, 문서 정리, 작업 상태 기록, 단순 정보 수집·상태 확인 |
+| 등급 | 추론 강도 | 용도 |
+|---|---|---|
+| `deep` | high | 고난도 연구·설계, 보안·인증·재화·경제·온라인 서버 검증·어뷰징·마이그레이션, 일반 모델로 안 풀린 문제 |
+| `standard` | medium | 일반 기능·UI/UX·모바일·관리자 콘솔·버그 수정·테스트·일반 독립 검증·코드 리뷰, 총괄·주요 판단·통합 검토 |
+| `efficient` | low | 단순 구현·번역·마케팅·데이터 분석·반복 개발·검증 완료 PR 병합·일반 운영 |
+| `light` | low | 로그 분석, 문서 정리, 작업 상태 기록, 단순 정보 수집·상태 확인 |
 
+- 옛 이름(Opus High·Medium, Sonnet Medium·Low, Haiku Low)은 `legacyTiers`가 등급으로 옮긴다. 기본값은 종전처럼 비용 효율 모델이며, 위험도 high와 보안·인증·재화·경제·온라인 서버·마이그레이션 종류는 표기와 무관하게 `deep`이고 **시험 중인 모델에 배정하지 않는다**.
 - 부족하면 **근거를 남기고 상향**한다(작업 기록 `model_assignment.escalations`). 고난도 부분이 끝나면 단순 후속은 하향한다.
 - 지원되는 범위에서만 선택한다. 지원되지 않는 설정을 적용된 것처럼 보고하지 않는다.
 - 같은 품질 기준에서 **완료한 작업 대비 자원 소비**를 줄이는 것이 목표이며, 보안 검증·경제 원장 검증·통합 회귀·배포 안전성은 줄이지 않는다.
@@ -69,3 +69,15 @@ MASTER-ROADMAP 전체를 스레드에 반복 전달하지 않기, 필요한 문�
 
 - 이미 Sonnet 이외 모델로 실행 중인 스레드는 총괄이 바꿀 수 없다. 총괄이 스레드 목록과 권장 모델을 한 번에 정리하면 OWNER가 각 스레드에서 모델·Effort를 바꾼다(스레드 안에서 직접 말하면 `switch_model` 사용 가능).
 - 위 §2의 "미확인" 항목은 OWNER가 설정 파일 변경 뒤 새 스레드의 `session_context.model`을 보면 확인된다.
+
+## 8. 새 모델 도입 절차 (D-1610, 재사용)
+
+새 모델이 나와도 하네스 코드는 고치지 않고 아래만 한다. 모든 개선율·토큰 절약률은 측정 전까지 주장하지 않는다.
+
+1. **확인**: 공식 모델 표와 릴리스 노트(변경 이력) 2곳으로 존재·ID·출시일·가격·행동 변화를 읽는다(AGENTS §16 원칙 15). 실제 사용 가능 여부는 `get_session`의 `session_context.model`·`last_served_model`, 하위 에이전트 자기 보고 등으로 확인하고, 별칭이 가리키는 버전은 플랫폼이 정하므로 매번 확인한다.
+2. **등록**: `harness/policy.json` `models.registry`에 `status: "trial"` 한 항목(등급, `fallback`, 출처 2곳, 시험 범위 `maxRisk`·`sharePct`·`minTasks`). `node scripts/harness/policy.mjs models check`로 검증한다.
+3. **제한 적용**: `resolve`가 시험 범위(위험도 medium 이하, 노출 몫 안)의 작업만 후보에 배정한다. 호출자가 모델을 고를 수 있는 곳(하위 에이전트·스레드 생성)에서만 노출이 통제된다. 프로젝트 기본 모델은 OWNER 설정이고 실행 중 스레드의 모델은 사용자가 직접 말할 때만 바뀐다.
+4. **기록**: 작업이 끝나면 `model_assignment.outcome`(`verify_failures`·`rework_rounds`·`minutes`·`tokens`·`critical_incidents`)을 쓴다. 쓰지 않으면 비교는 `insufficient-data`로 남는다. `verified: "confirmed"`가 아닌 배정은 어느 모델에도 귀속되지 않는다.
+5. **비교**: `node scripts/harness/policy.mjs models compare <후보>`가 같은 등급의 기준 모델과 완료율·검증 실패율·재작업률·소요 시간·토큰·사건을 비교해 `promote | hold | rollback | insufficient-data`를 낸다(끝난 작업 8건 이상, 양쪽 outcome 4건 이상, 품질 지표 모두 측정됨이 승격 조건). 공개 벤치마크는 참고일 뿐 판정 근거가 아니다.
+6. **승격·복귀**: `status`를 바꾸고 시험·문서를 갱신하는 것이 전부다. 위험 사건(보안·재화·인증)은 표본 수와 무관하게 `hold`, 나빠지면 `fallback` 모델로 복귀한다.
+7. **사용량 연동**: 사용량 상태(`ok|warning|limit`)를 `resolve`에 주면 추론 강도를 한 단계 낮추고 병렬 수를 줄이라는 권고를 낸다(deep·고위험은 낮추지 않음). 주간 사용량 백분율·토큰은 조회 수단이 없어 자동 집행은 아니다(§2, §4).
