@@ -1,4 +1,6 @@
 import { DRAW_HEAD, UPDATE_HEAD } from "../sim";
+import type { Splats } from "../../kit";
+import type { Rt } from "../../core";
 import { celScene } from "../celestial/base";
 import { glslConst, glslVec3 } from "../celestial/layout";
 import { FL2, HEAVEN2, HEAVEN2_HERO, HEAVEN2_ISLES, HZ2 } from "./layout2";
@@ -45,7 +47,8 @@ const isles = glslConst("ISL", HEAVEN2_ISLES.map((i) => [i.x, i.y, i.s, i.seed])
 const isleF = glslConst("ISF", HEAVEN2_ISLES.map((i) => [i.tree, i.garden, i.fall, 0]));
 const pal = (k: keyof (typeof HEAVEN2.pal)[0]) => `mix(${glslVec3(HEAVEN2.pal[0][k])}, ${glslVec3(HEAVEN2.pal[1][k])}, V)`;
 
-const DRAW = `${DRAW_HEAD}
+/** `grade`: GLSL of the lab-only light / material / depth candidates (celestial4): `uVar` then picks the candidate (0 = the product look) instead of the A/B design. The product (grade = null) is the same shader as before. */
+const drawSrc = (grade: string | null) => `${DRAW_HEAD}
 uniform float uAff, uLv;
 ${KIT2}
 ${isles}
@@ -689,9 +692,10 @@ vec3 bigFx(vec3 col, vec2 q, float k, float age, float kind){
 }
 
 ${HEAVEN_FX}
+${grade ?? ""}
 void main(){
   px = max(fwidth(vUv.y) * 1.1, 1e-4);
-  V = step(.5, uVar);
+  V = ${grade ? "0." : "step(.5, uVar)"};
   HW = max(uA * .5, .8);
   sunP = mix(vec2(${HEAVEN2.sun[0].join(",")}), vec2(${HEAVEN2.sun[1].join(",")}), V) * vec2(HW, 1.);
   cTop = ${pal("top")}; cMid = ${pal("mid")}; cLow = ${pal("low")}; cCS = ${pal("cloudS")}; cCM = ${pal("cloudM")}; cCL = ${pal("cloudL")};
@@ -745,13 +749,15 @@ void main(){
   }
   col = bigFx(col, q, uBig, uBigAge, uBig > 0. ? uBigKind : 0.);
   col = heavenFx(col, q, grad);
-  vec2 vq = vUv - .5;
+${grade ? "  col = heavenGrade(col, q, grad);\n" : ""}  vec2 vq = vUv - .5;
   col *= 1. - smoothstep(.5, 1.05, length(vq * vec2(1.05, 1.15))) * .16;
   o = vec4(clamp(col, 0., 1.), 1.);
 }`;
 
-export const heaven2Scene = () =>
-  celScene("board.heaven", UPDATE, DRAW, (rt, sp) => {
-    for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.05 + 0.03 * im.s, (im.kind === "land" ? 0.5 : 0.28) * im.s, 0.55 + 0.4 * im.s, 0);
-    for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.075, 0, 0, 0.8);
-  });
+const gather = (rt: Rt, sp: Splats) => {
+  for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.05 + 0.03 * im.s, (im.kind === "land" ? 0.5 : 0.28) * im.s, 0.55 + 0.4 * im.s, 0);
+  for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.075, 0, 0, 0.8);
+};
+export const heaven2Scene = () => celScene("board.heaven", UPDATE, drawSrc(null), gather);
+/** The lab-only grading candidates on the product picture (CELESTIAL-INFERNAL-6). */
+export const heaven2GradeScene = (id: string, gradeGlsl: string) => celScene(id, UPDATE, drawSrc(gradeGlsl), gather);

@@ -120,3 +120,65 @@ test("천국·지옥 3차 개선안은 Lv.1~3, 세 시안, 주사위 조합, 모
     }
   }
 });
+
+test("천국·지옥 품질 후보(.r4)는 네 시안·Lv.1~3·주사위 조합에서 오류 없이 그려지고, 0번은 운영 그림과 같다", async ({ page }) => {
+  await page.goto("?lab=1#cosmetics-lab");
+  await tap(page.getByTestId("ngx-start"));
+  const lab = page.getByTestId("ngx-lab");
+  await expect(lab).toBeVisible({ timeout: 40000 });
+  await tap(lab.getByRole("button", { name: "품질 낮음" }));
+  const canvas = page.locator(".ngx-stage canvas.nextgfx-canvas");
+  const pixels = test.info().project.name === "desktop";   // a phone's scaled, device-pixel-ratio canvas moves edge pixels too much for a fixed threshold: there it only checks that the candidates draw
+  // the same picture up to float noise of a differently compiled shader (edge pixels): the share of pixels with no match within a pixel closer than 8/255 in every channel
+  const differing = (a: Buffer, b: Buffer) => page.evaluate(async ([x, y]) => {
+    const load = async (b64: string) => { const bm = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob()); const c = new OffscreenCanvas(bm.width, bm.height); const g = c.getContext("2d")!; g.drawImage(bm, 0, 0); return g.getImageData(0, 0, bm.width, bm.height); };
+    const [p, q] = [await load(x), await load(y)];
+    if (p.width !== q.width || p.height !== q.height) return 1;
+    let n = 0;
+    const W = p.width, H = p.height;
+    const dist = (i: number, j: number) => Math.max(Math.abs(p.data[i] - q.data[j]), Math.abs(p.data[i + 1] - q.data[j + 1]), Math.abs(p.data[i + 2] - q.data[j + 2]));
+    for (let yy = 3; yy < H - 3; yy++) for (let xx = 3; xx < W - 3; xx++) {   // the outer rows of a fractionally laid out canvas are a blend: leave a border out
+      const i = (yy * W + xx) * 4;
+      if (dist(i, i) <= 8) continue;
+      let best = 255;                                    // an edge that moved by a pixel is the same picture: look for a match within one pixel
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x2 = xx + dx, y2 = yy + dy;
+        if (x2 >= 0 && y2 >= 0 && x2 < W && y2 < H) best = Math.min(best, dist(i, (y2 * W + x2) * 4));
+      }
+      if (best > 8) n++;
+    }
+    return n / ((W - 6) * (H - 6));
+  }, [a.toString("base64"), b.toString("base64")] as const);
+  const still = async () => { await tap(lab.getByRole("button", { name: "Lv.1", exact: true })); await expect(canvas).toBeVisible({ timeout: 60000 }); await page.waitForTimeout(1200); return canvas.screenshot(); };
+  for (const [product, candidates] of [["천국", "천국 품질 후보 (운영 그림 + 조명·재질·깊이)"], ["지옥", "지옥 품질 후보 (운영 그림 + 조명·재질·깊이)"]] as const) {
+    await tap(lab.getByRole("button", { name: "해상도 ×1", exact: true }));
+    await tap(lab.getByRole("button", { name: product, exact: true }));
+    const prod = await still();
+    await tap(lab.getByRole("button", { name: candidates, exact: true }));
+    await expect(page.locator("[data-testid^=ngx-variant-]")).toHaveCount(4);
+    await tap(page.getByTestId("ngx-variant-0"));
+    if (pixels) expect(await differing(await still(), prod), `${product}: 0번 시안은 운영 그림과 같아야 해요`).toBeLessThan(0.002);
+    for (const variant of [3, 2, 1]) {
+      await tap(lab.getByRole("button", { name: "해상도 ×1", exact: true }));
+      await tap(page.getByTestId(`ngx-variant-${variant}`));
+      if (pixels) expect(await differing(await still(), prod), `${product}: ${variant}번 시안은 운영 그림과 달라야 해요`).toBeGreaterThan(0.01);
+      await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
+      for (const level of ["Lv.1", "Lv.2", "Lv.3"]) {
+        await tap(lab.getByRole("button", { name: level, exact: true }));
+        await expect(canvas).toBeVisible({ timeout: 60000 });
+        await expect(page.getByTestId("ngx-error")).toHaveCount(0);
+      }
+      for (const aff of [1, 2, 0]) {
+        await tap(page.getByTestId(`ngx-aff-${aff}`));
+        await page.evaluate(() => {
+          const tray = document.querySelector(".ngx-stage .dice-tray-area, .ngx-stage .dice-row") ?? document.querySelector(".ngx-stage section")!;
+          const r = tray.getBoundingClientRect();
+          const emit = (window as unknown as { __yachtlabNextGfx: { emitFx: (e: unknown) => void } }).__yachtlabNextGfx.emitFx;
+          for (const [type, fx, fy] of [["roll", 0.5, 0.5], ["impact", 0.5, 0.4], ["land", 0.6, 0.7], ["land", 0.4, 0.8]] as const) emit({ type, x: r.left + fx * r.width, y: r.top + fy * r.height, strength: 12, id: 1 });
+        });
+        await page.waitForTimeout(200);
+        await expect(page.getByTestId("ngx-error")).toHaveCount(0);
+      }
+    }
+  }
+});

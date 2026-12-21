@@ -26,7 +26,9 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR 병합·Pages 배포",
+    "PR 병합·Pages 배포(연구실 전용)",
+    "OWNER가 후보 선택",
+    "선택 뒤: 정지 그림(D-1430)·Canvas2D 폴백·실기기 GPU 성능",
     "실기기 GPU·WebGL2 성능 미측정"
   ],
   "decisions": [
@@ -74,6 +76,11 @@
       "what": "운영 천국·지옥 디자인 유지, 연출·효과만 개선(효과 전용 층 fx4.ts, Lv.1 픽셀 동일). 2·3차 시안은 연구실 기록으로 보존",
       "why": "OWNER 12-15 05:08 cmsg_012b5mPN1bhJJ1JNbsYDmRxe7P9k2XV61sR9fFu5p7SRid",
       "ref": "D-1428"
+    },
+    {
+      "what": "천국·지옥 품질 후보(조명·재질·깊이) 3안씩을 운영 그림 위에 연구실 비교안(.r4, 0번=운영)으로 추가. 운영 셰이더·청크 불변, 채택 뒤 정지 그림·폴백·실기기 성능은 별도 결정",
+      "why": "OWNER 12-22 통합 지시서 §8 cmsg_012b5mPN1bhJJ1JNbsYDmRxeGWNs3o3DvAV6cCsVXS7bqn (코디네이터 전달)",
+      "ref": "D-1429"
     }
   ],
   "approvals": [
@@ -89,8 +96,7 @@
     }
   ],
   "next_steps": [
-    "이름 변경 PR 병합",
-    "연구실 아트 개선 비교안 제작·검증",
+    "PR 독립 검증·병합",
     "OWNER 선택 대기"
   ],
   "delivery": {
@@ -130,5 +136,5 @@
     "rationale": "일반 기능 개발·연구실 시제품",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-13T12:00:00Z"
+  "updated_at": "2026-12-21T22:36:54Z"
 }
