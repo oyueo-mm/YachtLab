@@ -51,6 +51,7 @@ function server(mode: "on" | "off") {
       state.gems += 10;
       return json(200, view(g.map((x) => ({ ...x, status: "claimed" }))));
     }
+    if (url.pathname === "/api/me/referral") return json(200, { ok: true, enabled: true, inviteeCoins: 500, code: "r1.u_" + "a".repeat(22) + "." + "b".repeat(22), stats: { paidCount: 2, paidCoins: 1000, todayCount: 0, nextAmount: 500 }, link: { state: "pending" } });
     if (url.pathname === "/api/me/economy") return json(200, { snapshot: view([]).snapshot });
     return json(404, { error: { code: "NOT_FOUND", message: "없음" } });
   };
@@ -110,4 +111,18 @@ test("휴대폰 폭에서 가로로 넘치지 않는다", async ({ page }) => {
   await open(page, "on");
   await expect(page.getByRole("list", { name: "출석 보상" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
+test("친구 초대 카드: 내 보상 금액, 친구 코인이 내 보상 확정과 함께 지급된다는 안내, 초대 링크를 보여 준다", async ({ page }) => {
+  await open(page, "on");
+  const card = page.locator(".referral-card");
+  await expect(card.getByRole("heading", { name: "친구 초대" })).toBeVisible();
+  await expect(card).toContainText("초대 1명당 500코인");
+  await expect(card).toContainText("친구의 500코인은 내 보상이 확정될 때 함께 지급돼요");
+  await expect(card).toContainText("초대한 친구에게 보상이 확정되면 500코인이 지급돼요.");
+  await expect(card).toContainText("보상 받은 초대 2명 · 1,000코인");
+  await expect(card.getByLabel("내 초대 링크")).toHaveValue(/\/\?inv=r1\.u_/);
+  const box = await card.boundingBox();
+  const vw = page.viewportSize()?.width ?? 0;
+  expect(box && box.x >= 0 && box.x + box.width <= vw + 1).toBe(true);
 });
