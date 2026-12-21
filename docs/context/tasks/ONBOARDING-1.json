@@ -4,12 +4,12 @@
   "goal": "OWNER 12-21 지시 2번: 신규 이용자 보상형 온보딩 미션(기존 보상 재사용, 이중 지급·어뷰징 방지, 경제 시뮬레이션 제안)",
   "cycle": "OWNER-12-21",
   "track": "F 경제",
-  "status": "review",
+  "status": "done",
   "thread": "Build rewarded new-player onboarding missions",
   "branch": "claude/project-thread-m9001t",
   "prs": [],
   "head": null,
-  "last_success_step": "구현(기본 꺼짐)·시험·시뮬레이션·문서 완료, PR 대기",
+  "last_success_step": "PR #764 병합(a3e0776e), 기본 꺼짐",
   "tests": [
     {
       "name": "npx vitest run tests/onboarding-missions.test.ts tests/ci-worker-release.test.ts",
@@ -21,11 +21,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "독립 검증(경제·보안, high: grants·정책 승인 기록)",
-    "OWNER 금액 확정과 ONBOARDING=on 승인",
-    "수동 Worker 승인(D-143)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "기존 보상이 있는 단계는 새 코인 없이 체크만, 새 코인 최대 260코인·10보석, 기본 꺼짐",
@@ -35,11 +31,7 @@
   ],
   "approvals": [
     {
-      "item": "미션 금액 확정과 ONBOARDING=on",
-      "state": "pending"
-    },
-    {
-      "item": "수동 Worker 승인(grants 지문)",
+      "item": "ONBOARDING=on 활성화·수동 Worker 승인(grants 지문)",
       "state": "pending"
     }
   ],

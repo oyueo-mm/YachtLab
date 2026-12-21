@@ -13,6 +13,8 @@ import type { OfflineDifficulty, OfflineMode } from "../../src/economy/live/offl
 import { APPROVED_SOURCES, RewardGrants, type GrantRecord, type GrantSource } from "./grants";
 import { RetentionStore, type DailyContentActivity } from "./retention";
 import { OnboardingStore } from "./onboarding";
+import { ReferralStore, driveReferral } from "./referral";
+import { REFERRAL, qualifyingMatch } from "../../src/economy/referral/policy";
 import { isMissionId, missionDef, ONBOARDING_EQUIP_SLOTS, type MissionId } from "../../src/economy/onboarding/policy";
 import { guestTag, type DailyEvent, type RewardInput } from "../../src/economy/live/rewards";
 import { ECONOMY } from "../../src/economy/live/config";
@@ -140,6 +142,11 @@ export interface Env extends ConfigVars {
    * missions listed but unpaid. Activation needs the OWNER-confirmed amounts and the policy approval record.
    */
   ONBOARDING?: string;
+  /**
+   * REFERRAL-1 friend referral reward (proposal REF-1, docs/economy/REFERRAL-1.md): "on" lets the `referral` grant source pay
+   * (needs ECONOMY="on" and RETENTION="on"). Its own emergency switch, apart from ONBOARDING; anything else — the default — pays nothing.
+   */
+  REFERRAL?: string;
   /**
    * Purchase-like requests (buy / upgrade / slot / draw): "required" refuses requests without the quote
    * fields (CLIENT_UPDATE_REQUIRED); anything else — the default — accepts them (older pages).
@@ -634,12 +641,16 @@ function grantCounts(grants: readonly GrantRecord[]): [string, number][] {
 }
 
 /** One account (Phase 4): profile, hashed sessions, match records. Addressed by `idFromName(userId)`. */
+/** How often a pending referral payout is retried. */
+const REFERRAL_RETRY_MS = 15 * 60_000;
+
 export class UserStore extends DurableObject<Env> implements UserApi {
   private store: AccountStore;
   private econ: EconomyStore;
   private grants: RewardGrants;
   private retention: RetentionStore;
   private onboarding: OnboardingStore;
+  private referral: ReferralStore;
   private friends: FriendStore;
   private cleanup: CleanupQueue;
   /** SEC-1 2차 INT-7: admin-index / board jobs in a table an older Worker never reads (rollback-safe). */
@@ -659,6 +670,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.grants = new RewardGrants(this.econSql(), this.econ, { enabled: this.grantSources() });
     this.retention = new RetentionStore(this.econSql(), this.grants);
     this.onboarding = new OnboardingStore(this.econSql(), this.grants);
+    this.referral = new ReferralStore(this.econSql(), this.grants);
     this.friends = new FriendStore(this.econSql() as unknown as FriendSql);
     this.cleanup = new CleanupQueue(ctx.storage.sql as unknown as Sql);
     this.extCleanup = new CleanupQueue(ctx.storage.sql as unknown as Sql, EXT_CLEANUP_TABLE);
@@ -668,6 +680,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       this.grants.init();
       this.retention.init();
       this.onboarding.init();
+      this.referral.init();
       this.friends.init();
       this.cleanup.init();
       this.extCleanup.init();
@@ -1000,7 +1013,10 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   }
   /** The grant sources this account object may pay: the approved ones, plus `onboarding` only with ONBOARDING=on (ONB-1). */
   private grantSources(): ReadonlySet<GrantSource> {
-    return this.env.ONBOARDING === "on" ? new Set([...APPROVED_SOURCES, "onboarding"] as GrantSource[]) : APPROVED_SOURCES;
+    const extra: GrantSource[] = [];
+    if (this.env.ONBOARDING === "on") extra.push("onboarding");
+    if (this.env.REFERRAL === "on") extra.push("referral");
+    return extra.length ? new Set([...APPROVED_SOURCES, ...extra]) : APPROVED_SOURCES;
   }
   private get retentionOn() {
     return this.economyOn && this.env.RETENTION === "on";
@@ -1185,6 +1201,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       if (!p) return;
       const now = Date.now();
       if (this.member.standing(now).suspended) return;
+      // a deleted-and-rejoined account is inside the re-join cooldown (like the welcome grant): no mission payout until it ends
+      if ((this.rejoinBlockedUntil() ?? 0) > now) return;
       this.welcome(now);
       const paid = this.onboarding.event(p.userId, p.createdAt, id, now);
       if (paid.length) await Promise.all([...grantCounts(paid), [`onboarding.mission.${id}`, 1] as [string, number]].map(([k, n]) => this.hub().count(k, n))).catch(() => undefined);
@@ -1207,6 +1225,55 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const p = this.store.profile()!;
     await this.onboardingEvent(id);
     return { ok: true as const, onboarding: this.onboarding.view(p.createdAt, Date.now()), snapshot: this.econ.snapshot(p.userId, Date.now()) };
+  }
+  /** The server-held facts about this account the referral rules use. */
+  private referralFacts() {
+    const p = this.store.profile();
+    const completed = this.ctx.storage.sql.exec<{ n: number }>("SELECT count(*) AS n FROM matches WHERE verification = 'server-verified' AND source = 'server'").toArray()[0]?.n ?? 0;
+    return { p, completed };
+  }
+  /** Drive this account's referral link (idempotent; a failure leaves it pending for the alarm). Never throws into the caller's flow. */
+  private async driveReferral(): Promise<void> {
+    try {
+      const p = this.store.profile();
+      if (!p || this.member.standing(Date.now()).suspended) return;
+      const state = await driveReferral(this.referral, p.userId, Date.now(), async (inviterId) => {
+        const r = await (this.env.USERS.get(this.env.USERS.idFromName(inviterId)) as unknown as { referralPay(inviteeId: string): Promise<{ ok: true; amount: number } | { ok: false; code: string }> }).referralPay(p.userId);
+        return r;
+      });
+      if (state) await this.hub().count(`referral.link.${state}`, 1).catch(() => undefined);
+    } catch (e) {
+      console.error("REFERRAL_DRIVE_FAILED", e instanceof Error ? e.message : String(e));
+    }
+  }
+  /** Inviter side (RPC from the invitee's object): decide and pay once. Eligibility is judged here, with this account's own facts. */
+  async referralPay(inviteeId: string): Promise<{ ok: true; amount: number } | { ok: false; code: string }> {
+    const { p, completed } = this.referralFacts();
+    if (!p) return { ok: false, code: "NO_ACCOUNT" };
+    const now = Date.now();
+    this.welcome(now);
+    const eligible = !this.member.standing(now).suspended && !((this.rejoinBlockedUntil() ?? 0) > now) && now - p.createdAt >= REFERRAL.inviterMinAgeMs && completed >= REFERRAL.inviterMinMatches;
+    const r = this.referral.payInviter(p.userId, inviteeId, { eligible }, now);
+    if (r.ok && !r.duplicate && r.amount > 0) await this.hub().count("referral.inviter.paid", 1).catch(() => undefined);
+    return r.ok ? { ok: true, amount: r.amount } : r;
+  }
+  /** POST /api/me/referral/claim — attach to an inviter (the Worker already verified the code). */
+  async claimReferral(inviterId: string) {
+    const gate = this.retentionGate();
+    if (gate) return gate;
+    const { p, completed } = this.referralFacts();
+    if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "No account." };
+    if (this.member.standing(Date.now()).suspended) return { ok: false as const, code: "SUSPENDED", message: SUSPENDED_MESSAGE };
+    const r = this.referral.attach(p.userId, inviterId, { createdAt: p.createdAt, completedMatches: completed, rejoinBlockedUntil: this.rejoinBlockedUntil() }, Date.now());
+    return r.ok ? { ok: true as const, linked: true } : { ok: false as const, code: r.code, message: "Referral not available." };
+  }
+  /** GET /api/me/referral — this account's own numbers (an invite code is issued by the API layer). */
+  async referralStatus() {
+    const gate = this.retentionGate();
+    if (gate) return gate;
+    const p = this.store.profile()!;
+    const l = this.referral.link(p.userId);
+    return { ok: true as const, enabled: this.referral.enabled, inviteeCoins: REFERRAL.inviteeCoins, stats: this.referral.stats(Date.now()), link: l ? { state: l.inviter_state } : null };
   }
   private retentionGate(): { ok: false; code: string; message: string } | null {
     if (!this.retentionOn) return { ok: false, code: "RETENTION_OFF", message: "출석·연속 활동 보상은 아직 준비 중이에요." };
@@ -1536,6 +1603,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.retention.init();
     this.onboarding = new OnboardingStore(this.econSql(), this.grants);
     this.onboarding.init();
+    this.referral = new ReferralStore(this.econSql(), this.grants);
+    this.referral.init();
     this.friends = new FriendStore(this.econSql() as unknown as FriendSql);
     this.friends.init();
     this.socialStore.reset();
@@ -1588,7 +1657,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     // a deletion record already past its end waits for the active retries (handled in the same alarm run
     // as the last one), so it never schedules on its own — otherwise the alarm would fire every second
     const end = until === null ? null : until + 60_000 > Date.now() || retryAt === null ? until + 60_000 : null;
-    const times = [expiry === null ? null : expiry + 60_000, retryAt, parkedCheck, end].filter((t): t is number => t !== null);
+    const referralRetry = this.store.exists() && this.referral.pendingCount() ? Date.now() + REFERRAL_RETRY_MS : null;
+    const times = [expiry === null ? null : expiry + 60_000, retryAt, parkedCheck, end, referralRetry].filter((t): t is number => t !== null);
     if (!times.length) return;
     const want = Math.max(Math.min(...times), Date.now() + 1000);
     const current = await this.ctx.storage.getAlarm();
@@ -1657,6 +1727,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       await this.onboardingEvent("match");
       if (record.kind === "friend") await this.onboardingEvent("friend");
     }
+    // REFERRAL-1: the invitee's first qualifying match settles their link (pays them, then asks the inviter's object to pay)
+    if (result && this.referral.enabled && this.retentionOn && qualifyingMatch({ ...record, startedAt: record.startedAt, endedAt: record.endedAt }, result.reason)) await this.driveReferral();
     if (result) {
       // Privacy-light operations counters (no ids): issuance, quests, achievements, daily actives.
       const coins = result.grants.reduce((a, g) => a + g.coins, 0);
@@ -1689,6 +1761,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const requeued = this.cleanup.requeue(epoch, now) + this.extCleanup.requeue(epoch, now);
     if (requeued) await this.cleanupReport({ requeued });
     if (this.cleanup.pending() || this.extCleanup.pending()) await this.runCleanup();
+    // REFERRAL-1: a link whose inviter payout has not landed yet is retried (closed after the retry window)
+    if (this.store.exists() && this.referral.pendingCount()) await this.driveReferral();
     // Forget the deletion timestamp once the re-join cooldown is over (and the cleanup has finished;
     // jobs still parked then are dropped — the peer-side residue check is the remaining path).
     const until = this.rejoinBlockedUntil();

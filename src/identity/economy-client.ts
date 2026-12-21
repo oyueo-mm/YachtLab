@@ -160,3 +160,6 @@ export type OnboardingView = { enabled: boolean; eligible: boolean; policy: stri
 /** `RETENTION_OFF` / `NOT_FOUND` when the Worker has no missions. The checklist is listed while `enabled` is false (no coins are paid then). */
 export const onboarding = (server: string) => call<{ onboarding: OnboardingView }>(server, "/api/me/onboarding").then((r) => r.onboarding);
 export const reportOnboarding = (server: string, mission: "tutorial" | "preview" | "review") => call<{ onboarding: OnboardingView; snapshot?: Snapshot }>(server, "/api/me/onboarding/report", { mission });
+
+/** REFERRAL-1: attach this account to the inviter whose signed invite code it carries (once; the server decides). */
+export const claimReferral = (server: string, code: string) => call<{ linked: boolean }>(server, "/api/me/referral/claim", { code });
