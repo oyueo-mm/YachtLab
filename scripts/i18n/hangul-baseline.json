@@ -22,6 +22,7 @@
  "src/engine.ts": 20,
  "src/fx-texts.ts": 126,
  "src/identity/nickname.ts": 27,
+ "src/legal/LegalPage.tsx": 2,
  "src/model-catalog.ts": 153,
  "src/multi-engine.ts": 8,
  "src/online/dice-source.ts": 4,
