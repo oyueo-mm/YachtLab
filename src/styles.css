@@ -3014,3 +3014,10 @@ input[type="range"],
 .guest-wallet-privacy-body dt { font-weight: 600; margin-top: 0.4rem; }
 .guest-wallet-privacy-body dd { margin: 0.1rem 0 0; }
 .guest-wallet-privacy-title { margin: 0.75rem 0 0; font-size: 0.95rem; }
+/* PLAYTEST 2:2 팀전(D-1580, 플래그 OFF 기본) */
+.team-strip { margin-bottom: 8px; }
+.team-strip .team-chip { flex: 1 1 0; min-width: 0; }
+.team-strip .team-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-strip .team-a { border-left: 3px solid #4c8bf5; }
+.team-strip .team-b { border-left: 3px solid #f58a4c; }
+.team-result { text-align: center; font-weight: 700; margin: 6px 0; }
