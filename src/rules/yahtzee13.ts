@@ -11,7 +11,7 @@ export type Card13 = Partial<Record<Category13, number>> & { yahtzeeBonus?: numb
 
 const UPPER = categories13.slice(0, 6);
 const counts = (v: readonly number[]) => {
-  if (v.length !== 5 || v.some((x) => !Number.isInteger(x) || x < 1 || x > 6)) throw Error("주사위 눈은 1~6이어야 합니다.");
+  if (v.length !== 5 || v.some((x) => !Number.isInteger(x) || x < 1 || x > 6)) throw Error("dice values must be integers 1-6");
   const c = Array<number>(7).fill(0);
   v.forEach((x) => c[x]++);
   return c;
@@ -32,7 +32,7 @@ export function score13(values: readonly number[], category: Category13): number
     case "large": return run(c, 5) ? 40 : 0;
     case "yahtzee": return c.includes(5) ? 50 : 0;
     case "chance": return sum;
-    default: throw Error("알 수 없는 카테고리입니다.");
+    default: throw Error("unknown category");
   }
 }
 
@@ -66,7 +66,7 @@ export function recordScore13(card: Card13, values: readonly number[], category:
 
 /** 기록: 불법 칸이면 오류. 야추 칸이 50이면 추가 야추마다 보너스 +1(=100점)을 쌓는다. */
 export function record13(card: Card13, values: readonly number[], category: Category13): Card13 {
-  if (!legal13(card, values).includes(category)) throw Error("선택할 수 없는 점수 칸입니다.");
+  if (!legal13(card, values).includes(category)) throw Error("category not selectable");
   const next: Card13 = { ...card, [category]: recordScore13(card, values, category) };
   if (isExtraYahtzee(card, values) && card.yahtzee === 50) next.yahtzeeBonus = (card.yahtzeeBonus ?? 0) + 1;
   return next;

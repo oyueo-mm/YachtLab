@@ -16,7 +16,7 @@ export type TeamStanding = { team: TeamId; points: number; members: [number, num
 
 /** 팀 점수 = 두 팀원 점수 합. 동점은 같은 순위. */
 export function teamStandings(state: Pick<MultiGame, "cards">): TeamStanding[] {
-  if (state.cards.length !== TEAM_SEATS) throw Error("팀전은 4명이어야 합니다.");
+  if (state.cards.length !== TEAM_SEATS) throw Error("team mode needs exactly 4 seats");
   const rows = ([0, 1] as TeamId[]).map((team) => {
     const members = seatsOf(team);
     return { team, members, points: members.reduce((s, seat) => s + total(state.cards[seat]), 0), rank: 1 };
