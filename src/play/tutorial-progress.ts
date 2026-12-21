@@ -1,3 +1,4 @@
+import { reportMission } from "../economy/onboarding/report";
 export const VISIT_KEY = "yachtlab.visited.v1";
 export const AUTO_KEY = "yachtlab.tutorial-auto.v1";
 export const OUTCOME_KEY = "yachtlab.tutorial-outcome.v1";
@@ -71,6 +72,7 @@ export function finishTutorial(outcome: TutorialOutcome) {
   try {
     if (localStorage.getItem(OUTCOME_KEY) !== "completed") localStorage.setItem(OUTCOME_KEY, outcome);
   } catch {}
+  if (outcome === "completed") reportMission("tutorial"); // ONBOARDING-1: counted once per account, only when signed in
   clearLessonStep();
 }
 

@@ -24,7 +24,7 @@ test("collected: sample caveat, member/guest filter and the tabs", async ({ page
   await startAdmin(page, "이용 행동", "이용 행동");
   await expect(page.getByText("동의한 기기만 센 표본이에요")).toBeVisible();
   await expect(page.getByText("방문(기기·날짜)")).toBeVisible();
-  await page.getByRole("radio", { name: "회원", exact: true }).click();
+  await page.getByRole("radio", { name: "로그인", exact: true }).click();
   await expect(page.locator(".ui-stat", { hasText: "방문(기기·날짜)" })).toContainText("3");
   await page.getByRole("radio", { name: "전체", exact: true }).click();
   await page.getByRole("tab", { name: "화면·이동" }).click();

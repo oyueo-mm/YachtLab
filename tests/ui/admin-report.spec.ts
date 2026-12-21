@@ -22,6 +22,7 @@ test("admin report: preview, status words, section filter, downloads, no overflo
     if (p === "/api/admin/session") return json(200, { token: ADMIN, role: "owner", permissions: ["stats.read"], writes: false, selfApprove: false, freshMs: 600000 });
     if (p === "/api/admin/overview") return json(200, { activity: { timezone: "Asia/Seoul", since: null, indexedMembers: 0, days: [] }, live: null, usage: null });
     if (p === "/api/admin/actions") return json(200, { actions: [] });
+    if (p === "/api/admin/stats-tokens") return json(200, { tokens: [], limits: { max: 3, maxDays: 90, defaultDays: 30, perDay: 200, perMinute: 12 } });
     if (p === "/api/admin/report") {
       queries.push(url.search);
       const sections = (url.searchParams.get("sections") ?? "").split(",") as never[];
@@ -54,4 +55,10 @@ test("admin report: preview, status words, section filter, downloads, no overflo
   expect(csv.suggestedFilename()).toMatch(/\.csv$/);
   expect(await page.locator("main").innerText()).not.toMatch(/NaN|Infinity|undefined/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  // AUDIENCE-1: audience goes to the server; the content view and JSON compaction are choices on the screen
+  expect(queries[queries.length - 1]).toContain("audience=all");
+  await expect(page.getByRole("radiogroup", { name: "내용" })).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "이용자 구분" })).toBeVisible();
+  await page.getByRole("radiogroup", { name: "이용자 구분" }).getByRole("radio", { name: "비로그인", exact: true }).click();
+  await expect.poll(() => queries[queries.length - 1]).toContain("audience=guest");
 });

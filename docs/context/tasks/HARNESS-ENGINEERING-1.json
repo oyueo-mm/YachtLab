@@ -135,6 +135,14 @@
     {
       "what": "D-1538: 조사·판단·문제 해결 품질 관리(원칙 15 judgment-quality, judgment.mjs 근거 등급·판단 기록 검사, access after-block --judgment, 시작 브리핑 판단 점검, metrics problem_solving), 사건 H-021",
       "why": "OWNER 12-17 11:24Z: YouTube API 정책 오판을 개별 사건으로 끝내지 말고 공식 문서 최신성·복수 출처·독립 재검토·대체 경로·사실/추측 구분·원인 분석·회귀 시험·측정을 일반 체계로. 특정 사례 예외 규칙 없음, 새 권한·비용 없음"
+    },
+    {
+      "what": "D-1539: stall-watch가 status=waiting 실행을 OWNER 승인 대기로 감지·링크 표시(30분 넘으면 정체), 병합 점검 프롬프트의 즉시 전달 지시, 준비된 승인 30분 보류 금지(사건 H-022)",
+      "why": "OWNER 12-21 16:09Z: 수동 Worker 승인이 약 112분 방치됨. 새 하네스 없이 기존 감시가 못 본 근본 원인(감지 사각·전달 시한 부재)만 수정"
+    },
+    {
+      "what": "D-1610: 모델 선택을 능력 등급(deep·standard·efficient·light)+레지스트리(harness/policy.json models)로 바꾸고 새 모델은 시험→outcome 기록→models compare→승격·복귀 절차로 도입(scripts/harness/models.mjs, 새 하네스 없음)",
+      "why": "OWNER 12-21 21:00Z: 5.5→5.6 치환이 아닌 모델 독립 구조. 플랫폼 수단(OWNER 설정 기본 모델, start_thread effort만, Agent 별칭)만 쓰고 불가능한 자동 전환은 만들지 않음. 측정 전 개선율·절약률 주장 금지"
     }
   ],
   "approvals": [
@@ -153,7 +161,8 @@
     "12-21 metrics 재측정",
     "#750(D-1537) 독립 검증·병합 뒤 D-1538 PR 독립 검증·병합",
     "12-24 재측정: metrics problem_solving 전후 비교(잘못된 중단·낡은 근거 사건 수, 판단 기록 건수·건전 비율), 마케팅 등 새 스레드가 judgment check를 실제로 썼는지 확인(H-021 mitigated→structural)",
-    "제품 탐색 스레드(discover.mjs brief·proactive-discovery 원칙)는 별도 PR로 조율"
+    "제품 탐색 스레드(discover.mjs brief·proactive-discovery 원칙)는 별도 PR로 조율",
+    "D-1610: 이후 작업 종료 때 model_assignment.outcome 기록, 끝난 확인 작업 8건·outcome 4건 이상 쌓이면 models compare claude-sonnet-5-6 / claude-opus-5-6 실행(그 전까지 insufficient-data, 개선율 주장 금지)"
   ],
   "model_assignment": {
     "tier": "sonnet-medium",
@@ -166,7 +175,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-17T11:33:08Z",
+  "updated_at": "2026-12-21T21:10:22Z",
   "judgments": [
     {
       "id": "J-YT-1",
