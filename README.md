@@ -1,16 +1,16 @@
-# YachtLab
+# YachtDiceLab (요트다이스랩)
 
-플레이 서비스의 이름은 **온라인 요트다이스(Online Yacht)**입니다. [게임 시작](https://oyueo-mm.github.io/YachtLab/) · [규칙과 전략](https://oyueo-mm.github.io/YachtLab/guide/) · [제품 변경과 운영 확인](docs/context/ONLINE-YACHT-PRODUCT.md)
+**공식 사이트: <https://yachtdicelab.app>** — 12칸 요트다이스(야추) 규칙을 쓰는 무료 웹 게임입니다. 설치와 가입 없이 휴대폰·PC 브라우저에서 바로 플레이할 수 있고, AI·친구 대전을 지원합니다.
 
+[무료로 플레이](https://yachtdicelab.app/) · [규칙](https://yachtdicelab.app/guide/) · [족보·점수판](https://yachtdicelab.app/scores/) · [확률 계산기](https://yachtdicelab.app/probability/) · [전략](https://yachtdicelab.app/strategy/) · [FAQ](https://yachtdicelab.app/faq/) · [English research report](https://yachtdicelab.app/research/en/)
 
-한국어 요트 다이스 게임과 AI 전략 실험실. React · TypeScript · Vite · Tailwind CSS · Web Worker · PyTorch.
+> **About (English):** YachtDiceLab is a free browser game of 12-category Yacht Dice (Korean "Yacht" rules), playable on phones and desktops with AI and online friend matches. The project is independent of Hasbro and its Yahtzee® product. Official site: <https://yachtdicelab.app>. This repository holds the game source and the AI research behind it.
 
-대상 공개 주소: https://oyueo-mm.github.io/YachtLab/
-
+이 저장소는 게임 소스와 AI 전략 연구를 담고 있습니다. React · TypeScript · Vite · Tailwind CSS · Web Worker · PyTorch. 제품 변경 기록: [제품 변경과 운영 확인](docs/context/ONLINE-YACHT-PRODUCT.md)
 
 ## 📚 맥락 · 연구 · 실험 (새 채팅은 여기부터)
 
-공개 연구 보고서는 12칸 요트다이스 AI의 기대점수 DP, 분포·상대 대응 모델과 v2–v7 대국 결과를 정리합니다. 표에 시드, 대국 수, 신뢰구간, 원본 데이터와 실행 방법을 연결했습니다. [한국어 연구 보고서](https://oyueo-mm.github.io/YachtLab/research/) · [English research report](https://oyueo-mm.github.io/YachtLab/research/en/)
+공개 연구 보고서는 12칸 요트다이스 AI의 기대점수 DP, 분포·상대 대응 모델과 v2–v7 대국 결과를 정리합니다. 표에 시드, 대국 수, 신뢰구간, 원본 데이터와 실행 방법을 연결했습니다. [한국어 연구 보고서](https://yachtdicelab.app/research/) · [English research report](https://yachtdicelab.app/research/en/)
 
 **[자기 대국 연구](docs/context/SELFPLAY-RESEARCH.md) · [자기 대국 실험 결과](docs/context/_generated/SELFPLAY-LATEST.md)**
 
