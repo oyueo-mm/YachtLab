@@ -165,7 +165,7 @@ describe("양쪽 지급(실제 ReferralStore, 두 계정)", () => {
     expect(first.ref.link(first.id)?.inviter_amount).toBe(500);
     verify(inviter, first);
   });
-  it("한도: 500×10 → 100×20 → 0, 하루 3건 초과 0, 초대받은 쪽은 항상 500, 합계는 원장과 일치", async () => {
+  it("한도: 500×10 → 100×20 → 0, 초대받은 쪽도 초대자 슬롯이 있을 때만 500, 합계는 원장과 일치", async () => {
     const inviter = new Account(uid("i"));
     const start = inviter.coins();
     const amounts: number[] = [];
@@ -176,8 +176,11 @@ describe("양쪽 지급(실제 ReferralStore, 두 계정)", () => {
         const before = invitee.coins();
         link(invitee, inviter, T0 + day * DAY + k * 1000);
         await drive(invitee, rpcTo(inviter), T0 + day * DAY + k * 1000 + 500);
-        amounts.push(invitee.ref.link(invitee.id)!.inviter_amount!);
-        expect(invitee.coins() - before).toBe(500);
+        const amount = invitee.ref.link(invitee.id)!.inviter_amount!;
+        amounts.push(amount);
+        // the invitee's 500 follows the inviter's slot: once the inviter's limits are spent nobody is paid
+        expect(invitee.coins() - before).toBe(amount > 0 ? 500 : 0);
+        if (amount === 0) expect(invitee.ref.link(invitee.id)?.inviter_state).toBe("void");
       }
     }
     expect(amounts.slice(0, 10)).toEqual(Array(10).fill(500));
@@ -187,31 +190,37 @@ describe("양쪽 지급(실제 ReferralStore, 두 계정)", () => {
     expect(inviter.ref.stats(T0 + 40 * DAY)).toMatchObject({ paidCount: 30, paidCoins: 7000 });
     verify(inviter);
     const burst = new Account(uid("w"));
-    const bursted: number[] = [];
+    const states: string[] = [];
+    let fourth: Account | null = null;
     for (let k = 0; k < 4; k++) {
       const invitee = new Account(uid("e").slice(0, 21) + k);
       link(invitee, burst, T0 + k * 1000);
-      await drive(invitee, rpcTo(burst), T0 + k * 1000 + 500);
-      bursted.push(invitee.ref.link(invitee.id)!.inviter_amount!);
+      states.push((await drive(invitee, rpcTo(burst), T0 + k * 1000 + 500)) ?? "none");
+      fourth = invitee;
     }
-    expect(bursted).toEqual([500, 500, 500, 0]);
+    // the 4th invitee of a day is only delayed (nothing decided, nobody paid); the next day it is paid in full
+    expect(states).toEqual(["paid", "paid", "paid", "pending"]);
+    expect(fourth!.coins()).toBe(500);
+    expect(await drive(fourth!, rpcTo(burst), T0 + DAY + 5000)).toBe("paid");
+    expect(fourth!.coins()).toBe(1000);
   });
-  it("초대한 사람이 자격 미달이면 보류, 자격이 생기면 한 번 지급, 초대받은 쪽은 먼저 지급", async () => {
+  it("초대한 사람이 자격 미달이면 양쪽 보류, 자격이 생기면 양쪽 한 번씩 지급", async () => {
     const { inviter, invitee } = fresh();
     link(invitee, inviter);
     expect(await drive(invitee, rpcTo(inviter, { eligible: false }), T0 + 1000)).toBe("pending");
-    expect(invitee.coins()).toBe(1000);
+    expect(invitee.coins()).toBe(500);
     expect(inviter.coins()).toBe(500);
     expect(await drive(invitee, rpcTo(inviter), T0 + 2000)).toBe("paid");
     expect(inviter.coins()).toBe(1000);
+    expect(invitee.coins()).toBe(1000);
   });
-  it("초대한 계정이 없으면(영구 실패) 닫고 초대받은 쪽은 유지, 재시도가 더 지급하지 않는다", async () => {
+  it("초대한 계정이 없으면(영구 실패) 닫고 아무도 받지 않으며, 재시도가 더 지급하지 않는다", async () => {
     const invitee = new Account(uid("n"));
     link(invitee, new Account(uid("i")));
     const ghost = async () => ({ ok: false as const, code: "NO_ACCOUNT" });
     expect(await driveReferral(invitee.ref, invitee.id, T0 + 1000, ghost)).toBe("void");
     expect(await driveReferral(invitee.ref, invitee.id, T0 + 2000, ghost)).toBe("void");
-    expect(invitee.coins()).toBe(1000);
+    expect(invitee.coins()).toBe(500);
   });
   it("재시도 창(14일)이 지난 보류 건은 닫힌다", async () => {
     const { inviter, invitee } = fresh();

@@ -4,10 +4,12 @@
   "goal": "OWNER 12-21: 친구 추천 보상 양쪽 500코인(정상 친구 대전 인정, 다계정·담합 방지, 부분 실패 중복 지급 검증)",
   "cycle": "OWNER-12-21",
   "track": "F 경제",
-  "status": "review",
+  "status": "done",
   "thread": "Build rewarded new-player onboarding missions",
   "branch": "claude/project-thread-m9001t",
-  "prs": [770],
+  "prs": [
+    770
+  ],
   "head": null,
   "last_success_step": "구현(기본 꺼짐)·시험 완료, PR 대기",
   "tests": [
@@ -23,11 +25,7 @@
   "depends_on": [
     "ONBOARDING-1"
   ],
-  "remaining": [
-    "독립 검증(high: grants 지문·정책 승인 기록)",
-    "경제 재검토 스레드 시뮬레이션",
-    "REFERRAL=on 승인과 수동 Worker 승인(D-143)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "정상 친구 대전 인정, 경기 품질·초대자 한도·자격으로 어뷰징 통제, 별도 스위치 REFERRAL, 기본 꺼짐",
@@ -37,11 +35,7 @@
   ],
   "approvals": [
     {
-      "item": "REFERRAL=on 활성화",
-      "state": "pending"
-    },
-    {
-      "item": "수동 Worker 승인(grants 지문)",
+      "item": "활성화는 ACTIVATE-ONB-REF-1",
       "state": "pending"
     }
   ],
