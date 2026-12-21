@@ -403,6 +403,11 @@ export function buildReport(i: ReportInput) {
     b.put("behavior", "behavior.guest.coins", "게스트 지갑 코인 발행", "coins", ec.guestCoins, { basis: "server-counter", prev: ecP?.guestCoins, definition: "회원 지갑 발행(economy.coins.issued)과 별도", note: "비로그인 이용자의 서버 기록" });
     b.put("behavior", "behavior.guest.gems", "게스트 지갑 젬 발행", "gems", ec.guestGems, { basis: "server-counter", prev: ecP?.guestGems });
     b.put("behavior", "behavior.guest.merges", "게스트→회원 전환(지갑 이전)", "merges", ec.guestMerges, { basis: "server-counter", prev: ecP?.guestMerges, definition: "게스트 지갑이 계정으로 이전된 횟수. 이전 금액은 새 발행이 아니라 이월이라 발행에 넣지 않음" });
+    // ONBOARDING-1 / REFERRAL: server counters written when a payout really happened (idempotent grants only), so they are account-based, not device-reported
+    const sumKey = (days: DayCounters[] | null, key: string) => (days && days.some((d) => key in d) ? days.reduce((a, d) => a + (typeof d[key] === "number" ? (d[key] as number) : 0), 0) : days ? 0 : null);
+    b.group("behavior", "behavior.mission", "신규 미션 보상 지급(미션별, 서버 기록)", "미션을 마쳐 실제로 보상이 지급된 횟수. 시작·노출 수가 없어 완료율은 아님(분모는 신규 가입 수를 따로 봐야 함)");
+    for (const id of ["tutorial", "preview", "equip", "review", "friend"]) b.put("behavior", `behavior.mission.${id}`, `미션 보상 지급: ${id}`, "payouts", sumKey(i.hub, `onboarding.mission.${id}`), { basis: "server-counter", prev: sumKey(i.hubPrev, `onboarding.mission.${id}`) });
+    b.put("behavior", "behavior.referral.paid", "친구 추천 초대자 보상 지급", "payouts", sumKey(i.hub, "referral.inviter.paid"), { basis: "server-counter", prev: sumKey(i.hubPrev, "referral.inviter.paid"), definition: "초대자에게 실제로 보상이 지급된 횟수(멱등). 링크 클릭·가입 수는 별도 집계가 없어 전환율을 계산하지 않음" });
     if (!playOn) {
       for (const [id, label, unit] of [["behavior.tutorial.completion", "튜토리얼 완료율", "ratio"], ["behavior.game.completion", "경기 완료율(기기 보고)", "ratio"], ["behavior.game.abandon", "중도 이탈률", "ratio"], ["behavior.return.share", "재방문 비중", "ratio"], ["behavior.bounce", "한 화면만 보고 종료한 세션 비율", "ratio"], ["behavior.perf.poor", "성능 나쁨 비율(LCP)", "ratio"]] as const) b.put("behavior", id, label, unit, null, playOff);
     } else {
