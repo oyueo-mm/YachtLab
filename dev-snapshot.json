@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 265,
+  "tasks": 266,
   "active": 156,
   "byStage": {
-   "done": 97,
+   "done": 98,
+   "verify": 77,
    "deploy": 9,
    "dev": 55,
-   "verify": 77,
    "merge": 8,
    "research": 13,
    "plan": 1,
@@ -120,6 +120,62 @@
     "같은 카운터의 공개 업적을 단계 시리즈로 묶고 숨김 업적은 개별 카드",
     "대표 업적 설정은 업적 화면, 저장은 기존 pins 경로 재사용(서버 변경 없음)",
     "달성 알림은 기존 보상 목록의 아이콘과 짧은 효과음, 강제 팝업 없음, 업적별 한 번만"
+   ]
+  },
+  {
+   "id": "ACTIVATE-ONB-REF-1",
+   "goal": "온보딩·친구 추천 활성화 준비: 초대받은 사람 지급을 초대자 슬롯에 묶고 ONBOARDING·REFERRAL 정책 기록·변수 제안",
+   "cycle": "OWNER-12-21",
+   "track": "F 경제",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Build rewarded new-player onboarding missions",
+   "branch": "claude/project-thread-m9001t",
+   "prs": [
+    772
+   ],
+   "head": null,
+   "updatedAt": "2026-12-21T08:59:01Z",
+   "lastStep": "구현·시험 완료, PR 대기",
+   "nextStep": "PR 생성",
+   "remaining": 2,
+   "remainingFirst": [
+    "독립 검증(high: wrangler 변수·정책 승인 기록·지급 구현)",
+    "수동 Worker 승인(정책 기록 승인 = 활성화)"
+   ],
+   "dependsOn": [
+    "ONBOARDING-1",
+    "REFERRAL-1"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "ONBOARDING·REFERRAL=on 정책 기록 수동 승인",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "초대받은 사람 500코인은 초대자 슬롯 확정 때만 지급(일일 한도는 보류, 총 한도 소진은 양쪽 미지급)"
    ]
   },
   {
@@ -11249,9 +11305,9 @@
    "goal": "OWNER 12-21: 친구 추천 보상 양쪽 500코인(정상 친구 대전 인정, 다계정·담합 방지, 부분 실패 중복 지급 검증)",
    "cycle": "OWNER-12-21",
    "track": "F 경제",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Build rewarded new-player onboarding missions",
@@ -11263,12 +11319,8 @@
    "updatedAt": "2026-12-21T08:59:01Z",
    "lastStep": "구현(기본 꺼짐)·시험 완료, PR 대기",
    "nextStep": "PR 생성",
-   "remaining": 3,
-   "remainingFirst": [
-    "독립 검증(high: grants 지문·정책 승인 기록)",
-    "경제 재검토 스레드 시뮬레이션",
-    "REFERRAL=on 승인과 수동 Worker 승인(D-143)"
-   ],
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [
     "ONBOARDING-1"
    ],
@@ -11279,11 +11331,7 @@
    "deploy": null,
    "approvals": [
     {
-     "item": "REFERRAL=on 활성화",
-     "state": "pending"
-    },
-    {
-     "item": "수동 Worker 승인(grants 지문)",
+     "item": "활성화는 ACTIVATE-ONB-REF-1",
      "state": "pending"
     }
    ],
@@ -14853,6 +14901,19 @@
    {
     "state": "prep",
     "category": "decision",
+    "action": "ONBOARDING·REFERRAL=on 정책 기록 수동 승인",
+    "detail": null,
+    "tasks": [
+     "ACTIVATE-ONB-REF-1"
+    ],
+    "sources": [
+     "tasks/ACTIVATE-ONB-REF-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
+    "category": "decision",
     "action": "PLAY_STATS 활성화(수집 시작)",
     "detail": "D-614, LEGAL-1 PR #267 §9",
     "tasks": [
@@ -15337,32 +15398,6 @@
    },
    {
     "state": "prep",
-    "category": "decision",
-    "action": "REFERRAL=on 활성화",
-    "detail": null,
-    "tasks": [
-     "REFERRAL-1"
-    ],
-    "sources": [
-     "tasks/REFERRAL-1.json approvals"
-    ],
-    "since": null
-   },
-   {
-    "state": "prep",
-    "category": "worker",
-    "action": "수동 Worker 승인(grants 지문)",
-    "detail": null,
-    "tasks": [
-     "REFERRAL-1"
-    ],
-    "sources": [
-     "tasks/REFERRAL-1.json approvals"
-    ],
-    "since": null
-   },
-   {
-    "state": "prep",
     "category": "other",
     "action": "위험 수용·외부 침투 시험 등 비용·수용 항목",
     "detail": null,
@@ -15539,7 +15574,7 @@
   ]
  },
  "decisions": {
-  "total": 705,
+  "total": 706,
   "latest": [
    {
     "n": 1602,
@@ -15740,6 +15775,12 @@
     "file": "docs/context/decisions/D-1510.md"
    },
    {
+    "n": 1504,
+    "id": "D-1504",
+    "title": "온보딩·추천 활성화 준비: 초대받은 사람 지급을 초대자 슬롯에 묶고 ONBOARDING·REFERRAL 정책 기록을 올린다",
+    "file": "docs/context/decisions/D-1504.md"
+   },
+   {
     "n": 1503,
     "id": "D-1503",
     "title": "REFERRAL-1: 친구 추천 보상(양쪽 500코인)을 기본 꺼짐으로 구현한다",
@@ -15774,12 +15815,6 @@
     "id": "D-1489",
     "title": "방침 공개(A)와 PLAY_STATS 활성화(B)를 분리하고 방침의 이용 통계 문구를 \"수집하지 않음·도입 시 동의\"로 바로잡는다(COMMERCIALIZATION-1 트랙 C).",
     "file": "docs/context/decisions/D-1489.md"
-   },
-   {
-    "n": 1488,
-    "id": "D-1488",
-    "title": "오늘의 요트 공식 기록 전체 공개 고정: 처리방침 반영과 처리 근거·변경 절차 확인(COMMERCIALIZATION-1 트랙 C).",
-    "file": "docs/context/decisions/D-1488.md"
    }
   ],
   "legacyCount": 431
