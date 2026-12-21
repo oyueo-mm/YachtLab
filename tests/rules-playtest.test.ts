@@ -60,3 +60,21 @@ describe("2:2 팀전", () => {
     expect(() => teamStandings({ cards: [{}, {}] })).toThrow();
   });
 });
+
+import { sanitizeLocalSetup } from "../src/setup";
+describe("팀전 설정", () => {
+  it("team은 4명일 때만 유지된다", () => {
+    expect(sanitizeLocalSetup({ count: 4, team: true }).team).toBe(true);
+    expect(sanitizeLocalSetup({ count: 3, team: true }).team).toBe(false);
+    expect(sanitizeLocalSetup({ count: 4 }).team).toBe(false);
+  });
+});
+
+import { standingsOf } from "../src/match-result/model";
+describe("팀전 결과 순위", () => {
+  it("팀 합계 순으로 순위를 매기고 같은 팀은 같은 순위", () => {
+    const seat = (id: string, total: number, teamPoints: number) => ({ id, name: id, card: {}, total, teamPoints });
+    const rows = standingsOf([seat("a1", 40, 90), seat("b1", 64, 80), seat("a2", 50, 90), seat("b2", 16, 80)], ["a1", "a2"]);
+    expect(rows.map((r) => [r.seat.id, r.rank])).toEqual([["a2", 1], ["a1", 1], ["b1", 3], ["b2", 3]]);
+  });
+});
