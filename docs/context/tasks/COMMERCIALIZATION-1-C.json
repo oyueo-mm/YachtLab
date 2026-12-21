@@ -28,7 +28,8 @@
   },
   "next_steps": [
     "OWNER: 운영자 값(이름·시행일)과 Cloudflare 로그인 → LEGAL_* 변수 등록(Chrome)",
-    "독립 검증 → #785 병합 → Pages 방침 공개 확인 → 수동 Worker 승인 → 수집 확인",
+    "독립 검증 → #785(방침·동의 카드만) 병합 → LEGAL_EFFECTIVE_DATE·LEGAL_RELEASE=1 등록 → 방침 공개 확인",
+    "PLAY_STATS 분류 수정 PR(POLICY_SWITCHES·policy-gate·승인 기록, high) → 활성화 PR(27571c09 재적용) → 수동 Worker 승인 → 수집 확인",
     "푸터 링크(scripts/seo/legal-links.json enabled) 켜기 PR",
     "순위표 개별 삭제 관리자 경로(high)",
     "회신 도착 시 방침 보완"
@@ -103,7 +104,7 @@
     },
     {
       "id": "D-1478",
-      "what": "PLAY_STATS on 활성화 준비(PR #785), 방침 공개 뒤 병합",
+      "what": "PLAY_STATS on 활성화는 방침 공개·분류 수정 뒤 별도 PR로 분리(D-1478 파일은 그 PR에 포함)",
       "why": "OWNER 12-21 22:02Z 활성화 승인"
     }
   ],
