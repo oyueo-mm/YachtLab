@@ -43,6 +43,7 @@
 | k035 | 소재 | 게임 매력 영상 ai_en (영어(UI는 한국어 고지)): AI 대전(어려움) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
 | k036 | 소재 | 게임 매력 영상 daily_ko (한국어): 오늘의 요트(같은 주사위, 하루 한 번) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
 | k037 | 소재 | 게임 매력 영상 daily_en (영어(UI는 한국어 고지)): 오늘의 요트(같은 주사위, 하루 한 번) | youtube, instagram, tiktok | 준비([10](../growth/MARKETING-KNOWLEDGE-1/10-GAMEPLAY-CLIPS-1.md)) |
+| k038 | 소재 | 유튜브 채널 프로필 링크(Shorts 설명 링크가 클릭 불가라 채널 헤더 링크를 추적) | youtube | 준비 |
 | k003 | 소재 | 숏폼 10초: 천국 보드판 요트 | youtube, instagram, tiktok | 준비 |
 | k004 | 소재 | 숏폼: 지옥 보드판 요트 | youtube, instagram, tiktok | 준비 |
 | k005 | 소재 | 숏폼: 기본 주사위 요트 | youtube, instagram, tiktok | 준비 |
