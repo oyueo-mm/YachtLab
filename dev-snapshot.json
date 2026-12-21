@@ -1,10 +1,10 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 264,
+  "tasks": 265,
   "active": 156,
   "byStage": {
-   "done": 96,
+   "done": 97,
    "deploy": 9,
    "dev": 55,
    "verify": 77,
@@ -10310,9 +10310,9 @@
    "goal": "OWNER 12-21 지시 2번: 신규 이용자 보상형 온보딩 미션(기존 보상 재사용, 이중 지급·어뷰징 방지, 경제 시뮬레이션 제안)",
    "cycle": "OWNER-12-21",
    "track": "F 경제",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Build rewarded new-player onboarding missions",
@@ -10320,14 +10320,10 @@
    "prs": [],
    "head": null,
    "updatedAt": "2026-12-21T08:59:01Z",
-   "lastStep": "구현(기본 꺼짐)·시험·시뮬레이션·문서 완료, PR 대기",
+   "lastStep": "PR #764 병합(a3e0776e), 기본 꺼짐",
    "nextStep": "PR 생성",
-   "remaining": 3,
-   "remainingFirst": [
-    "독립 검증(경제·보안, high: grants·정책 승인 기록)",
-    "OWNER 금액 확정과 ONBOARDING=on 승인",
-    "수동 Worker 승인(D-143)"
-   ],
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
@@ -10336,11 +10332,7 @@
    "deploy": null,
    "approvals": [
     {
-     "item": "미션 금액 확정과 ONBOARDING=on",
-     "state": "pending"
-    },
-    {
-     "item": "수동 Worker 승인(grants 지문)",
+     "item": "ONBOARDING=on 활성화·수동 Worker 승인(grants 지문)",
      "state": "pending"
     }
    ],
@@ -11250,6 +11242,66 @@
     "기보는 시드+행동 토큰 형식, 2인 AI 경기도 다인전 엔진으로 재생 검증",
     "로컬 다인전은 새 LocalMatchRecord, MatchRecord.mode는 유지",
     "기록별 owner 태그, 태그 없는 기록은 게스트 연결(첫 연결 우선) 계정에만"
+   ]
+  },
+  {
+   "id": "REFERRAL-1",
+   "goal": "OWNER 12-21: 친구 추천 보상 양쪽 500코인(정상 친구 대전 인정, 다계정·담합 방지, 부분 실패 중복 지급 검증)",
+   "cycle": "OWNER-12-21",
+   "track": "F 경제",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Build rewarded new-player onboarding missions",
+   "branch": "claude/project-thread-m9001t",
+   "prs": [
+    770
+   ],
+   "head": null,
+   "updatedAt": "2026-12-21T08:59:01Z",
+   "lastStep": "구현(기본 꺼짐)·시험 완료, PR 대기",
+   "nextStep": "PR 생성",
+   "remaining": 3,
+   "remainingFirst": [
+    "독립 검증(high: grants 지문·정책 승인 기록)",
+    "경제 재검토 스레드 시뮬레이션",
+    "REFERRAL=on 승인과 수동 Worker 승인(D-143)"
+   ],
+   "dependsOn": [
+    "ONBOARDING-1"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "REFERRAL=on 활성화",
+     "state": "pending"
+    },
+    {
+     "item": "수동 Worker 승인(grants 지문)",
+     "state": "pending"
+    }
+   ],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "정상 친구 대전 인정, 경기 품질·초대자 한도·자격으로 어뷰징 통제, 별도 스위치 REFERRAL, 기본 꺼짐"
    ]
   },
   {
@@ -15246,32 +15298,6 @@
    },
    {
     "state": "prep",
-    "category": "decision",
-    "action": "미션 금액 확정과 ONBOARDING=on",
-    "detail": null,
-    "tasks": [
-     "ONBOARDING-1"
-    ],
-    "sources": [
-     "tasks/ONBOARDING-1.json approvals"
-    ],
-    "since": null
-   },
-   {
-    "state": "prep",
-    "category": "worker",
-    "action": "수동 Worker 승인(grants 지문)",
-    "detail": null,
-    "tasks": [
-     "ONBOARDING-1"
-    ],
-    "sources": [
-     "tasks/ONBOARDING-1.json approvals"
-    ],
-    "since": null
-   },
-   {
-    "state": "prep",
     "category": "worker",
     "action": "Worker 운영 배포(worker-production-approval)",
     "detail": "D-143",
@@ -15306,6 +15332,32 @@
     ],
     "sources": [
      "tasks/QUEST-ACHIEVE-EXPAND-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
+    "category": "decision",
+    "action": "REFERRAL=on 활성화",
+    "detail": null,
+    "tasks": [
+     "REFERRAL-1"
+    ],
+    "sources": [
+     "tasks/REFERRAL-1.json approvals"
+    ],
+    "since": null
+   },
+   {
+    "state": "prep",
+    "category": "worker",
+    "action": "수동 Worker 승인(grants 지문)",
+    "detail": null,
+    "tasks": [
+     "REFERRAL-1"
+    ],
+    "sources": [
+     "tasks/REFERRAL-1.json approvals"
     ],
     "since": null
    },
@@ -15487,7 +15539,7 @@
   ]
  },
  "decisions": {
-  "total": 704,
+  "total": 705,
   "latest": [
    {
     "n": 1602,
@@ -15688,6 +15740,12 @@
     "file": "docs/context/decisions/D-1510.md"
    },
    {
+    "n": 1503,
+    "id": "D-1503",
+    "title": "REFERRAL-1: 친구 추천 보상(양쪽 500코인)을 기본 꺼짐으로 구현한다",
+    "file": "docs/context/decisions/D-1503.md"
+   },
+   {
     "n": 1502,
     "id": "D-1502",
     "title": "재화 공급은 현행 보상·가격을 유지하고, 친구 추천 보상을 초대한 사람·초대받은 사람 각각 500코인으로 하되 서버 검증 정상 완료·평생 한도·다계정 방지 조건으로 구현하며, 신규 미션은 260코인·10보석(전체 완료 90)을 유지한다.",
@@ -15722,12 +15780,6 @@
     "id": "D-1488",
     "title": "오늘의 요트 공식 기록 전체 공개 고정: 처리방침 반영과 처리 근거·변경 절차 확인(COMMERCIALIZATION-1 트랙 C).",
     "file": "docs/context/decisions/D-1488.md"
-   },
-   {
-    "n": 1487,
-    "id": "D-1487",
-    "title": "광고 도입 대비 방침·약관 개정은 초안 문서로만 두고 본문은 광고 활성화 묶음에서 바꾼다(COMMERCIALIZATION-1 트랙 C).",
-    "file": "docs/context/decisions/D-1487.md"
    }
   ],
   "legacyCount": 431
