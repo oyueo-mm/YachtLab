@@ -150,6 +150,15 @@
       font-size: 11px;
       font-weight: 700;
     }
+    /* The label sits above the 족보 button; the pair has to fit the row, otherwise (justify-content: flex-end)
+       the label rides up over the sheet's top edge. */
+    & thead th:first-child:first-child {
+      gap: 0;
+    }
+    & thead th:first-child:first-child .category-guide-btn {
+      min-height: 20px;
+      margin-left: 0;
+    }
     & :is(thead th, .score-half-head td) :is(.score-col-name, .col-name) {
       display: block;
       max-width: 100%;
