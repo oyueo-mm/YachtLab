@@ -101,8 +101,16 @@
      repeat it. 1인 플레이 keeps its summary (best score and pace are not on the sheet); 5+ local
      players keep the strip (the sheet may not show every column at once). */
   :root:root .app-shell.shell-game .game-grid:not(.solo-grid) > .game-left > .score-summary,
-  :root:root .app-shell.shell-game .game-grid.multi-small > .game-left > .multi-player-strip {
+  :root:root .app-shell.shell-game .game-grid.multi-small > .game-left > .multi-player-strip:not(.team-strip) {
     display: none;
+  }
+  /* 2:2 팀전: 팀 합계는 점수판 머리글에 없으므로 가로 화면에서도 한 줄로 남긴다 */
+  :root:root .app-shell.shell-game .game-grid.multi-small:has(.team-strip) {
+    --land-above: 46px;
+  }
+  :root:root .app-shell.shell-game .game-grid .team-strip {
+    padding: 0;
+    gap: 6px;
   }
   :root:root .app-shell.shell-game .game-grid.solo-grid {
     --land-above: 46px;
