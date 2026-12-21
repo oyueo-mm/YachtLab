@@ -3021,3 +3021,18 @@ input[type="range"],
 .team-strip .team-a { border-left: 3px solid #4c8bf5; }
 .team-strip .team-b { border-left: 3px solid #f58a4c; }
 .team-result { text-align: center; font-weight: 700; margin: 6px 0; }
+/* 13칸 규칙 로컬 화면(D-1580 단계 ③) */
+.g13 { display: flex; flex-direction: column; gap: 10px; }
+.g13-board { min-height: 300px; }
+.g13-scores { overflow-x: auto; }
+.g13-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.g13-table th, .g13-table td { padding: 5px 8px; text-align: center; border-bottom: 1px solid var(--line, rgba(128,128,128,.25)); }
+.g13-table th[scope="row"], .g13-table tbody th { text-align: left; font-weight: 600; white-space: nowrap; }
+.g13-table thead th { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g13-table th.current { color: var(--accent, #d33); }
+.g13-pick { min-width: 44px; min-height: 36px; border-radius: 8px; border: 1px solid currentColor; background: transparent; font-weight: 700; cursor: pointer; }
+.g13-pick:disabled { opacity: .35; cursor: not-allowed; }
+.g13-sub td, .g13-sub th { opacity: .8; font-size: .85em; }
+.g13-total td, .g13-total th { font-weight: 800; }
+.g13-total td.win { color: var(--accent, #d33); }
+.g13-end { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }

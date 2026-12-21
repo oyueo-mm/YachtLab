@@ -96,3 +96,31 @@ describe("온라인 팀 결과", () => {
     expect(r.seats[0].name).toContain("a1");
   });
 });
+
+import { createGame13, transition13, choices13, ROUNDS13 } from "../src/rules/game13";
+describe("13칸 경기 상태기계", () => {
+  it("13라운드를 끝까지 진행하면 종료되고 점수가 합산된다", () => {
+    let g = createGame13(2, 7);
+    let guard = 0;
+    while (!g.done && guard++ < 200) {
+      g = transition13(g, { type: "roll" });
+      g = transition13(g, { type: "score", category: choices13(g)[0] });
+    }
+    expect(g.done).toBe(true);
+    expect(g.cards.every((c) => Object.keys(c).filter((k) => k !== "yahtzeeBonus").length === ROUNDS13)).toBe(true);
+    expect(g.winners.length).toBeGreaterThan(0);
+  });
+  it("굴리기 전에는 기록할 수 없고 4번째 굴림은 막힌다", () => {
+    let g = createGame13(1, 1);
+    expect(() => transition13(g, { type: "score", category: "chance" })).toThrow();
+    for (let i = 0; i < 3; i++) g = transition13(g, { type: "roll" });
+    expect(() => transition13(g, { type: "roll" })).toThrow();
+  });
+});
+
+describe("13칸 로컬 설정", () => {
+  it("저장된 로컬 규칙으로 yahtzee-13이 유지되고 알 수 없는 값은 12칸", () => {
+    expect(sanitizeLocalSetup({ count: 2, ruleset: "yahtzee-13" }).ruleset).toBe("yahtzee-13");
+    expect(sanitizeLocalSetup({ count: 2, ruleset: "nope" }).ruleset).toBe("yacht-12");
+  });
+});

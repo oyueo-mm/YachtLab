@@ -87,7 +87,7 @@ export function sanitizeLocalSetup(raw: unknown): LocalSetup {
   const names = defaultLocalSetup().names.map((_, i) => (Array.isArray(v.names) ? draftName(v.names[i]) : ""));
   const count = Number.isInteger(v.count) ? Math.min(MAX_LOCAL_PLAYERS, Math.max(2, v.count as number)) : 2;
   return {
-    ruleset: isPlayableRuleset(v.ruleset) ? v.ruleset : DEFAULT_RULESET,
+    ruleset: isPlayableRuleset(v.ruleset) || v.ruleset === "yahtzee-13" ? (v.ruleset as RulesetId) : DEFAULT_RULESET,
     count,
     names,
     order: pick(v.order, ["input", "random"] as const, "input"),

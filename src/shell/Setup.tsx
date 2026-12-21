@@ -17,7 +17,7 @@ import {
   type FirstPlayer,
   type LocalOrder,
 } from "../setup";
-import { teamModeEnabled } from "../rules/team-flag";
+import { rule13Enabled, teamModeEnabled } from "../rules/team-flag";
 import { tr } from "../i18n/tm";
 
 /* -------------------------------------------------------------- primitives -------------------------------------------------------------- */
@@ -39,19 +39,21 @@ function Segmented<T extends string | number>({ label, value, options, onChange 
   );
 }
 
-function RulesField() {
+function RulesField({ local }: { local?: { value: string; max: number } } = {}) {
   const name = useId();
+  const setup13 = !!local && rule13Enabled();
+  const selected = local && setup13 ? local.value : "yacht-12";
   return (
     <fieldset className="setup-field">
       <legend>{tr("게임 규칙")}</legend>
       <div className="rule-options">
         {/* UX-AUDIT-1 (F-09): a rule that cannot be chosen yet is not listed (the registry keeps it). */}
-        {rulesets.filter((r) => r.available).map((r) => (
-          <label key={r.id} className={"rule-option" + (r.id === "yacht-12" ? " checked" : "")}>
-            <input type="radio" name={name} checked={r.id === "yacht-12"} disabled={!r.available} readOnly />
+        {rulesets.filter((r) => r.available || (setup13 && r.id === "yahtzee-13")).map((r) => (
+          <label key={r.id} className={"rule-option" + (r.id === selected ? " checked" : "")}>
+            <input type="radio" name={name} checked={r.id === selected} disabled={!r.available && !setup13} readOnly={!setup13} onChange={() => setup13 && updateLocalSetup({ ruleset: r.id, ...(r.id === "yahtzee-13" ? { team: false } : {}) })} />
             <span>
               <strong>{r.name}</strong>
-              <small>{r.summary}</small>
+              <small>{setup13 && r.id === "yahtzee-13" ? tr("주사위 5개 · 3번 굴림 · 상단 63점 이상 +35 · 야추 보너스·조커 · 1~4명") : r.summary}</small>
             </span>
           </label>
         ))}
@@ -216,7 +218,7 @@ export function LocalSetupScreen({ onBack, onStart }: { onBack: () => void; onSt
         ]}
         onChange={(order) => updateLocalSetup({ order })}
       />}
-      <RulesField />
+      <RulesField local={{ value: setup.ruleset, max: 4 }} />
       <details className="setup-advanced" open={many || undefined}>
         <summary>{tr("고급 설정 · 5~50명")}</summary>
         <div className="setup-field">

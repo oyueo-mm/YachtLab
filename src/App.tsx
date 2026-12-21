@@ -53,7 +53,7 @@ import { preloadScreensWhenIdle } from "./screen-preload";
 import { ScreenBoundary, ScreenFailure, loadScreen, loadWithRetry, reloadOnceWhenOnline } from "./screen-recovery";
 import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
-import { teamModeEnabled } from "./rules/team-flag";
+import { rule13Enabled, teamModeEnabled } from "./rules/team-flag";
 import { aiMatchConfig, finalizeNames, getAiSetup, getLocalSetup, type AiMatchConfig, type LocalOrder } from "./setup";
 import { flushOffline, pageLeaveNote, refillTickets } from "./offline/rewards";
 import { tr } from "./i18n/tm";
@@ -100,6 +100,7 @@ function screen<P extends object>(load: () => Promise<{ default: (props: P) => R
   return LazyScreen;
 }
 const LocalGame = screen(() => import("./LocalGame"));
+const LocalGame13 = screen(() => import("./LocalGame13"));
 const MyGames = screen(() => import("./MyGames"));
 const Tutorial = screen(() => import("./play/Tutorial"));
 const LessonPage = screen<React.ComponentProps<typeof import("./play/Onboarding").LessonPage>>(() => import("./play/Onboarding").then((m) => ({ default: m.LessonPage })));
@@ -129,10 +130,10 @@ const DailyPage = lazy(() => import("./daily/DailyPage"));
 const QuestsPage = lazy(() => import("./shell/quests/QuestsPage").then((module) => ({ default: module.QuestsPage })));
 const RewardsPage = lazy(() => import("./rewards/RewardsPage"));
 
-type LocalConfig = { players: string[]; order: LocalOrder; team: boolean };
+type LocalConfig = { players: string[]; order: LocalOrder; team: boolean; rule13: boolean };
 const localConfig = (): LocalConfig => {
   const setup = getLocalSetup();
-  return { players: finalizeNames(setup.names, setup.count), order: setup.order, team: setup.team && setup.count === 4 && teamModeEnabled() };
+  return { players: finalizeNames(setup.names, setup.count), order: setup.order, team: setup.team && setup.count === 4 && teamModeEnabled() && setup.ruleset !== "yahtzee-13", rule13: setup.ruleset === "yahtzee-13" && setup.count <= 4 && rule13Enabled() };
 };
 
 const localAiConfig = () => {
@@ -713,7 +714,7 @@ export default function App() {
         {page === "play-setup" && <AiSetupScreen onBack={() => stepBack(inGameFlow, "home")} onStart={() => startLocalGame("play")} />}
         {page === "pvp-setup" && <LocalSetupScreen onBack={() => stepBack(inGameFlow, "home")} onStart={() => startLocalGame("pvp")} />}
         {activity("play", <HumanGame key={gameKey} suspended={page !== "play"} config={aiConfig} onBranch={branch} onAnalyze={analyze} onChangeSetup={() => go("play-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "play") progress(value); }} />)}
-        {activity("pvp", <LocalGame key={gameKey} players={local.players} order={local.order} team={local.team} onChangeSetup={() => go("pvp-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "pvp") progress(value); }} />)}
+        {activity("pvp", local.rule13 ? <LocalGame13 key={gameKey} players={local.players} onChangeSetup={() => go("pvp-setup")} onLeave={() => returnHome(inGameFlow)} /> : <LocalGame key={gameKey} players={local.players} order={local.order} team={local.team} onChangeSetup={() => go("pvp-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "pvp") progress(value); }} />)}
         {activity("solo", <SoloGame key={gameKey} name={nickname || getAiSetup().name || tr("나")} server={onlineServer} onLeave={() => returnHome(inGameFlow)} onRecords={() => go("records")} onProgress={(value) => { if (pageRef.current === "solo") progress(value); }} />)}
         {activity("records", <MyGames server={onlineServer} onBranch={branch} onAnalyze={analyze} />)}
         {shell === "lab" && (
