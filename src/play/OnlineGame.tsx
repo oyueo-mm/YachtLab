@@ -64,6 +64,7 @@ import { saveLocalRecord } from "../identity/local";
 import { RULES_ID } from "../identity/records";
 import { publicProfile, type PublicProfile } from "../identity/account-client";
 import { BoardSplitter } from "../ui/BoardSplitter";
+import { tr } from "../i18n/tm";
 
 /** Every screen shows the dice in the same row order (no local drag reordering online). */
 const ROW = [0, 1, 2, 3, 4];
@@ -188,12 +189,12 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
 
   useEffect(() => {
     if (!seat && !watching) {
-      onLeave("이 브라우저에는 이 방의 참가 정보가 없어요. 초대 코드로 다시 입장해 주세요.");
+      onLeave(tr("이 브라우저에는 이 방의 참가 정보가 없어요. 초대 코드로 다시 입장해 주세요."));
       return;
     }
     clearScoreFx();
     const entryTimeout = entryTimeoutMs === undefined ? undefined : window.setTimeout(
-      () => onLeave("경기 연결을 확인하지 못했어요. 다시 연결할 수 있어요."),
+      () => onLeave(tr("경기 연결을 확인하지 못했어요. 다시 연결할 수 있어요.")),
       entryTimeoutMs,
     );
     const c = new OnlineConnection(server, code, seat ? seat.token : { watchKey: watchKey! }, {
@@ -455,7 +456,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   /** The header chip: the room code for seats, "관전 중 · N명" for spectators (who never learn the invite code). */
   const roomChip = watching ? (
     <span className="online-code-chip watch-chip">
-      <Eye size={14} /> 관전 중{watchers > 0 ? ` · ${watchers}명` : ""}
+      <Eye size={14} /> {tr("관전 중")}{watchers > 0 ? tr(" · {watchers}명", { watchers }) : ""}
     </span>
   ) : undefined;
   // BUG-CHAT-EQUIP: equipping in the inventory while this room stays open (background match) reaches the room
@@ -498,7 +499,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   };
   const labels = players.map((p) => p.name) as [string, string];
   /** PC score sheet headers (the top summary is phone-only): who I am, who is the server AI. */
-  const scoreLabels = players.map((p) => (p.playerId === me?.playerId ? "나" : p.name + (p.playerId === aiSeat ? " · AI" : ""))) as [string, string];
+  const scoreLabels = players.map((p) => (p.playerId === me?.playerId ? tr("나") : p.name + (p.playerId === aiSeat ? " · AI" : ""))) as [string, string];
   const can = myTurn && !sending && !rolling && status === "online";
   const allHeld = keep.length === 5;
   const canRoll = can && !!legal?.canRoll && !(rolls > 0 && allHeld);
@@ -583,7 +584,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   if (!view)
     return (
       <p className="online-connecting" role="status">
-        <BrandMark /> {status === "reconnecting" ? "서버에 다시 연결하는 중이에요…" : resuming ? RESUME_LABEL[resuming] : watching ? "경기에 연결하는 중이에요…" : "방에 연결하는 중이에요…"}
+        <BrandMark /> {status === "reconnecting" ? tr("서버에 다시 연결하는 중이에요…") : resuming ? RESUME_LABEL[resuming] : watching ? tr("경기에 연결하는 중이에요…") : tr("방에 연결하는 중이에요…")}
       </p>
     );
 
@@ -595,28 +596,28 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   const banner =
     status !== "online" ? (
       <p className="online-banner offline" role="status">
-        <BrandMark /> 연결이 끊어졌어요. 다시 연결하는 중이에요…
+        <BrandMark /> {tr("연결이 끊어졌어요. 다시 연결하는 중이에요…")}
       </p>
     ) : awayNames.length ? (
       <p className="online-banner" role="status">
-        <WifiOff size={15} /> {awayNames.map((a) => `${a.name} 님 연결 끊김 (${clock(a.ms)} 안에 돌아오지 않으면 ${view.status === "lobby" ? "자리에서 나가요" : "기권 처리돼요"})`).join(" · ")}
+        <WifiOff size={15} /> {awayNames.map((a) => tr("{name} 님 연결 끊김 ({p1} 안에 돌아오지 않으면 {p2})", { name: a.name, p1: clock(a.ms), p2: view.status === "lobby" ? tr("자리에서 나가요") : tr("기권 처리돼요") })).join(" · ")}
       </p>
     ) : watcherSelf ? (
       <p className="online-banner watching" role="status" data-lobby-watch>
-        이번 경기는 관전 중이에요. {view.status === "finished" ? (isRoomHost ? "‘대기실로 모으기’를 누르면 모두 다음 경기의 참가·관전을 다시 골라요." : "방장이 대기실로 모으면 다음 경기에 참가할 수 있어요.") : "점수와 보상은 참가자에게만 기록돼요."}
+        {tr("이번 경기는 관전 중이에요.")} {view.status === "finished" ? (isRoomHost ? tr("‘대기실로 모으기’를 누르면 모두 다음 경기의 참가·관전을 다시 골라요.") : tr("방장이 대기실로 모으면 다음 경기에 참가할 수 있어요.")) : tr("점수와 보상은 참가자에게만 기록돼요.")}
       </p>
     ) : watching ? (
       (() => {
         const gone = view.status === "playing" ? players.filter((p) => p.playerId !== aiSeat && !online.includes(p.playerId)) : [];
         return gone.length ? (
           <p className="online-banner" role="status">
-            <WifiOff size={15} /> {gone.map((p) => p.name).join(", ")} 님의 연결이 끊어졌어요. 다시 들어오면 이어서 진행돼요.
+            <WifiOff size={15} /> {gone.map((p) => p.name).join(", ")} {tr("님의 연결이 끊어졌어요. 다시 들어오면 이어서 진행돼요.")}
           </p>
         ) : null;
       })()
     ) : opponent && view.status === "playing" && !online.includes(opponent.playerId) ? (
       <p className="online-banner" role="status">
-        <WifiOff size={15} /> {opponent.name} 님의 연결이 끊어졌어요. 다시 들어오면 이어서 진행돼요.
+        <WifiOff size={15} /> {opponent.name} {tr("님의 연결이 끊어졌어요. 다시 들어오면 이어서 진행돼요.")}
       </p>
     ) : null;
 
@@ -625,14 +626,14 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
     return (
       <section className="setup online-entry" aria-labelledby="watch-title">
         <div className="setup-head">
-          <h1 id="watch-title">관전</h1>
+          <h1 id="watch-title">{tr("관전")}</h1>
         </div>
         <div className="setup-body">
           <p className="watch-turn" role="status">
-            <Eye size={14} /> 관전 중{watchers > 0 ? ` · ${watchers}명` : ""} · 경기가 곧 시작돼요
+            <Eye size={14} /> {tr("관전 중")}{watchers > 0 ? tr(" · {watchers}명", { watchers }) : ""} {tr("· 경기가 곧 시작돼요")}
           </p>
           <button type="button" className="primary" onClick={leaveWatch}>
-            <Home size={15} /> 관전 종료
+            <Home size={15} /> {tr("관전 종료")}
           </button>
         </div>
       </section>
@@ -667,11 +668,11 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
         window.clearTimeout(lastCopy.current);
         setCopied(kind);
         lastCopy.current = window.setTimeout(() => setCopied(null), 1800);
-      } else setError("복사하지 못했어요. 아래 링크를 길게 눌러 복사해 주세요.");
+      } else setError(tr("복사하지 못했어요. 아래 링크를 길게 눌러 복사해 주세요."));
     };
     const share = async () => {
       try {
-        await navigator.share({ title: "요트다이스 온라인 대전", text: "요트다이스 한 판 해요!", url: link });
+        await navigator.share({ title: tr("요트다이스 온라인 대전"), text: tr("요트다이스 한 판 해요!"), url: link });
         trackFeature("invite.sent");
       } catch {
         /* cancelled */
@@ -679,26 +680,26 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
     };
     return (
       <section className="online-lobby" aria-labelledby="online-lobby-title">
-        <h1 id="online-lobby-title">대기실</h1>
+        <h1 id="online-lobby-title">{tr("대기실")}</h1>
         {banner}
         <div className="online-room-code">
-          <span>초대 코드</span>
-          <strong aria-label="초대 코드">{code}</strong>
+          <span>{tr("초대 코드")}</span>
+          <strong aria-label={tr("초대 코드")}>{code}</strong>
           <div className="online-invite-actions">
             <button type="button" className="primary" onClick={() => void copy("link")}>
-              <Copy size={15} /> {copied === "link" ? "링크를 복사했어요" : "초대 링크 복사"}
+              <Copy size={15} /> {copied === "link" ? tr("링크를 복사했어요") : tr("초대 링크 복사")}
             </button>
             <button type="button" className="secondary" onClick={() => void copy("code")}>
-              <Copy size={15} /> {copied === "code" ? "코드를 복사했어요" : "초대 코드 복사"}
+              <Copy size={15} /> {copied === "code" ? tr("코드를 복사했어요") : tr("초대 코드 복사")}
             </button>
             {canShare && (
               <button type="button" className="secondary" onClick={() => void share()}>
-                <Share2 size={15} /> 공유
+                <Share2 size={15} /> {tr("공유")}
               </button>
             )}
             <FriendInvite server={server} room={code} freeSeats={view.seats - players.length} />
           </div>
-          <input className="online-invite-link" aria-label="초대 링크" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
+          <input className="online-invite-link" aria-label={tr("초대 링크")} readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
         </div>
         <div className="online-lobby-tools">
           <SpectateControl state={spectate} me={me?.playerId ?? ""} onToggle={(allow) => conn.current?.spectate(allow)} onVisibility={(visibility) => conn.current?.spectate(visibility !== "private", visibility)} linkFor={(key, sid) => watchLink(sid ?? code, key)} disabled={status !== "online"} />
@@ -739,7 +740,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
             }
           }}
         >
-          <LogOut size={15} /> 방 나가기
+          <LogOut size={15} /> {tr("방 나가기")}
         </button>
       </section>
     );
@@ -767,7 +768,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
     const result = held ? await leaveSeat(server, held) : "left";
     if (result === "playing") {
       leavingRef.current = false;
-      setError("상대가 재대결을 수락해 새 경기가 시작됐어요. 그만하려면 기권해 주세요.");
+      setError(tr("상대가 재대결을 수락해 새 경기가 시작됐어요. 그만하려면 기권해 주세요."));
       return;
     }
     if (result === "left") {
@@ -778,12 +779,12 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
     }
     conn.current?.bye();
     if (held) flagSeat(code, held.token, { leaving: true, parked: true });
-    onLeave("방 나가기를 서버에서 확인하지 못했어요. 연결되면 자동으로 다시 정리할게요.", "home");
+    onLeave(tr("방 나가기를 서버에서 확인하지 못했어요. 연결되면 자동으로 다시 정리할게요."), "home");
   };
   const toolGroups = watching ? (
     <div className="online-tool-group online-room-tools">
       <button type="button" className="text-button" onClick={leaveWatch}>
-        <Home size={15} /> 나가기
+        <Home size={15} /> {tr("나가기")}
       </button>
     </div>
   ) : (
@@ -793,12 +794,12 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               {!aiSeat && <SpectateControl state={spectate} me={me?.playerId ?? ""} onToggle={(allow) => conn.current?.spectate(allow)} onVisibility={(visibility) => conn.current?.spectate(visibility !== "private", visibility)} linkFor={(key, sid) => watchLink(sid ?? code, key)} disabled={status !== "online"} />}
               {lobbyWatch && finished && isRoomHost && (
                 <button type="button" className="primary" data-return-lobby onClick={() => conn.current?.returnToLobby()}>
-                  대기실로 모으기
+                  {tr("대기실로 모으기")}
                 </button>
               )}
               {watcherSelf && (
                 <button type="button" className="text-button" onClick={leaveFinishedMatch}>
-                  <LogOut size={15} /> 방 나가기
+                  <LogOut size={15} /> {tr("방 나가기")}
                 </button>
               )}
               {playing && !watcherSelf && (
@@ -807,15 +808,15 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
                   className="text-button online-resign"
                   onClick={() =>
                     setConfirm({
-                      title: "기권할까요?",
-                      message: players.length > 2 ? "기권하면 이 경기에서 빠지고, 남은 라운드는 관전으로 이어져요." : "기권하면 이 경기는 상대의 승리로 끝나요.",
+                      title: tr("기권할까요?"),
+                      message: players.length > 2 ? tr("기권하면 이 경기에서 빠지고, 남은 라운드는 관전으로 이어져요.") : tr("기권하면 이 경기는 상대의 승리로 끝나요."),
                       details: <ResignDetails me={me?.playerId ?? ""} players={players} profile={goalProfile} ai={!!aiSeat} />,
-                      confirmLabel: "기권",
+                      confirmLabel: tr("기권"),
                       run: () => void send({ type: "resign" }, false),
                     })
                   }
                 >
-                  <Flag size={15} /> 기권
+                  <Flag size={15} /> {tr("기권")}
                 </button>
               )}
             </div>
@@ -873,13 +874,13 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
         />
         {profileSeat && (
           <PlayerCard server={server} seat={profileSeat} room={code} onClose={closeProfile}
-            turn={{ mine: myTurn, name: players[turnIndex]?.name ?? "상대", remaining, finished }} />
+            turn={{ mine: myTurn, name: players[turnIndex]?.name ?? tr("상대"), remaining, finished }} />
         )}
         <ConfirmDialog
           open={!!confirm}
           title={confirm?.title ?? ""}
           message={confirm?.message ?? ""}
-          confirmLabel={confirm?.confirmLabel ?? "확인"}
+          confirmLabel={confirm?.confirmLabel ?? tr("확인")}
           {...(confirm?.details ? { children: confirm.details } : {})}
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
@@ -897,13 +898,13 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           <div className="game-tools online-tools">
             {roomChip ?? (
               <span className="online-code-chip">
-                {status === "online" ? <Wifi size={14} /> : <WifiOff size={14} />} 방 {code}
+                {status === "online" ? <Wifi size={14} /> : <WifiOff size={14} />} {tr("방")} {code}
               </span>
             )}
             {toolGroups}
             {!watching && finished && opponent && members[opponent.playerId] && (
               <button type="button" className="text-button" onClick={() => setProfileOf(opponent.playerId)}>
-                <UserRound size={15} /> {opponent.name} 님 프로필
+                <UserRound size={15} /> {opponent.name} {tr("님 프로필")}
               </button>
             )}
           </div>
@@ -912,7 +913,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
             className={"game-board throw-tray" + (rolls === 0 ? " dice-ready" : "") + (canRoll && nearYacht(game.dice, rolls, players[meIndex]?.card) ? " yacht-near" : "") + theme.className}
             style={theme.style}
             ref={boardRef}
-            aria-label="게임 보드"
+            aria-label={tr("게임 보드")}
             {...gesture}
           >
             <Celebrate value={celebration} />
@@ -921,7 +922,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
             <BoardFx itemId={stage.look?.board} level={stage.look?.boardLv ?? 1} host={boardRef} />
             <SynergyFx dice={stage.look?.dice} board={stage.look?.board} level={Math.min(stage.look?.diceLv ?? 1, stage.look?.boardLv ?? 1)} host={boardRef} />
             {intro && playing && me && opponent && (
-              <div className="quick-match-intro" role="status" aria-label="빠른 대전 매칭 완료">
+              <div className="quick-match-intro" role="status" aria-label={tr("빠른 대전 매칭 완료")}>
                 <PlayerTag name={players[meIndex].name} look={looks[me.playerId] ?? GUEST_LOOK} me tone="me" />
                 <strong aria-hidden="true">VS</strong>
                 <PlayerTag name={opponent.name} look={looks[opponent.playerId] ?? GUEST_LOOK} tone="opp" />
@@ -945,10 +946,10 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
             <div className="board-top">
               <span className="turn-indicator">
                 <i />
-                {finished ? "경기 종료" : myTurn ? "나의 차례" : `${players[turnIndex]?.name ?? "상대"}의 차례`}
+                {finished ? tr("경기 종료") : myTurn ? tr("나의 차례") : tr("{p0}의 차례", { p0: players[turnIndex]?.name ?? tr("상대") })}
               </span>
               <span>
-                굴림 <b>{rolls}</b> / 3
+                {tr("굴림")} <b>{rolls}</b> / 3
               </span>
             </div>
             {/* The dice show the theme of the player whose turn it is — the same on both screens. */}
@@ -961,21 +962,21 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               <div className="roll-area">
                 {/* SPECTATE-2: the roll button's place shows whose turn it is — nothing to press. */}
                 <p className="watch-turn" role="status">
-                  {finished ? "경기가 끝났어요" : `${players[turnIndex]?.name ?? ""} 님의 차례 · 굴림 ${rolls}/3`}
+                  {finished ? tr("경기가 끝났어요") : tr("{p0} 님의 차례 · 굴림 {rolls}/3", { p0: players[turnIndex]?.name ?? "", rolls })}
                 </p>
-                <p className="online-turn-line">{remaining !== null && <span className="turn-timer">남은 시간 {clock(remaining)}</span>}</p>
+                <p className="online-turn-line">{remaining !== null && <span className="turn-timer">{tr("남은 시간")} {clock(remaining)}</span>}</p>
               </div>
             ) : (
             <div className="roll-area">
               <button className={"primary roll-button" + (myTurn ? "" : " waiting")} disabled={!canRoll} onClick={roll}>
                 <Dices size={20} />
-                {myTurn ? (rolls === 0 ? "주사위 굴리기" : "다시 굴리기") : finished ? "경기 종료" : `${players[turnIndex]?.name ?? "상대"} 님의 차례`}
-                {myTurn && <span>{3 - rolls}회 남음</span>}
+                {myTurn ? (rolls === 0 ? tr("주사위 굴리기") : tr("다시 굴리기")) : finished ? tr("경기 종료") : tr("{p0} 님의 차례", { p0: players[turnIndex]?.name ?? tr("상대") })}
+                {myTurn && <span>{3 - rolls}{tr("회 남음")}</span>}
               </button>
               <p className="online-turn-line">
                 {remaining !== null && (
                   <span className="turn-timer">
-                    <span className="turn-timer-label">남은 시간 </span>
+                    <span className="turn-timer-label">{tr("남은 시간")} </span>
                     {clock(remaining)}
                   </span>
                 )}
@@ -993,26 +994,26 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
                 sound={me ? "accent" : "off"}
                 effect={winnerFxLook && winnerFxItem ? <FxBurst fx={winnerFxLook} level={winnerFxItem.fxLv} seed={view.matchId} /> : undefined}
                 effectSound={!!winnerFxItem && winnerFxItem.fxLv >= 3}
-                actions={watching ? { reviewSlot: reviewButton ?? <ReviewUnavailable reason={typeof reviewSource === "string" ? reviewSource : undefined} />, onHome: leaveWatch, homeLabel: "관전 종료" } : !me ? { onHome: leaveFinishedMatch, homeLabel: "나가기" } : {
-                  rematchSlot: <RematchControls rematch={rematch} me={me?.playerId ?? ""} opponentName={opponent?.name ?? "상대"} opponentOnline={!opponent || online.includes(opponent.playerId)} onOp={(op) => conn.current?.rematch(op, view.matchId)} />,
+                actions={watching ? { reviewSlot: reviewButton ?? <ReviewUnavailable reason={typeof reviewSource === "string" ? reviewSource : undefined} />, onHome: leaveWatch, homeLabel: tr("관전 종료") } : !me ? { onHome: leaveFinishedMatch, homeLabel: tr("나가기") } : {
+                  rematchSlot: <RematchControls rematch={rematch} me={me?.playerId ?? ""} opponentName={opponent?.name ?? tr("상대")} opponentOnline={!opponent || online.includes(opponent.playerId)} onOp={(op) => conn.current?.rematch(op, view.matchId)} />,
                   reviewSlot: reviewButton ?? <ReviewUnavailable />,
                   shareSlot: me && opponent ? <ShareResultButton facts={{
                     outcome: outcome ?? "draw",
                     me: { name: players[meIndex].name, total: players[meIndex].total, yachts: players[meIndex].card.yacht === 50 ? 1 : 0 },
                     opponent: { name: opponent.name, total: opponent.total, yachts: opponent.card.yacht === 50 ? 1 : 0 },
-                    kind: aiSeat ? "온라인 · 서버 AI 대전" : "온라인 대전",
+                    kind: aiSeat ? tr("온라인 · 서버 AI 대전") : tr("온라인 대전"),
                   }} /> : undefined,
                   onHome: leaveFinishedMatch,
-                  homeLabel: "나가기",
+                  homeLabel: tr("나가기"),
                 }}>
                 {!watching ? (
-                  <p className="online-final" aria-label="최종 점수 (나 : 상대)">{players[meIndex]?.total ?? 0} : {opponent?.total ?? 0}</p>
+                  <p className="online-final" aria-label={tr("최종 점수 (나 : 상대)")}>{players[meIndex]?.total ?? 0} : {opponent?.total ?? 0}</p>
                 ) : series && series.games > 1 ? (
-                  <p className="online-series">이 방에서 {series.games}경기째예요. 재대결이 시작되면 이어서 볼 수 있어요.</p>
+                  <p className="online-series">{tr("이 방에서")} {series.games}{tr("경기째예요. 재대결이 시작되면 이어서 볼 수 있어요.")}</p>
                 ) : null}
                 {series && series.games > 1 && me && opponent && (
                   <p className="online-series">
-                    이 방 전적 {series.wins[me.playerId] ?? 0}승 {series.wins[opponent.playerId] ?? 0}패{series.draws ? ` ${series.draws}무` : ""}
+                    {tr("이 방 전적")} {series.wins[me.playerId] ?? 0}{tr("승")} {series.wins[opponent.playerId] ?? 0}{tr("패")}{series.draws ? tr(" {draws}무", { draws: series.draws }) : ""}
                   </p>
                 )}
                 {me && <MatchRewardSummary key={view.matchId} server={server} matchId={view.matchId} />}
@@ -1035,13 +1036,13 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
       </div>
       {profileSeat && (
         <PlayerCard server={server} seat={profileSeat} room={code} onClose={closeProfile}
-          turn={{ mine: myTurn, name: players[turnIndex]?.name ?? "상대", remaining, finished }} />
+          turn={{ mine: myTurn, name: players[turnIndex]?.name ?? tr("상대"), remaining, finished }} />
       )}
       <ConfirmDialog
         open={!!confirm}
         title={confirm?.title ?? ""}
         message={confirm?.message ?? ""}
-        confirmLabel={confirm?.confirmLabel ?? "확인"}
+        confirmLabel={confirm?.confirmLabel ?? tr("확인")}
         {...(confirm?.details ? { children: confirm.details } : {})}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
@@ -1079,14 +1080,14 @@ function RematchControls({ rematch, me, opponentName, opponentOnline = true, onO
       {theirs && !mine ? (
         <>
           <p className="rematch-status" role="status">
-            {opponentName} 님이 재대결을 요청했어요.{!opponentOnline && " (지금은 연결이 끊겨 있어요. 수락하면 다시 들어올 때 시작돼요.)"}
+            {opponentName} {tr("님이 재대결을 요청했어요.")}{!opponentOnline && tr(" (지금은 연결이 끊겨 있어요. 수락하면 다시 들어올 때 시작돼요.)")}
           </p>
           <div className="rematch-actions">
             <button type="button" className="primary" disabled={pressed} onClick={() => press("request")}>
-              <RotateCcw size={16} /> 수락
+              <RotateCcw size={16} /> {tr("수락")}
             </button>
             <button type="button" className="secondary" disabled={pressed} onClick={() => press("decline")}>
-              <X size={15} /> 거절
+              <X size={15} /> {tr("거절")}
             </button>
           </div>
         </>
@@ -1094,24 +1095,24 @@ function RematchControls({ rematch, me, opponentName, opponentOnline = true, onO
         <>
           <p className="rematch-status" role="status">
             {theirs && !opponentOnline
-              ? `${opponentName} 님의 연결이 끊겼어요. 다시 들어오면 재대결이 바로 시작돼요.`
+              ? tr("{opponentName} 님의 연결이 끊겼어요. 다시 들어오면 재대결이 바로 시작돼요.", { opponentName })
               : !opponentOnline
-                ? `${opponentName} 님의 연결이 끊겼어요. 다시 들어오면 요청을 볼 수 있어요.`
-                : `${opponentName} 님의 응답을 기다리는 중…`}
+                ? tr("{opponentName} 님의 연결이 끊겼어요. 다시 들어오면 요청을 볼 수 있어요.", { opponentName })
+                : tr("{opponentName} 님의 응답을 기다리는 중…", { opponentName })}
           </p>
           <button type="button" className="secondary" disabled={pressed} onClick={() => press("cancel")}>
-            요청 취소
+            {tr("요청 취소")}
           </button>
         </>
       ) : (
         <>
           {rematch.declinedBy && rematch.declinedBy !== me && (
             <p className="rematch-status" role="status">
-              {opponentName} 님이 재대결을 거절했어요.
+              {opponentName} {tr("님이 재대결을 거절했어요.")}
             </p>
           )}
           <button type="button" className="primary" disabled={pressed} onClick={() => press("request")}>
-            <RotateCcw size={16} /> 한 번 더 플레이
+            <RotateCcw size={16} /> {tr("한 번 더 플레이")}
           </button>
         </>
       )}

@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { serverRecords } from "../identity/account-client";
 import { FriendRequestButton } from "./FriendRequestButton";
 import { accountKey, subscribeRelations } from "./friend-relations";
+import { tr } from "../i18n/tm";
 
 type Opp = { userId: string; name: string; at: number };
 /** Distinct account opponents of the latest server-verified online matches (AI and guests have no account). */
@@ -48,13 +49,13 @@ export function RecentOpponents({ server }: { server: string }) {
   const date = (t: number) => new Date(t).toLocaleDateString(localeTag(), { month: "long", day: "numeric" });
   return (
     <>
-      <h2 className="econ-sub">최근 대전 상대</h2>
-      <ul className="friend-list recent-opponents" aria-label="최근 대전 상대">
+      <h2 className="econ-sub">{tr("최근 대전 상대")}</h2>
+      <ul className="friend-list recent-opponents" aria-label={tr("최근 대전 상대")}>
         {list.slice(0, shown).map((o) => (
           <li key={o.userId}>
             <span className="friend-name">
               <strong>{o.name}</strong>
-              <small>{date(o.at)} 대전</small>
+              <small>{date(o.at)} {tr("대전")}</small>
             </span>
             <FriendRequestButton server={server} userId={o.userId} nickname={o.name} compact />
           </li>

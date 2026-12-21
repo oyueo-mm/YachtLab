@@ -7,8 +7,9 @@ import { fromReplay, type ReviewSource } from "./sources";
 import { session } from "../identity/account-client";
 import { onlineServerUrl } from "../online/client";
 import { accountKibo, replayFromKibo } from "../records-sync/kibo-client";
+import { tr } from "../i18n/tm";
 
-const missing = "이 기기에 이 경기와 연결할 수 있는 기보가 없어요.";
+const missing = tr("이 기기에 이 경기와 연결할 수 있는 기보가 없어요.");
 const humanSeat = (replay: Replay) => replay.metadata.players[0].type === "human" ? 0 : 1;
 
 function matches(record: MatchRecord, replay: Replay) {
@@ -60,6 +61,6 @@ export async function offlineAIReview(record: MatchRecord, records: readonly Mat
     const legacy = recoverLegacyReplay(record, records, await listReplays());
     return legacy ? fromReplay(legacy) : missing;
   } catch {
-    return "이 기기의 기보 저장소를 읽을 수 없어요.";
+    return tr("이 기기의 기보 저장소를 읽을 수 없어요.");
   }
 }

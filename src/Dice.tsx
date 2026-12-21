@@ -5,6 +5,7 @@ import { diceRenderer, getSettings, motionLevel, useSettings, type DiceRenderer 
 import { surfaceAt } from "./play/surface";
 import { playSfx } from "./sound";
 import { emitFx } from "./fx-bus";
+import { tr } from "./i18n/tm";
 
 /* ---------------------------------------------------------------------------------------------
  * 3D dice (three.js + cannon-es) live in a separate lazily loaded chunk. Until it is loaded, or
@@ -92,7 +93,7 @@ export function DieIcon({
       viewBox="0 0 100 100"
       className={`die-icon ${className}`}
       role="img"
-      aria-label={`주사위 ${value}`}
+      aria-label={tr("주사위 {value}", { value })}
       {...props}
     >
       <rect
@@ -191,7 +192,7 @@ function SortableDie({
     transition,
     isDragging,
   } = useSortable({ id, disabled });
-  const tip = useTooltip(sortable ? "클릭: 고정 · 드래그 또는 Alt + 좌우 방향키: 순서 변경" : "클릭: 고정/해제");
+  const tip = useTooltip(sortable ? tr("클릭: 고정 · 드래그 또는 Alt + 좌우 방향키: 순서 변경") : tr("클릭: 고정/해제"));
   return (
     <div
       ref={setNodeRef}
@@ -223,7 +224,7 @@ function SortableDie({
         onClick={toggle}
         disabled={disabled}
         data-key={id + 1}
-        aria-label={`주사위 ${id + 1}, ${value}, ${held ? "고정됨" : "고정 안 됨"}`}
+        aria-label={tr("주사위 {p0}, {value}, {p2}", { p0: id + 1, value, p2: held ? tr("고정됨") : tr("고정 안 됨") })}
         aria-pressed={held}
       >
         <span className="die-stage" aria-hidden={animating || hidden ? true : undefined}>
@@ -236,7 +237,7 @@ function SortableDie({
       {tip.node}
       <span className={`hold-label ${held ? "visible" : ""}`}>
         <LockKeyhole size={11} />
-        고정
+        {tr("고정")}
       </span>
     </div>
   );

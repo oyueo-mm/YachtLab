@@ -1,3 +1,4 @@
+import { tr } from "../i18n/tm";
 /**
  * Policy pages (C4.3): release gate and the operator's information.
  *
@@ -56,9 +57,9 @@ export const POLICY_ROUTES = ["privacy", "terms", "policy", "contact"] as const;
 export type PolicyRoute = (typeof POLICY_ROUTES)[number];
 
 export const POLICY_TITLES: Record<PolicyRoute | "licenses", string> = {
-  privacy: "개인정보 처리방침",
-  terms: "이용약관",
-  policy: "운영 정책",
-  contact: "문의·개인정보 권리 행사",
-  licenses: "오픈소스 라이선스",
+  privacy: tr("개인정보 처리방침"),
+  terms: tr("이용약관"),
+  policy: tr("운영 정책"),
+  contact: tr("문의·개인정보 권리 행사"),
+  licenses: tr("오픈소스 라이선스"),
 };

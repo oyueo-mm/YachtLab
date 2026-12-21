@@ -13,6 +13,7 @@ import { saveSeat, savedName, savedSeat, serverFeatures } from "../online/client
 import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
 import type { Route } from "../routes";
 import { socialV2On, useSocialV2 } from "./entries";
+import { tr } from "../i18n/tm";
 
 /* ----------------------------------------------------------- inbox (shared store) ----------------------------------------------------------- */
 /**
@@ -95,16 +96,16 @@ export function InviteToasts({ server, onJoined }: { server: string | null; onJo
     }
   };
   return (
-    <div className="invite-toasts" role="region" aria-label="친구 초대">
+    <div className="invite-toasts" role="region" aria-label={tr("친구 초대")}>
       {live.slice(0, 3).map((inv) => (
         <div key={inv.id} className="invite-toast" role="alert">
           <Mail size={16} aria-hidden="true" />
           <span>
-            <strong>{inv.from.nickname}</strong> 님이 친구 대전에 초대했어요
-            <small>{Math.max(0, Math.ceil((inv.expires - now) / 60_000))}분 안에 응답해 주세요</small>
+            <strong>{inv.from.nickname}</strong> {tr("님이 친구 대전에 초대했어요")}
+            <small>{Math.max(0, Math.ceil((inv.expires - now) / 60_000))}{tr("분 안에 응답해 주세요")}</small>
           </span>
           <button type="button" className="primary" disabled={!!busy} onClick={() => void accept(inv)}>
-            {busy === inv.id ? "입장 중…" : "수락"}
+            {busy === inv.id ? tr("입장 중…") : tr("수락")}
           </button>
           <button
             type="button"
@@ -115,14 +116,14 @@ export function InviteToasts({ server, onJoined }: { server: string | null; onJo
               void declineInvite(server, inv.id).catch(() => undefined);
             }}
           >
-            거절
+            {tr("거절")}
           </button>
         </div>
       ))}
       {error && (
         <p className="invite-error" role="alert">
           {error}
-          <button type="button" className="icon-button" aria-label="닫기" onClick={() => setError("")}>
+          <button type="button" className="icon-button" aria-label={tr("닫기")} onClick={() => setError("")}>
             <X size={14} />
           </button>
         </p>
@@ -141,9 +142,9 @@ const savedSeatFor = (code: string) => {
   }
 };
 
-const STATUS = { online: "접속 중", playing: "경기 중", offline: "오프라인", unknown: "상태 확인 불가" } as const;
+const STATUS = { online: tr("접속 중"), playing: tr("경기 중"), offline: tr("오프라인"), unknown: tr("상태 확인 불가") } as const;
 const STATUS_ORDER = ["playing", "online", "unknown", "offline"];
-const SENT_STATE = { pending: "응답 기다리는 중", accepted: "수락함", declined: "거절함", expired: "만료됨", cancelled: "취소함" } as const;
+const SENT_STATE = { pending: tr("응답 기다리는 중"), accepted: tr("수락함"), declined: tr("거절함"), expired: tr("만료됨"), cancelled: tr("취소함") } as const;
 
 export function FriendsPage({ server, go, onEnterRoom }: { server: string | null; go: (r: Route) => void; /** SOC-1: open a friend room (challenge sent). */ onEnterRoom?: (code: string) => void }) {
   const [data, setData] = useState<FriendData | null>(null);
@@ -178,15 +179,15 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [server, signed]);
-  if (!server) return <p className="econ-note">온라인 서버에 연결되어 있지 않아요.</p>;
+  if (!server) return <p className="econ-note">{tr("온라인 서버에 연결되어 있지 않아요.")}</p>;
   if (!signed)
     return (
       <section className="econ-page friends-page" aria-labelledby="friends-title">
-        <h1 id="friends-title">친구</h1>
+        <h1 id="friends-title">{tr("친구")}</h1>
         <div className="econ-gate">
-          <p>친구 목록과 친구 초대는 Google 로그인한 회원만 쓸 수 있어요. 게스트는 초대 코드·링크로 친구 대전에 들어갈 수 있어요.</p>
+          <p>{tr("친구 목록과 친구 초대는 Google 로그인한 회원만 쓸 수 있어요. 게스트는 초대 코드·링크로 친구 대전에 들어갈 수 있어요.")}</p>
           <button type="button" className="primary" onClick={() => go("profile")}>
-            프로필에서 로그인하기
+            {tr("프로필에서 로그인하기")}
           </button>
         </div>
       </section>
@@ -235,7 +236,7 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
     if (!data) return;
     const link = friendLink(data.me.code);
     try {
-      if (navigator.share) await navigator.share({ title: "YachtDiceLab 친구 추가", text: `요트다이스 친구 코드 ${data.me.code}`, url: link });
+      if (navigator.share) await navigator.share({ title: tr("YachtDiceLab 친구 추가"), text: tr("요트다이스 친구 코드 {code}", { code: data.me.code }), url: link });
       else await navigator.clipboard.writeText(link);
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 1500);
@@ -250,11 +251,11 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
       if (r.status === "pending") {
         const seat = savedSeatFor(r.invite.room);
         if (seat && onEnterRoom) return onEnterRoom(r.invite.room);
-        setNote(`${nickname} 님에게 보낸 대전 신청이 아직 응답을 기다리고 있어요.`);
+        setNote(tr("{nickname} 님에게 보낸 대전 신청이 아직 응답을 기다리고 있어요.", { nickname }));
         return;
       }
       saveSeat({ code: r.code, playerId: r.playerId, token: r.token, name: savedName(), at: Date.now() });
-      setNote(`${nickname} 님에게 대전을 신청했어요. 대기실에서 기다려 주세요.`);
+      setNote(tr("{nickname} 님에게 대전을 신청했어요. 대기실에서 기다려 주세요.", { nickname }));
       onEnterRoom?.(r.code);
     });
   const sorted = data ? [...data.friends].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.nickname.localeCompare(b.nickname)) : [];
@@ -262,17 +263,17 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
   return (
     <section className="econ-page friends-page" aria-labelledby="friends-title">
       <div className="econ-head">
-        <h1 id="friends-title">친구</h1>
+        <h1 id="friends-title">{tr("친구")}</h1>
         {data && (
-          <button type="button" className="friend-code" onClick={() => void copy()} aria-label={`내 친구 코드 ${data.me.code} 복사`}>
-            <span>내 친구 코드</span>
+          <button type="button" className="friend-code" onClick={() => void copy()} aria-label={tr("내 친구 코드 {code} 복사", { code: data.me.code })}>
+            <span>{tr("내 친구 코드")}</span>
             <strong>{data.me.code}</strong>
-            <Copy size={14} /> {copied ? "복사됨" : ""}
+            <Copy size={14} /> {copied ? tr("복사됨") : ""}
           </button>
         )}
         {data && (
-          <button type="button" className="text-button" onClick={() => void copyLink()} aria-label="친구 추가 링크 공유">
-            <Link2 size={14} /> {linkCopied ? "링크 복사됨" : "링크 공유"}
+          <button type="button" className="text-button" onClick={() => void copyLink()} aria-label={tr("친구 추가 링크 공유")}>
+            <Link2 size={14} /> {linkCopied ? tr("링크 복사됨") : tr("링크 공유")}
           </button>
         )}
       </div>
@@ -289,14 +290,14 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
           void search();
         }}
       >
-        <input aria-label="친구 찾기" placeholder="닉네임 전체 또는 친구 코드" value={query} maxLength={24} onChange={(e) => setQuery(e.target.value)} />
+        <input aria-label={tr("친구 찾기")} placeholder={tr("닉네임 전체 또는 친구 코드")} value={query} maxLength={24} onChange={(e) => setQuery(e.target.value)} />
         <button type="submit" className="primary" disabled={busy || !query.trim()}>
-          <Search size={16} /> 찾기
+          <Search size={16} /> {tr("찾기")}
         </button>
       </form>
       {results && (
-        <ul className="friend-list" aria-label="검색 결과">
-          {results.length === 0 && <li className="econ-note">찾는 사람이 없어요. 닉네임 전체를 정확히 입력하거나 친구 코드를 받아 보세요.</li>}
+        <ul className="friend-list" aria-label={tr("검색 결과")}>
+          {results.length === 0 && <li className="econ-note">{tr("찾는 사람이 없어요. 닉네임 전체를 정확히 입력하거나 친구 코드를 받아 보세요.")}</li>}
           {results.map((r) => (
             <li key={r.code}>
               <span className="friend-name">
@@ -304,25 +305,25 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
                 <small>{r.code}</small>
               </span>
               {r.relation === "self" ? (
-                <span className="friend-tag">나</span>
+                <span className="friend-tag">{tr("나")}</span>
               ) : r.relation === "friend" ? (
-                <span className="friend-tag">친구</span>
+                <span className="friend-tag">{tr("친구")}</span>
               ) : r.relation === "outgoing" ? (
-                <span className="friend-tag">요청 보냄</span>
+                <span className="friend-tag">{tr("요청 보냄")}</span>
               ) : r.relation === "incoming" ? (
-                <button type="button" className="primary" disabled={busy} onClick={() => void act(() => friendAction(server, "accept", r.code), `${r.nickname} 님과 친구가 됐어요.`)}>
-                  수락
+                <button type="button" className="primary" disabled={busy} onClick={() => void act(() => friendAction(server, "accept", r.code), tr("{nickname} 님과 친구가 됐어요.", { nickname: r.nickname }))}>
+                  {tr("수락")}
                 </button>
               ) : r.relation === "blocked" ? (
-                <span className="friend-tag">차단함</span>
+                <span className="friend-tag">{tr("차단함")}</span>
               ) : (
-                <button type="button" className="primary" disabled={busy} onClick={() => void act(() => friendAction(server, "request", r.code).then(() => setResults((rs) => rs?.map((x) => (x.code === r.code ? { ...x, relation: "outgoing" } : x)) ?? null)), "친구 요청을 보냈어요.")} aria-label={`${r.nickname} 친구 요청`}>
-                  <UserPlus size={15} /> 요청
+                <button type="button" className="primary" disabled={busy} onClick={() => void act(() => friendAction(server, "request", r.code).then(() => setResults((rs) => rs?.map((x) => (x.code === r.code ? { ...x, relation: "outgoing" } : x)) ?? null)), tr("친구 요청을 보냈어요."))} aria-label={tr("{nickname} 친구 요청", { nickname: r.nickname })}>
+                  <UserPlus size={15} /> {tr("요청")}
                 </button>
               )}
               {r.relation !== "self" && (
                 <button type="button" className="text-button" onClick={() => void openProfile(r.code)}>
-                  프로필
+                  {tr("프로필")}
                 </button>
               )}
             </li>
@@ -331,39 +332,39 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
       )}
       {!data ? (
         <p className="econ-note" role="status">
-          <LoaderCircle size={15} className="spin" /> 불러오는 중…
+          <LoaderCircle size={15} className="spin" /> {tr("불러오는 중…")}
         </p>
       ) : (
         <>
           {data.incoming.length > 0 && (
             <>
-              <h2 className="econ-sub">받은 요청 {data.incoming.length}</h2>
-              <ul className="friend-list" aria-label="받은 친구 요청">
+              <h2 className="econ-sub">{tr("받은 요청")} {data.incoming.length}</h2>
+              <ul className="friend-list" aria-label={tr("받은 친구 요청")}>
                 {data.incoming.map((r) => (
                   <li key={r.code}>
                     <span className="friend-name">
                       <strong>{r.nickname}</strong>
                       <small>{r.code}</small>
                     </span>
-                    <button type="button" className="primary" disabled={busy} onClick={() => void act(() => friendAction(server, "accept", r.code), `${r.nickname} 님과 친구가 됐어요.`)} aria-label={`${r.nickname} 수락`}>
-                      <Check size={15} /> 수락
+                    <button type="button" className="primary" disabled={busy} onClick={() => void act(() => friendAction(server, "accept", r.code), tr("{nickname} 님과 친구가 됐어요.", { nickname: r.nickname }))} aria-label={tr("{nickname} 수락", { nickname: r.nickname })}>
+                      <Check size={15} /> {tr("수락")}
                     </button>
-                    <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => friendAction(server, "decline", r.code))} aria-label={`${r.nickname} 거절`}>
-                      거절
+                    <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => friendAction(server, "decline", r.code))} aria-label={tr("{nickname} 거절", { nickname: r.nickname })}>
+                      {tr("거절")}
                     </button>
-                    <button type="button" className="text-button" disabled={busy} onClick={() => setConfirm({ title: "차단할까요?", message: `${r.nickname} 님의 요청과 초대를 더 받지 않아요.`, confirmLabel: "차단", run: () => void act(() => friendAction(server, "block", r.code), "차단했어요.") })}>
-                      차단
+                    <button type="button" className="text-button" disabled={busy} onClick={() => setConfirm({ title: tr("차단할까요?"), message: tr("{nickname} 님의 요청과 초대를 더 받지 않아요.", { nickname: r.nickname }), confirmLabel: tr("차단"), run: () => void act(() => friendAction(server, "block", r.code), tr("차단했어요.")) })}>
+                      {tr("차단")}
                     </button>
                   </li>
                 ))}
               </ul>
             </>
           )}
-          <h2 className="econ-sub">친구 {data.friends.length}</h2>
+          <h2 className="econ-sub">{tr("친구")} {data.friends.length}</h2>
           {data.friends.length === 0 ? (
-            <p className="econ-note">아직 친구가 없어요. 친구 코드를 알려 주거나 닉네임으로 찾아 보세요.</p>
+            <p className="econ-note">{tr("아직 친구가 없어요. 친구 코드를 알려 주거나 닉네임으로 찾아 보세요.")}</p>
           ) : (
-            <ul className="friend-list" aria-label="친구 목록">
+            <ul className="friend-list" aria-label={tr("친구 목록")}>
               {sorted.map((f) => (
                 <li key={f.code} data-status={f.status}>
                   <span className={"status-dot s-" + (STATUS[f.status] ? f.status : "unknown")} aria-hidden="true" />
@@ -372,17 +373,17 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
                     <small>{STATUS[f.status] ?? STATUS.unknown}</small>
                   </span>
                   {onEnterRoom && v2 && data.presence === "v2" && (
-                    <button type="button" className="text-button" disabled={busy || f.status === "playing"} title={f.status === "playing" ? "경기가 끝나면 신청할 수 있어요" : undefined} onClick={() => void challenge(f.code, f.nickname)} aria-label={`${f.nickname}에게 대전 신청`}>
-                      <Swords size={15} /> 대전
+                    <button type="button" className="text-button" disabled={busy || f.status === "playing"} title={f.status === "playing" ? tr("경기가 끝나면 신청할 수 있어요") : undefined} onClick={() => void challenge(f.code, f.nickname)} aria-label={tr("{nickname}에게 대전 신청", { nickname: f.nickname })}>
+                      <Swords size={15} /> {tr("대전")}
                     </button>
                   )}
-                  <button type="button" className="text-button" onClick={() => void openProfile(f.code)} aria-label={`${f.nickname} 프로필`}>
-                    <UserRound size={15} /> 프로필
+                  <button type="button" className="text-button" onClick={() => void openProfile(f.code)} aria-label={tr("{nickname} 프로필", { nickname: f.nickname })}>
+                    <UserRound size={15} /> {tr("프로필")}
                   </button>
-                  <button type="button" className="icon-button" aria-label={`${f.nickname} 친구 삭제`} onClick={() => setConfirm({ title: "친구를 삭제할까요?", message: `${f.nickname} 님이 친구 목록에서 빠져요.`, confirmLabel: "삭제", run: () => void act(() => friendAction(server, "remove", f.code), "친구를 삭제했어요.") })}>
+                  <button type="button" className="icon-button" aria-label={tr("{nickname} 친구 삭제", { nickname: f.nickname })} onClick={() => setConfirm({ title: tr("친구를 삭제할까요?"), message: tr("{nickname} 님이 친구 목록에서 빠져요.", { nickname: f.nickname }), confirmLabel: tr("삭제"), run: () => void act(() => friendAction(server, "remove", f.code), tr("친구를 삭제했어요.")) })}>
                     <UserMinus size={16} />
                   </button>
-                  <button type="button" className="icon-button" aria-label={`${f.nickname} 차단`} onClick={() => setConfirm({ title: "차단할까요?", message: `${f.nickname} 님이 친구에서 빠지고, 요청과 초대를 더 받지 않아요.`, confirmLabel: "차단", run: () => void act(() => friendAction(server, "block", f.code), "차단했어요.") })}>
+                  <button type="button" className="icon-button" aria-label={tr("{nickname} 차단", { nickname: f.nickname })} onClick={() => setConfirm({ title: tr("차단할까요?"), message: tr("{nickname} 님이 친구에서 빠지고, 요청과 초대를 더 받지 않아요.", { nickname: f.nickname }), confirmLabel: tr("차단"), run: () => void act(() => friendAction(server, "block", f.code), tr("차단했어요.")) })}>
                     <Ban size={16} />
                   </button>
                 </li>
@@ -391,8 +392,8 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
           )}
           {sent.length > 0 && (
             <>
-              <h2 className="econ-sub">보낸 대전 신청·초대</h2>
-              <ul className="friend-list" aria-label="보낸 대전 신청">
+              <h2 className="econ-sub">{tr("보낸 대전 신청·초대")}</h2>
+              <ul className="friend-list" aria-label={tr("보낸 대전 신청")}>
                 {sent.map((x) => (
                   <li key={x.id} data-state={x.state}>
                     <span className="friend-name">
@@ -400,8 +401,8 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
                       <small>{SENT_STATE[x.state]}</small>
                     </span>
                     {x.state === "pending" && (
-                      <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => cancelInvite(server, x.id), "대전 신청을 취소했어요.")} aria-label={`${x.to.nickname} 대전 신청 취소`}>
-                        취소
+                      <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => cancelInvite(server, x.id), tr("대전 신청을 취소했어요."))} aria-label={tr("{nickname} 대전 신청 취소", { nickname: x.to.nickname })}>
+                        {tr("취소")}
                       </button>
                     )}
                   </li>
@@ -412,16 +413,16 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
           <RecentOpponents server={server} />
           {data.outgoing.length > 0 && (
             <>
-              <h2 className="econ-sub">보낸 요청</h2>
-              <ul className="friend-list" aria-label="보낸 친구 요청">
+              <h2 className="econ-sub">{tr("보낸 요청")}</h2>
+              <ul className="friend-list" aria-label={tr("보낸 친구 요청")}>
                 {data.outgoing.map((r) => (
                   <li key={r.code}>
                     <span className="friend-name">
                       <strong>{r.nickname}</strong>
-                      <small>응답을 기다리는 중</small>
+                      <small>{tr("응답을 기다리는 중")}</small>
                     </span>
-                    <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => friendAction(server, "cancel", r.code))} aria-label={`${r.nickname} 요청 취소`}>
-                      요청 취소
+                    <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => friendAction(server, "cancel", r.code))} aria-label={tr("{nickname} 요청 취소", { nickname: r.nickname })}>
+                      {tr("요청 취소")}
                     </button>
                   </li>
                 ))}
@@ -430,15 +431,15 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
           )}
           {data.blocked.length > 0 && (
             <details className="friend-blocked">
-              <summary>차단한 사용자 {data.blocked.length}</summary>
-              <ul className="friend-list" aria-label="차단 목록">
+              <summary>{tr("차단한 사용자")} {data.blocked.length}</summary>
+              <ul className="friend-list" aria-label={tr("차단 목록")}>
                 {data.blocked.map((r) => (
                   <li key={r.code}>
                     <span className="friend-name">
                       <strong>{r.nickname}</strong>
                     </span>
-                    <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => friendAction(server, "unblock", r.code), "차단을 풀었어요.")} aria-label={`${r.nickname} 차단 해제`}>
-                      차단 해제
+                    <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => friendAction(server, "unblock", r.code), tr("차단을 풀었어요."))} aria-label={tr("{nickname} 차단 해제", { nickname: r.nickname })}>
+                      {tr("차단 해제")}
                     </button>
                   </li>
                 ))}
@@ -447,8 +448,8 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
           )}
           {v2 && data.me.settings && (
             <label className="friend-setting">
-              <input type="checkbox" checked={data.me.settings.presence === "hidden"} disabled={busy} onChange={(e) => void act(() => setFriendSettings(server, { presence: e.target.checked ? "hidden" : "friends" }), e.target.checked ? "친구에게 오프라인으로 보여요." : "친구에게 접속 상태를 보여 줘요.")} />
-              접속 상태 숨기기 <small>(친구에게 항상 오프라인으로 보여요)</small>
+              <input type="checkbox" checked={data.me.settings.presence === "hidden"} disabled={busy} onChange={(e) => void act(() => setFriendSettings(server, { presence: e.target.checked ? "hidden" : "friends" }), e.target.checked ? tr("친구에게 오프라인으로 보여요.") : tr("친구에게 접속 상태를 보여 줘요."))} />
+              {tr("접속 상태 숨기기")} <small>{tr("(친구에게 항상 오프라인으로 보여요)")}</small>
             </label>
           )}
           <p className="econ-note">친구 대전 대기실에서 &lsquo;친구 초대&rsquo;로 접속 중인 친구를 바로 부를 수 있어요.</p>
@@ -456,23 +457,23 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
       )}
       {profile && (
         <div className="modal-backdrop" role="presentation" onClick={() => setProfile(null)}>
-          <div className="modal opponent-profile" role="dialog" aria-label="친구 프로필" onClick={(e) => e.stopPropagation()}>
+          <div className="modal opponent-profile" role="dialog" aria-label={tr("친구 프로필")} onClick={(e) => e.stopPropagation()}>
             <h2>{profile.nickname}</h2>
             <p className="profile-fine">
-              {profile.code} · {new Date(profile.joinedAt).toLocaleDateString(localeTag(), { year: "numeric", month: "long" })} 가입 · 서버가 확인한 온라인 경기 기준
+              {profile.code} · {new Date(profile.joinedAt).toLocaleDateString(localeTag(), { year: "numeric", month: "long" })} {tr("가입 · 서버가 확인한 온라인 경기 기준")}
             </p>
             <p>
-              {profile.online.games}경기 · {profile.online.wins}승 {profile.online.losses}패{profile.online.draws ? ` ${profile.online.draws}무` : ""}
-              {profile.online.best !== null ? ` · 최고 ${profile.online.best}점` : ""}
+              {profile.online.games}{tr("경기 ·")} {profile.online.wins}{tr("승")} {profile.online.losses}{tr("패")}{profile.online.draws ? tr(" {draws}무", { draws: profile.online.draws }) : ""}
+              {profile.online.best !== null ? tr(" · 최고 {best}점", { best: profile.online.best }) : ""}
             </p>
             {profile.versus && profile.versus.games > 0 && (
               <p data-versus>
-                나와의 전적 {profile.versus.games}경기 · {profile.versus.wins}승 {profile.versus.losses}패{profile.versus.draws ? ` ${profile.versus.draws}무` : ""}
+                {tr("나와의 전적")} {profile.versus.games}{tr("경기 ·")} {profile.versus.wins}{tr("승")} {profile.versus.losses}{tr("패")}{profile.versus.draws ? tr(" {draws}무", { draws: profile.versus.draws }) : ""}
               </p>
             )}
-            {v2 && profile.pins && profile.pins.length > 0 && <ul className="profile-pins" aria-label="대표 업적">{profile.pins.map((id) => <li key={id}>{achievementById(id)?.label ?? id}</li>)}</ul>}
+            {v2 && profile.pins && profile.pins.length > 0 && <ul className="profile-pins" aria-label={tr("대표 업적")}>{profile.pins.map((id) => <li key={id}>{achievementById(id)?.label ?? id}</li>)}</ul>}
             <button type="button" className="secondary" onClick={() => setProfile(null)}>
-              닫기
+              {tr("닫기")}
             </button>
           </div>
         </div>
@@ -481,8 +482,8 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
         open={!!confirm}
         title={confirm?.title ?? ""}
         message={confirm?.message ?? ""}
-        confirmLabel={confirm?.confirmLabel ?? "확인"}
-        cancelLabel="취소"
+        confirmLabel={confirm?.confirmLabel ?? tr("확인")}
+        cancelLabel={tr("취소")}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           const run = confirm?.run;
@@ -499,7 +500,7 @@ const INVITE_TTL_MS = 10 * 60_000;
 /** Above this many friends the picker offers a filter by nickname (my own list only; never a lookup). */
 const INVITE_FILTER_FROM = 8;
 type InviteMark = { kind: "in-room" | "pending" | "recent" | "accepted" | "declined" | "expired" | "not-friend"; expires?: number };
-const MARK_LABEL: Record<InviteMark["kind"], string> = { "in-room": "참여 중", pending: "초대함", recent: "방금 초대함", accepted: "수락함", declined: "거절함", expired: "만료됨", "not-friend": "친구 아님" };
+const MARK_LABEL: Record<InviteMark["kind"], string> = { "in-room": tr("참여 중"), pending: tr("초대함"), recent: tr("방금 초대함"), accepted: tr("수락함"), declined: tr("거절함"), expired: tr("만료됨"), "not-friend": tr("친구 아님") };
 /** Marks that make a friend unselectable (already here, an invite still valid, or not a friend any more). */
 const LOCKED: InviteMark["kind"][] = ["in-room", "pending", "recent", "accepted", "not-friend"];
 
@@ -581,7 +582,7 @@ export function FriendInvite({ server, room, freeSeats }: { server: string; room
       setPicked([]);
       const ok = Object.values(r).filter((v) => v === "sent").length;
       const failed = codes.length - ok;
-      setNotice(ok && !failed ? `${ok}명에게 초대를 보냈어요.` : ok ? `${ok}명에게 보냈어요. ${failed}명은 보내지 못했어요.` : "초대를 보내지 못했어요. 표시된 상태를 확인해 주세요.");
+      setNotice(ok && !failed ? tr("{ok}명에게 초대를 보냈어요.", { ok }) : ok ? tr("{ok}명에게 보냈어요. {failed}명은 보내지 못했어요.", { ok, failed }) : tr("초대를 보내지 못했어요. 표시된 상태를 확인해 주세요."));
       void refreshInbox(server);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -600,13 +601,13 @@ export function FriendInvite({ server, room, freeSeats }: { server: string; room
     <div className="modal-backdrop friend-invite-backdrop" role="presentation" onClick={() => setOpen(false)}>
       <div className="modal friend-invite" role="dialog" aria-modal="true" aria-labelledby="friend-invite-title" onClick={(e) => e.stopPropagation()}>
         <div className="item-detail-head">
-          <h2 id="friend-invite-title">친구 초대</h2>
-          <button type="button" className="icon-button" aria-label="닫기" onClick={() => setOpen(false)}>
+          <h2 id="friend-invite-title">{tr("친구 초대")}</h2>
+          <button type="button" className="icon-button" aria-label={tr("닫기")} onClick={() => setOpen(false)}>
             <X size={18} />
           </button>
         </div>
         <p className="econ-note friend-invite-meta">
-          {seats > 0 ? <>빈자리 {seats}석 · 초대는 10분 동안 유효해요.</> : "빈자리가 없어요. 자리가 나면 초대할 수 있어요."}
+          {seats > 0 ? <>{tr("빈자리")} {seats}{tr("석 · 초대는 10분 동안 유효해요.")}</> : tr("빈자리가 없어요. 자리가 나면 초대할 수 있어요.")}
         </p>
         {error && (
           <p className="error-message" role="alert">
@@ -621,23 +622,23 @@ export function FriendInvite({ server, room, freeSeats }: { server: string; room
         {!data ? (
           !error && (
             <p className="econ-note" role="status">
-              <LoaderCircle size={15} className="spin" /> 불러오는 중…
+              <LoaderCircle size={15} className="spin" /> {tr("불러오는 중…")}
             </p>
           )
         ) : all.length === 0 ? (
-          <p className="econ-note">친구가 없어요. 친구 메뉴에서 친구를 추가하거나 초대 링크를 보내 주세요.</p>
+          <p className="econ-note">{tr("친구가 없어요. 친구 메뉴에서 친구를 추가하거나 초대 링크를 보내 주세요.")}</p>
         ) : (
           <>
             {all.length > INVITE_FILTER_FROM && (
               <label className="friend-invite-filter">
                 <Search size={15} aria-hidden="true" />
-                <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="닉네임으로 찾기" aria-label="초대할 친구 찾기" />
+                <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={tr("닉네임으로 찾기")} aria-label={tr("초대할 친구 찾기")} />
               </label>
             )}
             {list.length === 0 ? (
-              <p className="econ-note">찾는 친구가 없어요.</p>
+              <p className="econ-note">{tr("찾는 친구가 없어요.")}</p>
             ) : (
-              <ul className="friend-list friend-invite-list" aria-label="초대할 친구">
+              <ul className="friend-list friend-invite-list" aria-label={tr("초대할 친구")}>
                 {list.map((f) => {
                   const mark = markOf(f);
                   const locked = !!mark && LOCKED.includes(mark.kind);
@@ -650,7 +651,7 @@ export function FriendInvite({ server, room, freeSeats }: { server: string; room
                           type="checkbox"
                           checked={checked}
                           disabled={locked || (!checked && full)}
-                          aria-label={`${f.nickname} 초대`}
+                          aria-label={tr("{nickname} 초대", { nickname: f.nickname })}
                           onChange={(e) => setPicked((p) => (e.target.checked ? (p.includes(f.code) || p.length >= seats ? p : [...p, f.code]) : p.filter((c) => c !== f.code)))}
                         />
                         <span className="friend-invite-avatar">
@@ -665,7 +666,7 @@ export function FriendInvite({ server, room, freeSeats }: { server: string; room
                       {mark && (
                         <span className={"friend-tag invite-" + mark.kind}>
                           {MARK_LABEL[mark.kind]}
-                          {mark.expires && (mark.kind === "pending" || mark.kind === "recent") ? ` · ${left(mark.expires)}분` : ""}
+                          {mark.expires && (mark.kind === "pending" || mark.kind === "recent") ? tr(" · {p0}분", { p0: left(mark.expires) }) : ""}
                         </span>
                       )}
                     </li>
@@ -677,10 +678,10 @@ export function FriendInvite({ server, room, freeSeats }: { server: string; room
         )}
         <div className="friend-invite-foot">
           <span className="friend-invite-count" aria-live="polite">
-            {seats > 0 ? `${picked.length} / ${seats}명 선택` : "빈자리 없음"}
+            {seats > 0 ? tr("{p0} / {seats}명 선택", { p0: picked.length, seats }) : tr("빈자리 없음")}
           </span>
           <button type="button" className="primary" disabled={busy || picked.length === 0 || seats === 0} onClick={() => void send()}>
-            {busy ? "보내는 중…" : picked.length ? `${picked.length}명 초대하기` : "초대할 친구를 고르세요"}
+            {busy ? tr("보내는 중…") : picked.length ? tr("{p0}명 초대하기", { p0: picked.length }) : tr("초대할 친구를 고르세요")}
           </button>
         </div>
       </div>
@@ -689,7 +690,7 @@ export function FriendInvite({ server, room, freeSeats }: { server: string; room
   return (
     <>
       <button type="button" className="secondary" onClick={show} disabled={freeSeats <= 0}>
-        <UserPlus size={15} /> 친구 초대
+        <UserPlus size={15} /> {tr("친구 초대")}
       </button>
       {open && createPortal(dialog, document.body)}
     </>

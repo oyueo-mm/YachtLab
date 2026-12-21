@@ -3,6 +3,7 @@ import { Check, Clock, UserPlus, Ban, LoaderCircle, KeyRound } from "lucide-reac
 import { session } from "../identity/account-client";
 import { accountKey, liveApi, loadRelation, peekRelation, sendFriendRequest, subscribeRelations, MANUAL_ADD_MESSAGE, type Resolved } from "./friend-relations";
 import "./friend-request.css";
+import { tr } from "../i18n/tm";
 
 /**
  * "친구 추가" for a person known by account id (A4). One behaviour for every place: the opponent's
@@ -35,18 +36,18 @@ export function FriendRequestButton({ server, userId, nickname, compact = false,
   }, [server, userId, signed, account, room]);
   if (!server || !userId) return null;
   const cls = "friend-req" + (compact ? " compact" : "");
-  if (!signed) return <p className={cls + " note"}>로그인하면 친구로 추가할 수 있어요.</p>;
+  if (!signed) return <p className={cls + " note"}>{tr("로그인하면 친구로 추가할 수 있어요.")}</p>;
   const relation = rel?.relation;
-  if (!rel && !message) return <p className={cls + " note"} role="status"><LoaderCircle size={14} className="spin" aria-hidden="true" /> 확인하는 중…</p>;
+  if (!rel && !message) return <p className={cls + " note"} role="status"><LoaderCircle size={14} className="spin" aria-hidden="true" /> {tr("확인하는 중…")}</p>;
   if (relation === "self") return null;
-  if (relation === "friend") return <p className={cls + " state friend"}><Check size={14} aria-hidden="true" /> 이미 친구예요</p>;
-  if (relation === "outgoing") return <p className={cls + " state pending"} role="status"><Clock size={14} aria-hidden="true" /> 친구 요청을 보냈어요 · 응답 대기 중</p>;
-  if (relation === "incoming") return <p className={cls + " state incoming"}><UserPlus size={14} aria-hidden="true" /> 상대가 먼저 요청했어요 · <a href="#friends">친구 화면에서 수락</a></p>;
-  if (relation === "blocked") return <p className={cls + " state blocked"}><Ban size={14} aria-hidden="true" /> 차단한 사용자예요</p>;
+  if (relation === "friend") return <p className={cls + " state friend"}><Check size={14} aria-hidden="true" /> {tr("이미 친구예요")}</p>;
+  if (relation === "outgoing") return <p className={cls + " state pending"} role="status"><Clock size={14} aria-hidden="true" /> {tr("친구 요청을 보냈어요 · 응답 대기 중")}</p>;
+  if (relation === "incoming") return <p className={cls + " state incoming"}><UserPlus size={14} aria-hidden="true" /> {tr("상대가 먼저 요청했어요 ·")} <a href="#friends">{tr("친구 화면에서 수락")}</a></p>;
+  if (relation === "blocked") return <p className={cls + " state blocked"}><Ban size={14} aria-hidden="true" /> {tr("차단한 사용자예요")}</p>;
   if (relation === "unresolved" || !rel)
     return (
       <p className={cls + " note manual"} data-friend-manual>
-        <KeyRound size={14} aria-hidden="true" /> {message || MANUAL_ADD_MESSAGE} <a href="#friends">친구 화면 열기</a>
+        <KeyRound size={14} aria-hidden="true" /> {message || MANUAL_ADD_MESSAGE} <a href="#friends">{tr("친구 화면 열기")}</a>
       </p>
     );
   const send = async () => {
@@ -60,8 +61,8 @@ export function FriendRequestButton({ server, userId, nickname, compact = false,
   };
   return (
     <div className={cls}>
-      <button type="button" className="secondary friend-req-button" disabled={busy} aria-label={`${nickname ?? rel.nickname} 친구 추가`} onClick={() => void send()}>
-        {busy ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <UserPlus size={15} aria-hidden="true" />} 친구 추가
+      <button type="button" className="secondary friend-req-button" disabled={busy} aria-label={tr("{nickname} 친구 추가", { nickname: nickname ?? rel.nickname })} onClick={() => void send()}>
+        {busy ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <UserPlus size={15} aria-hidden="true" />} {tr("친구 추가")}
       </button>
       {message && <p className="friend-req-error" role="alert">{message}</p>}
     </div>

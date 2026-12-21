@@ -16,6 +16,7 @@ import { diceFx } from "../dice3d/dice-fx";
 import type { DiceLook } from "../dice3d/dice-look";
 import { playSfx, unlockAudio, type Sfx, type SfxOptions, type Surface } from "../sound";
 import { diceRenderer, motionLevel, useSettings, type DiceRenderer } from "../settings";
+import { tr } from "../i18n/tm";
 
 /**
  * FX-1 preview interface (for the shop / item detail, owner 02; same pieces as the match screen, owner 01).
@@ -100,7 +101,7 @@ const MOMENT_FACES: Record<Exclude<FxMoment, "win" | "bonus">, () => number[]> =
 /** Clamp a level to what the item supports (Lv.1 when the item has no upgrades). */
 export const previewLevel = (id: string | null | undefined, level = 1) => Math.max(1, Math.min(level, itemById(id ?? undefined)?.maxLevel ?? 1));
 
-export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLevel = 1, autoRoll = true, renderer, sound = true, className = "", label = "미리보기 보드", legacyBoard = false, diceLook, onRolled, ref }: FxPreviewProps) {
+export function FxPreview({ dice: diceId, diceLevel = 1, board: boardId, boardLevel = 1, autoRoll = true, renderer, sound = true, className = "", label = tr("미리보기 보드"), legacyBoard = false, diceLook, onRolled, ref }: FxPreviewProps) {
   const settings = useSettings();
   const host = useRef<HTMLElement | null>(null);
   const [dice, setDice] = useState(() => randomFaces().map((value, id) => ({ id, value, held: false })));

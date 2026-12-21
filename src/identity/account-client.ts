@@ -4,6 +4,7 @@ import type { MatchRecord } from "./records";
 import { t } from "../i18n";
 import { loginBlock } from "./login-env";
 import { COOKIE_MARK, cookieSessionCapable, credentialsFor, isCookieSession } from "./session-mode";
+import { tr } from "../i18n/tm";
 
 /**
  * Browser side of accounts (Phase 4). Sign-in is optional and off until the server says it is
@@ -27,9 +28,9 @@ const LOGIN_PENDING_KEY = "yachtlab.login.pending";
 const LOGIN_PENDING_TTL_MS = 10 * 60_000;
 /** AGE-GATE-1 (LEGAL-1 §8-2, OWNER A안): this browser confirmed "만 14세 이상" once. A flag only — no birth date or age is stored or sent. */
 const AGE14_KEY = "yachtlab.age14.v1";
-export const AGE14_PROMPT = "회원 가입·로그인은 만 14세 이상만 할 수 있어요.\n만 14세 이상이면 [확인]을 눌러 주세요. 만 14세 미만이면 로그인 없이 게임을 즐길 수 있어요.\n(확인 여부만 이 브라우저에 저장하고 나이나 생년월일은 받지 않아요)";
+export const AGE14_PROMPT = tr("회원 가입·로그인은 만 14세 이상만 할 수 있어요.\n만 14세 이상이면 [확인]을 눌러 주세요. 만 14세 미만이면 로그인 없이 게임을 즐길 수 있어요.\n(확인 여부만 이 브라우저에 저장하고 나이나 생년월일은 받지 않아요)");
 
-export const AGE14_DECLINED = "만 14세 미만은 로그인할 수 없어요. 로그인하지 않아도 모든 게임을 할 수 있어요.";
+export const AGE14_DECLINED = tr("만 14세 미만은 로그인할 수 없어요. 로그인하지 않아도 모든 게임을 할 수 있어요.");
 
 /** AGE-GATE-1: true when the player confirmed (now or earlier) being 14 or older. Declining stores nothing. */
 export function confirmAge14(ask: (message: string) => boolean = (m) => globalThis.confirm?.(m) ?? false, storage: Pick<Storage, "getItem" | "setItem"> | null = (() => { try { return localStorage; } catch { return null; } })()): boolean {
@@ -96,12 +97,12 @@ export async function api<T>(server: string, path: string, init: { method?: stri
       ...credentialsFor(server),
     });
   } catch {
-    throw new AccountError("NETWORK", "서버에 연결할 수 없어요.");
+    throw new AccountError("NETWORK", tr("서버에 연결할 수 없어요."));
   }
   const data = (await res.json().catch(() => null)) as (T & { error?: { code: string; message: string } }) | null;
   if (!res.ok || !data) {
     if (res.status === 401 && session()) setSession(null); // expired / revoked session
-    throw new AccountError(data?.error?.code ?? "SERVER", data?.error?.message ?? "요청을 처리하지 못했어요.", res.status);
+    throw new AccountError(data?.error?.code ?? "SERVER", data?.error?.message ?? tr("요청을 처리하지 못했어요."), res.status);
   }
   return data;
 }
@@ -251,7 +252,7 @@ export async function completeSignIn(server: string | null): Promise<{ ok: boole
     return { ok: true, message: t("login.ok") };
   } catch (e) {
     if (e instanceof AccountError && e.code === "NETWORK") return { ok: false, message: t("login.err.network") };
-    return { ok: false, message: e instanceof Error ? e.message : "로그인을 완료하지 못했어요." };
+    return { ok: false, message: e instanceof Error ? e.message : tr("로그인을 완료하지 못했어요.") };
   }
 }
 

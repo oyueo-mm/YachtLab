@@ -1,5 +1,6 @@
 import { ActivityVisible } from "../shell/activity-visible";
 import { useContext, useEffect, useId, useRef, type ReactNode } from "react";
+import { tr } from "../i18n/tm";
 
 /**
  * The app's one confirmation modal: purchase, upgrade, draw, forfeit, leaving a game, friend removal/block,
@@ -17,7 +18,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel,
-  cancelLabel = "계속 플레이",
+  cancelLabel = tr("계속 플레이"),
   onConfirm,
   onCancel,
   children,

@@ -3,6 +3,7 @@ import { chanceValues, dpFutureValue } from "./dp";
 import { lastTurnDPDistribution, winDPDecision } from "./win-dp";
 import { available, categories, total, upper, type Game } from "./engine";
 import type { Candidate, Decision } from "./ai";
+import { tr } from "./i18n/tm";
 
 // Competitive v2: exact two-category own-target DP against the final-score
 // distribution of an opponent committed to DP Expert, with exact chance nodes.
@@ -37,7 +38,7 @@ function holdTransition(h: number): Array<[number, number]> {
 // All future scores of one particular DP Expert *policy*, not a collection of
 // independently target-optimal policies. Two remaining categories at most.
 export function dpOpponentGains(mask: number, startUpper: number): Float64Array {
-  if (count(mask) > 2) throw Error("상대 분포 정확 계산은 남은 두 카테고리까지만 지원합니다.");
+  if (count(mask) > 2) throw Error(tr("상대 분포 정확 계산은 남은 두 카테고리까지만 지원합니다."));
   if (!mask) return Float64Array.from([1]);
   if (count(mask) === 1) return lastTurnDPDistribution(categories[Math.log2(mask)], startUpper);
   const u = Math.min(63, startUpper), key = mask + ":" + u;
@@ -157,7 +158,7 @@ function planKey(state: Game, opponent: Distribution, mask: number) {
 }
 
 export function winDPv2Decision(state: Game): Decision | null {
-  if (state.done || !state.rolls) throw Error("Win DP v2 판단에는 이미 굴린 주사위가 필요합니다.");
+  if (state.done || !state.rolls) throw Error(tr("Win DP v2 판단에는 이미 굴린 주사위가 필요합니다."));
   const mask = cardMask(state, state.player), remaining = count(mask);
   if (remaining === 1) return winDPDecision(state);
   if (remaining !== 2) return null;
@@ -180,13 +181,13 @@ export function winDPv2Decision(state: Game): Decision | null {
   }
   const d = fullIndex.get(state.dice.map(die => die.value).sort((a,b)=>a-b).join(""))!;
   const left = 3 - state.rolls, action = plan.picks[left][d], candidates: Candidate[] = [];
-  candidates.push({ label: categories[plan.picks[0][d]] + " (최선 점수 기록)", value: plan.win[0][d] });
+  candidates.push({ label: categories[plan.picks[0][d]] + tr(" (최선 점수 기록)"), value: plan.win[0][d] });
   if (left > 0) {
     const chance = chanceValues(plan.win[left - 1]);
-    for (const h of kernel.holds[d]) if (h < 210) candidates.push({ label: "고정 " + (kernel.states[h].join("·") || "없음"), value: chance[h] });
+    for (const h of kernel.holds[d]) if (h < 210) candidates.push({ label: tr("고정 ") + (kernel.states[h].join("·") || tr("없음")), value: chance[h] });
   }
   candidates.sort((a,b)=>b.value-a.value);
-  const common = { value: plan.win[left][d], candidates, note: "Win DP v2 · 마지막 두 카테고리 확률 DP · 상대 DP Expert 점수분포 가정 · 승리 1 / 무승부 0.5" };
+  const common = { value: plan.win[left][d], candidates, note: tr("Win DP v2 · 마지막 두 카테고리 확률 DP · 상대 DP Expert 점수분포 가정 · 승리 1 / 무승부 0.5") };
   if (action < 12) return { type: "score", category: categories[action], ...common };
   const kept = [...kernel.states[action - 12]], ids = state.dice.filter(die => {
     const index = kept.indexOf(die.value);

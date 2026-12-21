@@ -20,6 +20,7 @@ import { accountOf } from "../shell/shop/presets";
 import { session } from "../identity/account-client";
 import { count, who } from "../analytics/play-stats";
 import { statKey } from "../analytics/play-stats-contract";
+import { tr } from "../i18n/tm";
 
 /**
  * Preset chat and emotes (C, 2026-11-25). Root causes of "sent but nobody saw it" that this fixes:
@@ -35,7 +36,7 @@ import { statKey } from "../analytics/play-stats-contract";
 export { ECHO_TIMEOUT_MS, FEED_MAX, FEED_MS, SLOW_ECHO_MS, useTableChat, type FeedEntry, type ResolveItem, type Sent, type TableChat } from "../social/table-chat";
 
 const TIER_ORDER = ["basic", "common", "rare", "epic", "legendary", "mythic"] as const;
-export const TIER_NAME: Record<string, string> = { basic: "기본", common: "일반", rare: "고급", epic: "영웅", legendary: "전설", mythic: "신화" };
+export const TIER_NAME: Record<string, string> = { basic: tr("기본"), common: tr("일반"), rare: tr("고급"), epic: tr("영웅"), legendary: tr("전설"), mythic: tr("신화") };
 /** Lines grouped by tier in a fixed order (free first), keeping the equipped order inside a group. */
 export function groupByTier<T extends { tier: string }>(items: readonly T[]): [string, T[]][] {
   return TIER_ORDER.map((t) => [t, items.filter((i) => i.tier === t)] as [string, T[]]).filter(([, g]) => g.length > 0);
@@ -54,7 +55,7 @@ export function TableFeed({ chat, names, looks, me, from, fromAny, avatars = fal
   const anchored = !!from || !!fromAny;
   const { reducedEffects, opponentFx } = useSettings();
   return (
-    <div className={anchored ? "table-feed anchored-feed" + (fromAny ? " grouped-feed" : "") : "table-feed"} aria-live="polite" aria-label="채팅 메시지">
+    <div className={anchored ? "table-feed anchored-feed" + (fromAny ? " grouped-feed" : "") : "table-feed"} aria-live="polite" aria-label={tr("채팅 메시지")}>
       {chat.feed.filter((entry) => (!from || entry.from === from) && (!fromAny || fromAny.includes(entry.from)) && (!chat.hideOthers || entry.from === me)).map((e) => {
         const item = resolve(e.id);
         if (!item) return null;
@@ -72,13 +73,13 @@ export function TableFeed({ chat, names, looks, me, from, fromAny, avatars = fal
             bubbleCss={css}
             effects={fxOn && !reducedEffects}
             staticMode={reducedEffects}
-            from={avatars ? <PlayerTag name={mine ? "나" : (names[e.from] ?? "")} look={look} me={mine} compact /> : (mine ? "나" : (names[e.from] ?? ""))}
+            from={avatars ? <PlayerTag name={mine ? tr("나") : (names[e.from] ?? "")} look={look} me={mine} compact /> : (mine ? tr("나") : (names[e.from] ?? ""))}
           />
         );
       })}
       {!anchored && chat.hideOthers && (
         <span className="feed-hidden">
-          <EyeOff size={13} /> 다른 사람 메시지 숨김
+          <EyeOff size={13} /> {tr("다른 사람 메시지 숨김")}
         </span>
       )}
     </div>
@@ -263,7 +264,7 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
         <div className="quick-popup" role="dialog" aria-label={t("quick.moreTitle")} style={popupPos}>
           <div className="quick-popup-head">
             <strong>{t("quick.moreTitle")}</strong>
-            <button type="button" className="icon-button" aria-label="닫기" onClick={() => setOpen(false)}>
+            <button type="button" className="icon-button" aria-label={tr("닫기")} onClick={() => setOpen(false)}>
               <X size={16} />
             </button>
           </div>
@@ -281,7 +282,7 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
           </div>
           {historyOpen && <ol className="chat-history" aria-label={t("quick.history")}>
             {chat.history.filter((entry) => !chat.hideOthers || entry.from === me).map((entry) => <li key={entry.key}>
-              <strong>{entry.from === me ? "나" : names[entry.from]}</strong> {(() => { const r = resolve(entry.id); return r?.kind === "emote" ? <EmoteFace id={r.id} text={r.text} /> : r?.text; })()}
+              <strong>{entry.from === me ? tr("나") : names[entry.from]}</strong> {(() => { const r = resolve(entry.id); return r?.kind === "emote" ? <EmoteFace id={r.id} text={r.text} /> : r?.text; })()}
             </li>)}
           </ol>}
         </div>

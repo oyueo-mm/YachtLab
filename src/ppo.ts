@@ -2,6 +2,7 @@ import { localeTag } from "./i18n/locale";
 import model from "./ppo-model.json";
 import { categories, available, upper, type Game } from "./engine";
 import type { Decision } from "./ai";
+import { tr } from "./i18n/tm";
 export function observe(state: Game) {
   const card = state.cards[state.player];
   return [
@@ -43,12 +44,10 @@ export function ppoDecision(state: Game): Decision {
       label:
         i >= 32
           ? categories[i - 32]
-          : `고정 ${
-              state.dice
+          : tr("고정 {p0}", { p0: state.dice
                 .filter((d) => (i & (1 << d.id)) !== 0)
                 .map((d) => d.value)
-                .join("·") || "없음"
-            }`,
+                .join("·") || tr("없음") }),
       value,
     }))
     .filter((c) => c.value > 0)
@@ -56,7 +55,7 @@ export function ppoDecision(state: Game): Decision {
   const common = {
     value: probabilities[action],
     candidates,
-    note: `실제 PPO 학습 ${model.steps.toLocaleString(localeTag())}스텝 · 행동 마스킹 후 정책 확률 · 초기 학습 모델`,
+    note: tr("실제 PPO 학습 {p0}스텝 · 행동 마스킹 후 정책 확률 · 초기 학습 모델", { p0: model.steps.toLocaleString(localeTag()) }),
   };
   return action >= 32
     ? { type: "score", category: categories[action - 32], ...common }

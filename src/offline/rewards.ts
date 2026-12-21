@@ -4,6 +4,7 @@ import { credentialsFor } from "../identity/session-mode";
 import { guest } from "../identity/local";
 import { serverFeatures } from "../online/client";
 import { OFFLINE } from "../economy/live/offline";
+import { tr } from "../i18n/tm";
 
 /**
  * OFFLINE-I client (D-231, OWNER 2026-11-29 A안: offline AI 4 + win 1, solo / local 3, 10 games a day).
@@ -66,9 +67,9 @@ const TAB = (() => {
   }
 })();
 const DAY = 86_400_000;
-const DUPLICATE_TEXT = "이 경기의 티켓은 이미 다른 경기에 쓰였어요. 이번 경기는 보상 없이 기록만 저장됐어요.";
+const DUPLICATE_TEXT = tr("이 경기의 티켓은 이미 다른 경기에 쓰였어요. 이번 경기는 보상 없이 기록만 저장됐어요.");
 /** D-602 (verification L-2): the server already counted this very game (a retried or raced send) — not a lost reward. */
-const ALREADY_TEXT = "이미 반영된 경기예요. 경기 기록은 저장됐어요.";
+const ALREADY_TEXT = tr("이미 반영된 경기예요. 경기 기록은 저장됐어요.");
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -210,13 +211,13 @@ export function noTicketOutcome(): OfflineOutcome {
 export function leaveNote(ticket: HeldTicket | null): string {
   if (!ticket) return "";
   const c = read<Record<string, Claim>>(CLAIMS, {})[ticket.id];
-  return c?.tab === TAB && c.started ? " 이 경기의 오프라인 보상 티켓은 사용한 것으로 처리돼요." : "";
+  return c?.tab === TAB && c.started ? tr(" 이 경기의 오프라인 보상 티켓은 사용한 것으로 처리돼요.") : "";
 }
 
 /** `leaveNote` for whichever game of this page is in progress (the app's "leave the game?" dialog). */
 export function pageLeaveNote(): string {
   const c = Object.values(read<Record<string, Claim>>(CLAIMS, {})).find((x) => x.tab === TAB && x.started);
-  return c ? " 이 경기의 오프라인 보상 티켓은 사용한 것으로 처리돼요." : "";
+  return c ? tr(" 이 경기의 오프라인 보상 티켓은 사용한 것으로 처리돼요.") : "";
 }
 
 let refilling: Promise<void> | null = null;
@@ -303,7 +304,7 @@ export function flushOffline(server: string | null): Promise<void> {
         write(QUEUE, read<Pending[]>(QUEUE, []).filter((p) => p.ticketId !== item.ticketId));
       };
       if (Date.now() - item.at > 9 * DAY) {
-        drop({ status: "rejected", message: "오래된 경기라 보상이 반영되지 않았어요." });
+        drop({ status: "rejected", message: tr("오래된 경기라 보상이 반영되지 않았어요.") });
         continue;
       }
       const { owner, at: _at, ...sub } = item;
@@ -320,7 +321,7 @@ export function flushOffline(server: string | null): Promise<void> {
       }
       // kept: busy, merging, rate limited, flags off for now, a server error
       if (r.status === 429 || r.status >= 500 || r.code === "GUEST_MERGING" || r.code === "OFFLINE_OFF" || r.code === "UNAUTHENTICATED") continue;
-      drop({ status: "rejected", message: r.code === "DUPLICATE" ? ALREADY_TEXT : r.message || "이 경기는 보상을 받을 수 없어요." });
+      drop({ status: "rejected", message: r.code === "DUPLICATE" ? ALREADY_TEXT : r.message || tr("이 경기는 보상을 받을 수 없어요.") });
     }
     const keys = Object.keys(results);
     for (const k of keys.slice(0, Math.max(0, keys.length - 50))) delete results[k];
@@ -359,13 +360,13 @@ async function post(server: string, path: string, owner: string, body: Record<st
  */
 export function outcomeText(o: OfflineOutcome | null): string {
   if (!o) return "";
-  if (o.status === "paid") return `오프라인 경기 보상 +${o.coins}코인${o.gems ? ` +${o.gems}보석` : ""}이 반영됐어요. 경기 수 퀘스트와 경기 완료 업적(하루 반영 한도 안)도 함께 올랐어요.`;
-  if (o.status === "capped") return "오늘 오프라인 경기 보상은 모두 받았어요. 경기 수 퀘스트 진행과 경기 기록은 반영됐어요.";
-  if (o.status === "queued") return "온라인에 연결되면 이 경기 보상과 경기 수 퀘스트·업적 진행이 반영돼요.";
+  if (o.status === "paid") return tr("오프라인 경기 보상 +{coins}코인{p1}이 반영됐어요. 경기 수 퀘스트와 경기 완료 업적(하루 반영 한도 안)도 함께 올랐어요.", { coins: o.coins, p1: o.gems ? tr(" +{gems}보석", { gems: o.gems }) : "" });
+  if (o.status === "capped") return tr("오늘 오프라인 경기 보상은 모두 받았어요. 경기 수 퀘스트 진행과 경기 기록은 반영됐어요.");
+  if (o.status === "queued") return tr("온라인에 연결되면 이 경기 보상과 경기 수 퀘스트·업적 진행이 반영돼요.");
   if (o.status === "none")
     return o.reason === "spent"
-      ? "보상 티켓 없이 시작한 경기라 코인·퀘스트·업적에는 반영되지 않았어요. 지금 쓸 수 있는 티켓이 없어요(중간에 그만두거나 다시 시작한 경기도 티켓을 1장 써요). 티켓은 온라인에 연결돼 있을 때 하루 최대 " + OFFLINE.ticketsPerDay + "장까지 받아요."
-      : "이 경기는 코인·퀘스트·업적에 반영되지 않아요. 온라인에 한 번 연결된 뒤 시작한 경기부터 반영돼요.";
+      ? tr("보상 티켓 없이 시작한 경기라 코인·퀘스트·업적에는 반영되지 않았어요. 지금 쓸 수 있는 티켓이 없어요(중간에 그만두거나 다시 시작한 경기도 티켓을 1장 써요). 티켓은 온라인에 연결돼 있을 때 하루 최대 ") + OFFLINE.ticketsPerDay + tr("장까지 받아요.")
+      : tr("이 경기는 코인·퀘스트·업적에 반영되지 않아요. 온라인에 한 번 연결된 뒤 시작한 경기부터 반영돼요.");
   return o.message;
 }
 
@@ -376,6 +377,6 @@ export function outcomeText(o: OfflineOutcome | null): string {
  * instead of leaving a "1승" quest silently unchanged.
  */
 export function aiRecordNote(outcome: "win" | "loss" | "draw", signedIn: boolean, rewards: boolean): string {
-  const saved = `${outcome === "win" ? "승리" : outcome === "loss" ? "패배" : "무승부"}가 개인 전적에 저장됐어요${signedIn ? "(계정에도 자동 저장)" : ""}.`;
-  return rewards ? `${saved} 승리·점수·족보 퀘스트와 업적은 온라인 경기에서만 올라가요.` : saved;
+  const saved = tr("{p0}가 개인 전적에 저장됐어요{p1}.", { p0: outcome === "win" ? tr("승리") : outcome === "loss" ? tr("패배") : tr("무승부"), p1: signedIn ? tr("(계정에도 자동 저장)") : "" });
+  return rewards ? tr("{saved} 승리·점수·족보 퀘스트와 업적은 온라인 경기에서만 올라가요.", { saved }) : saved;
 }

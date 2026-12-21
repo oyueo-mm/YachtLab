@@ -5,6 +5,7 @@ import { savedSeat } from "../online/client";
 import type { MatchController } from "../online/useBackgroundMatch";
 import { anchorPoint, clampPoint, defaultPoint, loadAnchor, saveAnchor, type Point } from "../ui/floating";
 import "../ui/match-popup.css";
+import { tr } from "../i18n/tm";
 
 const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -83,7 +84,7 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
   useEffect(() => {
     if (!found || typeof document === "undefined") return;
     const original = document.title;
-    const mark = () => { document.title = document.hidden ? "상대를 찾았어요! · " + original : original; };
+    const mark = () => { document.title = document.hidden ? tr("상대를 찾았어요! · ") + original : original; };
     mark();
     document.addEventListener("visibilitychange", mark);
     return () => {
@@ -174,14 +175,14 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
   const elapsed = since === null ? 0 : Math.max(0, Math.floor((now - since) / 1000));
   const room = state.phase === "error" ? state.room : undefined;
   const labels = {
-    connecting: "빠른 대전에 연결 중이에요.",
-    reconnecting: "매칭에 다시 연결 중이에요.",
-    waiting: "상대를 찾는 중이에요",
-    cancelling: "매칭 취소를 확인 중이에요.",
-    pairing: "두 플레이어의 연결을 확인하고 있어요.",
-    matched: "상대를 찾았어요.",
-    entering: "경기에 입장 중이에요.",
-    elsewhere: "다른 탭에서 이미 매칭 중이에요.",
+    connecting: tr("빠른 대전에 연결 중이에요."),
+    reconnecting: tr("매칭에 다시 연결 중이에요."),
+    waiting: tr("상대를 찾는 중이에요"),
+    cancelling: tr("매칭 취소를 확인 중이에요."),
+    pairing: tr("두 플레이어의 연결을 확인하고 있어요."),
+    matched: tr("상대를 찾았어요."),
+    entering: tr("경기에 입장 중이에요."),
+    elsewhere: tr("다른 탭에서 이미 매칭 중이에요."),
     error: "",
   } as Record<string, string>;
   const message = state.phase === "error" ? state.message : labels[phase] ?? "";
@@ -239,8 +240,8 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
   const handlers = { onPointerDown, onKeyDown };
 
   const shortLabels: Record<string, string> = {
-    connecting: "연결 중", reconnecting: "다시 연결 중", waiting: "상대를 찾는 중", cancelling: "취소 확인 중",
-    pairing: "상대와 연결 확인 중", matched: "상대를 찾았어요", entering: "경기에 입장 중", elsewhere: "다른 탭에서 매칭 중", error: "매칭 확인 필요",
+    connecting: tr("연결 중"), reconnecting: tr("다시 연결 중"), waiting: tr("상대를 찾는 중"), cancelling: tr("취소 확인 중"),
+    pairing: tr("상대와 연결 확인 중"), matched: tr("상대를 찾았어요"), entering: tr("경기에 입장 중"), elsewhere: tr("다른 탭에서 매칭 중"), error: tr("매칭 확인 필요"),
   };
   const short = shortLabels[phase] ?? message;
   const canCancel = since !== null && state.phase !== "cancelling" && phase !== "elsewhere";
@@ -253,24 +254,24 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
     const open = display === "expanded";
     const toggle = () => setDisplay(open ? "minimized" : "expanded");
     return createPortal(
-      <aside ref={panel} className={"mm-match" + (open ? " open" : "")} aria-label="빠른 대전 상태" data-phase={state.phase} data-match-found={left !== null ? "" : undefined}
+      <aside ref={panel} className={"mm-match" + (open ? " open" : "")} aria-label={tr("빠른 대전 상태")} data-phase={state.phase} data-match-found={left !== null ? "" : undefined}
         onKeyDown={(event) => { if (event.key === "Escape" && open) { event.stopPropagation(); setDisplay("minimized"); } }}>
         {open && (
           <div className="mm-match-sheet" id="mm-match-details">
-            <strong className="mm-match-title">빠른 대전</strong>
+            <strong className="mm-match-title">{tr("빠른 대전")}</strong>
             {left !== null
-              ? <p className="mm-match-lead">{opponent ? <><strong>{opponent}</strong> 님과의 경기가 곧 시작돼요.</> : "경기가 곧 시작돼요."}</p>
+              ? <p className="mm-match-lead">{opponent ? <><strong>{opponent}</strong> {tr("님과의 경기가 곧 시작돼요.")}</> : tr("경기가 곧 시작돼요.")}</p>
               : (state.phase === "error" || phase === "elsewhere") && message && <p className="mm-match-lead">{message}</p>}
-            {searching && <p className="ui1-match-note">다른 메뉴를 이용해도 매칭은 계속돼요. 이 탭을 닫으면 매칭이 끝나요.</p>}
-            {left !== null && <p className="ui1-match-note">{practicePaused ? "진행 중인 오프라인 AI 대전은 그대로 저장돼요. " : ""}경기는 이미 시작됐어요. 들어가지 않으면 시간 초과로 기권 처리될 수 있어요.</p>}
+            {searching && <p className="ui1-match-note">{tr("다른 메뉴를 이용해도 매칭은 계속돼요. 이 탭을 닫으면 매칭이 끝나요.")}</p>}
+            {left !== null && <p className="ui1-match-note">{practicePaused ? tr("진행 중인 오프라인 AI 대전은 그대로 저장돼요. ") : ""}{tr("경기는 이미 시작됐어요. 들어가지 않으면 시간 초과로 기권 처리될 수 있어요.")}</p>}
             <div className="mm-match-actions">
               {/* Going to another screen from the sheet folds it back to the bar so it does not cover that screen. */}
-              {aiOffered && <button type="button" className="secondary" onClick={() => { setDisplay("minimized"); onAi(); }}>기다리는 동안 AI 대전</button>}
-              {phase === "elsewhere" && ext.cancelOther && <button type="button" className="secondary" onClick={ext.cancelOther}>다른 탭의 매칭 취소</button>}
-              {phase === "elsewhere" && <button type="button" className="secondary" onClick={match.cancel}>닫기</button>}
-              {state.phase === "error" && state.code === "NETWORK" && <button type="button" className="secondary" onClick={match.reconnect}>매칭 다시 확인</button>}
-              {room && savedSeat(room) && <button type="button" className="secondary" onClick={() => { setDisplay("minimized"); onRoom(room); }}>진행 중인 경기로 돌아가기</button>}
-              {state.phase === "error" && !(state.code === "NETWORK") && !(room && savedSeat(room)) && <button type="button" className="secondary" onClick={() => setDisplay("hidden")}>닫기</button>}
+              {aiOffered && <button type="button" className="secondary" onClick={() => { setDisplay("minimized"); onAi(); }}>{tr("기다리는 동안 AI 대전")}</button>}
+              {phase === "elsewhere" && ext.cancelOther && <button type="button" className="secondary" onClick={ext.cancelOther}>{tr("다른 탭의 매칭 취소")}</button>}
+              {phase === "elsewhere" && <button type="button" className="secondary" onClick={match.cancel}>{tr("닫기")}</button>}
+              {state.phase === "error" && state.code === "NETWORK" && <button type="button" className="secondary" onClick={match.reconnect}>{tr("매칭 다시 확인")}</button>}
+              {room && savedSeat(room) && <button type="button" className="secondary" onClick={() => { setDisplay("minimized"); onRoom(room); }}>{tr("진행 중인 경기로 돌아가기")}</button>}
+              {state.phase === "error" && !(state.code === "NETWORK") && !(room && savedSeat(room)) && <button type="button" className="secondary" onClick={() => setDisplay("hidden")}>{tr("닫기")}</button>}
             </div>
           </div>
         )}
@@ -278,17 +279,17 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
           <div className="mm-match-state" onClick={toggle}>
             <span className={"ui1-match-dot" + (busy ? " live" : "")} aria-hidden="true" />
             {left !== null
-              ? <span role="alert" className="mm-match-label">상대를 찾았어요!</span>
+              ? <span role="alert" className="mm-match-label">{tr("상대를 찾았어요!")}</span>
               : <span role="status" className="mm-match-label">{short}</span>}
             {left !== null
-              ? <span role="timer" aria-label="입장까지 남은 시간" className="mm-match-time">{left}초</span>
-              : state.phase === "waiting" && <span role="timer" aria-label="매칭 경과 시간" className="mm-match-time">{clock(elapsed)}</span>}
+              ? <span role="timer" aria-label={tr("입장까지 남은 시간")} className="mm-match-time">{left}{tr("초")}</span>
+              : state.phase === "waiting" && <span role="timer" aria-label={tr("매칭 경과 시간")} className="mm-match-time">{clock(elapsed)}</span>}
           </div>
           {left !== null && ext.enterNow
-            ? <button type="button" className="primary mm-match-main" onClick={ext.enterNow}>지금 입장</button>
-            : canCancel && <button type="button" className="secondary mm-match-main" aria-label="매칭 취소" onClick={match.cancel}><X size={15} aria-hidden="true" /> 취소</button>}
+            ? <button type="button" className="primary mm-match-main" onClick={ext.enterNow}>{tr("지금 입장")}</button>
+            : canCancel && <button type="button" className="secondary mm-match-main" aria-label={tr("매칭 취소")} onClick={match.cancel}><X size={15} aria-hidden="true" /> {tr("취소")}</button>}
           <button type="button" className="icon-button mm-match-toggle" aria-expanded={open} aria-controls={open ? "mm-match-details" : undefined}
-            aria-label={open ? "상태 접기" : aiOffered ? "빠른 대전 상태 보기 (AI 대전 가능)" : "빠른 대전 상태 보기"} onClick={toggle}>
+            aria-label={open ? tr("상태 접기") : aiOffered ? tr("빠른 대전 상태 보기 (AI 대전 가능)") : tr("빠른 대전 상태 보기")} onClick={toggle}>
             {open ? <ChevronDown size={20} aria-hidden="true" /> : <ChevronUp size={20} aria-hidden="true" />}
             {aiOffered && !open && <span className="mm-match-badge" aria-hidden="true" />}
           </button>
@@ -300,15 +301,15 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
 
   if (display === "minimized") {
     return createPortal(
-      <aside ref={panel} className="ui1-match-popup minimized" aria-label="빠른 대전 상태" style={style} {...handlers} data-phase={state.phase}>
-        <button type="button" className="ui1-match-pill" aria-label="빠른 대전 상태 보기" data-drag-handle
+      <aside ref={panel} className="ui1-match-popup minimized" aria-label={tr("빠른 대전 상태")} style={style} {...handlers} data-phase={state.phase}>
+        <button type="button" className="ui1-match-pill" aria-label={tr("빠른 대전 상태 보기")} data-drag-handle
           onClick={() => {
             if (suppressClick.current) { suppressClick.current = false; return; }
             setDisplay("expanded");
           }}>
           <span className={"ui1-match-dot" + (busy ? " live" : "")} aria-hidden="true" />
-          <span className="ui1-match-pill-text">{left !== null ? "상대를 찾았어요" : state.phase === "error" ? "매칭 확인 필요" : state.phase === "waiting" ? "매칭 중" : message.replace(/[.요]+$/, "")}</span>
-          {left !== null ? <span className="ui1-match-pill-time" aria-hidden="true">{left}초</span> : since !== null && <span className="ui1-match-pill-time" aria-hidden="true">{clock(elapsed)}</span>}
+          <span className="ui1-match-pill-text">{left !== null ? tr("상대를 찾았어요") : state.phase === "error" ? tr("매칭 확인 필요") : state.phase === "waiting" ? tr("매칭 중") : message.replace(/[.요]+$/, "")}</span>
+          {left !== null ? <span className="ui1-match-pill-time" aria-hidden="true">{left}{tr("초")}</span> : since !== null && <span className="ui1-match-pill-time" aria-hidden="true">{clock(elapsed)}</span>}
         </button>
       </aside>,
       document.body,
@@ -316,13 +317,13 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
   }
 
   return createPortal(
-    <aside ref={panel} className="ui1-match-popup" aria-label="빠른 대전 상태" style={style} {...handlers} data-phase={state.phase} data-match-found={left !== null ? "" : undefined}>
+    <aside ref={panel} className="ui1-match-popup" aria-label={tr("빠른 대전 상태")} style={style} {...handlers} data-phase={state.phase} data-match-found={left !== null ? "" : undefined}>
       <div className="ui1-match-head">
-        <span className="ui1-match-grip" data-drag-handle tabIndex={0} role="button" aria-label="빠른 대전 창 이동 (방향키)" title="끌어서 옮기기">
+        <span className="ui1-match-grip" data-drag-handle tabIndex={0} role="button" aria-label={tr("빠른 대전 창 이동 (방향키)")} title={tr("끌어서 옮기기")}>
           <GripHorizontal size={16} aria-hidden="true" />
         </span>
-        <strong>빠른 대전</strong>
-        <button type="button" className="icon-button ui1-match-min" aria-label="최소화" title="최소화" onClick={() => setDisplay("minimized")}>
+        <strong>{tr("빠른 대전")}</strong>
+        <button type="button" className="icon-button ui1-match-min" aria-label={tr("최소화")} title={tr("최소화")} onClick={() => setDisplay("minimized")}>
           <Minus size={17} aria-hidden="true" />
         </button>
       </div>
@@ -330,38 +331,38 @@ export function MatchPopup({ match, onAi, onRoom, offerAfterMs, practicePaused =
         <span className={"ui1-match-icon" + (busy ? " live" : "")} aria-hidden="true"><Search size={18} /></span>
         <div className="ui1-match-text">
           {left !== null
-            ? <span role="alert">상대를 찾았어요!{opponent && <> <strong>{opponent}</strong> 님과의 경기</>}</span>
+            ? <span role="alert">{tr("상대를 찾았어요!")}{opponent && <> <strong>{opponent}</strong> {tr("님과의 경기")}</>}</span>
             : <span role="status">{message}</span>}
-          {state.phase === "waiting" && <span role="timer" aria-label="매칭 경과 시간" className="ui1-match-time">{clock(elapsed)}</span>}
-          {left !== null && <span role="timer" aria-label="입장까지 남은 시간" className="ui1-match-time">{left}초</span>}
+          {state.phase === "waiting" && <span role="timer" aria-label={tr("매칭 경과 시간")} className="ui1-match-time">{clock(elapsed)}</span>}
+          {left !== null && <span role="timer" aria-label={tr("입장까지 남은 시간")} className="ui1-match-time">{left}{tr("초")}</span>}
         </div>
       </div>
-      {searching && <p className="ui1-match-note ui1-match-hint">다른 메뉴를 이용해도 돼요. 이 탭을 닫으면 매칭이 끝나요.</p>}
-      {left !== null && <p className="ui1-match-note">{practicePaused ? "진행 중인 오프라인 AI 대전은 그대로 저장돼요. " : ""}경기는 이미 시작됐어요. 들어가지 않으면 시간 초과로 기권 처리될 수 있어요.</p>}
+      {searching && <p className="ui1-match-note ui1-match-hint">{tr("다른 메뉴를 이용해도 돼요. 이 탭을 닫으면 매칭이 끝나요.")}</p>}
+      {left !== null && <p className="ui1-match-note">{practicePaused ? tr("진행 중인 오프라인 AI 대전은 그대로 저장돼요. ") : ""}{tr("경기는 이미 시작됐어요. 들어가지 않으면 시간 초과로 기권 처리될 수 있어요.")}</p>}
       <div className="ui1-match-actions">
         {left !== null && ext.enterNow && (
-          <button type="button" className="primary" onClick={ext.enterNow}>지금 입장</button>
+          <button type="button" className="primary" onClick={ext.enterNow}>{tr("지금 입장")}</button>
         )}
         {phase === "elsewhere" && ext.cancelOther && (
-          <button type="button" className="secondary" onClick={ext.cancelOther}>다른 탭의 매칭 취소</button>
+          <button type="button" className="secondary" onClick={ext.cancelOther}>{tr("다른 탭의 매칭 취소")}</button>
         )}
         {phase === "elsewhere" && (
-          <button type="button" className="secondary" onClick={match.cancel}>닫기</button>
+          <button type="button" className="secondary" onClick={match.cancel}>{tr("닫기")}</button>
         )}
         {since !== null && state.phase !== "cancelling" && phase !== "elsewhere" && (
-          <button type="button" className="secondary ui1-match-cancel" onClick={match.cancel}><X size={15} aria-hidden="true" /> 매칭 취소</button>
+          <button type="button" className="secondary ui1-match-cancel" onClick={match.cancel}><X size={15} aria-hidden="true" /> {tr("매칭 취소")}</button>
         )}
         {state.phase === "waiting" && offer && (
-          <button type="button" className="secondary ui1-match-ai" onClick={onAi}>기다리는 동안 AI 대전</button>
+          <button type="button" className="secondary ui1-match-ai" onClick={onAi}>{tr("기다리는 동안 AI 대전")}</button>
         )}
         {state.phase === "error" && state.code === "NETWORK" && (
-          <button type="button" className="secondary" onClick={match.reconnect}>매칭 다시 확인</button>
+          <button type="button" className="secondary" onClick={match.reconnect}>{tr("매칭 다시 확인")}</button>
         )}
         {room && savedSeat(room) && (
-          <button type="button" className="secondary" onClick={() => onRoom(room)}>진행 중인 경기로 돌아가기</button>
+          <button type="button" className="secondary" onClick={() => onRoom(room)}>{tr("진행 중인 경기로 돌아가기")}</button>
         )}
         {state.phase === "error" && !(state.code === "NETWORK") && !(room && savedSeat(room)) && (
-          <button type="button" className="secondary" onClick={() => setDisplay("hidden")}>닫기</button>
+          <button type="button" className="secondary" onClick={() => setDisplay("hidden")}>{tr("닫기")}</button>
         )}
       </div>
     </aside>,

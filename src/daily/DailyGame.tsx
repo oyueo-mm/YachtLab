@@ -19,6 +19,7 @@ import { names as categoryNames, total, type Category } from "../engine";
 import type { MultiGame } from "../multi-engine";
 import type { DailyStep, DailyView } from "./game";
 import { DailyError, type AttemptView } from "./client";
+import { tr } from "../i18n/tm";
 
 /**
  * One daily game (공식 도전 / 같은 날 연습 / 지난 도전). The page gives a driver; the screen never computes
@@ -29,7 +30,7 @@ import { DailyError, type AttemptView } from "./client";
 export type GameMode = "official" | "practice" | "archive" | "challenge" | "extra1" | "extra2";
 export type Driver = { mode: GameMode; date: string; step(seq: number, step: DailyStep): Promise<{ attempt: Pick<AttemptView, "status" | "ranked" | "state"> }> };
 
-const MODE_LABEL: Record<GameMode, string> = { official: "공식 기록", extra1: "추가 도전 1 · 최고 기록", extra2: "추가 도전 2 · 최고 기록", practice: "연습 · 기록 안 됨", archive: "지난 도전 · 이 기기 연습", challenge: "도전장 · 기록 안 됨" };
+const MODE_LABEL: Record<GameMode, string> = { official: tr("공식 기록"), extra1: tr("추가 도전 1 · 최고 기록"), extra2: tr("추가 도전 2 · 최고 기록"), practice: tr("연습 · 기록 안 됨"), archive: tr("지난 도전 · 이 기기 연습"), challenge: tr("도전장 · 기록 안 됨") };
 
 export default function DailyGame({ driver, initial, name, onFinished, onExit }: {
   driver: Driver;
@@ -158,29 +159,29 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
     <div className="solo-game daily-game" data-mode={driver.mode}>
       <div className="game-grid solo-grid">
         <div className="game-left">
-          <div className="score-summary solo-summary" aria-label="오늘의 요트 진행">
+          <div className="score-summary solo-summary" aria-label={tr("오늘의 요트 진행")}>
             <div className="tone-me" data-role="human">
-              <span>현재 점수</span>
-              <strong>{score}<small>점</small></strong>
+              <span>{tr("현재 점수")}</span>
+              <strong>{score}<small>{tr("점")}</small></strong>
             </div>
             <div className="daily-badge-cell">
               <span className={"daily-badge daily-badge-" + driver.mode}>{driver.mode === "official" ? <ShieldCheck size={13} aria-hidden="true" /> : null}{MODE_LABEL[driver.mode]}</span>
               <small>{driver.date}</small>
             </div>
             <div className="round">
-              <span>라운드</span>
+              <span>{tr("라운드")}</span>
               <strong>{Math.min(12, view.round)}<small>/ 12</small></strong>
             </div>
             <BonusChip card={view.card} />
             <div className="game-tools solo-tools">
-              <button className="text-button" onClick={onExit} aria-label="나가기" title={driver.mode === "archive" || driver.mode === "challenge" ? "나가기 (진행은 저장되지 않아요)" : "나가기 (진행은 서버에 저장돼요)"}>
-                <LogOut size={15} /> <span className="tool-label">나가기</span>
+              <button className="text-button" onClick={onExit} aria-label={tr("나가기")} title={driver.mode === "archive" || driver.mode === "challenge" ? tr("나가기 (진행은 저장되지 않아요)") : tr("나가기 (진행은 서버에 저장돼요)")}>
+                <LogOut size={15} /> <span className="tool-label">{tr("나가기")}</span>
               </button>
             </div>
           </div>
           <section
             className={"game-board throw-tray" + (rolls === 0 ? " dice-ready" : "") + (canAct && !hidden && nearYacht(game.dice, rolls, view.card) ? " yacht-near" : "") + theme.className}
-            style={theme.style} ref={boardRef} aria-label="오늘의 요트 게임 보드"
+            style={theme.style} ref={boardRef} aria-label={tr("오늘의 요트 게임 보드")}
           >
             <Celebrate value={celebration} />
             <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
@@ -188,29 +189,29 @@ export default function DailyGame({ driver, initial, name, onFinished, onExit }:
             <BoardFx itemId={look.board} level={look.boardLv ?? 1} host={boardRef} />
             <SynergyFx dice={look.dice} board={look.board} level={Math.min(look.diceLv ?? 1, look.boardLv ?? 1)} host={boardRef} />
             <div className="board-top">
-              <span className="turn-indicator"><i />{view.done ? "도전 종료" : status === "expired" ? "시간 종료" : "오늘의 요트"}</span>
-              <span>굴림 <b>{rolls}</b> / 3</span>
+              <span className="turn-indicator"><i />{view.done ? tr("도전 종료") : status === "expired" ? tr("시간 종료") : tr("오늘의 요트")}</span>
+              <span>{tr("굴림")} <b>{rolls}</b> / 3</span>
             </div>
             <DiceArea state={game} colors={diceLookOf(look)} material={diceMaterialOf(look)} card={view.card} interactive={canAct && !hidden && view.rolls < 3} animate={playing || view.done} rollEvent={rollEvent} onToggle={toggle} />
             <div className="roll-area">
 {!view.done && (
                 <button className="primary roll-button" disabled={!canAct || (!hidden && (view.rolls >= 3 || held === 31))} onClick={() => void roll()}>
                   <Dices size={20} />
-                  {hidden || rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}
-                  <span>{3 - rolls}회 남음</span>
+                  {hidden || rolls === 0 ? tr("주사위 굴리기") : tr("다시 굴리기")}
+                  <span>{3 - rolls}{tr("회 남음")}</span>
                 </button>
               )}
-              {!hidden && playing && view.rolls === 3 && <p>점수 칸을 선택하세요</p>}
-              {!hidden && playing && held === 31 && view.rolls < 3 && <p>다시 굴릴 주사위를 하나 이상 풀어 주세요</p>}
-              {status === "expired" && <p role="status">도전 시간이 끝났어요 (한국 시간 자정 + 30분). 공식 기록으로 남지 않아요.</p>}
+              {!hidden && playing && view.rolls === 3 && <p>{tr("점수 칸을 선택하세요")}</p>}
+              {!hidden && playing && held === 31 && view.rolls < 3 && <p>{tr("다시 굴릴 주사위를 하나 이상 풀어 주세요")}</p>}
+              {status === "expired" && <p role="status">{tr("도전 시간이 끝났어요 (한국 시간 자정 + 30분). 공식 기록으로 남지 않아요.")}</p>}
             </div>
           </section>
-          {busy && <p className="daily-sync" role="status">서버에 기록하는 중…</p>}
+          {busy && <p className="daily-sync" role="status">{tr("서버에 기록하는 중…")}</p>}
           {error && <p role="alert" className="error">{error}</p>}
         </div>
         <div className="multi-scores solo-scores">
           <MultiScoreboard state={game} labels={[name]} select={canAct && !hidden && view.rolls > 0 ? (c) => void record(c) : undefined} />
-          {view.done && <p className="daily-final" role="status">최종 {score}점 · {Object.entries(view.card).filter(([, v]) => v === 0).map(([c]) => categoryNames[c as Category]).join(", ") || "0점 칸 없음"}</p>}
+          {view.done && <p className="daily-final" role="status">{tr("최종")} {score}{tr("점 ·")} {Object.entries(view.card).filter(([, v]) => v === 0).map(([c]) => categoryNames[c as Category]).join(", ") || tr("0점 칸 없음")}</p>}
         </div>
         <BoardSplitter />
       </div>

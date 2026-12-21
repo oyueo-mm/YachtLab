@@ -20,6 +20,7 @@ import { trackFeature } from "../analytics/play-stats";
 import { LEVEL_LABELS, type PuzzleLevel } from "./puzzles/types";
 import { AI_REFERENCE_SCORE } from "./DailyProfileStats";
 import "./daily.css";
+import { tr } from "../i18n/tm";
 
 /**
  * 오늘의 요트 · 오늘의 전략 퍼즐 (LIVE-1). An independent page at `#daily`. It shows nothing unless the
@@ -61,7 +62,7 @@ function useTimeLeft(to: number | null, skew: number) {
 }
 
 const DAY_MS = 24 * 3600_000;
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const WEEKDAYS = [tr("일"), tr("월"), tr("화"), tr("수"), tr("목"), tr("금"), tr("토")];
 
 /**
  * OWNER-FEEDBACK-1216: the day's date as a small calendar tile and the time left as a bar that drains over the day
@@ -75,14 +76,14 @@ export function DailyClock({ date, left }: { date: string; left: number | null }
   const remaining = left === null ? 1 : Math.min(1, left / DAY_MS);
   return (
     <div className="daily-clock">
-      <time className="daily-date-tile" dateTime={date} aria-label={`${m}월 ${d}일 ${weekday}요일`}>
-        <small>{m}월</small>
+      <time className="daily-date-tile" dateTime={date} aria-label={tr("{m}월 {d}일 {weekday}요일", { m, d, weekday })}>
+        <small>{m}{tr("월")}</small>
         <strong>{d}</strong>
         <small>{weekday}</small>
       </time>
       {left !== null && (
-        <div className="daily-left" role="timer" aria-label={t("daily.home.next", { time: `${hours}시간 ${minutes}분` })}>
-          <span className="daily-left-text">다음 도전까지 <strong>{hours}시간 {minutes}분</strong></span>
+        <div className="daily-left" role="timer" aria-label={t("daily.home.next", { time: tr("{hours}시간 {minutes}분", { hours, minutes }) })}>
+          <span className="daily-left-text">{tr("다음 도전까지")} <strong>{hours}{tr("시간")} {minutes}{tr("분")}</strong></span>
           <span className="daily-left-bar" aria-hidden="true"><i style={{ width: `${Math.round(remaining * 100)}%` }} /></span>
         </div>
       )}
@@ -99,12 +100,12 @@ export default function DailyPage({ server, go }: { server: string | null; go: (
   if (!server || enabled === false)
     return (
       <section className="econ-page daily-page" aria-labelledby="daily-title">
-        <h1 id="daily-title">오늘의 요트</h1>
-        <p className="econ-note">오늘의 요트와 오늘의 퍼즐은 준비 중이에요.</p>
-        <button className="secondary" onClick={() => go("home")}>홈으로</button>
+        <h1 id="daily-title">{tr("오늘의 요트")}</h1>
+        <p className="econ-note">{tr("오늘의 요트와 오늘의 퍼즐은 준비 중이에요.")}</p>
+        <button className="secondary" onClick={() => go("home")}>{tr("홈으로")}</button>
       </section>
     );
-  if (enabled === null) return <p className="econ-note" role="status">불러오는 중…</p>;
+  if (enabled === null) return <p className="econ-note" role="status">{tr("불러오는 중…")}</p>;
   return <DailyHub server={server} go={go} />;
 }
 
@@ -176,7 +177,7 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
   if (screen.kind === "game")
     return (
       <>
-        <DailyGame key={screen.driver.mode + screen.driver.date + screen.initial.state.seq + (screen.challenge?.nonce ?? "")} driver={screen.driver} initial={screen.initial} name={nickname || "나"}
+        <DailyGame key={screen.driver.mode + screen.driver.date + screen.initial.state.seq + (screen.challenge?.nonce ?? "")} driver={screen.driver} initial={screen.initial} name={nickname || tr("나")}
           onFinished={(v) => finished(screen.driver, v)} onExit={() => { setScreen({ kind: "home" }); setOfficialDone(null); reload(); }} />
         {screen.challenge && challengeDone && (
           <ChallengeAfter run={screen.challenge} view={challengeDone} onRetry={() => startChallenge(screen.challenge!.id, screen.challenge!.target)} onNew={() => startChallenge(newChallengeId(), null)} />
@@ -195,14 +196,14 @@ function DailyHub({ server, go }: { server: string; go: (route: "profile" | "hom
   return (
     <section className="econ-page daily-page" aria-labelledby="daily-title">
       <div className="econ-head">
-        <h1 id="daily-title"><CalendarDays size={22} aria-hidden="true" /> 오늘의 요트</h1>
+        <h1 id="daily-title"><CalendarDays size={22} aria-hidden="true" /> {tr("오늘의 요트")}</h1>
         {today && <DailyClock date={today.date} left={left} />}
         {today && <button type="button" className="text-button items-help" onClick={tour.start}><CircleHelp size={16} aria-hidden="true" /> {t("dt.button")}</button>}
       </div>
       {tour.open && <DailyTutorial rewards={today?.rewards ?? null} ranking={!!today?.ranking} onClose={tour.close} />}
       {error && <p role="alert" className="error">{error}</p>}
       {challengeLink && !inviteClosed && <ChallengeInvite target={challengeLink.target} onStart={() => startChallenge(challengeLink.id, challengeLink.target)} onClose={() => setInviteClosed(true)} />}
-      {!today ? <p className="econ-note" role="status">불러오는 중…</p> : (
+      {!today ? <p className="econ-note" role="status">{tr("불러오는 중…")}</p> : (
         <>
           <SharedChallenge today={today.date} now={Date.now() + skew} member={member} onPlay={(d) => void openArchive(d)} />
           <DailyHomeCards today={today} member={member} onOfficial={() => void openOfficial("official")} onExtra={(m) => void openOfficial(m)} onPuzzles={() => setScreen({ kind: "puzzles", date: today.date, closed: false })} onSignIn={() => go("profile")} onChallenge={() => startChallenge(newChallengeId(), null)} />
@@ -225,11 +226,11 @@ function SharedChallenge({ today, now, member, onPlay }: { today: string; now: n
   const taste = isToday && !member ? archiveDates(now, 1)[0] ?? null : null;
   return (
     <aside className="daily-shared" role="note">
-      <p>친구가 {date.slice(5).replace("-", "/")} 오늘의 요트 결과를 공유했어요. {isToday ? (taste ? "오늘의 도전은 로그인하면 같은 주사위로 겨룰 수 있어요. 가입 없이 어제의 도전부터 해볼 수 있어요." : "아래 오늘의 도전에서 같은 주사위로 겨뤄 보세요.") : "그날의 같은 주사위로 지금 다시 해볼 수 있어요."}</p>
+      <p>{tr("친구가")} {date.slice(5).replace("-", "/")} {tr("오늘의 요트 결과를 공유했어요.")} {isToday ? (taste ? tr("오늘의 도전은 로그인하면 같은 주사위로 겨룰 수 있어요. 가입 없이 어제의 도전부터 해볼 수 있어요.") : tr("아래 오늘의 도전에서 같은 주사위로 겨뤄 보세요.")) : tr("그날의 같은 주사위로 지금 다시 해볼 수 있어요.")}</p>
       <div className="daily-card-actions">
-        {!isToday && <button className="primary" onClick={() => onPlay(date)}>그날의 도전 해보기</button>}
-        {taste && <button className="primary" onClick={() => onPlay(taste)}>어제의 도전 해보기</button>}
-        <button className="secondary" onClick={() => setDismissed(true)}>닫기</button>
+        {!isToday && <button className="primary" onClick={() => onPlay(date)}>{tr("그날의 도전 해보기")}</button>}
+        {taste && <button className="primary" onClick={() => onPlay(taste)}>{tr("어제의 도전 해보기")}</button>}
+        <button className="secondary" onClick={() => setDismissed(true)}>{tr("닫기")}</button>
       </div>
     </aside>
   );
@@ -257,7 +258,7 @@ export function DailyHomeCards({ today, member, onOfficial, onExtra, onPuzzles, 
           )}
           {member && o && o.status !== "playing" && (
             <>
-              <p className="daily-score"><strong>{o.state.score}</strong>점 <span className="daily-badge daily-badge-official">{o.status === "finished" ? "공식 기록" : "시간 종료"}</span></p>
+              <p className="daily-score"><strong>{o.state.score}</strong>{tr("점")} <span className="daily-badge daily-badge-official">{o.status === "finished" ? tr("공식 기록") : tr("시간 종료")}</span></p>
               <div className="daily-card-actions">
                 {o.status === "finished" && <DailyShareButton input={{ date: today.date, score: o.state.score, card: o.state.card }} />}
               </div>
@@ -267,9 +268,9 @@ export function DailyHomeCards({ today, member, onOfficial, onExtra, onPuzzles, 
         </div>
         <footer className="daily-card-foot">
           {member && !o && <p className="daily-rank-note">{t("daily.home.publicNote")}</p>}
-          {!member ? <button className="primary" onClick={onSignIn}>로그인하고 도전하기</button>
-            : !o ? <button className="primary" onClick={onOfficial}>공식 도전 시작</button>
-            : o.status === "playing" ? <button className="primary" onClick={onOfficial}>이어서 하기 · 라운드 {Math.min(12, o.state.round)}</button>
+          {!member ? <button className="primary" onClick={onSignIn}>{tr("로그인하고 도전하기")}</button>
+            : !o ? <button className="primary" onClick={onOfficial}>{tr("공식 도전 시작")}</button>
+            : o.status === "playing" ? <button className="primary" onClick={onOfficial}>{tr("이어서 하기 · 라운드")} {Math.min(12, o.state.round)}</button>
             : <button className="primary" onClick={onOfficial}>{t("daily.home.viewResult")}</button>}
         </footer>
       </article>
@@ -282,30 +283,30 @@ export function DailyHomeCards({ today, member, onOfficial, onExtra, onPuzzles, 
           <ul className="daily-puzzle-list">
             {today.puzzles.map((p) => {
               const r = solved.find((x) => x.puzzleId === p.id);
-              const coin = reward ? ` · ${reward[p.level as PuzzleLevel]}코인` : "";
+              const coin = reward ? tr(" · {p0}코인", { p0: reward[p.level as PuzzleLevel] }) : "";
               const same = today.puzzles.filter((x) => x.level === p.level);
               const twin = same.length > 1 ? ` ${same.indexOf(p) + 1}` : "";
-              return <li key={p.id} className={r ? (r.correct ? "ok" : "no") : ""}>{LEVEL_LABELS[p.level as PuzzleLevel]}{twin}{coin}{r ? (r.correct ? " ✓ 클리어" : " ✗ 오답") : ""}</li>;
+              return <li key={p.id} className={r ? (r.correct ? "ok" : "no") : ""}>{LEVEL_LABELS[p.level as PuzzleLevel]}{twin}{coin}{r ? (r.correct ? tr(" ✓ 클리어") : tr(" ✗ 오답")) : ""}</li>;
             })}
           </ul>
           {reward && today.puzzles.length > 0 && (
-            <p className="daily-allclear">전체 클리어 {solved.filter((x) => x.correct).length}/{today.puzzles.length} · 보너스 +{reward.allClear}코인</p>
+            <p className="daily-allclear">{tr("전체 클리어")} {solved.filter((x) => x.correct).length}/{today.puzzles.length} {tr("· 보너스 +")}{reward.allClear}{tr("코인")}</p>
           )}
         </div>
         <footer className="daily-card-foot">
-          <button className="primary" disabled={!today.puzzles.length} onClick={onPuzzles}>{puzzlesDone ? t("daily.home.viewResult") : solved.length > 0 ? t("daily.home.puzzleContinue") : "퍼즐 풀기"}</button>
+          <button className="primary" disabled={!today.puzzles.length} onClick={onPuzzles}>{puzzlesDone ? t("daily.home.viewResult") : solved.length > 0 ? t("daily.home.puzzleContinue") : tr("퍼즐 풀기")}</button>
         </footer>
       </article>
       {onChallenge && (
         <article className="daily-card daily-challenge" aria-labelledby="daily-card-challenge">
           <header className="daily-card-head">
-            <h2 id="daily-card-challenge"><Swords size={18} aria-hidden="true" /> 같은 주사위로 겨루기</h2>
-            <p>가입 없이 바로 해요</p>
+            <h2 id="daily-card-challenge"><Swords size={18} aria-hidden="true" /> {tr("같은 주사위로 겨루기")}</h2>
+            <p>{tr("가입 없이 바로 해요")}</p>
           </header>
           <div className="daily-card-body">
-            <p>한 판 하고 점수를 링크로 보내면, 친구가 같은 주사위로 도전해요. 기록은 남지 않아요.</p>
+            <p>{tr("한 판 하고 점수를 링크로 보내면, 친구가 같은 주사위로 도전해요. 기록은 남지 않아요.")}</p>
           </div>
-          <footer className="daily-card-foot"><button className="primary" onClick={onChallenge}>도전장 만들기</button></footer>
+          <footer className="daily-card-foot"><button className="primary" onClick={onChallenge}>{tr("도전장 만들기")}</button></footer>
         </article>
       )}
     </div>
@@ -317,14 +318,14 @@ function ExtraAttempts({ today, onExtra }: { today: api.Today; onExtra: (mode: "
   const e1 = today.me?.extra1 ?? null, e2 = today.me?.extra2 ?? null;
   const row = (mode: "extra1" | "extra2", a: api.AttemptView | null, n: number, ready: boolean) => (
     <li key={mode}>
-      <span>추가 도전 {n}</span>
-      {a?.status === "finished" ? <strong>{a.state.score}점</strong>
-        : <button className="secondary" disabled={!ready} onClick={() => onExtra(mode)}>{a?.status === "playing" ? `이어서 하기 · 라운드 ${Math.min(12, a.state.round)}` : "시작"}</button>}
+      <span>{tr("추가 도전")} {n}</span>
+      {a?.status === "finished" ? <strong>{a.state.score}{tr("점")}</strong>
+        : <button className="secondary" disabled={!ready} onClick={() => onExtra(mode)}>{a?.status === "playing" ? tr("이어서 하기 · 라운드 {p0}", { p0: Math.min(12, a.state.round) }) : tr("시작")}</button>}
     </li>
   );
   const done1 = !!e1 && e1.status !== "playing";
   return (
-    <ul className="daily-extras" aria-label="추가 도전">
+    <ul className="daily-extras" aria-label={tr("추가 도전")}>
       {row("extra1", e1, 1, true)}
       {row("extra2", e2, 2, done1)}
     </ul>
@@ -348,34 +349,34 @@ function RankingPanel({ server, date, member, extras, reloadKey }: { server: str
   return (
     <section className="daily-ranking" aria-labelledby="daily-ranking-title">
       <div className="econ-head">
-        <h2 id="daily-ranking-title"><Users size={18} aria-hidden="true" /> 오늘의 순위</h2>
+        <h2 id="daily-ranking-title"><Users size={18} aria-hidden="true" /> {tr("오늘의 순위")}</h2>
         {extras && (
-          <div role="tablist" aria-label="순위 종류" className="ui-tabs">
-            <button role="tab" aria-selected={kind === "first"} className={kind === "first" ? "active" : ""} onClick={() => setKind("first")}>첫 도전</button>
-            <button role="tab" aria-selected={kind === "best"} className={kind === "best" ? "active" : ""} onClick={() => setKind("best")}>최고 기록</button>
+          <div role="tablist" aria-label={tr("순위 종류")} className="ui-tabs">
+            <button role="tab" aria-selected={kind === "first"} className={kind === "first" ? "active" : ""} onClick={() => setKind("first")}>{tr("첫 도전")}</button>
+            <button role="tab" aria-selected={kind === "best"} className={kind === "best" ? "active" : ""} onClick={() => setKind("best")}>{tr("최고 기록")}</button>
           </div>
         )}
-        <div role="tablist" aria-label="순위 범위" className="ui-tabs">
-          <button role="tab" aria-selected={tab === "all"} className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>전체</button>
-          <button role="tab" aria-selected={tab === "friends"} className={tab === "friends" ? "active" : ""} disabled={!member} onClick={() => setTab("friends")}>친구</button>
+        <div role="tablist" aria-label={tr("순위 범위")} className="ui-tabs">
+          <button role="tab" aria-selected={tab === "all"} className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>{tr("전체")}</button>
+          <button role="tab" aria-selected={tab === "friends"} className={tab === "friends" ? "active" : ""} disabled={!member} onClick={() => setTab("friends")}>{tr("친구")}</button>
         </div>
       </div>
       {error && <p role="alert" className="error">{error}</p>}
-      {tab === "all" && page?.me && <p className="daily-me-rank">내 순위 {page.me.rank}위 / {page.total}명 · {page.me.score}점</p>}
-      {tab === "all" && member && page && !page.me && <p className="econ-note">공식 도전을 마치면 내 순위가 표시돼요.</p>}
+      {tab === "all" && page?.me && <p className="daily-me-rank">{tr("내 순위")} {page.me.rank}{tr("위 /")} {page.total}{tr("명 ·")} {page.me.score}{tr("점")}</p>}
+      {tab === "all" && member && page && !page.me && <p className="econ-note">{tr("공식 도전을 마치면 내 순위가 표시돼요.")}</p>}
       {rows.length ? (
         <ol className="daily-rank-list">
           {rows.map((e, i) => (
             <li key={i + e.nickname} className={e.me ? "me" : ""}>
               <span className="rank">{e.rank}</span>
               <span className="name">{e.nickname}</span>
-              <span className="score">{e.score}점</span>
-              {"globalRank" in e && <small>전체 {(e as { globalRank: number }).globalRank}위</small>}
+              <span className="score">{e.score}{tr("점")}</span>
+              {"globalRank" in e && <small>{tr("전체")} {(e as { globalRank: number }).globalRank}{tr("위")}</small>}
             </li>
           ))}
         </ol>
-      ) : <p className="econ-note">{tab === "friends" ? "오늘 도전한 친구가 아직 없어요." : "아직 기록이 없어요. 첫 기록을 남겨 보세요."}</p>}
-      {tab === "all" && page && page.offset + page.limit < page.total && <button className="secondary" onClick={() => void more()}>더 보기</button>}
+      ) : <p className="econ-note">{tab === "friends" ? tr("오늘 도전한 친구가 아직 없어요.") : tr("아직 기록이 없어요. 첫 기록을 남겨 보세요.")}</p>}
+      {tab === "all" && page && page.offset + page.limit < page.total && <button className="secondary" onClick={() => void more()}>{tr("더 보기")}</button>}
     </section>
   );
 }
@@ -390,11 +391,11 @@ export { AI_REFERENCE_SCORE };
 /** X06b: a friend's challenge link. The same dice for everyone who opens it, no sign-in, nothing recorded. */
 function ChallengeInvite({ target, onStart, onClose }: { target: number | null; onStart: () => void; onClose: () => void }) {
   return (
-    <aside className="daily-shared daily-challenge" role="note" aria-label="친구의 도전장">
-      <p>{target === null ? "친구가 도전장을 보냈어요." : `친구가 ${target}점으로 도전장을 보냈어요.`} 같은 주사위로 가입 없이 겨뤄 보세요.</p>
+    <aside className="daily-shared daily-challenge" role="note" aria-label={tr("친구의 도전장")}>
+      <p>{target === null ? tr("친구가 도전장을 보냈어요.") : tr("친구가 {target}점으로 도전장을 보냈어요.", { target })} {tr("같은 주사위로 가입 없이 겨뤄 보세요.")}</p>
       <div className="daily-card-actions">
-        <button className="primary" onClick={onStart}><Swords size={16} aria-hidden="true" /> 도전 시작</button>
-        <button className="secondary" onClick={onClose}>닫기</button>
+        <button className="primary" onClick={onStart}><Swords size={16} aria-hidden="true" /> {tr("도전 시작")}</button>
+        <button className="secondary" onClick={onClose}>{tr("닫기")}</button>
       </div>
     </aside>
   );
@@ -428,15 +429,15 @@ function ChallengeAfter({ run, view, onRetry, onNew }: { run: ChallengeRun; view
     }
     const ok = await copyText(text);
     trackFeature(shareStatName("copy", ok));
-    setNote(ok ? "도전장 링크를 복사했어요. 친구에게 붙여넣어 보내세요." : "복사하지 못했어요. 주소창의 링크를 직접 복사해 주세요.");
+    setNote(ok ? tr("도전장 링크를 복사했어요. 친구에게 붙여넣어 보내세요.") : tr("복사하지 못했어요. 주소창의 링크를 직접 복사해 주세요."));
   };
   return (
-    <section ref={box} className="daily-after daily-challenge-after" aria-label="도전장 결과">
-      <p><strong>{view.score}점</strong>{run.target !== null && <> · 친구 {run.target}점 {outcome === "win" ? "이겼어요" : outcome === "lose" ? "졌어요" : "동점이에요"}</>}</p>
+    <section ref={box} className="daily-after daily-challenge-after" aria-label={tr("도전장 결과")}>
+      <p><strong>{view.score}{tr("점")}</strong>{run.target !== null && <> {tr("· 친구")} {run.target}{tr("점")} {outcome === "win" ? tr("이겼어요") : outcome === "lose" ? tr("졌어요") : tr("동점이에요")}</>}</p>
       {ai !== null && <p className="daily-challenge-ai" aria-live="polite">{t(view.score > ai ? "daily.challenge.aiWin" : view.score === ai ? "daily.challenge.aiDraw" : "daily.challenge.aiLose", { ai })}</p>}
-      <button className="primary" onClick={() => void send()}><Share2 size={16} aria-hidden="true" /> {run.target === null ? "친구에게 도전장 보내기" : "친구에게 다시 도전장 보내기"}</button>
-      <button className="secondary" onClick={onRetry}>같은 주사위로 다시</button>
-      <button className="secondary" onClick={onNew}>새 도전장</button>
+      <button className="primary" onClick={() => void send()}><Share2 size={16} aria-hidden="true" /> {run.target === null ? tr("친구에게 도전장 보내기") : tr("친구에게 다시 도전장 보내기")}</button>
+      <button className="secondary" onClick={onRetry}>{tr("같은 주사위로 다시")}</button>
+      <button className="secondary" onClick={onNew}>{tr("새 도전장")}</button>
       {note && <p className="daily-rank-note" role="status">{note}</p>}
     </section>
   );
@@ -445,7 +446,7 @@ function ChallengeAfter({ run, view, onRetry, onNew }: { run: ChallengeRun; view
 function OfficialAfter({ date, view }: { date: string; view: DailyView }) {
   // The finished board stays on screen above; this bar only carries the share button.
   return (
-    <section className="daily-after" aria-label="공식 도전 결과">
+    <section className="daily-after" aria-label={tr("공식 도전 결과")}>
       <DailyShareButton input={{ date, score: view.score, card: view.card }} />
     </section>
   );

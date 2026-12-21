@@ -14,6 +14,7 @@ import { matchRecordReview, soloRecordReview } from "../review/record-review";
 import { achievementIcon } from "../engagement/achievement-icons";
 import { ItemThumb } from "./ItemViews";
 import { buildFeed, endReasonText, KIND_LABEL, opponentText, recordKind, reviewable, type FeedItem } from "./profile-matches";
+import { tr } from "../i18n/tm";
 
 /**
  * Game-profile sections (2026-11-27). Every number comes from stored records or the server snapshot;
@@ -21,45 +22,45 @@ import { buildFeed, endReasonText, KIND_LABEL, opponentText, recordKind, reviewa
  */
 const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v * 1000) / 10}`);
 const date = (t: number) => new Date(t).toLocaleDateString(localeTag(), { year: "2-digit", month: "numeric", day: "numeric" });
-const outcomeText = { win: "승", loss: "패", draw: "무" } as const;
+const outcomeText = { win: tr("승"), loss: tr("패"), draw: tr("무") } as const;
 
 export function VersusSummary({ stats, records, server, pending = 0 }: { stats: Stats; records: MatchRecord[]; server: boolean; pending?: number }) {
   const verified = records.filter((r) => r.verification === "server-verified").length;
   const distribution = useMemo(() => SOLO_BUCKETS.map((b) => ({ label: b.label, count: records.filter((r) => r.score >= b.from && r.score <= b.to).length })), [records]);
   return (
-    <section className="profile-card profile-versus" aria-label="대전 전적">
-      <h2><Trophy size={17} aria-hidden="true" /> 대전 전적</h2>
+    <section className="profile-card profile-versus" aria-label={tr("대전 전적")}>
+      <h2><Trophy size={17} aria-hidden="true" /> {tr("대전 전적")}</h2>
       {stats.games === 0 ? (
-        <p className="profile-empty">아직 완료한 대전이 없어요. 온라인이나 AI 대전을 끝내면 승률과 최고 점수가 여기에 쌓여요.</p>
+        <p className="profile-empty">{tr("아직 완료한 대전이 없어요. 온라인이나 AI 대전을 끝내면 승률과 최고 점수가 여기에 쌓여요.")}</p>
       ) : (
         <>
           {/* PROFILE (D-267): one figure per tile, never wrapped; 승·무·패 as a bar with its own line. */}
-          <div className="profile-wdl" role="img" aria-label={`${stats.wins}승 ${stats.draws}무 ${stats.losses}패, 승률 ${pct(stats.winRate)}%`}>
-            <p className="profile-wdl-rate"><span>승률</span><b>{pct(stats.winRate)}<small>%</small></b></p>
+          <div className="profile-wdl" role="img" aria-label={tr("{wins}승 {draws}무 {losses}패, 승률 {p3}%", { wins: stats.wins, draws: stats.draws, losses: stats.losses, p3: pct(stats.winRate) })}>
+            <p className="profile-wdl-rate"><span>{tr("승률")}</span><b>{pct(stats.winRate)}<small>%</small></b></p>
             <div className="profile-wdl-side">
               <span className="profile-wdl-bar" aria-hidden="true">
                 <i className="w" style={{ flexGrow: stats.wins }} />
                 <i className="d" style={{ flexGrow: stats.draws }} />
                 <i className="l" style={{ flexGrow: stats.losses }} />
               </span>
-              <span className="profile-wdl-text" aria-hidden="true"><b>{stats.wins}</b>승 <b>{stats.draws}</b>무 <b>{stats.losses}</b>패</span>
+              <span className="profile-wdl-text" aria-hidden="true"><b>{stats.wins}</b>{tr("승")} <b>{stats.draws}</b>{tr("무")} <b>{stats.losses}</b>{tr("패")}</span>
             </div>
           </div>
           <dl className="profile-kpis">
-            <div><dt>경기</dt><dd>{stats.games}</dd></div>
-            <div><dt>최고 점수</dt><dd>{stats.best ?? "—"}</dd></div>
-            <div><dt>평균 점수</dt><dd>{stats.average === null ? "—" : stats.average.toFixed(1)}</dd></div>
-            <div><dt>요트 달성</dt><dd>{stats.yachts}<small>경기</small></dd></div>
-            <div><dt>상단 보너스</dt><dd>{pct(stats.games ? stats.bonuses / stats.games : null)}<small>%</small></dd></div>
+            <div><dt>{tr("경기")}</dt><dd>{stats.games}</dd></div>
+            <div><dt>{tr("최고 점수")}</dt><dd>{stats.best ?? "—"}</dd></div>
+            <div><dt>{tr("평균 점수")}</dt><dd>{stats.average === null ? "—" : stats.average.toFixed(1)}</dd></div>
+            <div><dt>{tr("요트 달성")}</dt><dd>{stats.yachts}<small>{tr("경기")}</small></dd></div>
+            <div><dt>{tr("상단 보너스")}</dt><dd>{pct(stats.games ? stats.bonuses / stats.games : null)}<small>%</small></dd></div>
           </dl>
-          <p className="profile-fine">승률은 무승부를 0.5승으로 계산해요. {server ? `서버가 기록한 온라인 경기 ${verified}개와 기기에서 기록한 경기 ${stats.games - verified}개를 합친 값이에요.${pending ? ` 이 중 ${pending}개는 이 기기에만 있고 계정에 곧 저장돼요.` : ""}` : "이 기기에서 기록한 경기예요."}</p>
+          <p className="profile-fine">{tr("승률은 무승부를 0.5승으로 계산해요.")} {server ? tr("서버가 기록한 온라인 경기 {verified}개와 기기에서 기록한 경기 {p1}개를 합친 값이에요.{p2}", { verified, p1: stats.games - verified, p2: pending ? tr(" 이 중 {pending}개는 이 기기에만 있고 계정에 곧 저장돼요.", { pending }) : "" }) : tr("이 기기에서 기록한 경기예요.")}</p>
           <div className="profile-split">
             <div>
-              <h3>최근 점수</h3>
+              <h3>{tr("최근 점수")}</h3>
               <Trend points={[...records].sort((a, b) => a.endedAt - b.endedAt).slice(-30).map((r) => ({ score: r.score, at: r.endedAt }))} best={stats.best} />
             </div>
             <div>
-              <h3>점수 분포</h3>
+              <h3>{tr("점수 분포")}</h3>
               <Distribution rows={distribution} />
             </div>
           </div>
@@ -80,9 +81,9 @@ function ResultDetail({ card, score, opponentScore, facts }: { card: Card; score
         {categories.map((c, i) => (
           <div key={c} className={i < 6 ? "upper" : ""}><dt>{names[c]}</dt><dd>{card[c] ?? "—"}</dd></div>
         ))}
-        <div className="sum"><dt>상단 합계</dt><dd>{upper(card)}<small>/63</small></dd></div>
-        <div className="sum"><dt>보너스</dt><dd>{bonus(card)}</dd></div>
-        <div className="sum total"><dt>총점</dt><dd>{score}{opponentScore !== undefined && <small> : {opponentScore}</small>}</dd></div>
+        <div className="sum"><dt>{tr("상단 합계")}</dt><dd>{upper(card)}<small>/63</small></dd></div>
+        <div className="sum"><dt>{tr("보너스")}</dt><dd>{bonus(card)}</dd></div>
+        <div className="sum total"><dt>{tr("총점")}</dt><dd>{score}{opponentScore !== undefined && <small> : {opponentScore}</small>}</dd></div>
       </dl>
     </div>
   );
@@ -97,21 +98,21 @@ function MatchRow({ item, ctx }: { item: FeedItem; ctx: { server: string | null;
     const r: SoloRecord = item.record;
     return (
       <li className="result-solo">
-        <strong className="profile-outcome" aria-label="1인 플레이">1인</strong>
+        <strong className="profile-outcome" aria-label={tr("1인 플레이")}>{tr("1인")}</strong>
         <span className="profile-match-main">
-          <span className="profile-score-line"><b>{r.score}</b><small>점</small></span>
-          <span className="profile-match-meta"><span className="profile-kind">{kind}</span><span>{date(r.endedAt)}</span><span>기기 기록</span></span>
+          <span className="profile-score-line"><b>{r.score}</b><small>{tr("점")}</small></span>
+          <span className="profile-match-meta"><span className="profile-kind">{kind}</span><span>{date(r.endedAt)}</span><span>{tr("기기 기록")}</span></span>
         </span>
         <span className="profile-match-actions">
-          {canReview ? <ReviewLauncher source={() => soloRecordReview(r)} /> : <button type="button" className="secondary" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>결과 상세</button>}
+          {canReview ? <ReviewLauncher source={() => soloRecordReview(r)} /> : <button type="button" className="secondary" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>{tr("결과 상세")}</button>}
         </span>
-        {open && <div id={panel} className="profile-match-panel"><ResultDetail card={r.card} score={r.score} facts={[kind, time(r.endedAt), "이 브라우저가 기록한 개인 기록"]} /></div>}
+        {open && <div id={panel} className="profile-match-panel"><ResultDetail card={r.card} score={r.score} facts={[kind, time(r.endedAt), tr("이 브라우저가 기록한 개인 기록")]} /></div>}
       </li>
     );
   }
   const r = item.record;
   const reason = endReasonText(r);
-  const outcome = r.outcome === "win" ? "승리" : r.outcome === "loss" ? "패배" : "무승부";
+  const outcome = r.outcome === "win" ? tr("승리") : r.outcome === "loss" ? tr("패배") : tr("무승부");
   return (
     <li className={"result-" + r.outcome}>
       <strong className="profile-outcome" aria-label={outcome}>{outcomeText[r.outcome]}</strong>
@@ -119,16 +120,16 @@ function MatchRow({ item, ctx }: { item: FeedItem; ctx: { server: string | null;
         <span className="profile-score-line"><b>{r.score}</b><i>:</i><b>{r.opponent.score}</b></span>
         <span className="profile-opponent">vs {opponentText(r)}</span>
         <span className="profile-match-meta">
-          <span className="profile-kind">{kind}{r.field && r.field.players > 2 ? ` · ${r.field.players}인 중 ${r.field.rank}위` : ""}</span>
+          <span className="profile-kind">{kind}{r.field && r.field.players > 2 ? tr(" · {players}인 중 {rank}위", { players: r.field.players, rank: r.field.rank }) : ""}</span>
           {reason && <span className="profile-end-reason">{reason}</span>}
           <span>{date(r.endedAt)}</span>
-          <span>{r.verification === "server-verified" ? "서버 기록" : "기기 기록"}</span>
+          <span>{r.verification === "server-verified" ? tr("서버 기록") : tr("기기 기록")}</span>
         </span>
       </span>
       <span className="profile-match-actions">
-        {canReview ? <ReviewLauncher source={() => matchRecordReview(r, ctx)} /> : <button type="button" className="secondary" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>결과 상세</button>}
+        {canReview ? <ReviewLauncher source={() => matchRecordReview(r, ctx)} /> : <button type="button" className="secondary" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>{tr("결과 상세")}</button>}
       </span>
-      {open && <div id={panel} className="profile-match-panel"><ResultDetail card={r.card} score={r.score} opponentScore={r.opponent.score} facts={[kind, outcome, reason ?? "정상 종료", time(r.endedAt), r.verification === "server-verified" ? "서버가 기록한 경기" : "이 기기가 기록한 경기"]} /></div>}
+      {open && <div id={panel} className="profile-match-panel"><ResultDetail card={r.card} score={r.score} opponentScore={r.opponent.score} facts={[kind, outcome, reason ?? tr("정상 종료"), time(r.endedAt), r.verification === "server-verified" ? tr("서버가 기록한 경기") : tr("이 기기가 기록한 경기")]} /></div>}
     </li>
   );
 }
@@ -141,14 +142,14 @@ export function RecentMatches({ records, solo = [], server = null, signedIn = fa
   const feed = useMemo(() => buildFeed(records, solo, 6), [records, solo]);
   const ctx = useMemo(() => ({ server, signedIn, records: recovery ?? records }), [server, signedIn, recovery, records]);
   return (
-    <section className="profile-card profile-latest" aria-label="최근 경기">
-      <h2><Dices size={17} aria-hidden="true" /> 최근 경기</h2>
-      {feed.length === 0 ? <p className="profile-empty">최근 경기가 없어요.</p> : (
+    <section className="profile-card profile-latest" aria-label={tr("최근 경기")}>
+      <h2><Dices size={17} aria-hidden="true" /> {tr("최근 경기")}</h2>
+      {feed.length === 0 ? <p className="profile-empty">{tr("최근 경기가 없어요.")}</p> : (
         <ol className="profile-matches">
           {feed.map((item) => <MatchRow key={item.type + item.record.recordId} item={item} ctx={ctx} />)}
         </ol>
       )}
-      <a className="text-button profile-more" href="#records">전체 기록과 게임 리뷰 보기 <ChevronRight size={14} aria-hidden="true" /></a>
+      <a className="text-button profile-more" href="#records">{tr("전체 기록과 게임 리뷰 보기")} <ChevronRight size={14} aria-hidden="true" /></a>
     </section>
   );
 }
@@ -158,7 +159,7 @@ export function StreakFacts({ snapshot }: { snapshot: Snapshot | null }) {
   if (!snapshot) return null;
   const best = snapshot.state.counters?.streak ?? 0;
   return (
-    <p className="profile-streak"><Flame size={15} aria-hidden="true" /> 빠른 대전 연승 · 현재 <b>{snapshot.state.streak}</b> · 최고 <b>{best}</b></p>
+    <p className="profile-streak"><Flame size={15} aria-hidden="true" /> {tr("빠른 대전 연승 · 현재")} <b>{snapshot.state.streak}</b> {tr("· 최고")} <b>{best}</b></p>
   );
 }
 
@@ -227,22 +228,22 @@ export function usePinnedAchievements(earned: string[], store: PinStore = localP
     if (live.current && synced)
       live.current.save(next).then(
         (saved) => (setPins(saved), store.save(saved)),
-        (e: Error) => (setPins(before), store.save(before), setError(e.message || "대표 업적을 저장하지 못했어요.")),
+        (e: Error) => (setPins(before), store.save(before), setError(e.message || tr("대표 업적을 저장하지 못했어요."))),
       );
   };
   return { pins: valid, toggle, synced, error };
 }
 
-const GROUP_LABEL: Record<string, string> = { cumulative: "누적", skill: "실력", luck: "행운", collection: "수집", special: "특별" };
+const GROUP_LABEL: Record<string, string> = { cumulative: tr("누적"), skill: tr("실력"), luck: tr("행운"), collection: tr("수집"), special: tr("특별") };
 
 /** 대표 업적 as icon tiles (header of the profile and the achievements card). Read-only. */
 export function PinnedAchievements({ pins, compact = false }: { pins: string[]; compact?: boolean }) {
   if (compact && pins.length === 0) return null;
   return (
-    <ol className={"profile-pins" + (compact ? " compact" : "")} aria-label="대표 업적">
+    <ol className={"profile-pins" + (compact ? " compact" : "")} aria-label={tr("대표 업적")}>
       {Array.from({ length: compact ? pins.length : MAX_PINS }, (_, i) => {
         const a = pins[i] ? achievementById(pins[i]) : null;
-        if (!a) return <li key={i} className="empty"><span>비어 있음</span></li>;
+        if (!a) return <li key={i} className="empty"><span>{tr("비어 있음")}</span></li>;
         const Icon = achievementIcon(a.id);
         return (
           <li key={a.id} className={"filled group-" + a.group}>
@@ -268,26 +269,26 @@ export function Achievements({ earned, pins, toggle, synced = false, error = "" 
     return { g, total: all.length, have: all.filter((a) => earned.includes(a.id)).length };
   }).filter((r) => r.total > 0); // 특별 업적은 달성해야 보이므로, 달성 전에는 그룹도 숨긴다
   return (
-    <section className="profile-card profile-achievements" aria-label="업적">
-      <h2><Award size={17} aria-hidden="true" /> 업적 <small>{done} / {shown.length} 달성</small></h2>
-      <span className="profile-progress" role="progressbar" aria-label="업적 달성률" aria-valuemin={0} aria-valuemax={shown.length} aria-valuenow={done}><i style={{ width: `${shown.length ? (done / shown.length) * 100 : 0}%` }} /></span>
+    <section className="profile-card profile-achievements" aria-label={tr("업적")}>
+      <h2><Award size={17} aria-hidden="true" /> {tr("업적")} <small>{done} / {shown.length} {tr("달성")}</small></h2>
+      <span className="profile-progress" role="progressbar" aria-label={tr("업적 달성률")} aria-valuemin={0} aria-valuemax={shown.length} aria-valuenow={done}><i style={{ width: `${shown.length ? (done / shown.length) * 100 : 0}%` }} /></span>
       <ul className="profile-ach-groups">
         {groups.map((r) => <li key={r.g}><span>{GROUP_LABEL[r.g]}</span><b>{r.have}<small>/{r.total}</small></b></li>)}
       </ul>
-      <h3>대표 업적 <small className="profile-fine">{pins.length}/{MAX_PINS} · {synced ? "계정에 저장" : "이 기기에 저장"}</small></h3>
+      <h3>{tr("대표 업적")} <small className="profile-fine">{pins.length}/{MAX_PINS} · {synced ? tr("계정에 저장") : tr("이 기기에 저장")}</small></h3>
       {error && <p className="error-message" role="alert">{error}</p>}
       <PinnedAchievements pins={pins} />
-      {list.length === 0 ? <p className="profile-empty">달성한 업적이 아직 없어요. 경기를 끝내면 업적이 쌓여요.</p> : (
+      {list.length === 0 ? <p className="profile-empty">{tr("달성한 업적이 아직 없어요. 경기를 끝내면 업적이 쌓여요.")}</p> : (
         <details className="profile-pin-editor">
-          <summary>대표 업적 고르기</summary>
-          <ol className="pin-slots" aria-label="대표 업적 슬롯">
+          <summary>{tr("대표 업적 고르기")}</summary>
+          <ol className="pin-slots" aria-label={tr("대표 업적 슬롯")}>
             {Array.from({ length: MAX_PINS }, (_, i) => {
               const a = pins[i] ? achievementById(pins[i]) : null;
               return (
                 <li key={i} className={a ? "filled" : "empty"}>
                   {a ? (
-                    <button type="button" onClick={() => toggle(a.id)} aria-label={`${a.label} 대표 해제`}><Pin size={13} aria-hidden="true" /> <span>{a.label}</span><X size={13} aria-hidden="true" /></button>
-                  ) : <span>비어 있음</span>}
+                    <button type="button" onClick={() => toggle(a.id)} aria-label={tr("{label} 대표 해제", { label: a.label })}><Pin size={13} aria-hidden="true" /> <span>{a.label}</span><X size={13} aria-hidden="true" /></button>
+                  ) : <span>{tr("비어 있음")}</span>}
                 </li>
               );
             })}
@@ -298,7 +299,7 @@ export function Achievements({ earned, pins, toggle, synced = false, error = "" 
               return (
                 <li key={a.id}>
                   <button type="button" className={"profile-badge" + (pins.includes(a.id) ? " pinned" : "")} aria-pressed={pins.includes(a.id)} onClick={() => toggle(a.id)}>
-                    <Icon size={14} aria-hidden="true" /> {a.label} {pins.includes(a.id) && <Pin size={12} aria-label="대표" />}
+                    <Icon size={14} aria-hidden="true" /> {a.label} {pins.includes(a.id) && <Pin size={12} aria-label={tr("대표")} />}
                   </button>
                 </li>
               );
@@ -306,25 +307,25 @@ export function Achievements({ earned, pins, toggle, synced = false, error = "" 
           </ul>
         </details>
       )}
-      <a className="text-button profile-more" href="#achievements">업적 전체 보기 <ChevronRight size={14} aria-hidden="true" /></a>
+      <a className="text-button profile-more" href="#achievements">{tr("업적 전체 보기")} <ChevronRight size={14} aria-hidden="true" /></a>
     </section>
   );
 }
 
-const SLOT_LABEL: Partial<Record<ItemCategory, string>> = { dice: "주사위", board: "보드판", bubble: "말풍선", profile: "프로필", nameFx: "닉네임 효과", fx: "특수 연출", title: "칭호" };
+const SLOT_LABEL: Partial<Record<ItemCategory, string>> = { dice: tr("주사위"), board: tr("보드판"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임 효과"), fx: tr("특수 연출"), title: tr("칭호") };
 const COLLECT: ItemCategory[] = ["dice", "board", "emote", "bubble", "profile", "nameFx", "fx", "title"];
-const CATEGORY_LABEL: Record<ItemCategory, string> = { dice: "주사위", board: "보드판", emote: "이모티콘", chat: "채팅", bubble: "말풍선", profile: "프로필", nameFx: "닉네임", fx: "특수 연출", title: "칭호" };
+const CATEGORY_LABEL: Record<ItemCategory, string> = { dice: tr("주사위"), board: tr("보드판"), emote: tr("이모티콘"), chat: tr("채팅"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임"), fx: tr("특수 연출"), title: tr("칭호") };
 
 export function EquippedLooks({ look, signedIn }: { look: PublicLook; signedIn: boolean }) {
   const lvOf = (slot: string) => (look as Record<string, unknown>)[slot + "Lv"] as number | undefined;
   const slots = (Object.keys(SLOT_LABEL) as ItemCategory[]).map((slot) => {
     const id = (look as Record<string, unknown>)[slot] as string;
     const item = itemById(id);
-    return { slot, name: item?.name ?? "기본", lv: lvOf(slot) ?? 1, max: item?.maxLevel ?? 1, basic: !item || item.acquisition === "default", tier: item?.tier };
+    return { slot, name: item?.name ?? tr("기본"), lv: lvOf(slot) ?? 1, max: item?.maxLevel ?? 1, basic: !item || item.acquisition === "default", tier: item?.tier };
   });
   return (
-    <section className="profile-card profile-equipped" aria-label="장착 중인 꾸미기">
-      <h2><Sparkles size={17} aria-hidden="true" /> 장착 중</h2>
+    <section className="profile-card profile-equipped" aria-label={tr("장착 중인 꾸미기")}>
+      <h2><Sparkles size={17} aria-hidden="true" /> {tr("장착 중")}</h2>
       <dl className="profile-slots">
         {slots.map((s) => (
           <div key={s.slot} className={(s.basic ? "basic " : "") + (s.tier ? "tier-" + s.tier : "")}>
@@ -332,7 +333,7 @@ export function EquippedLooks({ look, signedIn }: { look: PublicLook; signedIn: 
             <dd>
               <span className="slot-name">{s.name}</span>
               {s.max > 1 && (
-                <span className="lv-pips" role="img" aria-label={`강화 ${s.lv}단계 / 최대 ${s.max}단계`}>
+                <span className="lv-pips" role="img" aria-label={tr("강화 {lv}단계 / 최대 {max}단계", { lv: s.lv, max: s.max })}>
                   {Array.from({ length: s.max }, (_, i) => <i key={i} className={i < s.lv ? "on" : ""} />)}<small>Lv.{s.lv}</small>
                 </span>
               )}
@@ -340,11 +341,11 @@ export function EquippedLooks({ look, signedIn }: { look: PublicLook; signedIn: 
           </div>
         ))}
         <div>
-          <dt>이모티콘</dt>
+          <dt>{tr("이모티콘")}</dt>
           <dd>{look.emotes.map((e) => itemById(e.id)?.look.text ?? "").join(" ") || "—"}</dd>
         </div>
       </dl>
-      <a className="text-button" href={signedIn ? "#inventory" : "#shop"}>{signedIn ? "인벤토리에서 바꾸기" : "상점 둘러보기"}</a>
+      <a className="text-button" href={signedIn ? "#inventory" : "#shop"}>{signedIn ? tr("인벤토리에서 바꾸기") : tr("상점 둘러보기")}</a>
     </section>
   );
 }
@@ -363,14 +364,14 @@ export function CollectionProgress({ snapshot }: { snapshot: Snapshot | null }) 
   const themes = COLLECTIONS.map((c, i) => ({ c, i, p: collectionProgress(c, owned), items: collectionItems(c, owned) }))
     .sort((x, y) => (y.p.total ? y.p.have / y.p.total : 0) - (x.p.total ? x.p.have / x.p.total : 0) || x.i - y.i);
   return (
-    <section className="profile-card profile-collection" aria-label="수집 현황">
-      <h2><LayoutGrid size={17} aria-hidden="true" /> 수집 현황 <small>{snapshot ? `${have} / ${total}` : "로그인 필요"}</small></h2>
-      {!snapshot ? <p className="profile-empty">로그인하면 보유한 꾸미기 아이템과 수집률이 보여요.</p> : (
+    <section className="profile-card profile-collection" aria-label={tr("수집 현황")}>
+      <h2><LayoutGrid size={17} aria-hidden="true" /> {tr("수집 현황")} <small>{snapshot ? `${have} / ${total}` : tr("로그인 필요")}</small></h2>
+      {!snapshot ? <p className="profile-empty">{tr("로그인하면 보유한 꾸미기 아이템과 수집률이 보여요.")}</p> : (
         <>
-          <p className="profile-own-summary" aria-label="보유 요약">
-            <span><b>{snapshot.inventory.length}</b>개 보유</span>
-            <span><b>{upgraded}</b>개 강화</span>
-            <span><b>{maxed}</b>개 최대 강화</span>
+          <p className="profile-own-summary" aria-label={tr("보유 요약")}>
+            <span><b>{snapshot.inventory.length}</b>{tr("개 보유")}</span>
+            <span><b>{upgraded}</b>{tr("개 강화")}</span>
+            <span><b>{maxed}</b>{tr("개 최대 강화")}</span>
           </p>
           <ul className="profile-collect">
             {rows.map((r) => (
@@ -381,24 +382,24 @@ export function CollectionProgress({ snapshot }: { snapshot: Snapshot | null }) 
               </li>
             ))}
           </ul>
-          <h3>테마 컬렉션 <small className="profile-fine">{themes.filter((t) => t.p.have === t.p.total).length}/{themes.length} 완성</small></h3>
+          <h3>{tr("테마 컬렉션")} <small className="profile-fine">{themes.filter((t) => t.p.have === t.p.total).length}/{themes.length} {tr("완성")}</small></h3>
           <ul className="profile-themes">
             {themes.map(({ c, p, items }) => (
               <li key={c.id} className={"profile-theme" + (p.have === p.total ? " complete" : p.have ? "" : " empty")} style={{ "--col": c.color } as React.CSSProperties}>
                 <div className="profile-theme-head">
                   <strong>{c.name}</strong>
-                  {p.have === p.total ? <span className="profile-theme-done"><Check size={12} aria-hidden="true" /> 완성</span> : <small>{p.have}/{p.total}</small>}
+                  {p.have === p.total ? <span className="profile-theme-done"><Check size={12} aria-hidden="true" /> {tr("완성")}</span> : <small>{p.have}/{p.total}</small>}
                 </div>
-                <span className="profile-progress theme" role="progressbar" aria-label={`${c.name} 컬렉션 수집률`} aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.have}><i style={{ width: `${p.total ? (p.have / p.total) * 100 : 0}%` }} /></span>
-                <ul className="profile-theme-items" aria-label={`${c.name} 컬렉션 아이템`}>
+                <span className="profile-progress theme" role="progressbar" aria-label={tr("{name} 컬렉션 수집률", { name: c.name })} aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.have}><i style={{ width: `${p.total ? (p.have / p.total) * 100 : 0}%` }} /></span>
+                <ul className="profile-theme-items" aria-label={tr("{name} 컬렉션 아이템", { name: c.name })}>
                   {items.map((it) => (
-                    <li key={it.id} className={owned.has(it.id) ? "owned" : "missing"} title={`${it.name}${owned.has(it.id) ? "" : " (미보유)"}`}>
+                    <li key={it.id} className={owned.has(it.id) ? "owned" : "missing"} title={`${it.name}${owned.has(it.id) ? "" : tr(" (미보유)")}`}>
                       <ItemThumb item={it} size={40} />
-                      <span className="sr-only">{it.name} {owned.has(it.id) ? "보유" : "미보유"}</span>
+                      <span className="sr-only">{it.name} {owned.has(it.id) ? tr("보유") : tr("미보유")}</span>
                     </li>
                   ))}
                 </ul>
-                {p.synergyReady && <small className="profile-theme-synergy"><Sparkles size={11} aria-hidden="true" /> 시너지 사용 가능</small>}
+                {p.synergyReady && <small className="profile-theme-synergy"><Sparkles size={11} aria-hidden="true" /> {tr("시너지 사용 가능")}</small>}
               </li>
             ))}
           </ul>

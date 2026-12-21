@@ -4,6 +4,7 @@ import { appendFrame, newReplay, validateReplay, type Player, type Replay } from
 import { appendMultiAction, newMultiReplay, validateMultiReplay, type MultiReplay } from "../multi-replay";
 import { api, AccountError, session } from "../identity/account-client";
 import { encodeAction, playKibo, sanitizeKibo, type Kibo } from "./kibo";
+import { tr } from "../i18n/tm";
 
 /** REC-SYNC (D-263): turn this device's replays into account kibos and back. */
 
@@ -44,7 +45,7 @@ export function replayFromKibo(id: string, kibo: Kibo): Replay | null {
   const played = playKibo(kibo);
   if (!played || kibo.players.length !== 2) return null;
   try {
-    let replay = newReplay(createGame(kibo.seed, !kibo.legacy), kibo.players as [Player, Player], "요트 대국", kibo.legacy ? 1 : 2);
+    let replay = newReplay(createGame(kibo.seed, !kibo.legacy), kibo.players as [Player, Player], tr("요트 대국"), kibo.legacy ? 1 : 2);
     for (const a of played.actions) replay = appendFrame(replay, a);
     return validateReplay({ ...replay, metadata: { ...replay.metadata, id, createdAt: kibo.createdAt } });
   } catch {

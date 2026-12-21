@@ -2,13 +2,14 @@ import kernel from "./dp-kernel.json";
 import manifest from "./dp-manifest.json";
 import { categories, score, upper, total, type Game } from "./engine";
 import type { Decision, Candidate } from "./ai";
+import { tr } from "./i18n/tm";
 let table: Float64Array | null = null;
 let loading: Promise<void> | null = null;
 let index: Map<string, number> | null = null;
 export const dpTableBytes = 4096 * 64 * 8;
 export function setDPTable(bytes: ArrayBuffer) {
   if (bytes.byteLength !== dpTableBytes)
-    throw Error("DP 가치 테이블의 크기가 올바르지 않습니다.");
+    throw Error(tr("DP 가치 테이블의 크기가 올바르지 않습니다."));
   table = new Float64Array(bytes);
   if (
     !Number.isFinite(table[4095 * 64]) ||
@@ -16,7 +17,7 @@ export function setDPTable(bytes: ArrayBuffer) {
     table[4095 * 64] > 323
   ) {
     table = null;
-    throw Error("DP 가치 테이블을 검증할 수 없습니다.");
+    throw Error(tr("DP 가치 테이블을 검증할 수 없습니다."));
   }
 }
 export async function loadDP() {
@@ -26,7 +27,7 @@ export async function loadDP() {
     const response = await fetch(
       `${import.meta.env.BASE_URL}ai/${manifest.asset}`,
     );
-    if (!response.ok) throw Error(`DP 테이블 로드 실패 (${response.status})`);
+    if (!response.ok) throw Error(tr("DP 테이블 로드 실패 ({status})", { status: response.status }));
     const packed = await response.arrayBuffer();
     const header = new Uint8Array(packed);
     const bytes =
@@ -42,7 +43,7 @@ export async function loadDP() {
       (b) => b.toString(16).padStart(2, "0"),
     ).join("");
     if (hash !== manifest.sha256)
-      throw Error("DP 테이블의 무결성 검증에 실패했습니다.");
+      throw Error(tr("DP 테이블의 무결성 검증에 실패했습니다."));
     setDPTable(bytes);
   })();
   try {
@@ -53,7 +54,7 @@ export async function loadDP() {
   }
 }
 export function requireDPTable() {
-  if (!table) throw Error("DP 테이블을 먼저 로드해주세요.");
+  if (!table) throw Error(tr("DP 테이블을 먼저 로드해주세요."));
   return table;
 }
 export function dpFutureValue(mask: number, u: number) {
@@ -103,7 +104,7 @@ export function turnValues(mask: number, u: number, left: number) {
 }
 export function dpDecision(state: Game): Decision {
   if (state.done || !state.rolls)
-    throw Error("DP 판단에는 굴린 주사위가 필요합니다.");
+    throw Error(tr("DP 판단에는 굴린 주사위가 필요합니다."));
   const card = state.cards[state.player],
     u = Math.min(63, upper(card));
   const mask = categories.reduce(
@@ -154,7 +155,7 @@ export function dpDecision(state: Game): Decision {
       actions.push({
         decision: { type: "reroll", ids },
         candidate: {
-          label: `고정 ${kept.join("·") || "없음"}`,
+          label: tr("고정 {p0}", { p0: kept.join("·") || tr("없음") }),
           value: base + expected[h],
         },
       });
@@ -165,7 +166,7 @@ export function dpDecision(state: Game): Decision {
     ...best.decision,
     value: best.candidate.value,
     candidates: actions.map((a) => a.candidate),
-    note: "전체 게임 DP 기대 최종점수 · 독립 공정 주사위 모형 · Float64 수치 계산 (상대 승률 최적화 아님)",
+    note: tr("전체 게임 DP 기대 최종점수 · 독립 공정 주사위 모형 · Float64 수치 계산 (상대 승률 최적화 아님)"),
   };
 }
 
@@ -175,7 +176,7 @@ export type Choice =
 const partialIndex = new Map(kernel.states.map((v, i) => [v.join(""), i]));
 /** 0..31 stable-ID hold masks; 32..43 score categories. Illegal actions are -Infinity. */
 export function dpActionValues(state: Game): number[] {
-  if (state.done || !state.rolls) throw Error("굴린 주사위가 필요합니다.");
+  if (state.done || !state.rolls) throw Error(tr("굴린 주사위가 필요합니다."));
   const card = state.cards[state.player],
     u = Math.min(63, upper(card)),
     base = total(card);
@@ -211,18 +212,18 @@ export function dpActionValues(state: Game): number[] {
 export function choiceIndex(choice: Choice): number {
   if (choice.type === "score") {
     const c = categories.indexOf(choice.category);
-    if (c < 0) throw Error("알 수 없는 카테고리입니다.");
+    if (c < 0) throw Error(tr("알 수 없는 카테고리입니다."));
     return 32 + c;
   }
   if (
     new Set(choice.ids).size !== choice.ids.length ||
     choice.ids.some((id) => !Number.isInteger(id) || id < 0 || id > 4)
   )
-    throw Error("잘못된 고정 주사위입니다.");
+    throw Error(tr("잘못된 고정 주사위입니다."));
   return choice.ids.reduce((mask, id) => mask | (1 << id), 0);
 }
 export function dpActionValue(state: Game, choice: Choice) {
   const q = dpActionValues(state)[choiceIndex(choice)];
-  if (!Number.isFinite(q)) throw Error("불법 행동은 평가할 수 없습니다.");
+  if (!Number.isFinite(q)) throw Error(tr("불법 행동은 평가할 수 없습니다."));
   return q;
 }

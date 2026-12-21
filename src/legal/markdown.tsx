@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { tr } from "../i18n/tm";
 
 /**
  * A deliberately tiny Markdown subset for the policy texts (no HTML is ever interpreted):
@@ -44,8 +45,8 @@ function inline(text: string, values: Values, key: string): ReactNode[] {
       } else nodes.push(m[2]);
     } else if (m[4] !== undefined) {
       const value = values[m[4]];
-      nodes.push(value ? <span key={k}>{value}</span> : <mark key={k} className="legal-pending" data-pending={`operator.${m[4]}`}>미확정</mark>);
-    } else nodes.push(<mark key={k} className="legal-pending" data-pending={m[5].trim()} title={m[5].trim()}>확인 필요: {m[5].trim()}</mark>);
+      nodes.push(value ? <span key={k}>{value}</span> : <mark key={k} className="legal-pending" data-pending={`operator.${m[4]}`}>{tr("미확정")}</mark>);
+    } else nodes.push(<mark key={k} className="legal-pending" data-pending={m[5].trim()} title={m[5].trim()}>{tr("확인 필요:")} {m[5].trim()}</mark>);
     last = m.index! + m[0].length;
   }
   if (last < text.length) nodes.push(text.slice(last));

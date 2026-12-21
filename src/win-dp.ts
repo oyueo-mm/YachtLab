@@ -2,6 +2,7 @@ import kernel from "./dp-kernel.json";
 import { chanceValues } from "./dp";
 import { available, categories, total, upper, type Game } from "./engine";
 import type { Candidate, Decision } from "./ai";
+import { tr } from "./i18n/tm";
 
 // A last-round *competitive* solver, not a new full-game solution.
 // At earlier rounds the caller uses DP Expert. When the opponent has one
@@ -135,7 +136,7 @@ export function canUseWinDP(state: Game): boolean {
 }
 
 export function winDPDecision(state: Game): Decision | null {
-  if (state.done || !state.rolls) throw Error("Win DP 판단에는 굴린 주사위가 필요합니다.");
+  if (state.done || !state.rolls) throw Error(tr("Win DP 판단에는 굴린 주사위가 필요합니다."));
   const mine = state.cards[state.player], remaining = available(mine);
   if (remaining.length !== 1) return null;
   const opponent = opponentModel(state);
@@ -169,7 +170,7 @@ export function winDPDecision(state: Game): Decision | null {
     const win = chanceValues(plan.win[left - 1]);
     for (const hold of kernel.holds[d]) {
       if (hold < 210) candidates.push({
-        label: "고정 " + (kernel.states[hold].join("·") || "없음"),
+        label: tr("고정 ") + (kernel.states[hold].join("·") || tr("없음")),
         value: win[hold],
       });
     }
@@ -179,8 +180,8 @@ export function winDPDecision(state: Game): Decision | null {
     value: plan.win[left][d],
     candidates,
     note: opponent.exact
-      ? "마지막 턴 승리 확률 정확 DP · 승리 1 / 무승부 0.5"
-      : "마지막 턴 승리 확률 DP · 상대의 마지막 한 턴은 DP Expert 정책으로 모델링",
+      ? tr("마지막 턴 승리 확률 정확 DP · 승리 1 / 무승부 0.5")
+      : tr("마지막 턴 승리 확률 DP · 상대의 마지막 한 턴은 DP Expert 정책으로 모델링"),
   };
   if (chosen < 0) return { type: "score", category, ...common };
   const kept = [...kernel.states[chosen]];

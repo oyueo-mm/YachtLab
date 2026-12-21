@@ -1,6 +1,7 @@
 import { dpActionValues, dpDecision, dpFutureValue } from "./dp";
 import { available, bonus, categories, score, total, upper, type Game } from "./engine";
 import type { Candidate, Decision } from "./ai";
+import { tr } from "./i18n/tm";
 
 // Research-only DP-guided UCB scenario search. This deliberately uses a
 // *proxy* opponent final-score model: it is not a calibrated win probability.
@@ -15,7 +16,7 @@ const mask = (state: Game, p:number) => categories.reduce((m,c,i)=>m|(state.card
 const count = (m:number) => { let n=0;for(;m;m&=m-1)n++;return n; };
 const sigmoid = (x:number) => 1/(1+Math.exp(-Math.max(-30,Math.min(30,x))));
 export function researchGuidedDecision(state: Game, iterations=64): Decision {
-  if(state.done || !state.rolls) throw Error("굴림 후 상태만 평가할 수 있습니다.");
+  if(state.done || !state.rolls) throw Error(tr("굴림 후 상태만 평가할 수 있습니다."));
   const own=state.cards[state.player], ownMask=mask(state,state.player);
   if(count(ownMask)>3) return dpDecision(state);
   const q=dpActionValues(state), best=Math.max(...q);
@@ -42,7 +43,7 @@ export function researchGuidedDecision(state: Game, iterations=64): Decision {
       const held=d.ids.map(id=>dice[id]);
       dice=[...held,...Array.from({length:5-held.length},()=>Math.floor(rand()*6)+1)];
       rolls++;
-      if(rolls>3)throw Error("연구용 재굴림 한도 초과");
+      if(rolls>3)throw Error(tr("연구용 재굴림 한도 초과"));
     }
     const c=categories[category],p=score(dice,c),next={...own,[c]:p};
     const remaining=ownMask^(1<<category);
@@ -56,15 +57,15 @@ export function researchGuidedDecision(state: Game, iterations=64): Decision {
       const score=visits[j]===0?Infinity:sums[j]/visits[j]+Math.sqrt(1.5*Math.log(i+1)/visits[j])+0.02*(actions[j].value-best);
       if(score>highest){highest=score;chosen=j;}
     }
-    if(chosen<0)throw Error("선택할 수 없는 연구 행동");
+    if(chosen<0)throw Error(tr("선택할 수 없는 연구 행동"));
     visits[chosen]++;sums[chosen]+=rollout(actions[chosen].index);
   }
   const ranked=actions.map((a,i)=>({...a,visits:visits[i],mean:sums[i]/visits[i]})).sort((a,b)=>b.visits-a.visits||b.mean-a.mean);
   const pick=ranked[0], candidates:Candidate[]=ranked.map(a=>({
-    label:a.index>=32?categories[a.index-32]:"고정 "+state.dice.filter(d=>a.index&(1<<d.id)).map(d=>d.value).join("·"),
+    label:a.index>=32?categories[a.index-32]:tr("고정 ")+state.dice.filter(d=>a.index&(1<<d.id)).map(d=>d.value).join("·"),
     value:a.mean,visits:a.visits,
   }));
-  const note="연구용 DP-guided UCB · 이번 턴 확률 롤아웃 + DP 미래 기대점수 + 상대 점수 프록시(실제 승률 아님)";
+  const note=tr("연구용 DP-guided UCB · 이번 턴 확률 롤아웃 + DP 미래 기대점수 + 상대 점수 프록시(실제 승률 아님)");
   return pick.index>=32
     ?{type:"score",category:categories[pick.index-32],value:pick.mean,candidates,note}
     :{type:"reroll",ids:state.dice.filter(d=>pick.index&(1<<d.id)).map(d=>d.id),value:pick.mean,candidates,note};

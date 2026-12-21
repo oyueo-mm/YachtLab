@@ -12,6 +12,7 @@ import { ItemStage, ItemThumb, LevelTabs, tierLabel } from "../ItemViews";
 import { boardTheme } from "../../play/Looks";
 import { playSfx } from "../../sound";
 import { burstParticles, handDice, tierRank, type TierShow } from "./draw-show";
+import { tr } from "../../i18n/tm";
 
 /** The five tiers as a meter; tiers up to `step` are lit. It only ever shows the result the dice already made (never climbs ahead of it). */
 export function DrawLadder({ step, final }: { step: number; final: boolean }) {
@@ -164,7 +165,7 @@ export function DrawShowcase({ receipt, item, compact, canRepeat, repeatLabel, o
   if (stage3d && !compact) {
     // GACHA-ART-REFINE-2: no card over the item. Name, tier and type sit under the plinth on the stage itself; new / duplicate
     // is said once; Lv.1~3 is a small aside; the internal hand stays out of the main result (screen readers still get it).
-    const kind = item.category === "dice" ? "주사위" : item.category === "board" ? "보드판" : "";
+    const kind = item.category === "dice" ? tr("주사위") : item.category === "board" ? tr("보드판") : "";
     return (
       <div className={`draw-result draw-result-stage tier-${tier} ${duplicate ? "duplicate" : "fresh"}`} role="group" aria-label={t("draw.result.aria")}>
         <p className="drs-meta"><span className="drs-tier">{tierLabel(tier)}</span>{kind && <> · {kind}</>}</p>

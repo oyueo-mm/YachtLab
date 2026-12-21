@@ -6,6 +6,7 @@ import { mulberry32 } from "./generate";
 import { DuelSolver, sideOf, turnOf } from "./duel-solver";
 import { bestKeys, EndgameWin, expectedValues } from "./solver";
 import { EPS, KIND_NAMES, type DuelBank, LEVEL_NAMES, isDuelKind, keepKey, scoreKey, type Puzzle, type PuzzleBank, type PuzzleKind, type PuzzleLevel, type PuzzlePosition, type ValuedAction } from "./types";
+import { tr } from "../../i18n/tm";
 
 /**
  * DAILY-PUZZLE-PVP-1 — puzzles from a real 1:1 position in which BOTH players still have open categories.
@@ -121,7 +122,7 @@ const tick = (stats: DuelStats | undefined, key: string): null => {
 };
 /** First explanation line. `draw` (P(draw) of the best action) is known only after finalisation. */
 const answerLine = (labels: string[], value: number, draw: number | null) =>
-  `정답: ${labels.join(" / ")} — 승리 확률 ${pct(value)}` + (draw === null ? "." : ` (이길 확률 ${pct(value - draw / 2)} + 비길 확률 ${pct(draw)}의 절반).`);
+  tr("정답: {p0} — 승리 확률 {p1}", { p0: labels.join(" / "), p1: pct(value) }) + (draw === null ? "." : tr(" (이길 확률 {p0} + 비길 확률 {p1}의 절반).", { p0: pct(value - draw / 2), p1: pct(draw) }));
 const round6 = (a: ValuedAction[]) => a.map((v) => ({ key: v.key, label: v.label, value: +v.value.toFixed(6) }));
 
 /** Evaluate one rolled position. Returns a puzzle candidate, or null (and counts why in `stats`). */
@@ -189,23 +190,23 @@ export function duelCandidate(ctx: DuelContext, seat: 0 | 1, myCard: Card, oppCa
   const second = rest[0];
   const lines = [
     answerLine(labels(best), top.value, null),
-    ...(best.length > 1 ? [`최적 행동이 ${best.length}개예요. 어느 것을 골라도 정답이에요.`] : []),
-    `다음으로 좋은 ${second.label}: ${pct(second.value)} (−${pp(gap)}).`,
-    `양쪽이 모두 끝까지 승리 확률을 최대로 두는 정확 계산이에요. 상대가 기대점수만 보고 두는(DP Expert) 경우로 다시 계산해도 최선은 같아요(그 경우 승리 확률 ${pct(bestInD)}).`,
+    ...(best.length > 1 ? [tr("최적 행동이 {p0}개예요. 어느 것을 골라도 정답이에요.", { p0: best.length })] : []),
+    tr("다음으로 좋은 {label}: {p1} (−{p2}).", { label: second.label, p1: pct(second.value), p2: pp(gap) }),
+    tr("양쪽이 모두 끝까지 승리 확률을 최대로 두는 정확 계산이에요. 상대가 기대점수만 보고 두는(DP Expert) 경우로 다시 계산해도 최선은 같아요(그 경우 승리 확률 {p0}).", { p0: pct(bestInD) }),
   ];
   if (!evRight) {
     const evTop = M.find((v) => v.key === evBest[0])!;
-    lines.push(`기대 최종점수만 보면 "${evTop.label}"이 가장 좋지만(기대 ${fmt(EV[0].value)}점), 승리 확률은 ${pct(evTop.value)}로 ${pp(top.value - evTop.value)} 낮아요.`);
-    lines.push(status === "ahead" ? "앞설 때는 평균 점수보다 '리드를 지키는' 안정적인 선택이 유리해요." : status === "behind" ? "뒤질 때는 평균보다 '역전할 가능성'이 큰 선택이 유리해요." : "접전에서는 평균 점수와 승리 확률이 갈릴 수 있어요.");
-  } else lines.push("이 장면에서는 기대점수 최적 행동과 승리 확률 최적 행동이 같아요.");
-  if (bonusDecisive) lines.push("상단 보너스(+35)가 없다고 가정하면 최선의 행동이 달라져요(정확 계산). 이 장면은 보너스가 승부를 가르는 상황이에요.");
-  if (oppAware) lines.push("상대의 남은 칸을 '예상 점수 하나'로 줄여 계산하면 답이 달라져요(정확 계산). 상대가 어떤 칸을 남겼는지가 중요한 장면이에요.");
-  lines.push(`현재 나 ${total(myCard)}점, 상대 ${opp.s}점. 남은 칸 — 나: ${available(myCard).map((c) => names[c]).join(", ")} / 상대: ${available(oppCard).map((c) => names[c]).join(", ")}.`);
-  const model = "양쪽 최적 대응 정확 승리 확률(무승부 ½, 남은 칸 4개 이하 역진 귀납, 공정한 독립 주사위)";
+    lines.push(tr("기대 최종점수만 보면 \"{label}\"이 가장 좋지만(기대 {p1}점), 승리 확률은 {p2}로 {p3} 낮아요.", { label: evTop.label, p1: fmt(EV[0].value), p2: pct(evTop.value), p3: pp(top.value - evTop.value) }));
+    lines.push(status === "ahead" ? tr("앞설 때는 평균 점수보다 '리드를 지키는' 안정적인 선택이 유리해요.") : status === "behind" ? tr("뒤질 때는 평균보다 '역전할 가능성'이 큰 선택이 유리해요.") : tr("접전에서는 평균 점수와 승리 확률이 갈릴 수 있어요."));
+  } else lines.push(tr("이 장면에서는 기대점수 최적 행동과 승리 확률 최적 행동이 같아요."));
+  if (bonusDecisive) lines.push(tr("상단 보너스(+35)가 없다고 가정하면 최선의 행동이 달라져요(정확 계산). 이 장면은 보너스가 승부를 가르는 상황이에요."));
+  if (oppAware) lines.push(tr("상대의 남은 칸을 '예상 점수 하나'로 줄여 계산하면 답이 달라져요(정확 계산). 상대가 어떤 칸을 남겼는지가 중요한 장면이에요."));
+  lines.push(tr("현재 나 {p0}점, 상대 {s}점. 남은 칸 — 나: {p2} / 상대: {p3}.", { p0: total(myCard), s: opp.s, p2: available(myCard).map((c) => names[c]).join(", "), p3: available(oppCard).map((c) => names[c]).join(", ") }));
+  const model = tr("양쪽 최적 대응 정확 승리 확률(무승부 ½, 남은 칸 4개 이하 역진 귀납, 공정한 독립 주사위)");
   const fingerprint = ["duel", seat, [...dice].sort().join(""), rollsLeft, categories.map((c) => myCard[c] ?? "-").join(","), categories.map((c) => oppCard[c] ?? "-").join(",")].join("|");
   return {
     id: "", level, kind, objective: "win", title: `${KIND_NAMES[kind]} · ${LEVEL_NAMES[level]}`,
-    prompt: `상대와 점수를 겨루는 중이에요. ${seat === 0 ? "이번 라운드는 내가 먼저 둬요." : "상대가 이번 라운드를 먼저 마쳤어요."} 이길 확률을 가장 높이는 행동은?`,
+    prompt: tr("상대와 점수를 겨루는 중이에요. {p0} 이길 확률을 가장 높이는 행동은?", { p0: seat === 0 ? tr("이번 라운드는 내가 먼저 둬요.") : tr("상대가 이번 라운드를 먼저 마쳤어요.") }),
     position, method: "exact", source,
     key: { best, values: round6(M), unit: "%", explanation: lines, expected: round6(EV), model, duel: { draw: {}, vsDpExpert: round6(D), tags } },
     fingerprint,

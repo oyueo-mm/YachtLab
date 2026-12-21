@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, getLocale, type Locale } from "./locale";
+import { interpolate, keyStore, type Params } from "./store";
 import { dailyKo } from "./daily";
 import { reviewSummaryKo } from "./review-summary";
 import { reviewMultiKo } from "./review-multi";
@@ -68,34 +69,21 @@ export const ko = {
 
 export type MessageKey = keyof typeof ko;
 export type Messages = Partial<Record<MessageKey, string>>;
-export type Params = Record<string, string | number>;
+export type { Params } from "./store";
 
-const catalogues: Record<Locale, Messages> = { ko, en: {}, ja: {}, "zh-Hans": {}, "zh-Hant": {}, es: {}, de: {}, fr: {}, pt: {} };
-
-/** Lazy loaders: a locale's catalogue is its own chunk, fetched only when that language is active. */
-const loaders: Partial<Record<Locale, () => Promise<{ default: Messages }>>> = {
-  en: () => import("./en"),
-};
-
-/** Loads and registers the catalogue of `locale` (no-op for Korean and for locales without a catalogue yet). */
-export async function loadLocale(locale: Locale): Promise<void> {
-  const load = loaders[locale];
-  if (load) registerMessages(locale, (await load()).default);
-}
-
-/** Registers (or replaces) the messages of a locale; used by lazily loaded dictionaries. */
+/** Registers (or replaces) the messages of a locale; used by lazily loaded dictionaries (see boot.ts). */
 export function registerMessages(locale: Locale, messages: Messages): void {
-  catalogues[locale] = messages;
+  keyStore[locale] = messages as Record<string, string>;
 }
 
-function interpolate(template: string, params?: Params): string {
-  if (!params) return template;
-  return template.replace(/\{(\w+)\}/g, (whole, name: string) => (name in params ? String(params[name]) : whole));
+function lookup(key: string, locale: Locale): string | undefined {
+  if (locale === DEFAULT_LOCALE) return (ko as Record<string, string>)[key];
+  return keyStore[locale]?.[key] ?? keyStore.en?.[key] ?? (ko as Record<string, string>)[key];
 }
 
 /** Translates `key` in the active locale (fallback: Korean). Unknown params are left as `{name}`. */
 export function t(key: MessageKey, params?: Params, locale: Locale = getLocale()): string {
-  const text = catalogues[locale][key] ?? catalogues[DEFAULT_LOCALE][key] ?? key;
+  const text = lookup(key, locale) ?? key;
   return interpolate(text, params);
 }
 
@@ -105,6 +93,6 @@ export function t(key: MessageKey, params?: Params, locale: Locale = getLocale()
  */
 export function errorText(reply: { code?: string; message?: string }, locale: Locale = getLocale()): string {
   const key = ("err." + (reply.code ?? "")) as MessageKey;
-  if (reply.code && (catalogues[locale][key] ?? catalogues[DEFAULT_LOCALE][key])) return t(key, undefined, locale);
+  if (reply.code && lookup(key, locale)) return t(key, undefined, locale);
   return reply.message ?? reply.code ?? "";
 }

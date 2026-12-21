@@ -7,6 +7,7 @@ import { humanAITiming, playbackDelay } from "./playback";
 import { decideV5 } from "./product-ai/worker-client";
 import { productV4, v5TrialEnabled } from "./product-ai/models";
 import { waitForDice } from "./dice-motion";
+import { tr } from "./i18n/tm";
 export function useHumanTurn({
   stateRef,
   algorithm,
@@ -80,14 +81,14 @@ export function useHumanTurn({
           if (!valid()) return;
           commit({ type: "roll" });
           pendingRoll.current = false;
-          setCaption("나머지 주사위를 다시 굴렸습니다");
+          setCaption(tr("나머지 주사위를 다시 굴렸습니다"));
           await playbackDelay(T.reroll, signal);
           await waitForDice(signal);
         }
         if (!valid()) return;
         if (!stateRef.current.rolls) {
           commit({ type: "roll" });
-          setCaption("주사위를 굴렸습니다");
+          setCaption(tr("주사위를 굴렸습니다"));
           await playbackDelay(T.firstRoll, signal);
           await waitForDice(signal);
         }
@@ -105,13 +106,13 @@ export function useHumanTurn({
             skipTrial.current = cancel;
             try {
               const response = await decideV5(stateRef.current, (phase) => {
-                if (valid()) setModelStatus(phase === "cache" ? "AI 데이터 확인 중…" : "AI 모델 준비 중…");
+                if (valid()) setModelStatus(phase === "cache" ? tr("AI 데이터 확인 중…") : tr("AI 모델 준비 중…"));
               }, request.signal);
               decision = response.decision;
             } catch {
               if (!valid()) return;
               fallback.current = true;
-              setCaption("기존 매우 어려움 AI로 계속합니다.");
+              setCaption(tr("기존 매우 어려움 AI로 계속합니다."));
             } finally {
               signal.removeEventListener("abort", cancel);
               if (skipTrial.current === cancel) {
@@ -145,14 +146,14 @@ export function useHumanTurn({
             );
             setCaption(
               values.length
-                ? `${values.join("·")} 주사위 ${values.length}개를 고정했습니다`
-                : "모든 주사위를 다시 굴립니다",
+                ? tr("{p0} 주사위 {p1}개를 고정했습니다", { p0: values.join("·"), p1: values.length })
+                : tr("모든 주사위를 다시 굴립니다"),
             );
             await playbackDelay(T.hold, signal);
             if (!valid()) return;
             commit({ type: "roll" });
             pendingRoll.current = false;
-            setCaption("나머지 주사위를 다시 굴렸습니다");
+            setCaption(tr("나머지 주사위를 다시 굴렸습니다"));
             await playbackDelay(T.reroll, signal);
             await waitForDice(signal);
           } else {
@@ -165,7 +166,7 @@ export function useHumanTurn({
             );
             commit({ type: "score", category: d.category }, d);
             setPreviewScore(null);
-            setCaption(`${names[d.category]}에 ${points}점 기록`);
+            setCaption(tr("{p0}에 {points}점 기록", { p0: names[d.category], points }));
             await playbackDelay(T.score, signal);
             break;
           }

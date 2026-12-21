@@ -39,6 +39,7 @@ import {
 } from "./replay-storage";
 import { total, type Game } from "./engine";
 import type { Choice } from "./dp";
+import { tr } from "./i18n/tm";
 export type AnalysisSource = {
   state: Game;
   actual?: Choice;
@@ -128,7 +129,7 @@ export default function ReplayViewer({
     setView(clone(r));
     setIndex(0);
     setPlaying(false);
-    setMessage("기보를 열었습니다. 진행 중 대국은 바뀌지 않습니다.");
+    setMessage(tr("기보를 열었습니다. 진행 중 대국은 바뀌지 않습니다."));
   };
   const frame = view.frames[index],
     state = frame.state;
@@ -156,17 +157,17 @@ export default function ReplayViewer({
     <dialog
       ref={dialog}
       className="replay-modal"
-      aria-label="기보 보기"
+      aria-label={tr("기보 보기")}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
       }}
     >
       <div className="replay-heading">
-        <h2>기보 보기</h2>
+        <h2>{tr("기보 보기")}</h2>
         <button
           className="icon-button"
-          aria-label="기보 닫기"
+          aria-label={tr("기보 닫기")}
           onClick={onClose}
         >
           <X size={20} />
@@ -174,7 +175,7 @@ export default function ReplayViewer({
       </div>
       <div className="replay-tools">
         <input
-          aria-label="기보 이름"
+          aria-label={tr("기보 이름")}
           value={view.metadata.name}
           maxLength={80}
           onChange={(e) =>
@@ -190,13 +191,13 @@ export default function ReplayViewer({
           onClick={() =>
             perform(async () => {
               await saveReplay(view);
-              setMessage("브라우저에 기보를 저장했습니다.");
+              setMessage(tr("브라우저에 기보를 저장했습니다."));
               await refresh();
             })
           }
         >
           <Save size={15} />
-          저장
+          {tr("저장")}
         </button>
         <button
           className="secondary"
@@ -209,22 +210,22 @@ export default function ReplayViewer({
           }}
         >
           <Download size={15} />
-          JSON 내보내기
+          {tr("JSON 내보내기")}
         </button>
         <label className="secondary file-button">
           <Upload size={15} />
-          JSON 불러오기
+          {tr("JSON 불러오기")}
           <input
             type="file"
             accept="application/json,.json"
-            aria-label="기보 JSON 불러오기"
+            aria-label={tr("기보 JSON 불러오기")}
             onChange={async (e) => {
               const file = e.target.files?.[0];
               e.target.value = "";
               if (!file) return;
               try {
                 if (file.size > replayLimit)
-                  throw Error("기보 파일은 8MiB 이하여야 합니다.");
+                  throw Error(tr("기보 파일은 8MiB 이하여야 합니다."));
                 open(parseReplay(await file.text()));
                 setError("");
               } catch (error) {
@@ -240,7 +241,7 @@ export default function ReplayViewer({
             void refresh();
           }}
         >
-          저장된 기보
+          {tr("저장된 기보")}
         </button>
       </div>
       {error && (
@@ -254,16 +255,15 @@ export default function ReplayViewer({
         </p>
       )}
       {libraryOpen && (
-        <section className="replay-library panel" aria-label="저장된 기보">
+        <section className="replay-library panel" aria-label={tr("저장된 기보")}>
           <p className="small-note">
-            브라우저 데이터 삭제 시 사라질 수 있습니다. JSON으로도 보존할 수
-            있습니다.
+            {tr("브라우저 데이터 삭제 시 사라질 수 있습니다. JSON으로도 보존할 수 있습니다.")}
           </p>
-          {!library.length && <p>저장된 기보가 없습니다.</p>}
+          {!library.length && <p>{tr("저장된 기보가 없습니다.")}</p>}
           {library.map((r) => (
             <div key={r.metadata.id}>
               <input
-                aria-label={`저장 이름 ${r.metadata.name}`}
+                aria-label={tr("저장 이름 {name}", { name: r.metadata.name })}
                 defaultValue={r.metadata.name}
                 maxLength={80}
                 onBlur={(e) => {
@@ -276,26 +276,26 @@ export default function ReplayViewer({
                 }}
               />
               <span>
-                {r.finalState.round}라운드 · {total(r.finalState.cards[0])}:
-                {total(r.finalState.cards[1])} · {r.frames.length - 1}수 ·{" "}
-                {r.finalState.done ? "종료" : "진행 중"}
+                {r.finalState.round}{tr("라운드 ·")} {total(r.finalState.cards[0])}:
+                {total(r.finalState.cards[1])} · {r.frames.length - 1}{tr("수 ·")}{" "}
+                {r.finalState.done ? tr("종료") : tr("진행 중")}
               </span>
               <time>
                 {new Date(r.metadata.createdAt).toLocaleString(localeTag())}
               </time>
               <button className="text-button" onClick={() => open(r)}>
-                열기
+                {tr("열기")}
               </button>
               <button
                 className="icon-button"
-                aria-label={`${r.metadata.name} 내보내기`}
+                aria-label={tr("{name} 내보내기", { name: r.metadata.name })}
                 onClick={() => downloadReplay(r)}
               >
                 <Download size={15} />
               </button>
               <button
                 className="icon-button"
-                aria-label={`${r.metadata.name} 삭제`}
+                aria-label={tr("{name} 삭제", { name: r.metadata.name })}
                 onClick={() =>
                   perform(async () => {
                     await deleteReplay(r.metadata.id);
@@ -310,19 +310,19 @@ export default function ReplayViewer({
         </section>
       )}
       <div className="replay-position">
-        {state.round}라운드 · {frame.actorName ?? labels[frame.actor]} ·{" "}
+        {state.round}{tr("라운드 ·")} {frame.actorName ?? labels[frame.actor]} ·{" "}
         {actionText(frame.action, state, frame.actor)}{" "}
         <span>
-          {index} / {view.frames.length - 1}수
+          {index} / {view.frames.length - 1}{tr("수")}
         </span>
       </div>
       <div className="replay-board-grid">
         <section className="game-board">
           <div className="board-top">
             <span>
-              {labels[state.player]} · {state.done ? "종료" : "차례"}
+              {labels[state.player]} · {state.done ? tr("종료") : tr("차례")}
             </span>
-            <span>굴림 {state.rolls} / 3</span>
+            <span>{tr("굴림")} {state.rolls} / 3</span>
           </div>
           <Dice state={state} />
         </section>
@@ -332,14 +332,14 @@ export default function ReplayViewer({
         <div className="playback-buttons">
           <button
             className="icon-button"
-            aria-label="기보 처음"
+            aria-label={tr("기보 처음")}
             onClick={() => step(0)}
           >
             <ChevronsLeft size={18} />
           </button>
           <button
             className="icon-button"
-            aria-label="기보 이전"
+            aria-label={tr("기보 이전")}
             disabled={index === 0}
             onClick={() => step(index - 1)}
           >
@@ -347,7 +347,7 @@ export default function ReplayViewer({
           </button>
           <button
             className="primary circle"
-            aria-label={playing ? "기보 일시정지" : "기보 재생"}
+            aria-label={playing ? tr("기보 일시정지") : tr("기보 재생")}
             onClick={() => {
               if (index === view.frames.length - 1) setIndex(0);
               setPlaying(!playing);
@@ -357,7 +357,7 @@ export default function ReplayViewer({
           </button>
           <button
             className="icon-button"
-            aria-label="기보 다음"
+            aria-label={tr("기보 다음")}
             disabled={index === view.frames.length - 1}
             onClick={() => step(index + 1)}
           >
@@ -365,13 +365,13 @@ export default function ReplayViewer({
           </button>
           <button
             className="icon-button"
-            aria-label="기보 마지막"
+            aria-label={tr("기보 마지막")}
             onClick={() => step(view.frames.length - 1)}
           >
             <ChevronsRight size={18} />
           </button>
           <select
-            aria-label="기보 재생 속도"
+            aria-label={tr("기보 재생 속도")}
             value={speed}
             onChange={(e) => setSpeed(e.target.value)}
           >
@@ -384,7 +384,7 @@ export default function ReplayViewer({
         </div>
         <input
           type="range"
-          aria-label="기보 타임라인"
+          aria-label={tr("기보 타임라인")}
           min={0}
           max={view.frames.length - 1}
           value={index}
@@ -416,7 +416,7 @@ export default function ReplayViewer({
           }
         >
           <GitBranch size={16} />
-          AI 아레나에서 이어하기
+          {tr("AI 아레나에서 이어하기")}
         </button>}
         {view.finalState.done && <ReviewLauncher source={() => fromReplay(view)} />}
           {researchToolsEnabled() && <button
@@ -434,12 +434,12 @@ export default function ReplayViewer({
                     : action.type === "hold"
                       ? { type: "reroll", ids: clone(action.ids) }
                       : undefined,
-                label: `${state.round}라운드 · ${frame.actorName ?? labels[frame.actor]} · ${actionText(action, state, frame.actor)}`,
+                label: tr("{round}라운드 · {p1} · {p2}", { round: state.round, p1: frame.actorName ?? labels[frame.actor], p2: actionText(action, state, frame.actor) }),
               });
             })
           }
         >
-          <FlaskConical size={16} />이 수를 분석하기
+          <FlaskConical size={16} />{tr("이 수를 분석하기")}
         </button>}
       </div>
     </dialog>

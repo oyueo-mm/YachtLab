@@ -1,4 +1,5 @@
 import { api, session } from "../identity/account-client";
+import { tr } from "../i18n/tm";
 
 /**
  * Friend requests from anywhere in the game (A4): one behaviour for an opponent's profile in a match,
@@ -127,7 +128,7 @@ export async function loadRelation(server: string, userId: string, api: FriendAp
 }
 
 export type SendOutcome = { ok: true; relation: "friend" | "outgoing" | "incoming" | "blocked" | "self" | "none"; sent: boolean } | { ok: false; message: string };
-export const MANUAL_ADD_MESSAGE = "친구 요청은 상대의 친구 코드로 보낼 수 있어요. 친구 화면에서 코드를 입력해 주세요.";
+export const MANUAL_ADD_MESSAGE = tr("친구 요청은 상대의 친구 코드로 보낼 수 있어요. 친구 화면에서 코드를 입력해 주세요.");
 /**
  * Send ONE friend request, only to a server-verified person who is currently "none". Never sends when
  * the person is already a friend, already asked (either way), blocked, yourself or unresolved; a second
@@ -142,17 +143,17 @@ export async function sendFriendRequest(server: string, userId: string, api: Fri
   const p = (slot.p = (async (): Promise<SendOutcome> => {
     try {
       const now = await loadRelation(server, userId, api, true); // fresh: someone may have asked meanwhile
-      if (syncScope() !== start) return { ok: false, message: "계정이 바뀌어 요청을 보내지 않았어요." };
+      if (syncScope() !== start) return { ok: false, message: tr("계정이 바뀌어 요청을 보내지 않았어요.") };
       if (now.relation === "unresolved" || !now.code) return { ok: false, message: MANUAL_ADD_MESSAGE };
       if (now.relation !== "none") return { ok: true, relation: now.relation, sent: false };
       const r = await api.request(now.code);
-      if (syncScope() !== start) return { ok: false, message: "계정이 바뀌어 결과를 반영하지 않았어요." }; // late answer of the old account
+      if (syncScope() !== start) return { ok: false, message: tr("계정이 바뀌어 결과를 반영하지 않았어요.") }; // late answer of the old account
       const relation = r.status === "friends" ? "friend" : "outgoing";
       cache.set(key(server, userId), { at: Date.now(), value: { ...now, relation } });
       notify();
       return { ok: true, relation, sent: true };
     } catch (e) {
-      return { ok: false, message: e instanceof Error ? e.message : "친구 요청을 보내지 못했어요." };
+      return { ok: false, message: e instanceof Error ? e.message : tr("친구 요청을 보내지 못했어요.") };
     } finally {
       if (inflight.get(k) === slot.p) inflight.delete(k);
     }

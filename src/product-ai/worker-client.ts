@@ -3,6 +3,7 @@ import type { MultiReviewMatch } from "../review/multi/model";
 import type { Game } from "../engine";
 import { publicDecisionState } from "./models";
 import type { Request, Response } from "./product-worker";
+import { tr } from "../i18n/tm";
 
 let worker: Worker | undefined;
 let nextId = 0;
@@ -20,15 +21,15 @@ function stop(error: Error) {
 
 function keepAlive() {
   clearTimeout(idle);
-  if (!pending.size) idle = setTimeout(() => stop(Error("AI 작업이 종료되었어요.")), 120_000);
+  if (!pending.size) idle = setTimeout(() => stop(Error(tr("AI 작업이 종료되었어요."))), 120_000);
 }
 
 function getWorker() {
   if (worker) return worker;
   worker = new Worker(new URL("./product-worker.ts", import.meta.url), { type: "module" });
   worker.onmessage = ({ data }: MessageEvent<Response>) => pending.get(data.id)?.receive(data);
-  worker.onerror = (event) => { event.preventDefault(); stop(Error("AI 계산 작업이 중단됐어요.")); };
-  worker.onmessageerror = () => stop(Error("AI 계산 응답을 읽을 수 없어요."));
+  worker.onerror = (event) => { event.preventDefault(); stop(Error(tr("AI 계산 작업이 중단됐어요."))); };
+  worker.onmessageerror = () => stop(Error(tr("AI 계산 응답을 읽을 수 없어요.")));
   return worker;
 }
 
@@ -44,8 +45,8 @@ function submit<T extends Terminal>(
     if (signal.aborted) return reject(signal.reason);
     const id = ++nextId;
     const timer = window.setTimeout(() => {
-      if (request.type !== "decide") cancelReview(Error("리뷰 분석 시간이 초과됐어요."));
-      else stop(Error("AI 준비 시간이 초과됐어요."));
+      if (request.type !== "decide") cancelReview(Error(tr("리뷰 분석 시간이 초과됐어요.")));
+      else stop(Error(tr("AI 준비 시간이 초과됐어요.")));
     }, 45_000);
     const clean = () => {
       window.clearTimeout(timer);

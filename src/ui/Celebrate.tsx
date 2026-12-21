@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
 import type { Celebration } from "../game-feel";
+import { tr } from "../i18n/tm";
 
 /**
  * Brief visual cue for the upper-bonus sound (sound is never the only signal).
@@ -10,7 +11,7 @@ export function Celebrate({ value }: { value: Celebration }) {
   return (
     <div key={value.key} className="celebrate celebrate-bonus" role="status">
       <Star size={20} aria-hidden="true" />
-      <span>상단 보너스 +35</span>
+      <span>{tr("상단 보너스 +35")}</span>
     </div>
   );
 }

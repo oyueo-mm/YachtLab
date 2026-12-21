@@ -8,6 +8,7 @@
  * user), then issues the grant in the account object.
  */
 import type { GrantRequest } from "../../../worker/src/grants";
+import { tr } from "../../i18n/tm";
 
 export type CodeDef = {
   /** Stable id (also the tx id suffix). */
@@ -39,11 +40,11 @@ export type CodeCheck = { ok: true; request: GrantRequest } | { ok: false; code:
 
 /** Pure check of one code for one account. `redeemed` is the global count reserved so far. */
 export function checkCode(def: CodeDef | null, now: number, account: { createdAt: number }, redeemed: number): CodeCheck {
-  if (!def) return { ok: false, code: "UNKNOWN", message: "없는 코드예요." };
-  if (now < def.start) return { ok: false, code: "NOT_STARTED", message: "아직 사용할 수 없는 코드예요." };
-  if (now >= def.end) return { ok: false, code: "ENDED", message: "사용 기간이 끝난 코드예요." };
-  if (def.maxRedemptions !== null && redeemed >= def.maxRedemptions) return { ok: false, code: "SOLD_OUT", message: "모두 사용된 코드예요." };
-  if (def.accountCreatedBefore != null && account.createdAt >= def.accountCreatedBefore) return { ok: false, code: "NOT_ELIGIBLE", message: "이 코드를 사용할 수 없는 계정이에요." };
+  if (!def) return { ok: false, code: "UNKNOWN", message: tr("없는 코드예요.") };
+  if (now < def.start) return { ok: false, code: "NOT_STARTED", message: tr("아직 사용할 수 없는 코드예요.") };
+  if (now >= def.end) return { ok: false, code: "ENDED", message: tr("사용 기간이 끝난 코드예요.") };
+  if (def.maxRedemptions !== null && redeemed >= def.maxRedemptions) return { ok: false, code: "SOLD_OUT", message: tr("모두 사용된 코드예요.") };
+  if (def.accountCreatedBefore != null && account.createdAt >= def.accountCreatedBefore) return { ok: false, code: "NOT_ELIGIBLE", message: tr("이 코드를 사용할 수 없는 계정이에요.") };
   return {
     ok: true,
     request: { txId: `code:${def.id}`, source: "redeem-code", coins: def.coins, gems: def.gems, items: def.items ?? [], policyVersion: def.policyVersion, label: def.label, actor: "system", delivery: "direct", ref: def.id },

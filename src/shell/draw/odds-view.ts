@@ -1,6 +1,7 @@
 import { localeTag } from "../../i18n/locale";
 import { itemById } from "../../economy/live/catalog";
 import { HANDS, drawOdds, enumerateDrawHands, mergedSeasonsAt, type DrawHand, type DrawPool, type DrawTier } from "../../economy/live/draw";
+import { tr } from "../../i18n/tm";
 
 /**
  * What the draw screen shows about odds (DRAW-UI, D-270). Everything is read from `drawOdds(pool)`, the
@@ -68,7 +69,7 @@ export function formatChance(p: number): string {
   if (!(p > 0)) return "0%";
   if (p >= 1) return "100%";
   const percent = p * 100;
-  if (percent < FLOOR) return `${FLOOR}% 미만`;
+  if (percent < FLOOR) return tr("{FLOOR}% 미만", { FLOOR });
   if (percent >= 1) {
     const text = wide.format(percent);
     // 99.96% must not read as 100% while it is not certain.

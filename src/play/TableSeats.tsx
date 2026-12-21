@@ -4,6 +4,7 @@ import type { Card } from "../engine";
 import type { PublicLook } from "../economy/live/catalog";
 import { ScoreTotal } from "../ui/GameMoments";
 import { ProfileAvatar, PlayerTag, toneOf } from "./Looks";
+import { tr } from "../i18n/tm";
 
 /**
  * MULTI-UX (NEXT-4 Track B, D-520): the players of a 3+ seat table, drawn INSIDE the board's top edge —
@@ -50,7 +51,7 @@ export function seatDensity(count: number): "full" | "mini" | "focus" {
   return count <= 4 ? "full" : count <= 8 ? "mini" : "focus";
 }
 
-export function TableSeats({ players, me, turn, finished, looks, online, stateOf, feed, hiddenFeed, onPick, picked, pickLabel = "프로필 보기", timeLeft, standings }: {
+export function TableSeats({ players, me, turn, finished, looks, online, stateOf, feed, hiddenFeed, onPick, picked, pickLabel = tr("프로필 보기"), timeLeft, standings }: {
   players: TableSeat[];
   /** My player id; null/"" for spectators and local games (seat order kept, nothing labelled "나"). */
   me: string | null;
@@ -101,8 +102,8 @@ export function TableSeats({ players, me, turn, finished, looks, online, stateOf
     const current = state?.kind === "turn";
     const away = !!online && !online.includes(p.playerId) && !out;
     const rank = ranks.get(p.playerId) ?? 0;
-    const stateText = state?.kind === "turn" ? "차례" : state?.kind === "playing" ? `굴림 ${state.rolls}` : state?.kind === "recorded" ? "기록" : state?.kind === "out" ? "기권" : "";
-    const label = `${p.name}${mine ? " (나)" : ""}, ${out ? "기권" : `${rank}위`}, ${p.total}점${stateText && stateText !== "기권" ? ", " + stateText : ""}${away ? ", 연결 끊김" : ""}${onPick ? " · " + pickLabel : ""}`;
+    const stateText = state?.kind === "turn" ? tr("차례") : state?.kind === "playing" ? tr("굴림 {rolls}", { rolls: state.rolls }) : state?.kind === "recorded" ? tr("기록") : state?.kind === "out" ? tr("기권") : "";
+    const label = tr("{name}{p1}, {p2}, {total}점{p4}{p5}{p6}", { name: p.name, p1: mine ? tr(" (나)") : "", p2: out ? tr("기권") : tr("{rank}위", { rank }), total: p.total, p4: stateText && stateText !== "기권" ? ", " + stateText : "", p5: away ? tr(", 연결 끊김") : "", p6: onPick ? " · " + pickLabel : "" });
     const inner = (
       <>
         <span className="seat-avatar">
@@ -112,15 +113,15 @@ export function TableSeats({ players, me, turn, finished, looks, online, stateOf
         <span className="seat-text" aria-hidden="true">
           <PlayerTag name={p.name} look={looks[p.playerId]} me={mine} compact tone={tone} />
           <span className="seat-line">
-            {mine && <em className="seat-me">나</em>}
-            {!out && <span className="seat-rank-text">{rank}위</span>}
+            {mine && <em className="seat-me">{tr("나")}</em>}
+            {!out && <span className="seat-rank-text">{rank}{tr("위")}</span>}
             {stateText && <i className={"seat-state state-" + state!.kind}>{stateText}</i>}
-            {away && <WifiOff size={11} aria-label="연결 끊김" />}
+            {away && <WifiOff size={11} aria-label={tr("연결 끊김")} />}
           </span>
         </span>
         <strong aria-hidden="true">
           <ScoreTotal value={p.total} />
-          <small>점</small>
+          <small>{tr("점")}</small>
         </strong>
         {current && timeLeft != null && <span className="seat-time" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(1, timeLeft)) * 100}%` }} /></span>}
       </>
@@ -142,11 +143,11 @@ export function TableSeats({ players, me, turn, finished, looks, online, stateOf
     );
   };
   return (
-    <div className="seat-bar multi-seats" data-density={density} data-count={players.length} ref={box} aria-label="참가자" role="group">
+    <div className="seat-bar multi-seats" data-density={density} data-count={players.length} ref={box} aria-label={tr("참가자")} role="group">
       {shown.map(chip)}
       {density === "focus" && (
         <div className="social-seat seat-chip multi-seat seat-more">
-          <button type="button" className="seat-chip-main" aria-expanded={open} aria-label={`나머지 ${hidden.length}명 · 전체 순위 ${open ? "닫기" : "보기"}`} onClick={() => setOpen((v) => !v)}>
+          <button type="button" className="seat-chip-main" aria-expanded={open} aria-label={tr("나머지 {p0}명 · 전체 순위 {p1}", { p0: hidden.length, p1: open ? tr("닫기") : tr("보기") })} onClick={() => setOpen((v) => !v)}>
             <span className="seat-more-faces" aria-hidden="true">
               {hidden.slice(0, 3).map(({ p, i }) => <ProfileAvatar key={p.playerId} look={looks[p.playerId]} tone={toneOf(i, false, Math.max(0, meIndex))} />)}
             </span>

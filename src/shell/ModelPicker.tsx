@@ -1,8 +1,9 @@
 import { useId, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { familyLabels, modelInfo, modelRegistry, type ModelFamily, type ModelId, type ModelStatus } from "../model-catalog";
+import { tr } from "../i18n/tm";
 
-const statusLabel: Record<ModelStatus, string> = { playable: "대전 가능", conditional: "조건부", research: "연구 전용" };
+const statusLabel: Record<ModelStatus, string> = { playable: tr("대전 가능"), conditional: tr("조건부"), research: tr("연구 전용") };
 const families = Object.keys(familyLabels) as ModelFamily[];
 
 /**
@@ -31,21 +32,21 @@ export function ModelPicker({ value, onChange }: { value: ModelId; onChange: (id
   return (
     <div className="model-picker">
       <p className="setup-note">
-        전체 {modelRegistry.length}개 · 대전 가능 {counts.playable} · 조건부 {counts.conditional} · 연구 전용 {counts.research}. 분류는 알고리즘 유형이며 강함 순서가 아니에요.
+        {tr("전체")} {modelRegistry.length}{tr("개 · 대전 가능")} {counts.playable} {tr("· 조건부")} {counts.conditional} {tr("· 연구 전용")} {counts.research}{tr(". 분류는 알고리즘 유형이며 강함 순서가 아니에요.")}
       </p>
       <label className="model-search">
         <Search size={16} aria-hidden="true" />
-        <input type="search" aria-label="모델 검색" placeholder="이름·설명으로 검색" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input type="search" aria-label={tr("모델 검색")} placeholder={tr("이름·설명으로 검색")} value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
-      <div className="model-families" role="group" aria-label="알고리즘 유형">
+      <div className="model-families" role="group" aria-label={tr("알고리즘 유형")}>
         {(["all", ...families] as const).map((f) => (
           <button type="button" key={f} aria-pressed={family === f} onClick={() => setFamily(f)}>
-            {f === "all" ? "전체" : familyLabels[f]}
+            {f === "all" ? tr("전체") : familyLabels[f]}
           </button>
         ))}
       </div>
-      <div className="model-list" role="radiogroup" aria-label="연구용 알고리즘">
-        {list.length === 0 && <p className="setup-note">검색 결과가 없어요.</p>}
+      <div className="model-list" role="radiogroup" aria-label={tr("연구용 알고리즘")}>
+        {list.length === 0 && <p className="setup-note">{tr("검색 결과가 없어요.")}</p>}
         {list.map((m) => {
           const disabled = m.status === "research";
           return (
@@ -57,29 +58,29 @@ export function ModelPicker({ value, onChange }: { value: ModelId; onChange: (id
               </span>
               <span className="model-item-meta">{familyLabels[m.family]}</span>
               <span className="model-item-desc">{m.description}</span>
-              {disabled && m.reason && <span className="model-item-reason">선택 불가: {m.reason}</span>}
+              {disabled && m.reason && <span className="model-item-reason">{tr("선택 불가:")} {m.reason}</span>}
             </label>
           );
         })}
       </div>
       {selected && (
-        <section className="model-detail" aria-label="선택한 모델">
+        <section className="model-detail" aria-label={tr("선택한 모델")}>
           <strong>{selected.name}</strong>
           <span className={"model-badge model-badge-" + selected.status}>{statusLabel[selected.status]}</span>
           <p>{selected.description}</p>
           {selected.condition && (
             <p>
-              <b>사용 조건</b> {selected.condition}
+              <b>{tr("사용 조건")}</b> {selected.condition}
             </p>
           )}
           {selected.fallback && (
             <p>
-              <b>조건 밖에서는</b> {selected.fallback} 정책이 결정해요.
+              <b>{tr("조건 밖에서는")}</b> {selected.fallback} {tr("정책이 결정해요.")}
             </p>
           )}
           <p className="model-detail-meta">
-            계산 비용 {selected.cost} · {selected.loading}
-            {selected.checkpoint ? ` · 체크포인트 ${selected.checkpoint}` : ""} · 규칙 12칸
+            {tr("계산 비용")} {selected.cost} · {selected.loading}
+            {selected.checkpoint ? tr(" · 체크포인트 {checkpoint}", { checkpoint: selected.checkpoint }) : ""} {tr("· 규칙 12칸")}
           </p>
         </section>
       )}

@@ -5,6 +5,7 @@ import type { Replay } from "../replay";
 import type { Position, ReviewMatch, Situation } from "./model";
 import { fromOnline as onlineTrace } from "./online-source";
 import { aiSeatName } from "../ai-display";
+import { tr } from "../i18n/tm";
 
 export type ReviewSource = ReviewMatch | string;
 export { missingOnlineReview } from "./online-source";
@@ -60,7 +61,7 @@ function* multiFrames(initial: MultiGame, actions: Action[]) {
 }
 
 export function fromReplay(replay: Replay): ReviewSource {
-  if (!replay.finalState.done) return "경기를 완료하면 리뷰할 수 있어요.";
+  if (!replay.finalState.done) return tr("경기를 완료하면 리뷰할 수 있어요.");
   const steps = collectSteps(replay.frames.slice(1).flatMap(({ action, state }, index) =>
     action ? [{ before: replay.frames[index].state, action, after: state }] : []));
   // 1-G: an AI seat is shown by its difficulty ("AI · 매우 어려움"), never by the internal model name.
@@ -75,8 +76,8 @@ export function fromReplay(replay: Replay): ReviewSource {
 }
 
 export function fromMultiReplay(replay: MultiReplay): ReviewSource {
-  if (!replay.finalState.done) return "경기를 완료하면 리뷰할 수 있어요.";
-  if (replay.metadata.players.length !== 2) return "게임 리뷰는 1:1 경기에서 지원해요. 이 경기는 기존 기보로 볼 수 있어요.";
+  if (!replay.finalState.done) return tr("경기를 완료하면 리뷰할 수 있어요.");
+  if (replay.metadata.players.length !== 2) return tr("게임 리뷰는 1:1 경기에서 지원해요. 이 경기는 기존 기보로 볼 수 있어요.");
   const state = replay.finalState;
   const steps = collectSteps(multiFrames(createMultiGame(2, replay.seed, replay.version === 1), replay.actions));
   return { id: replay.metadata.id, players: [replay.metadata.players[0].name, replay.metadata.players[1].name],
@@ -88,7 +89,7 @@ export function fromMultiReplay(replay: MultiReplay): ReviewSource {
  * `simultaneous` so the two-player win-credit endgame (which needs an opponent) is never applied.
  */
 export function fromSoloReplay(replay: MultiReplay): ReviewSource {
-  if (!replay.finalState.done) return "경기를 완료하면 리뷰할 수 있어요.";
+  if (!replay.finalState.done) return tr("경기를 완료하면 리뷰할 수 있어요.");
   if (replay.metadata.players.length !== 1) return fromMultiReplay(replay);
   const state = replay.finalState;
   const steps = collectSteps(multiFrames(createSoloGame(replay.seed), replay.actions), true);

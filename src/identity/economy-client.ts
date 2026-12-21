@@ -5,6 +5,7 @@ import { guest } from "./local";
 import type { Loadout, PublicLook, Slots } from "../economy/live/catalog";
 import type { QuestSlot } from "../economy/live/rewards";
 import { adoptPriceSheet } from "../economy/live/price-sheet";
+import { tr } from "../i18n/tm";
 
 /**
  * Browser side of coins, gems, quests, achievements, inventory and the shop (Phase 5/6).
@@ -74,10 +75,10 @@ async function call<T>(server: string, path: string, body?: unknown, init: { kee
       ...(account === GUEST_OWNER ? {} : credentialsFor(server)),
     });
   } catch {
-    throw new EconomyError("NETWORK", "서버에 연결할 수 없어요.");
+    throw new EconomyError("NETWORK", tr("서버에 연결할 수 없어요."));
   }
   const data = (await res.json().catch(() => null)) as (T & { error?: { code: string; message: string } }) | null;
-  if (!res.ok || !data) throw new EconomyError(data?.error?.code ?? "SERVER", data?.error?.message ?? "요청을 처리하지 못했어요.");
+  if (!res.ok || !data) throw new EconomyError(data?.error?.code ?? "SERVER", data?.error?.message ?? tr("요청을 처리하지 못했어요."));
   // PRICE-SNAP: show and quote the prices of the server that answered (bundled prices until the first snapshot).
   const snap = (data as { snapshot?: { prices?: unknown } }).snapshot;
   if (snap && typeof snap === "object") adoptPriceSheet(snap.prices);

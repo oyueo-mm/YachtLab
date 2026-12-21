@@ -1,5 +1,6 @@
 import "./legal.css";
 import { LEGAL_VISIBLE, POLICY_ROUTES, POLICY_TITLES, type PolicyRoute } from "./release";
+import { tr } from "../i18n/tm";
 
 type Doc = PolicyRoute | "licenses";
 
@@ -11,7 +12,7 @@ export function legalLinks(): Doc[] {
 /** A compact row of links, used at the bottom of the policy pages, the home screen and settings. */
 export function LegalNav({ current, className = "legal-nav", onNavigate }: { current?: Doc; className?: string; onNavigate?: () => void }) {
   return (
-    <nav className={className} aria-label="정책과 안내">
+    <nav className={className} aria-label={tr("정책과 안내")}>
       {legalLinks().map((doc) => (
         <a key={doc} href={`#${doc}`} aria-current={doc === current ? "page" : undefined} onClick={onNavigate}>
           {POLICY_TITLES[doc]}
