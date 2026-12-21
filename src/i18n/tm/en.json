@@ -2838,5 +2838,10 @@
  "후공": "Second",
  "훌륭한 판단": "Excellent decision",
  "훌륭해요!": "Excellent!",
- "흑요석 가루에 은빛이 섞여요": "Silver glints mix into obsidian dust"
+ "흑요석 가루에 은빛이 섞여요": "Silver glints mix into obsidian dust",
+ "새 친구 초대": "Invite new friends",
+ "받는 조건 · 남은 횟수": "Conditions · slots left",
+ "오늘 {p0}명 · 전체 {p1}명 더 보상을 받을 수 있어요.": "You can still earn rewards for {p0} more today and {p1} more in total.",
+ "친구 추가에 쓰는 친구 코드와는 달라요. 이 링크는 아직 가입하지 않은 친구를 초대해요.": "This is not your friend code. This link invites friends who have not joined yet.",
+ "친구 초대 보상은 친구 화면으로 옮겼어요": "Invite rewards moved to the Friends screen"
 }

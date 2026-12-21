@@ -1,4 +1,5 @@
 import { localeTag } from "../i18n/locale";
+import ReferralInvite from "../social/ReferralInvite";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { ProfileAvatar } from "../play/Looks";
@@ -277,6 +278,7 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
           </button>
         )}
       </div>
+      {data && server && <ReferralInvite server={server} />}
       {note && <p className="econ-ok" role="status">{note}</p>}
       {error && (
         <p className="error-message" role="alert">

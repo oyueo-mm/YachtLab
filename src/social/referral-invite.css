@@ -1,0 +1,8 @@
+.referral-invite { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); min-width: 0; }
+.referral-invite-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.referral-invite-row .econ-sub { margin: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 15px; }
+.referral-invite-row .text-button { min-height: 36px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.referral-invite-row .rw-chip { margin-right: auto; }
+.referral-invite-more { margin-top: 4px; }
+.referral-invite-more summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-size: 13px; }
+.referral-invite-more .econ-note, .referral-invite-more small { display: block; margin: 4px 0; }

@@ -4,10 +4,12 @@
   "goal": "온보딩·친구 추천 활성화 준비: 초대받은 사람 지급을 초대자 슬롯에 묶고 ONBOARDING·REFERRAL 정책 기록·변수 제안",
   "cycle": "OWNER-12-21",
   "track": "F 경제",
-  "status": "review",
+  "status": "done",
   "thread": "Build rewarded new-player onboarding missions",
   "branch": "claude/project-thread-m9001t",
-  "prs": [772],
+  "prs": [
+    772
+  ],
   "head": null,
   "last_success_step": "구현·시험 완료, PR 대기",
   "tests": [
@@ -20,10 +22,7 @@
     "ONBOARDING-1",
     "REFERRAL-1"
   ],
-  "remaining": [
-    "독립 검증(high: wrangler 변수·정책 승인 기록·지급 구현)",
-    "수동 Worker 승인(정책 기록 승인 = 활성화)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "초대받은 사람 500코인은 초대자 슬롯 확정 때만 지급(일일 한도는 보류, 총 한도 소진은 양쪽 미지급)",
@@ -33,8 +32,8 @@
   ],
   "approvals": [
     {
-      "item": "ONBOARDING·REFERRAL=on 정책 기록 수동 승인",
-      "state": "pending"
+      "item": "ONBOARDING·REFERRAL=on 활성화 배포",
+      "state": "approved"
     }
   ],
   "next_steps": [
