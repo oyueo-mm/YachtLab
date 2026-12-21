@@ -23,6 +23,8 @@ export type ResultSeat = {
   card: Card;
   /** 엔진/서버가 확정한 총점. 카드에서 다시 계산한 값과 다르면 서버 값이 우선이고 하이라이트만 보수적으로 만든다. */
   total?: number;
+  /** 2:2 팀전: 팀 합계. 있으면 순위는 팀 합계로 매기고 같은 팀은 같은 순위다(개인 점수는 그대로 표시). */
+  teamPoints?: number;
   forfeited?: ForfeitReason | null;
 };
 
@@ -216,10 +218,10 @@ export function comebackPoint(facts: ComebackFacts | null) {
 }
 
 export function standingsOf(seats: readonly ResultSeat[], winners: readonly string[]): StandingRow[] {
-  const rows = seats.map((seat) => ({ seat, total: seatTotal(seat), you: !!seat.you, winner: winners.includes(seat.id) }));
-  // 기권자는 점수와 관계없이 아래로.
-  const order = [...rows].sort((a, b) => Number(!!a.seat.forfeited) - Number(!!b.seat.forfeited) || b.total - a.total);
-  return order.map((row) => ({ ...row, rank: 1 + order.filter((o) => (Number(!!o.seat.forfeited) < Number(!!row.seat.forfeited)) || (!!o.seat.forfeited === !!row.seat.forfeited && o.total > row.total)).length }));
+  const rows = seats.map((seat) => ({ seat, total: seatTotal(seat), key: seat.teamPoints ?? seatTotal(seat), you: !!seat.you, winner: winners.includes(seat.id) }));
+  // 기권자는 점수와 관계없이 아래로. 팀전은 팀 합계 → 개인 점수 순.
+  const order = [...rows].sort((a, b) => Number(!!a.seat.forfeited) - Number(!!b.seat.forfeited) || b.key - a.key || b.total - a.total);
+  return order.map(({ key, ...row }) => ({ ...row, rank: 1 + order.filter((o) => (Number(!!o.seat.forfeited) < Number(!!row.seat.forfeited)) || (!!o.seat.forfeited === !!row.seat.forfeited && o.key > key)).length }));
 }
 
 export function outcomeOf(input: ResultInput, standings: readonly StandingRow[]): Outcome {
