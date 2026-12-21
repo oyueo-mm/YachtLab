@@ -2,7 +2,7 @@
 // LANG-EN-1 translation-memory tool. The Korean source text is the key; a language only ever gets the entries it lacks.
 //   node scripts/i18n/tm.mjs sources [--out f]           unique Korean sources found in tr("…") calls (+ where used)
 //   node scripts/i18n/tm.mjs missing <lang> [--shard i/n] [--out f] [--keys]   what <lang> still needs (tr sources or t() keys)
-//   node scripts/i18n/tm.mjs merge <lang> <file> [--keys]   validate and merge {source: translation} into src/i18n/tm/<lang>.json
+//   node scripts/i18n/tm.mjs merge <lang> <file> [--keys] [--dry]   validate and merge {source: translation} into src/i18n/tm/<lang>.json
 //   node scripts/i18n/tm.mjs check <lang> [--keys]       params, leftover Korean, stale entries; exit 1 on errors
 //   node scripts/i18n/tm.mjs coverage                    per-language coverage table
 import ts from "typescript";
@@ -89,8 +89,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const errs = validate(keys ? uni[k] : k, v, lang);
       if (errs.length) bad.push([k, errs.join("; ")]); else { have[k] = v; added++; }
     }
-    write(lang, keys, have);
-    console.error(`merged ${added}, rejected ${bad.length}`);
+    if (!process.argv.includes("--dry")) write(lang, keys, have);
+    console.error(`${process.argv.includes("--dry") ? "would merge" : "merged"} ${added}, rejected ${bad.length}`);
+    if (process.argv.includes("--dry") && bad.length) process.exitCode = 1;
     for (const [k, why] of bad.slice(0, 20)) console.error("  ✘", k.slice(0, 60), "—", why);
   } else if (cmd === "check") {
     const uni = await universe(keys), have = await readLang(lang, keys);
