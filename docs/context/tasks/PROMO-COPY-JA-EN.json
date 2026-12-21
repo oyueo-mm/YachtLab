@@ -1,0 +1,57 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PROMO-COPY-JA-EN",
+  "goal": "일본어·영어 홍보 문구 중 빠진 것(플랫폼 소개글, Shorts 제목·설명, 일본어 커뮤니티 글) 초안 작성. Sonnet 5.6 저위험 시험 작업(D-1610 절차)",
+  "cycle": "GROWTH-EXECUTION-1",
+  "track": "PROMO",
+  "status": "done",
+  "thread": "Draft Japanese and English promo copy",
+  "branch": "claude/project-thread-vsmsbe",
+  "prs": [
+    777
+  ],
+  "head": "10cb4f56d031b3b07ebde6088c855d15b2924952",
+  "last_success_step": "CI 통과, 병합 적격",
+  "tests": [
+    {
+      "name": "PR #777 CI (ci-result)",
+      "result": "pass",
+      "sha": "10cb4f56d031b3b07ebde6088c855d15b2924952"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "기존 영어 문구는 재사용하고 빠진 것만 추가",
+      "why": "COPY.md·10-GAMEPLAY-CLIPS-1에 이미 있음"
+    },
+    {
+      "what": "일본어·영어 문구에 화면이 한국어라고 명시",
+      "why": "언어 선택기가 아직 닫혀 있음(LANGUAGE_PICKER_PUBLIC=false)"
+    }
+  ],
+  "approvals": [],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "risk": "low",
+    "rationale": "OWNER 12-21 요청의 Sonnet 5.6 제한 시험: 번역·홍보 문구(저위험)",
+    "verified": "confirmed",
+    "outcome": {
+      "rework_rounds": 0,
+      "critical_incidents": 0,
+      "minutes": 2
+    }
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-21T21:15:24Z",
+  "next_steps": [
+    "성장 스레드가 게시에 사용(영어·일본어 화면 공개 뒤, 원어민 검수 전)",
+    "독립 검증 결과를 받으면 outcome에 기록"
+  ]
+}
