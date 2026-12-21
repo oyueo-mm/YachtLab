@@ -82,7 +82,8 @@ function readStored(): Locale | null {
  */
 export function resolveInitialLocale(search: string, languages: readonly string[]): Locale {
   const asked = new URLSearchParams(search).get("lang");
-  if (isLocale(asked) && SELECTABLE_LOCALES.includes(asked)) return asked;
+  // `?lang=` previews any locale (nothing is stored); the picker and saved choice stay limited to SELECTABLE_LOCALES.
+  if (isLocale(asked)) return asked;
   return readStored() ?? detectLocale(languages) ?? DEFAULT_LOCALE;
 }
 
