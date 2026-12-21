@@ -7,7 +7,7 @@
   "status": "review",
   "thread": "Review currency supply and content pacing",
   "branch": "claude/project-thread-1mt6nl",
-  "prs": [],
+  "prs": [767],
   "head": null,
   "last_success_step": "라이브 정책(M3i-W30@4) 시뮬레이션 재실행·정적 분석·문서(ECON-REVIEW-1, D-1502) 작성",
   "tests": [
