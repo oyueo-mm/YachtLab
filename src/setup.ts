@@ -23,7 +23,7 @@ export type AiSetup = {
   speed: AiSpeed;
 };
 export type LocalOrder = "input" | "random";
-export type LocalSetup = { ruleset: RulesetId; count: number; names: string[]; order: LocalOrder };
+export type LocalSetup = { ruleset: RulesetId; count: number; names: string[]; order: LocalOrder; /** 2:2 팀전(4명일 때만 유효, D-1580) */ team: boolean };
 
 export const MAX_LOCAL_PLAYERS = 50;
 export const DEFAULT_HUMAN_NAME = tr("나");
@@ -44,6 +44,7 @@ export const defaultLocalSetup = (): LocalSetup => ({
   count: 2,
   names: Array.from({ length: MAX_LOCAL_PLAYERS }, () => ""),
   order: "input",
+  team: false,
 });
 
 const AI_KEY = "yachtlab.setup.ai.v1";
@@ -90,6 +91,7 @@ export function sanitizeLocalSetup(raw: unknown): LocalSetup {
     count,
     names,
     order: pick(v.order, ["input", "random"] as const, "input"),
+    team: v.team === true && count === 4,
   };
 }
 

@@ -17,6 +17,7 @@ import {
   type FirstPlayer,
   type LocalOrder,
 } from "../setup";
+import { teamModeEnabled } from "../rules/team-flag";
 import { tr } from "../i18n/tm";
 
 /* -------------------------------------------------------------- primitives -------------------------------------------------------------- */
@@ -178,6 +179,8 @@ function NameInputs({ from, to }: { from: number; to: number }) {
 export function LocalSetupScreen({ onBack, onStart }: { onBack: () => void; onStart: () => void }) {
   const setup = useLocalSetup();
   const many = setup.count > 4;
+  const teamOn = teamModeEnabled();
+  const teamPicked = teamOn && setup.team && setup.count === 4;
   const setCount = (n: number) => updateLocalSetup({ count: Math.min(MAX_LOCAL_PLAYERS, Math.max(2, Math.trunc(n) || 2)) });
   return (
     <SetupLayout title={tr("사람 vs 사람")} onBack={onBack} onStart={onStart}>
@@ -187,6 +190,15 @@ export function LocalSetupScreen({ onBack, onStart }: { onBack: () => void; onSt
         options={[2, 3, 4].map((n) => ({ value: n, label: tr("{n}명", { n }) }))}
         onChange={setCount}
       />
+      {teamOn && setup.count === 4 && (
+        <Segmented<string>
+          label={tr("경기 방식")}
+          value={setup.team ? "team" : "solo"}
+          options={[{ value: "solo", label: tr("개인전") }, { value: "team", label: tr("2:2 팀전") }]}
+          onChange={(v) => updateLocalSetup({ team: v === "team" })}
+        />
+      )}
+      {teamPicked && <p className="setup-note">{tr("1·3번째 이름이 A팀, 2·4번째 이름이 B팀이에요. 순서는 A1→B1→A2→B2로 입력한 대로 진행해요.")}</p>}
       {many && <p className="setup-note">{tr("고급 설정에서")} {setup.count}{tr("명으로 설정했어요.")}</p>}
       {!many && (
         <fieldset className="setup-field">
@@ -195,7 +207,7 @@ export function LocalSetupScreen({ onBack, onStart }: { onBack: () => void; onSt
         </fieldset>
       )}
       {duplicateNames(setup.names, setup.count) && <p className="setup-note">{tr("같은 이름은 “이름 (2)”처럼 구분해서 표시해요.")}</p>}
-      <Segmented<LocalOrder>
+      {!teamPicked && <Segmented<LocalOrder>
         label={tr("시작 순서")}
         value={setup.order}
         options={[
@@ -203,7 +215,7 @@ export function LocalSetupScreen({ onBack, onStart }: { onBack: () => void; onSt
           { value: "random", label: tr("무작위") },
         ]}
         onChange={(order) => updateLocalSetup({ order })}
-      />
+      />}
       <RulesField />
       <details className="setup-advanced" open={many || undefined}>
         <summary>{tr("고급 설정 · 5~50명")}</summary>
