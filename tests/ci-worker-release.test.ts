@@ -131,7 +131,7 @@ describe("release plan", () => {
       // a data-deleting switch default flipped in code (FRIEND_RESIDUE_CLEANUP is a guarded variable)
       ['env.FRIEND_RESIDUE_CLEANUP : "off")', 'env.FRIEND_RESIDUE_CLEANUP : "on")'],
       // payout sources or the retention policy overridden where the engine is wired
-      ["this.grants = new RewardGrants(this.econSql(), this.econ);", "this.grants = new RewardGrants(this.econSql(), this.econ, { enabled: new Set(GRANT_SOURCES) });"],
+      ["this.grants = new RewardGrants(this.econSql(), this.econ, { enabled: this.grantSources() });", "this.grants = new RewardGrants(this.econSql(), this.econ, { enabled: new Set(GRANT_SOURCES) });"],
       ["this.retention = new RetentionStore(this.econSql(), this.grants);", "this.retention = new RetentionStore(this.econSql(), this.grants, CUSTOM);"],
       // a payout switch read differently (the policy gate assumes `=== "on"`)
       ['return this.env.ECONOMY === "on";', 'return this.env.ECONOMY !== "off";'],
@@ -434,7 +434,7 @@ describe("policy gate (D-143)", () => {
   });
   it("canonical JSON ignores key order and functions, and orders sets", () => {
     expect(canonical({ b: 1, a: new Set(["y", "x"]), f: () => 1 })).toBe(canonical({ a: new Set(["x", "y"]), b: 1 }));
-    expect(Object.keys(POLICY_VARS).sort()).toEqual(["ADMIN_REWARD_POLICY", "ADMIN_WRITES", "DICE_DRAW", "ECONOMY", "FEEDBACK_BOARD", "GUEST_WALLET", "MAILBOX", "NOTICES", "OFFLINE_REWARDS", "RETENTION"]);
+    expect(Object.keys(POLICY_VARS).sort()).toEqual(["ADMIN_REWARD_POLICY", "ADMIN_WRITES", "DICE_DRAW", "ECONOMY", "FEEDBACK_BOARD", "GUEST_WALLET", "MAILBOX", "NOTICES", "OFFLINE_REWARDS", "ONBOARDING", "RETENTION"]);
   });
 });
 
