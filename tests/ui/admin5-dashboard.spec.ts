@@ -139,3 +139,11 @@ test("admin9: sidebar scrolls on its own, the last menu stays reachable above th
   await expect(page).toHaveURL(/#\/audit$/);
   await expect.poll(() => nav.evaluate((el) => el.scrollTop)).toBe(top);
 });
+
+test("admin9: 이용 행동 summary is on the overview and opens the screen", async ({ page }) => {
+  await open(page);
+  const card = page.locator("section", { has: page.getByRole("heading", { name: "이용 행동" }) });
+  await expect(card.getByText("이용 통계 수집이 꺼져 있어요")).toBeVisible();
+  await card.getByRole("button", { name: "이용 행동 열기" }).click();
+  await expect(page).toHaveURL(/#\/behavior$/);
+});
