@@ -150,6 +150,14 @@
       font-size: 11px;
       font-weight: 700;
     }
+    /* The first header cell holds the half's label next to the 족보 button on one line: stacked, the pair is
+       taller than the row and the label rode up over the sheet's top edge. */
+    & thead th:first-child:first-child {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: flex-start;
+      gap: 4px;
+    }
     & :is(thead th, .score-half-head td) :is(.score-col-name, .col-name) {
       display: block;
       max-width: 100%;
