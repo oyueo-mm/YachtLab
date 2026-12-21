@@ -34,7 +34,9 @@ import type { MatchRecord } from "../../src/identity/records";
 import type { SeatSpec } from "../../src/online/room";
 import type { PublicLook } from "../../src/economy/live/catalog";
 import type { MatchKind } from "../../src/economy/live/config";
-import { HubCore, type HubSql, type QueueSeat } from "./hub";
+import { HubCore, kstDayOf, type HubSql, type QueueSeat } from "./hub";
+import { createAlertsCache } from "./ops-alerts";
+let isolateOpsAlerts: ReturnType<typeof createAlertsCache> | undefined;
 import { PresenceHub, SocialStore, type SocialSql } from "./social";
 import { BODY_LIMITS, readJsonObject } from "./limits";
 import { clearStaleReservations, migrateReservations, reserve, type ReservationSql } from "./reservations";
@@ -2036,7 +2038,7 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
 /* ------------------------------------------------------------- admin (ADMIN-1) ------------------------------------------------------------- */
 
 /** Allowlisted AdminCore methods callable over RPC (one generic method keeps the shell thin). */
-const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "pkChallenge", "pkTakeChallenge", "pkList", "pkEnrollUsed", "pkAdd", "pkUsed", "pkRevoke", "useSelfApproval", "nicknameChanged", "activityReport", "activityRange", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "memberCount", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal", "ledgerScanStart", "ledgerScanState", "ledgerScanNext", "ledgerScanAdd", "ledgerScanFinish", "ledgerReport", "payoutReport"]);
+const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "pkChallenge", "pkTakeChallenge", "pkList", "pkEnrollUsed", "pkAdd", "pkUsed", "pkRevoke", "useSelfApproval", "nicknameChanged", "activityReport", "activityRange", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "memberCount", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal", "createStatsToken", "statsTokens", "revokeStatsToken", "revokeAllStatsTokens", "checkStatsToken", "ledgerScanStart", "ledgerScanState", "ledgerScanNext", "ledgerScanAdd", "ledgerScanFinish", "ledgerReport", "payoutReport"]);
 
 /**
  * ADMIN-1: one object for the service (`idFromName("admin")`). Only the Worker and account objects
@@ -2492,6 +2494,17 @@ export default {
           ads: env.ADS_DISPLAY === "on",
           // INT-1 entry flags (src/shell/entries.ts): every member feature is hidden unless its own variable is "on".
           retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", offlineRewards: !!auth && env.ECONOMY === "on" && env.OFFLINE_REWARDS === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
+      // OPS-ALERTS-1: anomaly codes derived from the existing counters (codes and severities only, no counts, no identifiers).
+      if (url.pathname === "/api/ops/alerts" && request.method === "GET") {
+        if (isolateLimited("ops-alerts:" + (await clientKey(request)), 10)) return fail(429, "RATE_LIMITED", "Too many requests.", allowed);
+        isolateOpsAlerts ??= createAlertsCache(async () => {
+          const today = kstDayOf(Date.now());
+          const range = await hub().reportRange(today - 8, today).catch(() => null);
+          return range ? (range.days as never) : null;
+        });
+        const body = await isolateOpsAlerts(Date.now());
+        return json(200, { status: body.status, ...(body.alerts ? { alerts: body.alerts } : {}) }, allowed, "public, max-age=300");
+      }
       if (url.pathname === "/api/activity" && request.method === "GET") {
         if (isolateLimited("activity:" + (await clientKey(request)), 15)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
         // PR118-02: one hub call (the hub caches the directory lookup), and this isolate reuses the

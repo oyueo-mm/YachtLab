@@ -207,6 +207,7 @@
 | | | D-1125~D-1129 | SHOP-PC-1 (PC 상점 상세 레이아웃, D-1125 사용) |
 | | | D-1100~D-1109 | MULTI-REVIEW-1 (3·4인 리뷰 연구, D-1100~D-1104 사용) |
 | | | D-1145~D-1149 | COSMETIC-COLLECTION-2 (신규 주사위·보드판 컬렉션, D-1145 사용) |
+| | | D-1600~D-1609 | OPS-ALERTS-1·AUDIENCE-1·REPORT-EXPORT(D-1600 사용: 기존 서버 카운터 기반 오류·재화 급증 알림·이용자 구분 통계, D-1601 사용: 통합 내보내기 확장, D-1602 사용: 통계 전용 읽기 토큰, 새 수집 없음) |
 | | | D-1590~D-1599 | DISCOVERY-1 능동적 발견 루프(D-1590 사용) |
 | | | D-1560~D-1569 | LANG-EN-1 다국어(D-1560·D-1561 사용: 번역 메모리 tr()·언어 병렬 개발, 로케일 9종·공개 게이트, [LANGUAGE-ROLLOUT](../i18n/LANGUAGE-ROLLOUT.md)) |
 | | | D-1570~D-1579 | PUZZLE-4·PUZZLE-AD-RETRY (오늘의 퍼즐 4문제·보상형 광고 재도전, OWNER-FEEDBACK-1216 §7·§8, D-1570·D-1571 사용; [시뮬레이션](../economy/PUZZLE-4-SIMULATION.md), [재도전](../economy/PUZZLE-AD-RETRY.md)) |

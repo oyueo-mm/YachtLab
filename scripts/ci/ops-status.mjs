@@ -44,6 +44,16 @@ if (checks.features) {
 const usage = await readJson(WORKER_URL + "/usage");
 lines.push(`- Room usage: ${usage ? `\`${JSON.stringify(usage).slice(0, 300)}\`` : "unreadable"}`);
 
+// OPS-ALERTS-1: anomaly codes derived from the Worker's existing counters (public, codes only). A high alert turns the run red.
+const ops = await readJson(WORKER_URL + "/api/ops/alerts");
+if (!ops || typeof ops.status !== "string") lines.push("- Anomaly alerts: not available (endpoint not deployed or unreadable).");
+else if (ops.status === "ok") lines.push("- Anomaly alerts: **none**.");
+else {
+  const list = Array.isArray(ops.alerts) ? ops.alerts : [];
+  lines.push(`- Anomaly alerts: **${ops.status}** — ${list.map((x) => `${x.severity}:${x.code}`).join(", ") || "unavailable"}`);
+  if (ops.status === "alert") red = true;
+}
+
 const pages = await livePagesBuild();
 let mainSha = "";
 try {
