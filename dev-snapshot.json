@@ -10885,9 +10885,9 @@
    "prs": [
     777
    ],
-   "head": "10cb4f56d031b3b07ebde6088c855d15b2924952",
-   "updatedAt": "2026-12-21T21:15:24Z",
-   "lastStep": "CI 통과, 병합 적격",
+   "head": null,
+   "updatedAt": "2026-12-21T21:23:18Z",
+   "lastStep": "독립 검토 지적 1건 수정",
    "nextStep": "성장 스레드가 게시에 사용(영어·일본어 화면 공개 뒤, 원어민 검수 전)",
    "remaining": 0,
    "remainingFirst": [],
@@ -10913,7 +10913,8 @@
    "targetDate": null,
    "decisions": [
     "기존 영어 문구는 재사용하고 빠진 것만 추가",
-    "일본어·영어 문구에 화면이 한국어라고 명시"
+    "일본어·영어 문구에 화면이 한국어라고 명시",
+    "verify_failures 1로 기록"
    ]
   },
   {
