@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, CalendarDays, Dices, Globe, Palette, Sparkles, User, X } from "lucide-react";
 import { t } from "../i18n";
-import { DieIcon } from "../Dice";
-import { names, score, type Category } from "../engine";
 import Tutorial from "./Tutorial";
 import { ScoreTour } from "./ScoreTour";
-import { Spotlight } from "../ui/Spotlight";
+import { RulesGoal, RulesTrial } from "./RulesTrial";
 import { clearLessonStep, saveLessonStep, savedLessonStep, type TutorialOutcome } from "./tutorial-progress";
 import { tr } from "../i18n/tm";
 
@@ -48,8 +46,8 @@ export function ServiceTiles() {
   );
 }
 
-/** TUTORIAL-ACTION-1: the lesson is hands-on only — operate the dice, then pick the best category. No text pages to page through. */
-const PAGES = [tr("주사위 조작"), tr("점수판"), tr("족보 고르기")] as const;
+/** RULES-TUTORIAL-1: goal (one short page) → hands-on practice turn → scoreboard tour → pick-the-category trial → recap. Rules are learned by deciding, not by reading. */
+const PAGES = [tr("게임 목표"), tr("주사위 조작"), tr("점수판"), tr("족보 고르기")] as const;
 
 export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "lesson"; context: LessonContext; onFinish: (outcome: TutorialOutcome) => void }) {
   // A reload in the middle of the lesson comes back to the same page (this tab only).
@@ -88,9 +86,10 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
       )}
       <div className="onboarding-body">
         {step === 0 && <Welcome invite={context.invite} intro={context.intro !== false && !context.invite} onKnow={() => finish("experienced")} onLearn={() => setStep(1)} />}
-        {step === 1 && <Tutorial lesson onExit={() => setStep(2)} />}
-        {step === 2 && <ScoreTour onDone={() => setStep(3)} />}
-        {step === 3 && <Quiz onDone={() => finish("completed")} />}
+        {step === 1 && <RulesGoal onDone={() => setStep(2)} />}
+        {step === 2 && <Tutorial lesson onExit={() => setStep(3)} />}
+        {step === 3 && <ScoreTour onDone={() => setStep(4)} />}
+        {step === 4 && <RulesTrial onDone={() => finish("completed")} />}
       </div>
       {step > 0 && (
         <footer className="onboarding-nav">
@@ -120,66 +119,6 @@ function Welcome({ invite, intro, onKnow, onLearn }: { invite: string | null; in
         </button>
       </div>
       <p className="onboarding-note">{tr("연습은 기록·보상에 반영되지 않아요.")}</p>
-    </section>
-  );
-}
-
-const QUESTIONS: { dice: number[]; options: Category[]; tip: string }[] = [
-  { dice: [2, 3, 4, 5, 6], options: ["small", "large", "choice"], tip: tr("5개 연속은 라지 30점.") },
-  { dice: [3, 3, 5, 5, 5], options: ["fives", "full", "four"], tip: tr("3개+2개는 풀 하우스, 합계 21점.") },
-  { dice: [6, 6, 6, 6, 2], options: ["yacht", "sixes", "four"], tip: tr("같은 눈 4개는 포커, 합계 26점.") },
-];
-
-/** Interactive check: pick the category that scores most for a fixed roll (computed with the real engine). */
-function Quiz({ onDone }: { onDone: () => void }) {
-  const [index, setIndex] = useState(0);
-  const [picked, setPicked] = useState<Category | null>(null);
-  const question = QUESTIONS[index];
-  const best = question.options.reduce((a, b) => score(question.dice, b) > score(question.dice, a) ? b : a);
-  const right = picked === best;
-  // TUTORIAL-ACTION-1: a right pick moves on by itself after the one-line reason has been read
-  useEffect(() => {
-    if (!right) return;
-    const id = window.setTimeout(() => {
-      if (index + 1 < QUESTIONS.length) {
-        setIndex(index + 1);
-        setPicked(null);
-      } else onDone();
-    }, 2200);
-    return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [right, index]);
-  return (
-    <section className="onboarding-page onboarding-quiz" aria-labelledby="ob-quiz">
-      <Spotlight selectors={[".onboarding-quiz"]} text={tr("가장 높은 칸을 눌러요")} step="quiz" />
-      <h3 id="ob-quiz">{tr("어느 칸에 기록할까요? (")}{index + 1}/{QUESTIONS.length})</h3>
-      <span className="tutorial-example-dice onboarding-quiz-dice" aria-label={tr("주사위 {p0}", { p0: question.dice.join(", ") })}>
-        {question.dice.map((value, id) => <DieIcon key={id} value={value} aria-hidden="true" />)}
-      </span>
-      <div className="onboarding-quiz-options" role="group" aria-label={tr("기록할 칸")}>
-        {question.options.map((category) => {
-          const state = !picked ? undefined : category === best ? "best" : category === picked ? "wrong" : "other";
-          return (
-            <button key={category} type="button" className="secondary" data-state={state} aria-pressed={picked === category} disabled={!!picked && right} onClick={() => setPicked(category)}>
-              <span>{names[category]}</span>
-              {picked && <b>{score(question.dice, category)}{tr("점")}</b>}
-            </button>
-          );
-        })}
-      </div>
-      {picked && (
-        <p className={right ? "game-feedback onboarding-quiz-result" : "onboarding-quiz-result wrong"} role="status">
-          {right ? tr("정답이에요! ") : tr("아쉬워요. 다른 칸을 눌러 보세요. ")}{question.tip}
-        </p>
-      )}
-      {right && (
-        <button type="button" className="primary" onClick={() => {
-          if (index + 1 < QUESTIONS.length) {
-            setIndex(index + 1);
-            setPicked(null);
-          } else onDone();
-        }}>{index + 1 < QUESTIONS.length ? tr("다음 문제") : tr("다음")}</button>
-      )}
     </section>
   );
 }

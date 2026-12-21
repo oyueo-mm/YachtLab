@@ -372,6 +372,20 @@ dialog.onboarding-dialog::backdrop { background: #211817b3; }
 .onboarding-quiz-options button[data-state="wrong"] { border-color: var(--red); background: #fdecec; }
 .onboarding-quiz-result.wrong { color: var(--red-deep); }
 .onboarding-quiz > .primary { justify-self: start; }
+.onboarding-quiz-prompt { margin: 0; line-height: 1.5; font-weight: 600; }
+.onboarding-quiz-sheet { margin: 0; font-size: 14px; color: var(--muted, #6a5f5c); }
+.onboarding-quiz-options button[data-state="locked"] { opacity: .55; cursor: not-allowed; }
+.onboarding-goal { display: grid; gap: 12px; }
+.onboarding-goal h3, .onboarding-recap h3 { margin: 0; }
+.onboarding-goal-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: goal; }
+.onboarding-goal-list li { display: grid; gap: 4px; padding: 10px 12px 10px 40px; position: relative; border-radius: 10px; background: var(--soft); line-height: 1.5; counter-increment: goal; }
+.onboarding-goal-list li::before { content: counter(goal); position: absolute; left: 12px; top: 10px; font-weight: 700; color: var(--red-deep); }
+.onboarding-goal-list small { font-size: 13px; opacity: .85; }
+.onboarding-goal-list .die-icon { width: 30px; color: var(--ink); }
+.onboarding-goal > .primary, .onboarding-recap > .primary { justify-self: start; min-height: 48px; }
+.onboarding-recap { display: grid; gap: 12px; }
+.onboarding-recap-list { display: grid; gap: 6px; margin: 0; padding-left: 1.3em; line-height: 1.5; }
+.onboarding-recap-more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 .onboarding-nav { display: flex; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 .onboarding-nav button { min-height: 44px; }
 .onboarding-nav .primary { display: inline-flex; align-items: center; gap: 6px; }
