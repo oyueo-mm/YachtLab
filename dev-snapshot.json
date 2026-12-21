@@ -15276,13 +15276,19 @@
   ]
  },
  "decisions": {
-  "total": 697,
+  "total": 698,
   "latest": [
    {
     "n": 1590,
     "id": "D-1590",
     "title": "DISCOVERY-1: 능동적 발견 루프를 성장·마케팅 하네스의 발굴 단계로 둔다",
     "file": "docs/context/decisions/D-1590.md"
+   },
+   {
+    "n": 1580,
+    "id": "D-1580",
+    "title": "PLAYTEST-1221: 13칸·2:2 팀전을 기능 플래그 OFF 기반으로 단계 출시한다",
+    "file": "docs/context/decisions/D-1580.md"
    },
    {
     "n": 1571,
@@ -15511,12 +15517,6 @@
     "id": "D-1481",
     "title": "사이트 본체 CSP를 강제로 전환하고 WebAssembly 허용을 추가한다(COMMERCIALIZATION-1 트랙 C).",
     "file": "docs/context/decisions/D-1481.md"
-   },
-   {
-    "n": 1480,
-    "id": "D-1480",
-    "title": "사업화 전 개인정보·보안 점검(COMMERCIALIZATION-1 트랙 C): 처리방침을 실제 처리와 맞추고 연락처를 빌드 주입 값으로 통일한다.",
-    "file": "docs/context/decisions/D-1480.md"
    }
   ],
   "legacyCount": 431
