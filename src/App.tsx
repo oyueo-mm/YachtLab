@@ -133,7 +133,7 @@ const RewardsPage = lazy(() => import("./rewards/RewardsPage"));
 type LocalConfig = { players: string[]; order: LocalOrder; team: boolean; rule13: boolean };
 const localConfig = (): LocalConfig => {
   const setup = getLocalSetup();
-  return { players: finalizeNames(setup.names, setup.count), order: setup.order, team: setup.team && setup.count === 4 && teamModeEnabled() && setup.ruleset !== "yahtzee-13", rule13: setup.ruleset === "yahtzee-13" && setup.count <= 4 && rule13Enabled() };
+  return { players: finalizeNames(setup.names, setup.count), order: setup.order, team: setup.team && setup.count === 4 && teamModeEnabled() && !setup.rule13, rule13: setup.rule13 && setup.count <= 4 && rule13Enabled() };
 };
 
 const localAiConfig = () => {

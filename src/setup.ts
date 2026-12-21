@@ -23,7 +23,7 @@ export type AiSetup = {
   speed: AiSpeed;
 };
 export type LocalOrder = "input" | "random";
-export type LocalSetup = { ruleset: RulesetId; count: number; names: string[]; order: LocalOrder; /** 2:2 팀전(4명일 때만 유효, D-1580) */ team: boolean };
+export type LocalSetup = { ruleset: RulesetId; count: number; names: string[]; order: LocalOrder; /** 2:2 팀전(4명일 때만 유효, D-1580) */ team: boolean; /** 13칸 규칙(yahtzee-13) 선택 — 레지스트리의 ruleset과 별개로 보관(플래그 ?rule13=1) */ rule13: boolean };
 
 export const MAX_LOCAL_PLAYERS = 50;
 export const DEFAULT_HUMAN_NAME = tr("나");
@@ -45,6 +45,7 @@ export const defaultLocalSetup = (): LocalSetup => ({
   names: Array.from({ length: MAX_LOCAL_PLAYERS }, () => ""),
   order: "input",
   team: false,
+  rule13: false,
 });
 
 const AI_KEY = "yachtlab.setup.ai.v1";
@@ -87,11 +88,12 @@ export function sanitizeLocalSetup(raw: unknown): LocalSetup {
   const names = defaultLocalSetup().names.map((_, i) => (Array.isArray(v.names) ? draftName(v.names[i]) : ""));
   const count = Number.isInteger(v.count) ? Math.min(MAX_LOCAL_PLAYERS, Math.max(2, v.count as number)) : 2;
   return {
-    ruleset: isPlayableRuleset(v.ruleset) || v.ruleset === "yahtzee-13" ? (v.ruleset as RulesetId) : DEFAULT_RULESET,
+    ruleset: isPlayableRuleset(v.ruleset) ? v.ruleset : DEFAULT_RULESET,
     count,
     names,
     order: pick(v.order, ["input", "random"] as const, "input"),
-    team: v.team === true && count === 4,
+    team: v.team === true && count === 4 && v.rule13 !== true,
+    rule13: v.rule13 === true && count <= 4,
   };
 }
 

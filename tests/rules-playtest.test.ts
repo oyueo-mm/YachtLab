@@ -119,8 +119,10 @@ describe("13칸 경기 상태기계", () => {
 });
 
 describe("13칸 로컬 설정", () => {
-  it("저장된 로컬 규칙으로 yahtzee-13이 유지되고 알 수 없는 값은 12칸", () => {
-    expect(sanitizeLocalSetup({ count: 2, ruleset: "yahtzee-13" }).ruleset).toBe("yahtzee-13");
-    expect(sanitizeLocalSetup({ count: 2, ruleset: "nope" }).ruleset).toBe("yacht-12");
+  it("rule13은 4명 이하에서만 유지되고 팀전과 동시 선택되지 않는다", () => {
+    expect(sanitizeLocalSetup({ count: 2, rule13: true }).rule13).toBe(true);
+    expect(sanitizeLocalSetup({ count: 5, rule13: true }).rule13).toBe(false);
+    expect(sanitizeLocalSetup({ count: 4, rule13: true, team: true })).toMatchObject({ rule13: true, team: false });
+    expect(sanitizeLocalSetup({ count: 2, ruleset: "yahtzee-13" }).ruleset).toBe("yacht-12");
   });
 });
