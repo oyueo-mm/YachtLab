@@ -142,6 +142,10 @@ DICE_DRAW = "on"
 # "off" stops guest earning/spending and offline payouts at once (balances kept, guest wallets still expire after 180 days).
 GUEST_WALLET = "on"
 OFFLINE_REWARDS = "on"
+# ONBOARDING-1 / REFERRAL-1 (D-1501, D-1503; OWNER 12-21: missions 90 coins on completion, 260 coins + 10 gems in total; referral 500 coins
+# each side). Separate emergency switches: "off" (or removing the line) stops that payout at once, balances stay.
+ONBOARDING = "on"
+REFERRAL = "on"
 # ADMIN-2 (owner 2026-11-29T21:52Z, after the live passkey test at the admin-only origin, D-451/D-452): admin writes
 # ON under the single-operator rules (ADMIN-3: draft → passkey re-check after the draft → typed action id; bulk,
 # unlimited and larger-than-usual grants and codes also type back the total issuance). "off" stops every admin write at once.

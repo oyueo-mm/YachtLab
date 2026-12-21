@@ -50,17 +50,14 @@ export class ReferralStore {
     });
   }
 
-  /** Step 1: the invitee's first qualifying match. Pays the invitee and persists `pending`. Returns the inviter to settle with, or null. */
-  qualify(inviteeId: string, now: number): { inviterId: string; paid: boolean } | null {
+  /** Step 1: the invitee's first qualifying match. Persists `pending`; nothing is paid yet (the invitee's reward follows the inviter's slot, see `settle`). Returns the inviter to settle with, or null. */
+  qualify(inviteeId: string, now: number): { inviterId: string } | null {
     if (!this.enabled) return null;
     return this.sql.transaction(() => {
       const r = this.row(inviteeId);
       if (!r || r.inviter_state !== "linked" || now - r.linked_at > REFERRAL.linkWindowMs) return null;
       this.sql.exec("UPDATE referral_in SET inviter_state = 'pending', qualified_at = ? WHERE invitee_id = ? AND inviter_state = 'linked'", now, inviteeId);
-      const g = this.grants.issue(inviteeId, { txId: `ref:in:${inviteeId}`, source: "referral", coins: REFERRAL.inviteeCoins, gems: 0, policyVersion: REFERRAL.version, label: referralLabel(), actor: "system", delivery: "direct" }, now);
-      // every precondition is checked before any write, so a refusal means a corrupt store: roll the whole step back
-      if (!g.ok) throw Error(`referral invitee grant refused: ${g.code}`);
-      return { inviterId: r.inviter_id, paid: !g.duplicate };
+      return { inviterId: r.inviter_id };
     });
   }
 
@@ -73,6 +70,8 @@ export class ReferralStore {
       if (!facts.eligible) return { ok: false as const, code: "INVITER_INELIGIBLE" };
       const count = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM referral_out WHERE amount > 0").toArray()[0]?.n ?? 0;
       const today = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM referral_out WHERE at > ?", now - 86_400_000).toArray()[0]?.n ?? 0;
+      // the per-day cap only delays: nothing is decided or written, the link stays pending and the alarm retries it
+      if (today >= REFERRAL.inviter.perDay && count < REFERRAL.inviter.fullCount + REFERRAL.inviter.tailCount) return { ok: false as const, code: "DAILY_LIMIT" };
       const amount = inviterAmount(count, today);
       if (amount > 0) {
         const g = this.grants.issue(inviterId, { txId: `ref:out:${inviteeId}`, source: "referral", coins: amount, gems: 0, policyVersion: REFERRAL.version, label: referralLabel(), actor: "system", delivery: "direct" }, now);
@@ -83,9 +82,26 @@ export class ReferralStore {
     });
   }
 
-  /** Step 3: save the inviter's result on the invitee's link. */
-  settle(inviteeId: string, amount: number) {
-    this.sql.exec("UPDATE referral_in SET inviter_state = 'paid', inviter_amount = ? WHERE invitee_id = ? AND inviter_state = 'pending'", amount, inviteeId);
+  /**
+   * Step 3: the inviter's slot was decided. The invitee's 500 is paid HERE, only while the inviter still had a paying slot, so one
+   * shared code cannot mint unlimited invitee rewards (ECON-REVIEW: the inviter limits bound both sides). A slot of 0 (limits spent)
+   * closes the link unpaid. Deterministic id `ref:in:<invitee>`, one transaction: a crash re-runs it and pays once.
+   */
+  settle(inviteeId: string, amount: number, now: number) {
+    this.sql.transaction(() => {
+      const r = this.row(inviteeId);
+      if (!r || r.inviter_state !== "pending") return;
+      if (amount <= 0) {
+        this.sql.exec("UPDATE referral_in SET inviter_state = 'void', inviter_amount = 0 WHERE invitee_id = ?", inviteeId);
+        return;
+      }
+      if (this.enabled) {
+        const g = this.grants.issue(inviteeId, { txId: `ref:in:${inviteeId}`, source: "referral", coins: REFERRAL.inviteeCoins, gems: 0, policyVersion: REFERRAL.version, label: referralLabel(), actor: "system", delivery: "direct" }, now);
+        // every precondition is checked before any write, so a refusal means a corrupt store: roll the whole step back
+        if (!g.ok) throw Error(`referral invitee grant refused: ${g.code}`);
+      } else return; // switched off: stays pending, retried when it is back on (or closed at the window end)
+      this.sql.exec("UPDATE referral_in SET inviter_state = 'paid', inviter_amount = ? WHERE invitee_id = ? AND inviter_state = 'pending'", amount, inviteeId);
+    });
   }
   /** Close a link whose inviter can never be paid (the invitee keeps theirs). */
   close(inviteeId: string) {
@@ -127,7 +143,7 @@ export async function driveReferral(store: ReferralStore, inviteeId: string, now
   } catch {
     return "pending";
   }
-  if (r.ok) store.settle(inviteeId, r.amount);
+  if (r.ok) store.settle(inviteeId, r.amount, now);
   else if (PERMANENT_INVITER_FAILURES.has(r.code)) store.close(inviteeId);
   return store.link(inviteeId)?.inviter_state ?? null;
 }
