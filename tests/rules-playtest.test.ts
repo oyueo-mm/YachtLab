@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { createMultiGame } from "../src/multi-engine";
+import { legal13, record13, score13, total13 } from "../src/rules/yahtzee13";
+import { seatsOf, teamOf, teamStandings, teammate, winningTeams } from "../src/rules/team-mode";
+import { rulesets } from "../src/rulesets";
+
+describe("yahtzee-13@1", () => {
+  it("기본 점수", () => {
+    expect(score13([2, 2, 2, 5, 5], "full")).toBe(25);
+    expect(score13([1, 2, 3, 4, 6], "small")).toBe(30);
+    expect(score13([2, 3, 4, 5, 6], "large")).toBe(40);
+    expect(score13([3, 3, 3, 1, 2], "three")).toBe(12);
+    expect(score13([3, 3, 1, 1, 2], "three")).toBe(0);
+    expect(score13([4, 4, 4, 4, 4], "yahtzee")).toBe(50);
+    expect(score13([1, 2, 3, 4, 6], "chance")).toBe(16);
+  });
+  it("상단 보너스 63→35", () => {
+    let c = {};
+    for (const [cat, v] of [["aces", 1], ["deuces", 2], ["threes", 3], ["fours", 4], ["fives", 5], ["sixes", 6]] as const)
+      c = record13(c, [v, v, v, 1, 2].map((x, i) => (i < 3 ? v : x === v ? (v % 6) + 1 : x)), cat);
+    expect(total13(c)).toBe(3 * (1 + 2 + 3 + 4 + 5 + 6) + 35 - 0);
+  });
+  it("추가 야추 보너스 100과 조커", () => {
+    let c = record13({}, [6, 6, 6, 6, 6], "yahtzee");
+    expect(c.yahtzee).toBe(50);
+    expect(legal13(c, [3, 3, 3, 3, 3])).toEqual(["threes"]);
+    c = record13(c, [3, 3, 3, 3, 3], "threes");
+    expect(c.yahtzeeBonus).toBe(1);
+    // 같은 눈 상단이 차면 하단 빈 칸 전부, 풀하우스는 25 고정
+    expect(legal13(c, [3, 3, 3, 3, 3])).not.toContain("aces");
+    c = record13(c, [3, 3, 3, 3, 3], "full");
+    expect(c.full).toBe(25);
+    expect(total13(c)).toBe(50 + 15 + 25 + 200);
+    expect(() => record13(c, [3, 3, 3, 3, 3], "aces")).toThrow();
+  });
+  it("야추 칸에 0을 넣으면 보너스 없음", () => {
+    const c = record13(record13({}, [1, 2, 3, 4, 6], "yahtzee"), [5, 5, 5, 5, 5], "fives");
+    expect(c.yahtzeeBonus ?? 0).toBe(0);
+  });
+  it("레지스트리는 아직 선택 불가", () => {
+    expect(rulesets.find((r) => r.id === "yahtzee-13")?.available).toBe(false);
+  });
+});
+
+describe("2:2 팀전", () => {
+  it("좌석→팀 매핑", () => {
+    expect([0, 1, 2, 3].map(teamOf)).toEqual([0, 1, 0, 1]);
+    expect(teammate(0)).toBe(2);
+    expect(seatsOf(1)).toEqual([1, 3]);
+  });
+  it("팀 합산·순위·무승부", () => {
+    const g = createMultiGame(4, 1);
+    g.cards = [{ choice: 20 }, { choice: 10 }, { choice: 5 }, { choice: 15 }];
+    const s = teamStandings(g);
+    expect(s[0]).toMatchObject({ team: 0, points: 25, rank: 1 });
+    expect(s[1]).toMatchObject({ team: 1, points: 25, rank: 1 });
+    g.cards[3] = { choice: 14 };
+    g.done = true;
+    expect(winningTeams(g)).toEqual([0]);
+    expect(() => teamStandings({ cards: [{}, {}] })).toThrow();
+  });
+});
