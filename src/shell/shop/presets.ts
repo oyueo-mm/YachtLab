@@ -8,6 +8,7 @@
  * player is told. Applying one equips it right away (inventory autosave, NEXT-1 1-D); the server validates it again.
  */
 import { sanitizeLoadout, validateLoadout, type Loadout, type Owned, type Slots } from "../../economy/live/catalog";
+import { tr } from "../../i18n/tm";
 
 export const MAX_PRESETS = 5;
 export type Preset = { id: string; name: string; loadout: Loadout; at: number };
@@ -43,10 +44,10 @@ export type Applied = { loadout: Loadout; exact: boolean; message: string };
 /** Validate a preset against what the player owns now (same rules as the server). */
 export function applyPreset(preset: Preset, owned: Owned, slots: Slots): Applied {
   const checked = validateLoadout(preset.loadout, owned, slots);
-  if (checked.ok) return { loadout: checked.loadout, exact: true, message: `‘${preset.name}’ 프리셋을 불러와 장착했어요.` };
+  if (checked.ok) return { loadout: checked.loadout, exact: true, message: tr("‘{name}’ 프리셋을 불러와 장착했어요.", { name: preset.name }) };
   return {
     loadout: sanitizeLoadout(preset.loadout, owned, slots),
     exact: false,
-    message: `‘${preset.name}’ 일부를 지금은 장착할 수 없어 기본값으로 바꿔 장착했어요(${checked.message}).`,
+    message: tr("‘{name}’ 일부를 지금은 장착할 수 없어 기본값으로 바꿔 장착했어요({message}).", { name: preset.name, message: checked.message }),
   };
 }

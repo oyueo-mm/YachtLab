@@ -10,6 +10,7 @@ import {
   type Game,
 } from "./engine";
 import type { Frame, Match } from "./match";
+import { tr } from "./i18n/tm";
 export const replayLimit = 8 * 1024 * 1024;
 export type Player = {
   name: string;
@@ -33,16 +34,16 @@ export type Replay = {
 };
 export const clone = <T>(value: T): T => structuredClone(value);
 export function actionText(action: Action | null, state: Game, actor: 0 | 1) {
-  if (!action) return "경기 준비";
-  if (action.type === "roll") return `${state.rolls}번째 굴림`;
-  if (action.type === "hold") return `주사위 ${action.ids.length}개 고정`;
-  if (action.type === "order") return "주사위 정렬";
-  return `${names[action.category]} ${state.cards[actor][action.category]}점 기록`;
+  if (!action) return tr("경기 준비");
+  if (action.type === "roll") return tr("{rolls}번째 굴림", { rolls: state.rolls });
+  if (action.type === "hold") return tr("주사위 {p0}개 고정", { p0: action.ids.length });
+  if (action.type === "order") return tr("주사위 정렬");
+  return tr("{p0} {p1}점 기록", { p0: names[action.category], p1: state.cards[actor][action.category] });
 }
 export function newReplay(
   state: Game,
   players: [Player, Player],
-  name = "요트 대국",
+  name = tr("요트 대국"),
   version: 1 | 2 = 1,
 ): Replay {
   return {
@@ -61,7 +62,7 @@ export function newReplay(
         state: clone(state),
         action: null,
         actor: state.player,
-        label: "경기 준비",
+        label: tr("경기 준비"),
         actorName: players[state.player].name,
       },
     ],
@@ -74,7 +75,7 @@ export function appendFrame(
   decision?: Decision,
 ): Replay {
   if (replay.frames.length >= 4096)
-    throw Error("기보 행동 수 한도에 도달했습니다. 현재 기보를 저장해주세요.");
+    throw Error(tr("기보 행동 수 한도에 도달했습니다. 현재 기보를 저장해주세요."));
   const actor = replay.finalState.player,
     state = transition(replay.finalState, action),
     frame: Frame = {
@@ -121,9 +122,9 @@ export function branchReplay(
 ): Replay {
   const trusted = validateReplay(source);
   if (!Number.isInteger(index) || index < 0 || index >= trusted.frames.length)
-    throw Error("잘못된 분기 위치입니다.");
+    throw Error(tr("잘못된 분기 위치입니다."));
   if (!same(trusted.frames[index].state, match.frames[0].state))
-    throw Error("분기 시작 상태가 원본과 다릅니다.");
+    throw Error(tr("분기 시작 상태가 원본과 다릅니다."));
   const branch = replayFromMatch(match);
   return validateReplay({
     ...branch,
@@ -133,7 +134,7 @@ export function branchReplay(
       ...branch.metadata,
       ruleVersion: trusted.metadata.ruleVersion,
       source: { replayId: trusted.metadata.id, frameIndex: index },
-      name: `${trusted.metadata.name} · ${index}수 분기`,
+      name: tr("{name} · {index}수 분기", { name: trusted.metadata.name, index }),
     },
     frames: [...trusted.frames.slice(0, index + 1), ...branch.frames.slice(1)],
   });
@@ -159,12 +160,12 @@ function canonical(value: unknown): string {
 const same = (a: unknown, b: unknown) => canonical(a) === canonical(b);
 function object(x: unknown): Record<string, any> {
   if (!x || typeof x !== "object" || Array.isArray(x))
-    throw Error("기보 객체 구조가 올바르지 않습니다.");
+    throw Error(tr("기보 객체 구조가 올바르지 않습니다."));
   return x as Record<string, any>;
 }
 function text(x: unknown, max = 120) {
   if (typeof x !== "string" || !x.length || x.length > max)
-    throw Error("기보 문자열이 올바르지 않습니다.");
+    throw Error(tr("기보 문자열이 올바르지 않습니다."));
   return x;
 }
 export function validateAction(x: unknown): Action {
@@ -188,7 +189,7 @@ export function validateAction(x: unknown): Action {
     categories.includes(a.category)
   )
     return { type: "score", category: a.category };
-  throw Error("불법 행동이 포함된 기보입니다.");
+  throw Error(tr("불법 행동이 포함된 기보입니다."));
 }
 export function validateGameShape(x: unknown): asserts x is Game {
   const s = object(x),
@@ -207,7 +208,7 @@ export function validateGameShape(x: unknown): asserts x is Game {
     s.actions < 0 ||
     s.actions > 1000000
   )
-    throw Error("게임의 난수·차례·굴림 상태가 올바르지 않습니다.");
+    throw Error(tr("게임의 난수·차례·굴림 상태가 올바르지 않습니다."));
   if (
     !Array.isArray(s.dice) ||
     s.dice.length !== 5 ||
@@ -228,9 +229,9 @@ export function validateGameShape(x: unknown): asserts x is Game {
         !Number.isInteger(id) || Number(id) < 0 || Number(id) > 4,
     )
   )
-    throw Error("주사위 상태가 올바르지 않습니다.");
+    throw Error(tr("주사위 상태가 올바르지 않습니다."));
   if (!Array.isArray(s.cards) || s.cards.length !== 2)
-    throw Error("점수판 구조가 올바르지 않습니다.");
+    throw Error(tr("점수판 구조가 올바르지 않습니다."));
   const counts = s.cards.map((card: unknown) => {
     const c = object(card);
     for (const [key, v] of Object.entries(c))
@@ -240,7 +241,7 @@ export function validateGameShape(x: unknown): asserts x is Game {
         Number(v) < 0 ||
         Number(v) > 50
       )
-        throw Error("점수판 값이 올바르지 않습니다.");
+        throw Error(tr("점수판 값이 올바르지 않습니다."));
     return Object.keys(c).length;
   });
   const done = counts[0] === 12 && counts[1] === 12;
@@ -253,7 +254,7 @@ export function validateGameShape(x: unknown): asserts x is Game {
     s.round !== (done ? 12 : 1 + counts[1]) ||
     (!s.rolls && s.dice.some((d: any) => d.held))
   )
-    throw Error("라운드와 점수판 상태가 일치하지 않습니다.");
+    throw Error(tr("라운드와 점수판 상태가 일치하지 않습니다."));
   const winner = done
     ? total(s.cards[0]) === total(s.cards[1])
       ? "draw"
@@ -261,7 +262,7 @@ export function validateGameShape(x: unknown): asserts x is Game {
         ? 0
         : 1
     : null;
-  if (s.winner !== winner) throw Error("승패 정보가 올바르지 않습니다.");
+  if (s.winner !== winner) throw Error(tr("승패 정보가 올바르지 않습니다."));
 }
 function safeDecision(
   x: unknown,
@@ -275,7 +276,7 @@ function safeDecision(
     !Array.isArray(d.candidates) ||
     d.candidates.length > 64
   )
-    throw Error("AI 판단 정보가 올바르지 않습니다.");
+    throw Error(tr("AI 판단 정보가 올바르지 않습니다."));
   const note = text(d.note, 500),
     candidates = d.candidates.map((c: any) => {
       if (
@@ -283,7 +284,7 @@ function safeDecision(
         (c.visits !== undefined &&
           (!Number.isInteger(c.visits) || c.visits < 0 || c.visits > 50000))
       )
-        throw Error("판단 후보 값이 올바르지 않습니다.");
+        throw Error(tr("판단 후보 값이 올바르지 않습니다."));
       return {
         label: text(c.label),
         value: c.value,
@@ -320,7 +321,7 @@ function safeDecision(
       candidates,
       ...execution,
     };
-  throw Error("판단 정보와 실제 행동이 일치하지 않습니다.");
+  throw Error(tr("판단 정보와 실제 행동이 일치하지 않습니다."));
 }
 export function validateReplay(input: unknown): Replay {
   const raw = object(input);
@@ -335,21 +336,21 @@ export function validateReplay(input: unknown): Replay {
     return validateReplay(replayFromMatch(raw as unknown as Match));
   }
   if (raw.format !== "YachtLabReplay" || (raw.version !== 1 && raw.version !== 2))
-    throw Error("지원하지 않는 기보 형식 또는 버전입니다.");
+    throw Error(tr("지원하지 않는 기보 형식 또는 버전입니다."));
   const meta = object(raw.metadata);
   if (
     meta.ruleVersion !== `YachtLab-12-v${raw.version}` ||
     !Array.isArray(meta.players) ||
     meta.players.length !== 2
   )
-    throw Error("지원하지 않는 규칙 또는 플레이어 정보입니다.");
+    throw Error(tr("지원하지 않는 규칙 또는 플레이어 정보입니다."));
   const players = meta.players.map((p: any) => {
     if (
       !p ||
       !["human", "ai"].includes(p.type) ||
       (p.type === "ai" && !algorithms.includes(p.algorithm) && !isResearchModelId(p.algorithm))
     )
-      throw Error("알 수 없는 플레이어입니다.");
+      throw Error(tr("알 수 없는 플레이어입니다."));
     return {
       name: text(p.name, 80),
       type: p.type,
@@ -357,7 +358,7 @@ export function validateReplay(input: unknown): Replay {
     };
   }) as [Player, Player];
   if (!Number.isFinite(Date.parse(meta.createdAt)))
-    throw Error("저장 날짜가 올바르지 않습니다.");
+    throw Error(tr("저장 날짜가 올바르지 않습니다."));
   validateGameShape(raw.initialState);
   let state = createGame(raw.initialState.seed, raw.version === 2);
   if (
@@ -366,25 +367,25 @@ export function validateReplay(input: unknown): Replay {
     raw.frames.length < 1 ||
     raw.frames.length > 4096
   )
-    throw Error("기보의 시작 상태가 올바르지 않습니다.");
+    throw Error(tr("기보의 시작 상태가 올바르지 않습니다."));
   const frames: Frame[] = [];
   for (let i = 0; i < raw.frames.length; i++) {
     const f = object(raw.frames[i]);
     if (![0, 1].includes(f.actor))
-      throw Error("행동 플레이어가 올바르지 않습니다.");
+      throw Error(tr("행동 플레이어가 올바르지 않습니다."));
     const actor = state.player;
     let action: Action | null = null,
       decision: Decision | undefined;
     if (i === 0) {
-      if (f.action !== null) throw Error("시작 행동이 올바르지 않습니다.");
+      if (f.action !== null) throw Error(tr("시작 행동이 올바르지 않습니다."));
     } else {
       action = validateAction(f.action);
-      if (f.actor !== actor) throw Error("차례가 아닌 플레이어의 행동입니다.");
+      if (f.actor !== actor) throw Error(tr("차례가 아닌 플레이어의 행동입니다."));
       decision = safeDecision(f.decision, action, state);
       state = transition(state, action);
     }
     if (!same(state, f.state))
-      throw Error(`${i}번째 행동의 점수·주사위·난수 상태가 일치하지 않습니다.`);
+      throw Error(tr("{i}번째 행동의 점수·주사위·난수 상태가 일치하지 않습니다.", { i }));
     frames.push({
       state: clone(state),
       action,
@@ -395,7 +396,7 @@ export function validateReplay(input: unknown): Replay {
     });
   }
   if (!same(state, raw.finalState))
-    throw Error("최종 상태가 행동 기록과 일치하지 않습니다.");
+    throw Error(tr("최종 상태가 행동 기록과 일치하지 않습니다."));
   const source = meta.source ? object(meta.source) : undefined;
   if (
     source &&
@@ -403,7 +404,7 @@ export function validateReplay(input: unknown): Replay {
       source.frameIndex < 0 ||
       source.frameIndex >= frames.length)
   )
-    throw Error("분기 출처가 올바르지 않습니다.");
+    throw Error(tr("분기 출처가 올바르지 않습니다."));
   return {
     format: "YachtLabReplay",
     version: raw.version,
@@ -429,12 +430,12 @@ export function validateReplay(input: unknown): Replay {
 }
 export function parseReplay(text: string): Replay {
   if (new TextEncoder().encode(text).byteLength > replayLimit)
-    throw Error("기보 파일은 8MiB 이하여야 합니다.");
+    throw Error(tr("기보 파일은 8MiB 이하여야 합니다."));
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
-    throw Error("올바른 JSON 파일이 아닙니다.");
+    throw Error(tr("올바른 JSON 파일이 아닙니다."));
   }
   return validateReplay(raw);
 }

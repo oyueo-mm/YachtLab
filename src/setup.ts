@@ -3,6 +3,7 @@ import { type Algorithm } from "./ai";
 import { isSelectable, type ModelId } from "./model-catalog";
 import { gameDifficulties } from "./GameDifficulty";
 import { DEFAULT_RULESET, isPlayableRuleset, type RulesetId } from "./rulesets";
+import { tr } from "./i18n/tm";
 
 /**
  * Pre-game setup for offline modes. Values are kept per browser so that going back and forth
@@ -25,8 +26,8 @@ export type LocalOrder = "input" | "random";
 export type LocalSetup = { ruleset: RulesetId; count: number; names: string[]; order: LocalOrder };
 
 export const MAX_LOCAL_PLAYERS = 50;
-export const DEFAULT_HUMAN_NAME = "나";
-export const defaultLocalName = (index: number) => `플레이어 ${index + 1}`;
+export const DEFAULT_HUMAN_NAME = tr("나");
+export const defaultLocalName = (index: number) => tr("플레이어 {p0}", { p0: index + 1 });
 export const aiSpeedScale: Record<AiSpeed, number> = { slow: 1.5, normal: 1, fast: 0.5 };
 
 export const defaultAiSetup: AiSetup = {

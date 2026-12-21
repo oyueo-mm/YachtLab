@@ -3,6 +3,7 @@ import { playSfx } from "../sound";
 import { QuickMatch, pendingQuick, savedSeat, serverFeatures, type QuickMatched } from "./client";
 import { tabId } from "../identity/friends-client";
 import { LOCK_BEAT_MS, MATCH_COUNTDOWN_MS, beatLock, claimLock, forgetMatched, matchedNotEntered, otherTabWaiting, releaseLock, rememberMatched, tabChannel, type TabMessage } from "./match-flow";
+import { tr } from "../i18n/tm";
 
 export type MatchState =
   | { phase: "idle" }
@@ -96,7 +97,7 @@ export function useBackgroundMatch(server: string | null, onMatched: (match: Qui
       if (!features.quickMatch) {
         request.current = null;
         stopBeat();
-        return update({ phase: "error", code: "UNAVAILABLE", message: "빠른 대전을 사용할 수 없어요." });
+        return update({ phase: "error", code: "UNAVAILABLE", message: tr("빠른 대전을 사용할 수 없어요.") });
       }
       let queuedAt = since;
       transport.current = new QuickMatch(server, { name, spectate: true, resume, background: features.backgroundMatch }, {

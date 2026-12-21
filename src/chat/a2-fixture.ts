@@ -1,4 +1,5 @@
 import type { SocialItem, SocialTier } from "../social/catalog";
+import { tr } from "../i18n/tm";
 
 /**
  * A2 (2026-11-27): the confirmed 38 preset lines as a TEST FIXTURE. The tier split is a proposal; it is
@@ -10,14 +11,14 @@ export type FixtureLine = SocialItem & { proposedTier: SocialTier };
 
 const T = { common: "common", rare: "rare", epic: "epic", legendary: "legendary", mythic: "mythic" } as const;
 const GROUPS: [SocialTier, string[]][] = [
-  [T.common, ["수고했어요!", "잠시만요", "축하해요!", "재밌네요!", "그러네요", "그렇군요", "아깝네요", "아쉽네요", "좋은 선택이에요!"]],
-  [T.rare, ["와!", "대단해요!", "아...", "어렵네요", "멋지네요!", "잘하시네요!", "나이스!", "고민되네요."]],
-  [T.epic, ["?", "!", "어라?", "정말요?", "설마요?", "훌륭해요!", "안타깝네요.", "저런…", "이런…"]],
-  [T.legendary, ["놀랍네요!", "대박!", "안 돼요!", "한 번만!", "아니…", "쉽지 않죠?", "고민 중…"]],
-  [T.mythic, ["이럴 수가!", "말도 안 돼요!", "이게 무슨…", "요트!", "요트 한 번만!"]],
+  [T.common, [tr("수고했어요!"), tr("잠시만요"), tr("축하해요!"), tr("재밌네요!"), tr("그러네요"), tr("그렇군요"), tr("아깝네요"), tr("아쉽네요"), tr("좋은 선택이에요!")]],
+  [T.rare, [tr("와!"), tr("대단해요!"), tr("아..."), tr("어렵네요"), tr("멋지네요!"), tr("잘하시네요!"), tr("나이스!"), tr("고민되네요.")]],
+  [T.epic, ["?", "!", tr("어라?"), tr("정말요?"), tr("설마요?"), tr("훌륭해요!"), tr("안타깝네요."), tr("저런…"), tr("이런…")]],
+  [T.legendary, [tr("놀랍네요!"), tr("대박!"), tr("안 돼요!"), tr("한 번만!"), tr("아니…"), tr("쉽지 않죠?"), tr("고민 중…")]],
+  [T.mythic, [tr("이럴 수가!"), tr("말도 안 돼요!"), tr("이게 무슨…"), tr("요트!"), tr("요트 한 번만!")]],
 ];
 /** Proposed free default set (6). "대단해요!" moves to the paid list, so it is not duplicated. */
-export const FIXTURE_FREE = ["안녕하세요!", "화이팅!", "좋아요!", "감사합니다!", "좋은 경기였어요!", "잘 부탁해요!"] as const;
+export const FIXTURE_FREE = [tr("안녕하세요!"), tr("화이팅!"), tr("좋아요!"), tr("감사합니다!"), tr("좋은 경기였어요!"), tr("잘 부탁해요!")] as const;
 
 const make = (text: string, tier: SocialTier, free: boolean, n: number): FixtureLine => ({
   id: `fixture.chat.${free ? "free" : tier}.${String(n).padStart(2, "0")}`,

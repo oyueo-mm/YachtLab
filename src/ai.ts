@@ -17,6 +17,7 @@ import { winDPv4Decision, type V4Model } from "./research-v4";
 import frozenV4D from "../training/research-archive/v4-reinforce-seed1-frozen.json";
 import { distilledDecision } from "./distilled";
 import distilledStatus from "./distilled-status.json";
+import { tr } from "./i18n/tm";
 const allAlgorithms = [
   "Random",
   "Greedy",
@@ -138,12 +139,12 @@ export function decide(
   options: Options = {},
 ): Decision {
   if (state.done || !state.rolls)
-    throw Error("AI 판단에는 굴린 주사위가 필요합니다.");
+    throw Error(tr("AI 판단에는 굴린 주사위가 필요합니다."));
   if (algorithm === "PPO") return ppoDecision(state);
   if (algorithm === "DP Expert") return dpDecision(state);
   if (algorithm === "Win DP") return winDPDecision(state) ?? dpDecision(state);
   if (algorithm === "Win DP v2") return winDPv2Decision(state) ?? dpDecision(state);
-  if (algorithm === "Win DP v4-D") { const opponent = options.opponentAlgorithm === "DP Expert" ? "DP Expert" : options.opponentAlgorithm === "Win DP v2" ? "Win DP v2" : "Other"; const frozenModel: V4Model = { version: 1, weights: frozenV4D.weights, trainingSeed: frozenV4D.trainingSeed, teacher: "DP Expert + v3.3 late-game + v3.4 opponent-response", trainingGames: frozenV4D.trainingGames, validationGames: frozenV4D.validationGames, validationWinCredit: frozenV4D.validationWinCredit, trainedAgainst: frozenV4D.trainedAgainst }; const chosen = winDPv4Decision(state, opponent, frozenModel, { disableV34: true }); return { ...chosen, note: "Win DP v4-D · 고정된 REINFORCE 전용 체크포인트 · 마지막 3칸 이하는 Win DP v3.3 계열 정책 · 상대가 인간이거나 불명확하면 Other 가정" }; }
+  if (algorithm === "Win DP v4-D") { const opponent = options.opponentAlgorithm === "DP Expert" ? "DP Expert" : options.opponentAlgorithm === "Win DP v2" ? "Win DP v2" : "Other"; const frozenModel: V4Model = { version: 1, weights: frozenV4D.weights, trainingSeed: frozenV4D.trainingSeed, teacher: "DP Expert + v3.3 late-game + v3.4 opponent-response", trainingGames: frozenV4D.trainingGames, validationGames: frozenV4D.validationGames, validationWinCredit: frozenV4D.validationWinCredit, trainedAgainst: frozenV4D.trainedAgainst }; const chosen = winDPv4Decision(state, opponent, frozenModel, { disableV34: true }); return { ...chosen, note: tr("Win DP v4-D · 고정된 REINFORCE 전용 체크포인트 · 마지막 3칸 이하는 Win DP v3.3 계열 정책 · 상대가 인간이거나 불명확하면 Other 가정") }; }
   if (algorithm === "Distilled Policy" || algorithm === "Distilled PPO")
     return distilledDecision(state, algorithm);
   const card = state.cards[state.player],
@@ -164,7 +165,7 @@ export function decide(
         category,
         value: score(values, category),
         candidates: [],
-        note: "합법적인 점수 선택과 재굴림 중 무작위 선택",
+        note: tr("합법적인 점수 선택과 재굴림 중 무작위 선택"),
       };
     }
     return {
@@ -172,7 +173,7 @@ export function decide(
       ids: state.dice.filter(() => rng() < 0.5).map((d) => d.id),
       value: 0,
       candidates: [],
-      note: "각 주사위를 독립 확률 50%로 고정",
+      note: tr("각 주사위를 독립 확률 50%로 고정"),
     };
   }
   const strategic = algorithm !== "Greedy",
@@ -186,8 +187,8 @@ export function decide(
         value: utility(values, c, card, strategic),
       })),
       note: strategic
-        ? "기회비용과 상단 보너스를 반영한 근사 효용"
-        : "현재 얻는 점수가 가장 큰 카테고리",
+        ? tr("기회비용과 상단 보너스를 반영한 근사 효용")
+        : tr("현재 얻는 점수가 가장 큰 카테고리"),
     };
   if (algorithm === "MCTS") return mcts(state, options, rng);
   const memo = new Map<string, number>();
@@ -219,14 +220,14 @@ export function decide(
   const candidates = [
     { label: best.category, value: best.value },
     ...ranked.map((h) => ({
-      label: `고정 ${h.values.join("·") || "없음"}`,
+      label: tr("고정 {p0}", { p0: h.values.join("·") || tr("없음") }),
       value: h.value,
     })),
   ].sort((a, b) => b.value - a.value);
   const note =
     algorithm === "Greedy"
-      ? "한 번의 재굴림 기댓점수와 즉시 점수를 비교"
-      : "남은 굴림을 모두 탐색한 근사 효용의 기댓값 (전체 경기 최적해 아님)";
+      ? tr("한 번의 재굴림 기댓점수와 즉시 점수를 비교")
+      : tr("남은 굴림을 모두 탐색한 근사 효용의 기댓값 (전체 경기 최적해 아님)");
   return ranked[0].value > best.value + 1e-9
     ? {
         type: "reroll",
@@ -336,14 +337,14 @@ function mcts(state: Game, options: Options, rng: () => number): Decision {
     ),
     edge = ranked[0];
   const candidates = ranked.map((e) => ({
-    label: e.category ?? `고정 ${e.held!.join("·") || "없음"}`,
+    label: e.category ?? tr("고정 {p0}", { p0: e.held!.join("·") || tr("없음") }),
     value: e.sum / e.visits,
     visits: e.visits,
   }));
   const common = {
     value: edge.sum / edge.visits,
     candidates,
-    note: `UCT 탐색 ${iterations}회 · 표본 평균 근사 효용 · 가장 많이 방문한 행동 선택`,
+    note: tr("UCT 탐색 {iterations}회 · 표본 평균 근사 효용 · 가장 많이 방문한 행동 선택", { iterations }),
   };
   return edge.category
     ? { type: "score", category: edge.category, ...common }

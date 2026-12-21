@@ -6,28 +6,29 @@ import { DieIcon } from "./Dice";
 import { categoryGuideText as gt } from "./i18n/category-guide";
 import { trackFeature } from "./analytics/play-stats";
 import { STAT_FEATURES } from "./analytics/play-stats-contract";
+import { tr } from "./i18n/tm";
 
 export type HelpTopic = Category | "bonus";
 
 type Entry = { title: string; text: string; example?: number[]; note?: string };
 /** Short rule explanations. Example points are computed by the real engine (`score`), never typed by hand. */
 export const helpEntries: Record<HelpTopic, Entry> = {
-  aces: { title: names.aces, text: "1이 나온 주사위의 눈을 모두 더해요.", example: [1, 1, 3, 1, 5] },
-  deuces: { title: names.deuces, text: "2가 나온 주사위의 눈을 모두 더해요.", example: [2, 2, 2, 5, 6] },
-  threes: { title: names.threes, text: "3이 나온 주사위의 눈을 모두 더해요.", example: [3, 3, 1, 3, 6] },
-  fours: { title: names.fours, text: "4가 나온 주사위의 눈을 모두 더해요.", example: [4, 4, 4, 4, 2] },
-  fives: { title: names.fives, text: "5가 나온 주사위의 눈을 모두 더해요.", example: [5, 5, 1, 2, 3] },
-  sixes: { title: names.sixes, text: "6이 나온 주사위의 눈을 모두 더해요.", example: [6, 6, 6, 2, 1] },
-  choice: { title: names.choice, text: "조건 없이 주사위 5개의 합계를 기록해요.", example: [6, 5, 4, 3, 6] },
-  four: { title: names.four, text: "같은 눈이 4개 이상이면 주사위 5개의 합계, 아니면 0점이에요.", example: [5, 5, 5, 5, 2] },
-  full: { title: names.full, text: "같은 눈 3개 + 같은 눈 2개면 주사위 5개의 합계, 아니면 0점이에요.", example: [3, 3, 3, 6, 6], note: "다섯 개가 모두 같은 눈은 풀 하우스가 아니에요." },
-  small: { title: names.small, text: "연속된 눈 4개(1-2-3-4, 2-3-4-5, 3-4-5-6)가 있으면 15점이에요.", example: [1, 2, 3, 4, 6] },
-  large: { title: names.large, text: "연속된 눈 5개(1-2-3-4-5, 2-3-4-5-6)면 30점이에요.", example: [2, 3, 4, 5, 6] },
-  yacht: { title: names.yacht, text: "주사위 5개가 모두 같은 눈이면 50점이에요.", example: [4, 4, 4, 4, 4] },
+  aces: { title: names.aces, text: tr("1이 나온 주사위의 눈을 모두 더해요."), example: [1, 1, 3, 1, 5] },
+  deuces: { title: names.deuces, text: tr("2가 나온 주사위의 눈을 모두 더해요."), example: [2, 2, 2, 5, 6] },
+  threes: { title: names.threes, text: tr("3이 나온 주사위의 눈을 모두 더해요."), example: [3, 3, 1, 3, 6] },
+  fours: { title: names.fours, text: tr("4가 나온 주사위의 눈을 모두 더해요."), example: [4, 4, 4, 4, 2] },
+  fives: { title: names.fives, text: tr("5가 나온 주사위의 눈을 모두 더해요."), example: [5, 5, 1, 2, 3] },
+  sixes: { title: names.sixes, text: tr("6이 나온 주사위의 눈을 모두 더해요."), example: [6, 6, 6, 2, 1] },
+  choice: { title: names.choice, text: tr("조건 없이 주사위 5개의 합계를 기록해요."), example: [6, 5, 4, 3, 6] },
+  four: { title: names.four, text: tr("같은 눈이 4개 이상이면 주사위 5개의 합계, 아니면 0점이에요."), example: [5, 5, 5, 5, 2] },
+  full: { title: names.full, text: tr("같은 눈 3개 + 같은 눈 2개면 주사위 5개의 합계, 아니면 0점이에요."), example: [3, 3, 3, 6, 6], note: tr("다섯 개가 모두 같은 눈은 풀 하우스가 아니에요.") },
+  small: { title: names.small, text: tr("연속된 눈 4개(1-2-3-4, 2-3-4-5, 3-4-5-6)가 있으면 15점이에요."), example: [1, 2, 3, 4, 6] },
+  large: { title: names.large, text: tr("연속된 눈 5개(1-2-3-4-5, 2-3-4-5-6)면 30점이에요."), example: [2, 3, 4, 5, 6] },
+  yacht: { title: names.yacht, text: tr("주사위 5개가 모두 같은 눈이면 50점이에요."), example: [4, 4, 4, 4, 4] },
   bonus: {
-    title: "상단 보너스",
-    text: "에이스~헥사(상단 6칸) 합계가 63점 이상이면 35점을 더 받아요.",
-    note: "예: 각 눈을 3개씩 기록하면 3+6+9+12+15+18 = 63점으로 딱 달성해요.",
+    title: tr("상단 보너스"),
+    text: tr("에이스~헥사(상단 6칸) 합계가 63점 이상이면 35점을 더 받아요."),
+    note: tr("예: 각 눈을 3개씩 기록하면 3+6+9+12+15+18 = 63점으로 딱 달성해요."),
   },
 };
 
@@ -127,7 +128,7 @@ export function CategoryHelp({ topic }: { topic: HelpTopic }) {
         ref={button}
         type="button"
         className="category-help"
-        aria-label={`${entry.title} 설명`}
+        aria-label={tr("{title} 설명", { title: entry.title })}
         aria-expanded={open}
         aria-describedby={open ? id : undefined}
         onClick={(e) => {
@@ -149,13 +150,13 @@ export function CategoryHelp({ topic }: { topic: HelpTopic }) {
             <p>{entry.text}</p>
             {entry.example && (
               <div className="category-tooltip-example">
-                <span className="category-tooltip-dice" aria-label={`예시 주사위 ${entry.example.join(", ")}`}>
+                <span className="category-tooltip-dice" aria-label={tr("예시 주사위 {p0}", { p0: entry.example.join(", ") })}>
                   {entry.example.map((v, i) => (
                     <DieIcon key={i} value={v} aria-hidden="true" />
                   ))}
                 </span>
                 <span>
-                  → <b>{points}점</b>
+                  → <b>{points}{tr("점")}</b>
                 </span>
               </div>
             )}

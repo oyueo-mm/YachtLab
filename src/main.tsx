@@ -1,7 +1,8 @@
 // TEST-LAB-1: first, so a lab seat page has its own storage before any other module is evaluated.
 import { labBoot, labFailureText } from "./testlab/boot";
+// LANG-EN-1: the language and its catalogues are settled (top-level await) before App and the translating modules evaluate.
+import "./i18n/boot";
 import React from "react";
-import { loadLocale, resolveInitialLocale, setLocale } from "./i18n";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./ui/layout-base.css";
@@ -77,19 +78,7 @@ if (labBoot) {
   else void import("./testlab/faults").then((m) => m.installFaults()).catch(() => undefined).finally(mount);
 } else
 // DOMAIN-2: a handed-over `#move=` is taken, or an old-address build moves away, BEFORE anything below writes to storage.
-void preboot().then(async () => {
-  // LANG-EN-1: choose the UI language (?lang= → saved choice → Korean) and fetch its catalogue before anything renders.
-  {
-    const initial = resolveInitialLocale(location.search, navigator.languages ?? [navigator.language]);
-    if (initial !== "ko") {
-      try {
-        await loadLocale(initial);
-        setLocale(initial);
-      } catch {
-        // Catalogue chunk unreachable: stay in Korean rather than blocking the app.
-      }
-    }
-  }
+void preboot().then(() => {
   if (import.meta.env.PROD && "serviceWorker" in navigator) {
     void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: "none" }).catch(() => undefined);
   }

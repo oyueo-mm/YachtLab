@@ -30,9 +30,10 @@ import MobileScoreSheet, { MobileScoreButton } from "../MobileScoreSheet";
 import MobileQuickScore from "../MobileQuickScore";
 import { Segmented } from "../ui/kit";
 import { BoardSplitter } from "../ui/BoardSplitter";
+import { tr } from "../i18n/tm";
 
 type ViewPlayer = PlayerView["players"][number];
-const secs = (ms: number | null) => (ms === null ? "없음" : `${ms / 1000}초`);
+const secs = (ms: number | null) => (ms === null ? tr("없음") : tr("{p0}초", { p0: ms / 1000 }));
 
 /**
  * Lobby of a friend room (2–20 players): who is in, who is ready, the host's settings (turn-by-turn
@@ -72,45 +73,45 @@ export function LobbyPanel(p: {
   return (
     <div className="lobby-panel">
       <div className="lobby-count">
-        참가자 <strong>{p.players.length}</strong> / {p.seats}명
+        {tr("참가자")} <strong>{p.players.length}</strong> / {p.seats}{tr("명")}
       </div>
-      {p.players.length < 2 && <p className="online-wait" role="status"><BrandMark /> 상대가 들어오기를 기다리는 중이에요.</p>}
-      <ul className="online-players" aria-label="참가자">
+      {p.players.length < 2 && <p className="online-wait" role="status"><BrandMark /> {tr("상대가 들어오기를 기다리는 중이에요.")}</p>}
+      <ul className="online-players" aria-label={tr("참가자")}>
         {p.players.map((x) => (
           <li key={x.playerId} data-player={x.playerId}>
             <span className={"online-dot" + (p.online.includes(x.playerId) ? " on" : "")} aria-hidden="true" />
             {p.renderTag(x)}
-            {x.playerId === p.me && <span className="online-tag">나</span>}
+            {x.playerId === p.me && <span className="online-tag">{tr("나")}</span>}
             {x.playerId === hostId ? (
               <span className="online-tag host">
-                <Crown size={12} /> 방장
+                <Crown size={12} /> {tr("방장")}
               </span>
             ) : watching(x.playerId) ? (
-              <span className="online-tag watch">관전</span>
+              <span className="online-tag watch">{tr("관전")}</span>
             ) : needReady || watchMode ? (
-              <span className={"online-tag ready" + (ready[x.playerId] ? " on" : "")}>{ready[x.playerId] ? "준비 완료" : "준비 중"}</span>
+              <span className={"online-tag ready" + (ready[x.playerId] ? " on" : "")}>{ready[x.playerId] ? tr("준비 완료") : tr("준비 중")}</span>
             ) : null}
-            {x.playerId === hostId && watching(x.playerId) && <span className="online-tag watch">관전</span>}
+            {x.playerId === hostId && watching(x.playerId) && <span className="online-tag watch">{tr("관전")}</span>}
             {isHost && x.playerId !== p.me && (
-              <button type="button" className="text-button lobby-transfer" disabled={p.disabled} onClick={() => p.onTransfer(x.playerId)} aria-label={`${x.name} 님에게 방장 넘기기`}>
-                방장 넘기기
+              <button type="button" className="text-button lobby-transfer" disabled={p.disabled} onClick={() => p.onTransfer(x.playerId)} aria-label={tr("{name} 님에게 방장 넘기기", { name: x.name })}>
+                {tr("방장 넘기기")}
               </button>
             )}
           </li>
         ))}
         {Array.from({ length: Math.min(3, p.seats - p.players.length) }, (_, i) => (
           <li key={"empty" + i} className="empty">
-            <span>친구를 기다리는 중…</span>
+            <span>{tr("친구를 기다리는 중…")}</span>
           </li>
         ))}
       </ul>
       <fieldset className="lobby-settings" disabled={!isHost || p.disabled}>
-        <legend>경기 방식{isHost ? "" : " (방장이 정해요)"}</legend>
-        <div className="segmented-choice" role="radiogroup" aria-label="진행 방식">
+        <legend>{tr("경기 방식")}{isHost ? "" : tr(" (방장이 정해요)")}</legend>
+        <div className="segmented-choice" role="radiogroup" aria-label={tr("진행 방식")}>
           {(
             [
-              ["turns", "순서대로"],
-              ["simultaneous", "동시 진행"],
+              ["turns", tr("순서대로")],
+              ["simultaneous", tr("동시 진행")],
             ] as const
           ).map(([mode, label]) => (
             <label key={mode} className={settings.mode === mode ? "on" : ""}>
@@ -125,8 +126,8 @@ export function LobbyPanel(p: {
           ))}
         </div>
         <label className="lobby-time">
-          <Timer size={15} /> {settings.mode === "simultaneous" ? "라운드 제한 시간" : "턴 제한 시간"}
-          <select aria-label="제한 시간" value={String(settings.timeoutMs)} onChange={(e) => p.onSettings(settings.mode, e.target.value === "null" ? null : Number(e.target.value))}>
+          <Timer size={15} /> {settings.mode === "simultaneous" ? tr("라운드 제한 시간") : tr("턴 제한 시간")}
+          <select aria-label={tr("제한 시간")} value={String(settings.timeoutMs)} onChange={(e) => p.onSettings(settings.mode, e.target.value === "null" ? null : Number(e.target.value))}>
             {limits.map((ms) => (
               <option key={String(ms)} value={String(ms)}>
                 {secs(ms)}
@@ -135,32 +136,32 @@ export function LobbyPanel(p: {
           </select>
         </label>
         <p className="lobby-note">
-          {settings.mode === "simultaneous" ? "모두가 각자의 주사위로 같은 라운드를 동시에 해요. 시간 안에 기록하지 않으면 자동 기록되고, 3번 연속이면 기권 처리돼요." : "한 사람씩 차례대로 해요."}
+          {settings.mode === "simultaneous" ? tr("모두가 각자의 주사위로 같은 라운드를 동시에 해요. 시간 안에 기록하지 않으면 자동 기록되고, 3번 연속이면 기권 처리돼요.") : tr("한 사람씩 차례대로 해요.")}
         </p>
       </fieldset>
       {watchMode && (
-        <div className="lobby-intent" role="group" aria-label="이번 경기 참가 방식">
+        <div className="lobby-intent" role="group" aria-label={tr("이번 경기 참가 방식")}>
           {!isHost && needReady && (
             <button type="button" className={mine === "ready" ? "primary" : "secondary"} aria-pressed={mine === "ready"} disabled={p.disabled} onClick={() => p.onIntent!(mine === "ready" ? "idle" : "ready")}>
-              <Check size={15} /> {mine === "ready" ? "준비 취소" : "준비 완료"}
+              <Check size={15} /> {mine === "ready" ? tr("준비 취소") : tr("준비 완료")}
             </button>
           )}
           <button type="button" className={mine === "watch" ? "primary" : "secondary"} aria-pressed={mine === "watch"} disabled={p.disabled} onClick={() => p.onIntent!(mine === "watch" ? "idle" : "watch")} data-intent-watch>
-            {mine === "watch" ? "관전 취소" : "이번 경기 관전"}
+            {mine === "watch" ? tr("관전 취소") : tr("이번 경기 관전")}
           </button>
-          <p className="lobby-note">관전을 고르면 참가 인원·준비 조건에서 빠지고, 점수·보상·전적이 기록되지 않아요. 참가자가 최소 {lobby?.minPlayers ?? 2}명이어야 시작해요.</p>
+          <p className="lobby-note">{tr("관전을 고르면 참가 인원·준비 조건에서 빠지고, 점수·보상·전적이 기록되지 않아요. 참가자가 최소")} {lobby?.minPlayers ?? 2}{tr("명이어야 시작해요.")}</p>
         </div>
       )}
       {isHost ? (
         <button type="button" className="primary online-start" disabled={!canStart || p.disabled} onClick={p.onStart}>
-          <Play size={17} /> 게임 시작{needReady && !allReady ? " (모두 준비하면)" : ""}
+          <Play size={17} /> {tr("게임 시작")}{needReady && !allReady ? tr(" (모두 준비하면)") : ""}
         </button>
       ) : watchMode && needReady ? null : needReady ? (
         <button type="button" className={ready[p.me] ? "secondary online-start" : "primary online-start"} disabled={p.disabled} onClick={() => p.onReady(!ready[p.me])} aria-pressed={!!ready[p.me]}>
-          <Check size={17} /> {ready[p.me] ? "준비 취소" : "준비 완료"}
+          <Check size={17} /> {ready[p.me] ? tr("준비 취소") : tr("준비 완료")}
         </button>
       ) : (
-        <p className="online-wait">방장이 게임을 시작하면 바로 시작돼요.</p>
+        <p className="online-wait">{tr("방장이 게임을 시작하면 바로 시작돼요.")}</p>
       )}
     </div>
   );
@@ -172,11 +173,11 @@ export function OnlineStandings({ view, me, online, looks, final = false, select
   let rank = 0;
   let prev: ViewPlayer | null = null;
   return (
-    <section className="panel online-standings" aria-label={final ? "최종 순위" : "실시간 순위"}>
+    <section className="panel online-standings" aria-label={final ? tr("최종 순위") : tr("실시간 순위")}>
       <div className="multi-standing-title">
-        <h2>{final ? "최종 순위" : "실시간 순위"}</h2>
+        <h2>{final ? tr("최종 순위") : tr("실시간 순위")}</h2>
         <span>
-          {view.players.length}명 · {Math.min(12, view.round || 12)}/12 라운드
+          {view.players.length}{tr("명 ·")} {Math.min(12, view.round || 12)}{tr("/12 라운드")}
         </span>
       </div>
       <ol className="online-standing-list">
@@ -186,23 +187,23 @@ export function OnlineStandings({ view, me, online, looks, final = false, select
           const filled = categories.filter((c) => p.card[c] !== undefined).length;
           const playing = view.mode === "simultaneous" ? !!view.progress?.[p.playerId] : view.turn?.playerId === p.playerId;
           const state =
-            p.status !== "active" ? "기권" : view.status !== "playing" ? "" : view.mode === "simultaneous" ? (playing ? `진행 중 · 굴림 ${view.progress![p.playerId].rolls}` : "기록 완료") : playing ? "차례" : "";
+            p.status !== "active" ? tr("기권") : view.status !== "playing" ? "" : view.mode === "simultaneous" ? (playing ? tr("진행 중 · 굴림 {rolls}", { rolls: view.progress![p.playerId].rolls }) : tr("기록 완료")) : playing ? tr("차례") : "";
           return (
             <li
               key={p.playerId}
               className={(p.playerId === me ? "me " : "") + (playing && view.status === "playing" ? "active " : "") + (p.status !== "active" ? "out " : "") + (onSelect ? "pickable " : "") + (selected === p.playerId ? "picked" : "")}
               data-player={p.playerId}
-              {...(onSelect ? { role: "button", tabIndex: 0, "aria-pressed": selected === p.playerId, "aria-label": `${p.name} 점수판 보기`, onClick: () => onSelect(p.playerId), onKeyDown: (e: React.KeyboardEvent) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(p.playerId)) } : {})}
+              {...(onSelect ? { role: "button", tabIndex: 0, "aria-pressed": selected === p.playerId, "aria-label": tr("{name} 점수판 보기", { name: p.name }), onClick: () => onSelect(p.playerId), onKeyDown: (e: React.KeyboardEvent) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(p.playerId)) } : {})}
             >
-              <span className="multi-rank">{p.status === "active" ? `${rank}위` : "-"}</span>
+              <span className="multi-rank">{p.status === "active" ? tr("{rank}위", { rank }) : "-"}</span>
               <span className={"online-dot" + (online.includes(p.playerId) ? " on" : "")} aria-hidden="true" />
               <span className="online-standing-name">
                 <PlayerTag name={p.name} look={looks[p.playerId]} me={p.playerId === me} compact />
-                {p.playerId === me ? " (나)" : ""}
+                {p.playerId === me ? tr(" (나)") : ""}
               </span>
               <span className="online-standing-state">{state}</span>
               <span className="multi-standing-progress">{filled}/12</span>
-              <strong><ScoreTotal value={p.total} />점</strong>
+              <strong><ScoreTotal value={p.total} />{tr("점")}</strong>
             </li>
           );
         })}
@@ -345,7 +346,7 @@ export function MultiTable(p: {
         <div className="game-tools online-tools">
           {p.chip ?? (
             <span className="online-code-chip">
-              {p.status === "online" ? <Wifi size={14} /> : <WifiOff size={14} />} 방 {p.code}
+              {p.status === "online" ? <Wifi size={14} /> : <WifiOff size={14} />} {tr("방")} {p.code}
             </span>
           )}
           {p.tools}
@@ -354,7 +355,7 @@ export function MultiTable(p: {
           className={"game-board throw-tray" + (p.canRoll && nearYacht(game.dice, p.rolls, players[meIndex]?.card) ? " yacht-near" : "") + (p.rolls === 0 ? " dice-ready" : "") + theme.className}
           style={theme.style}
           ref={boardRef}
-          aria-label="게임 보드"
+          aria-label={tr("게임 보드")}
         >
           <BoardFx itemId={stage.look?.board} level={stage.look?.boardLv ?? 1} host={boardRef} />
           <Celebrate value={p.celebration} />
@@ -371,28 +372,28 @@ export function MultiTable(p: {
             feed={p.feed}
             hiddenFeed={p.groupFeed}
             timeLeft={timeLeft}
-            {...(observer ? { onPick: pickSheet, picked, pickLabel: "점수판 보기" } : p.onProfile ? { onPick: p.onProfile } : {})}
+            {...(observer ? { onPick: pickSheet, picked, pickLabel: tr("점수판 보기") } : p.onProfile ? { onPick: p.onProfile } : {})}
             standings={<OnlineStandings view={view} me={observer ? "" : p.me} online={p.online} looks={p.looks} {...(observer ? { selected: picked, onSelect: pickSheet } : {})} />}
           />
           {p.banner && <div className="board-banner">{p.banner}</div>}
           <div className="board-top">
             <span className="turn-indicator">
               <i />
-              {finished ? "경기 종료" : iAmOut ? "기권했어요 · 관전 중" : observer && simultaneous ? `${Math.min(12, view.round)}라운드 · ${recorded}/${activeCount}명 기록` : simultaneous ? (myTurn ? `${view.round}라운드 · 나의 주사위` : `${view.round}라운드 · 다른 사람을 기다리는 중`) : myTurn ? "나의 차례" : `${turnName}의 차례`}
+              {finished ? tr("경기 종료") : iAmOut ? tr("기권했어요 · 관전 중") : observer && simultaneous ? tr("{p0}라운드 · {recorded}/{activeCount}명 기록", { p0: Math.min(12, view.round), recorded, activeCount }) : simultaneous ? (myTurn ? tr("{round}라운드 · 나의 주사위", { round: view.round }) : tr("{round}라운드 · 다른 사람을 기다리는 중", { round: view.round })) : myTurn ? tr("나의 차례") : tr("{turnName}의 차례", { turnName })}
             </span>
             <span>
-              {Math.min(12, view.round || 12)}/12 · 굴림 <b>{p.rolls}</b> / 3{timer && <span className="turn-timer"> · {timer}</span>}
+              {Math.min(12, view.round || 12)}{tr("/12 · 굴림")} <b>{p.rolls}</b> / 3{timer && <span className="turn-timer"> · {timer}</span>}
             </span>
             {/* VISUAL-QA follow-up (D-854): the goal chip lives on the round line's row (a row of its own that never covers the dice) */}
             {!observer && !finished && <GoalChip me={p.me} players={players} profile={p.goalProfile ?? null} active={playing && !iAmOut} />}
           </div>
           {observer && simultaneous ? (
             // Simultaneous rounds have no shared dice: an observer follows the round's progress instead.
-            <div className="watch-progress" role="status" aria-label="이번 라운드 진행">
+            <div className="watch-progress" role="status" aria-label={tr("이번 라운드 진행")}>
               <div className="watch-progress-bar">
                 <i style={{ width: `${activeCount ? (recorded / activeCount) * 100 : 0}%` }} />
               </div>
-              <p>{finished ? "경기가 끝났어요" : `이번 라운드 ${recorded}/${activeCount}명 기록 완료`}</p>
+              <p>{finished ? tr("경기가 끝났어요") : tr("이번 라운드 {recorded}/{activeCount}명 기록 완료", { recorded, activeCount })}</p>
             </div>
           ) : (
           <DiceArea state={game} card={players[turnIndex]?.card} colors={diceLookOf(stage.look, stage.showFx)} material={diceMaterialOf(stage.look)} interactive={p.can && p.rolls > 0 && p.rolls < 3} animate rollEvent={p.rollEvent} throwAt={p.throwAt} onToggle={p.onToggle} holdOrder={p.rolls > 0 ? p.keep : []} />
@@ -400,17 +401,17 @@ export function MultiTable(p: {
           {p.spectator ? (
             <div className="roll-area">
               <p className="watch-turn" role="status">
-                {finished ? "경기가 끝났어요" : simultaneous ? `${Math.min(12, view.round)}/12 라운드` : `${turnName} 님의 차례 · 굴림 ${p.rolls}/3`}
+                {finished ? tr("경기가 끝났어요") : simultaneous ? tr("{p0}/12 라운드", { p0: Math.min(12, view.round) }) : tr("{turnName} 님의 차례 · 굴림 {rolls}/3", { turnName, rolls: p.rolls })}
               </p>
             </div>
           ) : (
           <div className="roll-area">
             <button className={"primary roll-button" + (myTurn ? "" : " waiting")} disabled={!p.canRoll} onClick={p.onRoll}>
               <Dices size={20} />
-              {finished ? "경기 종료" : myTurn ? (p.rolls === 0 ? "주사위 굴리기" : "다시 굴리기") : waiting ? "이번 라운드 기록 완료" : iAmOut ? "기권함" : `${turnName} 님의 차례`}
-              {myTurn && <span>{3 - p.rolls}회 남음</span>}
+              {finished ? tr("경기 종료") : myTurn ? (p.rolls === 0 ? tr("주사위 굴리기") : tr("다시 굴리기")) : waiting ? tr("이번 라운드 기록 완료") : iAmOut ? tr("기권함") : tr("{turnName} 님의 차례", { turnName })}
+              {myTurn && <span>{3 - p.rolls}{tr("회 남음")}</span>}
             </button>
-            <p className="online-turn-line">{waiting ? `아직 기록하지 않은 ${Object.keys(view.progress ?? {}).length}명을 기다리고 있어요.` : ""}</p>
+            <p className="online-turn-line">{waiting ? tr("아직 기록하지 않은 {p0}명을 기다리고 있어요.", { p0: Object.keys(view.progress ?? {}).length }) : ""}</p>
           </div>
           )}
           {finished && p.result && (
@@ -419,14 +420,14 @@ export function MultiTable(p: {
             <MatchResultPanel key={view.matchId} className="online-result" input={p.result} review={p.reviewSource ? () => p.reviewSource : undefined} waiting={!!p.celebration} visible={p.visible}
               invitation={!!p.rematch?.requests.some((id) => id !== p.me)} effect={p.effect} effectSound={p.effectSound}
               actions={p.spectator ? {
-                reviewSlot: p.review ?? <ReviewUnavailable reason={p.reviewReason ?? (players.length > 4 ? "5인 이상 경기는 리뷰를 지원하지 않아요" : undefined)} />,
+                reviewSlot: p.review ?? <ReviewUnavailable reason={p.reviewReason ?? (players.length > 4 ? tr("5인 이상 경기는 리뷰를 지원하지 않아요") : undefined)} />,
                 onHome: p.onHome,
-                homeLabel: "관전 종료",
+                homeLabel: tr("관전 종료"),
               } : {
                 rematchSlot: <MultiRematch rematch={p.rematch} isHost={p.isHost} mine={mine} onOp={p.onRematch} />,
-                reviewSlot: p.review ?? <ReviewUnavailable reason={p.reviewReason ?? (players.length > 4 ? "5인 이상 경기는 리뷰를 지원하지 않아요" : undefined)} />,
+                reviewSlot: p.review ?? <ReviewUnavailable reason={p.reviewReason ?? (players.length > 4 ? tr("5인 이상 경기는 리뷰를 지원하지 않아요") : undefined)} />,
                 onHome: p.onHome,
-                homeLabel: "나가기",
+                homeLabel: tr("나가기"),
               }}>
               {p.reward}
             </MatchResultPanel>
@@ -436,8 +437,8 @@ export function MultiTable(p: {
         <MobileScoreButton onClick={() => setSheetOpen(true)} rolls={p.rolls} canScore={p.can} yacht={!!p.yachtReady} />
         {sheetOpen && (
           <MobileScoreSheet onClose={() => setSheetOpen(false)}>
-            <Segmented label="점수판 보기 방식" className="ui1-sheet-switch" value={sheetView} onChange={setSheetView}
-              options={[{ value: "quick", label: observer ? (simultaneous ? "플레이어별" : "현재 차례") : "내 점수" }, { value: "table", label: "전체 점수표" }]} />
+            <Segmented label={tr("점수판 보기 방식")} className="ui1-sheet-switch" value={sheetView} onChange={setSheetView}
+              options={[{ value: "quick", label: observer ? (simultaneous ? tr("플레이어별") : tr("현재 차례")) : tr("내 점수") }, { value: "table", label: tr("전체 점수표") }]} />
             {sheetView === "quick"
               ? <MobileQuickScore cards={game.cards} dice={game.dice} rolls={p.rolls} current={pickedIndex >= 0 ? pickedIndex : turnIndex} labels={labels} canScore={p.can} onScore={(c) => { p.onScore(c); setSheetOpen(false); }} />
               : sheet({ focused: false })}
@@ -449,10 +450,10 @@ export function MultiTable(p: {
         {players.length > 8 && (
           <div className="multi-view-switch">
             <button type="button" className={!all ? "active" : ""} aria-pressed={!all} onClick={() => setAll(false)}>
-              {simultaneous ? "내 점수판" : "현재 차례"}
+              {simultaneous ? tr("내 점수판") : tr("현재 차례")}
             </button>
             <button type="button" className={all ? "active" : ""} aria-pressed={all} onClick={() => setAll(true)}>
-              전체 점수판
+              {tr("전체 점수판")}
             </button>
           </div>
         )}
@@ -472,21 +473,21 @@ function MultiRematch({ rematch, isHost, mine, onOp }: { rematch: RematchState |
   return (
     <div className="rematch">
       <p className="rematch-status" role="status">
-        재대결을 원하는 사람 {n}명{isHost ? " · 방장은 원하는 사람들과 바로 시작할 수 있어요" : ""}
+        {tr("재대결을 원하는 사람")} {n}{tr("명")}{isHost ? tr(" · 방장은 원하는 사람들과 바로 시작할 수 있어요") : ""}
       </p>
       <div className="rematch-actions">
         {mine ? (
           <button type="button" className="secondary" onClick={() => onOp("cancel")}>
-            재대결 취소
+            {tr("재대결 취소")}
           </button>
         ) : (
           <button type="button" className="primary" onClick={() => onOp("request")}>
-            <RotateCcw size={16} /> 한 번 더 플레이
+            <RotateCcw size={16} /> {tr("한 번 더 플레이")}
           </button>
         )}
         {isHost && (
           <button type="button" className="primary" disabled={n + (mine ? 0 : 1) < 2} onClick={() => onOp("start")}>
-            <Play size={16} /> 지금 시작
+            <Play size={16} /> {tr("지금 시작")}
           </button>
         )}
       </div>

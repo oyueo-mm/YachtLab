@@ -3,6 +3,7 @@ import { HelpCircle } from "lucide-react";
 import { Coach, coachTarget, type CoachCloseReason, type CoachStep } from "../../ui/Coach";
 import { autoPlan, differenceSteps, fullSteps, readTourState, saveTourState, type ReviewKind, type TourPlan } from "./review-tour";
 import "./edu.css";
+import { tr } from "../../i18n/tm";
 
 /** Detail of the `yachtlab:review-scene` event the scene player sends when the user picks a scene (REV-SCENE). */
 export type ReviewSceneEvent = CustomEvent<{ index: number; source: "chart" | "moment" | "list" | "control" }>;
@@ -77,8 +78,8 @@ export function useReviewTour({ kind, ready, selected, onStart }: { kind: Review
   }, [kind]);
 
   const button = <button type="button" className="secondary review-tour-button" data-review-anchor="help"
-    aria-haspopup="dialog" onClick={() => begin("full")}><HelpCircle size={16} aria-hidden="true" /> 사용법</button>;
-  const tour = <Coach label="리뷰" steps={steps} open={!!plan && steps.length > 0} onClose={close}
+    aria-haspopup="dialog" onClick={() => begin("full")}><HelpCircle size={16} aria-hidden="true" /> {tr("사용법")}</button>;
+  const tour = <Coach label={tr("리뷰")} steps={steps} open={!!plan && steps.length > 0} onClose={close}
     blocker="dialog[open]:not(.review-page)" scopedKeys tried={tried} onStep={onStep} />;
   return { button, tour };
 }

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { termText, type Term } from "./glossary";
 import "./edu.css";
+import { tr } from "../../i18n/tm";
 
 /**
  * REVIEW-2 §8 용어 도움말 (REV-EDU, D-294). 지표 이름 옆의 작은 ? 버튼.
@@ -71,7 +72,7 @@ export function TermHelp({ term, solo, className = "" }: { term: Term; solo: boo
 
   const fine = () => typeof matchMedia === "function" && matchMedia("(hover: hover) and (pointer: fine)").matches;
   return <span className={"term-help " + className} onMouseLeave={() => { if (open === "hover") setOpen(false); }}>
-    <button ref={button} type="button" className="term-help-button" aria-label={`${title} 도움말`} aria-expanded={!!open}
+    <button ref={button} type="button" className="term-help-button" aria-label={tr("{title} 도움말", { title })} aria-expanded={!!open}
       aria-describedby={open ? id : undefined} data-term={term}
       onMouseEnter={() => { if (!open && fine()) setOpen("hover"); }}
       onClick={(e) => { e.stopPropagation(); setOpen(open === "pinned" ? false : "pinned"); }}>?</button>

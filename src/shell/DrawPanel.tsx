@@ -29,6 +29,7 @@ import type { CraneShopHandle } from "./draw/crane/CraneShopStage";
 import { APPEAR_S, STAGE_MS } from "./draw/reveal3d/reveal-plan";
 import "./draw/draw-stage.css";
 import "./draw/draw-ux3.css";
+import { tr } from "../i18n/tm";
 
 /** `cost`: the draw cost shown when the player confirmed (PRICE-SNAP: quoted as is, never re-read at send time). */
 type Pending = { pool: DrawPool; requestId: string; cost?: number };
@@ -107,7 +108,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       setStatus(result.draw);
       setSnapshot(result.snapshot);
     } catch (error) {
-      if (version === requestVersion.current) setError(error instanceof Error ? error.message : "뽑기 정보를 불러오지 못했어요.");
+      if (version === requestVersion.current) setError(error instanceof Error ? error.message : tr("뽑기 정보를 불러오지 못했어요."));
     }
   };
   useEffect(() => {
@@ -126,7 +127,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
         if (Array.isArray(ids) && ids.length === BATCH && ids.every((id) => typeof id === "string")) setBatchIds(ids as string[]);
       } catch { /* no saved 10-draw */ }
       setKey(key);
-    }).catch(() => setError("브라우저에 뽑기 요청을 저장할 수 없어요."));
+    }).catch(() => setError(tr("브라우저에 뽑기 요청을 저장할 수 없어요.")));
     return () => { live = false; };
   }, [server]);
 
@@ -324,12 +325,12 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       }
     } catch (error) {
       setPhase(receipt ? "result" : "idle");
-      const message = error instanceof Error ? error.message : "뽑기 요청을 처리하지 못했어요.";
+      const message = error instanceof Error ? error.message : tr("뽑기 요청을 처리하지 못했어요.");
       if (error instanceof EconomyError && ["DRAW_CLOSED", "DRAW_LIMIT", "INSUFFICIENT", "DRAW_REQUEST", "INVALID", "ODDS_CHANGED", "PRICE_CHANGED", "POLICY_CHANGED", "REQUEST_REUSED", "CLIENT_UPDATE_REQUIRED"].includes(error.code)) {
         clearPending();
         setError(message);
       } else {
-        setError(message + " 결과 확인을 누르면 같은 요청을 조회해요.");
+        setError(message + tr(" 결과 확인을 누르면 같은 요청을 조회해요."));
       }
     } finally {
       sending.current = false;
@@ -456,7 +457,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     if ((item.category !== "dice" && item.category !== "board") || !snapshot) return undefined;
     const on = snapshot.loadout[item.category] === item.id;
     return { on, onEquip: async () => {
-      if (!snapshot.inventory.some((e) => e.id === item.id) && item.acquisition !== "default") throw new Error("아직 보유하지 않은 상품이에요.");
+      if (!snapshot.inventory.some((e) => e.id === item.id) && item.acquisition !== "default") throw new Error(tr("아직 보유하지 않은 상품이에요."));
       const next = await saveLoadout(server, { ...snapshot.loadout, [item.category]: item.id });
       setSnapshot(next); onWallet(next);
     } };
@@ -490,7 +491,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   // A won die is shown on the table in its own skin (real 3D dice), at the level being previewed.
   const wornDice = phase === "result" && won?.category === "dice" ? lookAt(won, previewLevel).dice ?? null : null;
   useEffect(() => { setPreviewLevel(1); }, [receipt?.requestId]);
-  const goText = skippable || phase === "crane" ? "연출 건너뛰기" : pending && !showing ? "결과 확인" : batchIds && !showing && !batchReceipts ? t("draw.batch.resume") : phase === "charge" ? "뽑는 중…" : goLabel("quick", count, quote.total);
+  const goText = skippable || phase === "crane" ? tr("연출 건너뛰기") : pending && !showing ? tr("결과 확인") : batchIds && !showing && !batchReceipts ? t("draw.batch.resume") : phase === "charge" ? tr("뽑는 중…") : goLabel("quick", count, quote.total);
   const mainAction = () => {
     if (phase === "grab") return release();
     if (phase === "crane") return craneHandle.current?.skip();
@@ -501,61 +502,61 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
   };
   const mainDisabled = phase === "grab" || skippable || phase === "crane" ? false : (pending && !showing) || (batchIds && !showing && !batchReceipts) ? busy : phase === "charge" ? true : quote.blocked !== null;
   // GACHA-POOL-2 (D-1064): one pool — merged seasons have no entry of their own (separate seasons still do)
-  const poolOptions = [{ value: "standard", label: "일반 뽑기" }, ...separateSeasonPools().map((id) => ({ value: id as string, label: SEASONS[id].name }))];
-  return <section className="draw-panel" role="tabpanel" aria-label="뽑기">
+  const poolOptions = [{ value: "standard", label: tr("일반 뽑기") }, ...separateSeasonPools().map((id) => ({ value: id as string, label: SEASONS[id].name }))];
+  return <section className="draw-panel" role="tabpanel" aria-label={tr("뽑기")}>
     <div className="draw-stage-col">
-      {oddsMismatch && <p className="error-message" role="alert">서버의 뽑기 확률표가 이 화면과 달라요. 페이지를 새로 고친 뒤 확률을 다시 확인해 주세요.</p>}
-      {craneStage ? <LoadBoundary onFail={craneFail}><Suspense fallback={<p role="status" className="econ-note"><BrandMark /> 뽑기 기계를 불러오는 중…</p>}>
+      {oddsMismatch && <p className="error-message" role="alert">{tr("서버의 뽑기 확률표가 이 화면과 달라요. 페이지를 새로 고친 뒤 확률을 다시 확인해 주세요.")}</p>}
+      {craneStage ? <LoadBoundary onFail={craneFail}><Suspense fallback={<p role="status" className="econ-note"><BrandMark /> {tr("뽑기 기계를 불러오는 중…")}</p>}>
         <CraneShopStage receipts={phase === "crane" ? craneReceipts : null} low={renderer3d === "3d"} pixelCap={renderer3d === "3d" ? 1.25 : 2} reduced={stillMode()} handle={craneHandle}
           onClose={closeCrane} onFail={craneFail} equipFor={equipFor}
-          onAgain={craneTen ? craneAgainTen : craneAgainSingle} againNote={craneTen ? `${batchCost.toLocaleString("ko-KR")}코인 차감` : `${unit.toLocaleString("ko-KR")}코인 차감`}
+          onAgain={craneTen ? craneAgainTen : craneAgainSingle} againNote={craneTen ? tr("{p0}코인 차감", { p0: batchCost.toLocaleString("ko-KR") }) : tr("{p0}코인 차감", { p0: unit.toLocaleString("ko-KR") })}
           againDisabled={!readyAgain || (craneTen ? !(legacyLeft === null && (snapshot?.wallet.coins ?? 0) >= batchCost) : !((legacyLeft === null || legacyLeft > 0) && (snapshot?.wallet.coins ?? 0) >= unit))} />
-        {phase === "charge" && <span className="draw-charge-label crane-charge" role="status">{batchIds && busy ? t("draw.batch.mixing", { done: batchDone, total: BATCH }) : "뽑는 중…"}</span>}
+        {phase === "charge" && <span className="draw-charge-label crane-charge" role="status">{batchIds && busy ? t("draw.batch.mixing", { done: batchDone, total: BATCH }) : tr("뽑는 중…")}</span>}
       </Suspense></LoadBoundary> : batchReceipts ? <DrawBatch receipts={batchReceipts} still={stillMode()} canRepeat={canBatch} repeatLabel={t("draw.batch.again", { cost: batchCost })} onRepeat={() => { setBatchReceipts(null); setCount(BATCH); setConfirm10(true); }} onClose={closeBatch} /> : <section ref={stageRef} tabIndex={skippable ? 0 : -1}
         className={`game-board throw-tray stage-board draw-board phase-${phase}` + (skippable ? " rolling" : "")}
         data-phase={phase} data-step={step} data-tier={receipt && (phase === "combo" || phase === "reveal" || phase === "result") ? tier : undefined}
-        aria-label="뽑기 주사위" aria-busy={showing}
+        aria-label={tr("뽑기 주사위")} aria-busy={showing}
         onClick={() => { if (skippable) skip(); }}>
         <div className={"draw-camera" + (camera ? " cam-on" : "")} style={camera}>
           {!receipt && (phase === "idle" || phase === "charge") && <div className={"draw-idle" + (stage3d ? " on-3d" : "")}>
             {!stage3d && <span className="draw-pedestal" aria-hidden="true" />}
-            {phase === "idle" && <span className="draw-idle-hint">상품이 이 위에 공개돼요</span>}
+            {phase === "idle" && <span className="draw-idle-hint">{tr("상품이 이 위에 공개돼요")}</span>}
           </div>}
           {stage3d && <Suspense fallback={null}>
             <RevealStage3D key={stageOn && receipt ? receipt.requestId : "idle"} item={stageOn ? stageItem : null} level={phase === "result" ? previewLevel : 1} rank={show.rank} dice={receipt?.dice ?? []} duplicate={(receipt?.duplicateCoins ?? 0) > 0} seed={receipt ? receipt.at : 0} budget={budget} low={renderer3d === "3d"} skipSignal={skipSignal} onFail={() => setStageFailed(true)} />
           </Suspense>}
         </div>
         {phase === "grab" && <span className="draw-grab-hint" role="status">{t("draw.grab.hint")}</span>}
-        {phase === "charge" && <span className="draw-charge-label" role="status">{batchIds && busy ? t("draw.batch.mixing", { done: batchDone, total: BATCH }) : "뽑는 중…"}</span>}
+        {phase === "charge" && <span className="draw-charge-label" role="status">{batchIds && busy ? t("draw.batch.mixing", { done: batchDone, total: BATCH }) : tr("뽑는 중…")}</span>}
         {phase === "combo" && receipt && <DrawCombo hand={receipt.hand} tier={tier} best={!!batchHeld.current} />}
         {phase === "reveal" && receipt && !use3d && <DrawBurst show={show} tier={tier} hand={receipt.hand} item={won} hushing={hushing} seed={receipt.at ^ rollEvent} budget={budget} />}
-        {(phase === "throw" || phase === "combo" || phase === "reveal") && <span className="draw-skip-hint" aria-hidden="true">화면을 누르면 건너뛰어요</span>}
+        {(phase === "throw" || phase === "combo" || phase === "reveal") && <span className="draw-skip-hint" aria-hidden="true">{tr("화면을 누르면 건너뛰어요")}</span>}
         {phase === "result" && showcase && receipt && won &&
           <div className={"draw-showcase-wrap" + (use3d ? " with-stage" : "")} data-cat={won.category} onClick={(e) => e.stopPropagation()}>
             <DrawShowcase receipt={receipt} item={won} compact={false} animate={!stillMode()} stage3d={use3d} level={previewLevel} setLevel={setPreviewLevel} wallet={snapshot?.wallet.coins}
-              canRepeat={canDraw && !pending} repeatLabel={`${unit}코인으로 한 번 더`}
+              canRepeat={canDraw && !pending} repeatLabel={tr("{unit}코인으로 한 번 더", { unit })}
               onRepeat={() => { setShowcase(false); void draw(null, unit); }} onClose={() => setShowcase(false)} />
           </div>}
       </section>}
-      {(busy && phase !== "charge" || !status && !error) && <p role="status" className="econ-note"><BrandMark /> {busy ? "뽑기 결과를 불러오는 중…" : "뽑기 정보를 불러오는 중…"}</p>}
+      {(busy && phase !== "charge" || !status && !error) && <p role="status" className="econ-note"><BrandMark /> {busy ? tr("뽑기 결과를 불러오는 중…") : tr("뽑기 정보를 불러오는 중…")}</p>}
       {error && <p className="error-message" role="alert">{error}</p>}
-      {!status && error && <button className="secondary" type="button" onClick={() => void load()}>다시 불러오기</button>}
+      {!status && error && <button className="secondary" type="button" onClick={() => void load()}>{tr("다시 불러오기")}</button>}
       {receipt && won && phase === "result" && !showcase &&
         <DrawShowcase receipt={receipt} item={won} compact animate={false} canRepeat={false} repeatLabel="" onRepeat={() => {}} onClose={() => {}} wallet={snapshot?.wallet.coins} />}
-      {phase === "result" && receipt && <span className="sr-only" role="status">{tierLabel(tier)} 등급 {HANDS[receipt.hand].title}, {won?.name ?? ""} {receipt.duplicateCoins > 0 ? "중복 획득" : "새로 획득"}</span>}
+      {phase === "result" && receipt && <span className="sr-only" role="status">{tierLabel(tier)} {tr("등급")} {HANDS[receipt.hand].title}, {won?.name ?? ""} {receipt.duplicateCoins > 0 ? tr("중복 획득") : tr("새로 획득")}</span>}
     </div>
     <div className="draw-info-col">
       <DrawControls pool={pool} pools={poolOptions} onPool={(value) => setPool(value as DrawPool)}
         count={count} onCount={setCount} 
         quote={quote} season={season?.name ?? null} locked={showing || busy || !!pending || (!!batchIds && !batchReceipts)}
         label={goText} onGo={mainAction} goDisabled={mainDisabled}
-        legacy={legacyLeft !== null ? <span className="draw-left"><b>{legacyLeft}</b>/{LEGACY_DRAW_DAILY_LIMIT}회 남음 <small>매일 00:00 초기화</small></span> : undefined}
-        hint={phase === "crane" ? undefined : showing ? "화면을 누르면 건너뛸 수 있어요." : count === BATCH ? "10개의 결과가 한꺼번에 열려요." : undefined}
+        legacy={legacyLeft !== null ? <span className="draw-left"><b>{legacyLeft}</b>/{LEGACY_DRAW_DAILY_LIMIT}{tr("회 남음")} <small>{tr("매일 00:00 초기화")}</small></span> : undefined}
+        hint={phase === "crane" ? undefined : showing ? tr("화면을 누르면 건너뛸 수 있어요.") : count === BATCH ? tr("10개의 결과가 한꺼번에 열려요.") : undefined}
         extra={<div className="draw-aux">{status && <DrawHistoryButton history={status.history} />}</div>} />
       <DrawOddsCard pool={pool} previousPool={shownOdds.previous ?? shownOdds.previousPool} now={status?.now} />
     </div>
-    <ConfirmDialog open={confirm10} title="10회 뽑기를 진행할까요?" message={t("draw.batch.confirm", { total: batchCost, pool: season?.name ?? "일반 뽑기", cost: unit }) + ` 실행 후 ${(quote.coins - batchCost).toLocaleString("ko-KR")}코인이 남아요.`}
-      confirmLabel={`${batchCost.toLocaleString("ko-KR")}코인 사용`} cancelLabel="취소" confirmDisabled={quote.blocked !== null && quote.blocked !== "busy"} onCancel={() => setConfirm10(false)}
+    <ConfirmDialog open={confirm10} title={tr("10회 뽑기를 진행할까요?")} message={t("draw.batch.confirm", { total: batchCost, pool: season?.name ?? tr("일반 뽑기"), cost: unit }) + tr(" 실행 후 {p0}코인이 남아요.", { p0: (quote.coins - batchCost).toLocaleString("ko-KR") })}
+      confirmLabel={tr("{p0}코인 사용", { p0: batchCost.toLocaleString("ko-KR") })} cancelLabel={tr("취소")} confirmDisabled={quote.blocked !== null && quote.blocked !== "busy"} onCancel={() => setConfirm10(false)}
       onConfirm={() => { setConfirm10(false); void drawBatch(null, unit); }} />
   </section>;
 }

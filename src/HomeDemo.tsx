@@ -5,6 +5,7 @@ import records from "./demo-records.json";
 import { DieIcon } from "./Dice";
 import { CategoryIcon } from "./Scoreboard";
 import { names, type Category, type Game } from "./engine";
+import { tr } from "./i18n/tm";
 
 // These immutable records were produced by scripts/generate-demo.mjs using
 // the unchanged engine. Home playback never runs AI or consumes game RNG.
@@ -90,7 +91,7 @@ export default function HomeDemo() {
         } as CSSProperties
       }
       role="img"
-      aria-label="주사위를 굴리고 고정한 뒤 점수를 기록하는 자동 플레이 시연"
+      aria-label={tr("주사위를 굴리고 고정한 뒤 점수를 기록하는 자동 플레이 시연")}
       aria-live="off"
       data-clip={cursor.clip}
       data-frame={frameIndex}

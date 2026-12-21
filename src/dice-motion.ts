@@ -1,4 +1,5 @@
 import type { MotionLevel } from "./settings";
+import { tr } from "./i18n/tm";
 
 /**
  * 2.5D dice throw choreography (pure and deterministic, so it is unit-testable).
@@ -177,7 +178,7 @@ export function waitForDice(signal?: AbortSignal): Promise<void> {
     };
     const abort = () => {
       off();
-      reject(new DOMException("취소됨", "AbortError"));
+      reject(new DOMException(tr("취소됨"), "AbortError"));
     };
     const off = () => {
       unsubscribe();

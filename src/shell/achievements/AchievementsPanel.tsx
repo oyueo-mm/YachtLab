@@ -17,6 +17,7 @@ import {
 import { useSocialV2 } from "../entries";
 import { MAX_PINS, usePinnedAchievements } from "../ProfileSections";
 import "./achievements.css";
+import { tr } from "../../i18n/tm";
 
 /**
  * ACHIEVE (D-277~D-279): 업적 탭. Collection view over the existing achievements: icons, overall progress,
@@ -25,15 +26,15 @@ import "./achievements.css";
  * Read-only towards the economy: nothing here grants, changes or re-counts an achievement.
  */
 const STATUS: readonly { id: StatusFilter; label: string }[] = [
-  { id: "all", label: "전체" },
-  { id: "progress", label: "진행 중" },
-  { id: "done", label: "달성" },
+  { id: "all", label: tr("전체") },
+  { id: "progress", label: tr("진행 중") },
+  { id: "done", label: tr("달성") },
 ];
 
 const num = (n: number) => n.toLocaleString(localeTag());
 const stageLabel = (u: Unit, i: number) => {
   const d = u.stages[i].def;
-  return d.key === "best" ? `${d.count}점` : d.key === "days" ? `${d.count}일` : d.key === "streak" ? `${d.count}연승` : num(d.count);
+  return d.key === "best" ? tr("{count}점", { count: d.count }) : d.key === "days" ? tr("{count}일", { count: d.count }) : d.key === "streak" ? tr("{count}연승", { count: d.count }) : num(d.count);
 };
 
 function Ring({ percent }: { percent: number }) {
@@ -53,8 +54,8 @@ function Rewards({ coins, gems, title, label }: { coins: number; gems: number; t
   return (
     <p className="ach-rewards">
       <span className="ach-rewards-label">{label}</span>
-      {coins > 0 && <span className="ach-reward" data-kind="coin"><Coins size={13} aria-hidden="true" /> {num(coins)}<span className="sr-only">코인</span></span>}
-      {gems > 0 && <span className="ach-reward" data-kind="gem"><Gem size={13} aria-hidden="true" /> {num(gems)}<span className="sr-only">보석</span></span>}
+      {coins > 0 && <span className="ach-reward" data-kind="coin"><Coins size={13} aria-hidden="true" /> {num(coins)}<span className="sr-only">{tr("코인")}</span></span>}
+      {gems > 0 && <span className="ach-reward" data-kind="gem"><Gem size={13} aria-hidden="true" /> {num(gems)}<span className="sr-only">{tr("보석")}</span></span>}
       {title && <span className="ach-reward" data-kind="title"><Crown size={13} aria-hidden="true" /> {title}</span>}
     </p>
   );
@@ -65,14 +66,14 @@ function Card({ u, counters, fresh, pinned, onPin }: { u: Unit; counters: Record
   const next = u.stages.find((s) => !s.done) ?? u.stages[u.stages.length - 1];
   const state = u.complete ? "done" : u.locked ? "locked" : "progress";
   const title = u.locked ? "???" : u.title;
-  const goal = u.locked ? "숨겨진 업적 · 달성하면 공개돼요" : u.verify === "device" && !u.complete ? (u.series ? `기기 기록 · 다음 단계 · ${next.def.label}` : "기기 기록 · 보상 없음") : u.complete ? (u.series ? "모든 단계 달성" : "달성 완료") : u.series ? `다음 단계 · ${next.def.label}` : null;
+  const goal = u.locked ? tr("숨겨진 업적 · 달성하면 공개돼요") : u.verify === "device" && !u.complete ? (u.series ? tr("기기 기록 · 다음 단계 · {label}", { label: next.def.label }) : tr("기기 기록 · 보상 없음")) : u.complete ? (u.series ? tr("모든 단계 달성") : tr("달성 완료")) : u.series ? tr("다음 단계 · {label}", { label: next.def.label }) : null;
   const best = next.def.key === "best";
   // Rewards: the next step while working on it; everything received once the card is finished.
   const shown = u.complete ? u.stages.map((s) => s.def) : [next.def];
   const coins = shown.reduce((s, d) => s + d.coins, 0);
   const gems = shown.reduce((s, d) => s + d.gems, 0);
   const titleItem = shown.map((d) => d.item).find(Boolean);
-  const titleName = titleItem ? (u.locked ? "전용 칭호" : `칭호 · ${itemById(titleItem)?.name ?? "전용"}`) : null;
+  const titleName = titleItem ? (u.locked ? tr("전용 칭호") : tr("칭호 · {p0}", { p0: itemById(titleItem)?.name ?? tr("전용") })) : null;
   return (
     <li className="ach-card" data-state={state} data-tone={achievementTone(u.iconId)} data-unit={u.locked ? "locked" : u.key} data-verify={u.verify !== "server" ? u.verify : undefined}>
       <span className="ach-icon" aria-hidden="true"><Icon size={22} strokeWidth={2.1} />{u.complete && <i className="ach-icon-check"><Check size={11} strokeWidth={3.2} /></i>}</span>
@@ -80,32 +81,32 @@ function Card({ u, counters, fresh, pinned, onPin }: { u: Unit; counters: Record
         <div className="ach-head">
           <strong>{title}</strong>
           {fresh && <span className="ach-new">NEW</span>}
-          {u.series && <small className="ach-step">{u.reached}/{u.stages.length}단계</small>}
-          {u.complete && <span className="sr-only">달성</span>}
+          {u.series && <small className="ach-step">{u.reached}/{u.stages.length}{tr("단계")}</small>}
+          {u.complete && <span className="sr-only">{tr("달성")}</span>}
         </div>
         {goal && <p className="ach-goal">{goal}</p>}
         {!u.locked && !u.complete && (
           <div className="ach-progress">
-            <span className="ach-bar" role="progressbar" aria-label={`${next.def.label} 진행`} aria-valuemin={0} aria-valuemax={u.target} aria-valuenow={u.value}>
+            <span className="ach-bar" role="progressbar" aria-label={tr("{label} 진행", { label: next.def.label })} aria-valuemin={0} aria-valuemax={u.target} aria-valuenow={u.value}>
               <i style={{ width: `${u.target ? Math.min(100, (100 * u.value) / u.target) : 0}%` }} />
             </span>
-            <small>{best ? `최고 ${num(counters.best ?? 0)}점 / ${num(u.target)}점` : `${num(u.value)}/${num(u.target)}`}</small>
+            <small>{best ? tr("최고 {p0}점 / {p1}점", { p0: num(counters.best ?? 0), p1: num(u.target) }) : `${num(u.value)}/${num(u.target)}`}</small>
           </div>
         )}
         {u.series && (
-          <ol className="ach-stages" aria-label={`${u.title} 단계`}>
+          <ol className="ach-stages" aria-label={tr("{title} 단계", { title: u.title })}>
             {u.stages.map((s, i) => (
-              <li key={s.def.id} data-done={s.done || undefined} aria-label={`${s.def.label} ${s.done ? "달성" : "미달성"}`}>
+              <li key={s.def.id} data-done={s.done || undefined} aria-label={`${s.def.label} ${s.done ? tr("달성") : tr("미달성")}`}>
                 {s.done ? <Check size={11} strokeWidth={3} aria-hidden="true" /> : null}{stageLabel(u, i)}
               </li>
             ))}
           </ol>
         )}
-        <Rewards coins={coins} gems={gems} title={titleName} label={u.complete ? "받은 보상" : "보상"} />
+        <Rewards coins={coins} gems={gems} title={titleName} label={u.complete ? tr("받은 보상") : tr("보상")} />
       </div>
       {onPin && (
         <button type="button" className="ach-pin" aria-pressed={pinned} onClick={onPin}
-          aria-label={pinned ? `${u.title} 대표 업적 해제` : `${u.title} 대표 업적으로 설정`} title={pinned ? "대표 업적 해제" : "대표 업적으로 설정"}>
+          aria-label={pinned ? tr("{title} 대표 업적 해제", { title: u.title }) : tr("{title} 대표 업적으로 설정", { title: u.title })} title={pinned ? tr("대표 업적 해제") : tr("대표 업적으로 설정")}>
           <Star size={18} aria-hidden="true" fill={pinned ? "currentColor" : "none"} />
         </button>
       )}
@@ -163,44 +164,44 @@ export function AchievementsPanel({ snap, server }: { snap: Snapshot; server: st
   };
 
   return (
-    <div role="tabpanel" aria-label="업적" className="ach-panel">
-      <section className="ach-summary" aria-label="업적 달성 현황">
+    <div role="tabpanel" aria-label={tr("업적")} className="ach-panel">
+      <section className="ach-summary" aria-label={tr("업적 달성 현황")}>
         <Ring percent={summary.percent} />
         <div className="ach-summary-text">
-          <p className="ach-summary-count"><strong>달성 {summary.earned} / {summary.total}</strong></p>
+          <p className="ach-summary-count"><strong>{tr("달성")} {summary.earned} / {summary.total}</strong></p>
           <p className="ach-rewards">
-            <span className="ach-rewards-label">받은 보상</span>
-            <span className="ach-reward" data-kind="coin"><Coins size={13} aria-hidden="true" /> {num(summary.coins)}<span className="sr-only">코인</span></span>
-            <span className="ach-reward" data-kind="gem"><Gem size={13} aria-hidden="true" /> {num(summary.gems)}<span className="sr-only">보석</span></span>
-            {summary.titles > 0 && <span className="ach-reward" data-kind="title"><Crown size={13} aria-hidden="true" /> 칭호 {summary.titles}</span>}
+            <span className="ach-rewards-label">{tr("받은 보상")}</span>
+            <span className="ach-reward" data-kind="coin"><Coins size={13} aria-hidden="true" /> {num(summary.coins)}<span className="sr-only">{tr("코인")}</span></span>
+            <span className="ach-reward" data-kind="gem"><Gem size={13} aria-hidden="true" /> {num(summary.gems)}<span className="sr-only">{tr("보석")}</span></span>
+            {summary.titles > 0 && <span className="ach-reward" data-kind="title"><Crown size={13} aria-hidden="true" /> {tr("칭호")} {summary.titles}</span>}
           </p>
         </div>
         <div className="ach-showcase">
-          <p className="ach-showcase-head">대표 업적 <small>{pins.length}/{MAX_PINS} · {synced ? "계정에 저장돼요" : "이 기기에 저장돼요"}</small></p>
-          <ol className="ach-showcase-slots" aria-label="대표 업적 슬롯">
+          <p className="ach-showcase-head">{tr("대표 업적")} <small>{pins.length}/{MAX_PINS} · {synced ? tr("계정에 저장돼요") : tr("이 기기에 저장돼요")}</small></p>
+          <ol className="ach-showcase-slots" aria-label={tr("대표 업적 슬롯")}>
             {Array.from({ length: MAX_PINS }, (_, i) => {
               const id = pins[i];
               const unit = id ? units.find((u) => u.stages.some((s) => s.def.id === id)) : null;
               const def = unit?.stages.find((s) => s.def.id === id)?.def;
-              if (!def) return <li key={i} className="empty"><Star size={14} aria-hidden="true" /> 비어 있음</li>;
+              if (!def) return <li key={i} className="empty"><Star size={14} aria-hidden="true" /> {tr("비어 있음")}</li>;
               const Icon = achievementIcon(def.id);
               return <li key={def.id} className="filled" data-tone={achievementTone(def.id)}><Icon size={14} aria-hidden="true" /> {def.label}</li>;
             })}
           </ol>
           {error && <p className="error-message" role="alert">{error}</p>}
-          {summary.earned > 0 && pins.length === 0 && <p className="ach-fine">달성한 업적의 별을 누르면 프로필에 대표로 보여요.</p>}
+          {summary.earned > 0 && pins.length === 0 && <p className="ach-fine">{tr("달성한 업적의 별을 누르면 프로필에 대표로 보여요.")}</p>}
         </div>
       </section>
 
       <div className="ach-filters">
-        <div className="ach-chips" role="group" aria-label="업적 카테고리">
-          {[{ id: "all" as const, label: "전체" }, ...groups].map((g) => (
+        <div className="ach-chips" role="group" aria-label={tr("업적 카테고리")}>
+          {[{ id: "all" as const, label: tr("전체") }, ...groups].map((g) => (
             <button key={g.id} type="button" aria-pressed={filter.group === g.id} onClick={() => setFilter((f) => ({ ...f, group: g.id }))}>
               {g.label} <small>{counts[g.id].done}/{counts[g.id].total}</small>
             </button>
           ))}
         </div>
-        <div className="ach-status" role="group" aria-label="달성 상태">
+        <div className="ach-status" role="group" aria-label={tr("달성 상태")}>
           {STATUS.map((s) => (
             <button key={s.id} type="button" aria-pressed={filter.status === s.id} onClick={() => setFilter((f) => ({ ...f, status: s.id }))}>{s.label}</button>
           ))}
@@ -208,16 +209,16 @@ export function AchievementsPanel({ snap, server }: { snap: Snapshot; server: st
       </div>
 
       {shown.length === 0 ? (
-        <p className="econ-note ach-empty">{filter.status === "done" ? "이 분류에서 달성한 업적이 아직 없어요." : "이 분류의 업적을 모두 달성했어요."}</p>
+        <p className="econ-note ach-empty">{filter.status === "done" ? tr("이 분류에서 달성한 업적이 아직 없어요.") : tr("이 분류의 업적을 모두 달성했어요.")}</p>
       ) : (
-        <ul className="ach-grid" aria-label="업적 목록">
+        <ul className="ach-grid" aria-label={tr("업적 목록")}>
           {shown.map((u) => (
             <Card key={u.key} u={u} counters={counters} fresh={u.stages.some((s) => s.done && fresh.has(s.def.id))} pinned={pinOf(u).length > 0}
               onPin={u.reached > 0 && u.verify !== "device" ? () => pinUnit(u) : null} />
           ))}
         </ul>
       )}
-      <p className="econ-note">빠른 대전·친구 대전·서버 AI 대전을 끝까지 마친 경기로 집계해요. 오프라인 경기는 완료 횟수만 세고, 난이도별 AI 승리는 기기 기록으로 보여 줘요(보상 없음, 로그인하면 계정에 저장된 다른 기기 기록도 합쳐요). 승리·점수·족보 업적은 서버가 확인한 온라인 경기만 반영돼요. 업적 진행은 하루 {ECONOMY.daily.achievementMatches}경기까지 반영돼요.</p>
+      <p className="econ-note">{tr("빠른 대전·친구 대전·서버 AI 대전을 끝까지 마친 경기로 집계해요. 오프라인 경기는 완료 횟수만 세고, 난이도별 AI 승리는 기기 기록으로 보여 줘요(보상 없음, 로그인하면 계정에 저장된 다른 기기 기록도 합쳐요). 승리·점수·족보 업적은 서버가 확인한 온라인 경기만 반영돼요. 업적 진행은 하루")} {ECONOMY.daily.achievementMatches}{tr("경기까지 반영돼요.")}</p>
     </div>
   );
 }

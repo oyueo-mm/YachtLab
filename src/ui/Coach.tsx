@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { overlapArea, placeCoachCard } from "./coach-place";
 import "./coach.css";
+import { tr } from "../i18n/tm";
 
 /**
  * Short guided tours that point at the real UI (2026-11-27): shop and draw. One sentence or two per
@@ -227,10 +228,10 @@ export function Coach({ steps, open, onClose, label, blocker = "dialog[open]", s
   return (
     <div className="coach" data-coach={label}>
       {box ? <div className="coach-spot" style={{ left: box.x - pad, top: box.y - pad, width: box.w + pad * 2, height: box.h + pad * 2 }} /> : <div className="coach-dim" />}
-      <div ref={card} className={"coach-card" + (narrow ? " coach-sheet" + (sheetTop ? " coach-sheet-top" : "") : "")} data-coach-side={narrow ? (sheetTop ? "sheet-top" : "sheet") : place.side} role="dialog" aria-modal="false" aria-label={`${label} 안내 ${index + 1}/${steps.length}: ${step.title}`} aria-describedby={bodyId} tabIndex={-1} style={narrow ? undefined : { top, left, width: cardW }}>
+      <div ref={card} className={"coach-card" + (narrow ? " coach-sheet" + (sheetTop ? " coach-sheet-top" : "") : "")} data-coach-side={narrow ? (sheetTop ? "sheet-top" : "sheet") : place.side} role="dialog" aria-modal="false" aria-label={tr("{label} 안내 {p1}/{p2}: {title}", { label, p1: index + 1, p2: steps.length, title: step.title })} aria-describedby={bodyId} tabIndex={-1} style={narrow ? undefined : { top, left, width: cardW }}>
         <div className="coach-head">
           <span className="coach-count">{index + 1} / {steps.length}</span>
-          <button type="button" className="icon-button coach-skip" aria-label="안내 건너뛰기" onClick={() => onClose("skip")}><X size={16} /></button>
+          <button type="button" className="icon-button coach-skip" aria-label={tr("안내 건너뛰기")} onClick={() => onClose("skip")}><X size={16} /></button>
         </div>
         <strong>{step.title}</strong>
         <div id={bodyId} className="coach-body">
@@ -238,10 +239,10 @@ export function Coach({ steps, open, onClose, label, blocker = "dialog[open]", s
           {step.tryIt && <p className={"coach-try" + (tried ? " done" : "")} aria-live="polite">{tried ? step.tried ?? step.tryIt : step.tryIt}</p>}
         </div>
         <div className="coach-actions">
-          <button type="button" className="text-button" onClick={() => onClose("skip")}>건너뛰기</button>
+          <button type="button" className="text-button" onClick={() => onClose("skip")}>{tr("건너뛰기")}</button>
           <span>
-            {index > 0 && <button type="button" className="secondary" onClick={() => setIndex(index - 1)} aria-label="이전 안내"><ChevronLeft size={16} /></button>}
-            <button type="button" className="primary" onClick={() => (last ? onClose("done") : setIndex(index + 1))}>{last ? "확인" : <>다음 <ChevronRight size={16} /></>}</button>
+            {index > 0 && <button type="button" className="secondary" onClick={() => setIndex(index - 1)} aria-label={tr("이전 안내")}><ChevronLeft size={16} /></button>}
+            <button type="button" className="primary" onClick={() => (last ? onClose("done") : setIndex(index + 1))}>{last ? tr("확인") : <>{tr("다음")} <ChevronRight size={16} /></>}</button>
           </span>
         </div>
       </div>

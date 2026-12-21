@@ -6,6 +6,7 @@ import { BrandMark } from "../../ui/BrandLoading";
 import { LEDGER_HISTORY, economy, economyHistory, type Snapshot } from "../../identity/economy-client";
 import type { Route } from "../../routes";
 import "./wallet.css";
+import { tr } from "../../i18n/tm";
 
 /**
  * QUEST-WALLET (NEXT-1 §6, D-273~274): the header balance opens this wallet sheet — balances, the recent coin and gem
@@ -27,7 +28,7 @@ const stamp = new Intl.DateTimeFormat(localeTag(), { timeZone: "Asia/Seoul", mon
 /** "11. 29. 17:05" in Korean time (the economy day is KST). */
 export const ledgerTime = (at: number) => (at > 1e11 ? stamp.format(at) : "");
 
-const FILTERS: [LedgerFilter, string][] = [["all", "전체"], ["earn", "획득"], ["spend", "사용"]];
+const FILTERS: [LedgerFilter, string][] = [["all", tr("전체")], ["earn", tr("획득")], ["spend", tr("사용")]];
 
 export function WalletSheet({ open, onClose, server, snapshot, guest, navigate }: {
   open: boolean; onClose: () => void; server: string | null; snapshot: Snapshot | null; guest: boolean; navigate: (route: Route) => void;
@@ -65,7 +66,7 @@ export function WalletSheet({ open, onClose, server, snapshot, guest, navigate }
       setFull(s.ledger);
       requestAnimationFrame(() => listRef.current?.focus());
     } catch (e) {
-      setError(e instanceof Error ? e.message : "내역을 불러오지 못했어요.");
+      setError(e instanceof Error ? e.message : tr("내역을 불러오지 못했어요."));
     } finally {
       setLoading(false);
     }
@@ -73,34 +74,34 @@ export function WalletSheet({ open, onClose, server, snapshot, guest, navigate }
   const go = (route: Route) => { onClose(); navigate(route); };
   const wallet = snap?.wallet;
   return (
-    <Sheet open={open} onClose={onClose} title={guest ? "게스트 지갑" : "내 지갑"} className="wallet-sheet">
+    <Sheet open={open} onClose={onClose} title={guest ? tr("게스트 지갑") : tr("내 지갑")} className="wallet-sheet">
       {open && <div className="wallet-body">
-        <div className="wallet-balances" role="group" aria-label="보유 재화">
+        <div className="wallet-balances" role="group" aria-label={tr("보유 재화")}>
           <div className="wallet-balance coin">
             <Coins size={22} aria-hidden="true" />
-            <span>코인</span>
+            <span>{tr("코인")}</span>
             <b data-testid="wallet-coins">{wallet ? wallet.coins.toLocaleString(localeTag()) : "–"}</b>
           </div>
           <div className="wallet-balance gem">
             <Gem size={22} aria-hidden="true" />
-            <span>보석</span>
+            <span>{tr("보석")}</span>
             <b data-testid="wallet-gems">{wallet ? wallet.gems.toLocaleString(localeTag()) : "–"}</b>
           </div>
         </div>
-        {guest && <p className="wallet-guest">이 브라우저에 저장된 게스트 지갑이에요. 마지막 활동 후 180일이 지나면 삭제되니, 로그인해서 계정에 보관하세요.</p>}
+        {guest && <p className="wallet-guest">{tr("이 브라우저에 저장된 게스트 지갑이에요. 마지막 활동 후 180일이 지나면 삭제되니, 로그인해서 계정에 보관하세요.")}</p>}
         <div className="wallet-history-head">
-          <h3 id="wallet-history-title">{full ? "전체 내역" : "최근 내역"}</h3>
-          <div className="wallet-filter" role="radiogroup" aria-label="내역 종류">
+          <h3 id="wallet-history-title">{full ? tr("전체 내역") : tr("최근 내역")}</h3>
+          <div className="wallet-filter" role="radiogroup" aria-label={tr("내역 종류")}>
             {FILTERS.map(([id, label]) => (
               <button key={id} type="button" role="radio" aria-checked={filter === id} className={filter === id ? "on" : ""} onClick={() => setFilter(id)}>{label}</button>
             ))}
           </div>
         </div>
         {!snap ? (
-          <p className="econ-note" role="status"><BrandMark /> 불러오는 중…</p>
+          <p className="econ-note" role="status"><BrandMark /> {tr("불러오는 중…")}</p>
         ) : (
           <ul ref={listRef} tabIndex={-1} className="wallet-ledger" aria-labelledby="wallet-history-title">
-            {shown.length === 0 && <li className="wallet-empty">{filter === "all" ? "아직 내역이 없어요." : filter === "earn" ? "획득 내역이 없어요." : "사용 내역이 없어요."}</li>}
+            {shown.length === 0 && <li className="wallet-empty">{filter === "all" ? tr("아직 내역이 없어요.") : filter === "earn" ? tr("획득 내역이 없어요.") : tr("사용 내역이 없어요.")}</li>}
             {shown.map((row) => {
               const spend = isSpend(row);
               return (
@@ -109,14 +110,14 @@ export function WalletSheet({ open, onClose, server, snapshot, guest, navigate }
                   <span className="wallet-what">
                     <strong>{row.label}</strong>
                     <small>
-                      <span className="sr-only">{spend ? "사용" : "획득"} · </span>
+                      <span className="sr-only">{spend ? tr("사용") : tr("획득")} · </span>
                       {ledgerTime(row.at) && <span className="wallet-time">{ledgerTime(row.at)}</span>}
-                      <span className="wallet-after">잔액 {[row.coins !== 0 || row.gems === 0 ? `${row.coinsAfter.toLocaleString(localeTag())}코인` : "", row.gems !== 0 ? `${row.gemsAfter.toLocaleString(localeTag())}보석` : ""].filter(Boolean).join(" · ")}</span>
+                      <span className="wallet-after">{tr("잔액")} {[row.coins !== 0 || row.gems === 0 ? tr("{p0}코인", { p0: row.coinsAfter.toLocaleString(localeTag()) }) : "", row.gems !== 0 ? tr("{p0}보석", { p0: row.gemsAfter.toLocaleString(localeTag()) }) : ""].filter(Boolean).join(" · ")}</span>
                     </small>
                   </span>
                   <span className="wallet-amount">
-                    {row.coins !== 0 && <span className="coin"><Coins size={14} aria-hidden="true" />{signed(row.coins)}<span className="sr-only">코인</span></span>}
-                    {row.gems !== 0 && <span className="gem"><Gem size={14} aria-hidden="true" />{signed(row.gems)}<span className="sr-only">보석</span></span>}
+                    {row.coins !== 0 && <span className="coin"><Coins size={14} aria-hidden="true" />{signed(row.coins)}<span className="sr-only">{tr("코인")}</span></span>}
+                    {row.gems !== 0 && <span className="gem"><Gem size={14} aria-hidden="true" />{signed(row.gems)}<span className="sr-only">{tr("보석")}</span></span>}
                   </span>
                 </li>
               );
@@ -125,10 +126,10 @@ export function WalletSheet({ open, onClose, server, snapshot, guest, navigate }
         )}
         {error && <p className="error-message" role="alert">{error}</p>}
         {snap && !full && <button type="button" className="secondary wallet-more" disabled={loading} onClick={() => void loadAll()}>
-          {loading ? "불러오는 중…" : "전체 내역 보기"}
+          {loading ? tr("불러오는 중…") : tr("전체 내역 보기")}
         </button>}
-        {full && <p className="wallet-foot">{full.length >= LEDGER_HISTORY ? `가장 최근 ${LEDGER_HISTORY}건까지 보여요.` : `내역 ${full.length}건`}</p>}
-        <button type="button" className="text-button wallet-shop" onClick={() => go("shop")}><Store size={16} aria-hidden="true" /> 상점 가기</button>
+        {full && <p className="wallet-foot">{full.length >= LEDGER_HISTORY ? tr("가장 최근 {LEDGER_HISTORY}건까지 보여요.", { LEDGER_HISTORY }) : tr("내역 {p0}건", { p0: full.length })}</p>}
+        <button type="button" className="text-button wallet-shop" onClick={() => go("shop")}><Store size={16} aria-hidden="true" /> {tr("상점 가기")}</button>
       </div>}
     </Sheet>
   );

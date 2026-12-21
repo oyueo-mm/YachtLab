@@ -3,6 +3,7 @@ import { categories, names, score, type Card, type Category, type Die } from "./
 import { BonusProgress, CategoryIcon } from "./Scoreboard";
 import { CategoryHelp } from "./CategoryHelp";
 import { isYachtDice } from "./yacht-moment";
+import { tr } from "./i18n/tm";
 
 /**
  * One-player-at-a-time score sheet for phones.
@@ -36,23 +37,23 @@ export default function MobileQuickScore({
     values = dice.map((d) => d.value),
     yachtReady = view === current && isYachtDice(dice, rolls) && card.yacht === undefined;
   return (
-    <section className="mobile-quick-score" aria-label="모바일 점수표">
+    <section className="mobile-quick-score" aria-label={tr("모바일 점수표")}>
       {cards.length > 1 && <div className="mobile-score-player-picker">
         {cards.length <= 2 ? (
-          <div className="mobile-score-tabs" role="group" aria-label="플레이어 선택">
+          <div className="mobile-score-tabs" role="group" aria-label={tr("플레이어 선택")}>
             {cards.map((_, i) => (
               <button type="button" key={i} aria-pressed={i === view} onClick={() => setView(i)}>
-                {labels[i] ?? `플레이어 ${i + 1}`}
+                {labels[i] ?? tr("플레이어 {p0}", { p0: i + 1 })}
               </button>
             ))}
           </div>
         ) : (
           <label className="mobile-score-player-select">
-            플레이어
-            <select aria-label="점수표 플레이어" value={view} onChange={(e) => setView(Number(e.target.value))}>
+            {tr("플레이어")}
+            <select aria-label={tr("점수표 플레이어")} value={view} onChange={(e) => setView(Number(e.target.value))}>
               {cards.map((_, i) => (
                 <option key={i} value={i}>
-                  {labels[i] ?? `플레이어 ${i + 1}`}
+                  {labels[i] ?? tr("플레이어 {p0}", { p0: i + 1 })}
                 </option>
               ))}
             </select>
@@ -62,22 +63,22 @@ export default function MobileQuickScore({
       {!onlyCategory && <><div className="mobile-quick-bonus">
         <span className="category-cell">
           <span>
-            상단 보너스 <small>+35</small>
+            {tr("상단 보너스")} <small>+35</small>
           </span>
           <CategoryHelp topic="bonus" />
         </span>
         <BonusProgress card={card} />
       </div>
       <div className="mobile-quick-toolbar">
-        {canRecord && <p className="mobile-quick-instruction">점수를 누르면 바로 기록돼요</p>}
+        {canRecord && <p className="mobile-quick-instruction">{tr("점수를 누르면 바로 기록돼요")}</p>}
         <button type="button" className="mobile-compact-toggle text-button" aria-pressed={compact} onClick={() => setCompact(!compact)}>
-          두 열 보기
+          {tr("두 열 보기")}
         </button>
       </div></>}
       <div className={"mobile-quick-groups" + (compact ? " compact" : "")}>
       {(onlyCategory ? [[onlyCategory]] : [categories.slice(0, 6), categories.slice(6)]).map((group, groupIndex) => (
         <div className="mobile-quick-group" key={groupIndex}>
-          {!onlyCategory && <div className="mobile-quick-group-title">{groupIndex === 0 ? "상단" : "하단"}</div>}
+          {!onlyCategory && <div className="mobile-quick-group-title">{groupIndex === 0 ? tr("상단") : tr("하단")}</div>}
           {group.map((category) => {
             const fixed = card[category],
               available = canRecord && fixed === undefined,
@@ -94,8 +95,8 @@ export default function MobileQuickScore({
                 {available ? (
                   <div className="mobile-quick-row-live">
                     {name}
-                    <button className="score-option mobile-quick-score-button" type="button" aria-label={`${names[category]} ${points}점 기록`} onClick={() => onScore(category)}>
-                      <strong>{points}점</strong>
+                    <button className="score-option mobile-quick-score-button" type="button" aria-label={tr("{p0} {points}점 기록", { p0: names[category], points })} onClick={() => onScore(category)}>
+                      <strong>{points}{tr("점")}</strong>
                     </button>
                   </div>
                 ) : (
@@ -105,8 +106,8 @@ export default function MobileQuickScore({
                       <strong className="empty-score">—</strong>
                     ) : (
                       <div className="mobile-recorded-score">
-                        <strong className="fixed-score">{fixed}점</strong>
-                        <small className="score-recorded-label">기록됨</small>
+                        <strong className="fixed-score">{fixed}{tr("점")}</strong>
+                        <small className="score-recorded-label">{tr("기록됨")}</small>
                       </div>
                     )}
                   </div>

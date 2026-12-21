@@ -18,6 +18,7 @@ import { externalChallengerDecision } from "./external-challengers";
 import { discoveredExternalDecision } from "./discovered-external";
 import originalV4 from "../training/research-archive/v4-original-seed0.json";
 import { isModelId, type ModelId, type ResearchModelId } from "./model-catalog";
+import { tr } from "./i18n/tm";
 export * from "./model-catalog";
 
 /* ------------------------------------------------------------------ decisions ------------------------------------------------------------------ */
@@ -81,13 +82,13 @@ export function isLegalDecision(s: Game, d: Decision): boolean {
  */
 export function decideModel(s: Game, id: ModelId, options: Options = {}): Decision {
   if ((algorithms as readonly string[]).includes(id)) return decide(s, id as Algorithm, options);
-  if (!isModelId(id)) throw Error(`알 수 없는 AI 모델: ${id}`);
+  if (!isModelId(id)) throw Error(tr("알 수 없는 AI 모델: {id}", { id }));
   let decision: Decision | null = null,
     problem = "";
   try {
     decision = researchDecision(s, id as ResearchModelId);
     if (!isLegalDecision(s, decision)) {
-      problem = "규칙에 맞지 않는 행동을 제안";
+      problem = tr("규칙에 맞지 않는 행동을 제안");
       decision = null;
     }
   } catch (e) {
@@ -100,5 +101,5 @@ export function decideModel(s: Game, id: ModelId, options: Options = {}): Decisi
   } catch {
     safe = decide(s, "Greedy");
   }
-  return { ...safe, note: `${id}이(가) 이 상태에서 결정하지 못해(${problem}) 안전 대체 정책을 사용했습니다 · ${safe.note}` };
+  return { ...safe, note: tr("{id}이(가) 이 상태에서 결정하지 못해({problem}) 안전 대체 정책을 사용했습니다 · {note}", { id, problem, note: safe.note }) };
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Flag, Target } from "lucide-react";
 import { matchGoals, resignFacts, type GoalPlayer, type GoalProfile } from "./match-goals";
+import { tr } from "../i18n/tm";
 
 /**
  * MULTI-ENGAGEMENT: one small chip on the board ("목표 · 2위까지 7점") that opens a short list of what the player
@@ -28,12 +29,12 @@ export function GoalChip({ me, players, profile, active }: { me: string; players
   const first = goals[0];
   return (
     <div className="goal-chip" ref={ref} data-goal-chip>
-      <button type="button" {...(goals.length > 1 ? { "aria-expanded": open } : {})} aria-label={goals.length > 1 ? `내 목표 ${goals.length}개 보기` : `내 목표: ${first.label}`} onClick={() => goals.length > 1 && setOpen((v) => !v)}>
+      <button type="button" {...(goals.length > 1 ? { "aria-expanded": open } : {})} aria-label={goals.length > 1 ? tr("내 목표 {p0}개 보기", { p0: goals.length }) : tr("내 목표: {label}", { label: first.label })} onClick={() => goals.length > 1 && setOpen((v) => !v)}>
         <Target size={13} aria-hidden="true" /> <span>{first.label}</span>
         {goals.length > 1 && <em className="goal-more">+{goals.length - 1}</em>}
       </button>
       {open && goals.length > 1 && (
-        <ul role="list" aria-label="이번 경기 내 목표">
+        <ul role="list" aria-label={tr("이번 경기 내 목표")}>
           {goals.map((g) => (
             <li key={g.id}>{g.label}</li>
           ))}
@@ -50,7 +51,7 @@ export function ResignDetails({ me, players, profile, ai }: { me: string; player
   return (
     <div className="resign-details" data-resign-details>
       <p className="resign-progress">
-        <Flag size={13} aria-hidden="true" /> {facts.filled}/12 라운드 진행 · 남은 {facts.left}라운드
+        <Flag size={13} aria-hidden="true" /> {facts.filled}{tr("/12 라운드 진행 · 남은")} {facts.left}{tr("라운드")}
       </p>
       {(facts.lines.length > 0 || facts.goals.length > 0) && (
         <ul role="list">

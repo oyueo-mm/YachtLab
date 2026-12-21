@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { extractAll } from "./extract.mjs";
 
 const root = join(fileURLToPath(import.meta.url), "..", "..", "..");
 const baselineFile = join(root, "scripts/i18n/hangul-baseline.json");
@@ -23,7 +24,9 @@ const isComment = (l) => /^\s*(\/\/|\/\*|\*)/.test(l);
 
 export function measure() {
   const counts = {};
-  for (const top of ["src", "worker/src"]) {
+  // src/: AST count of Korean literals that are not yet inside tr()/t() (comments and translated text do not count).
+  for (const f of extractAll()) counts[f.file] = (counts[f.file] || 0) + 1;
+  for (const top of ["worker/src"]) {
     for (const file of walk(join(root, top))) {
       const rel = relative(root, file).split(sep).join("/");
       if (SKIP.some((re) => re.test(rel))) continue;

@@ -1,3 +1,4 @@
+import { tr } from "../i18n/tm";
 /**
  * Candidate economy models (research only). Coin amounts are in an abstract unit; the experiment
  * runner normalizes coin faucets so a reference user earns the same median per day in every model,
@@ -6,7 +7,7 @@
 export type Mode = "online_random" | "online_friend" | "server_ai" | "local_ai" | "local_pvp";
 export const MODES: Mode[] = ["online_random", "online_friend", "server_ai", "local_ai", "local_pvp"];
 export const MODE_LABEL: Record<Mode, string> = {
-  online_random: "온라인 무작위", online_friend: "친구 대전", server_ai: "서버 검증 AI", local_ai: "로컬 AI", local_pvp: "로컬 2인",
+  online_random: tr("온라인 무작위"), online_friend: tr("친구 대전"), server_ai: tr("서버 검증 AI"), local_ai: tr("로컬 AI"), local_pvp: tr("로컬 2인"),
 };
 /** Trust level of each mode's record (D-028): only server-verified records may grant official currency. */
 export const MODE_TRUST: Record<Mode, "server-verified" | "client-reported"> = {
@@ -99,16 +100,16 @@ const baseEvents = { everyDays: 42, lengthDays: 7, coinMultiplier: 1.5, rewardGe
 
 export const MODELS: EconomyModel[] = [
   {
-    id: "M0", label: "M0 단순 신뢰(반례)", counterfactual: true,
-    summary: "모든 모드(로컬 AI 포함 클라이언트 기록)에 보상, 상한 없음. 어뷰징 위험을 측정하기 위한 반례 — 채택 후보 아님.",
+    id: "M0", label: tr("M0 단순 신뢰(반례)"), counterfactual: true,
+    summary: tr("모든 모드(로컬 AI 포함 클라이언트 기록)에 보상, 상한 없음. 어뷰징 위험을 측정하기 위한 반례 — 채택 후보 아님."),
     match: { online_random: pvp(15, 10, 5), online_friend: pvp(15, 10, 5), server_ai: pvp(15, 10, 5), local_ai: pvp(15, 10, 5), local_pvp: pvp(15, 10, 5) },
     softCapMatches: 1e9, afterSoftCap: 1, dailyRewardedMatchLimit: 1e9, achievementDailyMatchLimit: 1e9, dailyMatchCoinCap: null, friendDailyLimit: 1e9,
     quests: baseQuests, achievementGemScale: 1, achievementCoinPerGem: 10,
     newUser: { coins: 300, gems: 20, boostDays: 0, boostMultiplier: 1 }, events: baseEvents, guestCarryoverDays: 1e9,
   },
   {
-    id: "M1", label: "M1 경기 중심",
-    summary: "경기 보상이 주 수급원(완료+승리), 퀘스트는 작게, 상한 없음. 많이 할수록 선형으로 더 받음.",
+    id: "M1", label: tr("M1 경기 중심"),
+    summary: tr("경기 보상이 주 수급원(완료+승리), 퀘스트는 작게, 상한 없음. 많이 할수록 선형으로 더 받음."),
     match: { online_random: pvp(30, 20, 10), online_friend: { ...pvp(30, 0, 0) }, server_ai: pvp(20, 10, 5), local_ai: none, local_pvp: none },
     softCapMatches: 1e9, afterSoftCap: 1, dailyRewardedMatchLimit: 1e9, achievementDailyMatchLimit: 1e9, dailyMatchCoinCap: null, friendDailyLimit: 10,
     quests: { ...baseQuests, dailyCoins: [10, 15, 20], weeklyCoins: [50, 75, 100], weeklyAllBonus: { coins: 50, gems: 5 } },
@@ -116,8 +117,8 @@ export const MODELS: EconomyModel[] = [
     newUser: { coins: 300, gems: 20, boostDays: 0, boostMultiplier: 1 }, events: baseEvents, guestCarryoverDays: 0,
   },
   {
-    id: "M2", label: "M2 퀘스트 중심",
-    summary: "경기당 보상은 작고 일일·주간 퀘스트가 주 수급원. 하루 소수 경기로 대부분 획득.",
+    id: "M2", label: tr("M2 퀘스트 중심"),
+    summary: tr("경기당 보상은 작고 일일·주간 퀘스트가 주 수급원. 하루 소수 경기로 대부분 획득."),
     match: { online_random: pvp(5, 5, 2), online_friend: pvp(5, 0, 0), server_ai: pvp(3, 2, 1), local_ai: none, local_pvp: none },
     softCapMatches: 1e9, afterSoftCap: 1, dailyRewardedMatchLimit: 1e9, achievementDailyMatchLimit: 1e9, dailyMatchCoinCap: null, friendDailyLimit: 10,
     quests: { ...baseQuests, dailyCoins: [50, 80, 110], dailyAllBonus: { coins: 60, gems: 1 }, weeklyCoins: [250, 350, 450], weeklyAllBonus: { coins: 300, gems: 5 } },
@@ -125,24 +126,24 @@ export const MODELS: EconomyModel[] = [
     newUser: { coins: 300, gems: 20, boostDays: 0, boostMultiplier: 1 }, events: baseEvents, guestCarryoverDays: 0,
   },
   {
-    id: "M3", label: "M3 혼합·소프트캡",
-    summary: "경기 보상 + 퀘스트 균형, 하루 10경기 이후 경기 코인 25%, 30경기 이후 경기 코인 0(퀘스트는 계속, 업적 진행은 하루 40경기까지). 친구 대전은 승리 보상 없음·일 10경기.",
+    id: "M3", label: tr("M3 혼합·소프트캡"),
+    summary: tr("경기 보상 + 퀘스트 균형, 하루 10경기 이후 경기 코인 25%, 30경기 이후 경기 코인 0(퀘스트는 계속, 업적 진행은 하루 40경기까지). 친구 대전은 승리 보상 없음·일 10경기."),
     match: { online_random: pvp(15, 10, 5), online_friend: pvp(15, 0, 0), server_ai: pvp(10, 5, 2), local_ai: none, local_pvp: none },
     softCapMatches: 10, afterSoftCap: 0.25, dailyRewardedMatchLimit: 30, achievementDailyMatchLimit: 40, dailyMatchCoinCap: null, friendDailyLimit: 10,
     quests: baseQuests, achievementGemScale: 1, achievementCoinPerGem: 10,
     newUser: { coins: 300, gems: 20, boostDays: 7, boostMultiplier: 1.5 }, events: baseEvents, guestCarryoverDays: 7,
   },
   {
-    id: "M4", label: "M4 하드캡",
-    summary: "M3와 같으나 경기 코인 하루 상한(소프트캡 없음). 상한 이후 경기 코인 0.",
+    id: "M4", label: tr("M4 하드캡"),
+    summary: tr("M3와 같으나 경기 코인 하루 상한(소프트캡 없음). 상한 이후 경기 코인 0."),
     match: { online_random: pvp(15, 10, 5), online_friend: pvp(15, 0, 0), server_ai: pvp(10, 5, 2), local_ai: none, local_pvp: none },
     softCapMatches: 1e9, afterSoftCap: 1, dailyRewardedMatchLimit: 1e9, achievementDailyMatchLimit: 40, dailyMatchCoinCap: 200, friendDailyLimit: 10,
     quests: baseQuests, achievementGemScale: 1, achievementCoinPerGem: 10,
     newUser: { coins: 300, gems: 20, boostDays: 7, boostMultiplier: 1.5 }, events: baseEvents, guestCarryoverDays: 7,
   },
   {
-    id: "M5", label: "M5 보석 확대",
-    summary: "M3 + 일일 보석·주간 보석·업적 보석 2배. 보석 희소성 유지 여부를 시험.",
+    id: "M5", label: tr("M5 보석 확대"),
+    summary: tr("M3 + 일일 보석·주간 보석·업적 보석 2배. 보석 희소성 유지 여부를 시험."),
     match: { online_random: pvp(15, 10, 5), online_friend: pvp(15, 0, 0), server_ai: pvp(10, 5, 2), local_ai: none, local_pvp: none },
     softCapMatches: 10, afterSoftCap: 0.25, dailyRewardedMatchLimit: 30, achievementDailyMatchLimit: 40, dailyMatchCoinCap: null, friendDailyLimit: 10,
     quests: { ...baseQuests, dailyGems: [1, 1, 2], dailyAllBonus: { coins: 20, gems: 3 }, weeklyGems: [5, 8, 12], weeklyAllBonus: { coins: 100, gems: 15 } },
@@ -150,8 +151,8 @@ export const MODELS: EconomyModel[] = [
     newUser: { coins: 300, gems: 50, boostDays: 7, boostMultiplier: 1.5 }, events: { ...baseEvents, rewardGems: 30 }, guestCarryoverDays: 7,
   },
   {
-    id: "M6", label: "M6 혼합+월간 도전",
-    summary: "M3 + 월간 도전(한 달에 일일 퀘스트를 15일 이상 완료 시 보석·코인). 장기 복귀 동기 시험.",
+    id: "M6", label: tr("M6 혼합+월간 도전"),
+    summary: tr("M3 + 월간 도전(한 달에 일일 퀘스트를 15일 이상 완료 시 보석·코인). 장기 복귀 동기 시험."),
     match: { online_random: pvp(15, 10, 5), online_friend: pvp(15, 0, 0), server_ai: pvp(10, 5, 2), local_ai: none, local_pvp: none },
     softCapMatches: 10, afterSoftCap: 0.25, dailyRewardedMatchLimit: 30, achievementDailyMatchLimit: 40, dailyMatchCoinCap: null, friendDailyLimit: 10,
     quests: { ...baseQuests, monthly: { coins: 400, gems: 20, needDailyDays: 15 } },
@@ -193,8 +194,8 @@ export function integerM3(winPct: number, extra: Partial<EconomyModel> = {}): Ec
   return {
     ...base,
     id: `M3i-W${Math.round(winPct * 100)}`,
-    label: `M3 정수안 · 승리 +${win} (${Math.round(winPct * 100)}%)`,
-    summary: `완료 10 · 승리 +${win} · 무승부 +${draw}(무작위 대전), 친구 완료 10, 서버 AI 완료 7 · 승리 +${aiWin}. 10경기 이후 경기당 3, 30경기 이후 0. 신규 7일·이벤트 기간 경기당 +5.`,
+    label: tr("M3 정수안 · 승리 +{win} ({p1}%)", { win, p1: Math.round(winPct * 100) }),
+    summary: tr("완료 10 · 승리 +{win} · 무승부 +{draw}(무작위 대전), 친구 완료 10, 서버 AI 완료 7 · 승리 +{aiWin}. 10경기 이후 경기당 3, 30경기 이후 0. 신규 7일·이벤트 기간 경기당 +5.", { win, draw, aiWin }),
     match: { online_random: { complete: 10, win, draw, quests: true, achievements: true }, online_friend: { complete: 10, win: 0, draw: 0, quests: true, achievements: true }, server_ai: { complete: 7, win: aiWin, draw: 0, quests: true, achievements: true }, local_ai: { complete: 0, win: 0, draw: 0, quests: false, achievements: false }, local_pvp: { complete: 0, win: 0, draw: 0, quests: false, achievements: false } },
     softCapMatches: 10, afterSoftCap: 0.3, afterSoftCapFlat: 3, dailyRewardedMatchLimit: 30, achievementDailyMatchLimit: 40, dailyMatchCoinCap: null, friendDailyLimit: 10,
     quests: { dailyCoins: [15, 20, 30], dailyGems: [0, 0, 0], dailyAllBonus: { coins: 15, gems: 1 }, weeklyCoins: [70, 100, 130], weeklyGems: [2, 3, 5], weeklyAllBonus: { coins: 70, gems: 5 }, monthly: null },

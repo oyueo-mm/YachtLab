@@ -18,6 +18,7 @@ import { HAND_RELEASE_WAIT_MS, handClusterTargets, handReleaseLaunch, type HandS
 import type { DebugRoll } from "./Dice";
 import { scatterSpots } from "./dice3d/scatter";
 import { hitOffset, hitSize } from "./dice3d/hit";
+import { tr } from "./i18n/tm";
 
 type Pose = { x: number; y: number; z: number; quat: [number, number, number, number] };
 type Table = InstanceType<DiceTableModule["DiceTable"]>;
@@ -1037,7 +1038,7 @@ export function PhysicalDice({
           const t = targets.find((x) => x.id === id);
           const moving = flying.has(id);
           return (
-            <Tooltip key={id} text={stage ? null : "클릭: 고정/해제 (고정한 순서대로 아래 칸에 놓여요)"}>
+            <Tooltip key={id} text={stage ? null : tr("클릭: 고정/해제 (고정한 순서대로 아래 칸에 놓여요)")}>
             <button
               ref={(el) => {
                 if (el) hitEls.current.set(id, el);
@@ -1051,7 +1052,7 @@ export function PhysicalDice({
               style={t ? { transform: `translate3d(${hitOffset(t.cx, hitSize(dims.size), dims.w)}px, ${hitOffset(t.cy, hitSize(dims.size), dims.h)}px, 0)`, width: hitSize(dims.size), height: hitSize(dims.size) } : { display: "none" }}
               disabled={!interactive || busy || !state.rolls || (focusDie !== undefined && id !== focusDie)}
               aria-pressed={d.held}
-              aria-label={`주사위 ${id + 1}, ${d.value}, ${d.held ? "고정됨" : "고정 안 됨"}`}
+              aria-label={tr("주사위 {p0}, {value}, {p2}", { p0: id + 1, value: d.value, p2: d.held ? tr("고정됨") : tr("고정 안 됨") })}
               onClick={(e) => pick(e, id)}
               onKeyDown={(e) => keys(e, id)}
             />

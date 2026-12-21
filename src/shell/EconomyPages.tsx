@@ -44,6 +44,7 @@ import "./shop-browse.css";
 import "./shop/mobile-shop.css";
 import { session, signInAvailable, startSignIn } from "../identity/account-client";
 import { clearResume, peekResume, saveResume, type ShopResume } from "./login-resume";
+import { tr } from "../i18n/tm";
 
 /**
  * Phase 5/6 pages: 상점 (shop), 인벤토리 (inventory / equip / upgrade), 퀘스트, 업적. Separate pages,
@@ -112,13 +113,13 @@ export function useEconomy(server: string | null) {
 
 export function Gate({ server, go, children }: { server: string | null; go: Go; children: React.ReactNode }) {
   if (!server)
-    return <p className="econ-note">온라인 서버에 연결되어 있지 않아요.</p>;
+    return <p className="econ-note">{tr("온라인 서버에 연결되어 있지 않아요.")}</p>;
   if (!walletReady(server))
     return (
       <div className="econ-gate">
-        <p>코인·보석·퀘스트·업적·아이템은 로그인한 회원의 서버 검증 경기로만 쌓여요.</p>
+        <p>{tr("코인·보석·퀘스트·업적·아이템은 로그인한 회원의 서버 검증 경기로만 쌓여요.")}</p>
         <button type="button" className="primary" onClick={() => go("profile")}>
-          프로필에서 로그인하기
+          {tr("프로필에서 로그인하기")}
         </button>
       </div>
     );
@@ -135,15 +136,15 @@ export function GuestWalletNote({ server, go }: { server: string | null; go: Go 
     <div className="econ-note guest-wallet-note" role="note">
       {/* UX-AUDIT-1 (F-07, D-1291): the two facts a guest must know (where it is kept, when it is deleted) stay in one line;
           the full wording and the privacy notice are one tap away. Nothing was removed. */}
-      <p><b>게스트 지갑</b> · 이 브라우저에만 저장돼요. 180일 동안 활동이 없으면 삭제돼요.</p>
+      <p><b>{tr("게스트 지갑")}</b> {tr("· 이 브라우저에만 저장돼요. 180일 동안 활동이 없으면 삭제돼요.")}</p>
       <details className="guest-wallet-privacy">
-        <summary>자세히·개인정보 처리 안내</summary>
-        <p>로그인하지 않아도 서버가 확인한 온라인 경기 보상이 이 브라우저의 게스트 지갑에 쌓이고, 상점과 인벤토리를 그대로 쓸 수 있어요.</p>
-        <p>게스트 지갑은 이 브라우저에 저장된 열쇠로만 찾을 수 있어요. 브라우저 데이터를 지우거나 다른 기기·브라우저를 쓰면 다시 찾을 수 없고, 마지막 활동 후 180일이 지나면 삭제돼요. 로그인하면 지금까지 모은 재화·아이템·진행도를 계정에 보관하고 다른 기기에서도 이어서 즐길 수 있어요.</p>
-        <h3 className="guest-wallet-privacy-title">개인정보 처리 안내</h3>
+        <summary>{tr("자세히·개인정보 처리 안내")}</summary>
+        <p>{tr("로그인하지 않아도 서버가 확인한 온라인 경기 보상이 이 브라우저의 게스트 지갑에 쌓이고, 상점과 인벤토리를 그대로 쓸 수 있어요.")}</p>
+        <p>{tr("게스트 지갑은 이 브라우저에 저장된 열쇠로만 찾을 수 있어요. 브라우저 데이터를 지우거나 다른 기기·브라우저를 쓰면 다시 찾을 수 없고, 마지막 활동 후 180일이 지나면 삭제돼요. 로그인하면 지금까지 모은 재화·아이템·진행도를 계정에 보관하고 다른 기기에서도 이어서 즐길 수 있어요.")}</p>
+        <h3 className="guest-wallet-privacy-title">{tr("개인정보 처리 안내")}</h3>
         <GuestWalletPrivacy />
       </details>
-      <button type="button" className="secondary" onClick={() => go("profile")}>로그인하고 계정에 보관하기</button>
+      <button type="button" className="secondary" onClick={() => go("profile")}>{tr("로그인하고 계정에 보관하기")}</button>
     </div>
   );
 }
@@ -156,14 +157,14 @@ export function GuestWalletNote({ server, go }: { server: string | null; go: Go 
 export function GuestWalletPrivacy() {
   return (
     <dl className="guest-wallet-privacy-body">
-      <dt>저장하는 정보</dt>
-      <dd>이 브라우저에서 만든 무작위 게스트 키의 해시(가명 게스트 ID), 게스트 재화 잔액과 지급·사용 내역, 보유 아이템, 퀘스트 진행, 보상을 받은 경기 ID, 오프라인 경기 티켓, 같은 날 같은 상대 보상 상한을 위한 상대의 게스트 ID 또는 회원 ID(지난 날짜분은 다음 이용 때 지워지고, 이용이 없으면 지갑과 함께 삭제돼요). 계정에 연결하면 연결한 계정 ID도 저장해요. 이메일·이름·IP 주소는 게스트 지갑에 저장하지 않아요.</dd>
-      <dt>목적</dt>
-      <dd>로그인 전 재화 보관, 계정 연결, 중복 지급과 부정 획득 방지.</dd>
-      <dt>보존 기간</dt>
-      <dd>마지막 적립·사용 후 180일 동안 활동이 없으면 삭제해요(계정으로 옮기는 중에는 삭제하지 않아요). 계정에 연결하면 재화·아이템·늘린 슬롯을 계정으로 옮겨요(장착 조합은 계정의 것을 그대로 써요). 중복 지급을 막기 위한 지급·사용 내역, 경기 ID, 퀘스트 진행, 티켓과 연결한 계정 ID는 게스트 쪽에 남고, 연결한 계정을 탈퇴할 때 함께 삭제돼요. 게스트 기록을 계정으로 가져간 적이 있으면, 다른 계정이 같은 기록을 다시 가져가지 못하게 하는 연결 표시는 180일 삭제 뒤에도 그 계정을 탈퇴할 때까지 남아요.</dd>
-      <dt>유실 가능성</dt>
-      <dd>게스트 키는 이 브라우저에만 있어요. 브라우저 데이터를 지우거나 다른 기기·브라우저를 쓰면 게스트 재화를 다시 찾을 수 없고, 180일 동안 활동이 없으면 삭제돼요. 로그인하면 계정에 보관돼요.</dd>
+      <dt>{tr("저장하는 정보")}</dt>
+      <dd>{tr("이 브라우저에서 만든 무작위 게스트 키의 해시(가명 게스트 ID), 게스트 재화 잔액과 지급·사용 내역, 보유 아이템, 퀘스트 진행, 보상을 받은 경기 ID, 오프라인 경기 티켓, 같은 날 같은 상대 보상 상한을 위한 상대의 게스트 ID 또는 회원 ID(지난 날짜분은 다음 이용 때 지워지고, 이용이 없으면 지갑과 함께 삭제돼요). 계정에 연결하면 연결한 계정 ID도 저장해요. 이메일·이름·IP 주소는 게스트 지갑에 저장하지 않아요.")}</dd>
+      <dt>{tr("목적")}</dt>
+      <dd>{tr("로그인 전 재화 보관, 계정 연결, 중복 지급과 부정 획득 방지.")}</dd>
+      <dt>{tr("보존 기간")}</dt>
+      <dd>{tr("마지막 적립·사용 후 180일 동안 활동이 없으면 삭제해요(계정으로 옮기는 중에는 삭제하지 않아요). 계정에 연결하면 재화·아이템·늘린 슬롯을 계정으로 옮겨요(장착 조합은 계정의 것을 그대로 써요). 중복 지급을 막기 위한 지급·사용 내역, 경기 ID, 퀘스트 진행, 티켓과 연결한 계정 ID는 게스트 쪽에 남고, 연결한 계정을 탈퇴할 때 함께 삭제돼요. 게스트 기록을 계정으로 가져간 적이 있으면, 다른 계정이 같은 기록을 다시 가져가지 못하게 하는 연결 표시는 180일 삭제 뒤에도 그 계정을 탈퇴할 때까지 남아요.")}</dd>
+      <dt>{tr("유실 가능성")}</dt>
+      <dd>{tr("게스트 키는 이 브라우저에만 있어요. 브라우저 데이터를 지우거나 다른 기기·브라우저를 쓰면 게스트 재화를 다시 찾을 수 없고, 180일 동안 활동이 없으면 삭제돼요. 로그인하면 계정에 보관돼요.")}</dd>
     </dl>
   );
 }
@@ -196,18 +197,18 @@ export function LoginPrompt({ server, action, resume, onClose, go }: { server: s
   };
   return (
     <dialog ref={dialog} className="modal login-prompt" aria-labelledby="login-prompt-title" onCancel={(e) => { e.preventDefault(); onClose(); }}>
-      <h2 id="login-prompt-title">{action}하려면 로그인이 필요해요</h2>
-      <p>코인·보석과 아이템은 계정에 저장돼요. 로그인한 뒤 이 화면으로 돌아오고, 최신 가격과 잔액을 확인한 다음 다시 한 번 확인을 눌러야 구매돼요.</p>
+      <h2 id="login-prompt-title">{action}{tr("하려면 로그인이 필요해요")}</h2>
+      <p>{tr("코인·보석과 아이템은 계정에 저장돼요. 로그인한 뒤 이 화면으로 돌아오고, 최신 가격과 잔액을 확인한 다음 다시 한 번 확인을 눌러야 구매돼요.")}</p>
       {error && <p className="error-message" role="alert">{error}</p>}
       <div className="login-prompt-actions">
         {available ? (
-          <button type="button" className="primary" onClick={() => void signIn()}>Google로 로그인</button>
+          <button type="button" className="primary" onClick={() => void signIn()}>{tr("Google로 로그인")}</button>
         ) : (
           <button type="button" className="primary" onClick={() => { onClose(); go("account"); }} disabled={available === null}>
-            {available === null ? "확인 중…" : "로그인 화면으로"}
+            {available === null ? tr("확인 중…") : tr("로그인 화면으로")}
           </button>
         )}
-        <button type="button" className="secondary" onClick={onClose}>계속 둘러보기</button>
+        <button type="button" className="secondary" onClick={onClose}>{tr("계속 둘러보기")}</button>
       </div>
     </dialog>
   );
@@ -234,16 +235,16 @@ function wears(loadout: Loadout | null | undefined, i: ItemDef) {
 function ItemCard({ item, owned, level, badge, price, equipped, action, onOpen, preparing = false, fresh = false, favorite }: { item: ItemDef; owned: boolean; level: number; badge?: string; price?: React.ReactNode; equipped?: boolean; action?: React.ReactNode; onOpen: () => void; preparing?: boolean; fresh?: boolean; /** Inventory only: undefined = no star, otherwise the toggle. */ favorite?: { on: boolean; toggle: () => void } }) {
   return (
     <li className={"item-card tier-" + item.tier + (owned ? " owned" : "") + (equipped ? " equipped" : "")} data-item={item.id} data-cat={item.category}>
-      <button type="button" className="item-card-button" onClick={onOpen} aria-label={`${item.name} 자세히`}>
+      <button type="button" className="item-card-button" onClick={onOpen} aria-label={tr("{name} 자세히", { name: item.name })}>
         <span className="item-card-art">
           <ItemThumb item={item} level={level} size={76} />
-          {equipped && <span className="item-card-flag">장착 중</span>}
-          {!equipped && owned && item.acquisition !== "default" && <span className="item-card-flag owned"><Check size={11} aria-hidden="true" /> 보유</span>}
+          {equipped && <span className="item-card-flag">{tr("장착 중")}</span>}
+          {!equipped && owned && item.acquisition !== "default" && <span className="item-card-flag owned"><Check size={11} aria-hidden="true" /> {tr("보유")}</span>}
         </span>
         <span className="item-card-name">{item.name}</span>
         <span className="item-card-meta">
           <span className={"tier-chip tier-" + item.tier}>{tierLabel(item.tier)}</span>
-          {preparing && <span className="lv-chip">준비 중</span>}
+          {preparing && <span className="lv-chip">{tr("준비 중")}</span>}
           {fresh && <span className="lv-chip new-chip">{t("sgroup.new")}</span>}
           {item.maxLevel > 1 && <span className="lv-chip">Lv.{owned ? level : 1}/{item.maxLevel}</span>}
         </span>
@@ -292,22 +293,22 @@ function CategoryDock({ watch, value, onChange, counts, all }: { watch: React.Re
     return () => io.disconnect();
   }, [watch]);
   if (!gone) return null;
-  const label = value ? categoryLabel(value) : "둘러보기";
+  const label = value ? categoryLabel(value) : tr("둘러보기");
   const Icon = value ? CATEGORY_ICON[value] : Compass;
   return (
     <div className="cat-dock-host">
       <div className="cat-dock">
         <button type="button" className="cat-dock-bar" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          <Icon size={18} aria-hidden="true" /> <b>{label}</b> <span>카테고리 바꾸기</span>
+          <Icon size={18} aria-hidden="true" /> <b>{label}</b> <span>{tr("카테고리 바꾸기")}</span>
         </button>
-        {open && <CategoryTabs value={value} counts={counts} label="상품군 바꾸기" onChange={(c) => { setOpen(false); onChange(c); }} all={() => { setOpen(false); all(); }} />}
+        {open && <CategoryTabs value={value} counts={counts} label={tr("상품군 바꾸기")} onChange={(c) => { setOpen(false); onChange(c); }} all={() => { setOpen(false); all(); }} />}
       </div>
     </div>
   );
 }
 
 /** Category navigation shared by the shop (with 둘러보기) and the inventory: a vertical sidebar on wide screens, a swipeable chip row on phones. */
-function CategoryTabs({ value, onChange, counts, all, label = "상품군" }: { value: ItemCategory | null; onChange: (c: ItemCategory) => void; counts?: Partial<Record<ItemCategory, number>>; all?: () => void; label?: string }) {
+function CategoryTabs({ value, onChange, counts, all, label = tr("상품군") }: { value: ItemCategory | null; onChange: (c: ItemCategory) => void; counts?: Partial<Record<ItemCategory, number>>; all?: () => void; label?: string }) {
   const keys = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
     if (!step) return;
@@ -321,7 +322,7 @@ function CategoryTabs({ value, onChange, counts, all, label = "상품군" }: { v
   };
   return (
     <div className="item-tabs cat-nav" role="tablist" aria-label={label} aria-orientation="vertical" onKeyDown={keys}>
-      {all && <button type="button" role="tab" aria-selected={value === null} tabIndex={value === null ? 0 : -1} className={value === null ? "active" : ""} onClick={all}><Compass size={20} aria-hidden="true" /><span className="cat-name">둘러보기</span></button>}
+      {all && <button type="button" role="tab" aria-selected={value === null} tabIndex={value === null ? 0 : -1} className={value === null ? "active" : ""} onClick={all}><Compass size={20} aria-hidden="true" /><span className="cat-name">{tr("둘러보기")}</span></button>}
       {CATEGORIES.map((c) => {
         const Icon = CATEGORY_ICON[c.id];
         return (
@@ -370,7 +371,7 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
   // BUG-NAV (D-317): the browser / phone back closes the detail and keeps the item list.
   useBackDismiss(onClose);
   return (
-    <dialog ref={dialog} className="modal item-detail item-detail-v2" aria-label={`${item.name} 상세`}
+    <dialog ref={dialog} className="modal item-detail item-detail-v2" aria-label={tr("{name} 상세", { name: item.name })}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       // Esc closes the detail even if a close-watcher rule skips the native cancel event.
       onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); onClose(); } }}
@@ -387,7 +388,7 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
               {item.family ? ` · ${item.family}` : ""}
             </p>
           </div>
-          <button type="button" className="icon-button" aria-label="닫기" onClick={onClose}>
+          <button type="button" className="icon-button" aria-label={tr("닫기")} onClick={onClose}>
             <X size={18} />
           </button>
         </div>
@@ -400,7 +401,7 @@ function ItemDetail({ item, initialLevel, unlocked, onClose, children, status, n
           <div className="item-detail-info">
             {status && <p className="item-detail-status">{status}</p>}
             {/* A dice/board collection is already explained by the preview's combo switch; say it once. */}
-            {collectionsOf(item.id).filter((c) => !(comboStage && c.dice.length && c.boards.length)).map((c) => <p key={c.id} className="item-level-note item-collection-note" style={{ "--col": c.color } as React.CSSProperties}><b>{c.name} 컬렉션</b></p>)}
+            {collectionsOf(item.id).filter((c) => !(comboStage && c.dice.length && c.boards.length)).map((c) => <p key={c.id} className="item-level-note item-collection-note" style={{ "--col": c.color } as React.CSSProperties}><b>{c.name} {tr("컬렉션")}</b></p>)}
           </div>
         </div>
         {/* Buy / upgrade / equip stay reachable at the bottom of the sheet while the body scrolls. */}
@@ -417,22 +418,22 @@ type EconomyProps = { server: string | null; go: Go; economyState: EconomyState;
 
 /** Shop tour: currency, preview, upgrade levels, collections, buying and equipping. Looks only. */
 const SHOP_STEPS = (member: boolean): CoachStep[] => [
-  { target: member ? ".top-wallet" : ".shop-guest-note", title: "코인과 보석", body: "코인은 경기·퀘스트·업적으로, 보석은 업적과 주간 보상 등으로 모아요." },
-  { target: ".shop-page .item-card", title: "상품 미리보기", body: "카드를 누르면 실제 게임과 같은 화면으로 굴려 보고 들어 볼 수 있어요." },
-  { target: ".shop-page .item-card .lv-chip", title: "강화 단계 비교", body: "Lv.1→Lv.2→Lv.3으로 연출이 커져요." },
-  { target: ".econ-filters", title: "검색·필터·테마", body: "이름으로 찾고 등급·가격·테마·보유 여부로 좁혀 볼 수 있어요. 같은 테마의 주사위와 보드판을 함께 장착하면 시너지 연출이 켜져요." },
-  { target: '.items-hub [role="tab"]:nth-child(3)', title: "구매 뒤 장착", body: "산 상품은 인벤토리에서 장착하고, 강화한 상품은 보여 줄 단계를 고를 수 있어요." },
+  { target: member ? ".top-wallet" : ".shop-guest-note", title: tr("코인과 보석"), body: tr("코인은 경기·퀘스트·업적으로, 보석은 업적과 주간 보상 등으로 모아요.") },
+  { target: ".shop-page .item-card", title: tr("상품 미리보기"), body: tr("카드를 누르면 실제 게임과 같은 화면으로 굴려 보고 들어 볼 수 있어요.") },
+  { target: ".shop-page .item-card .lv-chip", title: tr("강화 단계 비교"), body: tr("Lv.1→Lv.2→Lv.3으로 연출이 커져요.") },
+  { target: ".econ-filters", title: tr("검색·필터·테마"), body: tr("이름으로 찾고 등급·가격·테마·보유 여부로 좁혀 볼 수 있어요. 같은 테마의 주사위와 보드판을 함께 장착하면 시너지 연출이 켜져요.") },
+  { target: '.items-hub [role="tab"]:nth-child(3)', title: tr("구매 뒤 장착"), body: tr("산 상품은 인벤토리에서 장착하고, 강화한 상품은 보여 줄 단계를 고를 수 있어요.") },
 ];
 /** Draw tour: cost, odds, duplicates, result. It explains; it never encourages repeated draws. */
 const DRAW_STEPS = (member: boolean): CoachStep[] => [
-  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "공개 무대", body: "뽑기를 누르면 이 무대에서 등급별 연출과 함께 상품이 공개돼요. 화면을 누르면 건너뛸 수 있어요." },
-  { target: member ? ".draw-controls" : ".draw-odds", title: "비용과 횟수", body: `한 번에 ${shopDrawCost()}코인이에요.` },
-  { target: ".draw-odds", title: "등급과 확률", body: "등급은 주사위 5개 족보로 정해져요. 7,776가지 경우를 모두 세어 계산한 등급별 확률은 여기 그래프로, 족보별·상품별 확률과 판정 순서는 ‘확률 상세’에서 볼 수 있어요." },
-  { target: member ? ".draw-panel .econ-note" : ".draw-odds", title: "중복 상품", body: `이미 가진 상품이 나오면 등급에 따라 코인으로 돌려받아요(일반 ${DUPLICATE_COINS_BY_TIER.common} · 고급 ${DUPLICATE_COINS_BY_TIER.rare} · 영웅 ${DUPLICATE_COINS_BY_TIER.epic} · 전설 ${DUPLICATE_COINS_BY_TIER.legendary} · 신화 ${DUPLICATE_COINS_BY_TIER.mythic}). 같은 상품을 두 개 가질 수는 없어요.` },
-  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: "결과 확인", body: "공개가 끝나면 받은 상품이 새 상품인지 중복인지 표시되고, 돌려받은 코인과 함께 ‘기록’ 버튼의 최근 뽑기 기록에 남아요." },
+  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: tr("공개 무대"), body: tr("뽑기를 누르면 이 무대에서 등급별 연출과 함께 상품이 공개돼요. 화면을 누르면 건너뛸 수 있어요.") },
+  { target: member ? ".draw-controls" : ".draw-odds", title: tr("비용과 횟수"), body: tr("한 번에 {p0}코인이에요.", { p0: shopDrawCost() }) },
+  { target: ".draw-odds", title: tr("등급과 확률"), body: tr("등급은 주사위 5개 족보로 정해져요. 7,776가지 경우를 모두 세어 계산한 등급별 확률은 여기 그래프로, 족보별·상품별 확률과 판정 순서는 ‘확률 상세’에서 볼 수 있어요.") },
+  { target: member ? ".draw-panel .econ-note" : ".draw-odds", title: tr("중복 상품"), body: tr("이미 가진 상품이 나오면 등급에 따라 코인으로 돌려받아요(일반 {common} · 고급 {rare} · 영웅 {epic} · 전설 {legendary} · 신화 {mythic}). 같은 상품을 두 개 가질 수는 없어요.", { common: DUPLICATE_COINS_BY_TIER.common, rare: DUPLICATE_COINS_BY_TIER.rare, epic: DUPLICATE_COINS_BY_TIER.epic, legendary: DUPLICATE_COINS_BY_TIER.legendary, mythic: DUPLICATE_COINS_BY_TIER.mythic }) },
+  { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: tr("결과 확인"), body: tr("공개가 끝나면 받은 상품이 새 상품인지 중복인지 표시되고, 돌려받은 코인과 함께 ‘기록’ 버튼의 최근 뽑기 기록에 남아요.") },
 ];
 
-const HUB_TITLE = { shop: "상점", draw: "뽑기", inventory: "인벤토리" } as const;
+const HUB_TITLE = { shop: tr("상점"), draw: tr("뽑기"), inventory: tr("인벤토리") } as const;
 
 export function ItemsPage({ server, go, route }: { server: string | null; go: Go; route: "shop" | "inventory" | "draw" }) {
   const economyState = useEconomy(server);
@@ -452,16 +453,16 @@ export function ItemsPage({ server, go, route }: { server: string | null; go: Go
   return <section className={"econ-page items-hub hub-" + route} data-preview-motion={motion === "full" ? "full" : "static"} aria-labelledby="items-title">
     <div className="items-head">
       <h1 id="items-title">{HUB_TITLE[route]}</h1>
-      <div className="item-tabs hub-tabs" role="tablist" aria-label="상품 관리">
-        <button type="button" role="tab" aria-selected={route === "shop"} onClick={() => route !== "shop" && go("shop")}><Store size={15} aria-hidden="true" />상품</button>
-        <button type="button" role="tab" aria-selected={route === "draw"} onClick={() => route !== "draw" && go("draw")}><Dices size={15} aria-hidden="true" />뽑기</button>
-        <button type="button" role="tab" aria-selected={route === "inventory"} onClick={() => route !== "inventory" && go("inventory")}><Backpack size={15} aria-hidden="true" />인벤토리</button>
+      <div className="item-tabs hub-tabs" role="tablist" aria-label={tr("상품 관리")}>
+        <button type="button" role="tab" aria-selected={route === "shop"} onClick={() => route !== "shop" && go("shop")}><Store size={15} aria-hidden="true" />{tr("상품")}</button>
+        <button type="button" role="tab" aria-selected={route === "draw"} onClick={() => route !== "draw" && go("draw")}><Dices size={15} aria-hidden="true" />{tr("뽑기")}</button>
+        <button type="button" role="tab" aria-selected={route === "inventory"} onClick={() => route !== "inventory" && go("inventory")}><Backpack size={15} aria-hidden="true" />{tr("인벤토리")}</button>
       </div>
-      {(route !== "inventory" || member) && <button type="button" className="text-button items-help" onClick={tour.start} aria-label={route === "draw" ? "뽑기 사용법" : route === "inventory" ? "인벤토리 사용법" : "상점 사용법"}><CircleHelp size={16} /> <span className="items-help-text">{route === "draw" ? "뽑기 사용법" : route === "inventory" ? "인벤토리 사용법" : "상점 사용법"}</span></button>}
+      {(route !== "inventory" || member) && <button type="button" className="text-button items-help" onClick={tour.start} aria-label={route === "draw" ? tr("뽑기 사용법") : route === "inventory" ? tr("인벤토리 사용법") : tr("상점 사용법")}><CircleHelp size={16} /> <span className="items-help-text">{route === "draw" ? tr("뽑기 사용법") : route === "inventory" ? tr("인벤토리 사용법") : tr("상점 사용법")}</span></button>}
     </div>
-    <Coach label="상점" steps={SHOP_STEPS(member)} open={route === "shop" && shopTour.open} onClose={shopTour.close} />
-    <Coach label="뽑기" steps={DRAW_STEPS(member)} open={route === "draw" && drawTour.open} onClose={drawTour.close} />
-    <Coach label="인벤토리" steps={INVENTORY_STEPS} open={route === "inventory" && inventoryTour.open} onClose={inventoryTour.close} />
+    <Coach label={tr("상점")} steps={SHOP_STEPS(member)} open={route === "shop" && shopTour.open} onClose={shopTour.close} />
+    <Coach label={tr("뽑기")} steps={DRAW_STEPS(member)} open={route === "draw" && drawTour.open} onClose={drawTour.close} />
+    <Coach label={tr("인벤토리")} steps={INVENTORY_STEPS} open={route === "inventory" && inventoryTour.open} onClose={inventoryTour.close} />
     <ShopPage server={server} go={go} economyState={economyState} active={route === "shop"} intent={intent?.route === "shop" ? intent.value : null} clearIntent={clearIntent} onIntent={onIntent} />
     {route === "draw" && (server && signedIn()
       ? <DrawPanel server={server} onWallet={economyState.setSnap} />
@@ -474,12 +475,12 @@ export function ItemsPage({ server, go, route }: { server: string | null; go: Go
 function GuestDraw({ server, go }: { server: string | null; go: Go }) {
   const [ask, setAsk] = useState(false);
   return (
-    <div className="draw-panel draw-guest" role="tabpanel" aria-label="뽑기 확률">
+    <div className="draw-panel draw-guest" role="tabpanel" aria-label={tr("뽑기 확률")}>
       <DrawOddsCard pool="standard" />
       <p className="login-prompt-actions">
-        <button type="button" className="primary" onClick={() => setAsk(true)}>뽑기</button>
+        <button type="button" className="primary" onClick={() => setAsk(true)}>{tr("뽑기")}</button>
       </p>
-      {ask && <LoginPrompt server={server} action="뽑기" resume={{ route: "draw", cat: null, tier: "all", price: "all", item: null, scrollY: window.scrollY }} go={go} onClose={() => setAsk(false)} />}
+      {ask && <LoginPrompt server={server} action={tr("뽑기")} resume={{ route: "draw", cat: null, tier: "all", price: "all", item: null, scrollY: window.scrollY }} go={go} onClose={() => setAsk(false)} />}
     </div>
   );
 }
@@ -502,12 +503,12 @@ function useNarrow(query = "(max-width: 760px)") {
 function ShopDetailFilters({ q, set, member }: { q: ShopQuery; set: <K extends keyof ShopQuery>(key: K) => (value: ShopQuery[K]) => void; member: boolean }) {
   return (
     <div className="shop-detail-grid">
-      <Select label="가격" value={q.price} onChange={set("price")}
-        options={[{ value: "all" as PriceFilter, label: "모든 가격" }, { value: "coins" as PriceFilter, label: "코인으로 구매" }, { value: "gems" as PriceFilter, label: "보석으로 구매" }, ...(member ? [{ value: "afford" as PriceFilter, label: "지금 살 수 있는 것" }] : [])]} />
-      <Select label="가격대" value={q.band} onChange={set("band")} options={PRICE_BANDS.map((b) => ({ value: b.value, label: b.label }))} />
-      <Select label="테마 컬렉션" value={q.collection} onChange={set("collection")}
-        options={[{ value: "all", label: "모든 테마" }, ...COLLECTIONS.map((c) => ({ value: c.id, label: `${c.name} 컬렉션` }))]} />
-      {member && <Select label="보유 상태" value={q.own} onChange={set("own")} options={[{ value: "all" as OwnFilter, label: "보유 무관" }, { value: "unowned" as OwnFilter, label: "미보유만" }, { value: "owned" as OwnFilter, label: "보유만" }]} />}
+      <Select label={tr("가격")} value={q.price} onChange={set("price")}
+        options={[{ value: "all" as PriceFilter, label: tr("모든 가격") }, { value: "coins" as PriceFilter, label: tr("코인으로 구매") }, { value: "gems" as PriceFilter, label: tr("보석으로 구매") }, ...(member ? [{ value: "afford" as PriceFilter, label: tr("지금 살 수 있는 것") }] : [])]} />
+      <Select label={tr("가격대")} value={q.band} onChange={set("band")} options={PRICE_BANDS.map((b) => ({ value: b.value, label: b.label }))} />
+      <Select label={tr("테마 컬렉션")} value={q.collection} onChange={set("collection")}
+        options={[{ value: "all", label: tr("모든 테마") }, ...COLLECTIONS.map((c) => ({ value: c.id, label: tr("{name} 컬렉션", { name: c.name }) }))]} />
+      {member && <Select label={tr("보유 상태")} value={q.own} onChange={set("own")} options={[{ value: "all" as OwnFilter, label: tr("보유 무관") }, { value: "unowned" as OwnFilter, label: tr("미보유만") }, { value: "owned" as OwnFilter, label: tr("보유만") }]} />}
     </div>
   );
 }
@@ -518,17 +519,17 @@ function ShopFilterSheet({ onClose, count, applied, onReset, children }: { onClo
   useActivityDialog(dialog);
   useBackDismiss(onClose);
   return (
-    <dialog ref={dialog} className="modal shop-filter-sheet" id="shop-detail-filters" aria-label="상세 필터"
+    <dialog ref={dialog} className="modal shop-filter-sheet" id="shop-detail-filters" aria-label={tr("상세 필터")}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="shop-filter-sheet-head">
-        <h2>상세 필터{applied > 0 && <small> · {applied}개 적용</small>}</h2>
-        <button type="button" className="icon-button" aria-label="닫기" onClick={onClose}><X size={18} /></button>
+        <h2>{tr("상세 필터")}{applied > 0 && <small> · {applied}{tr("개 적용")}</small>}</h2>
+        <button type="button" className="icon-button" aria-label={tr("닫기")} onClick={onClose}><X size={18} /></button>
       </div>
       {children}
       <div className="shop-filter-sheet-foot">
-        <button type="button" className="secondary" disabled={applied === 0} onClick={onReset}>상세 필터 초기화</button>
-        <button type="button" className="primary" onClick={onClose}>{count}개 보기</button>
+        <button type="button" className="secondary" disabled={applied === 0} onClick={onReset}>{tr("상세 필터 초기화")}</button>
+        <button type="button" className="primary" onClick={onClose}>{count}{tr("개 보기")}</button>
       </div>
     </dialog>
   );
@@ -670,21 +671,21 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   // PRICE-SNAP: quote exactly the amount the confirmation showed. Re-reading the price here could pick up a
   // newer server sheet adopted meanwhile (another panel's reply) and charge a price the player never saw.
   const purchase = async (i: ItemDef, currency: "coins" | "gems", shown: number) => {
-    const r = await act(() => buy(server!, i.id, currency, { expectedPrice: shown, configVersion: snap?.config }), `${i.name}을(를) 샀어요. 인벤토리에서 장착할 수 있어요.`);
+    const r = await act(() => buy(server!, i.id, currency, { expectedPrice: shown, configVersion: snap?.config }), tr("{name}을(를) 샀어요. 인벤토리에서 장착할 수 있어요.", { name: i.name }));
     if (r) setNotice(r);
   };
   const equipNow = async (i: ItemDef) => {
     if (!snap || i.category === "emote" || i.category === "chat") return;
     const next = { ...snap.loadout, [i.category]: i.id };
     if (i.category === "dice" || i.category === "board") count(statKey("cosmetic.equip", i.id, "on")); // GROWTH-ANALYTICS-1
-    const r = await act(() => saveLoadout(server!, next), `${i.name}을(를) 장착했어요. 다음 경기부터 상대에게 보여요.`);
+    const r = await act(() => saveLoadout(server!, next), tr("{name}을(를) 장착했어요. 다음 경기부터 상대에게 보여요.", { name: i.name }));
     if (r) setNotice(r);
   };
   const priceLine = (i: ItemDef) => {
     if (owned.has(i.id)) return null;
     // Achievement-only items are never for sale, whatever the server's catalog revision (C5 streak titles).
-    if (i.acquisition === "achievement") return <span className="item-card-price">업적 보상</span>;
-    if (preparing(i)) return <span className="item-card-price">판매 준비 중</span>;
+    if (i.acquisition === "achievement") return <span className="item-card-price">{tr("업적 보상")}</span>;
+    if (preparing(i)) return <span className="item-card-price">{tr("판매 준비 중")}</span>;
     const c = shopPrice(i, "coins"),
       g = shopPrice(i, "gems");
     return (
@@ -704,14 +705,14 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
   };
   const card = (item: ItemDef) => (
     <ItemCard key={item.id} item={item} owned={owned.has(item.id)} level={owned.get(item.id) ?? 1} fresh={(item.category === "emote" || item.category === "chat") && isNewItem(item)} equipped={owned.has(item.id) && wears(snap?.loadout, item)}
-      badge={owned.has(item.id) ? "보유 중" : undefined} price={priceLine(item)} preparing={item.acquisition !== "achievement" && preparing(item)} onOpen={() => setOpen(item)} />
+      badge={owned.has(item.id) ? tr("보유 중") : undefined} price={priceLine(item)} preparing={item.acquisition !== "achievement" && preparing(item)} onOpen={() => setOpen(item)} />
   );
   // M3i-W30@4 starter pick: members only (never a guest wallet), offered while the server says it is unused
   const starterOpen = member && !guestWallet(server) && snap?.starterUsed === false;
   const starterList = starterOpen ? starterChoices().filter((i) => !owned.has(i.id) && !preparing(i)) : [];
   const takeStarter = async (i: ItemDef) => {
     setStarter(null);
-    const r = await act(() => claimStarter(server!, i.id), `${i.name}을(를) 시작 상품으로 받았어요. 인벤토리에서 장착할 수 있어요.`);
+    const r = await act(() => claimStarter(server!, i.id), tr("{name}을(를) 시작 상품으로 받았어요. 인벤토리에서 장착할 수 있어요.", { name: i.name }));
     if (r) setNotice(r);
   };
   const picks = sortItems(forSale.filter((i) => EDITOR_PICKS.includes(i.id)), "recommended");
@@ -730,31 +731,31 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
           onItem={(id) => setOpen(itemById(id))} />
       );
   return (
-    <section className="shop-page" role="tabpanel" aria-label="상품" ref={page}>
+    <section className="shop-page" role="tabpanel" aria-label={tr("상품")} ref={page}>
       {guestWallet(server) && <GuestWalletNote server={server} go={go} />}
-      {!member && <p className="econ-note shop-guest-note">구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.</p>}
+      {!member && <p className="econ-note shop-guest-note">{tr("구매·뽑기·강화·장착은 로그인 후 이용할 수 있어요.")}</p>}
       {!promoInMain && promo}
       <div className="shop-layout" ref={top}>
-        <aside className="shop-side" aria-label="상품 카테고리" ref={side}>
+        <aside className="shop-side" aria-label={tr("상품 카테고리")} ref={side}>
           <CategoryTabs value={q.category} onChange={pickCategory} counts={counts} all={() => pickCategory(null)} />
         </aside>
         <div className="shop-main">
           {narrow && <CategoryDock watch={side} value={q.category} onChange={pickCategory} counts={counts} all={() => pickCategory(null)} />}
           {promoInMain && promo}
           <div className="shop-toolbar" ref={toolbar}>
-            <SearchBox value={q.text} onChange={set("text")} label="상품 이름·테마 검색" />
+            <SearchBox value={q.text} onChange={set("text")} label={tr("상품 이름·테마 검색")} />
             <div className="econ-filters">
-              <Select label="등급" value={q.tier} onChange={set("tier")}
-                options={[{ value: "all" as TierId | "all", label: "전체 등급" }, ...TIERS.filter((t) => t.id !== "basic").map((t) => ({ value: t.id as TierId | "all", label: t.label }))]} />
-              <Select label="정렬" value={q.sort} onChange={set("sort")} options={SORTS} />
+              <Select label={tr("등급")} value={q.tier} onChange={set("tier")}
+                options={[{ value: "all" as TierId | "all", label: tr("전체 등급") }, ...TIERS.filter((t) => t.id !== "basic").map((t) => ({ value: t.id as TierId | "all", label: t.label }))]} />
+              <Select label={tr("정렬")} value={q.sort} onChange={set("sort")} options={SORTS} />
               <button type="button" className={"secondary shop-detail-toggle" + (detailCount ? " has-filters" : "")} aria-expanded={detailOpen} aria-controls="shop-detail-filters" onClick={() => setDetailOpen((v) => !v)}>
-                <SlidersHorizontal size={15} aria-hidden="true" /> 상세 필터{detailCount > 0 && <b className="shop-filter-count" aria-label={`${detailCount}개 적용`}>{detailCount}</b>}
+                <SlidersHorizontal size={15} aria-hidden="true" /> {tr("상세 필터")}{detailCount > 0 && <b className="shop-filter-count" aria-label={tr("{detailCount}개 적용", { detailCount })}>{detailCount}</b>}
               </button>
             </div>
             {isFiltered(q) && <button type="button" className="text-button shop-reset" onClick={() => { setGroup("all"); setQ({ ...EMPTY_QUERY, category: q.category, sort: q.sort }); }}><RotateCcw size={14} aria-hidden="true" /> {t("shop.filterReset")}</button>}
             {groupsFor(q.category).length > 0 && <GroupChips category={q.category} value={group} onChange={setGroup} counts={groupTally} />}
             {detailOpen && !narrow && (
-              <div className="shop-detail-panel" id="shop-detail-filters" role="group" aria-label="상세 필터">
+              <div className="shop-detail-panel" id="shop-detail-filters" role="group" aria-label={tr("상세 필터")}>
                 <ShopDetailFilters q={q} set={set} member={member} />
               </div>
             )}
@@ -766,45 +767,45 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
           )}
           {isFiltered(q) && (
             <p className="shop-result-summary" role="status" aria-live="polite">
-              검색 결과 <b>{results.length}개</b>{appliedCount > 0 && <> · 필터 {appliedCount}개 적용</>}
+              {tr("검색 결과")} <b>{results.length}{tr("개")}</b>{appliedCount > 0 && <> {tr("· 필터")} {appliedCount}{tr("개 적용")}</>}
             </p>
           )}
           {activeCollection && (() => {
             const p = collectionProgress(activeCollection, ownedIds);
-            return <p className="collection-banner" style={{ "--col": activeCollection.color } as React.CSSProperties}><b>{activeCollection.name} 컬렉션</b> {member ? `보유 ${p.have}/${p.total}` : `${p.total}개 상품`}</p>;
+            return <p className="collection-banner" style={{ "--col": activeCollection.color } as React.CSSProperties}><b>{activeCollection.name} {tr("컬렉션")}</b> {member ? tr("보유 {have}/{total}", { have: p.have, total: p.total }) : tr("{total}개 상품", { total: p.total })}</p>;
           })()}
-          {busy && <p className="econ-note" role="status"><BrandMark /> 처리 중…</p>}
+          {busy && <p className="econ-note" role="status"><BrandMark /> {tr("처리 중…")}</p>}
           {notice && !open && <p className="econ-ok" role="status">{notice}</p>}
           {error && !open && <p className="error-message" role="alert">{error}</p>}
           {browsing ? <>
             {starterList.length > 0 && (
               <section className="shop-section shop-feature shop-starter" aria-labelledby="shop-section-starter">
-                <h2 id="shop-section-starter">시작 상품 하나 고르기</h2>
-                <p className="econ-note shop-section-note">일반·고급 주사위나 보드판 중 하나를 무료로 받을 수 있어요. 계정마다 한 번만 고를 수 있어요.</p>
-                <ShopRail label="시작 상품">
+                <h2 id="shop-section-starter">{tr("시작 상품 하나 고르기")}</h2>
+                <p className="econ-note shop-section-note">{tr("일반·고급 주사위나 보드판 중 하나를 무료로 받을 수 있어요. 계정마다 한 번만 고를 수 있어요.")}</p>
+                <ShopRail label={tr("시작 상품")}>
                   {starterList.map((item) => (
-                    <ItemCard key={item.id} item={item} owned={false} level={1} badge="무료 선택" onOpen={() => setOpen(item)}
-                      action={<button type="button" className="secondary" disabled={busy} onClick={() => setStarter(item)} aria-label={`${item.name} 시작 상품으로 받기`}>받기</button>} />
+                    <ItemCard key={item.id} item={item} owned={false} level={1} badge={tr("무료 선택")} onOpen={() => setOpen(item)}
+                      action={<button type="button" className="secondary" disabled={busy} onClick={() => setStarter(item)} aria-label={tr("{name} 시작 상품으로 받기", { name: item.name })}>{tr("받기")}</button>} />
                   ))}
                 </ShopRail>
               </section>
             )}
             <section className="shop-section shop-feature" id="shop-picks" aria-labelledby="shop-section-picks">
-              <h2 id="shop-section-picks">에디터 추천</h2>
-              <ShopRail label="에디터 추천">{picks.map(card)}</ShopRail>
+              <h2 id="shop-section-picks">{tr("에디터 추천")}</h2>
+              <ShopRail label={tr("에디터 추천")}>{picks.map(card)}</ShopRail>
             </section>
             <section className="shop-section shop-feature" aria-labelledby="shop-section-themes">
-              <h2 id="shop-section-themes">테마 컬렉션</h2>
-              <ShopRail label="테마 컬렉션">
+              <h2 id="shop-section-themes">{tr("테마 컬렉션")}</h2>
+              <ShopRail label={tr("테마 컬렉션")}>
                 {COLLECTIONS.map((c) => {
                   const p = collectionProgress(c, ownedIds);
                   const pieces = [c.dice[0], c.boards[0]].map((id) => itemById(id)).filter((i): i is ItemDef => !!i);
                   return (
                     <li key={c.id} className="theme-card" style={{ "--col": c.color } as React.CSSProperties}>
-                      <button type="button" onClick={() => { setQ({ ...EMPTY_QUERY, collection: c.id }); requestAnimationFrame(showTop); }} aria-label={`${c.name} 컬렉션 보기`}>
+                      <button type="button" onClick={() => { setQ({ ...EMPTY_QUERY, collection: c.id }); requestAnimationFrame(showTop); }} aria-label={tr("{name} 컬렉션 보기", { name: c.name })}>
                         <span className="theme-card-art">{pieces.map((i) => <ItemThumb key={i.id} item={i} level={1} size={54} />)}</span>
                         <b>{c.name}</b>
-                        <small>{member ? `보유 ${p.have}/${p.total}` : `${p.total}개 상품`}</small>
+                        <small>{member ? tr("보유 {have}/{total}", { have: p.have, total: p.total }) : tr("{total}개 상품", { total: p.total })}</small>
                         {member && <span className="theme-bar" aria-hidden="true"><i style={{ width: `${(p.have / Math.max(1, p.total)) * 100}%` }} /></span>}
                       </button>
                     </li>
@@ -814,9 +815,9 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
             </section>
             {fresh.length > 0 && (
               <section className="shop-section shop-feature" aria-labelledby="shop-section-new">
-                <h2 id="shop-section-new">신상품</h2>
-                <p className="econ-note shop-section-note">가장 최근에 추가된 상품이에요. 서버가 판매를 열기 전에는 미리보기만 할 수 있어요.</p>
-                <ShopRail label="신상품">{fresh.map(card)}</ShopRail>
+                <h2 id="shop-section-new">{tr("신상품")}</h2>
+                <p className="econ-note shop-section-note">{tr("가장 최근에 추가된 상품이에요. 서버가 판매를 열기 전에는 미리보기만 할 수 있어요.")}</p>
+                <ShopRail label={tr("신상품")}>{fresh.map(card)}</ShopRail>
               </section>
             )}
             {CATEGORIES.map(({ id, label }) => {
@@ -837,19 +838,19 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
               return (
                 <section className="shop-section" aria-labelledby={`shop-section-${id}`} key={id}>
                   <h2 id={`shop-section-${id}`}>{label}</h2>
-                  <button type="button" className="text-button shop-view-all" onClick={() => pickCategory(id)}>{label} 전체 보기</button>
+                  <button type="button" className="text-button shop-view-all" onClick={() => pickCategory(id)}>{label} {tr("전체 보기")}</button>
                   <ShopRail label={label}>{items.map(card)}</ShopRail>
                 </section>
               );
             })}
           </> : (
             <section className="shop-results" aria-labelledby="shop-results-title">
-              <h2 id="shop-results-title">{q.category ? categoryLabel(q.category) : "검색 결과"} <small>{results.length}개{q.sort === "recommended" ? " · 편집 추천순" : ""}</small></h2>
-              {results.length === 0 ? <p className="econ-note shop-empty">조건에 맞는 상품이 없어요. 필터를 줄이거나 다른 이름으로 찾아보세요.</p>
-                : <ul className="item-grid shop-grid-full" aria-label={(q.category ? categoryLabel(q.category) : "검색 결과") + " 상품"}>{results.map(card)}</ul>}
+              <h2 id="shop-results-title">{q.category ? categoryLabel(q.category) : tr("검색 결과")} <small>{results.length}{tr("개")}{q.sort === "recommended" ? tr(" · 편집 추천순") : ""}</small></h2>
+              {results.length === 0 ? <p className="econ-note shop-empty">{tr("조건에 맞는 상품이 없어요. 필터를 줄이거나 다른 이름으로 찾아보세요.")}</p>
+                : <ul className="item-grid shop-grid-full" aria-label={(q.category ? categoryLabel(q.category) : tr("검색 결과")) + tr(" 상품")}>{results.map(card)}</ul>}
             </section>
           )}
-          <h2 className="econ-sub">장착 슬롯 확장</h2>
+          <h2 className="econ-sub">{tr("장착 슬롯 확장")}</h2>
           <Gate server={server} go={go}>
           <div className="slot-shop">
             {(["emote", "chat"] as const).map((kind) => {
@@ -857,7 +858,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
               return (
                 <div key={kind} className="slot-row">
                   <span>
-                    <strong>{kind === "emote" ? "이모티콘" : "채팅"} 슬롯</strong> {have} / {shopSlotRange(kind).max}
+                    <strong>{kind === "emote" ? tr("이모티콘") : tr("채팅")} {tr("슬롯")}</strong> {have} / {shopSlotRange(kind).max}
                   </span>
                   <SlotExpander kind={kind} have={have} wallet={wallet} ready={!!snap} busy={busy}
                     onBuy={(currency, price) => void act(() => buySlot(server!, kind, currency, { expectedPrice: price, configVersion: snap?.config }))} />
@@ -871,24 +872,24 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
       {askLogin && <LoginPrompt server={server} action={askLogin} resume={resumeState(open)} go={go} onClose={() => setAskLogin(null)} />}
       {active && open && (
         <ItemDetail item={open} initialLevel={owned.get(open.id) ?? 1} now={now} onClose={() => { setOpen(null); setNotice(""); }}
-          status={!member ? undefined : owned.has(open.id) ? <><Check size={14} aria-hidden="true" /> 보유 중 · Lv.{owned.get(open.id)}{wears(snap?.loadout, open) ? " · 지금 장착 중" : " · 장착하지 않음"}</> : undefined}>
+          status={!member ? undefined : owned.has(open.id) ? <><Check size={14} aria-hidden="true" /> {tr("보유 중 · Lv.")}{owned.get(open.id)}{wears(snap?.loadout, open) ? tr(" · 지금 장착 중") : tr(" · 장착하지 않음")}</> : undefined}>
           {() => {
             const i = open;
             if (owned.has(i.id))
               return (
                 <>
                   {i.category !== "emote" && i.category !== "chat" && !wears(snap?.loadout, i) && (
-                    <button type="button" className="primary" disabled={busy || !snap} onClick={() => void equipNow(i)}>바로 장착</button>
+                    <button type="button" className="primary" disabled={busy || !snap} onClick={() => void equipNow(i)}>{tr("바로 장착")}</button>
                   )}
                   <button type="button" className="secondary" onClick={() => { setOpen(null); onIntent("inventory", { item: i.id }); }}>
-                    인벤토리에서 {i.maxLevel > 1 ? "강화·" : ""}장착 관리
+                    {tr("인벤토리에서")} {i.maxLevel > 1 ? tr("강화·") : ""}{tr("장착 관리")}
                   </button>
                   {notice && <p className="econ-ok" role="status">{notice}</p>}
                   {error && <p className="error-message" role="alert">{error}</p>}
                 </>
               );
-            if (i.acquisition === "achievement") return <span className="shop-owned">업적으로만 얻을 수 있어요</span>;
-            if (preparing(i)) return <span className="shop-owned">판매 준비 중이에요.</span>;
+            if (i.acquisition === "achievement") return <span className="shop-owned">{tr("업적으로만 얻을 수 있어요")}</span>;
+            if (preparing(i)) return <span className="shop-owned">{tr("판매 준비 중이에요.")}</span>;
             const c = shopPrice(i, "coins"),
               g = shopPrice(i, "gems");
             // A refused purchase (e.g. 409 PRICE_CHANGED / POLICY_CHANGED after a price update) is shown here,
@@ -897,29 +898,29 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
             if (!member)
               return (
                 <>
-                  {c !== null && <button type="button" className="primary" onClick={() => setAskLogin("구매")} aria-label={`${i.name} 코인 ${c}으로 구매`}><Coins size={15} /> {fmt(c)} 코인으로 구매</button>}
-                  {g !== null && <button type="button" className="secondary" onClick={() => setAskLogin("구매")} aria-label={`${i.name} 보석 ${g}으로 구매`}><Gem size={15} /> {fmt(g)} 보석으로 구매</button>}
+                  {c !== null && <button type="button" className="primary" onClick={() => setAskLogin(tr("구매"))} aria-label={tr("{name} 코인 {c}으로 구매", { name: i.name, c })}><Coins size={15} /> {fmt(c)} {tr("코인으로 구매")}</button>}
+                  {g !== null && <button type="button" className="secondary" onClick={() => setAskLogin(tr("구매"))} aria-label={tr("{name} 보석 {g}으로 구매", { name: i.name, g })}><Gem size={15} /> {fmt(g)} {tr("보석으로 구매")}</button>}
                 </>
               );
             return (
               <>
                 {refused}
                 {c !== null && (
-                  <button type="button" className="primary" disabled={busy || !snap || wallet.coins < c} onClick={() => setConfirm({ item: i, currency: "coins", amount: c })} aria-label={`${i.name} 코인 ${c}으로 구매`}>
-                    <Coins size={15} /> {fmt(c)} 코인으로 구매
+                  <button type="button" className="primary" disabled={busy || !snap || wallet.coins < c} onClick={() => setConfirm({ item: i, currency: "coins", amount: c })} aria-label={tr("{name} 코인 {c}으로 구매", { name: i.name, c })}>
+                    <Coins size={15} /> {fmt(c)} {tr("코인으로 구매")}
                   </button>
                 )}
                 {g !== null && (
-                  <button type="button" className="secondary" disabled={busy || !snap || wallet.gems < g} onClick={() => setConfirm({ item: i, currency: "gems", amount: g })} aria-label={`${i.name} 보석 ${g}으로 구매`}>
-                    <Gem size={15} /> {fmt(g)} 보석으로 구매
+                  <button type="button" className="secondary" disabled={busy || !snap || wallet.gems < g} onClick={() => setConfirm({ item: i, currency: "gems", amount: g })} aria-label={tr("{name} 보석 {g}으로 구매", { name: i.name, g })}>
+                    <Gem size={15} /> {fmt(g)} {tr("보석으로 구매")}
                   </button>
                 )}
                 <button type="button" className="text-button" onClick={() => {
                   setQ({ ...EMPTY_QUERY, category: i.category, tier: i.tier });
                   setOpen(null);
                   showTop();
-                }}>같은 등급 상품 보기</button>
-                {((c !== null && wallet.coins < c) || c === null) && (g === null || wallet.gems < g) && <small className="item-short">재화가 부족해요.</small>}
+                }}>{tr("같은 등급 상품 보기")}</button>
+                {((c !== null && wallet.coins < c) || c === null) && (g === null || wallet.gems < g) && <small className="item-short">{tr("재화가 부족해요.")}</small>}
               </>
             );
           }}
@@ -927,10 +928,10 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
       )}
       <ConfirmDialog
         open={active && !!starter}
-        title="시작 상품으로 받을까요?"
-        message="시작 상품은 계정마다 한 번만 고를 수 있어요. 받은 뒤에는 바꿀 수 없어요."
-        confirmLabel="받기"
-        cancelLabel="다시 고르기"
+        title={tr("시작 상품으로 받을까요?")}
+        message={tr("시작 상품은 계정마다 한 번만 고를 수 있어요. 받은 뒤에는 바꿀 수 없어요.")}
+        confirmLabel={tr("받기")}
+        cancelLabel={tr("다시 고르기")}
         confirmDisabled={!starter || busy}
         onCancel={() => setStarter(null)}
         onConfirm={() => { if (starter) void takeStarter(starter); }}
@@ -939,10 +940,10 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
       </ConfirmDialog>
       <ConfirmDialog
         open={active && !!confirm}
-        title="구매할까요?"
-        message={confirm ? `${confirm.currency === "coins" ? "코인" : "보석"} ${fmt(confirm.amount)}개를 써요.` : ""}
-        confirmLabel="구매"
-        cancelLabel="취소"
+        title={tr("구매할까요?")}
+        message={confirm ? tr("{p0} {p1}개를 써요.", { p0: confirm.currency === "coins" ? tr("코인") : tr("보석"), p1: fmt(confirm.amount) }) : ""}
+        confirmLabel={tr("구매")}
+        cancelLabel={tr("취소")}
         confirmDisabled={!confirm || busy || wallet[confirm.currency] < confirm.amount}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
@@ -952,16 +953,16 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
         }}
       >
         {confirm && (() => {
-          const unit = confirm.currency === "coins" ? "코인" : "보석";
+          const unit = confirm.currency === "coins" ? tr("코인") : tr("보석");
           const have = wallet[confirm.currency];
           return <ConfirmSummary preview={<ItemThumb item={confirm.item} level={1} size={52} />} name={confirm.item.name}
             sub={`${categoryLabel(confirm.item.category)} · ${tierLabel(confirm.item.tier)}`}
             rows={[
-              { label: "가격", value: `${unit} ${fmt(confirm.amount)}`, tone: "strong" },
-              { label: `보유 ${unit}`, value: fmt(have) },
-              { label: "구매 후 잔액", value: have >= confirm.amount ? `${unit} ${fmt(have - confirm.amount)}` : "부족", tone: have >= confirm.amount ? undefined : "short" },
+              { label: tr("가격"), value: `${unit} ${fmt(confirm.amount)}`, tone: "strong" },
+              { label: tr("보유 {unit}", { unit }), value: fmt(have) },
+              { label: tr("구매 후 잔액"), value: have >= confirm.amount ? `${unit} ${fmt(have - confirm.amount)}` : tr("부족"), tone: have >= confirm.amount ? undefined : "short" },
             ]}
-            note={have < confirm.amount ? `${unit}가 ${fmt(confirm.amount - have)}개 부족해요.` : undefined} />;
+            note={have < confirm.amount ? tr("{unit}가 {p1}개 부족해요.", { unit, p1: fmt(confirm.amount - have) }) : undefined} />;
         })()}
       </ConfirmDialog>
     </section>
@@ -972,7 +973,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
 
 type InvSort = "recent" | "tier-desc" | "name" | "level";
 type InvView = "all" | "equipped" | "unequipped" | "upgradable" | "favorite";
-const SLOT_LABEL: Record<(typeof SINGLE_SLOTS)[number], string> = { dice: "주사위", board: "보드판", bubble: "말풍선", profile: "프로필", nameFx: "닉네임 효과", fx: "특수 연출", title: "칭호" };
+const SLOT_LABEL: Record<(typeof SINGLE_SLOTS)[number], string> = { dice: tr("주사위"), board: tr("보드판"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임 효과"), fx: tr("특수 연출"), title: tr("칭호") };
 
 function InventoryPage({ server, go, economyState, active, intent, clearIntent, onIntent }: EconomyProps) {
   const { snap, error, busy, act, load, begin, commit } = economyState;
@@ -1139,17 +1140,17 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   };
   const savePreset = () => {
     if (!draft) return;
-    const label = (presetName.trim() || `프리셋 ${presets.length + 1}`).slice(0, 20);
+    const label = (presetName.trim() || tr("프리셋 {p0}", { p0: presets.length + 1 })).slice(0, 20);
     const next = [...presets, { id: Math.random().toString(36).slice(2, 10), name: label, loadout: draft, at: Date.now() }].slice(0, MAX_PRESETS);
     setPresets(next);
     setPresetName("");
-    setPresetNote(storePresets(account, next) ? `‘${label}’ 프리셋을 이 기기에 저장했어요.` : "이 브라우저에는 프리셋을 저장할 수 없어요.");
+    setPresetNote(storePresets(account, next) ? tr("‘{label}’ 프리셋을 이 기기에 저장했어요.", { label }) : tr("이 브라우저에는 프리셋을 저장할 수 없어요."));
   };
   const removePreset = (id: string) => {
     const next = presets.filter((p) => p.id !== id);
     setPresets(next);
     storePresets(account, next);
-    setPresetNote("프리셋을 지웠어요.");
+    setPresetNote(tr("프리셋을 지웠어요."));
   };
   const usePreset = (p: Preset) => {
     if (!snap) return;
@@ -1163,16 +1164,16 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   const diceItem = draft ? itemById(draft.dice) : null;
   const boardItem = draft ? itemById(draft.board) : null;
   return (
-    <section className="inventory-page" role="tabpanel" aria-label="인벤토리">
+    <section className="inventory-page" role="tabpanel" aria-label={tr("인벤토리")}>
       <Gate server={server} go={go}>
         {!snap || !draft ? (
           <p className="econ-note" role="status">
-            <BrandMark /> 불러오는 중…
+            <BrandMark /> {tr("불러오는 중…")}
           </p>
         ) : (
           <>
             <div className="inv-top">
-              <section className="loadout-preview" aria-label="장착 미리보기">
+              <section className="loadout-preview" aria-label={tr("장착 미리보기")}>
                 <div className="loadout-stage">
                   {(() => {
                     const theme = boardTheme(boardItem, shownLevel(boardItem!), false);
@@ -1185,19 +1186,19 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                   })()}
                   <div className="loadout-card">
                     <PlayerTag name={name} look={publicLook(draft, owned)} me />
-                    <span className={"feed-msg chat sample " + (lookAt(itemById(draft.bubble), shownLevel(itemById(draft.bubble)!)).css ?? "")}><b className="feed-from">{name}</b> 좋은 경기 해요!</span>
+                    <span className={"feed-msg chat sample " + (lookAt(itemById(draft.bubble), shownLevel(itemById(draft.bubble)!)).css ?? "")}><b className="feed-from">{name}</b> {tr("좋은 경기 해요!")}</span>
                     <span className="loadout-emotes">{draft.emotes.map((id) => itemById(id)?.look.text).join(" ")}</span>
                   </div>
-                  <button type="button" className="secondary loadout-roll" onClick={() => setCombo(true)}><Dices size={15} aria-hidden="true" /> 이 조합으로 굴려 보기</button>
+                  <button type="button" className="secondary loadout-roll" onClick={() => setCombo(true)}><Dices size={15} aria-hidden="true" /> {tr("이 조합으로 굴려 보기")}</button>
                 </div>
-                <ul className="loadout-slots" aria-label="장착한 아이템">
+                <ul className="loadout-slots" aria-label={tr("장착한 아이템")}>
                   {SINGLE_SLOTS.map((slot) => {
                     const item = itemById(draft[slot]);
                     if (!item) return null;
                     const changed = snap.loadout[slot] !== draft[slot] || snap.loadout.levels[item.id] !== draft.levels[item.id];
                     return (
                       <li key={slot}>
-                        <button type="button" className={"loadout-slot" + (cat === slot ? " active" : "") + (changed ? " changed" : "")} onClick={() => focusCategory(slot)} aria-label={`${SLOT_LABEL[slot]}: ${item.name}${changed ? " (저장 중)" : ""} — 바꾸기`}>
+                        <button type="button" className={"loadout-slot" + (cat === slot ? " active" : "") + (changed ? " changed" : "")} onClick={() => focusCategory(slot)} aria-label={tr("{p0}: {name}{p2} — 바꾸기", { p0: SLOT_LABEL[slot], name: item.name, p2: changed ? tr(" (저장 중)") : "" })}>
                           <ItemThumb item={item} level={shownLevel(item)} size={40} />
                           <span><small>{SLOT_LABEL[slot]}</small><b>{item.name}</b>{item.maxLevel > 1 && <em>Lv.{shownLevel(item)}</em>}</span>
                         </button>
@@ -1206,40 +1207,40 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                   })}
                   {(["emote", "chat"] as const).map((kind) => (
                     <li key={kind}>
-                      <button type="button" className={"loadout-slot" + (cat === kind ? " active" : "")} onClick={() => focusCategory(kind)} aria-label={`${kind === "emote" ? "이모티콘" : "채팅"} ${draft[listKey(kind)].length}개 — 바꾸기`}>
+                      <button type="button" className={"loadout-slot" + (cat === kind ? " active" : "")} onClick={() => focusCategory(kind)} aria-label={tr("{p0} {p1}개 — 바꾸기", { p0: kind === "emote" ? tr("이모티콘") : tr("채팅"), p1: draft[listKey(kind)].length })}>
                         <span className="loadout-slot-count">{draft[listKey(kind)].length}</span>
-                        <span><small>{kind === "emote" ? "이모티콘" : "채팅"}</small><b>{kind === "emote" ? draft.emotes.map((id) => itemById(id)?.look.text).join(" ") : `${draft.chats.length}개 문구`}</b></span>
+                        <span><small>{kind === "emote" ? tr("이모티콘") : tr("채팅")}</small><b>{kind === "emote" ? draft.emotes.map((id) => itemById(id)?.look.text).join(" ") : tr("{p0}개 문구", { p0: draft.chats.length })}</b></span>
                       </button>
                     </li>
                   ))}
                 </ul>
                 <div className="loadout-save" data-autosave={autosave}>
                   <small role="status" className="autosave-state">
-                    {autosave === "waiting" || autosave === "saving" ? "저장 중…" : autosave === "failed" ? "저장하지 못했어요" : autosave === "saved" ? <><Check size={12} aria-hidden="true" /> 저장됨</> : "바꾸면 바로 저장돼요"}
+                    {autosave === "waiting" || autosave === "saving" ? tr("저장 중…") : autosave === "failed" ? tr("저장하지 못했어요") : autosave === "saved" ? <><Check size={12} aria-hidden="true" /> {tr("저장됨")}</> : tr("바꾸면 바로 저장돼요")}
                   </small>
-                  {saveError && <button type="button" className="text-button" onClick={() => change(() => saveError.attempted)}>다시 시도</button>}
+                  {saveError && <button type="button" className="text-button" onClick={() => change(() => saveError.attempted)}>{tr("다시 시도")}</button>}
                 </div>
               </section>
-              {synergy ? <p className="collection-banner active" style={{ "--col": synergy.color } as React.CSSProperties}><b>{synergy.name} 시너지 켜짐</b></p>
+              {synergy ? <p className="collection-banner active" style={{ "--col": synergy.color } as React.CSSProperties}><b>{synergy.name} {tr("시너지 켜짐")}</b></p>
                 : (() => {
                   const hint = COLLECTIONS.find((c) => c.dice.includes(draft.dice) || c.boards.includes(draft.board));
-                  return hint ? <p className="collection-banner" style={{ "--col": hint.color } as React.CSSProperties}><b>{hint.name} 컬렉션</b> · 같은 테마의 {hint.dice.includes(draft.dice) ? "보드판" : "주사위"}을 함께 장착하면 시너지 연출이 켜져요.</p> : null;
+                  return hint ? <p className="collection-banner" style={{ "--col": hint.color } as React.CSSProperties}><b>{hint.name} {tr("컬렉션")}</b> {tr("· 같은 테마의")} {hint.dice.includes(draft.dice) ? tr("보드판") : tr("주사위")}{tr("을 함께 장착하면 시너지 연출이 켜져요.")}</p> : null;
                 })()}
             </div>
-            {busy && <p className="econ-note" role="status"><BrandMark /> 저장 중…</p>}
+            {busy && <p className="econ-note" role="status"><BrandMark /> {tr("저장 중…")}</p>}
             {saved && !open && <p className="econ-ok" role="status">{saved}</p>}
             {error && !open && <p className="error-message" role="alert">{error}</p>}
-            {saveError && !open && <p className="error-message" role="alert">장착을 저장하지 못해 마지막으로 저장된 장착으로 되돌렸어요. {saveError.message}</p>}
+            {saveError && !open && <p className="error-message" role="alert">{tr("장착을 저장하지 못해 마지막으로 저장된 장착으로 되돌렸어요.")} {saveError.message}</p>}
             <div className="inv-layout" ref={grid}>
               <aside className="shop-side inv-side">
                 <CategoryTabs value={cat} onChange={(c) => { setCat(c); setView("all"); setGroup("all"); }} counts={counts} />
               </aside>
               <div className="inv-main">
                 <div className="shop-toolbar">
-                  <SearchBox value={text} onChange={setText} label="보유 상품 검색" />
+                  <SearchBox value={text} onChange={setText} label={tr("보유 상품 검색")} />
                   <div className="econ-filters">
-                    <Select label="보기" value={view} onChange={setView} options={(["all", "equipped", "unequipped", "upgradable", "favorite"] as const).map((v) => ({ value: v as InvView, label: t(v === "favorite" ? "inv.fav" : `inv.view.${v}` as const) }))} />
-                    <Select label="정렬" value={sort} onChange={setSort} options={[{ value: "recent" as InvSort, label: "최근 획득순" }, { value: "tier-desc" as InvSort, label: "등급 높은순" }, { value: "level" as InvSort, label: "강화 단계순" }, { value: "name" as InvSort, label: "이름순" }]} />
+                    <Select label={tr("보기")} value={view} onChange={setView} options={(["all", "equipped", "unequipped", "upgradable", "favorite"] as const).map((v) => ({ value: v as InvView, label: t(v === "favorite" ? "inv.fav" : `inv.view.${v}` as const) }))} />
+                    <Select label={tr("정렬")} value={sort} onChange={setSort} options={[{ value: "recent" as InvSort, label: tr("최근 획득순") }, { value: "tier-desc" as InvSort, label: tr("등급 높은순") }, { value: "level" as InvSort, label: tr("강화 단계순") }, { value: "name" as InvSort, label: tr("이름순") }]} />
                   </div>
                 </div>
                 {groupsFor(cat).length > 0 && <GroupChips category={cat} value={group} onChange={setGroup} counts={groupTally} />}
@@ -1251,16 +1252,16 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                       <strong>{t("inv.quick.title")} · {t("inv.quick.count", { n: order.length, max: pool })}</strong>
                       <small className="inv-order-hint">{t("inv.quick.hint", { n: QUICK_DEFAULT })} {order.length >= pool && t("inv.quick.full")}</small>
                       <InvOrder label={t("inv.quick.title")} barCount={QUICK_DEFAULT} barLabel={t("inv.quick.bar", { n: QUICK_DEFAULT })} restLabel={t("inv.quick.rest")}
-                        entries={order.map((id) => ({ id, text: itemById(id)?.look.text ?? "", name: itemById(id)?.name ?? "항목", kind: itemById(id)?.category === "emote" ? "emote" as const : "chat" as const }))}
+                        entries={order.map((id) => ({ id, text: itemById(id)?.look.text ?? "", name: itemById(id)?.name ?? tr("항목"), kind: itemById(id)?.category === "emote" ? "emote" as const : "chat" as const }))}
                         onReorder={reorder} />
                       <small className="inv-order-hint">{t("inv.quick.pool")}</small>
                       <SlotExpander kind={listKind} have={snap.slots[listKind]} wallet={snap.wallet} ready busy={busy} confirm
-                        onBuy={(currency, price) => void act(() => buySlot(server!, listKind, currency, { expectedPrice: price, configVersion: snap.config }), `${listKind === "emote" ? "이모티콘" : "채팅"} 슬롯을 늘렸어요`).then((r) => r && setSaved(r))} />
+                        onBuy={(currency, price) => void act(() => buySlot(server!, listKind, currency, { expectedPrice: price, configVersion: snap.config }), tr("{p0} 슬롯을 늘렸어요", { p0: listKind === "emote" ? tr("이모티콘") : tr("채팅") })).then((r) => r && setSaved(r))} />
                     </div>
                   );
                 })()}
                 {shownList.length === 0 ? <p className="econ-note shop-empty">{t(text || view !== "all" || group !== "all" ? "inv.noMatch" : "inv.noneInCategory")} <button type="button" className="text-button" onClick={() => go("shop")}>{t("inv.findInShop")}</button></p> : (
-                  <ul className="item-grid" aria-label="보유 아이템">
+                  <ul className="item-grid" aria-label={tr("보유 아이템")}>
                     {shownList.map((i) => {
                       const up = upgradeInfo(i);
                       return (
@@ -1268,13 +1269,13 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                           favorite={listKind ? { on: favSet.has(i.id), toggle: () => flipFavorite(i.id) } : undefined}
                           action={<span className="item-card-actions">
                             <button type="button" className={"item-equip " + (isEquipped(i) ? "primary" : "secondary")}
-                              aria-pressed={isEquipped(i)} aria-label={`${i.name} ${isEquipped(i) ? (listKind ? "해제" : "장착됨") : "장착"}`} onClick={() => toggle(i)}>
-                              {isEquipped(i) ? (listKind ? "해제" : "장착 중") : "장착"}
+                              aria-pressed={isEquipped(i)} aria-label={`${i.name} ${isEquipped(i) ? (listKind ? tr("해제") : tr("장착됨")) : tr("장착")}`} onClick={() => toggle(i)}>
+                              {isEquipped(i) ? (listKind ? tr("해제") : tr("장착 중")) : tr("장착")}
                             </button>
                             {up.cost !== null && up.supported && (
-                              <Tooltip text={`Lv.${up.have + 1} 강화 · ${fmt(up.cost)}코인`}>
+                              <Tooltip text={tr("Lv.{p0} 강화 · {p1}코인", { p0: up.have + 1, p1: fmt(up.cost) })}>
                               <button type="button" className="item-up secondary" disabled={busy || snap.wallet.coins < up.cost}
-                                aria-label={`${i.name} 목록에서 Lv.${up.have + 1}로 강화, ${fmt(up.cost)}코인`} onClick={() => { setSaved(""); setConfirmUp({ item: i, cost: up.cost!, to: up.have + 1 }); }}>
+                                aria-label={tr("{name} 목록에서 Lv.{p1}로 강화, {p2}코인", { name: i.name, p1: up.have + 1, p2: fmt(up.cost) })} onClick={() => { setSaved(""); setConfirmUp({ item: i, cost: up.cost!, to: up.have + 1 }); }}>
                                 <Sparkles size={13} aria-hidden="true" /> {fmt(up.cost)}
                               </button>
                               </Tooltip>
@@ -1288,8 +1289,8 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
             </div>
             <div className="inv-panels">
               <section className="inv-presets" aria-labelledby="inv-presets-title">
-                <h2 id="inv-presets-title">장착 프리셋 <small>이 기기에만 저장 · 계정 동기화 없음</small></h2>
-                {presets.length === 0 ? <p className="econ-note">지금 장착 조합을 이름을 붙여 저장해 두고 한 번에 불러올 수 있어요.</p> : (
+                <h2 id="inv-presets-title">{tr("장착 프리셋")} <small>{tr("이 기기에만 저장 · 계정 동기화 없음")}</small></h2>
+                {presets.length === 0 ? <p className="econ-note">{tr("지금 장착 조합을 이름을 붙여 저장해 두고 한 번에 불러올 수 있어요.")}</p> : (
                   <ul className="preset-list">
                     {presets.map((p) => {
                       const pd = itemById(p.loadout.dice), pb = itemById(p.loadout.board);
@@ -1297,28 +1298,28 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                         <li key={p.id}>
                           <span className="preset-art" aria-hidden="true">{pd && <ItemThumb item={pd} size={30} />}{pb && <ItemThumb item={pb} size={30} />}</span>
                           <b>{p.name}</b>
-                          <button type="button" className="secondary" onClick={() => usePreset(p)} aria-label={`${p.name} 프리셋 불러오기`}>불러오기</button>
-                          <button type="button" className="icon-button" onClick={() => removePreset(p.id)} aria-label={`${p.name} 프리셋 지우기`}><Trash2 size={15} /></button>
+                          <button type="button" className="secondary" onClick={() => usePreset(p)} aria-label={tr("{name} 프리셋 불러오기", { name: p.name })}>{tr("불러오기")}</button>
+                          <button type="button" className="icon-button" onClick={() => removePreset(p.id)} aria-label={tr("{name} 프리셋 지우기", { name: p.name })}><Trash2 size={15} /></button>
                         </li>
                       );
                     })}
                   </ul>
                 )}
                 <div className="preset-new">
-                  <input type="text" maxLength={20} value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder={`프리셋 ${presets.length + 1}`} aria-label="새 프리셋 이름" disabled={presets.length >= MAX_PRESETS} />
-                  <button type="button" className="secondary" onClick={savePreset} disabled={presets.length >= MAX_PRESETS}>프리셋으로 저장</button>
+                  <input type="text" maxLength={20} value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder={tr("프리셋 {p0}", { p0: presets.length + 1 })} aria-label={tr("새 프리셋 이름")} disabled={presets.length >= MAX_PRESETS} />
+                  <button type="button" className="secondary" onClick={savePreset} disabled={presets.length >= MAX_PRESETS}>{tr("프리셋으로 저장")}</button>
                 </div>
-                {presets.length >= MAX_PRESETS && <small className="econ-note">프리셋은 {MAX_PRESETS}개까지 저장할 수 있어요.</small>}
+                {presets.length >= MAX_PRESETS && <small className="econ-note">{tr("프리셋은")} {MAX_PRESETS}{tr("개까지 저장할 수 있어요.")}</small>}
                 {presetNote && <p className="econ-note" role="status">{presetNote}</p>}
               </section>
               <section className="inv-collections" aria-labelledby="inv-collections-title">
-                <h2 id="inv-collections-title">컬렉션 진행도</h2>
+                <h2 id="inv-collections-title">{tr("컬렉션 진행도")}</h2>
                 <ul className="collection-progress">
                   {themeProgress(new Set(owned.keys())).map(({ collection: c, have, total }) => (
                     <li key={c.id} style={{ "--col": c.color } as React.CSSProperties} className={have === total ? "complete" : ""}>
-                      <span className="cp-name"><b>{c.name}</b> <small>{have}/{total}</small>{synergy?.id === c.id && <em>시너지 켜짐</em>}</span>
+                      <span className="cp-name"><b>{c.name}</b> <small>{have}/{total}</small>{synergy?.id === c.id && <em>{tr("시너지 켜짐")}</em>}</span>
                       <span className="theme-bar" aria-hidden="true"><i style={{ width: `${(have / Math.max(1, total)) * 100}%` }} /></span>
-                      <button type="button" className="text-button" onClick={() => onIntent("shop", { collection: c.id })} aria-label={`${c.name} 컬렉션 상점에서 보기`}>상점</button>
+                      <button type="button" className="text-button" onClick={() => onIntent("shop", { collection: c.id })} aria-label={tr("{name} 컬렉션 상점에서 보기", { name: c.name })}>{tr("상점")}</button>
                     </li>
                   ))}
                 </ul>
@@ -1329,7 +1330,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
       </Gate>
       {active && open && snap && draft && (
         <ItemDetail item={open} initialLevel={shownLevel(open)} unlocked={owned.get(open.id) ?? 1} onClose={() => setOpen(null)}
-          status={<><Check size={14} aria-hidden="true" /> {isEquipped(open) ? "지금 장착 중" : "보유 중 · 장착하지 않음"}</>}>
+          status={<><Check size={14} aria-hidden="true" /> {isEquipped(open) ? tr("지금 장착 중") : tr("보유 중 · 장착하지 않음")}</>}>
           {(previewLevel) => {
             const i = open;
             const have = owned.get(i.id) ?? 1;
@@ -1338,29 +1339,29 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
             const pickable = previewLevel <= have && (previewLevel === 1 || upgradeSupported);
             return (
               <>
-                <p className="item-short">보유 Lv.{have} · 선택 Lv.{shownLevel(i)}</p>
+                <p className="item-short">{tr("보유 Lv.")}{have} {tr("· 선택 Lv.")}{shownLevel(i)}</p>
                 {saved && <p className="econ-ok" role="status">{saved}</p>}
                 {error && <p className="error-message" role="alert">{error}</p>}
-                {saveError && <p className="error-message" role="alert">장착을 저장하지 못해 되돌렸어요. {saveError.message}</p>}
+                {saveError && <p className="error-message" role="alert">{tr("장착을 저장하지 못해 되돌렸어요.")} {saveError.message}</p>}
                 <button type="button" className={isEquipped(i) ? "secondary" : "primary"} onClick={() => toggle(i)}>
-                  {isEquipped(i) ? "장착 해제" : "장착"}
+                  {isEquipped(i) ? tr("장착 해제") : tr("장착")}
                 </button>
                 {i.maxLevel > 1 && (
                   <button type="button" className="secondary" disabled={!pickable || shownLevel(i) === previewLevel} onClick={() => change((d) => ({ ...d, levels: { ...d.levels, [i.id]: previewLevel } }))}>
-                    {pickable ? `Lv.${previewLevel} 모습으로 표시` : !upgradeSupported ? `Lv.${previewLevel} 서버 지원 준비 중` : `Lv.${previewLevel}은 강화 후 사용`}
+                    {pickable ? tr("Lv.{previewLevel} 모습으로 표시", { previewLevel }) : !upgradeSupported ? tr("Lv.{previewLevel} 서버 지원 준비 중", { previewLevel }) : tr("Lv.{previewLevel}은 강화 후 사용", { previewLevel })}
                   </button>
                 )}
                 {cost !== null && (!upgradeSupported ? (
-                  <p className="item-short" role="status">현재 서버에서는 이 단계의 강화를 준비 중이에요.</p>
+                  <p className="item-short" role="status">{tr("현재 서버에서는 이 단계의 강화를 준비 중이에요.")}</p>
                 ) : (
                   <button type="button" className="secondary" disabled={busy || snap.wallet.coins < cost} onClick={() => {
                     setSaved("");
                     setConfirmUp({ item: i, cost, to: have + 1 });
-                  }} aria-label={`${i.name} Lv.${have + 1} 강화`}>
-                    <Sparkles size={15} /> Lv.{have + 1} 강화 · <Coins size={13} /> {fmt(cost)}
+                  }} aria-label={tr("{name} Lv.{p1} 강화", { name: i.name, p1: have + 1 })}>
+                    <Sparkles size={15} /> Lv.{have + 1} {tr("강화 ·")} <Coins size={13} /> {fmt(cost)}
                   </button>
                 ))}
-                <small className="item-short">장착·단계 변경은 바로 저장되고 다음 경기부터 상대에게 보여요.</small>
+                <small className="item-short">{tr("장착·단계 변경은 바로 저장되고 다음 경기부터 상대에게 보여요.")}</small>
               </>
             );
           }}
@@ -1369,10 +1370,10 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
       {active && combo && draft && diceItem && <ComboDialog dice={diceItem} board={boardItem} level={shownLevel(diceItem)} onClose={() => setCombo(false)} />}
       <ConfirmDialog
         open={active && !!confirmUp}
-        title="강화할까요?"
-        message={confirmUp ? `코인 ${fmt(confirmUp.cost)}개로 Lv.${confirmUp.to}가 돼요. 가격은 서버에서 한 번 더 확인해요.` : ""}
-        confirmLabel="강화"
-        cancelLabel="취소"
+        title={tr("강화할까요?")}
+        message={confirmUp ? tr("코인 {p0}개로 Lv.{to}가 돼요. 가격은 서버에서 한 번 더 확인해요.", { p0: fmt(confirmUp.cost), to: confirmUp.to }) : ""}
+        confirmLabel={tr("강화")}
+        cancelLabel={tr("취소")}
         confirmDisabled={!confirmUp || busy || !snap || snap.wallet.coins < confirmUp.cost}
         onCancel={() => setConfirmUp(null)}
         onConfirm={() => {
@@ -1383,10 +1384,10 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
             // SEC-08: the level the player confirmed from; a second tab or a late retry cannot upgrade twice
             const updated = await upgrade(server!, c.item.id, { expectedLevel: c.to - 1, expectedPrice: c.cost, configVersion: snap.config });
             if (!updated.inventory.some((entry) => entry.id === c.item.id && entry.level >= c.to)) {
-              throw new EconomyError("UPGRADE_UNCONFIRMED", "강화 결과를 확인하지 못했어요. 보유 단계와 지갑(상단 코인·보석)의 재화 내역을 확인해 주세요.");
+              throw new EconomyError("UPGRADE_UNCONFIRMED", tr("강화 결과를 확인하지 못했어요. 보유 단계와 지갑(상단 코인·보석)의 재화 내역을 확인해 주세요."));
             }
             return updated;
-          }, `${c.item.name} Lv.${c.to} 강화 완료`).then((r) => r && setSaved(r));
+          }, tr("{name} Lv.{to} 강화 완료", { name: c.item.name, to: c.to })).then((r) => r && setSaved(r));
         }}
       >
         {confirmUp && snap && (() => {
@@ -1394,12 +1395,12 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
           return <ConfirmSummary preview={<ItemThumb item={confirmUp.item} level={confirmUp.to} size={52} />} name={confirmUp.item.name}
             sub={`${categoryLabel(confirmUp.item.category)} · ${tierLabel(confirmUp.item.tier)}`}
             rows={[
-              { label: "강화 단계", value: `Lv.${confirmUp.to - 1} → Lv.${confirmUp.to}`, tone: "strong" },
-              { label: "필요 코인", value: `코인 ${fmt(confirmUp.cost)}` },
-              { label: "보유 코인", value: fmt(have) },
-              { label: "강화 후 잔액", value: have >= confirmUp.cost ? `코인 ${fmt(have - confirmUp.cost)}` : "부족", tone: have >= confirmUp.cost ? undefined : "short" },
+              { label: tr("강화 단계"), value: `Lv.${confirmUp.to - 1} → Lv.${confirmUp.to}`, tone: "strong" },
+              { label: tr("필요 코인"), value: `코인 ${fmt(confirmUp.cost)}` },
+              { label: tr("보유 코인"), value: fmt(have) },
+              { label: tr("강화 후 잔액"), value: have >= confirmUp.cost ? tr("코인 {p0}", { p0: fmt(have - confirmUp.cost) }) : tr("부족"), tone: have >= confirmUp.cost ? undefined : "short" },
             ]}
-            note={have < confirmUp.cost ? `코인이 ${fmt(confirmUp.cost - have)}개 부족해요.` : undefined} />;
+            note={have < confirmUp.cost ? tr("코인이 {p0}개 부족해요.", { p0: fmt(confirmUp.cost - have) }) : undefined} />;
         })()}
       </ConfirmDialog>
     </section>
@@ -1411,10 +1412,10 @@ function ComboDialog({ dice, board, level, onClose }: { dice: ItemDef; board: It
   const dialog = useRef<HTMLDialogElement>(null);
   useActivityDialog(dialog);
   return (
-    <dialog ref={dialog} className="modal item-detail combo-dialog" aria-label="장착 조합 미리보기" onCancel={(e) => { e.preventDefault(); onClose(); }} onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); onClose(); } }}>
+    <dialog ref={dialog} className="modal item-detail combo-dialog" aria-label={tr("장착 조합 미리보기")} onCancel={(e) => { e.preventDefault(); onClose(); }} onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); onClose(); } }}>
       <div className="item-detail-head">
-        <div><h2>장착 조합 미리보기</h2><p>{dice.name}{board ? ` + ${board.name}` : ""}</p></div>
-        <button type="button" className="icon-button" aria-label="닫기" onClick={onClose}><X size={18} /></button>
+        <div><h2>{tr("장착 조합 미리보기")}</h2><p>{dice.name}{board ? ` + ${board.name}` : ""}</p></div>
+        <button type="button" className="icon-button" aria-label={tr("닫기")} onClick={onClose}><X size={18} /></button>
       </div>
       <ItemStage item={dice} level={level} partnerId={board && board.acquisition !== "default" ? board.id : null} />
     </dialog>

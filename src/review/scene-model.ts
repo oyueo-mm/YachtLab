@@ -2,6 +2,7 @@ import { names } from "../engine";
 import type { Assessment, Position, ReviewMatch, Value } from "./model";
 import type { ReviewedAction, ReviewedRoll, ReviewReport } from "./report";
 import { choiceKey, choiceLabel, goodMoments, scoreOf, type Grade } from "./view-model";
+import { tr } from "../i18n/tm";
 
 /**
  * REVIEW-2 REV-SCENE (D-291~293): pure data for the key-scene cards and the integrated replay player.
@@ -12,19 +13,19 @@ import { choiceKey, choiceLabel, goodMoments, scoreOf, type Grade } from "./view
 export type MomentKind = "good" | "mistake" | "lucky" | "unlucky";
 
 export const momentTitles: Record<MomentKind, string> = {
-  good: "좋았던 선택", mistake: "아쉬웠던 선택", lucky: "행운의 순간", unlucky: "불운의 순간",
+  good: tr("좋았던 선택"), mistake: tr("아쉬웠던 선택"), lucky: tr("행운의 순간"), unlucky: tr("불운의 순간"),
 };
 
 /** What the shown difference is measured against (§5: each card states its comparison basis). */
 export const momentBasis: Record<MomentKind, string> = {
-  good: "차선의 선택 대비", mistake: "추천 선택 대비", lucky: "굴리기 전 기대 대비", unlucky: "굴리기 전 기대 대비",
+  good: tr("차선의 선택 대비"), mistake: tr("추천 선택 대비"), lucky: tr("굴리기 전 기대 대비"), unlucky: tr("굴리기 전 기대 대비"),
 };
 
 export const momentEmpty: Record<MomentKind, string> = {
-  good: "다른 선택보다 확실히 나았던 판단이 없어요.",
-  mistake: "아쉬운 판단이 없어요.",
-  lucky: "평균보다 좋았던 굴림이 없어요.",
-  unlucky: "평균보다 나빴던 굴림이 없어요.",
+  good: tr("다른 선택보다 확실히 나았던 판단이 없어요."),
+  mistake: tr("아쉬운 판단이 없어요."),
+  lucky: tr("평균보다 좋았던 굴림이 없어요."),
+  unlucky: tr("평균보다 나빴던 굴림이 없어요."),
 };
 
 export type MomentCard = {
@@ -49,7 +50,7 @@ export function momentTarget(match: ReviewMatch, card: Pick<MomentCard, "index" 
 }
 
 const choiceText = (action: Value["action"], position: Position) =>
-  action.type === "score" ? `${names[action.category]} ${scoreOf(position, action.category)}점` : choiceLabel(action, position);
+  action.type === "score" ? tr("{p0} {p1}점", { p0: names[action.category], p1: scoreOf(position, action.category) }) : choiceLabel(action, position);
 
 export function momentCards(match: ReviewMatch, report: ReviewReport, values: readonly Assessment[], seat: number): Record<MomentKind, MomentCard[]> {
   const player = report.players[seat];
@@ -77,9 +78,9 @@ export function momentCards(match: ReviewMatch, report: ReviewReport, values: re
 /* ---------------------------------------------------------------- replay player ---------------------------------------------------------------- */
 
 /** §6.3: a scoring scene and a reroll scene are told apart everywhere. */
-export const sceneKind = (action: Value["action"]) => action.type === "score" ? "점수 기록" : "주사위 재굴림";
+export const sceneKind = (action: Value["action"]) => action.type === "score" ? tr("점수 기록") : tr("주사위 재굴림");
 
-export const rollStage = (rolls: number) => `${rolls}번째 굴림`;
+export const rollStage = (rolls: number) => tr("{rolls}번째 굴림", { rolls });
 
 const optionValue = (option: Value, solo: boolean) => solo ? option.expected : option.winCredit === undefined ? undefined : option.winCredit * 100;
 
@@ -104,8 +105,8 @@ export function rankedChoices(row: Assessment, position: Position, solo: boolean
 export function sceneRationale(row: Assessment | undefined, reviewed: ReviewedAction | undefined, position: Position, actual: Value["action"], solo: boolean): string[] {
   const evaluation = reviewed?.evaluation;
   if (!row || evaluation?.state !== "assessed") return [];
-  const unit = solo ? "점" : "%p";
-  const metric = solo ? "기대 최종점수" : "승리점수율";
+  const unit = solo ? tr("점") : "%p";
+  const metric = solo ? tr("기대 최종점수") : tr("승리점수율");
   const ranked = rankedChoices(row, position, solo);
   if (ranked.length < 2) return [];
   const own = choiceKey(actual, position);
@@ -114,16 +115,16 @@ export function sceneRationale(row: Assessment | undefined, reviewed: ReviewedAc
   const gap = (a: number, b: number) => (a - b).toFixed(2) + unit;
   if (top.value - (ranked.find(({ key }) => key === own)?.value ?? top.value) <= 1e-8) {
     const runnerUp = ranked.find(({ key, value }) => key !== own && top.value - value > 1e-8);
-    lines.push(`AI가 비교한 선택 ${ranked.length}가지 중 가장 유리한 선택이었어요.`);
-    if (runnerUp) lines.push(`다음으로 좋은 선택(${choiceText(runnerUp.action, position)})보다 ${metric}${solo ? "가" : "이"} ${gap(top.value, runnerUp.value)} 높아요.`);
+    lines.push(tr("AI가 비교한 선택 {p0}가지 중 가장 유리한 선택이었어요.", { p0: ranked.length }));
+    if (runnerUp) lines.push(tr("다음으로 좋은 선택({p0})보다 {metric}{p2} {p3} 높아요.", { p0: choiceText(runnerUp.action, position), metric, p2: solo ? tr("가") : tr("이"), p3: gap(top.value, runnerUp.value) }));
   } else {
     const rank = ranked.findIndex(({ key }) => key === own) + 1;
-    lines.push(`추천 선택이 ${metric}${solo ? "를" : "을"} ${evaluation.loss.toFixed(2)}${unit} 더 높게 평가받았어요.`);
-    lines.push(rank > 0 ? `AI가 비교한 선택 ${ranked.length}가지 중 내 선택은 ${rank}번째였어요.` : `AI가 비교한 선택 ${ranked.length}가지 중 추천 선택이 가장 유리했어요.`);
+    lines.push(tr("추천 선택이 {metric}{p1} {p2}{unit} 더 높게 평가받았어요.", { metric, p1: solo ? tr("를") : tr("을"), p2: evaluation.loss.toFixed(2), unit }));
+    lines.push(rank > 0 ? tr("AI가 비교한 선택 {p0}가지 중 내 선택은 {rank}번째였어요.", { p0: ranked.length, rank }) : tr("AI가 비교한 선택 {p0}가지 중 추천 선택이 가장 유리했어요.", { p0: ranked.length }));
   }
   const suggested = evaluation.recommended;
   if (suggested.type === "score" && scoreOf(position, suggested.category) === 0)
-    lines.push(`추천은 ${names[suggested.category]} 칸에 0점을 기록하는 선택이에요. ${names[suggested.category]} 족보가 완성됐다는 뜻은 아니에요.`);
+    lines.push(tr("추천은 {p0} 칸에 0점을 기록하는 선택이에요. {p1} 족보가 완성됐다는 뜻은 아니에요.", { p0: names[suggested.category], p1: names[suggested.category] }));
   return lines;
 }
 

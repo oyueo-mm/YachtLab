@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Home } from "lucide-react";
 import { setRoomInUrl } from "../online/client";
 import OnlineGame from "./OnlineGame";
+import { tr } from "../i18n/tm";
 
 /**
  * Spectator screen (read-only). SPECTATE-2: this is the players' own match screen (`OnlineGame` → 1:1 table
@@ -25,14 +26,14 @@ export default function OnlineWatch({ server, code, watchKey, onLeave }: { serve
     return (
       <section className="setup online-entry" aria-labelledby="watch-title">
         <div className="setup-head">
-          <h1 id="watch-title">관전</h1>
+          <h1 id="watch-title">{tr("관전")}</h1>
         </div>
         <div className="setup-body">
           <p className="online-invite-blocked" role="alert">
             {fatal}
           </p>
           <button type="button" className="primary" onClick={leave}>
-            <Home size={15} /> 홈으로
+            <Home size={15} /> {tr("홈으로")}
           </button>
         </div>
       </section>

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Copy, Eye } from "lucide-react";
 import type { SpectateState } from "../online/wire";
+import { tr } from "../i18n/tm";
 
-const RANGE_LABEL = { private: "비공개", invite: "링크 관전", public: "공개" } as const;
+const RANGE_LABEL = { private: tr("비공개"), invite: tr("링크 관전"), public: tr("공개") } as const;
 
 /**
  * Spectating control. Friend rooms (D-095, `hostControl`): the host picks private / link / public and
@@ -23,7 +24,7 @@ export function SpectateControl({ state, me, onToggle, onVisibility, linkFor, di
     const before = seen.current;
     seen.current = range;
     if (before === null || before === range) return;
-    setNotice(`${state?.host === me ? "관전 범위를" : "방장이 관전 범위를"} '${RANGE_LABEL[range]}'(으)로 바꿨어요.`);
+    setNotice(tr("{p0} '{p1}'(으)로 바꿨어요.", { p0: state?.host === me ? tr("관전 범위를") : tr("방장이 관전 범위를"), p1: RANGE_LABEL[range] }));
     const t = setTimeout(() => setNotice(""), 6000);
     return () => clearTimeout(t);
   }, [range, state?.host, me]);
@@ -39,9 +40,9 @@ export function SpectateControl({ state, me, onToggle, onVisibility, linkFor, di
   if (!state)
     return (
       <div className="social spectate-control">
-        <button type="button" className="text-button social-toggle" aria-label="관전 설정" disabled>
+        <button type="button" className="text-button social-toggle" aria-label={tr("관전 설정")} disabled>
           <Eye size={16} />
-          <span className="social-toggle-label">관전</span>
+          <span className="social-toggle-label">{tr("관전")}</span>
         </button>
       </div>
     );
@@ -59,32 +60,32 @@ export function SpectateControl({ state, me, onToggle, onVisibility, linkFor, di
   };
   return (
     <div className="social spectate-control" ref={box}>
-      <button type="button" className="text-button social-toggle" aria-expanded={open} aria-label="관전 설정" disabled={disabled} onClick={() => setOpen((v) => !v)}>
+      <button type="button" className="text-button social-toggle" aria-expanded={open} aria-label={tr("관전 설정")} disabled={disabled} onClick={() => setOpen((v) => !v)}>
         <Eye size={16} />
-        <span className="social-toggle-label">{state.active ? `관전 ${state.spectators}` : "관전"}</span>
+        <span className="social-toggle-label">{state.active ? tr("관전 {spectators}", { spectators: state.spectators }) : tr("관전")}</span>
       </button>
       {notice && <p className="spectate-change" role="status">{notice}</p>}
       {open && (
-        <div className="social-panel" role="dialog" aria-label="관전 설정">
+        <div className="social-panel" role="dialog" aria-label={tr("관전 설정")}>
           {/* Quick matches are always public (D-045): no switch, only the link and the count. */}
           {state.hostControl ? (
             isHost && onVisibility ? (
               <>
               <label className="spectate-switch">
-                관전 범위
-                <select aria-label="관전 범위" value={state.visibility ?? "private"} onChange={(event) => {
+                {tr("관전 범위")}
+                <select aria-label={tr("관전 범위")} value={state.visibility ?? "private"} onChange={(event) => {
                   const value = event.target.value;
                   if (value === "private" || value === "invite" || value === "public") onVisibility(value);
                 }}>
-                  <option value="private">비공개</option>
-                  <option value="invite">링크 관전</option>
-                  <option value="public">공개</option>
+                  <option value="private">{tr("비공개")}</option>
+                  <option value="invite">{tr("링크 관전")}</option>
+                  <option value="public">{tr("공개")}</option>
                 </select>
               </label>
-              <p className="spectate-note">방장만 바꿀 수 있어요. 비공개: 외부 관전 불가 · 링크 관전: 링크를 받은 사람만 · 공개: 관전방 목록에서 누구나.</p>
+              <p className="spectate-note">{tr("방장만 바꿀 수 있어요. 비공개: 외부 관전 불가 · 링크 관전: 링크를 받은 사람만 · 공개: 관전방 목록에서 누구나.")}</p>
               </>
             ) : (
-              <p className="spectate-note" aria-label="현재 관전 범위">현재 관전 범위: <strong>{RANGE_LABEL[state.visibility ?? "private"]}</strong> · 방장이 정해요.</p>
+              <p className="spectate-note" aria-label={tr("현재 관전 범위")}>{tr("현재 관전 범위:")} <strong>{RANGE_LABEL[state.visibility ?? "private"]}</strong> {tr("· 방장이 정해요.")}</p>
             )
           ) : !state.public && (
             <label className="spectate-switch">
@@ -93,26 +94,26 @@ export function SpectateControl({ state, me, onToggle, onVisibility, linkFor, di
                   onToggle(e.target.checked);
                 }}
               />
-              관전 허용
+              {tr("관전 허용")}
             </label>
           )}
           {state.active ? (
             <>
               <p className="spectate-note">
                 {state.public
-                  ? `빠른 대전은 관전방에 공개돼요. 관전자는 보기만 할 수 있어요 (${state.spectators}/${state.max}명).`
-                  : state.visibility === "public" ? `관전방 목록에 공개된 경기예요. 관전자는 보기만 할 수 있어요 (${state.spectators}/${state.max}명).`
-                  : `관전 링크가 있는 사람은 이 경기를 볼 수만 있어요 (${state.spectators}/${state.max}명). 끄면 링크가 바로 막혀요.`}
+                  ? tr("빠른 대전은 관전방에 공개돼요. 관전자는 보기만 할 수 있어요 ({spectators}/{max}명).", { spectators: state.spectators, max: state.max })
+                  : state.visibility === "public" ? tr("관전방 목록에 공개된 경기예요. 관전자는 보기만 할 수 있어요 ({spectators}/{max}명).", { spectators: state.spectators, max: state.max })
+                  : tr("관전 링크가 있는 사람은 이 경기를 볼 수만 있어요 ({spectators}/{max}명). 끄면 링크가 바로 막혀요.", { spectators: state.spectators, max: state.max })}
               </p>
               <div className="spectate-link">
-                <input aria-label="관전 링크" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
+                <input aria-label={tr("관전 링크")} readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
                 <button type="button" className="secondary" onClick={() => void copy()}>
-                  <Copy size={14} /> {copied ? "복사됨" : "복사"}
+                  <Copy size={14} /> {copied ? tr("복사됨") : tr("복사")}
                 </button>
               </div>
             </>
           ) : (
-            <p className="spectate-note">{state.hostControl ? "외부 사람은 이 경기를 볼 수 없어요." : mine ? "상대도 관전을 허용하면 관전 링크가 만들어져요." : "모든 플레이어가 허용해야 관전할 수 있어요."}</p>
+            <p className="spectate-note">{state.hostControl ? tr("외부 사람은 이 경기를 볼 수 없어요.") : mine ? tr("상대도 관전을 허용하면 관전 링크가 만들어져요.") : tr("모든 플레이어가 허용해야 관전할 수 있어요.")}</p>
           )}
         </div>
       )}

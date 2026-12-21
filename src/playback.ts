@@ -1,3 +1,4 @@
+import { tr } from "./i18n/tm";
 export const humanAITiming = {
   start: 500,
   firstRoll: 800,
@@ -17,7 +18,7 @@ export function playbackDelay(ms: number, signal: AbortSignal): Promise<void> {
     };
     const abort = () => {
       cleanup();
-      reject(new DOMException("취소됨", "AbortError"));
+      reject(new DOMException(tr("취소됨"), "AbortError"));
     };
     const schedule = () => {
       start = performance.now();
