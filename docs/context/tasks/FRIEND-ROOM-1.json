@@ -11,11 +11,15 @@
   "head": null,
   "last_success_step": "1단계 닉네임 동기화 구현·시험 통과",
   "tests": [
-    { "name": "npx vitest run tests/friends.test.ts tests/friends-worker.test.ts tests/friend-relations.test.ts tests/i18n-foundation.test.ts", "result": "pass" }
+    {
+      "name": "npx vitest run tests/friends.test.ts tests/friends-worker.test.ts tests/friend-relations.test.ts tests/i18n-foundation.test.ts",
+      "result": "pass"
+    }
   ],
-  "depends_on": ["온라인 2:2 팀전 PR(팀전 스레드, room.ts RoomSettings·lobbyChange 겹침): 팀전이 먼저 들어가고 동적 방이 맞추는 순서, 늦어지면 먼저 들어간 쪽에 다른 쪽이 맞춤"],
+  "depends_on": [],
   "remaining": [
     "1단계 PR: 독립 검증(high, worker friends)·병합·Worker 자동 배포·운영 확인",
+    "순서: 온라인 2:2 팀전 PR(팀전 스레드, room.ts RoomSettings·lobbyChange 겹침): 팀전이 먼저 들어가고 동적 방이 맞추는 순서, 늦어지면 먼저 들어간 쪽에 다른 쪽이 맞춤",
     "2단계 동적 인원: room record capacity, 방장 대기실 인원 변경, 경기 좌석 수 = 실제 참가자 수, 서버 기능 표시로 클라이언트 구·신 호환",
     "3단계 준비 제거: 친구 방 시작 조건 = 참가자 2명 이상 + 전원 연결, ready 메시지는 구 페이지 호환용 유지"
   ],
@@ -31,8 +35,16 @@
       "ref": "worker/src/index.ts applySanction"
     }
   ],
-  "approvals": [{ "item": "없음(OWNER 지시서 §4 채택 기능, 수동 Worker 대상 아님)", "state": "not_needed" }],
-  "next_steps": ["1단계 PR·독립 검증 요청", "팀전 스레드 PR 상태 확인 뒤 2·3단계 착수"],
+  "approvals": [
+    {
+      "item": "없음(OWNER 지시서 §4 채택 기능, 수동 Worker 대상 아님)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "1단계 PR·독립 검증 요청",
+    "팀전 스레드 PR 상태 확인 뒤 2·3단계 착수"
+  ],
   "model_assignment": {
     "tier": "deep",
     "effort": "high",
@@ -40,6 +52,9 @@
     "verified": "unverifiable",
     "rationale": "온라인 서버 방 상태·좌석 구조 변경(high), policy.mjs models resolve --risk high = deep"
   },
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
   "updated_at": "2026-12-21T22:20:00Z"
 }
