@@ -80,10 +80,14 @@ export function inlineScriptHashes(html) {
  * host by host (script-src, frame-src, img-src, connect-src), see docs/legal/DATA-FLOW-INVENTORY-2026-12.md §5.
  */
 const CF_BEACON = "https://static.cloudflareinsights.com/beacon.min.js/";
-export function cspReportOnly({ apiUrl, legacyOrigin, scriptHashes = [], labUrl }) {
+export function cspReportOnly({ apiUrl, legacyOrigin, scriptHashes = [], labUrl, adminUrl }) {
   const api = new URL(apiUrl);
   // TEST-LAB (D-945): the isolated lab Worker is reached only by the test-lab console's pages (same origin as the site).
   const lab = labUrl ? ` https://${new URL(labUrl).host} wss://${new URL(labUrl).host}` : "";
+  // LAB-INTEGRATED-1 (OWNER 12-22 §10): the admin console (its own Worker origin) runs the labs in an iframe of this site. That
+  // one origin is the only other page allowed to frame the site; src/lab/lab-frame.ts makes such a frame sign-out-only, wallet-free,
+  // counter-free and offline-only. X-Frame-Options SAMEORIGIN stays for browsers without CSP frame-ancestors (they keep the new-window path).
+  const admin = adminUrl ? ` https://${new URL(adminUrl).host}` : "";
   return [
     "default-src 'self'",
     `script-src 'self' 'wasm-unsafe-eval' ${CF_BEACON} ${scriptHashes.join(" ")}`.trim(),
@@ -95,8 +99,8 @@ export function cspReportOnly({ apiUrl, legacyOrigin, scriptHashes = [], labUrl 
     `connect-src 'self' https://${api.host} wss://${api.host} ${legacyOrigin}${lab}`,
     "object-src 'none'",
     "base-uri 'self'",
-    // TEST-LAB (D-945): the lab console frames the app's own seat pages, so only the SAME origin may frame the site.
-    "frame-ancestors 'self'",
+    // TEST-LAB (D-945): the lab console frames the app's own seat pages (same origin); LAB-INTEGRATED-1 adds the admin origin.
+    `frame-ancestors 'self'${admin}`,
     "form-action 'self'",
   ].join("; ");
 }
@@ -155,6 +159,8 @@ function main() {
   const apiUrl = (arg("api-url") ?? cfg.apiUrl).replace(/\/+$/, "");
   const labUrl = typeof cfg.labUrl === "string" ? cfg.labUrl.replace(/\/+$/, "") : "";
   if (labUrl && !/^https:\/\/[a-z0-9.-]+$/i.test(labUrl)) throw new Error("lab-url must be https://host");
+  const adminUrl = typeof cfg.adminUrl === "string" ? cfg.adminUrl.replace(/\/+$/, "") : "";
+  if (adminUrl && !/^https:\/\/[a-z0-9.-]+$/i.test(adminUrl)) throw new Error("admin-url must be https://host");
   if (!/^https:\/\/[a-z0-9.-]+\/$/i.test(siteUrl) || !/^https:\/\/[a-z0-9.-]+$/i.test(apiUrl)) throw new Error("site-url must be https://host/ and api-url https://host");
   const indexable = process.env.SITE_INDEXABLE ? process.env.SITE_INDEXABLE === "1" : cfg.indexable === true;
 
@@ -180,7 +186,7 @@ function main() {
   }
   const scriptHashes = new Set();
   for (const file of walk(out)) if (/\.html$/i.test(file)) for (const h of inlineScriptHashes(readFileSync(file, "utf8"))) scriptHashes.add(h);
-  const csp = cspReportOnly({ apiUrl, labUrl: labUrl || undefined, legacyOrigin: cfg.legacyOrigin, scriptHashes: [...scriptHashes].sort() });
+  const csp = cspReportOnly({ apiUrl, labUrl: labUrl || undefined, adminUrl: adminUrl || undefined, legacyOrigin: cfg.legacyOrigin, scriptHashes: [...scriptHashes].sort() });
   // CSP_REPORT_ONLY=1 turns the policy back into report-only (a quick, reversible way back if a page ever breaks).
   writeFileSync(path.join(out, "_redirects"), redirectsFile());
   writeFileSync(path.join(out, "_headers"), headersFile({ legacyOrigin: cfg.legacyOrigin, indexable, csp, reportOnly: process.env.CSP_REPORT_ONLY === "1" }));

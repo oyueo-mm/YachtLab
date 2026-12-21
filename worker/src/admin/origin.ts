@@ -27,7 +27,13 @@ export function sameOriginRequest(request: Request, url: URL): boolean {
   return site === null || site === "same-origin" || site === "none";
 }
 
-/** Response headers of the admin page and its files: nothing but this origin, never framed, never cached as HTML. */
+/**
+ * LAB-INTEGRATED-1 (OWNER 12-22 §10): the one page the console may show in a frame is the game site, for the research labs
+ * (src/admin/screens/Labs.tsx). The frame is another origin, so it reads nothing of this page (session, passkeys, DOM) and this
+ * page reads nothing of it; the console itself is still never framed (frame-ancestors 'none').
+ */
+export const ADMIN_LAB_FRAME_ORIGIN = "https://yachtdicelab.app";
+/** Response headers of the admin page and its files: nothing but this origin (plus the lab frame), never framed, never cached as HTML. */
 export const ADMIN_PAGE_CSP = [
   "default-src 'none'",
   "script-src 'self'",
@@ -38,6 +44,7 @@ export const ADMIN_PAGE_CSP = [
   "manifest-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",
+  `frame-src ${ADMIN_LAB_FRAME_ORIGIN}`,
   "frame-ancestors 'none'",
   "object-src 'none'",
 ].join("; ");
