@@ -65,5 +65,10 @@
       "name": "tests/report-shape.test.ts",
       "result": "pass"
     }
-  ]
+  ],
+  "delivery": {
+    "integration": {
+      "reason": "STATS-TOKEN-1을 #762에 통합: 둘 다 수동 Worker 승인 대상이라 한 번의 승인으로 묶는 실익(코디네이터 12-21 지시)"
+    }
+  }
 }
