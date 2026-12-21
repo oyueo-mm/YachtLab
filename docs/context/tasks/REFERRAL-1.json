@@ -7,7 +7,7 @@
   "status": "review",
   "thread": "Build rewarded new-player onboarding missions",
   "branch": "claude/project-thread-m9001t",
-  "prs": [],
+  "prs": [770],
   "head": null,
   "last_success_step": "구현(기본 꺼짐)·시험 완료, PR 대기",
   "tests": [
