@@ -76,7 +76,7 @@ export const ABSENT_ACCOUNT: Readonly<Record<string, unknown>> = {
   lists: { code: "", friends: [], incoming: [], outgoing: [], blocked: [] },
   canRequest: { ok: false, code: "NO_ACCOUNT", message: "계정을 찾을 수 없어요." },
   declineIncoming: false, incomingPeer: null, receiveRequest: "gone", receiveInvite: "silent", acceptedBy: false,
-  retiredCodes: [], residuePairs: [], invites: [], takeInvite: null, takeInviteFrom: null, friendPeers: [], inboxCount: { requests: 0, invites: 0 },
+  retiredCodes: [], residuePairs: [], invites: [], takeInvite: null, takeInviteFrom: null, friendPeers: [], namedPeers: [], refreshMany: 0, inboxCount: { requests: 0, invites: 0 },
 };
 
 export class FriendStore {
@@ -351,6 +351,36 @@ export class FriendStore {
   refresh(userId: string, nickname: string) {
     for (const t of ["fr_friends", "fr_in", "fr_out", "fr_blocks"]) this.sql.exec(`UPDATE ${t} SET nickname = ? WHERE user_id = ?`, nickname, userId);
   }
+  /**
+   * FRIEND-SYNC-1: everyone whose name this account shows in its friend list or its pending requests, with the name
+   * stored here (server-only: the ids are never returned to clients). `friend`: listed as a friend.
+   */
+  namedPeers(): { userId: string; code: string; nickname: string; friend: boolean }[] {
+    const out: { userId: string; code: string; nickname: string; friend: boolean }[] = [];
+    const seen = new Set<string>();
+    const q: [string, boolean][] = [
+      ["SELECT user_id, code, nickname FROM fr_friends ORDER BY nickname", true],
+      ["SELECT user_id, code, nickname FROM fr_in", false],
+      ["SELECT user_id, code, nickname FROM fr_out WHERE declined_at IS NULL", false],
+    ];
+    for (const [sql, friend] of q)
+      for (const r of this.sql.exec<{ user_id: string; code: string; nickname: string }>(sql).toArray()) {
+        if (friend) out.push({ userId: r.user_id, code: r.code, nickname: r.nickname, friend });
+        else if (!seen.has(r.user_id)) out.push({ userId: r.user_id, code: r.code, nickname: r.nickname, friend });
+        seen.add(r.user_id);
+      }
+    return out;
+  }
+  /** FRIEND-SYNC-1: store the current names of these peers (only rows whose name differs are written). */
+  refreshMany(names: { userId: string; nickname: string }[]): number {
+    let n = 0;
+    for (const { userId, nickname } of names.slice(0, FRIEND_LIMITS.maxFriends * 2)) {
+      if (typeof userId !== "string" || typeof nickname !== "string" || !nickname) continue;
+      for (const t of ["fr_friends", "fr_in", "fr_out"]) this.sql.exec(`UPDATE ${t} SET nickname = ? WHERE user_id = ? AND nickname <> ?`, nickname, userId, nickname);
+      n++;
+    }
+    return n;
+  }
 
   /* ------------------------------------------------------------------- invites ------------------------------------------------------------------- */
 
@@ -466,10 +496,34 @@ export class FriendIndexStore {
   }
   /** Exact nickname match only (no partial search), at most 10. */
   search(nickname: string): Peer[] {
+    // "" is the key of an operator-reset name (FRIEND-SYNC-1): never searchable
+    if (!nameKey(nickname)) return [];
     return this.sql
       .exec<{ user_id: string; code: string; nickname: string }>("SELECT n.user_id, c.code, n.nickname FROM names n JOIN codes c ON c.user_id = n.user_id WHERE n.name_key = ? LIMIT 10", nameKey(nickname))
       .toArray()
       .map((r) => ({ userId: r.user_id, code: r.code, nickname: r.nickname }));
+  }
+  /**
+   * FRIEND-SYNC-1: the current nickname of each account (null = not listed, "" = no nickname). One query for a whole friend list, so
+   * a friend's new name shows on the next list load without any fan-out to every friend's object.
+   */
+  names(userIds: string[]): (string | null)[] {
+    const ids = userIds.filter((id) => typeof id === "string").slice(0, 500);
+    if (!ids.length) return [];
+    const got = new Map<string, string>();
+    for (let i = 0; i < ids.length; i += 90) {
+      const part = ids.slice(i, i + 90);
+      for (const r of this.sql.exec<{ user_id: string; nickname: string }>(`SELECT user_id, nickname FROM names WHERE user_id IN (${part.map(() => "?").join(",")})`, ...part).toArray()) got.set(r.user_id, r.nickname);
+    }
+    return ids.map((id) => got.get(id) ?? null);
+  }
+  /**
+   * FRIEND-SYNC-1: the account's name changed outside the profile page (an operator's nickname reset): `null` is stored
+   * as "" (friend lists show the neutral label) and is never matched by a search. Only for accounts that have a code.
+   */
+  rename(userId: string, nickname: string | null) {
+    if (!this.sql.exec("SELECT 1 FROM codes WHERE user_id = ?", userId).toArray().length) return;
+    this.sql.exec("INSERT OR REPLACE INTO names (user_id, name_key, nickname) VALUES (?, ?, ?)", userId, nickname === null ? "" : nameKey(nickname), nickname ?? "");
   }
   remove(userId: string) {
     this.sql.exec("DELETE FROM codes WHERE user_id = ?", userId);

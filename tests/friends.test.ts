@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { FRIEND_LIMITS, FriendIndexStore, FriendStore, Presence, normalizeCode, type FriendSql } from "../worker/src/friends";
-import { handleFriendRoute, INVITE_LOOKS, sendInvites, type FriendDeps, type FriendUser } from "../worker/src/friends-api";
+import { handleFriendRoute, INVITE_LOOKS, NO_NAME, sendInvites, type FriendDeps, type FriendUser } from "../worker/src/friends-api";
 
 /**
  * Friends & invites (I/J): the routes over real per-account SQLite stores (node:sqlite, the same SQL
@@ -51,7 +51,7 @@ function world() {
   };
   const deps: FriendDeps = {
     user,
-    index: { register: async (id, n) => index.register(id, n), lookup: async (c) => index.lookup(c), search: async (n) => index.search(n) },
+    index: { register: async (id, n) => index.register(id, n), lookup: async (c) => index.lookup(c), search: async (n) => index.search(n), names: async (ids) => index.names(ids) },
     limited: async () => false,
     now: () => clock.t,
   };
@@ -144,6 +144,61 @@ describe("친구 요청·수락·거절·취소·삭제", () => {
     }
     for (let i = 0; i < 30; i++) expect((await w.call("u_s", "POST", "/api/me/friends/request", { code: codes[i] })).status).toBe(200);
     expect((await w.call("u_s", "POST", "/api/me/friends/request", { code: codes[30] })).body.error.code).toBe("DAILY_LIMIT");
+  });
+});
+
+describe("FRIEND-SYNC-1: 친구 닉네임 변경 반영", () => {
+  it("친구·받은 요청·보낸 요청 목록이 다음 목록 조회에서 바뀐 닉네임을 보여 주고, 바뀐 행만 저장한다", async () => {
+    const w = world();
+    for (const [id, n] of [["u_a", "가"], ["u_b", "나"], ["u_c", "다"]]) w.add(id, n);
+    const [a, b, c] = [await w.codeOf("u_a"), await w.codeOf("u_b"), await w.codeOf("u_c")];
+    await w.call("u_a", "POST", "/api/me/friends/request", { code: b });
+    await w.call("u_b", "POST", "/api/me/friends/accept", { code: a });
+    await w.call("u_c", "POST", "/api/me/friends/request", { code: a }); // a: incoming from c
+    await w.call("u_b", "POST", "/api/me/friends/request", { code: c }); // b: outgoing to c
+    // b and c rename (profile page → index register with the kept code)
+    w.index.register("u_b", "새나");
+    w.index.register("u_c", "새다");
+    const la = (await w.call("u_a", "GET", "/api/me/friends")).body;
+    expect(la.friends.map((f: { nickname: string }) => f.nickname)).toEqual(["새나"]);
+    expect(la.incoming.map((f: { nickname: string }) => f.nickname)).toEqual(["새다"]);
+    const lb = (await w.call("u_b", "GET", "/api/me/friends")).body;
+    expect(lb.outgoing.map((f: { nickname: string }) => f.nickname)).toEqual(["새다"]);
+    // stored in a's own object: the next load needs no rewrite
+    const store = w.accounts.get("u_a")!.store;
+    expect(store.lists().friends.map((f) => f.nickname)).toEqual(["새나"]);
+    expect(store.refreshMany([{ userId: "u_b", nickname: "새나" }])).toBe(1);
+    expect(JSON.stringify([la, lb])).not.toMatch(/u_a|u_b|u_c/);
+  });
+  it("색인 조회가 실패하거나 색인에 없는 계정은 저장된 이름 그대로 목록을 보여 준다", async () => {
+    const w = world();
+    for (const [id, n] of [["u_a", "가"], ["u_b", "나"]]) w.add(id, n);
+    const [a, b] = [await w.codeOf("u_a"), await w.codeOf("u_b")];
+    await w.call("u_a", "POST", "/api/me/friends/request", { code: b });
+    await w.call("u_b", "POST", "/api/me/friends/accept", { code: a });
+    w.index.remove("u_b");
+    expect((await w.call("u_a", "GET", "/api/me/friends")).body.friends.map((f: { nickname: string }) => f.nickname)).toEqual(["나"]);
+    w.deps.index.names = async () => {
+      throw Error("down");
+    };
+    const r = await w.call("u_a", "GET", "/api/me/friends");
+    expect(r.status).toBe(200);
+    expect(r.body.friends.map((f: { nickname: string }) => f.nickname)).toEqual(["나"]);
+  });
+  it("운영자 닉네임 초기화(rename null)는 친구 목록에 '이름 없음'으로 보이고 닉네임 검색에 걸리지 않는다", async () => {
+    const w = world();
+    for (const [id, n] of [["u_a", "가"], ["u_b", "나쁜이름"]]) w.add(id, n);
+    const [a, b] = [await w.codeOf("u_a"), await w.codeOf("u_b")];
+    await w.call("u_a", "POST", "/api/me/friends/request", { code: b });
+    await w.call("u_b", "POST", "/api/me/friends/accept", { code: a });
+    w.index.rename("u_b", null);
+    expect((await w.call("u_a", "GET", "/api/me/friends")).body.friends.map((f: { nickname: string }) => f.nickname)).toEqual([NO_NAME]);
+    expect(w.index.search("나쁜이름")).toEqual([]);
+    expect(w.index.search(NO_NAME)).toEqual([]);
+    expect(w.index.search("")).toEqual([]);
+    // no code yet → nothing is listed
+    w.index.rename("u_none", "x");
+    expect(w.index.names(["u_none"])).toEqual([null]);
   });
 });
 
