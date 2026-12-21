@@ -59,8 +59,8 @@ function setup(on = true) {
 }
 
 describe("ONBOARDING-1 정책 (순수 규칙)", () => {
-  it("총 지급 한도는 320코인·10보석이고, 이미 보상이 있는 단계는 새 코인이 없다", () => {
-    expect(maxPayout()).toEqual({ coins: 320, gems: 10 });
+  it("총 지급 한도는 260코인·10보석이고, 이미 보상이 있는 단계는 새 코인이 없다", () => {
+    expect(maxPayout()).toEqual({ coins: 260, gems: 10 });
     for (const id of ["match", "daily", "puzzle", "starter"] as const) expect(MISSIONS.find((m) => m.id === id)).toMatchObject({ coins: 0, gems: 0 });
     expect(MISSIONS.filter((m) => m.coins === 0 && !m.existing)).toEqual([]);
   });
@@ -76,14 +76,14 @@ describe("ONBOARDING-1 정책 (순수 규칙)", () => {
 });
 
 describe("ONBOARDING-1 Worker 저장소", () => {
-  it("전부 달성하면 미션 보상 170코인 + 완료 보너스 150코인·10보석, 정확히 한 번", () => {
+  it("전부 달성하면 미션 보상 170코인 + 완료 보너스 90코인·10보석, 정확히 한 번", () => {
     const { store, econ, grants } = setup();
     const before = econ.balance();
     for (const id of MISSION_IDS) store.event(U, T0, id, T0 + 1000);
-    expect(econ.balance()).toEqual({ coins: before.coins + 320, gems: before.gems + 10 });
+    expect(econ.balance()).toEqual({ coins: before.coins + 260, gems: before.gems + 10 });
     // repeated delivery of every event (retries, two devices) pays nothing more
     for (const id of MISSION_IDS) expect(store.event(U, T0, id, T0 + 2000)).toEqual([]);
-    expect(econ.balance()).toEqual({ coins: before.coins + 320, gems: before.gems + 10 });
+    expect(econ.balance()).toEqual({ coins: before.coins + 260, gems: before.gems + 10 });
     expect(store.view(T0, T0 + 3000).completion.paid).toBe(true);
     expect(econ.verify().ok && grants.verify().ok).toBe(true);
   });

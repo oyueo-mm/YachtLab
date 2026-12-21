@@ -28,7 +28,7 @@
   ],
   "decisions": [
     {
-      "what": "기존 보상이 있는 단계는 새 코인 없이 체크만, 새 코인 최대 320코인·10보석, 기본 꺼짐",
+      "what": "기존 보상이 있는 단계는 새 코인 없이 체크만, 새 코인 최대 260코인·10보석, 기본 꺼짐",
       "why": "이중 지급·인플레이션 방지, OWNER 확정 전 활성화 금지",
       "ref": "docs/economy/ONBOARDING-MISSIONS-1.md, D-1501"
     }
@@ -59,5 +59,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-21T08:34:05Z"
+  "updated_at": "2026-12-21T08:59:01Z"
 }

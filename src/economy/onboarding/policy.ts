@@ -71,7 +71,7 @@ export const ONBOARDING_POLICY = {
   /** Missions count for this long after the account was created (members only, never a guest wallet). */
   windowMs: 14 * 86_400_000,
   /** Paid once when every mission is done inside the window. */
-  completion: { coins: 150, gems: 10 },
+  completion: { coins: 90, gems: 10 },
 } as const;
 
 export type OnboardingState = { v: 1; done: Partial<Record<MissionId, number>>; bonus: boolean };

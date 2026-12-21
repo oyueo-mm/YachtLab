@@ -27,7 +27,7 @@ const rows = Object.entries(PERSONAS).map(([id, p]) => {
   const recurring = Math.round(p.perDay * p.days);
   // missions are paid in proportion to the share finished; the completion bonus only when all are done
   const perMission = MISSIONS.reduce((s, m) => s + m.coins, 0);
-  const mission = Math.round(perMission * p.missions) + (p.missions >= 1 ? 150 : 0);
+  const mission = Math.round(perMission * p.missions) + (p.missions >= 1 ? 90 : 0);
   const gems = fixed.welcomeGems + a.gems + (p.missions >= 1 ? 10 : 0);
   const before = fixed.welcome + fixed.first3 + a.coins + recurring;
   const after = before + mission;

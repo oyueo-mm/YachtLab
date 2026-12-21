@@ -1,7 +1,7 @@
 {
   "version": "ONB-1",
   "maxPayout": {
-    "coins": 320,
+    "coins": 260,
     "gems": 10
   },
   "fixed": {
@@ -48,12 +48,12 @@
       "persona": "heavy",
       "label": "많이(매일)",
       "before": 2591,
-      "mission": 320,
-      "after": 2911,
-      "liftPct": 12.4,
+      "mission": 260,
+      "after": 2851,
+      "liftPct": 10,
       "gems": 33,
       "drawsBefore": 10.4,
-      "drawsAfter": 11.6
+      "drawsAfter": 11.4
     }
   ]
 }

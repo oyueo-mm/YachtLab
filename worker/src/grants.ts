@@ -113,7 +113,7 @@ export const GRANT_LIMITS: Record<GrantSource, { coins: number; gems: number; it
   suggestion: ADMIN_TECH_CAP,
   compensation: { coins: 10000, gems: 600, items: 3 },
   event: { coins: 1000, gems: 50, items: 1 },
-  // ONBOARDING-1 (proposal ONB-1): bounded by the policy total (320 coins, 10 gems); pays only while the Worker enables the source
+  // ONBOARDING-1 (proposal ONB-1): bounded by the policy total (260 coins, 10 gems); pays only while the Worker enables the source
   onboarding: { coins: 200, gems: 10, items: 0 },
 };
 /** Sources that only an authenticated operator call may use (never a client request). */
