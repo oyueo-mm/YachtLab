@@ -820,8 +820,8 @@ export class OnlineConnection {
     return this.sendNow({ t: "return" });
   }
   /** Host: match settings (mode and time limit). */
-  settings(mode: "turns" | "simultaneous", timeoutMs: number | null) {
-    return this.sendNow({ t: "settings", mode, timeoutMs });
+  settings(mode: "turns" | "simultaneous", timeoutMs: number | null, team = false) {
+    return this.sendNow({ t: "settings", mode, timeoutMs, ...(team ? { team } : {}) });
   }
   /** Host: hand the host role to another player. */
   transferHost(to: string) {

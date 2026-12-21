@@ -73,13 +73,14 @@ export const ROOM_LIMITS = {
 
 import { MAX_PLAYERS, ROUND_LIMITS, TURN_LIMITS } from "./wire";
 export { MAX_PLAYERS, ROUND_LIMITS, TURN_LIMITS };
-export type RoomSettings = { mode: "turns" | "simultaneous"; timeoutMs: number | null };
+export type RoomSettings = { mode: "turns" | "simultaneous"; timeoutMs: number | null; /** 2:2 팀전: 4인 방·순서대로 진행에서만. 점수 계산은 개인 그대로이고 팀 합산은 화면이 한다. */ team?: boolean };
 
 export function parseRoomSettings(value: unknown): RoomSettings | null {
   if (!isRecord(value)) return null;
   const { mode, timeoutMs } = value;
+  const team = (value as Record<string, unknown>).team === true;
   if (mode === "simultaneous" && typeof timeoutMs === "number" && ROUND_LIMITS.includes(timeoutMs)) return { mode, timeoutMs };
-  if (mode === "turns" && (timeoutMs === null || typeof timeoutMs === "number") && TURN_LIMITS.includes(timeoutMs)) return { mode, timeoutMs };
+  if (mode === "turns" && (timeoutMs === null || typeof timeoutMs === "number") && TURN_LIMITS.includes(timeoutMs)) return { mode, timeoutMs, ...(team ? { team } : {}) };
   return null;
 }
 
@@ -881,6 +882,7 @@ export class OnlineRoom {
     } else if (msg.t === "settings") {
       const settings = parseRoomSettings(msg);
       if (!settings) return fail(msg.mode === "simultaneous" ? "동시 진행은 라운드 제한 시간이 필요해요." : "지원하지 않는 제한 시간이에요.");
+      if (settings.team && this.state.seats !== 4) return fail("Team mode needs a 4-player room.");
       next = { ...this.record, settings };
     } else {
       if (!this.memberIds().includes(msg.to) || (this.record.departed ?? []).includes(msg.to)) return fail("방에 있는 사람에게만 넘길 수 있어요.");

@@ -106,6 +106,21 @@ describe("다인전 로비", () => {
     expect(h.allowed).toEqual([1]);
   });
 
+  it("2:2 팀전 설정: 4인 방·순서대로에서만, 다른 인원 방은 거절", async () => {
+    const h4 = harness(4);
+    const host4 = await h4.join("방장");
+    await h4.join("둘째");
+    await h4.send(host4, { t: "settings", mode: "turns", timeoutMs: null, team: true });
+    expect(host4.sock.last("lobby")!.lobby.settings).toEqual({ mode: "turns", timeoutMs: null, team: true });
+    h4.advance(400);
+    await h4.send(host4, { t: "settings", mode: "simultaneous", timeoutMs: 90_000, team: true });
+    expect(host4.sock.last("lobby")!.lobby.settings).toEqual({ mode: "simultaneous", timeoutMs: 90_000 });
+    const h6 = harness(6);
+    const host6 = await h6.join("방장");
+    await h6.send(host6, { t: "settings", mode: "turns", timeoutMs: null, team: true });
+    expect(host6.sock.last("error")).toBeTruthy();
+  });
+
   it("방장 이전과 방장 퇴장 시 자동 승계", async () => {
     const h = harness(4);
     const a = await h.join("하나");

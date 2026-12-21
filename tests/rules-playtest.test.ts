@@ -85,3 +85,14 @@ describe("팀전 플래그", () => {
     expect(teamModeEnabled()).toBe(true);
   });
 });
+
+import { teamifyResult } from "../src/rules/team-mode";
+describe("온라인 팀 결과", () => {
+  it("팀 합계로 승자·이름·팀 점수를 바꾼다", () => {
+    const seat = (id: string, total: number) => ({ id, name: id, card: {}, total });
+    const r = teamifyResult({ mode: "online", seats: [seat("a1", 30), seat("b1", 64), seat("a2", 50), seat("b2", 10)], winners: ["b1"] } as never);
+    expect(r.winners).toEqual(["a1", "a2"]);
+    expect(r.seats[1].teamPoints).toBe(74);
+    expect(r.seats[0].name).toContain("a1");
+  });
+});

@@ -4,6 +4,8 @@
  * 좌석 0,2 = 팀 A, 좌석 1,3 = 팀 B (차례: A1→B1→A2→B2). 아직 UI·온라인에 연결되지 않았다.
  */
 import { total } from "../engine";
+import { tr } from "../i18n/tm";
+import { seatTotal, type ResultInput } from "../match-result/model";
 import type { MultiGame } from "../multi-engine";
 
 export const TEAM_SEATS = 4;
@@ -28,3 +30,16 @@ export function teamStandings(state: Pick<MultiGame, "cards">): TeamStanding[] {
 /** 종료 후 승리 팀 목록(무승부면 두 팀) */
 export const winningTeams = (state: MultiGame): TeamId[] =>
   state.done ? teamStandings(state).filter((r) => r.rank === 1).map((r) => r.team) : [];
+
+/** 4좌석 결과를 팀전 표시로 바꾼다(좌석 순서 = 차례 순서). 점수·보상은 건드리지 않고 이름·순위·승자만 팀 기준으로 한다. */
+export function teamifyResult(input: ResultInput): ResultInput {
+  if (input.seats.length !== TEAM_SEATS) return input;
+  const points = ([0, 1] as TeamId[]).map((t) => seatsOf(t).reduce((s, i) => s + seatTotal(input.seats[i]), 0));
+  const top = Math.max(...points);
+  const winners = ([0, 1] as TeamId[]).flatMap((t) => (points[t] === top ? seatsOf(t).map((i) => input.seats[i].id) : []));
+  return {
+    ...input,
+    winners,
+    seats: input.seats.map((seat, i) => ({ ...seat, name: (teamOf(i) === 0 ? tr("A팀") : tr("B팀")) + " · " + seat.name, teamPoints: points[teamOf(i)] })),
+  };
+}
