@@ -8,6 +8,7 @@ import type { Route } from "../routes";
 import { loadBox, loadNotices, markRead, messageKey, noticeKey, readSet, type MailboxBox, type MailItem, type MailNotice } from "./mailbox-client";
 import "./engagement.css";
 import "./mailbox.css";
+import { tr } from "../i18n/tm";
 
 /**
  * UI-3 통합 보관함 (`#mailbox`, D-380~389): 전체 · 선물 · 공지 · 알림 in one place, plus the redeem-code form.
@@ -20,17 +21,17 @@ import "./mailbox.css";
  */
 type Tab = "all" | "gift" | "notice" | "alert";
 const TABS: { id: Tab; label: string; Icon: typeof Bell }[] = [
-  { id: "all", label: "전체", Icon: Bell },
-  { id: "gift", label: "선물", Icon: Gift },
-  { id: "notice", label: "공지", Icon: Megaphone },
-  { id: "alert", label: "알림", Icon: Bell },
+  { id: "all", label: tr("전체"), Icon: Bell },
+  { id: "gift", label: tr("선물"), Icon: Gift },
+  { id: "notice", label: tr("공지"), Icon: Megaphone },
+  { id: "alert", label: tr("알림"), Icon: Bell },
 ];
 const TAB_KEY = "yachtlab.mailbox-tab.v1";
-const NOTICE_KIND: Record<string, string> = { notice: "공지", maintenance: "점검", update: "업데이트", event: "이벤트" };
-const MESSAGE_KIND: Record<string, string> = { sanction: "계정 안내", suggestion: "제안 채택", "suggestion-update": "제안 답변", notice: "운영 메시지", reward: "선물 안내" };
+const NOTICE_KIND: Record<string, string> = { notice: tr("공지"), maintenance: tr("점검"), update: tr("업데이트"), event: "이벤트" };
+const MESSAGE_KIND: Record<string, string> = { sanction: tr("계정 안내"), suggestion: tr("제안 채택"), "suggestion-update": tr("제안 답변"), notice: tr("운영 메시지"), reward: tr("선물 안내") };
 const DAY = 86_400_000;
 const fmt = (n: number) => n.toLocaleString(localeTag());
-const amount = (coins: number, gems: number) => [coins ? `${fmt(coins)}코인` : "", gems ? `보석 ${fmt(gems)}` : ""].filter(Boolean).join(" · ");
+const amount = (coins: number, gems: number) => [coins ? tr("{p0}코인", { p0: fmt(coins) }) : "", gems ? tr("보석 {p0}", { p0: fmt(gems) }) : ""].filter(Boolean).join(" · ");
 const day = (t: number | null) => (t ? new Date(t).toLocaleDateString(localeTag(), { timeZone: "Asia/Seoul" }) : "");
 
 type Entry =
@@ -122,28 +123,28 @@ export default function MailboxPage({ server, go }: { server: string | null; go:
   };
   const got = (v: RewardsView) => {
     const g = v.granted ?? [];
-    return g.length ? `${amount(g.reduce((a, x) => a + x.coins, 0), g.reduce((a, x) => a + x.gems, 0))}을(를) 받았어요.` : "받을 선물이 없어요.";
+    return g.length ? tr("{p0}을(를) 받았어요.", { p0: amount(g.reduce((a, x) => a + x.coins, 0), g.reduce((a, x) => a + x.gems, 0)) }) : tr("받을 선물이 없어요.");
   };
   const toggle = (e: Entry) => {
     setOpen(open === e.key ? null : e.key);
     if (e.type !== "gift" && !read.has(e.key)) void markRead(server, [e.key]);
   };
 
-  if (!server) return <section className="eng mbx"><h1>보관함</h1><p className="eng-muted">온라인 서버에 연결되어 있지 않아요.</p></section>;
+  if (!server) return <section className="eng mbx"><h1>{tr("보관함")}</h1><p className="eng-muted">{tr("온라인 서버에 연결되어 있지 않아요.")}</p></section>;
   const nothingOn = !noticesOn && !member;
   return (
     <section className="eng mbx" aria-labelledby="mbx-title">
       <header className="mbx-head">
-        <h1 id="mbx-title">보관함</h1>
-        {unreadKeys.length > 0 && <button type="button" className="eng-btn mbx-readall" onClick={() => void markRead(server, unreadKeys)}><CheckCheck size={16} aria-hidden="true" /> 모두 읽기</button>}
+        <h1 id="mbx-title">{tr("보관함")}</h1>
+        {unreadKeys.length > 0 && <button type="button" className="eng-btn mbx-readall" onClick={() => void markRead(server, unreadKeys)}><CheckCheck size={16} aria-hidden="true" /> {tr("모두 읽기")}</button>}
       </header>
       {msg && <p className={msg.error ? "eng-error" : "eng-note"} role={msg.error ? "alert" : "status"}>{msg.text}</p>}
       <div className="mbx-layout">
-        <nav className="mbx-tabs" role="tablist" aria-label="보관함 분류">
+        <nav className="mbx-tabs" role="tablist" aria-label={tr("보관함 분류")}>
           {TABS.map(({ id, label, Icon }) => (
             <button key={id} type="button" role="tab" id={`mbx-tab-${id}`} aria-selected={tab === id} aria-controls="mbx-panel" onClick={() => setTab(id)}>
               <Icon size={16} aria-hidden="true" /><span>{label}</span>
-              {counts[id] > 0 && <b className="mbx-count" aria-label={`읽지 않음 ${counts[id]}개`}>{counts[id] > 99 ? "99+" : counts[id]}</b>}
+              {counts[id] > 0 && <b className="mbx-count" aria-label={tr("읽지 않음 {p0}개", { p0: counts[id] })}>{counts[id] > 99 ? "99+" : counts[id]}</b>}
             </button>
           ))}
         </nav>
@@ -153,13 +154,13 @@ export default function MailboxPage({ server, go }: { server: string | null; go:
           ) : <>
             {(tab === "gift" || tab === "all") && giftsOn && !giftsOff && claimable.length > 1 && (
               <div className="mbx-bulk">
-                <span><Gift size={16} aria-hidden="true" /> 받을 선물 {claimable.length}개 · {amount(claimable.reduce((a, g) => a + g.coins, 0), claimable.reduce((a, g) => a + g.gems, 0))}</span>
-                <button type="button" className="eng-btn primary" disabled={busy} onClick={() => void act(() => claimReward(server, "all"), got)}>모두 받기</button>
+                <span><Gift size={16} aria-hidden="true" /> {tr("받을 선물")} {claimable.length}{tr("개 ·")} {amount(claimable.reduce((a, g) => a + g.coins, 0), claimable.reduce((a, g) => a + g.gems, 0))}</span>
+                <button type="button" className="eng-btn primary" disabled={busy} onClick={() => void act(() => claimReward(server, "all"), got)}>{tr("모두 받기")}</button>
               </div>
             )}
-            {tab === "gift" && member && !giftsOn && <p className="eng-muted">선물 기능은 준비 중이에요.</p>}
-            {tab === "gift" && giftsOff && <p className="eng-muted">선물 기능은 준비 중이에요.</p>}
-            {tab === "notice" && !noticesOn && <p className="eng-muted">공지사항은 준비 중이에요.</p>}
+            {tab === "gift" && member && !giftsOn && <p className="eng-muted">{tr("선물 기능은 준비 중이에요.")}</p>}
+            {tab === "gift" && giftsOff && <p className="eng-muted">{tr("선물 기능은 준비 중이에요.")}</p>}
+            {tab === "notice" && !noticesOn && <p className="eng-muted">{tr("공지사항은 준비 중이에요.")}</p>}
             {(tab === "alert" || tab === "gift") && !member && <SignInGate server={server} canSignIn={canSignIn} />}
             {shown.length > 0 ? (
               <ul className="mbx-list">
@@ -175,7 +176,7 @@ export default function MailboxPage({ server, go }: { server: string | null; go:
           </>}
         </div>
       </div>
-      <p className="mbx-foot eng-muted">받은 선물·읽은 알림은 90일 뒤 정리돼요. 친구 요청은 친구 메뉴에서 확인해요.</p>
+      <p className="mbx-foot eng-muted">{tr("받은 선물·읽은 알림은 90일 뒤 정리돼요. 친구 요청은 친구 메뉴에서 확인해요.")}</p>
     </section>
   );
 }
@@ -217,12 +218,12 @@ function Row({ entry: e, open, unread, busy, onToggle, onClaim, go }: {
       <li className={"mbx-row mbx-gift" + (unread && !expired ? " unread" : "") + (expired ? " expired" : "")}>
         <span className="mbx-icon" aria-hidden="true"><Gift size={18} /></span>
         <span className="mbx-main">
-          <span className="mbx-kind">선물{expired ? " · 만료" : soon ? " · 곧 만료" : ""}</span>
+          <span className="mbx-kind">{tr("선물")}{expired ? tr(" · 만료") : soon ? tr(" · 곧 만료") : ""}</span>
           <strong>{g.label}</strong>
-          <span className="mbx-meta">{amount(g.coins, g.gems)}{g.expiresAt ? ` · ${day(g.expiresAt)}${expired ? " 만료" : "까지"}` : " · 기한 없음"}</span>
+          <span className="mbx-meta">{amount(g.coins, g.gems)}{g.expiresAt ? ` · ${day(g.expiresAt)}${expired ? tr(" 만료") : tr("까지")}` : tr(" · 기한 없음")}</span>
           {e.message?.body && <span className="mbx-text eng-body">{e.message.body}</span>}
         </span>
-        {expired ? <span className="mbx-chip">만료</span> : <button type="button" className="eng-btn primary mbx-claim" disabled={busy} onClick={() => onClaim(g.txId)}>받기</button>}
+        {expired ? <span className="mbx-chip">{tr("만료")}</span> : <button type="button" className="eng-btn primary mbx-claim" disabled={busy} onClick={() => onClaim(g.txId)}>{tr("받기")}</button>}
       </li>
     );
   }
@@ -230,20 +231,20 @@ function Row({ entry: e, open, unread, busy, onToggle, onClaim, go }: {
   const m = e.type === "message" ? e.message : null;
   const title = n ? n.title : m!.title;
   const body = n ? n.body : m!.body;
-  const kind = n ? NOTICE_KIND[n.kind] ?? "공지" : MESSAGE_KIND[m!.kind] ?? "알림";
-  const link: { label: string; route: Route } | null = m?.kind === "suggestion" || m?.kind === "suggestion-update" ? { label: "제안 및 건의 보기", route: "suggestions" } : null;
+  const kind = n ? NOTICE_KIND[n.kind] ?? tr("공지") : MESSAGE_KIND[m!.kind] ?? tr("알림");
+  const link: { label: string; route: Route } | null = m?.kind === "suggestion" || m?.kind === "suggestion-update" ? { label: tr("제안 및 건의 보기"), route: "suggestions" } : null;
   return (
     <li className={"mbx-row" + (unread ? " unread" : "") + (n?.important ? " important" : "")}>
       <span className="mbx-icon" aria-hidden="true">{n ? <Megaphone size={18} /> : <Bell size={18} />}</span>
       <button type="button" className="mbx-main mbx-toggle" aria-expanded={open} onClick={onToggle}>
-        <span className="mbx-kind">{kind}{n?.important ? " · 중요" : ""}{unread && <span className="sr-only"> · 읽지 않음</span>}</span>
+        <span className="mbx-kind">{kind}{n?.important ? tr(" · 중요") : ""}{unread && <span className="sr-only"> {tr("· 읽지 않음")}</span>}</span>
         <strong>{title}</strong>
-        <span className="mbx-meta">{day(e.at)}{m?.expiresAt ? ` · ${day(m.expiresAt)}까지` : ""}</span>
+        <span className="mbx-meta">{day(e.at)}{m?.expiresAt ? tr(" · {p0}까지", { p0: day(m.expiresAt) }) : ""}</span>
       </button>
       <ChevronRight size={16} className="mbx-chevron" aria-hidden="true" />
       {open && (
         <div className="mbx-detail">
-          {body ? <p className="eng-body">{body}</p> : <p className="eng-muted">내용이 없어요.</p>}
+          {body ? <p className="eng-body">{body}</p> : <p className="eng-muted">{tr("내용이 없어요.")}</p>}
           {link && <button type="button" className="eng-btn" onClick={() => go(link.route)}>{link.label}</button>}
         </div>
       )}
@@ -252,15 +253,15 @@ function Row({ entry: e, open, unread, busy, onToggle, onClaim, go }: {
 }
 
 function Empty({ tab, member }: { tab: Tab; member: boolean }) {
-  const text: Record<Tab, string> = { all: "보관함이 비어 있어요.", gift: member ? "받을 선물이 없어요." : "", notice: "새 공지가 없어요.", alert: member ? "새 알림이 없어요." : "" };
+  const text: Record<Tab, string> = { all: tr("보관함이 비어 있어요."), gift: member ? tr("받을 선물이 없어요.") : "", notice: tr("새 공지가 없어요."), alert: member ? tr("새 알림이 없어요.") : "" };
   return text[tab] ? <p className="mbx-empty eng-muted">{text[tab]}</p> : null;
 }
 
 function SignInGate({ server, canSignIn }: { server: string; canSignIn: boolean }) {
   return (
     <div className="mbx-gate">
-      <p>로그인하면 운영 선물과 알림을 받을 수 있어요.</p>
-      {canSignIn ? <button type="button" className="eng-btn primary" onClick={() => void startSignInOrGuide(server)}>로그인</button> : <a className="eng-btn" href="#account">계정 설정</a>}
+      <p>{tr("로그인하면 운영 선물과 알림을 받을 수 있어요.")}</p>
+      {canSignIn ? <button type="button" className="eng-btn primary" onClick={() => void startSignInOrGuide(server)}>{tr("로그인")}</button> : <a className="eng-btn" href="#account">{tr("계정 설정")}</a>}
     </div>
   );
 }
@@ -270,19 +271,19 @@ function RedeemCard({ enabled, busy, onRedeem }: { enabled: boolean; busy: boole
   const [code, setCode] = useState("");
   return (
     <section className="mbx-code" aria-labelledby="mbx-code-title">
-      <h2 id="mbx-code-title"><Ticket size={16} aria-hidden="true" /> 교환 코드</h2>
+      <h2 id="mbx-code-title"><Ticket size={16} aria-hidden="true" /> {tr("교환 코드")}</h2>
       <form className="mbx-code-form" onSubmit={(e) => {
         e.preventDefault();
         const c = code.trim();
         if (!enabled || !c || busy) return;
         void onRedeem(c).then((ok) => ok && setCode(""));
       }}>
-        <label className="sr-only" htmlFor="mbx-redeem">교환 코드</label>
+        <label className="sr-only" htmlFor="mbx-redeem">{tr("교환 코드")}</label>
         <input id="mbx-redeem" value={code} maxLength={40} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="done"
-          placeholder={enabled ? "코드 입력" : "준비 중이에요"} disabled={!enabled || busy} onChange={(e) => setCode(e.target.value)} />
-        <button type="submit" className="eng-btn" disabled={!enabled || busy || !code.trim()}>사용</button>
+          placeholder={enabled ? tr("코드 입력") : tr("준비 중이에요")} disabled={!enabled || busy} onChange={(e) => setCode(e.target.value)} />
+        <button type="submit" className="eng-btn" disabled={!enabled || busy || !code.trim()}>{tr("사용")}</button>
       </form>
-      <p className="eng-muted">코드는 계정당 한 번만 쓸 수 있어요.</p>
+      <p className="eng-muted">{tr("코드는 계정당 한 번만 쓸 수 있어요.")}</p>
     </section>
   );
 }
@@ -292,7 +293,7 @@ function History({ view }: { view: RewardsView }) {
   if (!done.length) return null;
   return (
     <details className="mbx-history">
-      <summary>최근 받은 보상 {done.length}개</summary>
+      <summary>{tr("최근 받은 보상")} {done.length}{tr("개")}</summary>
       <ul>{done.map((g) => <li key={g.txId}><span>{g.label}</span><span>{amount(g.coins, g.gems)}</span></li>)}</ul>
     </details>
   );
@@ -310,29 +311,29 @@ function Sanctions({ server }: { server: string }) {
   }, [server]);
   useEffect(() => load(), [load]);
   if (!sanctions.length) return null;
-  const KIND: Record<string, string> = { warning: "경고", nickname_reset: "닉네임 초기화", restrict: "이용 제한", suspend: "이용 정지" };
-  const STATUS: Record<string, string> = { submitted: "접수", reviewing: "검토 중", accepted: "인용", rejected: "기각" };
+  const KIND: Record<string, string> = { warning: tr("경고"), nickname_reset: tr("닉네임 초기화"), restrict: tr("이용 제한"), suspend: tr("이용 정지") };
+  const STATUS: Record<string, string> = { submitted: tr("접수"), reviewing: tr("검토 중"), accepted: tr("인용"), rejected: tr("기각") };
   return (
-    <Box title="이용 제한 안내">
+    <Box title={tr("이용 제한 안내")}>
       {note && <p className="eng-note" role="status">{note}</p>}
       <ul className="eng-mail">{sanctions.map((s) => {
         const a = appeals.filter((x) => x.sanction_id === s.id);
         return (
           <li key={s.id}>
-            <b>{KIND[s.kind] ?? s.kind}</b> <span className="eng-muted">{s.liftedAt ? "해제됨" : s.until ? `${day(s.until)}까지` : s.kind === "suspend" ? "무기한" : ""}</span>
-            <p className="eng-body">사유: {s.reason}</p>
-            {a.map((x) => <p key={x.id} className="eng-note">이의제기 {STATUS[x.status] ?? x.status}{x.answer ? ` — ${x.answer}` : ""}</p>)}
+            <b>{KIND[s.kind] ?? s.kind}</b> <span className="eng-muted">{s.liftedAt ? tr("해제됨") : s.until ? tr("{p0}까지", { p0: day(s.until) }) : s.kind === "suspend" ? tr("무기한") : ""}</span>
+            <p className="eng-body">{tr("사유:")} {s.reason}</p>
+            {a.map((x) => <p key={x.id} className="eng-note">{tr("이의제기")} {STATUS[x.status] ?? x.status}{x.answer ? ` — ${x.answer}` : ""}</p>)}
             {appeal?.id === s.id ? (
               <form className="eng-form" onSubmit={(e) => {
                 e.preventDefault();
                 api(server, "/api/me/appeals", { body: { sanctionId: s.id, text: appeal.text } })
-                  .then(() => { setAppeal(null); setNote("이의제기가 접수됐어요."); load(); })
+                  .then(() => { setAppeal(null); setNote(tr("이의제기가 접수됐어요.")); load(); })
                   .catch((err) => setNote((err as Error).message));
               }}>
-                <textarea aria-label="이의제기 내용" required minLength={10} maxLength={2000} value={appeal.text} onChange={(e) => setAppeal({ id: s.id, text: e.target.value })} />
-                <div className="eng-row"><button type="button" className="eng-btn" onClick={() => setAppeal(null)}>취소</button><button className="eng-btn primary">제출</button></div>
+                <textarea aria-label={tr("이의제기 내용")} required minLength={10} maxLength={2000} value={appeal.text} onChange={(e) => setAppeal({ id: s.id, text: e.target.value })} />
+                <div className="eng-row"><button type="button" className="eng-btn" onClick={() => setAppeal(null)}>{tr("취소")}</button><button className="eng-btn primary">{tr("제출")}</button></div>
               </form>
-            ) : !s.liftedAt && !a.some((x) => x.status === "submitted" || x.status === "reviewing") && <button type="button" className="eng-btn" onClick={() => setAppeal({ id: s.id, text: "" })}>이의제기</button>}
+            ) : !s.liftedAt && !a.some((x) => x.status === "submitted" || x.status === "reviewing") && <button type="button" className="eng-btn" onClick={() => setAppeal({ id: s.id, text: "" })}>{tr("이의제기")}</button>}
           </li>
         );
       })}</ul>

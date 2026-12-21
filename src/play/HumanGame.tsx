@@ -53,6 +53,7 @@ import { GUEST_LOOK } from "../economy/live/catalog";
 import { BoardFx, SynergyFx } from "./BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./Looks";
 import { BoardSplitter } from "../ui/BoardSplitter";
+import { tr } from "../i18n/tm";
 
 /**
  * Human vs AI. All choices (difficulty, names, who starts, AI pace) come from the setup screen;
@@ -116,7 +117,7 @@ export default function HumanGame({
   const [mobileScoreOpen, setMobileScoreOpen] = useState(false);
   const [pending, setPending] = useState<PendingAction>(null);
   const pausedRef = useRef(false);
-  const record = useRef(newReplay(state, seatPlayers(humanSeat), "요트 대국", 2));
+  const record = useRef(newReplay(state, seatPlayers(humanSeat), tr("요트 대국"), 2));
   /** Start of the current game (for this device's match record). */
   const startedAt = useRef(Date.now());
   const statTier = aiTier(algorithm);
@@ -144,7 +145,7 @@ export default function HumanGame({
     record.current = updated;
     const next = updated.finalState;
     if (next.done && !before.done) {
-      void saveReplay(updated).catch((e) => setError("기보 자동 저장 실패: " + errorText(e)));
+      void saveReplay(updated).catch((e) => setError(tr("기보 자동 저장 실패: ") + errorText(e)));
       // This device's record (profile/stats). Trust level: client-reported, never server-verified.
       const mine = total(next.cards[humanSeat]),
         theirs = total(next.cards[aiSeat]);
@@ -176,7 +177,7 @@ export default function HumanGame({
       if (held) {
         setOffline({ status: "queued" });
         const actions = updated.frames.flatMap((f) => (f.action ? [f.action] : []));
-        void submitOfflineGame(onlineServerUrl(), held, { mode: "ai", players: 2, seat: humanSeat, difficulty: Math.max(0, aiTiers.indexOf(aiTier(algorithm) ?? "매우 쉬움")), actions }).then(setOffline);
+        void submitOfflineGame(onlineServerUrl(), held, { mode: "ai", players: 2, seat: humanSeat, difficulty: Math.max(0, aiTiers.indexOf(aiTier(algorithm) ?? tr("매우 쉬움"))), actions }).then(setOffline);
       } else if (offlineRewardsOn()) setOffline(noTicketOutcome());
     }
     if (action.type === "roll") setRollEvent((n) => n + 1);
@@ -234,7 +235,7 @@ export default function HumanGame({
     setOffline(null);
     const fresh = createGame(ticket.current?.seed ?? newSeed(), true);
     stateRef.current = fresh;
-    record.current = newReplay(fresh, seatPlayers(seat), "요트 대국", 2);
+    record.current = newReplay(fresh, seatPlayers(seat), tr("요트 대국"), 2);
     startedAt.current = Date.now();
     setHumanSeat(seat);
     setState(fresh);
@@ -252,7 +253,7 @@ export default function HumanGame({
   const guarded = (action: Exclude<PendingAction, null>) => (inProgress ? setPending(action) : action.run());
   const can = !suspended && state.player === humanSeat && !state.done && !busy && !rolling;
   // The AI's turn is shown on the roll button itself (no separate spinner): thinking, throwing, then writing the score.
-  const aiStatus = busy && !state.done ? (rolling ? "AI 굴리는 중…" : aiPreviewCategory !== null || state.player === humanSeat ? "AI 점수 기록 중" : "AI 생각 중…") : null;
+  const aiStatus = busy && !state.done ? (rolling ? tr("AI 굴리는 중…") : aiPreviewCategory !== null || state.player === humanSeat ? tr("AI 점수 기록 중") : tr("AI 생각 중…")) : null;
   const gesture = useThrowGesture(can && state.rolls < 3 && !allDiceHeld(state), () => act({ type: "roll" }));
   const yachtReady = useYachtReady(state.dice, state.rolls, state.player === humanSeat && !state.done && state.cards[humanSeat].yacht === undefined);
   // The dice keep the recorder's skin while a record moment is on (NEXT-2 §7), then follow the turn.
@@ -291,22 +292,22 @@ export default function HumanGame({
               }}
             >
               <History size={16} />
-              기보 보기
+              {tr("기보 보기")}
             </button>
             {!state.done && <>
             <button
               className="text-button"
-              onClick={() => guarded({ title: "새 경기를 시작할까요?", message: "진행 중인 경기는 기록되지 않고 같은 설정으로 새 경기를 시작해요." + leaveNote(ticket.current), confirmLabel: "재대결", run: restart })}
+              onClick={() => guarded({ title: tr("새 경기를 시작할까요?"), message: tr("진행 중인 경기는 기록되지 않고 같은 설정으로 새 경기를 시작해요.") + leaveNote(ticket.current), confirmLabel: tr("재대결"), run: restart })}
             >
               <RotateCcw size={15} />
-              재대결
+              {tr("재대결")}
             </button>
             <button
               className="text-button"
-              onClick={() => guarded({ title: "설정을 바꿀까요?", message: "진행 중인 경기를 그만두고 상세 설정 화면으로 이동해요." + leaveNote(ticket.current), confirmLabel: "설정 변경", run: onChangeSetup })}
+              onClick={() => guarded({ title: tr("설정을 바꿀까요?"), message: tr("진행 중인 경기를 그만두고 상세 설정 화면으로 이동해요.") + leaveNote(ticket.current), confirmLabel: tr("설정 변경"), run: onChangeSetup })}
             >
               <SlidersHorizontal size={15} />
-              설정 변경
+              {tr("설정 변경")}
             </button>
             </>}
           </div>
@@ -317,12 +318,12 @@ export default function HumanGame({
                 <span>{labels[seat]}</span>
                 <strong>
                   <ScoreTotal value={total(state.cards[seat])} />
-                  <small>점</small>
+                  <small>{tr("점")}</small>
                 </strong>
               </div>
             ))}
             <div className="round">
-              <span>라운드</span>
+              <span>{tr("라운드")}</span>
               <strong>
                 {state.round}
                 <small>/ 12</small>
@@ -330,7 +331,7 @@ export default function HumanGame({
             </div>
             <BonusChip card={state.cards[humanSeat]} />
           </div>
-          <section className={"game-board throw-tray" + (state.rolls === 0 ? " dice-ready" : "") + (can && nearYacht(state.dice, state.rolls, state.cards[humanSeat]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label="게임 보드" {...gesture}>
+          <section className={"game-board throw-tray" + (state.rolls === 0 ? " dice-ready" : "") + (can && nearYacht(state.dice, state.rolls, state.cards[humanSeat]) ? " yacht-near" : "") + theme.className} style={theme.style} ref={boardRef} aria-label={tr("게임 보드")} {...gesture}>
             <Celebrate value={celebration} />
             <ZeroScoreToast notice={zeroNotice} onDone={clearZero} />
             <BonusMoments scope={String(state.seed ?? 0)} players={state.cards.map((c, i) => ({ id: "s" + i, name: labels[i], card: c, mine: i === humanSeat, look: i === humanSeat ? look : null }))} />
@@ -340,10 +341,10 @@ export default function HumanGame({
             <div className="board-top">
               <span className="turn-indicator">
                 <i />
-                {state.done ? "경기 종료" : mine ? "나의 차례" : "AI의 차례"}
+                {state.done ? tr("경기 종료") : mine ? tr("나의 차례") : tr("AI의 차례")}
               </span>
               <span>
-                <span className="board-round">라운드 {Math.min(12, state.round)}/12 · </span>굴림 <b>{state.rolls}</b> / 3
+                <span className="board-round">{tr("라운드")} {Math.min(12, state.round)}/12 · </span>{tr("굴림")} <b>{state.rolls}</b> / 3
               </span>
             </div>
             <DiceArea
@@ -366,10 +367,10 @@ export default function HumanGame({
             <div className="roll-area">
               <button className={"primary roll-button" + (aiStatus ? " ai-turn" : "")} disabled={!can || state.rolls >= 3 || allDiceHeld(state)} aria-live={aiStatus ? "polite" : undefined} onClick={() => act({ type: "roll" })}>
                 <Dices size={20} />
-                {aiStatus ?? (state.rolls === 0 ? "주사위 굴리기" : "다시 굴리기")}
-                {!aiStatus && <span>{3 - state.rolls}회 남음</span>}
+                {aiStatus ?? (state.rolls === 0 ? tr("주사위 굴리기") : tr("다시 굴리기"))}
+                {!aiStatus && <span>{3 - state.rolls}{tr("회 남음")}</span>}
               </button>
-              <p>{!state.done && mine && !rolling && state.rolls === 3 ? "점수 칸을 선택하세요" : ""}</p>
+              <p>{!state.done && mine && !rolling && state.rolls === 3 ? tr("점수 칸을 선택하세요") : ""}</p>
             </div>
             {caption && (
               <p className="ai-action-status" role="status">
@@ -377,7 +378,7 @@ export default function HumanGame({
               </p>
             )}
             {modelStatus && <p className="ai-action-status" role="status">
-              <BrandMark /> {modelStatus} <button type="button" className="secondary" onClick={() => skipTrial.current?.()}>준비 취소</button>
+              <BrandMark /> {modelStatus} <button type="button" className="secondary" onClick={() => skipTrial.current?.()}>{tr("준비 취소")}</button>
             </p>}
             {state.done && (
               <p className="offline-reward" role="status">
@@ -390,16 +391,16 @@ export default function HumanGame({
                 {...(state.winner === humanSeat ? winEffect(look, record.current.metadata.id) : null)}
                 actions={{
                   onRematch: restart,
-                  rematchLabel: "한 번 더 플레이",
+                  rematchLabel: tr("한 번 더 플레이"),
                   reviewSlot: <ReviewLauncher source={() => fromReplay(record.current)} label={t("review.detailOpen")} />,
                   shareSlot: <ShareResultButton facts={{
                     outcome: state.winner === "draw" ? "draw" : state.winner === humanSeat ? "win" : "lose",
                     me: { name: config.humanName, total: total(state.cards[humanSeat]), yachts: state.cards[humanSeat].yacht === 50 ? 1 : 0 },
                     opponent: { name: aiName, total: total(state.cards[aiSeat]), yachts: state.cards[aiSeat].yacht === 50 ? 1 : 0 },
-                    kind: "AI 대전 · " + aiName.replace(/^AI · /, ""),
+                    kind: tr("AI 대전 · ") + aiName.replace(/^AI · /, ""),
                   }} />,
                   onHome: onLeave,
-                  homeLabel: "나가기",
+                  homeLabel: tr("나가기"),
                 }} />
             )}
           </section>
@@ -419,20 +420,20 @@ export default function HumanGame({
                 setRetry((n) => n + 1);
               }}
             >
-              AI 다시 계산
+              {tr("AI 다시 계산")}
             </button>
           )}
           {/* Research detail: only for research models chosen in advanced settings, not the public levels. */}
           {last && !isPublicLevel && (
             <details className="decision-details">
               <summary>
-                AI의 마지막 판단
+                {tr("AI의 마지막 판단")}
                 <ChevronRight size={14} />
               </summary>
               <DecisionView decision={last} />
             </details>
           )}
-          <p className="keyboard-note sr-only">키보드로 순서 변경: 주사위에 초점을 두고 Alt + 좌우 방향키</p>
+          <p className="keyboard-note sr-only">{tr("키보드로 순서 변경: 주사위에 초점을 두고 Alt + 좌우 방향키")}</p>
         </div>
         <Scoreboard state={state} labels={labels} tones={humanSeat === 0 ? ["me", "opp"] : ["opp", "me"]} order={[humanSeat, aiSeat]} round={state.round} selectPlayer={humanSeat} select={can ? recordScore : undefined} previewCategory={aiPreviewCategory}
           selected={keys.picked} onConfirm={keys.picked ? () => recordScore(keys.picked!) : undefined} onClear={() => keys.setPicked(null)} />
@@ -453,7 +454,7 @@ export default function HumanGame({
         open={!!pending}
         title={pending?.title ?? ""}
         message={pending?.message ?? ""}
-        confirmLabel={pending?.confirmLabel ?? "확인"}
+        confirmLabel={pending?.confirmLabel ?? tr("확인")}
         onCancel={() => setPending(null)}
         onConfirm={() => {
           const run = pending?.run;

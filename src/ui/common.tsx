@@ -1,6 +1,7 @@
 import { LoaderCircle } from "lucide-react";
 import { names, type Category } from "../engine";
 import { type Decision } from "../ai";
+import { tr } from "../i18n/tm";
 
 /** Small UI helpers shared by the game and lab screens (moved verbatim from App.tsx). */
 export const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -51,7 +52,7 @@ export function NumberField({
 export function Thinking() {
   return (
     <span className="thinking">
-      <LoaderCircle size={15} className="spin" /> AI가 계산하고 있습니다
+      <LoaderCircle size={15} className="spin" /> {tr("AI가 계산하고 있습니다")}
     </span>
   );
 }
@@ -71,20 +72,20 @@ export function DecisionView({ decision: d }: { decision: Decision }) {
     <div className="decision-view">
       <strong>
         {d.type === "score"
-          ? `${names[d.category]} 기록`
-          : `${d.ids.length}개 고정, ${5 - d.ids.length}개 다시 굴리기`}
+          ? tr("{p0} 기록", { p0: names[d.category] })
+          : tr("{p0}개 고정, {p1}개 다시 굴리기", { p0: d.ids.length, p1: 5 - d.ids.length })}
       </strong>
       <p>{d.note}</p>
       {d.candidates.length > 0 && (
         <>
           <div className="value-label">
             {fullGame
-              ? "전체 게임 기대 최종점수"
+              ? tr("전체 게임 기대 최종점수")
               : probability
-                ? "정책 확률"
+                ? tr("정책 확률")
                 : d.note.includes("기댓점수") || d.note.includes("현재 얻는")
-                  ? "점수 / 기댓점수"
-                  : "근사 효용"}{" "}
+                  ? tr("점수 / 기댓점수")
+                  : tr("근사 효용")}{" "}
             <b>{format(d.value)}</b>
           </div>
           <div className="candidates">
@@ -94,10 +95,10 @@ export function DecisionView({ decision: d }: { decision: Decision }) {
                 <strong>{format(c.value)}</strong>
                 {fullGame && (
                   <small className="candidate-gap">
-                    최선 대비 −{Math.max(0, d.value - c.value).toFixed(2)}
+                    {tr("최선 대비 −")}{Math.max(0, d.value - c.value).toFixed(2)}
                   </small>
                 )}
-                {c.visits !== undefined && <small>{c.visits}회 방문</small>}
+                {c.visits !== undefined && <small>{c.visits}{tr("회 방문")}</small>}
               </div>
             ))}
           </div>

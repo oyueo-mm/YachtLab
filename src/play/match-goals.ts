@@ -1,6 +1,7 @@
 import { categories, upper, type Card, type Category } from "../engine";
 import { ACHIEVEMENTS, ECONOMY, questById } from "../economy/live/config";
 import { questReward, type QuestSlot } from "../economy/live/rewards";
+import { tr } from "../i18n/tm";
 
 /**
  * MULTI-ENGAGEMENT (D-670…): what a player can still reach in the match they are playing, and what leaving now
@@ -91,7 +92,7 @@ export function questChances(profile: GoalProfile, card: Card): { label: string;
       if (!advances) return;
       const completes = slot.progress + 1 >= def.count;
       const { coins, gems } = questReward(period, index);
-      out.push({ label: `${period === "daily" ? "일일" : "주간"} · ${def.label}`, coins: completes ? coins : 0, gems: completes ? gems : 0, done: completes });
+      out.push({ label: `${period === "daily" ? tr("일일") : tr("주간")} · ${def.label}`, coins: completes ? coins : 0, gems: completes ? gems : 0, done: completes });
     });
   scan(profile.daily, "daily");
   scan(profile.weekly, "weekly");
@@ -126,21 +127,21 @@ export function matchGoals(input: GoalInput): Goal[] {
   if (ahead && rank > 1) {
     const gap = ahead.total - mine.total;
     // To move up it is enough to tie (ranks are shared); impossible even if the player in front scored nothing more → hidden.
-    if (gap <= gain) goals.push({ id: "rank", label: `${rank - 1}위까지 ${gap}점` });
+    if (gap <= gain) goals.push({ id: "rank", label: tr("{p0}위까지 {gap}점", { p0: rank - 1, gap }) });
   } else if (rank === 1 && input.players.filter((p) => (p.status ?? "active") === "active").length > 1) {
     const next = input.players.filter((p) => p.playerId !== input.me && (p.status ?? "active") === "active").sort((a, b) => b.total - a.total)[0];
     // a tie at the top is not a lead to defend (e.g. the first round, everyone on 0)
-    if (next && mine.total > next.total) goals.push({ id: "rank", label: `1위 지키기 · ${mine.total - next.total}점 앞` });
+    if (next && mine.total > next.total) goals.push({ id: "rank", label: tr("1위 지키기 · {total}점 앞", { total: mine.total - next.total }) });
   }
 
   const best = input.profile?.best ?? 0;
   if (best > 0) {
-    if (mine.total >= best) goals.push({ id: "best", label: `개인 최고 ${best}점 넘는 중` });
-    else if (mine.total + gain >= best) goals.push({ id: "best", label: `개인 최고 ${best}점까지 ${best - mine.total}점` });
+    if (mine.total >= best) goals.push({ id: "best", label: tr("개인 최고 {best}점 넘는 중", { best }) });
+    else if (mine.total + gain >= best) goals.push({ id: "best", label: tr("개인 최고 {best}점까지 {total}점", { best, total: best - mine.total }) });
   }
 
   const up = upper(mine.card);
-  if (up < UPPER_BONUS_AT && upperReachable(mine.card)) goals.push({ id: "bonus", label: `상단 보너스 +${UPPER_BONUS} · ${UPPER_BONUS_AT - up}점 남음` });
+  if (up < UPPER_BONUS_AT && upperReachable(mine.card)) goals.push({ id: "bonus", label: tr("상단 보너스 +{UPPER_BONUS} · {p1}점 남음", { UPPER_BONUS, p1: UPPER_BONUS_AT - up }) });
   return goals;
 }
 
@@ -170,15 +171,15 @@ export function resignFacts(input: GoalInput & { opponents?: number }): ResignFa
   const profile = input.profile;
   if (profile && mine && left > 0) {
     const coins = estimateCompletionCoins(profile, input.ai);
-    if (coins !== null) lines.push(`끝까지 마치면 경기 완료 보상 약 ${coins}코인`);
-    for (const q of questChances(profile, mine.card)) lines.push(q.done ? `끝까지 마치면 퀘스트 완료 가능 · ${q.label}${q.coins ? ` (${q.coins}코인${q.gems ? ` +${q.gems}보석` : ""})` : ""}` : `끝까지 마치면 퀘스트 진행 · ${q.label}`);
-    for (const a of achievementChances(profile, input.players.length)) lines.push(`끝까지 마치면 업적 달성 가능 · ${a}`);
+    if (coins !== null) lines.push(tr("끝까지 마치면 경기 완료 보상 약 {coins}코인", { coins }));
+    for (const q of questChances(profile, mine.card)) lines.push(q.done ? tr("끝까지 마치면 퀘스트 완료 가능 · {label}{p1}", { label: q.label, p1: q.coins ? tr(" ({coins}코인{p1})", { coins: q.coins, p1: q.gems ? ` +${q.gems}보석` : "" }) : "" }) : tr("끝까지 마치면 퀘스트 진행 · {label}", { label: q.label }));
+    for (const a of achievementChances(profile, input.players.length)) lines.push(tr("끝까지 마치면 업적 달성 가능 · {a}", { a }));
   }
   return {
     filled,
     left,
     lines,
     goals,
-    note: lines.length ? "예상이에요. 실제 지급은 경기 후 서버가 정해요(일일 한도·상대 조건 등). 이미 가진 재화는 그대로예요." : null,
+    note: lines.length ? tr("예상이에요. 실제 지급은 경기 후 서버가 정해요(일일 한도·상대 조건 등). 이미 가진 재화는 그대로예요.") : null,
   };
 }

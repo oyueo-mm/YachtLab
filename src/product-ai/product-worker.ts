@@ -7,6 +7,7 @@ import { productV5 } from "./models";
 import { initialize, type InitPhase, type Runtime } from "./runtime";
 import { analyzeMulti } from "../review/multi/analyze";
 import type { MultiReport, MultiReviewMatch } from "../review/multi/model";
+import { tr } from "../i18n/tm";
 
 export type Request =
   | { id: number; type: "decide"; position: Game }
@@ -47,7 +48,7 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
     if (data.type === "review") {
       const positions = data.unpairedFirstRolls ?? [];
       const total = data.steps.length + positions.length;
-      if (!total || total > 72) throw Error("분석할 수 있는 1:1 기보가 필요해요.");
+      if (!total || total > 72) throw Error(tr("분석할 수 있는 1:1 기보가 필요해요."));
       const values: Assessment[] = [];
       for (const situation of data.steps) {
         if (review!.signal.aborted) return;

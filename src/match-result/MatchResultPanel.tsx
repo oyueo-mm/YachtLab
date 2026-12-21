@@ -21,6 +21,7 @@ import { ReviewShareButton, shareFactsOf } from "../review/share/ReviewShare";
 import type { ReviewSource } from "../review/sources";
 import type { ReviewMatch } from "../review/model";
 import type { MultiReviewMatch } from "../review/multi/model";
+import { tr } from "../i18n/tm";
 type Analyzer = ComponentType<{ match: ReviewMatch | MultiReviewMatch; onStats: (stats: ReviewStats) => void }>;
 import "./match-result-a3.css";
 
@@ -186,12 +187,12 @@ export function MatchResultPanel({ input, actions, avatars = {}, sound = "accent
 
   return <>
     {shown && <button ref={trigger} type="button" className="secondary a3-result-reopen" onClick={() => setOpened(true)}>
-      <Trophy size={16} aria-hidden="true" /> {invitation ? "경기 결과 · 재대결 요청" : "경기 결과"}
+      <Trophy size={16} aria-hidden="true" /> {invitation ? tr("경기 결과 · 재대결 요청") : tr("경기 결과")}
     </button>}
     <dialog ref={dialog} className={`a3-result-dialog ${className}`} aria-labelledby={id} data-tone={tone} data-kind={summary.outcome.kind} data-drama={summary.drama ?? "none"} data-motion={level} data-effect={effect ? "item" : "default"}
       onCancel={(event) => { event.preventDefault(); setOpened(false); }}>
       <section className="a3-result">
-        <button type="button" className="icon-button a3-result-close" aria-label="결과 닫기" onClick={() => setOpened(false)}><X size={20} aria-hidden="true" /></button>
+        <button type="button" className="icon-button a3-result-close" aria-label={tr("결과 닫기")} onClick={() => setOpened(false)}><X size={20} aria-hidden="true" /></button>
         {opened && effect}
         {opened && !effect && level !== "none" && tone === "win" && <Burst grand={summary.drama === "grand-comeback" || summary.drama === "comeback"} lite={level === "lite"} />}
         {wantAnalysis && Analyzer && reviewSource && typeof reviewSource !== "string" && <Analyzer match={reviewSource} onStats={setAnalysed} />}
@@ -199,7 +200,7 @@ export function MatchResultPanel({ input, actions, avatars = {}, sound = "accent
         <Standings summary={summary} avatars={avatars} animate={opened && level !== "none"} solo={input.seats.length === 1} stats={stats} order={input.seats.map((seat) => seat.id)} />
         <Meta summary={summary} />
         {summary.highlights.length > 0 && (
-          <ul className="a3-highlights" aria-label="경기 하이라이트">
+          <ul className="a3-highlights" aria-label={tr("경기 하이라이트")}>
             {summary.highlights.map((h) => (
               <li key={h.id} data-kind={h.id}>{HIGHLIGHT_ICON[h.id]}{h.who && <span className="a3-who">{h.who}</span>}<b>{h.label}</b>{h.detail && <small>{h.detail}</small>}</li>
             ))}
@@ -226,16 +227,16 @@ function ReviewActions({ actions, input, stats }: { actions: ResultActions; inpu
       {hasReview && !input.spectator && you >= 0 && <ReviewShareButton facts={facts} />}
     </div>}
     <div className="a3-actions a3-main-actions">
-      {actions.rematchSlot ?? (actions.onRematch && <button type="button" className="primary" onClick={actions.onRematch}><RotateCcw size={16} aria-hidden="true" /> {actions.rematchLabel ?? "재대결"}</button>)}
-      {actions.onHome && <button type="button" className="secondary" onClick={actions.onHome}><Home size={16} aria-hidden="true" /> {actions.homeLabel ?? "홈으로"}</button>}
+      {actions.rematchSlot ?? (actions.onRematch && <button type="button" className="primary" onClick={actions.onRematch}><RotateCcw size={16} aria-hidden="true" /> {actions.rematchLabel ?? tr("재대결")}</button>)}
+      {actions.onHome && <button type="button" className="secondary" onClick={actions.onHome}><Home size={16} aria-hidden="true" /> {actions.homeLabel ?? tr("홈으로")}</button>}
     </div>
     {(actions.addFriend || actions.shareSlot || actions.onShare || actions.extra) && <div className="a3-actions a3-more-actions">
       {actions.addFriend && (
-        <button type="button" className="secondary" disabled={actions.addFriend.sent} onClick={actions.addFriend.onClick} aria-label={actions.addFriend.sent ? `${actions.addFriend.name} 님에게 친구 요청 보냄` : `${actions.addFriend.name} 님 친구 추가`}>
-          {actions.addFriend.sent ? <Check size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />} {actions.addFriend.sent ? "요청 보냄" : "친구 추가"}
+        <button type="button" className="secondary" disabled={actions.addFriend.sent} onClick={actions.addFriend.onClick} aria-label={actions.addFriend.sent ? tr("{name} 님에게 친구 요청 보냄", { name: actions.addFriend.name }) : tr("{name} 님 친구 추가", { name: actions.addFriend.name })}>
+          {actions.addFriend.sent ? <Check size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />} {actions.addFriend.sent ? tr("요청 보냄") : tr("친구 추가")}
         </button>
       )}
-      {actions.shareSlot ?? (actions.onShare && <button type="button" className="secondary" onClick={actions.onShare}><Share2 size={16} aria-hidden="true" /> 결과 공유</button>)}
+      {actions.shareSlot ?? (actions.onShare && <button type="button" className="secondary" onClick={actions.onShare}><Share2 size={16} aria-hidden="true" /> {tr("결과 공유")}</button>)}
       {actions.extra}
     </div>}
   </>;
@@ -247,7 +248,7 @@ function ResultHeader({ id, summary }: { id: string; summary: ResultSummary }) {
   return (
     <header className="a3-result-head">
       {icon && <span className="a3-result-icon">{icon}</span>}
-      {drama && drama !== "close" && <p className="a3-drama-ribbon">{drama === "grand-comeback" ? "대역전승" : drama === "comeback" ? "역전승" : "마지막 차례 역전"}</p>}
+      {drama && drama !== "close" && <p className="a3-drama-ribbon">{drama === "grand-comeback" ? tr("대역전승") : drama === "comeback" ? tr("역전승") : tr("마지막 차례 역전")}</p>}
       <h2 id={id}>{outcome.title}</h2>
       {outcome.subtitle && <p className="a3-result-sub">{outcome.subtitle}</p>}
     </header>
@@ -262,7 +263,7 @@ function Standings({ summary, avatars, animate, solo, stats, order }: { summary:
   const rows = summary.standings;
   const shared = (rank: number) => rows.filter((r) => r.rank === rank).length > 1;
   return (
-    <ol className={"a3-standings" + (solo ? " solo" : rows.length > 2 ? " multi" : " duel") + (rows.length > 8 ? " many" : "")} aria-label={solo ? "최종 점수" : "최종 순위"}>
+    <ol className={"a3-standings" + (solo ? " solo" : rows.length > 2 ? " multi" : " duel") + (rows.length > 8 ? " many" : "")} aria-label={solo ? tr("최종 점수") : tr("최종 순위")}>
       {rows.map((row) => {
         const index = order.indexOf(row.seat.id);
         const seatStats = stats.state === "ready" ? stats.seats[index] : undefined;
@@ -271,11 +272,11 @@ function Standings({ summary, avatars, animate, solo, stats, order }: { summary:
         return (
           <li key={row.seat.id} className={(row.you ? "you " : "") + (row.winner ? "winner " : "") + (row.seat.forfeited ? "forfeited" : "")}>
             <span className="a3-card-head">
-              {!solo && <span className="a3-rank" aria-label={`${shared(row.rank) ? "공동 " : ""}${row.rank}위`}>{row.rank}</span>}
+              {!solo && <span className="a3-rank" aria-label={tr("{p0}{rank}위", { p0: shared(row.rank) ? tr("공동 ") : "", rank: row.rank })}>{row.rank}</span>}
               <span className="a3-avatar" aria-hidden="true">{avatars[row.seat.id] ?? <i>{[...row.seat.name][0] ?? "?"}</i>}</span>
             </span>
             <span className="a3-name">
-              <b>{row.seat.name}{row.you && <small className="a3-you"> · 나</small>}</b>
+              <b>{row.seat.name}{row.you && <small className="a3-you"> {tr("· 나")}</small>}</b>
               {row.seat.title && <small className="a3-title">{row.seat.title}</small>}
               {row.seat.forfeited && <small className="a3-forfeit" data-reason={row.seat.forfeited}>{forfeitLabel(row.seat.forfeited)}</small>}
             </span>
@@ -297,12 +298,12 @@ function Standings({ summary, avatars, animate, solo, stats, order }: { summary:
 }
 function Score({ value, animate }: { value: number; animate: boolean }) {
   const shown = useCountUp(value, animate);
-  return <span className="a3-score"><span aria-hidden="true">{shown}</span><span className="sr-only">{value}점</span><small aria-hidden="true">점</small></span>;
+  return <span className="a3-score"><span aria-hidden="true">{shown}</span><span className="sr-only">{value}{tr("점")}</span><small aria-hidden="true">{tr("점")}</small></span>;
 }
 
 function Meta({ summary }: { summary: ResultSummary }) {
   if (!summary.duration) return null;
-  return <p className="a3-meta"><Clock size={14} aria-hidden="true" /> 경기 시간 {summary.duration}</p>;
+  return <p className="a3-meta"><Clock size={14} aria-hidden="true" /> {tr("경기 시간")} {summary.duration}</p>;
 }
 
 function Rewards({ view }: { view: ReturnType<typeof rewardView> }) {
@@ -315,41 +316,41 @@ function Rewards({ view }: { view: ReturnType<typeof rewardView> }) {
   const shownAch = achieved.slice(0, 3);
   const nothing = view.coins === 0 && view.gems === 0 && !view.grants.length && !moved.length && !achieved.length;
   return (
-    <section className="a3-rewards" aria-label="이번 경기 보상">
-      {nothing ? <p className="a3-reward-note" data-tone="info">이번 경기로 지급된 보상이 없어요.</p> : (
+    <section className="a3-rewards" aria-label={tr("이번 경기 보상")}>
+      {nothing ? <p className="a3-reward-note" data-tone="info">{tr("이번 경기로 지급된 보상이 없어요.")}</p> : (
         <>
           {(view.coins > 0 || view.gems > 0) && (
             <p className="a3-wallet">
-              {view.coins > 0 && <span><Coins size={16} aria-hidden="true" /> +{view.coins.toLocaleString()}코인</span>}
-              {view.gems > 0 && <span><Gem size={16} aria-hidden="true" /> +{view.gems.toLocaleString()}보석</span>}
-              <small>잔액 {view.balance.coins.toLocaleString()}코인 · {view.balance.gems.toLocaleString()}보석</small>
+              {view.coins > 0 && <span><Coins size={16} aria-hidden="true" /> +{view.coins.toLocaleString()}{tr("코인")}</span>}
+              {view.gems > 0 && <span><Gem size={16} aria-hidden="true" /> +{view.gems.toLocaleString()}{tr("보석")}</span>}
+              <small>{tr("잔액")} {view.balance.coins.toLocaleString()}{tr("코인 ·")} {view.balance.gems.toLocaleString()}{tr("보석")}</small>
             </p>
           )}
           {moved.length > 0 && (
-            <ul className="a3-progress" aria-label="이번 경기로 진행된 퀘스트">
+            <ul className="a3-progress" aria-label={tr("이번 경기로 진행된 퀘스트")}>
               {moved.map((q) => {
                 const total = Math.max(1, q.count);
                 const from = Math.min(100, (100 * q.previous) / total);
                 const to = Math.min(100, (100 * q.progress) / total);
                 return (
                   <li key={q.id} data-done={q.done ? "true" : undefined}>
-                    <span className="a3-q-name"><small>{q.period === "daily" ? "일일" : "주간"}</small> {q.label}</span>
+                    <span className="a3-q-name"><small>{q.period === "daily" ? tr("일일") : tr("주간")}</small> {q.label}</span>
                     <span className="a3-bar" role="progressbar" aria-label={q.label} aria-valuemin={0} aria-valuemax={q.count} aria-valuenow={q.progress}>
                       <i className="a3-bar-prev" style={{ width: `${from}%` }} />
                       <i className="a3-bar-gain" style={{ left: `${from}%`, width: `${to - from}%` }} />
                     </span>
                     <small className="a3-q-num">{q.previous} → {q.progress}/{q.count} <b>+{q.progress - q.previous}</b></small>
-                    {q.done && <span className="a3-q-done"><Check size={14} aria-hidden="true" /> 완료</span>}
+                    {q.done && <span className="a3-q-done"><Check size={14} aria-hidden="true" /> {tr("완료")}</span>}
                   </li>
                 );
               })}
             </ul>
           )}
           {shownAch.length > 0 && (
-            <ul className="a3-progress a3-ach" aria-label="이번 경기로 진행된 업적">
+            <ul className="a3-progress a3-ach" aria-label={tr("이번 경기로 진행된 업적")}>
               {shownAch.map((a) => (
                 <li key={a.id}>
-                  <span className="a3-q-name"><small>업적</small> {a.label}</span>
+                  <span className="a3-q-name"><small>{tr("업적")}</small> {a.label}</span>
                   <span className="a3-bar" role="progressbar" aria-label={a.label} aria-valuemin={0} aria-valuemax={a.count} aria-valuenow={a.progress}>
                     <i className="a3-bar-prev" style={{ width: `${Math.min(100, (100 * a.previous) / a.count)}%` }} />
                     <i className="a3-bar-gain" style={{ left: `${Math.min(100, (100 * a.previous) / a.count)}%`, width: `${Math.min(100, (100 * a.progress) / a.count) - Math.min(100, (100 * a.previous) / a.count)}%` }} />
@@ -357,13 +358,13 @@ function Rewards({ view }: { view: ReturnType<typeof rewardView> }) {
                   <small className="a3-q-num">{a.previous} → {a.progress}/{a.count} <b>+{a.progress - a.previous}</b></small>
                 </li>
               ))}
-              {achieved.length > shownAch.length && <li className="a3-more"><small>외 업적 {achieved.length - shownAch.length}개도 진행됐어요</small></li>}
+              {achieved.length > shownAch.length && <li className="a3-more"><small>{tr("외 업적")} {achieved.length - shownAch.length}{tr("개도 진행됐어요")}</small></li>}
             </ul>
           )}
           {view.grants.length > 0 && (
-            <ul className="a3-done" aria-label="새로 달성한 업적과 퀘스트 묶음">
+            <ul className="a3-done" aria-label={tr("새로 달성한 업적과 퀘스트 묶음")}>
               {view.grants.map((g) => (
-                <li key={g.label} data-kind={g.kind}>{g.kind === "achievement" ? <AchievementGrantIcon label={g.label} /> : <Award size={14} aria-hidden="true" />} {g.kind === "achievement" ? "업적" : "퀘스트 묶음"} · {g.kind === "achievement" ? g.label.replace(/^업적\s*·\s*/, "") : g.label}{g.coins > 0 ? ` +${g.coins}코인` : ""}{g.gems > 0 ? ` +${g.gems}보석` : ""}</li>
+                <li key={g.label} data-kind={g.kind}>{g.kind === "achievement" ? <AchievementGrantIcon label={g.label} /> : <Award size={14} aria-hidden="true" />} {g.kind === "achievement" ? tr("업적") : tr("퀘스트 묶음")} · {g.kind === "achievement" ? g.label.replace(/^업적\s*·\s*/, "") : g.label}{g.coins > 0 ? tr(" +{coins}코인", { coins: g.coins }) : ""}{g.gems > 0 ? tr(" +{gems}보석", { gems: g.gems }) : ""}</li>
               ))}
             </ul>
           )}

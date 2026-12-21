@@ -5,12 +5,13 @@ import type { ReviewSource } from "./sources";
 import type { MultiReviewMatch } from "./multi/model";
 import { isMultiSource } from "./multi/source";
 import { trackFeature } from "../analytics/play-stats";
+import { tr } from "../i18n/tm";
 
 type AnySource = ReviewSource | MultiReviewMatch;
 type DialogProps = { source: AnySource; close: () => void; position: { current: number } };
 
 /** `label`: the button text ("게임 리뷰" by default; a list row may use a shorter one). */
-export default function ReviewLauncher({ source, label = "게임 리뷰", className = "secondary" }: { source: () => AnySource | Promise<AnySource>; label?: string; className?: string }) {
+export default function ReviewLauncher({ source, label = tr("게임 리뷰"), className = "secondary" }: { source: () => AnySource | Promise<AnySource>; label?: string; className?: string }) {
   const visible = useContext(ActivityVisible);
   const [opened, open] = useState<{ source: AnySource; Dialog: ComponentType<DialogProps>; position: { current: number } } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -36,7 +37,7 @@ export default function ReviewLauncher({ source, label = "게임 리뷰", classN
     try {
       let match: AnySource;
       try { match = await source(); }
-      catch { match = "기보를 읽을 수 없어요. 원본 경기 기록은 그대로 저장돼 있어요."; }
+      catch { match = tr("기보를 읽을 수 없어요. 원본 경기 기록은 그대로 저장돼 있어요."); }
       const { default: Dialog } = (isMultiSource(match) ? await import("./multi/MultiReviewPage") : await import("./ReviewPage")) as { default: ComponentType<DialogProps> };
       open({ source: match, Dialog, position: { current: 0 } });
       trackFeature("review.open");
@@ -49,8 +50,8 @@ export default function ReviewLauncher({ source, label = "게임 리뷰", classN
   return (
     <>
       <button ref={trigger} type="button" className={className} disabled={loading} onClick={() => void show()}>{label}</button>
-      {loading && <span role="status">리뷰 화면을 불러오는 중…</span>}
-      {failed && <span role="alert">리뷰 화면을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.</span>}
+      {loading && <span role="status">{tr("리뷰 화면을 불러오는 중…")}</span>}
+      {failed && <span role="alert">{tr("리뷰 화면을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.")}</span>}
       {visible && opened && <opened.Dialog position={opened.position} source={opened.source} close={close} />}
     </>
   );

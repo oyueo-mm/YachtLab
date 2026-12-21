@@ -8,6 +8,7 @@ import { loadDP } from "./dp";
 import { compareStrategies } from "./strategy";
 import type { Choice } from "./dp";
 import { loadDistilled } from "./distilled";
+import { tr } from "./i18n/tm";
 export type Request =
   | {
       id: number;
@@ -87,7 +88,7 @@ self.onmessage = async ({ data: r }: MessageEvent<Request>) => {
         for (let j = i + 1; j < r.algorithms.length; j++)
           pairs.push([r.algorithms[i], r.algorithms[j]]);
       if (!pairs.length || r.games < 1 || r.games > 500)
-        throw Error("AI 2개 이상, 경기 수 1~500을 선택해주세요.");
+        throw Error(tr("AI 2개 이상, 경기 수 1~500을 선택해주세요."));
       const count = pairs.length * r.games;
       for (let game = 0; game < r.games; game++)
         for (const pair of pairs) {

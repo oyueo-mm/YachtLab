@@ -1,6 +1,7 @@
 import { applyStep, newDailyState, viewOf, type DailyState, type DailyStep, type DailyView } from "./game";
 import { fromHex } from "./sha256";
 import { commitmentOf, type DayKey } from "./tape";
+import { tr } from "../i18n/tm";
 
 /**
  * 지난 도전 다시 플레이: a closed day's key is public, so the replay runs entirely in this browser
@@ -10,7 +11,7 @@ import { commitmentOf, type DayKey } from "./tape";
 export type ArchiveDriver = { date: string; view(): DailyView; step(step: DailyStep): DailyView };
 export function archiveDriver(date: string, keyHex: string, commitment: string): ArchiveDriver {
   const key: DayKey | null = fromHex(keyHex);
-  if (!key || commitmentOf(key) !== commitment) throw Error("공개된 주사위 키가 확인값과 맞지 않아요.");
+  if (!key || commitmentOf(key) !== commitment) throw Error(tr("공개된 주사위 키가 확인값과 맞지 않아요."));
   let state: DailyState = newDailyState(date, key);
   return {
     date,

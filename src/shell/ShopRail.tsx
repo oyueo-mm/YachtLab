@@ -1,5 +1,6 @@
 import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { tr } from "../i18n/tm";
 
 /**
  * MOBILE-PERF-1 (D-1270): the shop's home lists every category as a rail (~400 cards, ~9,000 nodes on first paint; a phone at
@@ -80,10 +81,10 @@ export default function ShopRail({ label, children }: { label: string; children:
   return (
     <>
       <div className="shop-rail-nav">
-        <button type="button" className="icon-button" aria-label={label + " 이전 상품"} onClick={() => slide(-1)}><ChevronLeft aria-hidden="true" size={18} /></button>
-        <button type="button" className="icon-button" aria-label={label + " 다음 상품"} onClick={() => slide(1)}><ChevronRight aria-hidden="true" size={18} /></button>
+        <button type="button" className="icon-button" aria-label={label + tr(" 이전 상품")} onClick={() => slide(-1)}><ChevronLeft aria-hidden="true" size={18} /></button>
+        <button type="button" className="icon-button" aria-label={label + tr(" 다음 상품")} onClick={() => slide(1)}><ChevronRight aria-hidden="true" size={18} /></button>
       </div>
-      <ul className="item-grid shop-rail" ref={rail} aria-label={label + " 상품"}
+      <ul className="item-grid shop-rail" ref={rail} aria-label={label + tr(" 상품")}
         onPointerDown={(e) => {
           drag.current = e.pointerType === "mouse" && e.button === 0 ? { x: e.clientX, scroll: e.currentTarget.scrollLeft, active: false } : null;
         }}

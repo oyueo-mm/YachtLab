@@ -2,6 +2,7 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
+import { tr } from "../../i18n/tm";
 
 export type OrderEntry = { id: string; text: string; name: string; kind?: "emote" | "chat" };
 
@@ -9,15 +10,15 @@ function Chip({ entry, index, last, bar, onMove }: { entry: OrderEntry; index: n
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.id });
   return (
     <li ref={setNodeRef} className={(isDragging ? "dragging " : "") + (entry.kind ? "kind-" + entry.kind + " " : "") + (bar ? "in-bar" : "in-rest")} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 3 : undefined }}>
-      <button type="button" className="inv-order-grip" aria-label={`${entry.name} 순서 끌어서 바꾸기 (${index + 1}번째)`} {...attributes} {...listeners}>
+      <button type="button" className="inv-order-grip" aria-label={tr("{name} 순서 끌어서 바꾸기 ({p1}번째)", { name: entry.name, p1: index + 1 })} {...attributes} {...listeners}>
         <GripVertical size={14} aria-hidden="true" />
         <span className="inv-order-no" aria-hidden="true">{index + 1}</span>
         <span>{entry.text}</span>
       </button>
-      <button type="button" className="icon-button" aria-label={`${entry.name} 앞으로`} disabled={index === 0} onClick={() => onMove(-1)}>
+      <button type="button" className="icon-button" aria-label={tr("{name} 앞으로", { name: entry.name })} disabled={index === 0} onClick={() => onMove(-1)}>
         <ArrowUp size={14} />
       </button>
-      <button type="button" className="icon-button" aria-label={`${entry.name} 뒤로`} disabled={last} onClick={() => onMove(1)}>
+      <button type="button" className="icon-button" aria-label={tr("{name} 뒤로", { name: entry.name })} disabled={last} onClick={() => onMove(1)}>
         <ArrowDown size={14} />
       </button>
     </li>

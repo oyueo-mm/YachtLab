@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { useServerFeatures } from "./entries";
+import { tr } from "../i18n/tm";
 
 /**
  * ADMIN-1 "중요" notices as one dismissible banner (UI-1 slot for H-06-2). Shown only when the server
@@ -38,9 +39,9 @@ export function ImportantNotice({ server, onOpen }: { server: string | null; onO
   };
   return (
     <div className="ui1-notice" role="status">
-      <strong>{notice.kind === "maintenance" ? "점검" : "공지"}</strong>
+      <strong>{notice.kind === "maintenance" ? tr("점검") : tr("공지")}</strong>
       {onOpen ? <button type="button" className="text-button ui1-notice-title" onClick={onOpen}>{notice.title}</button> : <span className="ui1-notice-title">{notice.title}</span>}
-      <button type="button" className="icon-button" aria-label="공지 닫기" onClick={close}><X size={16} aria-hidden="true" /></button>
+      <button type="button" className="icon-button" aria-label={tr("공지 닫기")} onClick={close}><X size={16} aria-hidden="true" /></button>
     </div>
   );
 }

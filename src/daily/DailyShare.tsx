@@ -8,6 +8,7 @@ import { t } from "../i18n";
 import { copyText, shareStatName } from "../share/image-share";
 import { trackFeature } from "../analytics/play-stats";
 import { useCardShare } from "../share/useCardShare";
+import { tr } from "../i18n/tm";
 
 /** Daily result image (canvas, nothing uploaded) and text. No dice faces are shown (share.ts). */
 export const DAILY_SHARE_URL = SITE_URL + "?utm_source=share&utm_medium=daily_card&utm_campaign=organic#daily";
@@ -55,7 +56,7 @@ export function drawDailyCard(canvas: HTMLCanvasElement, input: ShareInput) {
   g.textAlign = "left";
   g.fillStyle = "#ffffff";
   g.font = font(800, 48);
-  g.fillText("오늘의 요트", 72, 118);
+  g.fillText(tr("오늘의 요트"), 72, 118);
   g.textAlign = "right";
   g.fillStyle = "#c9c9c9";
   g.font = font(600, 34);
@@ -68,12 +69,12 @@ export function drawDailyCard(canvas: HTMLCanvasElement, input: ShareInput) {
   g.fillText(String(input.score), W / 2, 420);
   g.fillStyle = "#e6e6e6";
   g.font = font(700, 40);
-  g.fillText("점", W / 2, 484);
+  g.fillText(tr("점"), W / 2, 484);
 
   // badges: the yacht, the upper bonus, or how far the upper section got
   const badges: { text: string; fill: string; ink: string }[] = [];
   if (yacht) badges.push({ text: "⭐ YACHT", fill: "#ffd166", ink: "#2a1d1d" });
-  badges.push(bonus ? { text: "BONUS +35", fill: "#3fa56b", ink: "#ffffff" } : { text: `상단 ${u}/63`, fill: "#3a3a3a", ink: "#d6d6d6" });
+  badges.push(bonus ? { text: "BONUS +35", fill: "#3fa56b", ink: "#ffffff" } : { text: tr("상단 {u}/63", { u }), fill: "#3a3a3a", ink: "#d6d6d6" });
   g.font = font(800, 36);
   const widths = badges.map((b) => g.measureText(b.text).width + 64);
   const gap = 20;
@@ -121,7 +122,7 @@ export function drawDailyCard(canvas: HTMLCanvasElement, input: ShareInput) {
 export function DailyShareButton({ input }: { input: Omit<ShareInput, "url"> }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" className="secondary share-result-button" onClick={() => setOpen(true)}><Share2 size={16} aria-hidden="true" /> 결과 공유</button>
+    <button type="button" className="secondary share-result-button" onClick={() => setOpen(true)}><Share2 size={16} aria-hidden="true" /> {tr("결과 공유")}</button>
     {open && <Sheet input={{ ...input, url: dailyShareUrl(input.date) }} onClose={() => setOpen(false)} />}
   </>;
 }
@@ -151,10 +152,10 @@ function Sheet({ input, onClose }: { input: ShareInput; onClose: () => void }) {
     ? <button type="button" className="primary" disabled={!s.ready} onClick={s.share}><Share2 size={16} aria-hidden="true" /> {t("share.btn.share")}</button>
     : s.caps.download ? <button type="button" className="primary" disabled={!s.ready} onClick={s.save}><Download size={16} aria-hidden="true" /> {t("share.btn.save")}</button> : null;
   return (
-    <dialog ref={dialog} className="modal share-sheet daily-share-sheet" aria-label="오늘의 요트 결과 공유" onCancel={(e) => { e.preventDefault(); onClose(); }}>
+    <dialog ref={dialog} className="modal share-sheet daily-share-sheet" aria-label={tr("오늘의 요트 결과 공유")} onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <div className="share-head">
-        <h2>결과 공유</h2>
-        <button type="button" className="icon-button" aria-label="닫기" onClick={onClose}><X size={18} /></button>
+        <h2>{tr("결과 공유")}</h2>
+        <button type="button" className="icon-button" aria-label={tr("닫기")} onClick={onClose}><X size={18} /></button>
       </div>
       <div className="daily-share-stage">
         <canvas ref={canvas} className="share-canvas daily-share-canvas" role="img" aria-label={shareSummary(input)} style={s.imgUrl ? { display: "none" } : undefined} />

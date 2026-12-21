@@ -5,6 +5,7 @@ import { useScoreFx } from "../score-fx";
 import { motionLevel } from "../settings";
 import { useBgmScene } from "../audio/useBgm";
 import "./match-result.css";
+import { tr } from "../i18n/tm";
 
 /** Presentation only. The game still owns settlement and rematch. Mount only for a finished match. */
 export function MatchResult({ title, children, actions, className = "", waiting, invitation = false, mood }: {
@@ -49,14 +50,14 @@ export function MatchResult({ title, children, actions, className = "", waiting,
 
   return <>
     {shown && <button ref={trigger} type="button" className="secondary match-result-reopen" onClick={() => setOpened(true)}>
-      <Trophy size={16} /> {invitation ? "경기 결과 · 재대결 요청" : "경기 결과"}
+      <Trophy size={16} /> {invitation ? tr("경기 결과 · 재대결 요청") : tr("경기 결과")}
     </button>}
     <dialog ref={dialog} className="match-result-dialog" aria-labelledby={id} onCancel={(event) => {
       event.preventDefault();
       setOpened(false);
     }}>
       <section className={"game-result " + className}>
-        <button type="button" className="icon-button match-result-close" aria-label="결과 닫기" onClick={() => setOpened(false)}><X size={20} /></button>
+        <button type="button" className="icon-button match-result-close" aria-label={tr("결과 닫기")} onClick={() => setOpened(false)}><X size={20} /></button>
         <Trophy size={25} aria-hidden="true" />
         <h2 id={id}>{title}</h2>
         {children}

@@ -28,6 +28,7 @@ import { Achievements, CollectionProgress, EquippedLooks, PinnedAchievements, Re
 import { useSoloRecords } from "../play/SoloGame";
 import { DailyProfileSection } from "../daily/DailyProfileStats";
 import { useScrollMemory } from "./scroll-memory";
+import { tr } from "../i18n/tm";
 
 /** The admin-only Worker origin's console (same rule as AdminMoved). */
 const adminHref = adminConsoleUrl;
@@ -91,7 +92,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
   const solo = useSoloRecords();
   const localName = useNickname();
   const nickname = account?.nickname ?? localName;
-  const shownName = nickname || "이름 없음";
+  const shownName = nickname || tr("이름 없음");
   // BUG-OFFLINE-PROGRESS (D-600): the account list plus this account's device games the server has not listed yet.
   const owner = signedIn ? session()?.split(".")[1] ?? null : null;
   const records = useMemo(() => mergeAccountRecords(signedIn ? remote : null, local, owner), [signedIn, remote, local, owner]);
@@ -124,7 +125,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
       }
       saveName(v.name);
       setEditing(false);
-      setMessage("닉네임을 바꿨어요.");
+      setMessage(tr("닉네임을 바꿨어요."));
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
     } finally {
@@ -137,7 +138,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
     try {
       const r = await importRecords(server, notImported, g.key);
       markImported(notImported.map((x) => x.recordId));
-      setMessage(`이 기기 기록 ${r.added}개를 계정에 연결했어요${r.skipped ? ` (이미 있던 ${r.skipped}개 제외)` : ""}. 기기 기록은 '기기 기록'으로 표시돼요.`);
+      setMessage(tr("이 기기 기록 {added}개를 계정에 연결했어요{p1}. 기기 기록은 '기기 기록'으로 표시돼요.", { added: r.added, p1: r.skipped ? tr(" (이미 있던 {skipped}개 제외)", { skipped: r.skipped }) : "" }));
       setRemote(await serverRecords(server));
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
@@ -148,7 +149,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
 
   return (
     <section className="profile" aria-labelledby="profile-title">
-      {accountSettings && <a className="text-button profile-back" href="#profile"><ChevronLeft size={15} aria-hidden="true" /> 프로필로</a>}
+      {accountSettings && <a className="text-button profile-back" href="#profile"><ChevronLeft size={15} aria-hidden="true" /> {tr("프로필로")}</a>}
       <header className="profile-head profile-hero">
         <span className="profile-avatar" aria-hidden="true"><ProfileAvatar look={snapshot?.look} me size={64} /></span>
         <div className="profile-id">
@@ -160,12 +161,12 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
                 void saveNick();
               }}
             >
-              <input aria-label="닉네임" value={draft} maxLength={40} autoFocus onChange={(e) => setDraft(e.target.value)} />
+              <input aria-label={tr("닉네임")} value={draft} maxLength={40} autoFocus onChange={(e) => setDraft(e.target.value)} />
               <button type="submit" className="primary" disabled={busy}>
-                저장
+                {tr("저장")}
               </button>
               <button type="button" className="secondary" onClick={() => setEditing(false)}>
-                취소
+                {tr("취소")}
               </button>
             </form>
           ) : (
@@ -174,7 +175,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
               <button
                 type="button"
                 className="icon-button"
-                aria-label="닉네임 바꾸기"
+                aria-label={tr("닉네임 바꾸기")}
                 onClick={() => {
                   setDraft(nickname);
                   setEditing(true);
@@ -186,13 +187,13 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
           )}
           {titleText && <p className={"profile-title-line player-title" + (titleCss ? " " + titleCss : "")}>{titleText}</p>}
           <p className="profile-meta">
-            <span className="profile-nick-note">{signedIn ? "계정 닉네임 · 모든 대전에 쓰여요" : "이 기기 닉네임 · 모든 대전에 쓰여요"}</span>
-            {Number.isFinite(firstPlay) && <span>{signedIn ? "가입" : "처음 플레이"} {date(firstPlay)}</span>}
+            <span className="profile-nick-note">{signedIn ? tr("계정 닉네임 · 모든 대전에 쓰여요") : tr("이 기기 닉네임 · 모든 대전에 쓰여요")}</span>
+            {Number.isFinite(firstPlay) && <span>{signedIn ? tr("가입") : tr("처음 플레이")} {date(firstPlay)}</span>}
           </p>
           {!accountSettings && <PinnedAchievements pins={pins} compact />}
           {!accountSettings && <StreakFacts snapshot={snapshot} />}
         </div>
-        {!accountSettings && <a className="icon-button profile-settings-link" href="#account" aria-label="설정" title="설정"><Settings size={18} aria-hidden="true" /></a>}
+        {!accountSettings && <a className="icon-button profile-settings-link" href="#account" aria-label={tr("설정")} title={tr("설정")}><Settings size={18} aria-hidden="true" /></a>}
       </header>
       {message && (
         <p className="profile-message" role="status">
@@ -213,18 +214,18 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
 
       {!accountSettings && !signedIn && (
         <p className="profile-signin-hint">
-          <span>{loginReady && server ? "로그인하면 기록이 계정에 저장되고 다른 기기에서도 볼 수 있어요." : "게스트 기록은 이 브라우저에만 있어요."}</span>
-          <a className="secondary" href="#account">{loginReady && server ? <><LogIn size={15} aria-hidden="true" /> 로그인</> : "계정 설정"}</a>
+          <span>{loginReady && server ? tr("로그인하면 기록이 계정에 저장되고 다른 기기에서도 볼 수 있어요.") : tr("게스트 기록은 이 브라우저에만 있어요.")}</span>
+          <a className="secondary" href="#account">{loginReady && server ? <><LogIn size={15} aria-hidden="true" /> {tr("로그인")}</> : tr("계정 설정")}</a>
         </p>
       )}
 
       {/* UI-3 (D-381): #account is the profile's settings area — game settings (sound, screen, controls, motion) and the account */}
-      {accountSettings && <h2 className="profile-section-title">게임 설정</h2>}
-      {accountSettings && <section className="profile-account profile-game-settings" aria-label="게임 설정">
-        <button type="button" className="secondary" onClick={openSettings}><SlidersHorizontal size={15} aria-hidden="true" /> 게임 설정 열기</button>
+      {accountSettings && <h2 className="profile-section-title">{tr("게임 설정")}</h2>}
+      {accountSettings && <section className="profile-account profile-game-settings" aria-label={tr("게임 설정")}>
+        <button type="button" className="secondary" onClick={openSettings}><SlidersHorizontal size={15} aria-hidden="true" /> {tr("게임 설정 열기")}</button>
       </section>}
-      {accountSettings && <h2 className="profile-section-title">계정 관리</h2>}
-      {accountSettings && !signedIn && <section id="profile-account-settings" tabIndex={-1} className="profile-account" aria-label="로그인">
+      {accountSettings && <h2 className="profile-section-title">{tr("계정 관리")}</h2>}
+      {accountSettings && !signedIn && <section id="profile-account-settings" tabIndex={-1} className="profile-account" aria-label={tr("로그인")}>
         <img className="login-brand" src={`${import.meta.env.BASE_URL}icons/yachtdicelab-wordmark.svg`} alt="YachtDiceLab" width="180" height="32" />
         {loginReady && server && inApp ? (
           <>
@@ -239,12 +240,12 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
           </>
         ) : loginReady && server ? (
           <>
-            <p className="profile-note">로그인하면 기록이 계정에 저장되고 다른 기기에서도 볼 수 있어요.</p>
+            <p className="profile-note">{tr("로그인하면 기록이 계정에 저장되고 다른 기기에서도 볼 수 있어요.")}</p>
             <button type="button" className="primary" onClick={() => void startSignIn(server).catch((e) => setMessage(e.message))}>
-              <LogIn size={16} /> Google로 로그인
+              <LogIn size={16} /> {tr("Google로 로그인")}
             </button>
-            <p className="profile-fine">Google 계정의 식별자만 사용하고 이메일·이름·사진은 받지 않아요.</p>
-            {LEGAL_VISIBLE && <p className="profile-fine profile-legal">로그인 전에 <a href="#terms">이용약관</a>과 <a href="#privacy">개인정보 처리방침</a>을 확인해 주세요.</p>}
+            <p className="profile-fine">{tr("Google 계정의 식별자만 사용하고 이메일·이름·사진은 받지 않아요.")}</p>
+            {LEGAL_VISIBLE && <p className="profile-fine profile-legal">{tr("로그인 전에")} <a href="#terms">{tr("이용약관")}</a>{tr("과")} <a href="#privacy">{tr("개인정보 처리방침")}</a>{tr("을 확인해 주세요.")}</p>}
           </>
         ) : server && loginStatus === "unreachable" ? (
           <>
@@ -252,46 +253,46 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
             <button type="button" className="secondary" onClick={() => void signInStatus(server).then(setLoginStatus)}>{t("profile.login.retry")}</button>
           </>
         ) : (
-          <p className="profile-note">회원 로그인은 준비 중이에요. 지금은 이 기기에만 기록이 저장돼요.</p>
+          <p className="profile-note">{tr("회원 로그인은 준비 중이에요. 지금은 이 기기에만 기록이 저장돼요.")}</p>
         )}
-        <p className="profile-fine">게스트 기록은 이 브라우저에만 있어요. 브라우저 데이터를 지우면 함께 사라져요.</p>
+        <p className="profile-fine">{tr("게스트 기록은 이 브라우저에만 있어요. 브라우저 데이터를 지우면 함께 사라져요.")}</p>
       </section>}
 
-      {accountSettings && signedIn && <section id="profile-account-settings" tabIndex={-1} className="profile-account" aria-label="계정">
+      {accountSettings && signedIn && <section id="profile-account-settings" tabIndex={-1} className="profile-account" aria-label={tr("계정")}>
             {notImported.length > 0 && (
               <button type="button" className="secondary" disabled={busy} onClick={() => void linkLocal()}>
-                이 기기 기록 {notImported.length}개 계정에 연결
+                {tr("이 기기 기록")} {notImported.length}{tr("개 계정에 연결")}
               </button>
             )}
             <div className="profile-account-actions">
               <button type="button" className="secondary" onClick={() => server && void signOut(server).catch(() => undefined)}>
-                <LogOut size={15} /> 로그아웃
+                <LogOut size={15} /> {tr("로그아웃")}
               </button>
               <button type="button" className="text-button" onClick={() => server && void signOut(server, true).catch(() => undefined)}>
-                모든 기기에서 로그아웃
+                {tr("모든 기기에서 로그아웃")}
               </button>
               <button
                 type="button"
                 className="text-button danger"
                 onClick={() =>
                   setConfirm({
-                    title: "계정을 삭제할까요?",
-                    message: "계정, 닉네임, 서버에 저장된 모든 경기 기록이 바로 삭제되고 되돌릴 수 없어요. 이 기기의 기록은 남아요.",
-                    confirmLabel: "계정 삭제",
-                    run: () => server && void deleteAccount(server).then(() => setMessage("계정을 삭제했어요.")).catch((e) => setMessage(e.message)),
+                    title: tr("계정을 삭제할까요?"),
+                    message: tr("계정, 닉네임, 서버에 저장된 모든 경기 기록이 바로 삭제되고 되돌릴 수 없어요. 이 기기의 기록은 남아요."),
+                    confirmLabel: tr("계정 삭제"),
+                    run: () => server && void deleteAccount(server).then(() => setMessage(tr("계정을 삭제했어요."))).catch((e) => setMessage(e.message)),
                   })
                 }
               >
-                <Trash2 size={15} /> 계정 삭제
+                <Trash2 size={15} /> {tr("계정 삭제")}
               </button>
             </div>
       </section>}
       {/* ADMIN-3: only for accounts the server confirms as administrators; opens the admin-only origin (D-451),
           where sign-in, the admin passkey and permissions are checked again. Nothing admin runs on this site. */}
       {signedIn && account?.admin === true && adminHref(server) && (
-        <section className="profile-admin-entry" aria-label="관리자">
+        <section className="profile-admin-entry" aria-label={tr("관리자")}>
           <button type="button" className="secondary" onClick={() => location.assign(adminHref(server)!)}>
-            <ShieldCheck size={15} /> 관리자 모드
+            <ShieldCheck size={15} /> {tr("관리자 모드")}
           </button>
         </section>
       )}
@@ -299,7 +300,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
         open={!!confirm}
         title={confirm?.title ?? ""}
         message={confirm?.message ?? ""}
-        confirmLabel={confirm?.confirmLabel ?? "확인"}
+        confirmLabel={confirm?.confirmLabel ?? tr("확인")}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           const run = confirm?.run;

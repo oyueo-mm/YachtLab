@@ -26,6 +26,7 @@ import {
   chance, popcount, gainOf, nextUpper, canonicalUpper, upperHeadroom, UPPER_CAP,
 } from "./kernel";
 import { PolicyPmfBank, creditTable, turnOutcomes, TurnScratch } from "./policy-pmf";
+import { tr } from "../i18n/tm";
 
 export const V5_VERSION = "v5-research-2026-11-25.1";
 const EPS = 1e-12;
@@ -192,7 +193,7 @@ export function decideFromStopValues(state: Game, mask: number, root: RootValues
     for (let i = HOLD_START[d0], end = HOLD_START[d0 + 1] - 1; i < end; i++) {
       const h = HOLD_LIST[i], kept = [...STATES[h]];
       const ids = state.dice.filter((die) => { const j = kept.indexOf(die.value); if (j < 0) return false; kept.splice(j, 1); return true; }).map((die) => die.id);
-      actions.push({ kind: "reroll", ids, label: "고정 " + (STATES[h].join("·") || "없음"), winCredit: ew[h], expectedFinal: ep[h] });
+      actions.push({ kind: "reroll", ids, label: tr("고정 ") + (STATES[h].join("·") || tr("없음")), winCredit: ew[h], expectedFinal: ep[h] });
     }
   }
   // stable lexicographic order; scores come first on exact ties (as in dp.ts)

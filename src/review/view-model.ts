@@ -3,6 +3,7 @@ import type { Assessment, Position, ReviewMatch, Value } from "./model";
 import { grades } from "./quality";
 import type { ReviewedAction, ReviewedRoll, ReviewReport } from "./report";
 import { aiSeatName, legacyServerAiName } from "../ai-display";
+import { tr } from "../i18n/tm";
 
 /**
  * Pure view model for the A5 review screen. Everything here is read from the C2 report
@@ -12,7 +13,7 @@ import { aiSeatName, legacyServerAiName } from "../ai-display";
 
 export type Grade = keyof typeof grades;
 export type Filter = "all" | "good" | "mistake" | "lucky" | "unlucky";
-export const filterLabels: Record<Filter, string> = { all: "전체", good: "좋은 판단", mistake: "실수", lucky: "행운", unlucky: "불운" };
+export const filterLabels: Record<Filter, string> = { all: tr("전체"), good: tr("좋은 판단"), mistake: tr("실수"), lucky: tr("행운"), unlucky: tr("불운") };
 export const goodGrades: readonly Grade[] = ["!!", "!", "★", "✓"];
 export const mistakeGrades: readonly Grade[] = ["?!", "?", "??"];
 export const gradeOrder: readonly Grade[] = ["!!", "!", "★", "✓", "?!", "?", "??"];
@@ -34,10 +35,10 @@ export function seatInfo(match: ReviewMatch): SeatInfo[] {
   const shown = (seat: 0 | 1) => (match.players[seat] === legacyServerAiName ? aiSeatName(legacyServerAiName) : match.players[seat]).trim();
   const duplicate = !match.solo && shown(0) === shown(1);
   return seats.map((seat) => {
-    const role = match.solo ? "1인" : simultaneous ? `${seat + 1}번 좌석` : seat === 0 ? "선공" : "후공";
+    const role = match.solo ? tr("1인") : simultaneous ? tr("{p0}번 좌석", { p0: seat + 1 }) : seat === 0 ? tr("선공") : tr("후공");
     // Archived server-AI matches carry the server's pre-1-G label; show it in the common "AI · 보통" format.
     const stored = match.players[seat] === legacyServerAiName ? aiSeatName(legacyServerAiName) : match.players[seat];
-    const name = stored || (match.solo ? "플레이어" : `플레이어 ${seat + 1}`);
+    const name = stored || (match.solo ? tr("플레이어") : tr("플레이어 {p0}", { p0: seat + 1 }));
     return {
       seat, name, role, display: duplicate ? `${name} (${role})` : name, me: match.me === seat,
       // D-060 seat colours: me red, opponent blue; without a known seat, seat 0 red and seat 1 blue.
@@ -55,8 +56,8 @@ export function choiceKey(action: Value["action"], position: Position) {
 export function choiceLabel(action: Value["action"], position: Position) {
   if (action.type === "score") return names[action.category];
   const kept = position.dice.filter(({ id }) => action.ids.includes(id)).map(({ value }) => value).sort();
-  if (kept.length === 5) return "모두 킵";
-  return kept.length ? `${kept.join("·")} 킵` : "모두 굴림";
+  if (kept.length === 5) return tr("모두 킵");
+  return kept.length ? tr("{p0} 킵", { p0: kept.join("·") }) : tr("모두 굴림");
 }
 
 export const scoreOf = (position: Position, category: Category) => score(position.dice.map(({ value }) => value), category);
@@ -202,9 +203,9 @@ export function signed(value: number, digits = 2) {
 }
 
 export const unassessedReason = {
-  automatic: "자동 기록",
-  "no-distinct-choice": "선택 차이 없음",
-  "model-unavailable": "분석 값 없음",
+  automatic: tr("자동 기록"),
+  "no-distinct-choice": tr("선택 차이 없음"),
+  "model-unavailable": tr("분석 값 없음"),
 } as const;
 
 /** Running decision loss of one seat after each of its assessed actions (the report's own cumulative value). */
@@ -216,8 +217,8 @@ export function lossSeries(report: ReviewReport, seat: number): SeriesPoint[] {
 
 /* ---------------------------------------------------------------- plain-language text (1-G) ---------------------------------------------------------------- */
 
-const metricName = (solo: boolean) => solo ? "기대 최종점수" : "승리점수율";
-const unitOf = (solo: boolean) => solo ? "점" : "%p";
+const metricName = (solo: boolean) => solo ? tr("기대 최종점수") : tr("승리점수율");
+const unitOf = (solo: boolean) => solo ? tr("점") : "%p";
 
 /**
  * One sentence comparing the actual choice with the recommendation. It only restates the report's own numbers
@@ -226,27 +227,27 @@ const unitOf = (solo: boolean) => solo ? "점" : "%p";
 export function decisionText(evaluation: ReviewedAction["evaluation"] | undefined, solo: boolean, same: boolean) {
   if (!evaluation) return undefined;
   if (evaluation.state === "unassessed") return {
-    automatic: "자동으로 기록된 행동이라 평가하지 않아요.",
-    "no-distinct-choice": "어떤 선택을 해도 결과가 같아 평가하지 않아요.",
-    "model-unavailable": "이 장면은 분석 값이 없어 평가하지 않아요.",
+    automatic: tr("자동으로 기록된 행동이라 평가하지 않아요."),
+    "no-distinct-choice": tr("어떤 선택을 해도 결과가 같아 평가하지 않아요."),
+    "model-unavailable": tr("이 장면은 분석 값이 없어 평가하지 않아요."),
   }[evaluation.reason];
-  if (evaluation.loss <= 1e-8) return same ? "추천과 같은 선택이에요." : "추천과 다른 선택이지만 평가는 같아요.";
-  return `추천 선택이 ${metricName(solo)}${solo ? "가" : "이"} ${evaluation.loss.toFixed(2)}${unitOf(solo)} 더 높았어요.`;
+  if (evaluation.loss <= 1e-8) return same ? tr("추천과 같은 선택이에요.") : tr("추천과 다른 선택이지만 평가는 같아요.");
+  return tr("추천 선택이 {p0}{p1} {p2}{p3} 더 높았어요.", { p0: metricName(solo), p1: solo ? tr("가") : tr("이"), p2: evaluation.loss.toFixed(2), p3: unitOf(solo) });
 }
 
 /** How one roll moved the criterion, separately from the decision before it. */
 export function rollText(roll: ReviewedRoll) {
-  const what = roll.kind === "first" ? "첫 굴림" : "재굴림";
-  if (Math.abs(roll.swing) < 0.005) return `${what}은 평균 수준이었어요.`;
-  return roll.swing > 0 ? `${what} 결과가 평균보다 좋았어요.` : `${what} 결과가 평균보다 나빴어요.`;
+  const what = roll.kind === "first" ? tr("첫 굴림") : tr("재굴림");
+  if (Math.abs(roll.swing) < 0.005) return tr("{what}은 평균 수준이었어요.", { what });
+  return roll.swing > 0 ? tr("{what} 결과가 평균보다 좋았어요.", { what }) : tr("{what} 결과가 평균보다 나빴어요.", { what });
 }
 
 export const metricHelp = {
-  accuracy: "추천 선택에 가까울수록 100에 가까워요.",
-  luck: (solo: boolean) => `주사위가 ${metricName(solo)}${solo ? "를" : "을"} 평균보다 얼마나 올리거나 내렸는지예요.`,
+  accuracy: tr("추천 선택에 가까울수록 100에 가까워요."),
+  luck: (solo: boolean) => tr("주사위가 {p0}{p1} 평균보다 얼마나 올리거나 내렸는지예요.", { p0: metricName(solo), p1: solo ? tr("를") : tr("을") }),
   value: (solo: boolean) => solo
-    ? "기대 최종점수: 지금부터 최선을 다했을 때 예상되는 최종 점수예요."
-    : "승리점수율: 승리 1, 무승부 0.5로 계산한 기대값이에요. 50%보다 높으면 유리해요. 단순 승리 확률과는 달라요.",
+    ? tr("기대 최종점수: 지금부터 최선을 다했을 때 예상되는 최종 점수예요.")
+    : tr("승리점수율: 승리 1, 무승부 0.5로 계산한 기대값이에요. 50%보다 높으면 유리해요. 단순 승리 확률과는 달라요."),
 };
 
 /* ---------------------------------------------------------------- score difference distribution ---------------------------------------------------------------- */

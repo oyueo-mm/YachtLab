@@ -7,6 +7,7 @@ import {
   type Action,
 } from "./engine";
 import { decide, type Algorithm, type Decision, type Options } from "./ai";
+import { tr } from "./i18n/tm";
 export type Frame = {
   state: Game;
   action: Action | null;
@@ -37,7 +38,7 @@ export function simulateFromState(
   let state = structuredClone(initialState);
   const seed = state.seed;
   const frames: Frame[] = [
-      { state, action: null, actor: state.player, label: "경기 준비" },
+      { state, action: null, actor: state.player, label: tr("경기 준비") },
     ],
     elapsed: [number, number] = [0, 0];
   const push = (action: Action, label: string, decision?: Decision) => {
@@ -47,12 +48,12 @@ export function simulateFromState(
   };
   if (pendingRoll && !state.done) {
     if (state.rolls < 1 || state.rolls >= 3)
-      throw Error("이어갈 재굴림이 없습니다.");
-    push({ type: "roll" }, "고정 상태를 유지한 재굴림");
+      throw Error(tr("이어갈 재굴림이 없습니다."));
+    push({ type: "roll" }, tr("고정 상태를 유지한 재굴림"));
   }
   while (!state.done) {
     if (!state.rolls) {
-      push({ type: "roll" }, "첫 번째 굴림");
+      push({ type: "roll" }, tr("첫 번째 굴림"));
       continue;
     }
     const actor = state.player,
@@ -60,12 +61,12 @@ export function simulateFromState(
       d = decide(state, algorithms[actor], { ...options, opponentAlgorithm: algorithms[1 - actor] });
     elapsed[actor] += performance.now() - start;
     if (d.type === "score")
-      push({ type: "score", category: d.category }, "점수 기록", d);
+      push({ type: "score", category: d.category }, tr("점수 기록"), d);
     else {
-      push({ type: "hold", ids: d.ids }, "주사위 고정", d);
-      push({ type: "roll" }, "다시 굴리기");
+      push({ type: "hold", ids: d.ids }, tr("주사위 고정"), d);
+      push({ type: "roll" }, tr("다시 굴리기"));
     }
-    if (frames.length > 220) throw Error("경기 행동 제한 초과");
+    if (frames.length > 220) throw Error(tr("경기 행동 제한 초과"));
   }
   return { seed, algorithms, frames, elapsed };
 }

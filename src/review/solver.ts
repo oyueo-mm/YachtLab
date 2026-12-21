@@ -3,6 +3,7 @@ import { dpOpponentGains } from "../competitive-v2";
 import { categories, createGame, score, total, upper, type Card } from "../engine";
 import { finalTurnPreRoll, finalTurnWinCredit } from "./endgame";
 import { firstRollPosition, type Assessment, type OpeningAssessment, type Position, type Situation, type Value } from "./model";
+import { tr } from "../i18n/tm";
 
 const legalValues = (position: Position) => dpActionValues({ ...createGame(0), ...position });
 export const valueTolerance = 1e-8;
@@ -41,7 +42,7 @@ export function assessSituation(situation: Situation, index: number): Assessment
   const q = legalValues(before);
   const endgame = finalTurnWinCredit(before);
   const actualIndex = choiceIndex(action);
-  if (!Number.isFinite(q[actualIndex])) throw Error("기보에 평가할 수 없는 행동이 있어요.");
+  if (!Number.isFinite(q[actualIndex])) throw Error(tr("기보에 평가할 수 없는 행동이 있어요."));
   let distribution: Assessment["distribution"];
   const options = q.flatMap((expected, id): Value[] => {
     if (!Number.isFinite(expected)) return [];

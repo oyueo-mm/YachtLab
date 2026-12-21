@@ -8,6 +8,7 @@ import { useSettings } from "./settings";
 import { FxBurst } from "./play/FxBurst";
 import { itemById, type PublicLook } from "./economy/live/catalog";
 import type { FxLook } from "./economy/live/content-items";
+import { tr } from "./i18n/tm";
 
 /** Same rule as the scoreboard: the upper section reaching 63 earns +35 (engine.bonus). */
 export const BONUS_POINTS = 35;
@@ -120,7 +121,7 @@ function BonusPops({ shown, reducedEffects }: { shown: Shown[]; reducedEffects: 
       {shown.map((e) => (
         <div key={e.key} className={"bonus-pop" + (e.mine ? " mine" : "")}>
           <span className="bonus-title"><Award size={20} aria-hidden="true" /> BONUS!</span>
-          <b>+{BONUS_POINTS}점</b>
+          <b>+{BONUS_POINTS}{tr("점")}</b>
           {!e.mine && <small>{e.name}</small>}
           <FxBurst fx={e.fx} level={e.level} seed={"bonus-" + e.key} sound={false} kind="bonus" />
         </div>

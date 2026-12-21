@@ -7,6 +7,7 @@ import { copyText } from "../share/image-share";
 import { useCardShare } from "../share/useCardShare";
 import { trackFeature } from "../analytics/play-stats";
 import { shareStatName } from "../share/image-share";
+import { tr } from "../i18n/tm";
 
 /**
  * Match result card for sharing (Phase 8.1, D-064): final score, result, yachts, match type, the brand
@@ -65,7 +66,7 @@ export function drawResultCard(canvas: HTMLCanvasElement, facts: ShareFacts, sho
   g.fillStyle = "#d9d9d9";
   g.textAlign = "center";
   g.fillText(facts.kind, W - 64 - kindWidth / 2, 88);
-  const title = facts.outcome === "win" ? "승리" : facts.outcome === "lose" ? "패배" : "무승부";
+  const title = facts.outcome === "win" ? tr("승리") : facts.outcome === "lose" ? tr("패배") : tr("무승부");
   g.fillStyle = facts.outcome === "win" ? "#ffd166" : facts.outcome === "draw" ? "#e8e8e8" : "#cfcfcf";
   g.font = font(900, 84);
   g.fillText(title, W / 2, 200);
@@ -90,23 +91,23 @@ export function drawResultCard(canvas: HTMLCanvasElement, facts: ShareFacts, sho
     g.fillText(String(total), x, y + 236);
     g.fillStyle = "#bdbdbd";
     g.font = font(600, 26);
-    g.fillText(yachts ? `요트 ${yachts}회` : " ", x, y + 278);
+    g.fillText(yachts ? tr("요트 {yachts}회", { yachts }) : " ", x, y + 278);
   };
   const meLead = facts.outcome === "win", oppLead = facts.outcome === "lose";
-  panel(W * 0.29, showNames ? clip(facts.me.name) : "나", facts.me.total, facts.me.yachts, "#ff5a5a", meLead);
-  panel(W * 0.71, showNames ? clip(facts.opponent.name) : "상대", facts.opponent.total, facts.opponent.yachts, "#5b8ff0", oppLead);
+  panel(W * 0.29, showNames ? clip(facts.me.name) : tr("나"), facts.me.total, facts.me.yachts, "#ff5a5a", meLead);
+  panel(W * 0.71, showNames ? clip(facts.opponent.name) : tr("상대"), facts.opponent.total, facts.opponent.yachts, "#5b8ff0", oppLead);
   g.fillStyle = "#8a8a8a";
   g.font = font(800, 40);
   g.fillText("VS", W / 2, 404);
   g.fillStyle = "#9a9a9a";
   g.font = font(600, 24);
-  g.fillText(SITE_LABEL + " · YachtDiceLab 무료 온라인 요트다이스", W / 2, 600);
+  g.fillText(SITE_LABEL + tr(" · YachtDiceLab 무료 온라인 요트다이스"), W / 2, 600);
 }
 
 export function ShareResultButton({ facts }: { facts: ShareFacts }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" className="secondary share-result-button" onClick={() => setOpen(true)}><Share2 size={16} aria-hidden="true" /> 결과 공유</button>
+    <button type="button" className="secondary share-result-button" onClick={() => setOpen(true)}><Share2 size={16} aria-hidden="true" /> {tr("결과 공유")}</button>
     {open && <ShareSheet facts={facts} onClose={() => setOpen(false)} />}
   </>;
 }
@@ -114,7 +115,7 @@ export function ShareResultButton({ facts }: { facts: ShareFacts }) {
 function ShareSheet({ facts, onClose }: { facts: ShareFacts; onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [showNames, setShowNames] = useState(false);
-  const text = `요트다이스 ${facts.outcome === "win" ? "승리" : facts.outcome === "lose" ? "패배" : "무승부"} ${facts.me.total} : ${facts.opponent.total}`;
+  const text = tr("요트다이스 {p0} {total} : {total2}", { p0: facts.outcome === "win" ? tr("승리") : facts.outcome === "lose" ? tr("패배") : tr("무승부"), total: facts.me.total, total2: facts.opponent.total });
   const s = useCardShare(canvas, { filename: "yachtdicelab-result.png", text, url: SHARE_URL });
   const { redrawn } = s;
   useEffect(() => {
@@ -129,10 +130,10 @@ function ShareSheet({ facts, onClose }: { facts: ShareFacts; onClose: () => void
   return (
     // UI-1: the common Sheet (centred modal on PC, bottom sheet on phones, backdrop, Esc, focus return).
     // The old bare <dialog> lost its `margin: auto` to the CSS reset and opened in the top-left corner.
-    <Sheet open onClose={onClose} title="결과 공유" className="share-sheet">
-      <canvas ref={canvas} className="share-canvas" role="img" aria-label={`${text} 결과 이미지`} style={s.imgUrl ? { display: "none" } : undefined} />
-      {s.imgUrl && <img src={s.imgUrl} className="share-canvas" alt={`${text} 결과 이미지`} />}
-      <label className="share-names"><input type="checkbox" checked={showNames} onChange={(e) => setShowNames(e.target.checked)} /> 닉네임 표시</label>
+    <Sheet open onClose={onClose} title={tr("결과 공유")} className="share-sheet">
+      <canvas ref={canvas} className="share-canvas" role="img" aria-label={tr("{text} 결과 이미지", { text })} style={s.imgUrl ? { display: "none" } : undefined} />
+      {s.imgUrl && <img src={s.imgUrl} className="share-canvas" alt={tr("{text} 결과 이미지", { text })} />}
+      <label className="share-names"><input type="checkbox" checked={showNames} onChange={(e) => setShowNames(e.target.checked)} /> {tr("닉네임 표시")}</label>
       <div className="share-actions">
         {s.caps.download && <button type="button" className="primary" disabled={!s.ready} onClick={s.save}><Download size={16} aria-hidden="true" /> {t("share.btn.save")}</button>}
         {s.caps.nativeFiles && <button type="button" className="secondary" disabled={!s.ready} onClick={s.share}><Share2 size={16} aria-hidden="true" /> {t("share.btn.share")}</button>}

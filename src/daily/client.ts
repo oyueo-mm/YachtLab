@@ -4,6 +4,7 @@ import type { DailyStep, DailyView } from "./game";
 import type { RankedEntry, Visibility } from "./ranking";
 import { mockRetryReceipt } from "./contract";
 import type { ActionKey, PuzzleKey, PuzzleQuestion, PuzzleResult } from "./puzzles/types";
+import { tr } from "../i18n/tm";
 
 /** Client of /api/daily (LIVE-1). Errors keep the server's current attempt so the page can resync. */
 export type Mode = "official" | "practice" | "extra1" | "extra2";
@@ -50,10 +51,10 @@ async function call<T>(server: string, path: string, body?: unknown): Promise<T>
       ...credentialsFor(server),
     });
   } catch {
-    throw new DailyError("NETWORK", "서버에 연결할 수 없어요. 연결되면 같은 상태에서 이어서 할 수 있어요.", 0);
+    throw new DailyError("NETWORK", tr("서버에 연결할 수 없어요. 연결되면 같은 상태에서 이어서 할 수 있어요."), 0);
   }
   const data = (await res.json().catch(() => null)) as (T & { error?: { code: string; message: string }; attempt?: AttemptView }) | null;
-  if (!res.ok || !data) throw new DailyError(data?.error?.code ?? "SERVER", data?.error?.message ?? "요청을 처리하지 못했어요.", res.status, data?.attempt);
+  if (!res.ok || !data) throw new DailyError(data?.error?.code ?? "SERVER", data?.error?.message ?? tr("요청을 처리하지 못했어요."), res.status, data?.attempt);
   return data;
 }
 

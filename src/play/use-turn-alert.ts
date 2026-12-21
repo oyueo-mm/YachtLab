@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { tr } from "../i18n/tm";
 
 /**
  * MULTI-ENGAGEMENT (tempo): when it becomes my turn while this tab is in the background, mark the tab title
@@ -11,7 +12,7 @@ export function useTurnAlert(myTurn: boolean, enabled: boolean) {
     if (typeof document === "undefined" || !enabled || !myTurn) return;
     const original = document.title.replace(/^내 차례 · /, "");
     const mark = () => {
-      document.title = document.hidden ? "내 차례 · " + original : original;
+      document.title = document.hidden ? tr("내 차례 · ") + original : original;
     };
     if (document.hidden) {
       try {

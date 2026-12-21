@@ -2,6 +2,7 @@ import kernel from "../../dp-kernel.json";
 import { chanceValues, dpActionValues } from "../../dp";
 import { available, categories, names, score, total, upper, type Card, type Category, type Game } from "../../engine";
 import { EPS, keepKey, scoreKey, type ValuedAction } from "./types";
+import { tr } from "../../i18n/tm";
 
 /**
  * Exact action values for a turn decision (LIVE-1 puzzles).
@@ -36,8 +37,8 @@ export function keepOptions(dice: readonly number[]): number[][] {
   return [...seen.values()];
 }
 
-export const keepLabel = (kept: readonly number[]) => (kept.length ? `${[...kept].sort((a, b) => a - b).join("·")} 고정 후 다시 굴리기` : "모두 다시 굴리기");
-export const scoreLabel = (c: Category, points: number) => `${names[c]}에 ${points}점 기록`;
+export const keepLabel = (kept: readonly number[]) => (kept.length ? tr("{p0} 고정 후 다시 굴리기", { p0: [...kept].sort((a, b) => a - b).join("·") }) : tr("모두 다시 굴리기"));
+export const scoreLabel = (c: Category, points: number) => tr("{p0}에 {points}점 기록", { p0: names[c], points });
 
 export function expectedValues(card: Card, dice: readonly number[], rollsLeft: number): ValuedAction[] {
   const q = dpActionValues(gameFor(card, dice, rollsLeft));
@@ -139,7 +140,7 @@ export const bestKeys = (values: ValuedAction[]) => values.filter((v) => v.value
 /* --------------------------------------------------------------- probability --------------------------------------------------------------- */
 
 export type Target = "yacht" | "four" | "full" | "small" | "large" | "fullOrFour";
-export const TARGET_NAMES: Record<Target, string> = { yacht: "요트", four: "포커(같은 눈 4개 이상)", full: "풀 하우스", small: "스몰 스트레이트 이상", large: "라지 스트레이트", fullOrFour: "풀 하우스 또는 포커" };
+export const TARGET_NAMES: Record<Target, string> = { yacht: tr("요트"), four: tr("포커(같은 눈 4개 이상)"), full: tr("풀 하우스"), small: tr("스몰 스트레이트 이상"), large: tr("라지 스트레이트"), fullOrFour: tr("풀 하우스 또는 포커") };
 export function hits(values: number[], target: Target): boolean {
   if (target === "fullOrFour") return score(values, "full") > 0 || score(values, "four") > 0;
   return score(values, target) > 0;

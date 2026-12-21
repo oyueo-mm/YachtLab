@@ -7,6 +7,7 @@
  */
 import { bonus, categories, names, total, upper, type Card, type Category } from "../engine";
 import type { MatchReceipt } from "../economy/live/receipt";
+import { tr } from "../i18n/tm";
 
 export type ForfeitReason = "resign" | "timeout" | "left";
 export type ResultMode = "online" | "friend" | "server-ai" | "ai" | "local" | "solo";
@@ -153,9 +154,9 @@ export function buildTimeline(seats: readonly ResultSeat[], steps: readonly Scor
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
     const card = cards.get(step.seat);
-    if (!card) return { status: "invalid", reason: `알 수 없는 좌석 ${step.seat}` };
-    if (!categories.includes(step.category)) return { status: "invalid", reason: "알 수 없는 칸" };
-    if (card[step.category] !== undefined) return { status: "invalid", reason: `${names[step.category]} 중복 기록` };
+    if (!card) return { status: "invalid", reason: tr("알 수 없는 좌석 {seat}", { seat: step.seat }) };
+    if (!categories.includes(step.category)) return { status: "invalid", reason: tr("알 수 없는 칸") };
+    if (card[step.category] !== undefined) return { status: "invalid", reason: tr("{p0} 중복 기록", { p0: names[step.category] }) };
     if (lastIndex.get(step.seat) === i) {
       // 이 좌석의 마지막 채점 직전: 자신을 뺀 최고 점수와의 차(양수 = 앞섬).
       const mine = total(card);
@@ -171,7 +172,7 @@ export function buildTimeline(seats: readonly ResultSeat[], steps: readonly Scor
   }
   for (const seat of seats) {
     const rebuilt = cards.get(seat.id)!;
-    for (const c of categories) if (rebuilt[c] !== seat.card[c]) return { status: "invalid", reason: `${seat.name}의 ${names[c]} 기록이 최종 카드와 달라요` };
+    for (const c of categories) if (rebuilt[c] !== seat.card[c]) return { status: "invalid", reason: tr("{name}의 {p1} 기록이 최종 카드와 달라요", { name: seat.name, p1: names[c] }) };
   }
   return { status: "ok", points, lastStepLead };
 }
@@ -226,47 +227,47 @@ export function outcomeOf(input: ResultInput, standings: readonly StandingRow[])
   if (input.seats.length === 1) {
     const score = seatTotal(input.seats[0]);
     const best = input.personal?.bestBefore;
-    if (input.personal && best === null) return { kind: "solo-first", title: "첫 기록 완성", subtitle: `${score}점`, tone: "win" };
-    if (input.personal && best !== null && best !== undefined && score > best) return { kind: "solo-best", title: "최고 기록 갱신!", subtitle: `이전 최고 ${best}점`, tone: "win" };
-    return { kind: "solo", title: "경기 종료", subtitle: best != null ? `최고 기록 ${best}점` : undefined, tone: "neutral" };
+    if (input.personal && best === null) return { kind: "solo-first", title: tr("첫 기록 완성"), subtitle: tr("{score}점", { score }), tone: "win" };
+    if (input.personal && best !== null && best !== undefined && score > best) return { kind: "solo-best", title: tr("최고 기록 갱신!"), subtitle: tr("이전 최고 {best}점", { best }), tone: "win" };
+    return { kind: "solo", title: tr("경기 종료"), subtitle: best != null ? tr("최고 기록 {best}점", { best }) : undefined, tone: "neutral" };
   }
-  if (input.voided) return { kind: "void", title: "무효 경기", subtitle: input.voided.reason, tone: "neutral" };
+  if (input.voided) return { kind: "void", title: tr("무효 경기"), subtitle: input.voided.reason, tone: "neutral" };
   if (!me) {
     const top = standings.filter((s) => s.winner);
     const field = input.seats.length > 2;
     const forfeiter = !field ? input.seats.find((s) => s.forfeited) : undefined;
     const title = top.length === 1
-      ? `${top[0].seat.name} 승리`
-      : top.length === input.seats.length && input.seats.length === 2 ? "무승부" : "공동 1위";
-    const subtitle = forfeiter ? `${forfeiter.name} 님이 ${forfeitText(forfeiter.forfeited!)}`
-      : field ? `${input.seats.length}명 경기 결과${top.length > 1 ? ` · ${top.map((t) => t.seat.name).join(", ")}` : ""}`
-      : input.spectator ? "관전한 경기 결과" : undefined;
+      ? tr("{name} 승리", { name: top[0].seat.name })
+      : top.length === input.seats.length && input.seats.length === 2 ? tr("무승부") : tr("공동 1위");
+    const subtitle = forfeiter ? tr("{name} 님이 {p1}", { name: forfeiter.name, p1: forfeitText(forfeiter.forfeited!) })
+      : field ? tr("{p0}명 경기 결과{p1}", { p0: input.seats.length, p1: top.length > 1 ? ` · ${top.map((t) => t.seat.name).join(", ")}` : "" })
+      : input.spectator ? tr("관전한 경기 결과") : undefined;
     // 관전자에게는 본인의 승패가 없다: 승리 색·음악 없이 중립으로 보여 준다.
     return { kind: "observer", title, subtitle, tone: top.length === 1 && !input.spectator ? "win" : "neutral" };
   }
   const forfeiter = input.seats.find((s) => s.forfeited);
   if (input.seats.length === 2) {
-    if (forfeiter && forfeiter.id !== me.id) return { kind: "forfeit-win", title: "승리", subtitle: `${forfeiter.name} 님이 ${forfeitText(forfeiter.forfeited!)}`, tone: "win" };
-    if (forfeiter && forfeiter.id === me.id) return { kind: "forfeit-loss", title: "기권패", subtitle: forfeitSelfText(forfeiter.forfeited!), tone: "lose" };
-    if (input.winners.length !== 1) return { kind: "draw", title: "무승부", tone: "neutral" };
-    return input.winners[0] === me.id ? { kind: "win", title: "승리", tone: "win" } : { kind: "loss", title: "패배", tone: "lose" };
+    if (forfeiter && forfeiter.id !== me.id) return { kind: "forfeit-win", title: tr("승리"), subtitle: tr("{name} 님이 {p1}", { name: forfeiter.name, p1: forfeitText(forfeiter.forfeited!) }), tone: "win" };
+    if (forfeiter && forfeiter.id === me.id) return { kind: "forfeit-loss", title: tr("기권패"), subtitle: forfeitSelfText(forfeiter.forfeited!), tone: "lose" };
+    if (input.winners.length !== 1) return { kind: "draw", title: tr("무승부"), tone: "neutral" };
+    return input.winners[0] === me.id ? { kind: "win", title: tr("승리"), tone: "win" } : { kind: "loss", title: tr("패배"), tone: "lose" };
   }
   const row = standings.find((s) => s.seat.id === me.id)!;
   const shared = standings.filter((s) => s.rank === row.rank).length > 1;
-  if (me.forfeited) return { kind: "forfeit-loss", title: "기권", subtitle: forfeitSelfText(me.forfeited), rank: row.rank, tone: "lose" };
+  if (me.forfeited) return { kind: "forfeit-loss", title: tr("기권"), subtitle: forfeitSelfText(me.forfeited), rank: row.rank, tone: "lose" };
   return {
     kind: "rank",
-    title: row.rank === 1 ? (shared ? "공동 1위" : "1위") : `${shared ? "공동 " : ""}${row.rank}위`,
-    subtitle: `${input.seats.length}명 중`,
+    title: row.rank === 1 ? (shared ? tr("공동 1위") : tr("1위")) : tr("{p0}{rank}위", { p0: shared ? tr("공동 ") : "", rank: row.rank }),
+    subtitle: tr("{p0}명 중", { p0: input.seats.length }),
     rank: row.rank,
     sharedRank: shared,
     tone: row.rank === 1 ? "win" : row.rank <= Math.ceil(input.seats.length / 2) ? "neutral" : "lose",
   };
 }
 /** 순위표의 기권 표시: 사유를 구분한다. */
-export const forfeitLabel = (r: ForfeitReason) => (r === "resign" ? "기권" : r === "timeout" ? "시간 초과" : "이탈");
-const forfeitText = (r: ForfeitReason) => (r === "resign" ? "기권했어요" : r === "timeout" ? "시간 초과로 기권 처리됐어요" : "경기를 떠났어요");
-const forfeitSelfText = (r: ForfeitReason) => (r === "resign" ? "경기를 기권했어요" : r === "timeout" ? "시간 초과로 기권 처리됐어요" : "경기를 떠나 기권 처리됐어요");
+export const forfeitLabel = (r: ForfeitReason) => (r === "resign" ? tr("기권") : r === "timeout" ? tr("시간 초과") : tr("이탈"));
+const forfeitText = (r: ForfeitReason) => (r === "resign" ? tr("기권했어요") : r === "timeout" ? tr("시간 초과로 기권 처리됐어요") : tr("경기를 떠났어요"));
+const forfeitSelfText = (r: ForfeitReason) => (r === "resign" ? tr("경기를 기권했어요") : r === "timeout" ? tr("시간 초과로 기권 처리됐어요") : tr("경기를 떠나 기권 처리됐어요"));
 
 export function formatDuration(ms: number | null): string | null {
   if (ms === null || !(ms > 0) || ms > MAX_SHOWN_DURATION_MS) return null;
@@ -274,9 +275,9 @@ export function formatDuration(ms: number | null): string | null {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  if (h) return `${h}시간 ${m}분`;
-  if (m) return sec ? `${m}분 ${sec}초` : `${m}분`;
-  return `${sec}초`;
+  if (h) return tr("{h}시간 {m}분", { h, m });
+  if (m) return sec ? tr("{m}분 {sec}초", { m, sec }) : tr("{m}분", { m });
+  return tr("{sec}초", { sec });
 }
 
 /** 라운드 번호(그 좌석이 이 칸을 몇 번째로 채웠는지). 채점 순서가 유효할 때만. */
@@ -292,10 +293,10 @@ function roundOf(steps: readonly ScoreStep[] | null | undefined, timeline: Timel
 }
 
 const DRAMA_TEXT: Record<Exclude<Drama, null>, string> = {
-  "grand-comeback": "대역전승",
-  comeback: "역전승",
-  "final-turn": "마지막 차례 역전",
-  close: "접전 승리",
+  "grand-comeback": tr("대역전승"),
+  comeback: tr("역전승"),
+  "final-turn": tr("마지막 차례 역전"),
+  close: tr("접전 승리"),
 };
 
 /**
@@ -315,11 +316,11 @@ export function highlightsOf(input: ResultInput, timeline: Timeline, drama: Dram
   const out: Highlight[] = [];
   if (drama) {
     const detail =
-      drama === "close" ? `${facts?.margin ?? marginOf(input)}점 차`
-      : drama === "final-turn" ? "마지막 기록으로 앞섰어요"
+      drama === "close" ? tr("{p0}점 차", { p0: facts?.margin ?? marginOf(input) })
+      : drama === "final-turn" ? tr("마지막 기록으로 앞섰어요")
       : (() => {
           const point = comebackPoint(facts);
-          return point ? `${point.round}라운드 ${point.deficit}점 차를 뒤집었어요` : undefined;
+          return point ? tr("{round}라운드 {deficit}점 차를 뒤집었어요", { round: point.round, deficit: point.deficit }) : undefined;
         })();
     out.push({ id: drama, label: DRAMA_TEXT[drama], detail, ...(observer ? { who: me!.name } : {}) });
   }
@@ -327,20 +328,20 @@ export function highlightsOf(input: ResultInput, timeline: Timeline, drama: Dram
   const push = (h: Highlight) => out.push(observer ? { ...h, who: me.name } : h);
   const at = (category: Category) => {
     const r = roundOf(input.steps, timeline, me.id, category);
-    return r ? `${r}번째 기록` : undefined;
+    return r ? tr("{r}번째 기록", { r }) : undefined;
   };
-  if (me.card.yacht === 50) push({ id: "yacht", label: "요트", detail: at("yacht") });
-  if (me.card.large === 30) push({ id: "large", label: "라지 스트레이트", detail: at("large") });
-  if (bonus(me.card) > 0) push({ id: "bonus", label: "상단 보너스 +35", detail: `상단 ${upper(me.card)}점` });
+  if (me.card.yacht === 50) push({ id: "yacht", label: tr("요트"), detail: at("yacht") });
+  if (me.card.large === 30) push({ id: "large", label: tr("라지 스트레이트"), detail: at("large") });
+  if (bonus(me.card) > 0) push({ id: "bonus", label: tr("상단 보너스 +35"), detail: tr("상단 {p0}점", { p0: upper(me.card) }) });
   const personal = input.personal;
   if (personal && input.seats.length > 1 && !observer) {
     const score = seatTotal(me);
-    const where = personal.source === "account" ? "계정" : "이 기기";
-    if (personal.bestBefore !== null && score > personal.bestBefore) out.push({ id: "personal-best", label: "개인 최고 기록", detail: `${where} 기준 · 이전 ${personal.bestBefore}점` });
-    if (personal.bestBefore === null) out.push({ id: "first-record", label: "첫 기록", detail: `${where} 기준` });
+    const where = personal.source === "account" ? tr("계정") : tr("이 기기");
+    if (personal.bestBefore !== null && score > personal.bestBefore) out.push({ id: "personal-best", label: tr("개인 최고 기록"), detail: tr("{where} 기준 · 이전 {bestBefore}점", { where, bestBefore: personal.bestBefore }) });
+    if (personal.bestBefore === null) out.push({ id: "first-record", label: tr("첫 기록"), detail: tr("{where} 기준", { where }) });
   }
   if (!observer && input.streak && input.streak.current >= 2 && input.winners.length === 1 && input.winners[0] === me.id)
-    out.push({ id: "streak", label: `${input.streak.current}연승`, detail: input.streak.best > input.streak.current ? `최고 ${input.streak.best}연승` : "최고 연승 기록" });
+    out.push({ id: "streak", label: tr("{current}연승", { current: input.streak.current }), detail: input.streak.best > input.streak.current ? tr("최고 {best}연승", { best: input.streak.best }) : tr("최고 연승 기록") });
   return out;
 }
 function marginOf(input: ResultInput) {
@@ -392,13 +393,13 @@ export function rewardView(state: RewardState | undefined, quest: QuestLookup): 
   if (!state) return { kind: "hidden" };
   switch (state.status) {
     case "none":
-      return state.reason === "mode" ? { kind: "hidden" } : { kind: "note", tone: "info", text: "로그인하면 온라인 경기 보상을 받을 수 있어요." };
+      return state.reason === "mode" ? { kind: "hidden" } : { kind: "note", tone: "info", text: tr("로그인하면 온라인 경기 보상을 받을 수 있어요.") };
     case "pending":
-      return { kind: "note", tone: "wait", text: "보상을 확인하는 중이에요…" };
+      return { kind: "note", tone: "wait", text: tr("보상을 확인하는 중이에요…") };
     case "delayed":
-      return { kind: "note", tone: "wait", text: "보상 정산이 늦어지고 있어요. 지급되면 홈과 내역에 표시돼요." };
+      return { kind: "note", tone: "wait", text: tr("보상 정산이 늦어지고 있어요. 지급되면 홈과 내역에 표시돼요.") };
     case "failed":
-      return { kind: "note", tone: "warn", text: "보상 정보를 불러오지 못했어요. 지급 여부는 내역에서 확인해 주세요." };
+      return { kind: "note", tone: "warn", text: tr("보상 정보를 불러오지 못했어요. 지급 여부는 내역에서 확인해 주세요.") };
     case "settled": {
       const r = state.receipt;
       const quests = r.quests.flatMap((q) => {

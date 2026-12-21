@@ -9,6 +9,7 @@ import { useDiceBusy } from "./useDiceBusy";
 import type { FxEventType } from "./fx-bus";
 import type { Sfx } from "./sound";
 import type { Card } from "./engine";
+import { tr } from "./i18n/tm";
 
 /** Five dice showing the same face after at least one roll (presentation only; nothing is scored). */
 export const isYachtDice = (dice: readonly { value: number }[], rolls: number) => rolls > 0 && dice.length === 5 && dice.every((d) => d.value === dice[0].value);
@@ -189,7 +190,7 @@ export function ComboMoments({ dice, rolls, rollEvent, card, throwAt, soundEnabl
     return (
       <div key={active.key} className="yacht-flash" role="status" aria-live="polite" data-level={5}>
         <span>
-          <Sparkles size={18} aria-hidden="true" /> 요트!
+          <Sparkles size={18} aria-hidden="true" /> {tr("요트!")}
         </span>
       </div>
     );
@@ -203,7 +204,7 @@ export function ComboMoments({ dice, rolls, rollEvent, card, throwAt, soundEnabl
             </span>
           ))}
         </div>
-        <span className="straight-label">라지 스트레이트</span>
+        <span className="straight-label">{tr("라지 스트레이트")}</span>
       </div>
     );
   if (active.kind === "full")
@@ -214,7 +215,7 @@ export function ComboMoments({ dice, rolls, rollEvent, card, throwAt, soundEnabl
           <span className="full-join" />
           <span className="full-group pair">{[0, 1].map((i) => <span key={i} className="full-die"><DieIcon value={active.pair} /></span>)}</span>
         </div>
-        <span className="full-label">풀 하우스</span>
+        <span className="full-label">{tr("풀 하우스")}</span>
       </div>
     );
   return (
@@ -227,7 +228,7 @@ export function ComboMoments({ dice, rolls, rollEvent, card, throwAt, soundEnabl
         ))}
         <span className="small-sheen" />
       </div>
-      <span className="small-label">스몰 스트레이트</span>
+      <span className="small-label">{tr("스몰 스트레이트")}</span>
     </div>
   );
 }

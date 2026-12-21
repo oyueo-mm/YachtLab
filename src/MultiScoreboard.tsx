@@ -8,6 +8,7 @@ import { multiStandings, type MultiGame } from "./multi-engine";
 import { sheetLayout, type SheetLayout } from "./ui/sheet-layout";
 import { Tooltip } from "./ui/Tooltip";
 import "./ui/scoreboard-ui1.css";
+import { tr } from "./i18n/tm";
 
 /** Width of the scroll area, measured so the sheet can decide between "all columns fit" and "pin + scroll". */
 function useWidth<T extends HTMLElement>() {
@@ -76,15 +77,15 @@ export function MultiScoreboard({
   return (
     <section
       className={"scoreboard panel multi-scoreboard ui1-sheet" + (compact ? " compact" : "") + (layout.scroll ? " ui1-scrolls" : " ui1-fits") + " ui1-" + layout.tier}
-      aria-label="점수판"
+      aria-label={tr("점수판")}
       data-players={state.cards.length}
       style={{ "--ui1-cols": indices.length, "--ui1-cat": layout.category + "px", "--ui1-col": layout.column + "px" } as React.CSSProperties}
     >
       <div className="score-title">
-        <h2>{focused ? labels[current] + " 점수판" : "점수판"}</h2>
-        {layout.scroll && <span className="ui1-scroll-hint" aria-hidden="true">옆으로 밀어 다른 플레이어 보기 →</span>}
+        <h2>{focused ? labels[current] + tr(" 점수판") : tr("점수판")}</h2>
+        {layout.scroll && <span className="ui1-scroll-hint" aria-hidden="true">{tr("옆으로 밀어 다른 플레이어 보기 →")}</span>}
       </div>
-      <div className="multi-score-scroll" tabIndex={0} aria-label="점수표 스크롤 영역" ref={scrollRef}>
+      <div className="multi-score-scroll" tabIndex={0} aria-label={tr("점수표 스크롤 영역")} ref={scrollRef}>
         <table>
           <colgroup>
             <col className="ui1-col-category" />
@@ -92,11 +93,11 @@ export function MultiScoreboard({
           </colgroup>
           <thead>
             <tr>
-              <th scope="col"><span className="score-head-full">카테고리</span><span className="score-head-half" aria-hidden="true">상단</span><CategoryGuide /></th>
+              <th scope="col"><span className="score-head-full">{tr("카테고리")}</span><span className="score-head-half" aria-hidden="true">{tr("상단")}</span><CategoryGuide /></th>
               {indices.map((i) => (
                 <th scope="col" className={[turnOf(i) ? "current" : "", layout.scroll && i === layout.pinned ? "ui1-pinned" : ""].filter(Boolean).join(" ") || undefined} key={i} data-seat={i}>
                   <Tooltip text={labels[i]} describe={false}><span className="col-name">{labels[i]}</span></Tooltip>
-                  {rankOf && <span className="col-meta">{rankOf.get(i)}위{turnOf(i) ? <b className="ui1-turn-badge"> · 차례</b> : ""}</span>}
+                  {rankOf && <span className="col-meta">{rankOf.get(i)}{tr("위")}{turnOf(i) ? <b className="ui1-turn-badge"> {tr("· 차례")}</b> : ""}</span>}
                 </th>
               ))}
             </tr>
@@ -104,12 +105,12 @@ export function MultiScoreboard({
           {/* Upper + bonus and lower + total as two row groups: a short landscape screen puts them side by
               side so the whole sheet fits without scrolling (MOBILE-2, D-360). Elsewhere they stack. */}
           <tbody className="score-upper">
-            <tr className="section-row"><th colSpan={indices.length + 1}>상단</th></tr>
+            <tr className="section-row"><th colSpan={indices.length + 1}>{tr("상단")}</th></tr>
             {categories.slice(0, 6).map((category) => (
               <Fragment key={category}>{FragmentRow({ category })}</Fragment>
             ))}
             <tr className="bonus-row">
-              <th><span className="category-cell"><span className="category-label"><Star size={16} /> <span className="ui1-cat-name">상단 보너스</span> <small>+35</small></span><CategoryHelp topic="bonus" /></span></th>
+              <th><span className="category-cell"><span className="category-label"><Star size={16} /> <span className="ui1-cat-name">{tr("상단 보너스")}</span> <small>+35</small></span><CategoryHelp topic="bonus" /></span></th>
               {indices.map((i) => (
                 <td key={i} className={cellClass(i)}>
                   <BonusProgress card={state.cards[i]}/>
@@ -119,26 +120,26 @@ export function MultiScoreboard({
           </tbody>
           <tbody className="score-lower">
             <tr className="score-half-head" aria-hidden="true">
-              <td>하단</td>
+              <td>{tr("하단")}</td>
               {indices.map((i) => (
                 <td key={i} className={turnOf(i) ? "current" : undefined}><span className="col-name">{labels[i]}</span></td>
               ))}
             </tr>
-            <tr className="section-row"><th colSpan={indices.length + 1}>하단</th></tr>
+            <tr className="section-row"><th colSpan={indices.length + 1}>{tr("하단")}</th></tr>
             {categories.slice(6).map((category) => (
               <Fragment key={category}>{FragmentRow({ category })}</Fragment>
             ))}
             <tr className="total-row">
-              <th><Sigma size={17} /> 총점</th>
+              <th><Sigma size={17} /> {tr("총점")}</th>
               {indices.map((i) => <td key={i} className={cellClass(i)}><ScoreTotal value={total(state.cards[i])} /></td>)}
             </tr>
           </tbody>
         </table>
       </div>
       {selected && select && onConfirm && !state.done && state.rolls > 0 && state.cards[current][selected] === undefined && (
-        <div className="score-confirm-bar" role="group" aria-label="점수 기록 확인">
-          <div className="score-confirm-info"><span>선택한 점수</span><strong>{names[selected]} · {score(state.dice.map((d) => d.value), selected)}점</strong></div>
-          <div className="score-confirm-actions"><button type="button" className="score-confirm-cancel" onClick={onClear}>취소</button><button type="button" className="primary score-confirm-button" onClick={onConfirm}>점수 기록 확정</button></div>
+        <div className="score-confirm-bar" role="group" aria-label={tr("점수 기록 확인")}>
+          <div className="score-confirm-info"><span>{tr("선택한 점수")}</span><strong>{names[selected]} · {score(state.dice.map((d) => d.value), selected)}{tr("점")}</strong></div>
+          <div className="score-confirm-actions"><button type="button" className="score-confirm-cancel" onClick={onClear}>{tr("취소")}</button><button type="button" className="primary score-confirm-button" onClick={onConfirm}>{tr("점수 기록 확정")}</button></div>
         </div>
       )}
     </section>
@@ -156,13 +157,13 @@ export function MultiScoreboard({
                   type="button"
                   className={"score-option" + (score(state.dice.map((d) => d.value), category) === 0 ? " is-zero" : "")}
                   aria-pressed={selected === category}
-                  aria-label={names[category] + " " + score(state.dice.map((d) => d.value), category) + "점 기록"}
+                  aria-label={names[category] + " " + score(state.dice.map((d) => d.value), category) + tr("점 기록")}
                   onClick={() => select?.(category)}
                 >
                   {score(state.dice.map((d) => d.value), category)}
                 </button>
               ) : state.cards[i][category] !== undefined ? (
-                <span className="fixed-score" aria-label={`${state.cards[i][category]}점 기록됨`}>{state.cards[i][category]}</span>
+                <span className="fixed-score" aria-label={tr("{p0}점 기록됨", { p0: state.cards[i][category] })}>{state.cards[i][category]}</span>
               ) : (<span className="empty-score">—</span>)}
             </td>
           ))}
@@ -175,15 +176,15 @@ export function MultiScoreboard({
 export function MultiStandings({ state, labels }: { state: MultiGame; labels: string[] }) {
   const ordered = multiStandings(state);
   return (
-    <section className="panel multi-standings" aria-label="전체 순위">
-      <div className="multi-standing-title"><h2>{state.done ? "최종 순위" : "현재 순위"}</h2><span>{state.cards.length}명</span></div>
+    <section className="panel multi-standings" aria-label={tr("전체 순위")}>
+      <div className="multi-standing-title"><h2>{state.done ? tr("최종 순위") : tr("현재 순위")}</h2><span>{state.cards.length}{tr("명")}</span></div>
       <div className="multi-standing-list">
         {ordered.map((item) => (
           <div key={item.player} className={"multi-standing-row " + (!state.done && item.player === state.player ? "active" : "")} data-player={item.player}>
-            <span className="multi-rank">{item.rank}위</span>
+            <span className="multi-rank">{item.rank}{tr("위")}</span>
             <span className="multi-standing-name" title={labels[item.player]}>{labels[item.player]}</span>
             <span className="multi-standing-progress">{item.finished}/12</span>
-            <strong><ScoreTotal value={item.points} />점</strong>
+            <strong><ScoreTotal value={item.points} />{tr("점")}</strong>
           </div>
         ))}
       </div>

@@ -1,6 +1,7 @@
 import { t, type MessageKey } from "../i18n";
 import { ACHIEVEMENTS, ACHIEVEMENTS_V3, type AchievementDef } from "../economy/live/config";
 import { ACHIEVEMENTS_V2, type A2Group, type A2Verify } from "../economy/live/achievements-v2";
+import { tr } from "../i18n/tm";
 
 /**
  * ACHIEVEMENT collection view (D-277). Pure presentation over the existing definitions: achievement ids,
@@ -12,23 +13,23 @@ import { ACHIEVEMENTS_V2, type A2Group, type A2Verify } from "../economy/live/ac
  */
 export type Group = AchievementDef["group"] | A2Group;
 export const GROUPS: readonly { id: Group; label: string }[] = [
-  { id: "cumulative", label: "누적" },
-  { id: "skill", label: "실력" },
-  { id: "luck", label: "행운" },
-  { id: "collection", label: "수집·장기" },
-  { id: "special", label: "숨김 도전" },
+  { id: "cumulative", label: tr("누적") },
+  { id: "skill", label: tr("실력") },
+  { id: "luck", label: tr("행운") },
+  { id: "collection", label: tr("수집·장기") },
+  { id: "special", label: tr("숨김 도전") },
 ];
 
 /** ACHIEVE-2 (D-424) categories of the 140-achievement catalog (GROUPS above are the pre-ACHIEVE-2 groups). */
 export const GROUPS_V2: readonly { id: A2Group; label: string }[] = [
-  { id: "play", label: "누적 플레이" },
-  { id: "ai", label: "AI 도전" },
-  { id: "skill", label: "전략·실력" },
-  { id: "luck", label: "주사위·행운" },
-  { id: "online", label: "온라인·친선" },
-  { id: "collection", label: "수집·강화" },
-  { id: "activity", label: "꾸준한 활동" },
-  { id: "hidden", label: "숨김" },
+  { id: "play", label: tr("누적 플레이") },
+  { id: "ai", label: tr("AI 도전") },
+  { id: "skill", label: tr("전략·실력") },
+  { id: "luck", label: tr("주사위·행운") },
+  { id: "online", label: tr("온라인·친선") },
+  { id: "collection", label: tr("수집·강화") },
+  { id: "activity", label: tr("꾸준한 활동") },
+  { id: "hidden", label: tr("숨김") },
 ];
 /** Where each live achievement goes in the ACHIEVE-2 categories (presentation only: ids and groups in config stay). */
 export function categoryV2(def: { id: string; group: string; key: string }): A2Group {
@@ -41,7 +42,7 @@ export function categoryV2(def: { id: string; group: string; key: string }): A2G
   return "luck"; // yacht / large / full series, l.*, c.yachtfaces
 }
 export type DefV2 = Omit<AchievementDef, "group"> & { group: Group; verify?: A2Verify };
-const DEVICE_LEVELS = ["매우 쉬움", "쉬움", "보통", "어려움", "매우 어려움"] as const;
+const DEVICE_LEVELS = [tr("매우 쉬움"), tr("쉬움"), tr("보통"), tr("어려움"), tr("매우 어려움")] as const;
 /**
  * ACHIEVE-2 device records (D-416): offline AI wins per displayed difficulty, from this device's own records. Shown
  * only; the server never grants or pays for them. Server records (`source: "server"`) are not offline games.
@@ -80,40 +81,40 @@ export function allDefs(): DefV2[] {
 export const previewDefs = allDefs;
 
 const SERIES_TITLE: Record<string, string> = {
-  match: "경기 완료",
-  win: "승리",
-  yacht: "요트",
-  large: "라지 스트레이트",
-  full: "풀 하우스",
-  best: "최고 점수",
-  streak: "무작위 대전 연승",
-  days: "플레이한 날",
-  items: "아이템 수집",
+  match: tr("경기 완료"),
+  win: tr("승리"),
+  yacht: tr("요트"),
+  large: tr("라지 스트레이트"),
+  full: tr("풀 하우스"),
+  best: tr("최고 점수"),
+  streak: tr("무작위 대전 연승"),
+  days: tr("플레이한 날"),
+  items: tr("아이템 수집"),
   // ACHIEVE-2
-  upperBonus: "상단 보너스",
-  t200: "200점 이상",
-  noZero: "0점 칸 없는 경기",
-  comeback30: "역전승",
-  firstRollLarge: "첫 굴림 라지 스트레이트",
-  dailyQuests: "일일 퀘스트 모두 완료",
-  weeklyAll: "주간 퀘스트 모두 완료",
-  offSolo: "1인 플레이",
-  offLocal: "함께 플레이",
-  offAi: "오프라인 AI 대전",
-  aiPlay: "서버 AI 대전",
-  aiWin: "서버 AI 승리",
-  random: "빠른 대전 완료",
-  randomWin: "빠른 대전 승리",
-  friend: "친구 대전",
-  opponents: "만난 회원",
-  tierLegendary: "전설 아이템",
-  tierMythic: "신화 아이템",
-  lv2: "Lv.2 강화",
-  lv3: "Lv.3 강화",
-  draws: "주사위 뽑기",
-  devWin4: "어려움 AI 승리",
-  devWin5: "매우 어려움 AI 승리",
-  yacht6: "6 요트",
+  upperBonus: tr("상단 보너스"),
+  t200: tr("200점 이상"),
+  noZero: tr("0점 칸 없는 경기"),
+  comeback30: tr("역전승"),
+  firstRollLarge: tr("첫 굴림 라지 스트레이트"),
+  dailyQuests: tr("일일 퀘스트 모두 완료"),
+  weeklyAll: tr("주간 퀘스트 모두 완료"),
+  offSolo: tr("1인 플레이"),
+  offLocal: tr("함께 플레이"),
+  offAi: tr("오프라인 AI 대전"),
+  aiPlay: tr("서버 AI 대전"),
+  aiWin: tr("서버 AI 승리"),
+  random: tr("빠른 대전 완료"),
+  randomWin: tr("빠른 대전 승리"),
+  friend: tr("친구 대전"),
+  opponents: tr("만난 회원"),
+  tierLegendary: tr("전설 아이템"),
+  tierMythic: tr("신화 아이템"),
+  lv2: tr("Lv.2 강화"),
+  lv3: tr("Lv.3 강화"),
+  draws: tr("주사위 뽑기"),
+  devWin4: tr("어려움 AI 승리"),
+  devWin5: tr("매우 어려움 AI 승리"),
+  yacht6: tr("6 요트"),
 };
 
 /** The label of an achievement for screens: the dictionary text of the new ones (English included), else the Korean label. */

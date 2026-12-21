@@ -6,6 +6,7 @@ import contact from "./content/contact.md?raw";
 import { renderMarkdown, unresolved } from "./markdown";
 import { LEGAL_RELEASED, OPERATOR, type PolicyRoute } from "./release";
 import { LegalNav } from "./LegalNav";
+import { tr } from "../i18n/tm";
 
 /** Draft texts are bundled only into this lazy chunk, which production builds drop until release. */
 export const POLICY_TEXTS: Record<PolicyRoute, string> = { privacy, terms, policy, contact };
@@ -24,7 +25,7 @@ export default function LegalPage({ route }: { route: PolicyRoute }) {
       </div>
       {!LEGAL_RELEASED && (
         <p className="legal-draft" role="note">
-          검토용 초안이에요. 운영자 확인이 끝나기 전에는 공개 사이트에 게시하지 않아요.{pending.length > 0 && ` 확인이 필요한 항목 ${pending.length}개.`}
+          {tr("검토용 초안이에요. 운영자 확인이 끝나기 전에는 공개 사이트에 게시하지 않아요.")}{pending.length > 0 && tr(" 확인이 필요한 항목 {p0}개.", { p0: pending.length })}
         </p>
       )}
       <div className="legal-body">{renderMarkdown(rest.join("\n"), OPERATOR)}</div>

@@ -13,13 +13,14 @@ import { MODES, MODE_TRUST, type EconomyModel, type Mode } from "./models";
 import type { Persona } from "./personas";
 import { upgradeCosts, type CatalogItem, type SlotConfig, type UpgradeConfig } from "./pricing";
 import { binomial, hashSeed, mulberry32, negBinomial, pickWeighted, type Rng } from "./rng";
+import { tr } from "../i18n/tm";
 
 export const SOURCES = ["match", "quest_daily", "quest_weekly", "quest_monthly", "achievement", "event", "new_user", "guest_carryover", "offline", "purchase"] as const;
 /** Recurring faucets (repeat every day/week/month) vs one-time faucets (finite per account). */
 export const RECURRING_SOURCES: Source[] = ["match", "quest_daily", "quest_weekly", "quest_monthly", "event", "offline"];
 export const ONE_TIME_SOURCES: Source[] = ["achievement", "new_user", "guest_carryover"];
 export type Source = (typeof SOURCES)[number];
-export const SOURCE_LABEL: Record<Source, string> = { match: "경기", quest_daily: "일일 퀘스트", quest_weekly: "주간 퀘스트", quest_monthly: "월간 도전", achievement: "업적", event: "특별 이벤트", new_user: "신규 사용자", guest_carryover: "게스트 소급", offline: "오프라인 플레이", purchase: "현금 구매" };
+export const SOURCE_LABEL: Record<Source, string> = { match: tr("경기"), quest_daily: tr("일일 퀘스트"), quest_weekly: tr("주간 퀘스트"), quest_monthly: tr("월간 도전"), achievement: tr("업적"), event: "특별 이벤트", new_user: tr("신규 사용자"), guest_carryover: tr("게스트 소급"), offline: tr("오프라인 플레이"), purchase: tr("현금 구매") };
 export const SINKS = ["item", "upgrade", "slot"] as const;
 export type Sink = (typeof SINKS)[number];
 

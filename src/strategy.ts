@@ -1,6 +1,7 @@
 import { decide, type Algorithm, type Decision, type Options } from "./ai";
 import { dpActionValues, dpDecision, choiceIndex, type Choice } from "./dp";
 import type { Game } from "./engine";
+import { tr } from "./i18n/tm";
 export type Comparison = {
   best: number;
   optimal: Decision;
@@ -31,7 +32,7 @@ export function compareStrategies(
           .join(",");
   const evaluate = (choice: Choice) => {
     const value = q[choiceIndex(choice)];
-    if (!Number.isFinite(value)) throw Error("분석할 수 없는 불법 행동입니다.");
+    if (!Number.isFinite(value)) throw Error(tr("분석할 수 없는 불법 행동입니다."));
     return { q: value, loss: Math.max(0, best - value) };
   };
   const rows = algorithms

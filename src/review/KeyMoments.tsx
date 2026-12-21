@@ -6,6 +6,7 @@ import type { Assessment, ReviewMatch } from "./model";
 import type { ReviewReport } from "./report";
 import { signed, type Grade } from "./view-model";
 import { momentBasis, momentCards, momentEmpty, momentTarget, momentTitles, type MomentCard, type MomentKind } from "./scene-model";
+import { tr } from "../i18n/tm";
 
 const kinds: MomentKind[] = ["good", "mistake", "lucky", "unlucky"];
 // Kept for the existing selectors (`.mistakes button`) and tones.
@@ -36,7 +37,7 @@ export function KeyMoments({ match, report, values, seat, unit, open }: {
         <h3>{momentTitles[kind]}</h3>
         <MomentBody card={lead} match={match} seat={seat} unit={unit} open={open} lead
           more={rest.length > 0 && <button type="button" className="review-moment-more" aria-expanded={more} onClick={() => setExpanded(more ? null : kind)}>
-            {more ? "접기" : `${rest.length}개 더 보기`} <ChevronDown size={14} aria-hidden="true" className={more ? "flip" : undefined} />
+            {more ? tr("접기") : tr("{p0}개 더 보기", { p0: rest.length })} <ChevronDown size={14} aria-hidden="true" className={more ? "flip" : undefined} />
           </button>} />
         {more && <ol className="review-moment-rest">{rest.map((card, i) =>
           <li key={i}><MomentBody card={card} match={match} seat={seat} unit={unit} open={open} /></li>)}</ol>}
@@ -56,11 +57,11 @@ function MomentBody({ card, match, seat, unit, open, lead = false, more }: {
     <small>{momentBasis[card.kind]}</small>
   </span>;
   const what = luck
-    ? <span className="review-moment-line"><b>{card.round}라운드</b> {card.roll?.kind === "first" ? "첫 굴림" : "재굴림"}
-      <span className="review-dice-line small" aria-label={"주사위 " + card.roll?.dice.join(", ")}>{card.roll?.dice.map((eye, i) => <DieIcon key={i} value={eye} aria-hidden="true" />)}</span></span>
+    ? <span className="review-moment-line"><b>{card.round}{tr("라운드")}</b> {card.roll?.kind === "first" ? tr("첫 굴림") : tr("재굴림")}
+      <span className="review-dice-line small" aria-label={tr("주사위 ") + card.roll?.dice.join(", ")}>{card.roll?.dice.map((eye, i) => <DieIcon key={i} value={eye} aria-hidden="true" />)}</span></span>
     : <>
-      <span className="review-moment-line"><b>{card.round}라운드</b> <span className="review-moment-tag mine">{match.me === undefined && !match.solo ? "실제 선택" : "내 선택"}</span> {card.choice}</span>
-      {card.recommended && <span className="review-moment-line suggest"><span className="review-moment-tag ai">AI 추천</span> {card.recommended}</span>}
+      <span className="review-moment-line"><b>{card.round}{tr("라운드")}</b> <span className="review-moment-tag mine">{match.me === undefined && !match.solo ? tr("실제 선택") : tr("내 선택")}</span> {card.choice}</span>
+      {card.recommended && <span className="review-moment-line suggest"><span className="review-moment-tag ai">{tr("AI 추천")}</span> {card.recommended}</span>}
     </>;
   const go = () => target !== null && open(target);
   // The lead card is one large target; folded rows are compact and the whole row opens the scene.
@@ -76,7 +77,7 @@ function MomentBody({ card, match, seat, unit, open, lead = false, more }: {
     <div className="review-moment-actions">
       {more}
       <button type="button" className="secondary review-moment-open" disabled={target === null} onClick={go}
-        aria-label={`${momentTitles[card.kind]} ${card.round}라운드 장면 보기`}><Play size={14} aria-hidden="true" /> 장면 보기</button>
+        aria-label={tr("{p0} {round}라운드 장면 보기", { p0: momentTitles[card.kind], round: card.round })}><Play size={14} aria-hidden="true" /> {tr("장면 보기")}</button>
     </div>
   </div>;
 }

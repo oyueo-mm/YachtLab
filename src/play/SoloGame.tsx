@@ -42,6 +42,7 @@ import "./solo.css";
 import { leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText, peekTicket, submitOfflineGame, takeTicket, type HeldTicket, type OfflineOutcome } from "../offline/rewards";
 import { useTicketLifecycle } from "../offline/use-ticket";
 import { BoardSplitter } from "../ui/BoardSplitter";
+import { tr } from "../i18n/tm";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 function subscribeRecords(fn: () => void) {
@@ -81,7 +82,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
   const [pending, setPending] = useState<PendingAction>(null);
   const [result, setResult] = useState<{ record: SoloRecord; before: number | null } | null>(null);
   const record = useRef<MultiReplay | null>(null);
-  if (!record.current) record.current = newMultiReplay(state, [{ type: "human", name }], "1인 플레이");
+  if (!record.current) record.current = newMultiReplay(state, [{ type: "human", name }], tr("1인 플레이"));
   const startedAt = useRef(Date.now());
   const rolling = useDiceBusy();
   const records = useSoloRecords();
@@ -110,7 +111,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
     // ANALYTICS-2: anonymous counters only (no-op while statistics are off)
     trackFinish({ ...SOLO_STATS, outcome: "-", startedAt: startedAt.current, cards: [replay.finalState.cards[0]], scores: [saved.score], rolls: replay.actions.filter((a) => a.type === "roll").length });
     setResult({ record: saved, before });
-    void saveMultiReplay(replay).catch((e) => setError("기보 자동 저장 실패: " + (e instanceof Error ? e.message : String(e))));
+    void saveMultiReplay(replay).catch((e) => setError(tr("기보 자동 저장 실패: ") + (e instanceof Error ? e.message : String(e))));
     void syncSoloRecords(server);
     const held = ticket.current;
     ticket.current = null;
@@ -144,7 +145,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
     ticket.current = takeTicket(server);
     setOffline(null);
     const fresh = createSoloGame(ticket.current?.seed ?? newSeed());
-    record.current = newMultiReplay(fresh, [{ type: "human", name }], "1인 플레이");
+    record.current = newMultiReplay(fresh, [{ type: "human", name }], tr("1인 플레이"));
     startedAt.current = Date.now();
     setState(fresh);
     setError("");
@@ -188,27 +189,27 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
     <div className="solo-game">
       <div className="game-grid solo-grid">
         <div className="game-left">
-          <div className="score-summary solo-summary" aria-label="1인 플레이 진행">
+          <div className="score-summary solo-summary" aria-label={tr("1인 플레이 진행")}>
             <div className="tone-me" data-role="human">
-              <span>현재 점수</span>
-              <strong><ScoreTotal value={score} /><small>점</small></strong>
+              <span>{tr("현재 점수")}</span>
+              <strong><ScoreTotal value={score} /><small>{tr("점")}</small></strong>
             </div>
             <div className="solo-best">
-              <span><Trophy size={13} aria-hidden="true" /> 개인 최고</span>
-              <strong>{best ?? "—"}<small>{best === null ? "" : "점"}</small></strong>
+              <span><Trophy size={13} aria-hidden="true" /> {tr("개인 최고")}</span>
+              <strong>{best ?? "—"}<small>{best === null ? "" : tr("점")}</small></strong>
             </div>
             <div className="round">
-              <span>라운드</span>
+              <span>{tr("라운드")}</span>
               <strong>{state.round}<small>/ 12</small></strong>
             </div>
             <BonusChip card={card} />
           <div className="game-tools solo-tools">
-            <button className="text-button" aria-label="기보 보기" title="기보 보기" onClick={() => setViewReplay(record.current!)}>
-              <History size={15} /> <span className="tool-label">기보 보기</span>
+            <button className="text-button" aria-label={tr("기보 보기")} title={tr("기보 보기")} onClick={() => setViewReplay(record.current!)}>
+              <History size={15} /> <span className="tool-label">{tr("기보 보기")}</span>
             </button>
             {!state.done && (
-              <button className="text-button" aria-label="다시 시작" title="다시 시작" onClick={() => guarded({ title: "처음부터 다시 할까요?", message: "진행 중인 경기는 기록되지 않고 새 경기를 시작해요." + leaveNote(ticket.current), confirmLabel: "다시 시작", run: restart })}>
-                <RotateCcw size={15} /> <span className="tool-label">다시 시작</span>
+              <button className="text-button" aria-label={tr("다시 시작")} title={tr("다시 시작")} onClick={() => guarded({ title: tr("처음부터 다시 할까요?"), message: tr("진행 중인 경기는 기록되지 않고 새 경기를 시작해요.") + leaveNote(ticket.current), confirmLabel: tr("다시 시작"), run: restart })}>
+                <RotateCcw size={15} /> <span className="tool-label">{tr("다시 시작")}</span>
               </button>
             )}
           </div>
@@ -217,7 +218,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
             className={"game-board throw-tray" + (state.rolls === 0 ? " dice-ready" : "") + (canAct && nearYacht(state.dice, state.rolls, card) ? " yacht-near" : "") + theme.className}
             style={theme.style}
             ref={boardRef}
-            aria-label="1인 플레이 게임 보드"
+            aria-label={tr("1인 플레이 게임 보드")}
             {...gesture}
           >
             <Celebrate value={celebration} />
@@ -226,17 +227,17 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
             <BoardFx itemId={look.board} level={look.boardLv ?? 1} host={boardRef} />
             <SynergyFx dice={look.dice} board={look.board} level={Math.min(look.diceLv ?? 1, look.boardLv ?? 1)} host={boardRef} />
             <div className="board-top">
-              <span className="turn-indicator"><i />{state.done ? "경기 종료" : "1인 플레이"}</span>
-              <span><span className="board-round">라운드 {Math.min(12, state.round)}/12 · </span>굴림 <b>{state.rolls}</b> / 3</span>
+              <span className="turn-indicator"><i />{state.done ? tr("경기 종료") : tr("1인 플레이")}</span>
+              <span><span className="board-round">{tr("라운드")} {Math.min(12, state.round)}/12 · </span>{tr("굴림")} <b>{state.rolls}</b> / 3</span>
             </div>
             <DiceArea key={record.current.metadata.id} state={state} colors={diceLookOf(look)} material={diceMaterialOf(look)} card={state.cards[0]} interactive={canAct} animate={active} rollEvent={rollEvent} onToggle={toggle} onOrder={(ids) => act({ type: "order", ids })} />
             <div className="roll-area">
               <button className="primary roll-button" disabled={!canAct || state.rolls >= 3 || allDiceHeld(state)} onClick={() => act({ type: "roll" })}>
                 <Dices size={20} />
-                {state.rolls === 0 ? "주사위 굴리기" : "다시 굴리기"}
-                <span>{3 - state.rolls}회 남음</span>
+                {state.rolls === 0 ? tr("주사위 굴리기") : tr("다시 굴리기")}
+                <span>{3 - state.rolls}{tr("회 남음")}</span>
               </button>
-              {!state.done && !rolling && state.rolls === 3 && <p>점수 칸을 선택하세요</p>}
+              {!state.done && !rolling && state.rolls === 3 && <p>{tr("점수 칸을 선택하세요")}</p>}
               {keys.label && <p className="kbd-pick" role="status">{keys.label}</p>}
             </div>
 {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}
@@ -245,20 +246,20 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
                 {...(newBest || firstRecord ? winEffect(look, result.record.recordId) : null)}
                 actions={{
                   onRematch: restart,
-                  rematchLabel: "바로 다시 도전",
+                  rematchLabel: tr("바로 다시 도전"),
                   reviewSlot: <ReviewLauncher source={() => fromSoloReplay(record.current!)} label={t("review.detailOpen")} />,
-                  extra: onRecords && <button className="secondary" onClick={onRecords}>내 기록</button>,
+                  extra: onRecords && <button className="secondary" onClick={onRecords}>{tr("내 기록")}</button>,
                   onHome: onLeave,
-                  homeLabel: "나가기",
+                  homeLabel: tr("나가기"),
                 }}>
                 <p className="solo-final-note">
-                  {newBest ? `이전 최고 ${result.before}점보다 ${result.record.score - result.before!}점 높아요.`
-                    : firstRecord ? "이 점수가 개인 최고 기록이 돼요."
-                    : `개인 최고 ${result.before}점까지 ${result.before! - result.record.score}점 남았어요.`}
+                  {newBest ? tr("이전 최고 {before}점보다 {p1}점 높아요.", { before: result.before, p1: result.record.score - result.before! })
+                    : firstRecord ? tr("이 점수가 개인 최고 기록이 돼요.")
+                    : tr("개인 최고 {before}점까지 {score}점 남았어요.", { before: result.before, score: result.before! - result.record.score })}
                 </p>
                 <ul className="a3-extra solo-final-facts">
-                  <li>플레이 {stats.plays}회</li>
-                  {stats.average !== null && <li>평균 {stats.average.toFixed(1)}점</li>}
+                  <li>{tr("플레이")} {stats.plays}{tr("회")}</li>
+                  {stats.average !== null && <li>{tr("평균")} {stats.average.toFixed(1)}{tr("점")}</li>}
                 </ul>
               </MatchResultPanel>
             )}
@@ -270,7 +271,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
             </MobileScoreSheet>
           )}
           {error && <p role="alert" className="error">{error}</p>}
-          {!state.done && gap !== null && state.round >= 2 && <p className="solo-pace">{gap > 0 ? "개인 최고를 넘었어요! " : ""}개인 최고와 차이 {gap >= 0 ? "+" : ""}{gap}점 (현재까지 기록한 점수 기준{gap > 0 ? ", 끝까지 마쳐야 최고 기록으로 확정" : ""})</p>}
+          {!state.done && gap !== null && state.round >= 2 && <p className="solo-pace">{gap > 0 ? tr("개인 최고를 넘었어요! ") : ""}{tr("개인 최고와 차이")} {gap >= 0 ? "+" : ""}{gap}{tr("점 (현재까지 기록한 점수 기준")}{gap > 0 ? tr(", 끝까지 마쳐야 최고 기록으로 확정") : ""})</p>}
         </div>
         <div className="multi-scores solo-scores">
           <MultiScoreboard state={state} labels={[name]} select={canAct ? recordScore : undefined} />
@@ -283,7 +284,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
         open={pending !== null}
         title={pending?.title ?? ""}
         message={pending?.message ?? ""}
-        confirmLabel={pending?.confirmLabel ?? "확인"}
+        confirmLabel={pending?.confirmLabel ?? tr("확인")}
         onCancel={() => setPending(null)}
         onConfirm={() => {
           const run = pending?.run;
