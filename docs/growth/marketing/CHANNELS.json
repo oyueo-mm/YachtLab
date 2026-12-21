@@ -346,7 +346,7 @@
       "region": "KR",
       "kind": "community",
       "cost": 0,
-      "status": "awaiting-owner",
+      "status": "approved",
       "source": "disquiet",
       "medium": "post",
       "campaign": "c003",
@@ -366,14 +366,12 @@
         6
       ],
       "posted_at": null,
-      "notes": "본인이 만든 제품만 등록, 작성→검토 요청→승인. 이메일 매직링크 로그인(2026-12-16 공지 직접 확인)",
+      "notes": "공식 계정(yachtdicelab@gmail.com, 프로필 6mt7PpG) 가입 후 프로덕트 https://disquiet.io/products/yachtdicelab 를 12-21 23:4xZ '승인 대기'로 제출. 웹사이트 링크 /go/disquiet/k009/. 매직링크 로그인(공식 Gmail은 OWNER Chrome에 로그인됨). 승인되면 posted_at 기록 후 measuring. 이미지는 영상 프레임 1장(추가 가능).",
       "link": "go",
       "contents": [
         "k009"
       ],
-      "owner_steps": [
-        "가입 본인 인증(인증 코드·캡차)"
-      ]
+      "owner_steps": []
     },
     {
       "id": "boardlife",
