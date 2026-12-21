@@ -188,7 +188,7 @@ export default function LocalGame({
     const ids = names.map((_, i) => "s" + i);
     return {
       mode: "local",
-      seats: names.map((name, i) => ({ id: ids[i], name, kind: "human" as const, card: { ...state.cards[i] } })),
+      seats: names.map((name, i) => ({ id: ids[i], name: teamPlay ? (teamOf(i) === 0 ? tr("A팀") : tr("B팀")) + " · " + name : name, kind: "human" as const, card: { ...state.cards[i] }, ...(teamPlay ? { teamPoints: teams.find((r) => r.team === teamOf(i))!.points } : null) })),
       winners: winnerSeats.map((i) => ids[i]),
       steps: stepsFromCards(cardsHistoryFromMulti(record.current), ids),
       startedAt: Date.parse(record.current.metadata.createdAt) || null,
