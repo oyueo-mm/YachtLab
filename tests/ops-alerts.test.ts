@@ -37,3 +37,25 @@ describe("evaluateAlerts", () => {
     expect(codes([...quiet, day("2026-12-17", { "reward.friend.paid": 80 })])).toEqual(["grant-spike:reward.friend.paid"]);
   });
 });
+
+import { createAlertsCache } from "../worker/src/ops-alerts";
+describe("createAlertsCache", () => {
+  it("reads the hub once per TTL, shares a concurrent read, and retries a failed read soon", async () => {
+    let calls = 0;
+    const cache = createAlertsCache(async () => { calls++; return [day("2026-12-17")]; }, 300_000);
+    const [a, b] = await Promise.all([cache(1000), cache(1001)]);
+    expect(calls).toBe(1);
+    expect(a).toEqual(b);
+    await cache(200_000);
+    expect(calls).toBe(1);
+    await cache(400_000);
+    expect(calls).toBe(2);
+    let fails = 0;
+    const bad = createAlertsCache(async () => { fails++; return null; }, 300_000);
+    expect((await bad(0)).status).toBe("unavailable");
+    await bad(10_000);
+    expect(fails).toBe(1);
+    await bad(40_000);
+    expect(fails).toBe(2);
+  });
+});

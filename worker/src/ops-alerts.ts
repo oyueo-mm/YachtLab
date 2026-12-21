@@ -58,3 +58,26 @@ export function evaluateAlerts(days: Day[]): { alerts: OpsAlert[]; basis: { toda
   }
   return { alerts, basis };
 }
+
+/** Isolate-level result cache: at most one hub read per TTL per isolate, and concurrent callers share one read. */
+export const OPS_ALERTS_TTL_MS = 5 * 60_000;
+export type AlertsBody = { status: "ok" | "watch" | "alert" | "unavailable"; alerts?: OpsAlert[] };
+export function createAlertsCache(load: () => Promise<Day[] | null>, ttlMs = OPS_ALERTS_TTL_MS) {
+  let hit: { at: number; body: AlertsBody } | null = null;
+  let pending: Promise<AlertsBody> | null = null;
+  return async (now: number): Promise<AlertsBody> => {
+    if (hit && now - hit.at < ttlMs && now >= hit.at) return hit.body;
+    pending ??= (async () => {
+      try {
+        const days = await load();
+        const body: AlertsBody = days
+          ? (() => { const { alerts } = evaluateAlerts(days); return { status: alerts.some((x) => x.severity === "high") ? "alert" : alerts.length ? "watch" : "ok", alerts } as AlertsBody; })()
+          : { status: "unavailable" };
+        // a failed read is remembered only briefly so a broken hub is not hammered either
+        hit = { at: body.status === "unavailable" ? now - ttlMs + 30_000 : now, body };
+        return body;
+      } finally { pending = null; }
+    })();
+    return pending;
+  };
+}
