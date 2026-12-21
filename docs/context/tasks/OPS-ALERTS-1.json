@@ -70,6 +70,21 @@
     "integration": {
       "reason": "STATS-TOKEN-1을 #762에 통합: 둘 다 수동 Worker 승인 대상이라 한 번의 승인으로 묶는 실익(코디네이터 12-21 지시)",
       "bundled": true
-    }
+    },
+    "deploy": {
+      "path": "worker-manual",
+      "state": "pending",
+      "blocked_by": "worker-production-approval"
+    },
+    "verification": {
+      "scope": "STATS-TOKEN-1 증분 high 보안 검증",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "verification-pending"
+    },
+    "risk": "high",
+    "priority": "P2"
   }
 }
