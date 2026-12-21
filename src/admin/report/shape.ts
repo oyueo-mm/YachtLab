@@ -1,4 +1,4 @@
-import type { ReportJson, ReportMetric } from "./format";
+import type { ReportJson, ReportMetric } from "./types";
 
 /**
  * AUDIENCE-1 / REPORT-EXPORT: reshapes the aggregate report for the reader without touching any number.
