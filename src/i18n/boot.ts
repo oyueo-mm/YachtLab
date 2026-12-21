@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { SELECTABLE_LOCALES, resolveInitialLocale, setLocale, type Locale } from "./locale";
+import { resolveInitialLocale, setLocale, type Locale } from "./locale";
 import { keyStore, tmStore } from "./store";
 
 /**
@@ -42,7 +42,7 @@ export async function loadLocale(locale: Locale): Promise<void> {
 const env = globalThis as unknown as { location?: { search: string }; navigator?: { languages?: readonly string[]; language?: string } };
 if (env.location && env.navigator) {
   const initial = resolveInitialLocale(env.location.search, env.navigator.languages ?? [env.navigator.language ?? "ko"]);
-  if (initial !== "ko" && SELECTABLE_LOCALES.includes(initial)) {
+  if (initial !== "ko") {
     try {
       await loadLocale(initial);
       setLocale(initial);
