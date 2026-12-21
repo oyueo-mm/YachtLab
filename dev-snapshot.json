@@ -7292,7 +7292,7 @@
     666
    ],
    "head": null,
-   "updatedAt": "2026-12-17T11:33:08Z",
+   "updatedAt": "2026-12-21T16:13:45Z",
    "lastStep": "#679 병합(D-1531). D-1532(원칙 read-only-first + access.mjs 판정·감지, 사건 H-018) 구현·시험 통과, PR #737 대기",
    "nextStep": "마케팅 스레드가 scripts/marketing/harness.mjs·CHANNELS.json·docs/growth를 위임에 맞춰 갱신하는지 확인(D-1534 5항)",
    "remaining": 5,
@@ -15487,7 +15487,7 @@
   ]
  },
  "decisions": {
-  "total": 703,
+  "total": 704,
   "latest": [
    {
     "n": 1602,
@@ -15602,6 +15602,12 @@
     "id": "D-1540",
     "title": "홍보 영상은 프레임 고정 촬영 + 보드 주인공 구도 + 합성음 + 품질표(100점, 목표 85, 독립 평가)로 만들고, 최종 승인은 OWNER 주관 판단으로 한다(MARKETING-KNOWLEDGE-1).",
     "file": "docs/context/decisions/D-1540.md"
+   },
+   {
+    "n": 1539,
+    "id": "D-1539",
+    "title": "준비된 OWNER 승인은 정체 감시가 감지하고, 링크는 묶음·부재 규칙으로 30분 넘게 보류하지 않는다 (HARNESS-ENGINEERING-1, 사건 H-022, OWNER 12-21)",
+    "file": "docs/context/decisions/D-1539.md"
    },
    {
     "n": 1538,
@@ -15722,12 +15728,6 @@
     "id": "D-1487",
     "title": "광고 도입 대비 방침·약관 개정은 초안 문서로만 두고 본문은 광고 활성화 묶음에서 바꾼다(COMMERCIALIZATION-1 트랙 C).",
     "file": "docs/context/decisions/D-1487.md"
-   },
-   {
-    "n": 1486,
-    "id": "D-1486",
-    "title": "사이트 CSP에 Cloudflare Web Analytics 비콘 경로만 허용한다(COMMERCIALIZATION-1 트랙 C).",
-    "file": "docs/context/decisions/D-1486.md"
    }
   ],
   "legacyCount": 431
