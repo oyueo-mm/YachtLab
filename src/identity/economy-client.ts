@@ -4,6 +4,7 @@ import { credentialsFor } from "./session-mode";
 import { guest } from "./local";
 import type { Loadout, PublicLook, Slots } from "../economy/live/catalog";
 import type { QuestSlot } from "../economy/live/rewards";
+import type { MissionId } from "../economy/onboarding/policy";
 import { adoptPriceSheet } from "../economy/live/price-sheet";
 import { tr } from "../i18n/tm";
 
@@ -151,3 +152,11 @@ export const rewards = (server: string) => call<RewardsView>(server, "/api/me/re
 export const claimAttendance = (server: string) => call<RewardsView>(server, "/api/me/rewards/attendance", {});
 export const claimReward = (server: string, txId: string | "all") => call<RewardsView>(server, "/api/me/rewards/claim", { txId });
 export const redeemCode = (server: string, code: string) => call<RewardsView>(server, "/api/me/rewards/redeem", { code });
+
+/* -------------------------------------------- ONBOARDING-1 new-player missions -------------------------------------------- */
+
+export type OnboardingMissionView = { id: MissionId; kind: "server" | "client"; coins: number; gems: number; existing: boolean; route: string; done: boolean };
+export type OnboardingView = { enabled: boolean; eligible: boolean; policy: string; expiresAt: number; missions: OnboardingMissionView[]; completion: { coins: number; gems: number; paid: boolean } };
+/** `RETENTION_OFF` / `NOT_FOUND` when the Worker has no missions. The checklist is listed while `enabled` is false (no coins are paid then). */
+export const onboarding = (server: string) => call<{ onboarding: OnboardingView }>(server, "/api/me/onboarding").then((r) => r.onboarding);
+export const reportOnboarding = (server: string, mission: "tutorial" | "preview" | "review") => call<{ onboarding: OnboardingView; snapshot?: Snapshot }>(server, "/api/me/onboarding/report", { mission });
