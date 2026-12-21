@@ -115,10 +115,13 @@ describe("다인전 로비", () => {
     h4.advance(400);
     await h4.send(host4, { t: "settings", mode: "simultaneous", timeoutMs: 90_000, team: true });
     expect(host4.sock.last("lobby")!.lobby.settings).toEqual({ mode: "simultaneous", timeoutMs: 90_000 });
-    const h6 = harness(6);
-    const host6 = await h6.join("방장");
-    await h6.send(host6, { t: "settings", mode: "turns", timeoutMs: null, team: true });
-    expect(host6.sock.last("error")).toBeTruthy();
+    // 설정은 인원과 무관하게 보관하고, 시작 때 정확히 4명인지 판정한다.
+    const h2 = harness(4);
+    const a = await h2.join("방장");
+    const b = await h2.join("둘째");
+    await h2.send(a, { t: "settings", mode: "turns", timeoutMs: null, team: true });
+    await h2.send(b, { t: "ready", ready: true });
+    expect((await h2.cmd(a, { type: "start" })).error.code).toBe("TEAM_NEEDS_4");
   });
 
   it("방장 이전과 방장 퇴장 시 자동 승계", async () => {

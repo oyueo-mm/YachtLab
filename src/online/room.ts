@@ -882,7 +882,6 @@ export class OnlineRoom {
     } else if (msg.t === "settings") {
       const settings = parseRoomSettings(msg);
       if (!settings) return fail(msg.mode === "simultaneous" ? "동시 진행은 라운드 제한 시간이 필요해요." : "지원하지 않는 제한 시간이에요.");
-      if (settings.team && this.state.seats !== 4) return fail("Team mode needs a 4-player room.");
       next = { ...this.record, settings };
     } else {
       if (!this.memberIds().includes(msg.to) || (this.record.departed ?? []).includes(msg.to)) return fail("방에 있는 사람에게만 넘길 수 있어요.");
@@ -911,6 +910,8 @@ export class OnlineRoom {
     const watching = new Set(this.record.watch ?? []);
     const players = this.state.players.filter((p) => !watching.has(p.playerId));
     if (players.length < 2) return nack("NOT_ENOUGH_PLAYERS", watching.size ? "참가하는 사람이 최소 2명이어야 해요. 관전을 고른 사람은 인원에 들어가지 않아요." : "최소 2명이 필요해요.");
+    // 2:2 team mode counts the players actually starting: exactly 4 (the setting is kept while people come and go).
+    if (this.settings().team && players.length !== 4) return nack("TEAM_NEEDS_4", "Team mode needs exactly 4 players.");
     const notReady = players.filter((p) => p.playerId !== playerId && this.record.ready?.[p.playerId] !== true);
     // A 1:1 room starts at once as before; with watchers in the room, the other player must be ready too.
     if ((this.state.seats > 2 || watching.size) && notReady.length) return nack("NOT_READY", `아직 준비하지 않은 사람이 있어요: ${notReady.map((p) => p.name).join(", ")}`);
