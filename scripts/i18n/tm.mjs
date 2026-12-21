@@ -40,7 +40,9 @@ export function collectSources() {
   }
   // Shared-with-server data files cannot call tr(); their Hangul literals are translated at start-up by
   // src/i18n/localize-data.ts, so they are TM sources too (scripts/i18n/data-files.json lists them).
-  const dataFiles = JSON.parse(readFileSync(join(root, "scripts/i18n/data-files.json"), "utf8"));
+  // Server replies reach the screen through tr() at the client (OnlineApiError, room end/notice), so the
+  // fixed Korean messages the Worker and room engine send are TM sources as well.
+  const dataFiles = ["data-files", "server-message-files"].flatMap((n) => JSON.parse(readFileSync(join(root, `scripts/i18n/${n}.json`), "utf8")));
   for (const rel of dataFiles) {
     const file = join(root, rel);
     const text = readFileSync(file, "utf8");
