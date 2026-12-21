@@ -35,9 +35,11 @@ export class ReferralStore {
   }
 
   /** Attach this account to an inviter (once, for life). The caller supplies the facts the Worker knows about the account. */
-  attach(inviteeId: string, inviterId: string, facts: { createdAt: number; completedMatches: number }, now: number): { ok: true; duplicate: boolean } | { ok: false; code: string } {
+  attach(inviteeId: string, inviterId: string, facts: { createdAt: number; completedMatches: number; rejoinBlockedUntil?: number | null }, now: number): { ok: true; duplicate: boolean } | { ok: false; code: string } {
     if (!this.enabled) return { ok: false, code: "REFERRAL_OFF" };
     if (inviterId === inviteeId) return { ok: false, code: "SELF_REFERRAL" };
+    // a deleted-and-rejoined account is inside the re-join cooldown (like the welcome grant): no referral reward until it ends
+    if (facts.rejoinBlockedUntil != null && facts.rejoinBlockedUntil > now) return { ok: false, code: "REJOIN_COOLDOWN" };
     return this.sql.transaction(() => {
       const existing = this.row(inviteeId);
       if (existing) return existing.inviter_id === inviterId ? { ok: true as const, duplicate: true } : { ok: false as const, code: "ALREADY_LINKED" };

@@ -1199,6 +1199,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       if (!p) return;
       const now = Date.now();
       if (this.member.standing(now).suspended) return;
+      // a deleted-and-rejoined account is inside the re-join cooldown (like the welcome grant): no mission payout until it ends
+      if ((this.rejoinBlockedUntil() ?? 0) > now) return;
       this.welcome(now);
       const paid = this.onboarding.event(p.userId, p.createdAt, id, now);
       if (paid.length) await Promise.all([...grantCounts(paid), [`onboarding.mission.${id}`, 1] as [string, number]].map(([k, n]) => this.hub().count(k, n))).catch(() => undefined);
@@ -1248,7 +1250,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (!p) return { ok: false, code: "NO_ACCOUNT" };
     const now = Date.now();
     this.welcome(now);
-    const eligible = !this.member.standing(now).suspended && now - p.createdAt >= REFERRAL.inviterMinAgeMs && completed >= REFERRAL.inviterMinMatches;
+    const eligible = !this.member.standing(now).suspended && !((this.rejoinBlockedUntil() ?? 0) > now) && now - p.createdAt >= REFERRAL.inviterMinAgeMs && completed >= REFERRAL.inviterMinMatches;
     const r = this.referral.payInviter(p.userId, inviteeId, { eligible }, now);
     if (r.ok && !r.duplicate && r.amount > 0) await this.hub().count("referral.inviter.paid", 1).catch(() => undefined);
     return r.ok ? { ok: true, amount: r.amount } : r;
@@ -1260,7 +1262,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const { p, completed } = this.referralFacts();
     if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "No account." };
     if (this.member.standing(Date.now()).suspended) return { ok: false as const, code: "SUSPENDED", message: SUSPENDED_MESSAGE };
-    const r = this.referral.attach(p.userId, inviterId, { createdAt: p.createdAt, completedMatches: completed }, Date.now());
+    const r = this.referral.attach(p.userId, inviterId, { createdAt: p.createdAt, completedMatches: completed, rejoinBlockedUntil: this.rejoinBlockedUntil() }, Date.now());
     return r.ok ? { ok: true as const, linked: true } : { ok: false as const, code: r.code, message: "Referral not available." };
   }
   /** GET /api/me/referral — this account's own numbers (an invite code is issued by the API layer). */

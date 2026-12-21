@@ -133,7 +133,7 @@ export interface UserApi {
 }
 export type RewardResult = ({ ok: true } & Record<string, unknown>) | { ok: false; code: string; message: string };
 /** Status of a refused reward request. */
-const REWARD_STATUS: Record<string, number> = { REFERRAL_OFF: 404, SELF_REFERRAL: 400, ALREADY_LINKED: 409, NOT_NEW: 409, RETENTION_OFF: 404, REDEEM_OFF: 404, ECONOMY_OFF: 404, NOT_FOUND: 404, NO_ACCOUNT: 404, ALREADY_CLAIMED: 409, EXPIRED: 410, REVOKED: 410, SOURCE_DISABLED: 409, TRY_LATER: 503 };
+const REWARD_STATUS: Record<string, number> = { REFERRAL_OFF: 404, REJOIN_COOLDOWN: 409, SELF_REFERRAL: 400, ALREADY_LINKED: 409, NOT_NEW: 409, RETENTION_OFF: 404, REDEEM_OFF: 404, ECONOMY_OFF: 404, NOT_FOUND: 404, NO_ACCOUNT: 404, ALREADY_CLAIMED: 409, EXPIRED: 410, REVOKED: 410, SOURCE_DISABLED: 409, TRY_LATER: 503 };
 /** The quote fields a purchase-like request must carry once `quoteRequired` is on. */
 export function missingQuote(path: string, q: Quote): boolean {
   if (q.configVersion === undefined || q.expectedPrice === undefined) return true;

@@ -111,6 +111,8 @@ describe("연결(attach)", () => {
     expect(a.ref.attach(a.id, a.id, { createdAt: T0, completedMatches: 0 }, T0)).toMatchObject({ ok: false, code: "SELF_REFERRAL" });
     expect(a.ref.attach(a.id, inviter.id, { createdAt: T0, completedMatches: 1 }, T0)).toMatchObject({ ok: false, code: "NOT_NEW" });
     expect(a.ref.attach(a.id, inviter.id, { createdAt: T0 - REFERRAL.linkWindowMs - 1, completedMatches: 0 }, T0)).toMatchObject({ ok: false, code: "NOT_NEW" });
+    // delete → re-join → link: refused inside the re-join cooldown, allowed after it
+    expect(a.ref.attach(a.id, inviter.id, { createdAt: T0, completedMatches: 0, rejoinBlockedUntil: T0 + DAY }, T0)).toMatchObject({ ok: false, code: "REJOIN_COOLDOWN" });
     expect(link(a, inviter)).toEqual({ ok: true, duplicate: false });
     expect(link(a, inviter)).toEqual({ ok: true, duplicate: true });
     expect(a.ref.attach(a.id, uid("o"), { createdAt: T0, completedMatches: 0 }, T0)).toMatchObject({ ok: false, code: "ALREADY_LINKED" });
