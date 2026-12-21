@@ -83,6 +83,8 @@ export function economyStats(days: DayCounters[]) {
       dailyContentCoins: has(days, "grant.daily-content") ? s["grant.daily-content.coins"] ?? 0 : null,
       guestCoins: has(days, "guest.econ.") ? s["guest.econ.coins"] ?? 0 : null,
       guestGems: has(days, "guest.econ.") ? s["guest.econ.gems"] ?? 0 : null,
+      // AUDIENCE-1: guest wallets absorbed by an account (a carry-over, not new issuance: it is not part of econ.coins)
+      guestMerges: has(days, "guest.merge") ? s["guest.merge"] ?? 0 : null,
     },
     dailyContent: has(days, "daily.puzzle.") || has(days, "daily.challenge.") ? {
       puzzleClears: { intro: s["daily.puzzle.clear.intro"] ?? 0, normal: s["daily.puzzle.clear.normal"] ?? 0, advanced: s["daily.puzzle.clear.advanced"] ?? 0 },

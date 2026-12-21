@@ -5,22 +5,12 @@
  */
 import { toCsv } from "../ui/format";
 
-export type ReportMetric = {
-  id: string; section: string; group?: string; label: string; unit: string; value: number | null; status: string; basis: string;
-  previous?: number | null; change?: number | null; changePct?: number | null; denominator?: number | null; since?: string | null; definition?: string; note?: string;
-};
-export type ReportJson = {
-  schema: string; schemaVersion: number; generatedAt: string; generatedAtKst: string; timezone: string;
-  period: { from: string; to: string; days: number }; previousPeriod: { from: string; to: string; days: number } | null; dataAsOf: string;
-  sections: string[]; sectionLabels: Record<string, string>;
-  collection: Record<string, unknown>; statusLegend: Record<string, string>; basisLegend: Record<string, string>; privacy: Record<string, unknown>;
-  references: { definitions: string[]; campaignRegistry: string };
-  groups: { id: string; section: string; title: string; definition: string }[]; metrics: ReportMetric[]; series: Record<string, { day: string; value: number | null; status: string }[]>;
-};
+import type { ReportJson, ReportMetric } from "./types";
+export type { ReportJson, ReportMetric } from "./types";
 
 export const REPORT_SECTIONS = [
   { id: "users", label: "이용자" }, { id: "games", label: "게임" }, { id: "economy", label: "경제" }, { id: "gacha", label: "뽑기" },
-  { id: "shop", label: "상점·상품" }, { id: "growth", label: "홍보·성장" }, { id: "ops", label: "운영" },
+  { id: "shop", label: "상점·상품" }, { id: "growth", label: "홍보·성장" }, { id: "behavior", label: "이용 행동·온보딩" }, { id: "ops", label: "운영" },
 ] as const;
 
 const STATUS_WORD: Record<string, string> = { not_collected: "미수집", disabled: "수집 꺼짐", suppressed: "숨김(소수)", insufficient: "표본 부족" };

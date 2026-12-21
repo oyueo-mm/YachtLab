@@ -1,4 +1,9 @@
 import { randomToken, sha256 } from "../oidc";
+import { sameHash as sameText } from "./passkey";
+
+export const STATS_TOKEN_MAX = 3;
+export const STATS_TOKEN_DEFAULT_DAYS = 30;
+export const STATS_TOKEN_MAX_DAYS = 90;
 import { GRANT_CAPS, type ActionKind, type Role } from "./roles";
 import { CHALLENGE_MS as PASSKEY_CHALLENGE_MS, MAX_PASSKEYS as PASSKEY_MAX } from "./passkey";
 
@@ -151,6 +156,9 @@ export class AdminCore {
     s("CREATE TABLE IF NOT EXISTS admin_reauth (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, cs_hash TEXT NOT NULL, auth_time INTEGER NOT NULL, expires INTEGER NOT NULL)");
     // ADMIN-2 (D-353): admin passkeys (public keys only), one-time WebAuthn challenges, used enrollment codes (hash)
     s("CREATE TABLE IF NOT EXISTS admin_passkeys (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, alg INTEGER NOT NULL, public_key TEXT NOT NULL, sign_count INTEGER NOT NULL, backup_eligible INTEGER NOT NULL DEFAULT 0, backed_up INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, last_used INTEGER, status TEXT NOT NULL, revoked_at INTEGER)");
+    // STATS-TOKEN-1: read-only statistics tokens. Only a SHA-256 of the secret is stored; the token text is shown once at creation.
+    s("CREATE TABLE IF NOT EXISTS stats_tokens (id TEXT PRIMARY KEY, hash TEXT NOT NULL, label TEXT NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, revoked_at INTEGER, last_used INTEGER, uses INTEGER NOT NULL DEFAULT 0)");
+    s("CREATE TABLE IF NOT EXISTS stats_token_days (id TEXT NOT NULL, day INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (id, day)) WITHOUT ROWID");
     s("CREATE TABLE IF NOT EXISTS admin_pk_challenges (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, purpose TEXT NOT NULL, expires INTEGER NOT NULL)");
     s("CREATE TABLE IF NOT EXISTS admin_enroll_used (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, at INTEGER NOT NULL)");
     s("CREATE TABLE IF NOT EXISTS deletions (user_id TEXT NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY (user_id, deleted_at))");
@@ -201,6 +209,56 @@ export class AdminCore {
    * totals are added here into a staging table, then swapped in one transaction. Only aggregates are stored, so a
    * deleted account leaves no trace; the result is "accounts in the index at scan time". Read-only for accounts.
    */
+  /* ---------------------------------------------------------------- STATS-TOKEN-1 ---------------------------------------------------------------- */
+  /** A new read-only statistics token (owner only, high risk: the route checks the fresh passkey). At most STATS_TOKEN_MAX live ones. */
+  async createStatsToken(label: unknown, days: unknown, by: string, now: number): Promise<{ ok: true; id: string; token: string; expiresAt: number } | { ok: false; code: string }> {
+    const text = typeof label === "string" ? label.trim().replace(/\s+/g, " ") : "";
+    if (!text || text.length > 40) return { ok: false, code: "LABEL" };
+    const d = typeof days === "number" && Number.isInteger(days) ? days : STATS_TOKEN_DEFAULT_DAYS;
+    if (d < 1 || d > STATS_TOKEN_MAX_DAYS) return { ok: false, code: "DAYS" };
+    const live = this.one<{ n: number }>("SELECT count(*) AS n FROM stats_tokens WHERE revoked_at IS NULL AND expires_at > ?", now)?.n ?? 0;
+    if (live >= STATS_TOKEN_MAX) return { ok: false, code: "LIMIT" };
+    const id = randomToken().slice(0, 12), secret = randomToken();
+    const expiresAt = now + d * 86_400_000;
+    this.sql.exec("INSERT INTO stats_tokens (id, hash, label, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)", id, await sha256(secret), text, by, now, expiresAt);
+    this.sql.exec("DELETE FROM stats_tokens WHERE (revoked_at IS NOT NULL AND revoked_at < ?) OR expires_at < ?", now - 90 * 86_400_000, now - 90 * 86_400_000);
+    return { ok: true, id, token: `ystat1.${id}.${secret}`, expiresAt };
+  }
+  /** Metadata only: never the hash or the secret. */
+  statsTokens(now: number) {
+    return this.sql.exec<{ id: string; label: string; created_at: number; expires_at: number; revoked_at: number | null; last_used: number | null; uses: number }>("SELECT id, label, created_at, expires_at, revoked_at, last_used, uses FROM stats_tokens ORDER BY created_at DESC LIMIT 20").toArray()
+      .map((r) => ({ id: r.id, label: r.label, createdAt: r.created_at, expiresAt: r.expires_at, revokedAt: r.revoked_at, lastUsed: r.last_used, uses: r.uses, status: r.revoked_at !== null ? "revoked" : r.expires_at <= now ? "expired" : "active" }));
+  }
+  revokeStatsToken(id: unknown, now: number): boolean {
+    if (typeof id !== "string" || id.length > 20) return false;
+    const row = this.one<{ revoked_at: number | null }>("SELECT revoked_at FROM stats_tokens WHERE id = ?", id);
+    if (!row) return false;
+    if (row.revoked_at === null) this.sql.exec("UPDATE stats_tokens SET revoked_at = ? WHERE id = ?", now, id);
+    return true;
+  }
+  revokeAllStatsTokens(now: number): number {
+    const n = this.one<{ n: number }>("SELECT count(*) AS n FROM stats_tokens WHERE revoked_at IS NULL")?.n ?? 0;
+    this.sql.exec("UPDATE stats_tokens SET revoked_at = ? WHERE revoked_at IS NULL", now);
+    return n;
+  }
+  /** Checks a presented token and counts the call. A wrong secret, an unknown id, a revoked or expired token and an exhausted day all look the same to the caller. */
+  async checkStatsToken(token: string, now: number, perDay: number): Promise<{ ok: true; id: string; label: string } | { ok: false; reason: "format" | "unknown" | "secret" | "revoked" | "expired" | "daily-limit" }> {
+    const m = /^ystat1\.([A-Za-z0-9_-]{12})\.([A-Za-z0-9_-]{43})$/.exec(token);
+    if (!m) return { ok: false, reason: "format" };
+    const row = this.one<{ hash: string; label: string; expires_at: number; revoked_at: number | null; last_used: number | null }>("SELECT hash, label, expires_at, revoked_at, last_used FROM stats_tokens WHERE id = ?", m[1]!);
+    if (!row) return { ok: false, reason: "unknown" };
+    if (!sameText(await sha256(m[2]!), row.hash)) return { ok: false, reason: "secret" };
+    if (row.revoked_at !== null) return { ok: false, reason: "revoked" };
+    if (row.expires_at <= now) return { ok: false, reason: "expired" };
+    const day = Math.floor(now / 86_400_000);
+    const used = this.one<{ n: number }>("SELECT n FROM stats_token_days WHERE id = ? AND day = ?", m[1]!, day)?.n ?? 0;
+    if (used >= perDay) return { ok: false, reason: "daily-limit" };
+    this.sql.exec("INSERT INTO stats_token_days (id, day, n) VALUES (?, ?, 1) ON CONFLICT(id, day) DO UPDATE SET n = n + 1", m[1]!, day);
+    this.sql.exec("DELETE FROM stats_token_days WHERE day < ?", day - 7);
+    this.sql.exec("UPDATE stats_tokens SET uses = uses + 1, last_used = ? WHERE id = ?", now, m[1]!);
+    return { ok: true, id: m[1]!, label: row.label };
+  }
+
   ledgerScanStart(actor: string, now: number) {
     const job = "ls_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
     const total = this.memberCount();

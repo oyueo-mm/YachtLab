@@ -4,6 +4,7 @@ import { BarList, TimeChart, type Cat as ChartCat } from "../ui/charts";
 import { Button, Callout, Card, DataTable, EmptyState, ErrorState, Loading, PageHeader, PeriodPicker, Segmented, StatCard, StatGrid, Tabs, UpdatedAt } from "../ui/components";
 import { pct } from "../ui/format";
 import { periodQuery, usePeriod } from "../ui/period";
+import { useAudience } from "./audience";
 import { buildModel, type Cat, type Model, type StatRow, type Who } from "./behavior-model";
 
 /**
@@ -16,13 +17,13 @@ import { buildModel, type Cat, type Model, type StatRow, type Who } from "./beha
 type Reply = { status: "off" | "failed" | "ok"; message?: string; rows?: StatRow[]; keptFrom?: string | null; clamped?: boolean; generatedAt?: number; from?: string; to?: string };
 type Tab = "visits" | "screens" | "games" | "tutorial" | "acq";
 const nf = new Intl.NumberFormat("ko-KR");
-const WHO_OPTIONS: { value: Who; label: string }[] = [{ value: "all", label: "전체" }, { value: "member", label: "회원" }, { value: "guest", label: "비회원" }];
+const WHO_OPTIONS: { value: Who; label: string }[] = [{ value: "all", label: "전체" }, { value: "member", label: "로그인" }, { value: "guest", label: "비로그인" }];
 const toBars = (c: Cat[]): ChartCat[] => c.map((x) => ({ label: x.label, value: x.value }));
 const MODE: Record<string, string> = { solo: "혼자", ai: "AI 대전", local: "로컬", quick: "빠른 대전", friend: "친구 대전", "online-multi": "온라인 다인전", "online-ai": "온라인 AI", spectate: "관전", daily: "오늘의 요트" };
 
 export function Behavior({ ctx }: { ctx: Ctx }) {
   const [period, setPeriod] = usePeriod();
-  const [who, setWho] = useState<Who>("all");
+  const [who, setWho] = useAudience();
   const [tab, setTab] = useState<Tab>("visits");
   const { data, error, loading, at, reload } = useLoad<Reply>(ctx, `/api/admin/stats/play?${periodQuery(period)}`);
   const model = useMemo(() => (data?.status === "ok" ? buildModel(data.rows ?? [], who) : null), [data, who]);
