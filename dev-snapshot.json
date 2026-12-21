@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 261,
-  "active": 153,
+  "tasks": 262,
+  "active": 154,
   "byStage": {
    "done": 96,
    "deploy": 9,
    "dev": 55,
-   "verify": 74,
+   "verify": 75,
    "merge": 8,
    "research": 13,
    "plan": 1,
@@ -5751,6 +5751,69 @@
     "오프라인 친화 퀘스트는 쉬움·보통 칸에만",
     "일일 경기 보너스 금액은 경기 원장 행에 합친다",
     "BAL 추천"
+   ]
+  },
+  {
+   "id": "ECON-REVIEW-1",
+   "goal": "OWNER 12-21 경제 종합 재검토: 일일·주간 획득량, 콘텐츠별 필요 시간, 보유량 분포, 구매·강화 비용, 퀘스트·업적 보상 적정성, 친구 추천 500/500 검증 기준(운영 값 변경 없음)",
+   "cycle": "OWNER-FEEDBACK-1221",
+   "track": "F 경제",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Review currency supply and content pacing",
+   "branch": "claude/project-thread-1mt6nl",
+   "prs": [
+    767
+   ],
+   "head": null,
+   "updatedAt": "2026-12-21T10:57:31Z",
+   "lastStep": "라이브 정책(M3i-W30@4) 시뮬레이션 재실행·정적 분석·문서(ECON-REVIEW-1, D-1502) 작성",
+   "nextStep": "PR 리뷰·병합(문서·스크립트만)",
+   "remaining": 3,
+   "remainingFirst": [
+    "독립 검증(문서·분석·시험, low)",
+    "경제 재평가: 이용 28일 이상 코호트 30명 이상 + 원장 대조 최신화(12-02 이후 미실행) 뒤. 12-21 읽기 확인 결과는 ECON-REVIEW-1 §6",
+    "추천 보상 구현(온보딩 스레드)이 ECON-REVIEW-1 §7 조건·한도·복구·검증 항목을 따르는지 대조"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [
+    {
+     "item": "추천 각 500코인·신규 미션 260코인·10보석 유지(방향)",
+     "state": "approved"
+    },
+    {
+     "item": "관리자 패스키 로그인(원장 읽기)",
+     "state": "approved"
+    },
+    {
+     "item": "추천 500/500·신규 미션 260/10 유지, 기존 가격·보상 유지(원장 확인 전 변경 금지), 한도는 초기 운영값",
+     "state": "approved"
+    }
+   ],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "기존 보상·가격 유지, 추천 500/500은 서버 검증 정상 완료·평생 한도(500×10+100×20, 하루 3건)·다계정 방지 조건으로 구현 제안",
+    "초대한 사람과의 친구 대전도 정상 완료로 인정, 담합은 판의 질·한도로 통제, 양쪽 지급은 결정적 txId·금액 1회 결정"
    ]
   },
   {
@@ -15276,7 +15339,7 @@
   ]
  },
  "decisions": {
-  "total": 698,
+  "total": 699,
   "latest": [
    {
     "n": 1590,
@@ -15453,6 +15516,12 @@
     "file": "docs/context/decisions/D-1510.md"
    },
    {
+    "n": 1502,
+    "id": "D-1502",
+    "title": "재화 공급은 현행 보상·가격을 유지하고, 친구 추천 보상을 초대한 사람·초대받은 사람 각각 500코인으로 하되 서버 검증 정상 완료·평생 한도·다계정 방지 조건으로 구현하며, 신규 미션은 260코인·10보석(전체 완료 90)을 유지한다.",
+    "file": "docs/context/decisions/D-1502.md"
+   },
+   {
     "n": 1500,
     "id": "D-1500",
     "title": "주간 퀘스트 풀을 28종으로 늘리고 월간 도전 11종(3칸, ×0.5·코인만)과 신규 업적 34종을 신설하되, 보상 단가는 올리지 않고 플레이 이력 기반으로 배정하며 폐기된 서버 AI를 조건에서 뺀다.",
@@ -15511,12 +15580,6 @@
     "id": "D-1482",
     "title": "로그인 세션을 공식 사이트에서 HttpOnly 쿠키로 보관한다(COMMERCIALIZATION-1 트랙 C).",
     "file": "docs/context/decisions/D-1482.md"
-   },
-   {
-    "n": 1481,
-    "id": "D-1481",
-    "title": "사이트 본체 CSP를 강제로 전환하고 WebAssembly 허용을 추가한다(COMMERCIALIZATION-1 트랙 C).",
-    "file": "docs/context/decisions/D-1481.md"
    }
   ],
   "legacyCount": 431
