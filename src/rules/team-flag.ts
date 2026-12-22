@@ -15,3 +15,16 @@ export function teamModeEnabled(): boolean {
     return DEFAULT_ON;
   }
 }
+
+/** 13칸 규칙(yahtzee-13@1) 로컬 대전 노출 플래그. 기본 꺼짐. `?rule13=1`로 이 브라우저에서 켜고 `?rule13=0`으로 끈다. */
+const KEY13 = "yachtlab.flag.rule13";
+export function rule13Enabled(): boolean {
+  try {
+    const q = new URLSearchParams(globalThis.location?.search ?? "").get("rule13") ?? new URLSearchParams((globalThis.location?.hash ?? "").split("?")[1] ?? "").get("rule13");
+    if (q === "1") globalThis.localStorage?.setItem(KEY13, "1");
+    if (q === "0") globalThis.localStorage?.removeItem(KEY13);
+    return globalThis.localStorage?.getItem(KEY13) === "1";
+  } catch {
+    return false;
+  }
+}
