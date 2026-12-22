@@ -185,6 +185,8 @@
 .ui-table-click tbody tr { cursor: pointer; }
 .ui-table tbody tr:hover td { background: var(--surface-2); }
 .ui-table tbody tr[aria-selected="true"] td { background: var(--accent-soft); }
+/* Phone: a column is never narrower than its longest word (the first column used to break after every letter); the table scrolls sideways. */
+@media (max-width: 767px) { .ui-table td { overflow-wrap: break-word; word-break: keep-all; min-width: 72px; } .ui-table td:first-child { min-width: 112px; } }
 .ui-table-empty { text-align: center; color: var(--text-3); padding: var(--sp-6) var(--sp-3) !important; }
 .ui-a-right { text-align: right !important; } .ui-a-center { text-align: center !important; }
 .ui-nowrap-cell { white-space: nowrap; }
@@ -336,7 +338,8 @@ pre.ui-pre { font-family: var(--mono); font-size: var(--fs-xs); }
 @media (max-width: 767px) {
   .ui-stats-fill:not(.ui-stats-dense) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ui-stats-dense.ui-stats-fill { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
-  .ui-stats-dense .ui-stat, .ui-stats-dense .ui-stat-btn { padding: var(--sp-2) var(--sp-3); }
+  /* a pressable tile takes its padding from the button inside it */
+  .ui-stats-dense .ui-stat:not(.ui-stat-link), .ui-stats-dense .ui-stat-btn { padding: var(--sp-2) var(--sp-3); }
 }
 /* small secondary tiles: let the label wrap instead of running under the help button */
 .ui-stats-dense .ui-stat-label span { white-space: normal; overflow: visible; line-height: 1.25; }

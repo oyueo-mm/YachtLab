@@ -6,6 +6,7 @@ import { AccountError, matchReward, session } from "../identity/account-client";
 import { combineReceipts, markWalletShown, type PendingNotice } from "../match-result/reward-notices";
 import { AchievementGrantIcon, useAchievementChime } from "../engagement/AchievementUnlock";
 import { t } from "../i18n";
+import { keepNoticeSpace } from "../ui/notice-space";
 import "./match-rewards.css";
 import { tr } from "../i18n/tm";
 
@@ -178,7 +179,7 @@ export default function MatchRewards({ server, pending, consume }: { server: str
   const grants = combined.grants;
   if (!showWallet && combined.quests.length === 0 && grants.length === 0) return null;
   return (
-    <section className="match-rewards" aria-live="polite" aria-label={ready.length > 1 ? tr("최근 {p0}경기 보상", { p0: ready.length }) : tr("이번 경기 보상")} onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+    <section ref={keepNoticeSpace} className="match-rewards" aria-live="polite" aria-label={ready.length > 1 ? tr("최근 {p0}경기 보상", { p0: ready.length }) : tr("이번 경기 보상")} onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <header>
         <h2><Trophy size={18} aria-hidden="true" /> {ready.length > 1 ? tr("최근 {p0}경기 보상", { p0: ready.length }) : tr("이번 경기 보상")}</h2>
         <button type="button" className="icon-button" aria-label={tr("보상 알림 닫기")} onClick={() => close.current()}><X size={18} aria-hidden="true" /></button>

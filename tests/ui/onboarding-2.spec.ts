@@ -361,6 +361,18 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
       await expect(dialog).toHaveCount(0);
       await expect(page.getByRole("dialog", { name: "이용 통계 보내기" })).toHaveCount(0);
     });
+    test("홈의 질문 카드가 떠 있어도 페이지 끝의 링크까지 올려서 누를 수 있다", async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
+      await page.setViewportSize({ width: 390, height: 620 });
+      await page.goto(entry() + "#home");
+      const card = page.getByRole("dialog", { name: "이용 통계 보내기" });
+      await expect(card).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const lowest = await page.locator("main.page-home").evaluate((main) => Math.max(...[...main.querySelectorAll("a, button")].filter((e) => !e.closest(".stats-consent")).map((e) => e.getBoundingClientRect().bottom)));
+      expect(lowest).toBeLessThanOrEqual((await card.boundingBox())!.y);
+      await card.getByRole("button", { name: "동의 안 함" }).click();
+      await expect(page.locator("html[data-notice-space]")).toHaveCount(0);
+    });
     test("규칙을 안다고 답해도 떠나기 전에 한 번 묻는다", async ({ page }) => {
       await page.goto(entry() + "#home");
       const dialog = welcome(page);

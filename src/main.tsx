@@ -48,6 +48,7 @@ import "./play/multi-table.css";
 import "./social/feed-scale.css";
 import "./ui/board-split.css";
 import "./ui/touch-targets.css";
+import "./ui/notice-space.css";
 // UI-UX-1 P2: two-column waiting room from 1000px wide.
 import "./ui/lobby-wide.css";
 import { captureAttribution, parseTouch } from "./analytics/attribution";
