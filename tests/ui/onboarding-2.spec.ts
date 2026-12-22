@@ -438,6 +438,33 @@ for (const [name, width, height] of [["가로 휴대폰", 844, 390], ["노트북
 }
 });
 
+/** #learn is the page route of the same lesson (settings → 규칙 배우기): every stage and every tab fits without inner scrolling, in a long-text language too. */
+for (const lang of ["ko", "de", "fr", "ja"]) {
+  for (const [width, height] of [[844, 390], [667, 375], [1366, 650]] as const) {
+    test(`#learn ${lang} ${width}×${height}: 모든 단계·탭이 스크롤 없이 보인다`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`?lang=${lang}#learn`);
+      const steps = page.locator(".onboarding-steps li button");
+      await expect(steps).toHaveCount(6);
+      const tooTall: string[] = [];
+      for (let stage = 0; stage < 6; stage++) {
+        await steps.nth(stage).click();
+        const tabs = page.locator(".onboarding-body [role=tab]");
+        const count = await tabs.count();
+        for (let tab = 0; tab < Math.max(count, 1); tab++) {
+          if (count) await tabs.nth(tab).click();
+          await page.waitForTimeout(80);
+          const over = await page.locator(".onboarding-body").evaluate((node) => node.scrollHeight - node.clientHeight);
+          if (over > 1) tooTall.push(`stage ${stage + 1} tab ${tab}: +${over}px`);
+          const wide = await page.locator(".onboarding-body").evaluate((node) => node.scrollWidth - node.clientWidth);
+          if (wide > 1) tooTall.push(`stage ${stage + 1} tab ${tab}: wider by ${wide}px`);
+        }
+      }
+      expect(tooTall).toEqual([]);
+    });
+  }
+}
+
 test("기존 사용자는 초대 링크와 홈에서 환영을 보지 않는다", async ({ page }) => {
   await page.goto(entry() + "&room=ABCDEF#online");
   await expect(page.getByText("초대 코드 ABCDEF")).toBeVisible();
