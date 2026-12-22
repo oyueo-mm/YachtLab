@@ -38,6 +38,23 @@ export function collectSources() {
       ts.forEachChild(n, visit);
     })(sf);
   }
+  // Shared-with-server data files cannot call tr(); their Hangul literals are translated at start-up by
+  // src/i18n/localize-data.ts, so they are TM sources too (scripts/i18n/data-files.json lists them).
+  // Server replies reach the screen through tr() at the client (OnlineApiError, room end/notice), so the
+  // fixed Korean messages the Worker and room engine send are TM sources as well.
+  const dataFiles = ["data-files", "server-message-files"].flatMap((n) => JSON.parse(readFileSync(join(root, `scripts/i18n/${n}.json`), "utf8")));
+  for (const rel of dataFiles) {
+    const file = join(root, rel);
+    const text = readFileSync(file, "utf8");
+    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+    (function visit(n) {
+      if ((ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) && HANGUL.test(n.text) && !ts.isImportDeclaration(n.parent) && !(ts.isCallExpression(n.parent) && ts.isIdentifier(n.parent.expression) && n.parent.expression.text === "tr")) {
+        const e = map.get(n.text) ?? { files: new Set(), n: 0 };
+        e.files.add(rel); e.n++; map.set(n.text, e);
+      }
+      ts.forEachChild(n, visit);
+    })(sf);
+  }
   return map;
 }
 

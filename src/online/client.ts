@@ -180,7 +180,11 @@ export const savedName = (): string => {
 /** "요트러" + four random digits (always passes the nickname policy). */
 export function defaultNickname(): string {
   const n = crypto.getRandomValues(new Uint16Array(1))[0] % 10000;
-  return tr("요트러") + String(n).padStart(4, "0");
+  const digits = String(n).padStart(4, "0");
+  // The translated prefix can be too long for the nickname limit ("Joueur de Yacht"); an invalid default would be
+  // regenerated and saved forever, so fall back to a prefix that always passes.
+  const named = tr("요트러") + digits;
+  return validateNickname(named).ok ? named : "Yachter" + digits;
 }
 export const saveName = (name: string) => {
   try {
@@ -195,7 +199,7 @@ export const saveName = (name: string) => {
 
 export class OnlineApiError extends Error {
   constructor(readonly code: string, message: string) {
-    super(message);
+    super(tr(message));
   }
 }
 async function call<T>(base: string, path: string, body?: unknown): Promise<T> {
@@ -460,7 +464,7 @@ export class QuickMatch {
       } else if (m.t === "expired") {
         this.end("EXPIRED", String(m.message ?? tr("상대를 찾지 못했어요.")));
       } else if (m.t === "error" && m.code !== "PAIRING") {
-        this.end(String(m.code), String(m.message), typeof m.room === "string" ? m.room : undefined);
+        this.end(String(m.code), tr(String(m.message)), typeof m.room === "string" ? m.room : undefined);
       }
     };
     ws.onclose = (event) => {
@@ -766,7 +770,7 @@ export class OnlineConnection {
         this.events.onRematch?.(msg.rematch, msg.series);
         return;
       case "error":
-        this.events.onNotice?.(msg.code, msg.message, { id: msg.id, retryMs: msg.retryMs });
+        this.events.onNotice?.(msg.code, tr(msg.message), { id: msg.id, retryMs: msg.retryMs });
         return;
       case "watchers":
         this.events.onWatching?.(msg.spectators);
