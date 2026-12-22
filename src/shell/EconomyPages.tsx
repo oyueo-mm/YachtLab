@@ -818,7 +818,6 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
             {fresh.length > 0 && (
               <section className="shop-section shop-feature" aria-labelledby="shop-section-new">
                 <h2 id="shop-section-new">{tr("신상품")}</h2>
-                <p className="econ-note shop-section-note">{tr("가장 최근에 추가된 상품이에요. 서버가 판매를 열기 전에는 미리보기만 할 수 있어요.")}</p>
                 <ShopRail label={tr("신상품")}>{fresh.map(card)}</ShopRail>
               </section>
             )}
