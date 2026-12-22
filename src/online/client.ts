@@ -180,7 +180,11 @@ export const savedName = (): string => {
 /** "요트러" + four random digits (always passes the nickname policy). */
 export function defaultNickname(): string {
   const n = crypto.getRandomValues(new Uint16Array(1))[0] % 10000;
-  return tr("요트러") + String(n).padStart(4, "0");
+  const digits = String(n).padStart(4, "0");
+  // The translated prefix can be too long for the nickname limit ("Joueur de Yacht"); an invalid default would be
+  // regenerated and saved forever, so fall back to a prefix that always passes.
+  const named = tr("요트러") + digits;
+  return validateNickname(named).ok ? named : "Yachter" + digits;
 }
 export const saveName = (name: string) => {
   try {
