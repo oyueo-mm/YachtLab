@@ -7,4 +7,6 @@ import "./pages.css";
 import "./room.css";
 import "./review.css";
 import "./notices.css";
+import "./settings.css";
+import "./copy.css";
 import "./c/index.css";

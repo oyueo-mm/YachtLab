@@ -142,3 +142,22 @@ test("reduced motion: a speech bubble sample in the shop stays visible, and the 
   await account.focus();
   expect(await account.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("none");
 });
+
+for (const [name, width, height] of [["small phone", 320, 568], ["phone", 390, 844], ["phone on its side", 844, 390], ["PC", 1366, 768]] as const) for (const design of ["home,settings", "c-home,c-settings"]) test(`settings show one group at a time and fit: ${design}, ${name}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await page.goto(`?design=${design}&online-server=${encodeURIComponent("http://127.0.0.1:9")}&scene=settings#home`);
+  const dialog = page.getByRole("dialog", { name: "설정" });
+  const tabs = dialog.locator(".st-tab");
+  await expect(tabs).toHaveCount(6);
+  for (let i = 0; i < 6; i++) {
+    await tabs.nth(i).click();
+    await expect(dialog.locator(".st-panel")).toHaveCount(1);
+    const out = await dialog.evaluate((d) => [...d.querySelectorAll("button, input, strong")].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || r.width < 1; }).length);
+    expect(out).toBe(0);
+  }
+  await tabs.nth(0).click();
+  await dialog.getByRole("switch", { name: "배경 음악" }).click();
+  await expect(dialog.getByRole("slider", { name: "배경 음악" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});

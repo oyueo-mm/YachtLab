@@ -125,6 +125,7 @@ const LegalPage = LEGAL_VISIBLE ? lazy(() => import("./legal/LegalPage")) : null
 const isPolicy = (page: Route): page is PolicyRoute => (POLICY_ROUTES as readonly string[]).includes(page);
 /** DESIGN-REVIEW-1: profile and records of candidate C, only on a comparison page of the admin lab. */
 const LogC = designOn("c-pages") ? lazy(() => import("./design/c/LogC")) : null;
+const SettingsNext = designOn("settings") || designOn("c-settings") ? lazy(() => import("./design/SettingsNext")) : null;
 const LabScreen = lazy(() => import("./lab/LabScreen"));
 const ItemsPage = lazy(() => import("./shell/EconomyPages").then((module) => ({ default: module.ItemsPage })));
 // D-451: the admin console is NOT part of this site (shared github.io origin); it lives on the Worker's own /admin/.
@@ -776,7 +777,7 @@ export default function App() {
       <ShortcutHelpHost />
       <ToastHost />
       <InstallGuide />
-      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} inGame={shell === "game"} />
+      {SettingsNext ? <Suspense fallback={null}><SettingsNext open={settingsOpen} onClose={() => setSettingsOpen(false)} inGame={shell === "game"} /></Suspense> : <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} inGame={shell === "game"} />}
       <ConfirmDialog
         open={leaveTo !== null}
         title={tr("게임을 나갈까요?")}

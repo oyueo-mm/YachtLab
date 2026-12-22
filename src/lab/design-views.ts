@@ -24,6 +24,7 @@ export const VIEWS: readonly DesignView[] = [
   { id: "room", name: "대기실", group: "다른 화면", hash: "home", query: "scene=room", b: "room", c: "c-room" },
   { id: "review", name: "복기", group: "다른 화면", hash: "home", query: "scene=review", b: "review", c: "c-review" },
   { id: "notices", name: "알림", group: "다른 화면", hash: "home", query: "scene=notices", b: "home,table,notices", c: "c-home,c-table,c-notices" },
+  { id: "settings", name: "설정", group: "다른 화면", hash: "home", query: "scene=settings", b: "home,settings", c: "c-home,c-settings" },
   { id: "inventory", name: "인벤토리", group: "다른 화면", hash: "inventory", b: "shop", c: "c-inventory" },
   { id: "records", name: "기록", group: "다른 화면", hash: "records", b: "pages", c: "c-pages" },
   { id: "profile", name: "프로필", group: "다른 화면", hash: "profile", b: "pages", c: "c-pages" },
