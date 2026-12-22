@@ -5,7 +5,7 @@ import { ITEMS, isOnSale, itemById, type ItemCategory, type PublicLook } from ".
 import { ACHIEVEMENTS, achievementById } from "../economy/live/config";
 import { COLLECTIONS, collectionItems, collectionProgress } from "../economy/live/collections";
 import type { Snapshot } from "../identity/economy-client";
-import type { MatchRecord, Stats } from "../identity/records";
+import { shownOutcome, type MatchRecord, type Stats } from "../identity/records";
 import { SOLO_BUCKETS, type SoloRecord } from "../solo/records";
 import { Distribution, Trend } from "../play/SoloStats";
 import { bonus, categories, names, upper, type Card } from "../engine";
@@ -112,10 +112,11 @@ function MatchRow({ item, ctx }: { item: FeedItem; ctx: { server: string | null;
   }
   const r = item.record;
   const reason = endReasonText(r);
-  const outcome = r.outcome === "win" ? tr("승리") : r.outcome === "loss" ? tr("패배") : tr("무승부");
+  const shown = shownOutcome(r);
+  const outcome = shown === "win" ? tr("승리") : shown === "loss" ? tr("패배") : tr("무승부");
   return (
-    <li className={"result-" + r.outcome}>
-      <strong className="profile-outcome" aria-label={outcome}>{outcomeText[r.outcome]}</strong>
+    <li className={"result-" + shown}>
+      <strong className="profile-outcome" aria-label={outcome}>{outcomeText[shown]}</strong>
       <span className="profile-match-main">
         <span className="profile-score-line"><b>{r.score}</b><i>:</i><b>{r.opponent.score}</b></span>
         <span className="profile-opponent">vs {opponentText(r)}</span>
@@ -129,7 +130,7 @@ function MatchRow({ item, ctx }: { item: FeedItem; ctx: { server: string | null;
       <span className="profile-match-actions">
         {canReview ? <ReviewLauncher source={() => matchRecordReview(r, ctx)} /> : <button type="button" className="secondary" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>{tr("결과 상세")}</button>}
       </span>
-      {open && <div id={panel} className="profile-match-panel"><ResultDetail card={r.card} score={r.score} opponentScore={r.opponent.score} facts={[kind, outcome, reason ?? tr("정상 종료"), time(r.endedAt), r.verification === "server-verified" ? tr("서버가 기록한 경기") : tr("이 기기가 기록한 경기")]} /></div>}
+      {open && <div id={panel} className="profile-match-panel"><ResultDetail card={r.card} score={r.score} opponentScore={r.opponent.score} facts={[kind, ...(r.team ? [tr("2:2 팀전")] : []), outcome, reason ?? tr("정상 종료"), time(r.endedAt), r.verification === "server-verified" ? tr("서버가 기록한 경기") : tr("이 기기가 기록한 경기")]} /></div>}
     </li>
   );
 }
