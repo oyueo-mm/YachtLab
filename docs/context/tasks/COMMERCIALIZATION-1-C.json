@@ -27,11 +27,12 @@
     "detail": "공개 전 OWNER 확인 항목은 DATA-FLOW-INVENTORY §6"
   },
   "next_steps": [
-    "개인정보위 추가 질의 Q5(+문체부 Q2) OWNER 전송(docs/legal/INQUIRY-DRAFTS.md)",
-    "순위표 기록 개별 삭제 절차 결정",
-    "OWNER 실제 Google 로그인 1회로 쿠키 세션 확인",
-    "privacy@ 수신·LEGAL_* 변수",
-    "회신(12-22) 뒤 처리 근거·14세 기준 확정 → PLAY_STATS 활성화 PR 별도"
+    "OWNER: 운영자 값(이름·시행일)과 Cloudflare 로그인 → LEGAL_* 변수 등록(Chrome)",
+    "독립 검증 → #785(방침·동의 카드만) 병합 → LEGAL_EFFECTIVE_DATE·LEGAL_RELEASE=1 등록 → 방침 공개 확인",
+    "PR #796(분류 수정+활성화+승인 기록 proposed, high) 검증·CI → 방침 라이브 확인 뒤 병합 → 수동 Worker 승인 링크 즉시 전달 → 수집 확인",
+    "푸터 링크(scripts/seo/legal-links.json enabled) 켜기 PR",
+    "순위표 개별 삭제 관리자 경로(high)",
+    "회신 도착 시 방침 보완"
   ],
   "model_assignment": {
     "tier": "sonnet-medium",
@@ -95,6 +96,16 @@
       "id": "D-1479",
       "what": "PLAY_STATS 동의 카드에 만 14세 이상 확인 버튼, 거절·철회 시 유입 원문 삭제, 방침 8항 정정(PLAY_STATS 꺼짐 유지)",
       "why": "OWNER 12-16 13:56Z: 통계 동의 안에서만 14세 확인, 게임 이용엔 연령 확인 없음"
+    },
+    {
+      "id": "D-1477",
+      "what": "방침·약관 법률 표시 13곳을 조문 확인·사실 서술로 해소, 동의 카드에 제15조 제2항 고지(보관 90일·동의 안 해도 이용)와 방침 링크",
+      "why": "OWNER 12-21 22:58Z 회신 대기 없이 공개 지시"
+    },
+    {
+      "id": "D-1478",
+      "what": "PLAY_STATS를 정책 스위치로 분류(켜는 방향은 OWNER 승인 증거, 끄는 방향 항상 허용)하고 켠다(PR #796, 방침 라이브 확인 뒤 병합)",
+      "why": "OWNER 12-21 22:02Z 활성화 승인"
     }
   ],
   "metrics": {
@@ -119,5 +130,5 @@
   ],
   "cycle": "COMMERCIALIZATION-1",
   "thread": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeHiuKgdNjL9QSC2Q5T332Na",
-  "updated_at": "2026-12-16T16:12:58Z"
+  "updated_at": "2026-12-21T23:02:50Z"
 }
