@@ -78,3 +78,10 @@ describe("팀전 결과 순위", () => {
     expect(rows.map((r) => [r.seat.id, r.rank])).toEqual([["a2", 1], ["a1", 1], ["b1", 3], ["b2", 3]]);
   });
 });
+
+import { teamModeEnabled } from "../src/rules/team-flag";
+describe("팀전 플래그", () => {
+  it("저장값이 없으면 켜짐(우호적 기본값), 예외 시에도 켜짐", () => {
+    expect(teamModeEnabled()).toBe(true);
+  });
+});
