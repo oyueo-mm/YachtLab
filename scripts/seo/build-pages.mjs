@@ -11,10 +11,16 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PAGES } from "./pages-content.mjs";
+import { PAGES as KO_PAGES } from "./pages-content.mjs";
+import { EN_PAGES } from "./en-content.mjs";
 /** Footer legal links (privacy policy, terms, contact). Off until the policy pages are public (LEGAL_RELEASED): flip
  * `enabled` in scripts/seo/legal-links.json in the same change that releases them, then run this script. */
 export const LEGAL_LINKS = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "legal-links.json"), "utf8"));
+/** English pages go live (indexable, sitemap, hreflang) only when this flag is on; see scripts/seo/en-content.mjs. */
+export const EN_PUBLIC = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "en-public.json"), "utf8")).enabled === true;
+const PAGES = [...KO_PAGES, ...EN_PAGES];
+/** Korean page path → its English counterpart (hreflang pairs). */
+const EN_PAIR = { "guide/": "en/guide/", "faq/": "en/faq/" };
 import { SITE, contentFingerprint, kstDate, renderSitemap } from "./seo-lib.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -24,7 +30,7 @@ export const LEDGER_FILE = join(ROOT, "scripts/seo/lastmod.json");
 /** Source of every sitemap page; the home page is the Vite entry, the rest come from this generator. */
 export const sitemapSources = () => [
   ["", "index.html"],
-  ...PAGES.map((p) => [p.path, `public/${p.path}index.html`]),
+  ...PAGES.filter((p) => EN_PUBLIC || !p.path.startsWith("en/")).map((p) => [p.path, `public/${p.path}index.html`]),
 ];
 export const NAV = [
   ["", "홈"],
@@ -48,8 +54,10 @@ export function render(page) {
   const lang = page.lang ?? "ko";
   const english = lang === "en";
   const research = page.path.startsWith("research/");
-  const alternate = research ? [["ko", "research/"], ["en", "research/en/"]] : [];
-  const navItems = english ? [["", "Game home (Korean)"], ["guide/", "Rules (Korean)"], ["ai/", "AI play (Korean)"], ["research/en/", "Research"]] : NAV;
+  const koPath = Object.keys(EN_PAIR).find((k) => k === page.path || EN_PAIR[k] === page.path);
+  const hidden = page.path.startsWith("en/") && !EN_PUBLIC;
+  const alternate = research ? [["ko", "research/"], ["en", "research/en/"]] : koPath && EN_PUBLIC ? [["ko", koPath], ["en", EN_PAIR[koPath]], ["x-default", koPath]] : [];
+  const navItems = page.path.startsWith("en/") ? [["", "Play (Korean)"], ["en/guide/", "Rules"], ["en/faq/", "FAQ"], ["research/en/", "Research"]] : english ? [["", "Game home (Korean)"], ["guide/", "Rules (Korean)"], ["ai/", "AI play (Korean)"], ["research/en/", "Research"]] : NAV;
   const crumbs = { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "YachtDiceLab", item: SITE }, { "@type": "ListItem", position: 2, name: page.crumb, item: url }] };
   const graph = [crumbs, ...(page.jsonld ?? [])];
   const nav = navItems.map(([path, label]) => `<a href="${up}${path}"${path === page.path ? ' aria-current="page"' : ""}>${label}</a>`).join("");
@@ -60,7 +68,7 @@ export function render(page) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(page.title)}</title>
   <meta name="description" content="${esc(page.description)}">
-  <link rel="canonical" href="${url}">${alternate.map(([code, path]) => `\n  <link rel="alternate" hreflang="${code}" href="${SITE}${path}">`).join("")}
+${hidden ? '  <meta name="robots" content="noindex, nofollow">\n' : ""}  <link rel="canonical" href="${url}">${alternate.map(([code, path]) => `\n  <link rel="alternate" hreflang="${code}" href="${SITE}${path}">`).join("")}
   <link rel="icon" href="${up}icons/favicon-48.png" type="image/png" sizes="48x48">
   <link rel="stylesheet" href="${up}site/page.css">${research ? `\n  <link rel="stylesheet" href="${up}site/research.css">` : ""}
   <meta property="og:type" content="article">
