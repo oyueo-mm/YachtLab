@@ -322,6 +322,17 @@ describe("저장한 기보(IndexedDB)의 이사", () => {
   const inboundOf = async (srv: ReturnType<typeof fakeServer>, to: URL, storage: Mem, write: (rows: { replays: unknown[]; multi: unknown[] }) => Promise<{ written: number; same: number; invalid: number }>) =>
     runInbound({ trusted: true, confirm: async () => false, server, storage, location: { pathname: to.pathname, search: to.search, hash: to.hash }, history: { state: null, replaceState: () => undefined }, fetch: srv.fetcher, writeReplays: write });
 
+  it("13칸 기보(YachtLab-13-v1)도 같은 부분에 실려 12칸 기보와 섞이지 않고 옮겨진다", async () => {
+    const srv = fakeServer();
+    const from = loc();
+    expect(await runOutbound({ server, target, base: "/YachtLab/", storage: new Mem({ "yachtlab.guest.v1": "OLD" }), location: from, fetch: srv.fetcher, readReplays: async () => ({ replays: rowsOf(1), multi: [{ metadata: { id: "m1" } }], t13: [{ metadata: { id: "t1" } }, { metadata: { id: "t2" } }] }) })).toBe("moved");
+    const got: { replays: unknown[]; multi: unknown[]; t13?: unknown[] }[] = [];
+    expect(await inboundOf(srv, new URL(from.replaced!), new Mem(), async (rows) => (got.push(rows), { written: 4, same: 0, invalid: 0 }))).toBe("applied");
+    expect(got[0].replays).toEqual(rowsOf(1));
+    expect(got[0].multi).toEqual([{ metadata: { id: "m1" } }]);
+    expect(got[0].t13).toEqual([{ metadata: { id: "t1" } }, { metadata: { id: "t2" } }]);
+  });
+
   it("기보와 다인전 기보가 암호화된 부분으로 함께 옮겨지고 새 출처에서 저장된다", async () => {
     const srv = fakeServer();
     const old = new Mem({ "yachtlab.guest.v1": "OLD" });
