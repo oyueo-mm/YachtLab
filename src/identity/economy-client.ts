@@ -167,7 +167,9 @@ export type ReferralView = {
   code: string;
   stats: { paidCount: number; paidCoins: number; todayCount: number; nextAmount: number };
   /** My own link as an invitee (null = I was not invited). `pending` = qualified, waiting for the inviter's reward to be confirmed. */
-  link: { state: "linked" | "pending" | "paid" | "void" } | null;
+  link: { state: "linked" | "pending" | "paid" | "void"; /** Why a `pending` link waits (REFERRAL-2); absent = nothing known yet. */ wait?: "inviter-eligibility" | "inviter-daily-limit" | "retrying" } | null;
+  /** What I still need before my own invites pay (age and rewarded matches). */
+  eligibility?: { eligible: boolean; daysLeft: number; matchesLeft: number };
 };
 /** REFERRAL-1: my invite code and numbers. `RETENTION_OFF` / `NOT_FOUND` when the Worker has no referral. */
 export const referral = (server: string) => call<ReferralView & { ok?: boolean }>(server, "/api/me/referral");
