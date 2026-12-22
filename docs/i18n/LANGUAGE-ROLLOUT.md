@@ -77,5 +77,6 @@
 - 선택 가능: ko, en, ja, zh-Hans, zh-Hant, es, pt, de, fr. 설정의 언어 선택기를 공개(`LANGUAGE_PICKER_PUBLIC=true`).
 - 근거(자동 검사, 주관 품질 아님): `tm.mjs check <언어> --complete` 3,938/3,938, `lang-qa.mjs`(홈·상점·뽑기·보관함·퀘스트·업적·보상·친구·기록·프로필·오늘의 요트·학습·튜토리얼, 320/390/가로) 한글 잔존 0·가로 넘침 0, `tests/i18n-data-left.test.ts`가 게임 데이터의 한글 잔존 0을 지킨다.
 - 번역은 Claude 초안이며 원어민 검수 전이다(검수 비용·약관·처리방침 번역 공개는 OWNER 승인 대기). 법률 문서는 한국어 원문으로 연결된다.
-- 첫 방문 자동 감지(`AUTO_DETECT_LOCALES`)는 비어 있다: 영어 화면에 노출될 통계·광고 동의 문구의 지역별 법률 판단(§6) 전까지 켜지 않는다. 해외 홍보 링크는 `?lang=<코드>`를 쓴다.
+- 첫 방문 자동 감지는 12-22 OWNER 지시로 켰다(LANG-LIVE-1): 저장된 선택 → 브라우저 언어(지원 언어 첫 번째) → 지원하지 않으면 영어. 검색 로봇·자동화 브라우저(`navigator.webdriver`, UA)는 한국어를 유지한다. 감지한 언어는 저장하지 않고, 설정에서 고른 언어만 저장해 이후 항상 우선한다. 해외 홍보 링크는 `?lang=<코드>`(저장 없는 미리보기).
+- 언어 전환은 새로고침 없이 즉시 적용된다(LANG-LIVE-1): `chooseLocale()`이 카탈로그를 불러온 뒤 `<html lang>`(글꼴)을 바꾸고 `LiveLocale`이 앱을 다시 그린다(화면·게임·입력 상태 유지, 소켓 재연결 없음). 모듈 최상단에서 `tr()`/`t()`로 만든 표는 `live(() => 표)`(src/i18n/live.ts), 낱개 문구는 함수로 쓴다. `scripts/i18n/live-wrap.mjs`가 놓친 곳을 찾고(`--apply`로 감쌈) `tests/i18n-live-tables.test.ts`가 새로 생기면 막는다. 검증 도구 `scripts/i18n/live-switch-qa.mjs`는 전환한 화면과 새로 불러온 화면의 문구를 비교한다.
 - 새 문구가 있는 PR은 병합 뒤 `tm.mjs missing <언어>`로 모아 한 번에 채운다(CI의 `tm.mjs check --complete` 도입은 별도 제안).

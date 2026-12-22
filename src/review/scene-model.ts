@@ -3,6 +3,8 @@ import type { Assessment, Position, ReviewMatch, Value } from "./model";
 import type { ReviewedAction, ReviewedRoll, ReviewReport } from "./report";
 import { choiceKey, choiceLabel, goodMoments, scoreOf, type Grade } from "./view-model";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * REVIEW-2 REV-SCENE (D-291~293): pure data for the key-scene cards and the integrated replay player.
@@ -12,21 +14,21 @@ import { tr } from "../i18n/tm";
 
 export type MomentKind = "good" | "mistake" | "lucky" | "unlucky";
 
-export const momentTitles: Record<MomentKind, string> = {
+export const momentTitles: Record<MomentKind, string> = live(() => ({
   good: tr("좋았던 선택"), mistake: tr("아쉬웠던 선택"), lucky: tr("행운의 순간"), unlucky: tr("불운의 순간"),
-};
+}));
 
 /** What the shown difference is measured against (§5: each card states its comparison basis). */
-export const momentBasis: Record<MomentKind, string> = {
+export const momentBasis: Record<MomentKind, string> = live(() => ({
   good: tr("차선의 선택 대비"), mistake: tr("추천 선택 대비"), lucky: tr("굴리기 전 기대 대비"), unlucky: tr("굴리기 전 기대 대비"),
-};
+}));
 
-export const momentEmpty: Record<MomentKind, string> = {
+export const momentEmpty: Record<MomentKind, string> = live(() => ({
   good: tr("다른 선택보다 확실히 나았던 판단이 없어요."),
   mistake: tr("아쉬운 판단이 없어요."),
   lucky: tr("평균보다 좋았던 굴림이 없어요."),
   unlucky: tr("평균보다 나빴던 굴림이 없어요."),
-};
+}));
 
 export type MomentCard = {
   kind: MomentKind;

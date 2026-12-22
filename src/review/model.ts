@@ -2,6 +2,8 @@ import type { PublicLook } from "../economy/live/catalog";
 import manifest from "../dp-manifest.json";
 import { names, type Game, type Category } from "../engine";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 type Choice = { type: "score"; category: Category } | { type: "reroll"; ids: number[] };
 
@@ -59,9 +61,9 @@ export type Assessment = {
 };
 
 export const reviewAlgorithmVersion = "yachtlab-review-c2.1";
-export const reviewModel = { name: tr("DP Expert · 정확 종반"), version: "dp-expert-exact-1:" + manifest.asset } as const;
+export const reviewModel = live(() => ({ name: tr("DP Expert · 정확 종반"), version: "dp-expert-exact-1:" + manifest.asset } as const));
 
-export const productReviewModel = { name: tr("v5-R 단일 은행 · 정확 종반 · 분석 API v6"), version: "v5-r-wasm-f32.1:analysis-v6-exact-1:" + manifest.asset };
+export const productReviewModel = live(() => ({ name: tr("v5-R 단일 은행 · 정확 종반 · 분석 API v6"), version: "v5-r-wasm-f32.1:analysis-v6-exact-1:" + manifest.asset }));
 
 export type OpeningAssessment = Pick<Assessment, "preRollScore" | "preRollValue" | "firstLuck" | "firstWinLuck" | "exactness">;
 export type ReviewInput = { steps: Situation[]; unpairedFirstRolls?: Position[] };

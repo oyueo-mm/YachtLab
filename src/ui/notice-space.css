@@ -1,0 +1,11 @@
+/* Notices keep off what a player needs. A notice at the bottom lengthens the page by its height (notice-space.ts). */
+:root[data-notice-space] .app-shell { box-sizing: border-box; padding-bottom: max(var(--notice-space, 0px), var(--match-bar-space, 0px)); }
+
+/* The connection notice of an online game lay over the kept dice. Where the header has free room beside the logo, it goes there. */
+@media (min-width: 1000px), (orientation: landscape) and (max-height: 520px) {
+  .app-shell.shell-game .game-board .board-banner { position: fixed; z-index: 45; top: calc(var(--shell-top-space) / 2); left: calc(max(clamp(12px, 2.2vw, 28px), var(--safe-left)) + 230px); max-width: calc(100vw - 784px); transform: translateY(-50%); }
+  .app-shell.shell-game .game-board .board-banner .online-banner { padding: 4px 10px; border-radius: 10px; font-size: 12px; line-height: 1.25; text-wrap: balance; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-shell.shell-game .game-board .board-banner { left: calc(max(16px, var(--safe-left)) + 220px); max-width: calc(100vw - 350px); }
+}

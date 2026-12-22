@@ -3052,3 +3052,9 @@ input[type="range"],
 .replays13-list li{display:flex;gap:6px;align-items:stretch}
 .replays13-list li > .secondary{flex:1;display:grid;text-align:left;gap:2px;min-width:0}
 .replays13-list li > .secondary span{font-size:.85rem;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* LANG-LIVE-1: the language switches without a reload, so the font stack follows <html lang> (set on every switch). Latin text keeps Inter first. */
+:root:lang(ja) { font-family: Inter, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans JP", system-ui, sans-serif; }
+:root:lang(zh-Hans) { font-family: Inter, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif; }
+:root:lang(zh-Hant) { font-family: Inter, "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC", system-ui, sans-serif; }
+:root:lang(ja) body, :root:lang(zh-Hans) body, :root:lang(zh-Hant) body { line-break: strict; }

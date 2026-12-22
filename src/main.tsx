@@ -8,6 +8,7 @@ import { getLocale } from "./i18n/locale";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import LiveLocale from "./i18n/LiveLocale";
 import "./ui/layout-base.css";
 import "./ui/tokens.css";
 import "./styles.css";
@@ -47,6 +48,7 @@ import "./play/multi-table.css";
 import "./social/feed-scale.css";
 import "./ui/board-split.css";
 import "./ui/touch-targets.css";
+import "./ui/notice-space.css";
 // UI-UX-1 P2: two-column waiting room from 1000px wide.
 import "./ui/lobby-wide.css";
 import { captureAttribution, parseTouch } from "./analytics/attribution";
@@ -75,7 +77,7 @@ if (labBoot) {
         </p>
       ) : (
         <React.StrictMode>
-          <App />
+          <LiveLocale render={() => <App />} />
         </React.StrictMode>
       ),
     );
@@ -126,7 +128,7 @@ void preboot().then(() => {
   }
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      <App />
+      <LiveLocale render={() => <App />} />
     </React.StrictMode>,
   );
 });

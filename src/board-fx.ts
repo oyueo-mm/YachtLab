@@ -16,6 +16,8 @@ import { tr } from "./i18n/tm";
  */
 export type BoardReaction = { burst?: Emitter[]; ring?: Ring[]; lines?: Lines[]; sound?: LandSound };
 import { BOARD_FX_TEXT as TEXT } from "./fx-texts";
+import { live } from "./i18n/live";
+
 export type BoardFxProfile = {
   lv2: string;
   lv3: string;
@@ -47,7 +49,7 @@ const felt = (id: string, color: string, accent: string): BoardFxProfile => ({
   },
 });
 
-export const BOARD_FX: Record<string, BoardFxProfile> = {
+export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
   "board.felt": felt("board.felt", "#1f4a36", "#b7f0cf"),
   "board.navy": {
     lv2: tr("달빛이 수면에서 반짝이며 길을 만들어요"), lv3: tr("떨어진 자리에서 물결이 퍼지고 물결이 지나간 달빛이 반짝여요"),
@@ -332,6 +334,6 @@ export const BOARD_FX: Record<string, BoardFxProfile> = {
       win: { burst: [e("ember", ["#ffd27a", "#ff6a29"], 26, { speed: [40, 130], gravity: -30, life: [0.9, 1.6], size: [1.8, 4], glow: true })], ring: [ring("#ff6a2a", 90, { width: 2.4, life: 1.2, glow: true })], sound: "bell" },
     },
   },
-};
+}));
 
 export const boardFx = (id: string | undefined | null): BoardFxProfile | null => (id ? BOARD_FX[id] ?? null : null);
