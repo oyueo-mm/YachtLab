@@ -190,7 +190,10 @@ const PRACTICE: Practice[] = ["keep", "multi", "once", "zero", "bonus"];
 export function StagePractice({ onNext }: { onNext?: () => void }) {
   const [index, setIndex] = useState(0);
   const kind = PRACTICE[Math.min(index, PRACTICE.length - 1)];
-  const advance = () => setIndex((i) => Math.min(PRACTICE.length - 1, i + 1));
+  const advance = () => {
+    setIndex((i) => Math.min(PRACTICE.length - 1, i + 1));
+    document.querySelector(".onboarding-body")?.scrollTo?.(0, 0);
+  };
   const last = index >= PRACTICE.length - 1;
   return (
     <section className="onboarding-page rl-stage" aria-labelledby="rl-practice">

@@ -530,3 +530,14 @@ button.rl-die { cursor: pointer; min-width: 44px; min-height: 44px; }
   .rl-sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
   .rl-row { min-height: 32px; padding: 0 8px; font-size: 12px; }
 }
+/* sheet beside the dice in two columns so a laptop shows question, dice and all 12 cells without scrolling */
+.rl-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+.rl-sheet { grid-template-columns: 1fr 1fr; }
+.rl-row { min-height: 36px; }
+.rl-goal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .rl-goal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .rl-split { grid-template-columns: 1fr; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .rl-sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rl-row { min-height: 32px; }
+}
