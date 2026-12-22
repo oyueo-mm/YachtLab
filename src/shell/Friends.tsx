@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { ProfileAvatar } from "../play/Looks";
 import type { PublicLook } from "../economy/live/catalog";
 import "./friend-invite.css";
+import { keepNoticeSpace } from "../ui/notice-space";
 import { RecentOpponents } from "../social/RecentOpponents";
 import { Ban, Check, Copy, Link2, LoaderCircle, Mail, Search, Swords, UserMinus, UserPlus, UserRound, X } from "lucide-react";
 import { session } from "../identity/account-client";
@@ -15,6 +16,8 @@ import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
 import type { Route } from "../routes";
 import { socialV2On, useSocialV2 } from "./entries";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /* ----------------------------------------------------------- inbox (shared store) ----------------------------------------------------------- */
 /**
@@ -97,7 +100,7 @@ export function InviteToasts({ server, onJoined }: { server: string | null; onJo
     }
   };
   return (
-    <div className="invite-toasts" role="region" aria-label={tr("친구 초대")}>
+    <div ref={keepNoticeSpace} className="invite-toasts" role="region" aria-label={tr("친구 초대")}>
       {live.slice(0, 3).map((inv) => (
         <div key={inv.id} className="invite-toast" role="alert">
           <Mail size={16} aria-hidden="true" />
@@ -143,9 +146,9 @@ const savedSeatFor = (code: string) => {
   }
 };
 
-const STATUS = { online: tr("접속 중"), playing: tr("경기 중"), offline: tr("오프라인"), unknown: tr("상태 확인 불가") } as const;
+const STATUS = live(() => ({ online: tr("접속 중"), playing: tr("경기 중"), offline: tr("오프라인"), unknown: tr("상태 확인 불가") } as const));
 const STATUS_ORDER = ["playing", "online", "unknown", "offline"];
-const SENT_STATE = { pending: tr("응답 기다리는 중"), accepted: tr("수락함"), declined: tr("거절함"), expired: tr("만료됨"), cancelled: tr("취소함") } as const;
+const SENT_STATE = live(() => ({ pending: tr("응답 기다리는 중"), accepted: tr("수락함"), declined: tr("거절함"), expired: tr("만료됨"), cancelled: tr("취소함") } as const));
 
 export function FriendsPage({ server, go, onEnterRoom }: { server: string | null; go: (r: Route) => void; /** SOC-1: open a friend room (challenge sent). */ onEnterRoom?: (code: string) => void }) {
   const [data, setData] = useState<FriendData | null>(null);
@@ -454,7 +457,6 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
               {tr("접속 상태 숨기기")} <small>{tr("(친구에게 항상 오프라인으로 보여요)")}</small>
             </label>
           )}
-          <p className="econ-note">친구 대전 대기실에서 &lsquo;친구 초대&rsquo;로 접속 중인 친구를 바로 부를 수 있어요.</p>
         </>
       )}
       {profile && (
@@ -502,7 +504,7 @@ const INVITE_TTL_MS = 10 * 60_000;
 /** Above this many friends the picker offers a filter by nickname (my own list only; never a lookup). */
 const INVITE_FILTER_FROM = 8;
 type InviteMark = { kind: "in-room" | "pending" | "recent" | "accepted" | "declined" | "expired" | "not-friend"; expires?: number };
-const MARK_LABEL: Record<InviteMark["kind"], string> = { "in-room": tr("참여 중"), pending: tr("초대함"), recent: tr("방금 초대함"), accepted: tr("수락함"), declined: tr("거절함"), expired: tr("만료됨"), "not-friend": tr("친구 아님") };
+const MARK_LABEL: Record<InviteMark["kind"], string> = live(() => ({ "in-room": tr("참여 중"), pending: tr("초대함"), recent: tr("방금 초대함"), accepted: tr("수락함"), declined: tr("거절함"), expired: tr("만료됨"), "not-friend": tr("친구 아님") }));
 /** Marks that make a friend unselectable (already here, an invite still valid, or not a friend any more). */
 const LOCKED: InviteMark["kind"][] = ["in-room", "pending", "recent", "accepted", "not-friend"];
 

@@ -1,11 +1,14 @@
 // TEST-LAB-1: first, so a lab seat page has its own storage before any other module is evaluated.
 import { labBoot, labFailureText } from "./testlab/boot";
+// DESIGN-REVIEW-1: a design comparison page of the admin lab gets its own storage and no network, also before any other module.
+import { designFailure } from "./design/boot";
 // LANG-EN-1: the language and its catalogues are settled (top-level await) before App and the translating modules evaluate.
 import "./i18n/boot";
 import { getLocale } from "./i18n/locale";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import LiveLocale from "./i18n/LiveLocale";
 import "./ui/layout-base.css";
 import "./ui/tokens.css";
 import "./styles.css";
@@ -45,6 +48,7 @@ import "./play/multi-table.css";
 import "./social/feed-scale.css";
 import "./ui/board-split.css";
 import "./ui/touch-targets.css";
+import "./ui/notice-space.css";
 // UI-UX-1 P2: two-column waiting room from 1000px wide.
 import "./ui/lobby-wide.css";
 import { captureAttribution, parseTouch } from "./analytics/attribution";
@@ -56,6 +60,7 @@ import { captureTrafficClass, excludedFromStats } from "./analytics/traffic-clas
 import { getSettings } from "./settings";
 import { onlineServerUrl, serverFeatures } from "./online/client";
 import { preboot } from "./move/preboot";
+import { DESIGN_FRAME, DESIGN_ON } from "./design/variant";
 
 // LANG-EN-1: shared catalogue data (item names, achievements, ...) is translated once for non-Korean languages.
 if (getLocale() !== "ko") (await import("./i18n/localize-data")).localizeData();
@@ -72,7 +77,7 @@ if (labBoot) {
         </p>
       ) : (
         <React.StrictMode>
-          <App />
+          <LiveLocale render={() => <App />} />
         </React.StrictMode>
       ),
     );
@@ -80,6 +85,21 @@ if (labBoot) {
   // installed before the app starts, so the first socket of the seat page already goes through it.
   if (failure) mount();
   else void import("./testlab/faults").then((m) => m.installFaults()).catch(() => undefined).finally(mount);
+} else if (DESIGN_FRAME) {
+  // DESIGN-REVIEW-1: only the screen itself, like a seat page: no address move, service worker, attribution or statistics.
+  const root = ReactDOM.createRoot(document.getElementById("root")!);
+  if (designFailure) root.render(<p role="alert" style={{ padding: 16 }}>{labFailureText(designFailure)}</p>);
+  else {
+    if (DESIGN_ON.length) {
+      document.documentElement.dataset.design = DESIGN_ON.join(" ");
+      await import("./design/candidates");
+    }
+    const scene = new URLSearchParams(location.search).get("scene");
+    const Screen = scene ? scene === "room" ? (await import("./design/RoomScene")).default : scene === "notices" ? (await import("./lab/NoticeScene")).default : scene === "settings" ? (await import("./lab/SettingsScene")).default : scene === "review" ? (await import("./design/ReviewScene")).default : (await import("./design/ResultScene")).default : null;
+    root.render(<React.StrictMode>{Screen ? <Screen id={scene!} /> : <App />}</React.StrictMode>);
+    const pack = new URLSearchParams(location.search).get("pack");
+    if (pack) void import("./design/pack").then((m) => m.showPack(pack)).catch(() => undefined);
+  }
 } else
 // DOMAIN-2: a handed-over `#move=` is taken, or an old-address build moves away, BEFORE anything below writes to storage.
 void preboot().then(() => {
@@ -108,7 +128,7 @@ void preboot().then(() => {
   }
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      <App />
+      <LiveLocale render={() => <App />} />
     </React.StrictMode>,
   );
 });

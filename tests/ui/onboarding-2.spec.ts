@@ -33,57 +33,56 @@ async function freshGuest(browser: Browser, baseURL: string | undefined, page: P
   return { context, guest: await context.newPage() };
 }
 
-/** Plays the whole hands-on lesson (TUTORIAL-ACTION-1): goal → practice turn → scoreboard tour → pick the category ×5 → recap. */
+/** Walks the whole rules lesson (RULES-TUTORIAL-2): goal → upper → lower → judge → practice → finish. */
 async function completeLesson(scope: Locator) {
-  // RULES-TUTORIAL-1: the goal page comes first, then the hands-on practice
-  await expect(scope.getByRole("region", { name: "게임 목표" })).toBeVisible();
-  await scope.getByRole("button", { name: "직접 해 볼게요" }).click();
-  const practice = scope.getByRole("region", { name: "조작 연습" });
-  await expect(scope.getByTestId("spotlight")).toBeVisible();
-  const dice = practice.locator(".die-button");
-  const roll = practice.locator(".roll-button");
-  await roll.click();
-  await dice.nth(0).click();
-  await dice.nth(1).click();
-  await dice.nth(1).click();
-  await expect(dice.nth(1)).toHaveAttribute("aria-pressed", "false");
-  await dice.nth(1).click();
-  await roll.click();
-  await practice.locator('[data-die-id="2"] .die-button').click();
-  await roll.click();
-  await practice.getByRole("button", { name: /헥사.*24점 기록/ }).click();
-  await expect(practice.getByText("헥사 24점 기록 완료")).toBeVisible();
-  // the finished practice moves on by itself to the scoreboard tour: tap each lit part of the real sheet
-  await expect(scope.getByRole("region", { name: "점수판 알아보기" })).toBeVisible({ timeout: 8000 });
-  for (const selector of ['tr[data-category="sixes"]', ".bonus-row", ".score-lower", ".total-row"]) {
-    await scope.locator(`.scoreboard ${selector}`).first().click({ position: { x: 6, y: 6 } });
-  }
-  const options = scope.getByRole("group", { name: "기록할 칸" });
-  await expect(options).toBeVisible({ timeout: 8000 });
-  // Trial: a wrong pick explains, the right one waits for "다음 문제" so the reason can be read.
-  const next = scope.getByRole("button", { name: /다음 문제|정리 보기/ });
-  await options.getByRole("button", { name: /스몰 스트레이트/ }).click();
+  const next = scope.getByRole("button", { name: "다음", exact: true });
+  await expect(scope.getByRole("heading", { name: "12칸을 채워 총점이 높은 쪽이 이겨요" })).toBeVisible();
+  await next.click();
+  // upper: a row lights the dice behind it, the bonus pane shows 3 of each = 63
+  await expect(scope.getByRole("heading", { name: /상단 6칸/ })).toBeVisible();
+  await scope.getByRole("button", { name: /헥사/ }).click();
+  await expect(scope.getByRole("status").filter({ hasText: "6×3 = 18" })).toBeVisible();
+  await scope.getByRole("tab", { name: "63점 보너스" }).click();
+  await expect(scope.getByText(/63점 이상이라 보너스/)).toBeVisible();
+  await next.click();
+  // lower: every category has a fitting example
+  await expect(scope.getByRole("heading", { name: /하단 6칸/ })).toBeVisible();
+  for (const name of ["포커", "풀 하우스", "스몰 스트레이트", "라지 스트레이트", "요트"]) await scope.getByRole("tab", { name }).click();
+  await expect(scope.getByText("6/6개 확인")).toBeVisible();
+  await next.click();
+  // judge: several categories can fit; wrong answers are explained
+  const judgeGroup = scope.getByRole("group", { name: "족보 선택" });
+  for (const name of [/초이스/, /스몰 스트레이트/, /라지 스트레이트/]) await judgeGroup.getByRole("button", { name }).click();
+  await scope.getByRole("button", { name: "확인", exact: true }).click();
+  await expect(scope.getByText(/모두 맞았어요/)).toBeVisible();
+  await scope.getByRole("button", { name: "다음 문제" }).click();
+  await scope.getByRole("button", { name: "확인", exact: true }).click();
   await expect(scope.getByText(/아쉬워요/)).toBeVisible();
-  await options.getByRole("button", { name: /라지 스트레이트/ }).click();
-  await expect(scope.getByText(/정답이에요/)).toBeVisible();
-  await next.click();
-  await expect(scope.getByText("어느 칸에 기록할까요? (2/5)")).toBeVisible();
-  await options.getByRole("button", { name: /풀 하우스/ }).click();
-  await next.click();
-  await expect(scope.getByText("어느 칸에 기록할까요? (3/5)")).toBeVisible();
-  // a filled category cannot be used again
-  await options.getByRole("button", { name: /요트/ }).click();
+  for (let i = 0; i < 3; i++) {
+    await scope.getByRole("button", { name: "다음 문제" }).click();
+    await scope.getByRole("button", { name: "확인", exact: true }).click();
+  }
+  await scope.getByRole("button", { name: "마치기" }).click();
+  await scope.getByRole("button", { name: "다음 단계로" }).click();
+  // practice: keep, one roll many cells, a used cell, a zero, the bonus
+  await expect(scope.getByRole("heading", { name: /실전 판단/ })).toBeVisible();
+  for (const id of [0, 1, 3]) await scope.locator(".rl-die").nth(id).click();
+  await scope.getByRole("button", { name: "확인", exact: true }).click();
+  await scope.getByRole("button", { name: "다음 상황" }).click();
+  await scope.getByRole("button", { name: "다음 상황" }).click();
+  const cells = scope.getByRole("list", { name: "점수판" });
+  await cells.getByRole("button", { name: /요트/ }).click();
   await expect(scope.getByText(/이미 적은 칸은 다시 쓸 수 없어요/)).toBeVisible();
-  await options.getByRole("button", { name: /포커/ }).click();
-  await expect(options.getByRole("button", { name: /포커/ })).toContainText("30점");
-  await next.click();
-  await options.getByRole("button", { name: /요트/ }).click();
-  await next.click();
-  await expect(scope.getByText("어느 칸에 기록할까요? (5/5)")).toBeVisible();
-  await options.getByRole("button", { name: /펜타/ }).click();
-  await next.click();
+  await cells.getByRole("button", { name: /포커/ }).click();
+  await expect(cells.getByRole("button", { name: /포커/ })).toContainText("30");
+  await scope.getByRole("button", { name: "다음 상황" }).click();
+  await scope.getByRole("list", { name: "점수판" }).getByRole("button", { name: /요트/ }).click();
+  await scope.getByRole("button", { name: "다음 상황" }).click();
+  await scope.getByRole("list", { name: "점수판" }).getByRole("button", { name: /펜타/ }).click();
+  await expect(scope.getByText(/정답이에요/)).toBeVisible();
+  await scope.getByRole("button", { name: "다음 단계로" }).click();
   await expect(scope.getByRole("region", { name: "규칙 정리" })).toBeVisible();
-  await scope.getByRole("button", { name: "게임 시작하기" }).click();
+  await scope.locator(".rl-cta button").last().click();
 }
 
 test.describe("신규 브라우저 초대 링크 (필수 회귀)", () => {
@@ -129,11 +128,11 @@ test.describe("신규 브라우저 초대 링크 (필수 회귀)", () => {
       await guest.goto(`${entry()}&room=${code}#online`);
       const dialog = welcome(guest);
       await dialog.getByRole("button", { name: /처음이에요/ }).click();
-      await dialog.getByRole("button", { name: "직접 해 볼게요" }).click();
-      await expect(dialog.getByRole("region", { name: "조작 연습" })).toBeVisible();
+      await dialog.getByRole("button", { name: "다음", exact: true }).click();
+      await expect(dialog.getByRole("heading", { name: /상단 6칸/ })).toBeVisible();
       await guest.reload();
       await expect(guest).toHaveURL(new RegExp(`room=${code}#online$`));
-      await expect(welcome(guest).getByRole("region", { name: "조작 연습" })).toBeVisible();
+      await expect(welcome(guest).getByRole("heading", { name: /상단 6칸/ })).toBeVisible();
       await welcome(guest).getByRole("button", { name: /건너뛰고 방으로/ }).click();
       await expect(welcome(guest)).toHaveCount(0);
       await guest.getByRole("button", { name: "입장하기", exact: true }).click();
@@ -309,8 +308,7 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
     await page.getByRole("button", { name: "규칙 배우기 다시 보기" }).click();
     await expect(page).toHaveURL(/#learn$/);
     const lesson = page.locator(".onboarding-route");
-    await lesson.getByRole("button", { name: "직접 해 볼게요" }).click();
-    await expect(lesson.getByRole("region", { name: "조작 연습" })).toBeVisible();
+    await expect(lesson.getByRole("heading", { name: "12칸을 채워 총점이 높은 쪽이 이겨요" })).toBeVisible();
     await lesson.getByRole("button", { name: /나가기/ }).click();
     await expect(page).toHaveURL(/#home$/);
     await page.goto("guide/");
@@ -320,22 +318,164 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
     await expect(page).toHaveURL(/#home$/);
   });
 
-  test("가로 휴대폰 화면에서도 환영과 연습 단계가 화면 안에 들어온다", async ({ page }) => {
-    await page.setViewportSize({ width: 844, height: 390 });
+  /** Privacy requirements (OWNER 12-22): the usage-statistics question closes the welcome, equal answers, nothing preselected, nothing stored before an answer. */
+  test.describe("이용 통계 동의 질문", () => {
+    test.beforeEach(async ({ page }) => {
+      await page.route(/\/api\/features/, async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), playStats: true } });
+      });
+    });
+    const consent = (page: Page) => page.evaluate(() => localStorage.getItem("yachtlab.statsConsent.v1"));
+    async function leaveWelcome(page: Page) {
+      await page.goto(entry() + "#home");
+      const dialog = welcome(page);
+      await dialog.getByRole("button", { name: /처음이에요/ }).click();
+      return dialog;
+    }
+    test("선택 전에는 아무것도 저장되지 않고, 두 답은 같은 모양이며, 나중에를 고르면 미결정으로 남는다", async ({ page }) => {
+      const dialog = await leaveWelcome(page);
+      await expect(dialog.getByRole("heading", { name: "이용 통계 보내기" })).toBeVisible();
+      expect(await consent(page)).toBeNull();
+      const accept = dialog.getByRole("button", { name: "14세 이상이며 동의" });
+      const decline = dialog.getByRole("button", { name: "동의 안 함" });
+      expect(await accept.getAttribute("class")).toBe(await decline.getAttribute("class"));
+      const [a, d] = [(await accept.boundingBox())!, (await decline.boundingBox())!];
+      expect(Math.abs(a.width - d.width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(a.height - d.height)).toBeLessThanOrEqual(1);
+      await expect(accept).not.toHaveAttribute("aria-pressed", /.+/);
+      await dialog.getByRole("button", { name: "나중에 정할게요" }).click();
+      // the lesson goes on with stage 1; leaving it later shows no second question, and the home card stays away this session
+      await expect(dialog.getByRole("heading", { name: "이용 통계 보내기" })).toHaveCount(0);
+      await dialog.getByRole("button", { name: "건너뛰기", exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(await consent(page)).toBeNull();
+      await expect(page.getByRole("dialog", { name: "이용 통계 보내기" })).toHaveCount(0);
+    });
+    test("동의 안 함은 거부로 기록하고 다시 묻지 않는다", async ({ page }) => {
+      const dialog = await leaveWelcome(page);
+      await dialog.getByRole("button", { name: "동의 안 함" }).click();
+      await expect(dialog.getByRole("heading", { name: "이용 통계 보내기" })).toHaveCount(0);
+      expect(await consent(page)).toBe("declined");
+      await dialog.getByRole("button", { name: "건너뛰기", exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByRole("dialog", { name: "이용 통계 보내기" })).toHaveCount(0);
+    });
+    test("홈의 질문 카드가 떠 있어도 페이지 끝의 링크까지 올려서 누를 수 있다", async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
+      await page.setViewportSize({ width: 390, height: 620 });
+      await page.goto(entry() + "#home");
+      const card = page.getByRole("dialog", { name: "이용 통계 보내기" });
+      await expect(card).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const lowest = await page.locator("main.page-home").evaluate((main) => Math.max(...[...main.querySelectorAll("a, button")].filter((e) => !e.closest(".stats-consent")).map((e) => e.getBoundingClientRect().bottom)));
+      expect(lowest).toBeLessThanOrEqual((await card.boundingBox())!.y);
+      await card.getByRole("button", { name: "동의 안 함" }).click();
+      await expect(page.locator("html[data-notice-space]")).toHaveCount(0);
+    });
+    test("규칙을 안다고 답해도 떠나기 전에 한 번 묻는다", async ({ page }) => {
+      await page.goto(entry() + "#home");
+      const dialog = welcome(page);
+      await dialog.getByRole("button", { name: /규칙을 알아요/ }).click();
+      await expect(dialog.getByRole("heading", { name: "이용 통계 보내기" })).toBeVisible();
+      await dialog.getByRole("button", { name: "14세 이상이며 동의" }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(await consent(page)).toBe("granted");
+    });
+  });
+
+  for (const [name, width, height] of [["가로 휴대폰", 844, 390], ["세로 휴대폰", 375, 667], ["작은 휴대폰", 320, 568], ["노트북", 1366, 650]] as const) {
+    test(`${name} 화면(${width}×${height})에서 모든 학습 단계가 화면 안에 들어온다`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("#home");
+      const dialog = welcome(page);
+      await dialog.getByRole("button", { name: /처음이에요/ }).click();
+      for (let stage = 1; stage <= 6; stage++) {
+        await expect(dialog.locator(".onboarding-steps li[data-state='current']")).toContainText(["게임 목표", "상단 족보", "하단 족보", "족보 판단", "실전 판단", "정리"][stage - 1]);
+        const box = (await dialog.boundingBox())!;
+        expect(box.y + box.height, `stage ${stage} bottom`).toBeLessThanOrEqual(height + 1);
+        expect(box.x, `stage ${stage} left`).toBeGreaterThanOrEqual(-1);
+        expect(box.x + box.width, `stage ${stage} right`).toBeLessThanOrEqual(width + 1);
+        const overflow = await dialog.locator(".onboarding-body").evaluate((node) => node.scrollWidth - node.clientWidth);
+        expect(overflow, `stage ${stage} horizontal overflow`).toBeLessThanOrEqual(1);
+        // nothing inside a card or row may be wider than its own box (clipped content does not move the body's scrollWidth)
+        const inner = await dialog.locator(".onboarding-body *").evaluateAll((nodes) => nodes
+          .filter((node) => node.scrollWidth - node.clientWidth > 1 && node.clientWidth > 2 && getComputedStyle(node).display !== "inline" && !(node as HTMLElement).closest("svg") && node.tagName !== "svg" && !node.classList.contains("sr-only"))
+          .map((node) => `${node.tagName}.${(node as HTMLElement).className}:${node.scrollWidth}>${node.clientWidth}`));
+        expect(inner, `stage ${stage} inner overflow`).toEqual([]);
+        if (stage < 6) await dialog.getByRole("button", { name: new RegExp(`^${stage + 1}단계`) }).click();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    });
+  }
+});
+
+/** OWNER: explanation and example on one screen. Each stage's core content and the nav buttons are visible without scrolling. */
+test.describe("한 화면 안에서 보이기", () => {
+test.use({ storageState: { cookies: [], origins: [] } });
+for (const [name, width, height] of [["가로 휴대폰", 844, 390], ["노트북", 1366, 650], ["세로 휴대폰", 375, 667]] as const) {
+  test(`${name}(${width}×${height}): 단계별 핵심 내용과 이동 버튼이 스크롤 없이 보인다`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
     await page.goto("#home");
     const dialog = welcome(page);
     await dialog.getByRole("button", { name: /처음이에요/ }).click();
-    await dialog.getByRole("button", { name: "직접 해 볼게요" }).click();
-    const practice = dialog.getByRole("region", { name: "조작 연습" });
-    await expect(practice).toBeVisible();
-    const box = (await dialog.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(391);
-    await practice.locator(".roll-button").scrollIntoViewIfNeeded();
-    await practice.locator(".roll-button").click();
-    await expect(practice.locator(".die-button").nth(0)).toBeEnabled();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const noScroll = async (label: string) => {
+      await page.waitForTimeout(150);
+      const body = await dialog.locator(".onboarding-body").evaluate((node) => ({ over: node.scrollHeight - node.clientHeight, bottom: node.getBoundingClientRect().bottom }));
+      expect(body.over, `${label}: content needs scrolling`).toBeLessThanOrEqual(1);
+      const nav = (await dialog.locator(".onboarding-nav").boundingBox())!;
+      expect(nav.y + nav.height, `${label}: nav inside viewport`).toBeLessThanOrEqual(height + 1);
+    };
+    const stage = (n: number) => dialog.getByRole("button", { name: new RegExp(`^${n}단계`) }).click();
+    await noScroll("1 목표");
+    await stage(2);
+    await noScroll("2 상단");
+    await dialog.getByRole("tab", { name: "63점 보너스" }).click();
+    await noScroll("2 보너스");
+    await stage(3);
+    for (const category of ["초이스", "포커", "풀 하우스", "스몰 스트레이트", "라지 스트레이트", "요트"]) {
+      await dialog.getByRole("tab", { name: category }).click();
+      await noScroll(`3 ${category}`);
+    }
+    await stage(4);
+    await noScroll("4 판단");
+    await dialog.getByRole("group", { name: "족보 선택" }).getByRole("button", { name: /초이스/ }).click();
+    await dialog.getByRole("button", { name: "확인", exact: true }).click();
+    await noScroll("4 해설");
+    await stage(5);
+    await noScroll("5 킵");
+    await stage(6);
+    await noScroll("6 정리");
   });
+}
 });
+
+/** #learn is the page route of the same lesson (settings → 규칙 배우기): every stage and every tab fits without inner scrolling, in a long-text language too. */
+for (const lang of ["ko", "de", "fr", "ja"]) {
+  for (const [width, height] of [[844, 390], [667, 375], [1366, 650]] as const) {
+    test(`#learn ${lang} ${width}×${height}: 모든 단계·탭이 스크롤 없이 보인다`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`?lang=${lang}#learn`);
+      const steps = page.locator(".onboarding-steps li button");
+      await expect(steps).toHaveCount(6);
+      const tooTall: string[] = [];
+      for (let stage = 0; stage < 6; stage++) {
+        await steps.nth(stage).click();
+        const tabs = page.locator(".onboarding-body [role=tab]");
+        const count = await tabs.count();
+        for (let tab = 0; tab < Math.max(count, 1); tab++) {
+          if (count) await tabs.nth(tab).click();
+          await page.waitForTimeout(80);
+          const over = await page.locator(".onboarding-body").evaluate((node) => node.scrollHeight - node.clientHeight);
+          if (over > 1) tooTall.push(`stage ${stage + 1} tab ${tab}: +${over}px`);
+          const wide = await page.locator(".onboarding-body").evaluate((node) => node.scrollWidth - node.clientWidth);
+          if (wide > 1) tooTall.push(`stage ${stage + 1} tab ${tab}: wider by ${wide}px`);
+        }
+      }
+      expect(tooTall).toEqual([]);
+    });
+  }
+}
 
 test("기존 사용자는 초대 링크와 홈에서 환영을 보지 않는다", async ({ page }) => {
   await page.goto(entry() + "&room=ABCDEF#online");
@@ -343,4 +483,36 @@ test("기존 사용자는 초대 링크와 홈에서 환영을 보지 않는다"
   await expect(welcome(page)).toHaveCount(0);
   await page.goto("#home");
   await expect(welcome(page)).toHaveCount(0);
+});
+
+test.describe("레슨 디자인 비교(연구실 선택)", () => {
+  test("기본은 A안이고, B·C안은 모든 단계가 화면 안에 들어온다", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("#learn");
+    await expect(page.locator(".onboarding")).toHaveAttribute("data-design", "a");
+    await expect(page.locator(".rl-felt")).toHaveCount(0);
+    for (const design of ["b", "c"]) {
+      await page.evaluate((d) => localStorage.setItem("yachtlab.lesson-design.v1", d), design);
+      for (const [w, h] of [[390, 844], [844, 390], [1366, 650]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.goto("#home");
+        await page.goto("#learn");
+        await expect(page.locator(".onboarding")).toHaveAttribute("data-design", design);
+        const steps = page.locator(".onboarding-steps button");
+        for (let stage = 0; stage < 6; stage++) {
+          await steps.nth(stage).click();
+          const tabs = page.locator(".onboarding-body [role=tab]");
+          const count = await tabs.count();
+          for (let tab = 0; tab < Math.max(count, 1); tab++) {
+            if (count) await tabs.nth(tab).click();
+            await page.waitForTimeout(60);
+            const [v, hz] = await page.locator(".onboarding-body").evaluate((n) => [n.scrollHeight - n.clientHeight, n.scrollWidth - n.clientWidth]);
+            expect.soft(hz, `${design} ${w}x${h} stage ${stage + 1} tab ${tab} horizontal`).toBeLessThanOrEqual(1);
+            // vertical scroll is allowed on tall-content stages in portrait; landscape and laptop must fit
+            if (w > h) expect.soft(v, `${design} ${w}x${h} stage ${stage + 1} tab ${tab} vertical`).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+    }
+  });
 });

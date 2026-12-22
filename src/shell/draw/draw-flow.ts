@@ -5,6 +5,7 @@
  */
 import { t, type MessageKey } from "../../i18n";
 
+import { localeTag } from "../../i18n/locale";
 export type DrawMethod = "throw" | "quick";
 /** Counts offered by the count switch: one draw, or ten ordinary draws in a row. */
 export type DrawCount = 1 | 10;
@@ -77,12 +78,12 @@ export function blockedText(quote: Quote, season: string | null): string | null 
     case "odds": return t("draw.blocked.odds");
     case "limit": return t("draw.blocked.limit");
     case "count10-legacy": return t("draw.blocked.legacy10");
-    case "coins": return t("draw.blocked.coins", { n: quote.shortfall.toLocaleString("ko-KR") });
+    case "coins": return t("draw.blocked.coins", { n: quote.shortfall.toLocaleString(localeTag()) });
   }
 }
 
 /** Text of the main button for the current moment. */
 export function goLabel(method: DrawMethod, count: DrawCount, total: number): string {
-  const coins = total.toLocaleString("ko-KR");
+  const coins = total.toLocaleString(localeTag());
   return t(`draw.go.${method}${count === 10 ? "10" : ""}` as MessageKey, { coins });
 }

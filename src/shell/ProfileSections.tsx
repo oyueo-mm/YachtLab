@@ -5,7 +5,7 @@ import { ITEMS, isOnSale, itemById, type ItemCategory, type PublicLook } from ".
 import { ACHIEVEMENTS, achievementById } from "../economy/live/config";
 import { COLLECTIONS, collectionItems, collectionProgress } from "../economy/live/collections";
 import type { Snapshot } from "../identity/economy-client";
-import type { MatchRecord, Stats } from "../identity/records";
+import { shownOutcome, type MatchRecord, type Stats } from "../identity/records";
 import { SOLO_BUCKETS, type SoloRecord } from "../solo/records";
 import { Distribution, Trend } from "../play/SoloStats";
 import { bonus, categories, names, upper, type Card } from "../engine";
@@ -15,6 +15,8 @@ import { achievementIcon } from "../engagement/achievement-icons";
 import { ItemThumb } from "./ItemViews";
 import { buildFeed, endReasonText, KIND_LABEL, opponentText, recordKind, reviewable, type FeedItem } from "./profile-matches";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * Game-profile sections (2026-11-27). Every number comes from stored records or the server snapshot;
@@ -22,7 +24,7 @@ import { tr } from "../i18n/tm";
  */
 const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v * 1000) / 10}`);
 const date = (t: number) => new Date(t).toLocaleDateString(localeTag(), { year: "2-digit", month: "numeric", day: "numeric" });
-const outcomeText = { win: tr("승"), loss: tr("패"), draw: tr("무") } as const;
+const outcomeText = live(() => ({ win: tr("승"), loss: tr("패"), draw: tr("무") } as const));
 
 export function VersusSummary({ stats, records, server, pending = 0 }: { stats: Stats; records: MatchRecord[]; server: boolean; pending?: number }) {
   const verified = records.filter((r) => r.verification === "server-verified").length;
@@ -112,10 +114,11 @@ function MatchRow({ item, ctx }: { item: FeedItem; ctx: { server: string | null;
   }
   const r = item.record;
   const reason = endReasonText(r);
-  const outcome = r.outcome === "win" ? tr("승리") : r.outcome === "loss" ? tr("패배") : tr("무승부");
+  const shown = shownOutcome(r);
+  const outcome = shown === "win" ? tr("승리") : shown === "loss" ? tr("패배") : tr("무승부");
   return (
-    <li className={"result-" + r.outcome}>
-      <strong className="profile-outcome" aria-label={outcome}>{outcomeText[r.outcome]}</strong>
+    <li className={"result-" + shown}>
+      <strong className="profile-outcome" aria-label={outcome}>{outcomeText[shown]}</strong>
       <span className="profile-match-main">
         <span className="profile-score-line"><b>{r.score}</b><i>:</i><b>{r.opponent.score}</b></span>
         <span className="profile-opponent">vs {opponentText(r)}</span>
@@ -129,7 +132,7 @@ function MatchRow({ item, ctx }: { item: FeedItem; ctx: { server: string | null;
       <span className="profile-match-actions">
         {canReview ? <ReviewLauncher source={() => matchRecordReview(r, ctx)} /> : <button type="button" className="secondary" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>{tr("결과 상세")}</button>}
       </span>
-      {open && <div id={panel} className="profile-match-panel"><ResultDetail card={r.card} score={r.score} opponentScore={r.opponent.score} facts={[kind, outcome, reason ?? tr("정상 종료"), time(r.endedAt), r.verification === "server-verified" ? tr("서버가 기록한 경기") : tr("이 기기가 기록한 경기")]} /></div>}
+      {open && <div id={panel} className="profile-match-panel"><ResultDetail card={r.card} score={r.score} opponentScore={r.opponent.score} facts={[kind, ...(r.team ? [tr("2:2 팀전")] : []), outcome, reason ?? tr("정상 종료"), time(r.endedAt), r.verification === "server-verified" ? tr("서버가 기록한 경기") : tr("이 기기가 기록한 경기")]} /></div>}
     </li>
   );
 }
@@ -234,7 +237,7 @@ export function usePinnedAchievements(earned: string[], store: PinStore = localP
   return { pins: valid, toggle, synced, error };
 }
 
-const GROUP_LABEL: Record<string, string> = { cumulative: tr("누적"), skill: tr("실력"), luck: tr("행운"), collection: tr("수집"), special: tr("특별") };
+const GROUP_LABEL: Record<string, string> = live(() => ({ cumulative: tr("누적"), skill: tr("실력"), luck: tr("행운"), collection: tr("수집"), special: tr("특별") }));
 
 /** 대표 업적 as icon tiles (header of the profile and the achievements card). Read-only. */
 export function PinnedAchievements({ pins, compact = false }: { pins: string[]; compact?: boolean }) {
@@ -312,9 +315,9 @@ export function Achievements({ earned, pins, toggle, synced = false, error = "" 
   );
 }
 
-const SLOT_LABEL: Partial<Record<ItemCategory, string>> = { dice: tr("주사위"), board: tr("보드판"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임 효과"), fx: tr("특수 연출"), title: tr("칭호") };
+const SLOT_LABEL: Partial<Record<ItemCategory, string>> = live(() => ({ dice: tr("주사위"), board: tr("보드판"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임 효과"), fx: tr("특수 연출"), title: tr("칭호") }));
 const COLLECT: ItemCategory[] = ["dice", "board", "emote", "bubble", "profile", "nameFx", "fx", "title"];
-const CATEGORY_LABEL: Record<ItemCategory, string> = { dice: tr("주사위"), board: tr("보드판"), emote: tr("이모티콘"), chat: tr("채팅"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임"), fx: tr("특수 연출"), title: tr("칭호") };
+const CATEGORY_LABEL: Record<ItemCategory, string> = live(() => ({ dice: tr("주사위"), board: tr("보드판"), emote: tr("이모티콘"), chat: tr("채팅"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임"), fx: tr("특수 연출"), title: tr("칭호") }));
 
 export function EquippedLooks({ look, signedIn }: { look: PublicLook; signedIn: boolean }) {
   const lvOf = (slot: string) => (look as Record<string, unknown>)[slot + "Lv"] as number | undefined;

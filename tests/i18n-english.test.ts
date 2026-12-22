@@ -42,14 +42,23 @@ describe("locale selection", () => {
     expect(matchLanguageTag("pt-PT")).toBe("pt");
     expect(matchLanguageTag("sv")).toBeNull();
   });
-  it("auto-detects only allowed locales (off by default until release)", () => {
-    expect(detectLocale(["en-US"])).toBeNull();
+  it("detects the first supported browser language; an allow-list narrows it", () => {
+    expect(detectLocale(["en-US"])).toBe("en");
+    expect(detectLocale(["it", "de-AT", "en"])).toBe("de");
+    expect(detectLocale(["it"])).toBeNull();
     expect(detectLocale(["fr", "en-US"], ["en"])).toBe("en");
+  });
+  it("first visit: browser language, English when unsupported, Korean for crawlers and automation", () => {
+    expect(resolveInitialLocale("", ["ja-JP", "en"])).toBe("ja");
+    expect(resolveInitialLocale("", ["it-IT"])).toBe("en");
+    expect(resolveInitialLocale("", ["ko-KR"])).toBe("ko");
+    expect(resolveInitialLocale("", ["ja-JP"], false)).toBe("ko");
+    expect(resolveInitialLocale("", [])).toBe("ko");
   });
   it("?lang= previews any known locale, unknown tags are ignored", () => {
     expect(resolveInitialLocale("?lang=en", ["ko"])).toBe("en");
     expect(resolveInitialLocale("?lang=ja", ["ko"])).toBe("ja");
     expect(resolveInitialLocale("?lang=xx", ["ko"])).toBe("ko");
-    expect(resolveInitialLocale("", ["en-US"])).toBe("ko");
+    expect(resolveInitialLocale("?lang=ja", ["en-US"])).toBe("ja");
   });
 });

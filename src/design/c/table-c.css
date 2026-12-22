@@ -1,0 +1,92 @@
+/* Game table, candidate C. The board and the sheet are one deck: no frames, no gaps wider than the hoist line. The dice canvas, the
+   keep wells and the board splitter keep their live geometry; only colour, rims and the parts around them change. */
+[data-design~="c-table"] { --table-tray: #123a6f; --table-shelf: #0c2340; }
+[data-design~="c-table"] .main.page-play { background: var(--sig-deep); }
+[data-design~="c-table"] .app-shell .game-board { border: 0; border-radius: 0; background-color: var(--sig-navy); box-shadow: none !important; }
+[data-design~="c-table"] .physical-dice { border-radius: 0; box-shadow: none; }
+[data-design~="c-table"] .dice-tray-area { border-radius: 0; box-shadow: none !important; }
+[data-design~="c-table"] :not(.board-themed) > * > .dice-tray-area { background: radial-gradient(70% 90% at 38% 30%, #1f5ba8 0%, #1f5ba800 80%), var(--table-tray); }
+[data-design~="c-table"] .dice-hold-area { border-radius: 0; border: 0; box-shadow: inset 0 3px 0 var(--sig-yellow) !important; }
+/* A keep well is a white berth: four corner marks, so an empty one reads as a place and a full one does not compete with the die. */
+[data-design~="c-table"] .hold-slot { --m: #ffffffb8; border: 0; border-radius: 0; box-shadow: none;
+  background: linear-gradient(var(--m) 0 0) 0 0 / 14px 2px, linear-gradient(var(--m) 0 0) 0 0 / 2px 14px, linear-gradient(var(--m) 0 0) 100% 0 / 14px 2px, linear-gradient(var(--m) 0 0) 100% 0 / 2px 14px,
+    linear-gradient(var(--m) 0 0) 0 100% / 14px 2px, linear-gradient(var(--m) 0 0) 0 100% / 2px 14px, linear-gradient(var(--m) 0 0) 100% 100% / 14px 2px, linear-gradient(var(--m) 0 0) 100% 100% / 2px 14px, #ffffff0f;
+  background-repeat: no-repeat; }
+[data-design~="c-table"] .app-shell .game-board .roll-area .roll-button { position: relative; border: 0; border-radius: 0; font-size: 21px; font-weight: 900; letter-spacing: -.03em; box-shadow: none; }
+[data-design~="c-table"] .app-shell .game-board .roll-area .roll-button:not(:disabled) { background: var(--sig-red); color: #fff; }
+[data-design~="c-table"] .app-shell .game-board .roll-area .roll-button:not(:disabled):hover { background: var(--sig-red-deep); }
+[data-design~="c-table"] .app-shell .game-board .roll-area .roll-button:disabled { background: #ffffff17; color: #a9bbd0; opacity: 1; }
+[data-design~="c-table"] .roll-area .roll-button:not(.ai-turn) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-design~="c-table"] .roll-area .roll-button:not(.ai-turn)::after { content: ""; position: absolute; right: 20px; top: 50%; width: 46px; height: 10px; transform: translateY(-50%); --on: #ffc62b; --off: #ffffff40;
+  background: radial-gradient(circle at 5px 5px, var(--a, var(--on)) 4.5px, #0000 5px), radial-gradient(circle at 23px 5px, var(--b, var(--on)) 4.5px, #0000 5px), radial-gradient(circle at 41px 5px, var(--c, var(--on)) 4.5px, #0000 5px); }
+[data-design~="c-table"][data-rolls-left="2"] .roll-button::after { --c: var(--off); }
+[data-design~="c-table"][data-rolls-left="1"] .roll-button::after { --c: var(--off); --b: var(--off); }
+[data-design~="c-table"][data-rolls-left="0"] .roll-button::after { --c: var(--off); --b: var(--off); --a: var(--off); }
+[data-design~="c-table"] .roll-area p { color: #fff; }
+[data-design~="c-table"] .board-top { color: #fff; }
+[data-design~="c-table"] .app-shell .game-tools.game-tools .text-button.text-button { border-color: transparent; border-radius: 0; background: #ffffff14; color: #dbe6f2; }
+[data-design~="c-table"] .app-shell .game-grid > .score-chart.scoreboard { align-self: stretch; }
+[data-design~="c-table"] .app-shell .game-tools.game-tools .text-button.text-button:hover { background: #ffffff33; color: #fff; }
+[data-design~="c-table"] .board-split-grip { background: #ffffff80; }
+
+/* The sheet */
+[data-design~="c-table"] .app-shell .score-chart.scoreboard.scoreboard.scoreboard { display: flex; flex-direction: column; gap: 3px; padding: 0; overflow: hidden; border: 0; border-radius: 0; background: var(--sig-deep); box-shadow: none; color: var(--sig-ink); container-type: size; }
+[data-design~="c-table"] .sc-totals { position: relative; display: grid; grid-template-columns: 1fr 1fr; flex: none; }
+[data-design~="c-table"] .sc-totals > div { display: flex; align-items: center; justify-content: space-between; min-width: 0; min-height: 50px; padding: 4px 40px 4px 14px; background: var(--sig-red); color: #fff; }
+[data-design~="c-table"] .sc-totals > .opp { flex-direction: row-reverse; padding: 4px 14px 4px 40px; background: var(--sig-blue); }
+[data-design~="c-table"] .sc-totals > div:not([aria-current]) { background-image: linear-gradient(#07162980, #07162980); }
+[data-design~="c-table"] .sc-totals > div > span { min-width: 0; overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+[data-design~="c-table"] .sc-totals strong { font-size: 32px; font-weight: 900; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+[data-design~="c-table"] .sc-round { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; align-content: center; width: 54px; height: 34px; transform: translate(-50%, -50%); background: #fff; color: var(--sig-ink); font-size: 13px; font-weight: 700; grid-auto-flow: column; }
+[data-design~="c-table"] .sc-round b { font-size: 19px; font-weight: 900; }
+[data-design~="c-table"] .sc-half { display: grid; flex: 1 1 0; min-height: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 3px; }
+[data-design~="c-table"] .sc-plate { position: relative; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; align-items: center; min-width: 0; min-height: 0; margin: 0; padding: 5px 9px 5px; border: 0; border-radius: 0; background: #fff; color: var(--sig-ink); text-align: left; }
+[data-design~="c-table"] .sc-name { grid-area: 1 / 1 / 2 / 3; overflow: hidden; font-size: 12.5px; font-weight: 750; line-height: 1.2; letter-spacing: -.03em; text-overflow: ellipsis; white-space: nowrap; }
+[data-design~="c-table"] .sc-plate .category-icon { grid-area: 2 / 1; justify-self: start; width: auto; gap: 2px; }
+[data-design~="c-table"] .sc-plate .category-icon .die-icon rect { fill: var(--sig-ink); stroke: none; }
+[data-design~="c-table"] .sc-plate .category-icon .die-icon circle { fill: #fff; r: 9px; }
+[data-design~="c-table"] .sc-plate:is(.done, .picked) .category-icon .die-icon rect { fill: #fff; }
+[data-design~="c-table"] .sc-plate:is(.done, .picked) .category-icon .die-icon circle { fill: var(--sig-navy); }
+[data-design~="c-table"] .sc-value { grid-area: 2 / 2; min-width: 1.1em; font-size: 27px; font-weight: 900; line-height: 1; letter-spacing: -.05em; text-align: right; font-variant-numeric: tabular-nums; }
+[data-design~="c-table"] .sc-opp { position: absolute; right: 9px; top: 4px; color: #7f90a3; font-size: 12.5px; font-weight: 750; font-variant-numeric: tabular-nums; }
+[data-design~="c-table"] .sc-opp[data-set] { color: var(--sig-blue); }
+[data-design~="c-table"] .sc-plate.idle { background: #e6ecf3; }
+[data-design~="c-table"] .sc-plate.open { background: var(--sig-yellow); cursor: pointer; }
+[data-design~="c-table"] .sc-plate.open:hover { background: #ffd866; }
+[data-design~="c-table"] .sc-plate.zero { cursor: pointer; }
+[data-design~="c-table"] .sc-plate.zero .sc-value { color: #8595a6; font-weight: 650; }
+[data-design~="c-table"] .sc-plate:is(.open, .zero):active { transform: translateY(2px); }
+[data-design~="c-table"] .sc-plate.done { background: #17375f; color: #fff; }
+[data-design~="c-table"] .sc-plate.done .category-icon { opacity: .5; }
+[data-design~="c-table"] .sc-plate.done .sc-opp { color: #a9bbd0; }
+[data-design~="c-table"] .sc-plate.done .sc-opp[data-set] { color: #8fbcff; }
+[data-design~="c-table"] .sc-plate.picked { background: var(--sig-red); color: #fff; }
+[data-design~="c-table"] .sc-plate.picked .sc-value { color: #fff; }
+[data-design~="c-table"] .sc-plate.ai { box-shadow: inset 0 0 0 4px var(--sig-blue); }
+[data-design~="c-table"] .sc-plate:focus-visible { outline: 4px solid var(--sig-blue); outline-offset: -4px; }
+[data-design~="c-table"] .sc-bonus { position: relative; display: flex; flex: none; align-items: center; gap: 8px; height: 24px; padding: 0 4px 0 9px; overflow: hidden; background: #17375f; color: #fff; font-size: 12.5px; font-weight: 700; }
+[data-design~="c-table"] .sc-bonus > i { position: absolute; inset: 0 auto 0 0; background: var(--sig-blue); }
+[data-design~="c-table"] .sc-bonus > :not(i) { position: relative; }
+[data-design~="c-table"] .sc-bonus > b { margin-left: auto; font-variant-numeric: tabular-nums; }
+[data-design~="c-table"] .sc-bonus button { color: #fff; }
+[data-design~="c-table"] .score-chart .score-confirm-bar { position: absolute; inset: auto 0 0; z-index: 3; margin: 0; border: 0; border-radius: 0; background: var(--sig-yellow); }
+
+/* Tall sheet (PC): the two halves stand side by side and a plate has room for its picture. */
+@container (min-height: 470px) {
+  [data-design~="c-table"] .sc-half { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-design~="c-table"] .sc-totals > div { min-height: 78px; }
+  [data-design~="c-table"] .sc-totals strong { font-size: 46px; }
+  [data-design~="c-table"] .sc-totals > div > span { font-size: 16px; }
+  [data-design~="c-table"] .sc-plate { padding: 9px 13px; }
+  [data-design~="c-table"] .sc-name { font-size: 15px; }
+  [data-design~="c-table"] .sc-value { font-size: 40px; }
+  [data-design~="c-table"] .sc-opp { right: 13px; top: 9px; font-size: 15px; }
+  [data-design~="c-table"] .sc-plate .category-icon .die-icon { width: 20px; height: 20px; }
+  [data-design~="c-table"] .sc-bonus { height: 34px; font-size: 14px; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  [data-design~="c-table"] .main.page-play .game-grid { padding: 0; gap: 3px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  [data-design~="c-table"] .sc-totals > div { min-height: 44px; }
+}

@@ -444,3 +444,5 @@ dialog.modal.shop-filter-sheet::backdrop { background: #251c1c88; }
 .items-hub .item-card[data-cat="board"] .item-card-art .item-thumb { width: 100%; }
 .items-hub .item-card[data-cat="board"] .item-card-art .board-sample { width: 100%; max-width: none; height: 100%; border-radius: inherit; }
 .items-hub .item-card[data-cat="board"] .item-card-art .board-sample .die-icon { width: 22%; height: auto; max-width: 30px; }
+/* DESIGN-REVIEW-1: a bubble sample is a chat message, whose own fade-out ran in the shop and the inventory with reduced motion on, so the card went blank. */
+@media (prefers-reduced-motion: reduce) { .item-thumb .feed-msg { animation: none !important; } }

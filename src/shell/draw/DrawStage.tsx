@@ -14,6 +14,7 @@ import { playSfx } from "../../sound";
 import { burstParticles, handDice, tierRank, type TierShow } from "./draw-show";
 import { tr } from "../../i18n/tm";
 
+import { localeTag } from "../../i18n/locale";
 /** The five tiers as a meter; tiers up to `step` are lit. It only ever shows the result the dice already made (never climbs ahead of it). */
 export function DrawLadder({ step, final }: { step: number; final: boolean }) {
   return (
@@ -118,8 +119,8 @@ function RevealArt({ item, level, setLevel, animate }: { item: ItemDef; level: n
   const levels = item.maxLevel > 1 ? <LevelTabs item={item} level={level} setLevel={setLevel} /> : null;
   switch (item.category) {
     case "dice":
-      // the five dice on the table are drawn in this die's skin right now (see DrawPanel); the picture is its still
-      return <span className="draw-art art-dice">{levels}</span>;
+      // shown without the 3D stage (reduced motion, 2D dice, no WebGL): the die's own picture is the only place it can be seen
+      return <span className="draw-art art-dice"><ItemThumb item={item} level={level} size={128} />{levels}</span>;
     case "board": {
       const theme = boardTheme(item, level, animate);
       return (
@@ -173,7 +174,7 @@ export function DrawShowcase({ receipt, item, compact, canRepeat, repeatLabel, o
         <p className={"drs-status" + (duplicate ? " dup" : "")}>
           <span className={"drs-pill " + (duplicate ? "dup" : "new")}>{duplicate ? t("draw.result.dup", { coins: receipt.duplicateCoins }) : t("draw.result.new")}</span>
           {duplicate && <span className="drs-coins" aria-hidden="true">{Array.from({ length: Math.min(5, Math.max(2, Math.ceil(receipt.duplicateCoins / 10))) }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}</span>}
-          {wallet !== undefined && <span className="drs-balance"> {t("draw.result.balance", { coins: wallet.toLocaleString("ko-KR") })}</span>}
+          {wallet !== undefined && <span className="drs-balance"> {t("draw.result.balance", { coins: wallet.toLocaleString(localeTag()) })}</span>}
         </p>
         <span className="sr-only">{HANDS[receipt.hand].title} {receipt.dice.join(" · ")}</span>
         {item.maxLevel > 1 && <div className="drs-levels"><LevelTabs item={item} level={level} setLevel={setLevel ?? (() => {})} /></div>}
@@ -209,7 +210,7 @@ export function DrawShowcase({ receipt, item, compact, canRepeat, repeatLabel, o
         </p>
         <small>
           {duplicate ? t("draw.result.dupNote") : t("draw.result.newNote")}
-          {wallet !== undefined && <> · {t("draw.result.balance", { coins: wallet.toLocaleString("ko-KR") })}</>}
+          {wallet !== undefined && <> · {t("draw.result.balance", { coins: wallet.toLocaleString(localeTag()) })}</>}
         </small>
         {!compact && (
           <div className="draw-showcase-actions">

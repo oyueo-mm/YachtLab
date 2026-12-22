@@ -1,0 +1,60 @@
+/* DESIGN-REVIEW-1 shop and inventory candidate: the promo is the new banner; the item cards keep their tier. */
+/* OWNER 12-22: the card keeps the tier colours of the live shop. The tier is a full band behind the piece and a line under it. */
+[data-design~="shop"] .items-hub .item-card { --tc: #aab2ba; --tb: #f1f3f5; position: relative; border: 0; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 45%, #fff); overflow: hidden; }
+[data-design~="shop"] .items-hub .item-card.tier-rare { --tc: #339af0; --tb: #d7ecff; }
+[data-design~="shop"] .items-hub .item-card.tier-epic { --tc: #845ef7; --tb: #e3daff; }
+[data-design~="shop"] .items-hub .item-card.tier-legendary { --tc: #f0a800; --tb: #ffe79a; }
+[data-design~="shop"] .items-hub .item-card.tier-mythic { --tc: #f03e3e; --tb: #ffcaca; }
+[data-design~="shop"] .items-hub .item-card.tier-special { --tc: #495057; --tb: #d5dade; }
+[data-design~="shop"] .items-hub .item-card.equipped { outline: 0; box-shadow: inset 0 0 0 3px var(--red); }
+[data-design~="shop"] .items-hub .item-card-button { height: 100%; padding: 0 0 13px; gap: 0; align-items: stretch; text-align: left; }
+[data-design~="shop"] .items-hub .item-card[class*="tier-"] .item-card-art { position: relative; aspect-ratio: 5 / 4; margin: 0 0 11px; border-radius: 0; overflow: hidden; background: radial-gradient(70% 62% at 50% 42%, #fff 0%, var(--tb) 100%); box-shadow: inset 0 -4px 0 var(--tc); }
+[data-design~="shop"] .items-hub .item-card:is(.tier-legendary, .tier-mythic) .item-card-art { background: conic-gradient(from 0deg at 50% 44%, #ffffffb8 0 14deg, #fff0 14deg 45deg, #ffffffb8 45deg 59deg, #fff0 59deg 90deg, #ffffffb8 90deg 104deg, #fff0 104deg 135deg, #ffffffb8 135deg 149deg, #fff0 149deg 180deg, #ffffffb8 180deg 194deg, #fff0 194deg 225deg, #ffffffb8 225deg 239deg, #fff0 239deg 270deg, #ffffffb8 270deg 284deg, #fff0 284deg 315deg, #ffffffb8 315deg 329deg, #fff0 329deg), var(--tb); }
+[data-design~="shop"] .items-hub .item-card[data-cat="board"] .item-card-art { aspect-ratio: 5 / 4; }
+[data-design~="shop"] .items-hub .item-card:is([data-cat="dice"], [data-cat="emote"]) .item-card-art > :first-child { transform: scale(1.16); transition: transform .16s ease; }
+[data-design~="shop"] .items-hub .item-card-button:hover .item-card-art > :first-child { transform: scale(1.24); }
+/* What a press does is on the card: it opens the live preview. */
+[data-design~="shop"] .items-hub .item-card:is([data-cat="dice"], [data-cat="board"], [data-cat="emote"], [data-cat="fx"]) .item-card-art::after { content: ""; position: absolute; right: 8px; bottom: 12px; width: 30px; height: 30px; border-radius: 50%; background: #171010d9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M12 9.5v11l9-5.5z' fill='%23fff'/%3E%3C/svg%3E"); }
+[data-design~="shop"] .items-hub .item-card-name { padding: 0 13px; font-size: 15.5px; font-weight: 750; letter-spacing: -.015em; }
+[data-design~="shop"] .items-hub .item-card-meta { justify-content: flex-start; padding: 6px 13px 0; gap: 6px; }
+[data-design~="shop"] .items-hub .item-card-meta .tier-chip { background: var(--tc); color: #fff; font-weight: 800; }
+[data-design~="shop"] .items-hub .tier-legendary .item-card-meta .tier-chip { color: #3b2a00; }
+[data-design~="shop"] .items-hub :is(.item-card-price, .item-card-badge) { justify-content: flex-start; margin-top: auto; padding: 10px 13px 0; font-size: 14.5px; }
+[data-design~="shop"] .items-hub .item-card-flag { top: 9px; left: 9px; padding: 3px 9px; }
+[data-design~="shop"] .items-hub .item-card-actions { margin: 0 12px 12px; }
+
+/* Detail: the stage is the only surface; choices below it are plain rows and the price sits in one line. */
+[data-design~="shop"] .item-detail-v2 { border: 0; border-radius: 26px; }
+[data-design~="shop"] .item-detail-actions { gap: 8px; }
+[data-design~="shop"] .item-detail-actions button { min-height: 52px; border-radius: 15px; font-weight: 800; white-space: nowrap; }
+[data-design~="shop"] .item-detail-v2 .stage-together { border: 0; background: #f6f4f2; border-radius: 14px; }
+
+/* Categories: icons on the page, only the chosen one is filled. */
+@media (max-width: 560px) {
+  /* Promo: words left, the item right and whole. The live phone layout crops the art at the top edge. */
+  [data-design~="shop"] .items-hub.hub-shop .promo-slide { grid-template-columns: minmax(0, 1fr) 118px; min-height: 148px; padding: 16px; gap: 8px; }
+  [data-design~="shop"] .items-hub.hub-shop .promo-art { order: 0; height: 116px; }
+  [data-design~="shop"] .items-hub.hub-shop .promo-copy h2 { font-size: 21px; }
+  [data-design~="shop"] .items-hub.hub-shop .promo-actions { flex-direction: column; align-items: flex-start; }
+  [data-design~="shop"] .items-hub.hub-shop .promo-actions .secondary { min-height: 40px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
+}
+@media (max-width: 560px), (orientation: landscape) and (max-height: 520px) {
+  [data-design~="shop"] .promo-piece { background: none; box-shadow: none; backdrop-filter: none; }
+  [data-design~="shop"] .promo-piece-0 { transform: rotate(-6deg) scale(1.25); }
+  [data-design~="shop"] :is(.promo-piece-1, .promo-piece-2, .promo-piece-3) { display: none; }
+}
+
+/* Detail on a phone: the two prices are two equal buttons on one line, the link sits under them. */
+@media (max-width: 560px) {
+  [data-design~="shop"] .item-detail-actions { flex-wrap: wrap; }
+  [data-design~="shop"] .item-detail-actions :is(.primary, .secondary) { flex: 1 1 0; padding-inline: 6px; font-size: 14px; letter-spacing: -.03em; }
+  [data-design~="shop"] .item-detail-actions .text-button { flex: 1 1 100%; min-height: 40px; justify-content: center; font-weight: 600; }
+}
+
+/* Inventory: what is worn is one picture and a plain list, not cards inside a card. */
+[data-design~="shop"] .inventory-page .loadout-preview { padding: 0; border: 0; background: none; }
+[data-design~="shop"] .inventory-page .inv-layout { margin-top: 22px; }
+[data-design~="shop"] .inventory-page .loadout-slots { align-self: start; gap: 4px; padding: 6px; border-radius: 20px; background: #f6f4f2; }
+[data-design~="shop"] .inventory-page .loadout-slots button { border-color: transparent; border-radius: 15px; background: none; }
+[data-design~="shop"] .inventory-page .loadout-slots button:is(:hover, [aria-pressed="true"], [aria-current="true"], .active) { border-color: transparent; background: #fff; box-shadow: 0 1px 4px #1710101f; }
+[data-design~="shop"] .inventory-page .inv-panels > section { border: 0; border-radius: 20px; background: #f6f4f2; padding: 18px 20px; }

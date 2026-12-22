@@ -12,23 +12,38 @@ export function hitOffset(center: number, hit: number, extent: number): number {
   return Math.min(Math.max(center - hit / 2, 0), Math.max(0, extent - hit));
 }
 
+/** How far a target may leave its die: the slack around the drawn die plus a quarter of the die, so the die's centre is always its own. */
+const reach = (dieSize: number, hit: number) => (hit - dieSize) / 2 + dieSize / 4;
+
 /**
- * Two dice that rest against each other (centres 1 edge apart) have tap targets of `hit` px; on the smallest trays (die 21 px, target 24)
- * those squares overlap. Each target is moved away from its touching neighbours along the axis with the smaller overlap, by at most the
- * slack it has around the drawn die ((hit − die) / 2), so the die stays inside its own target. Positions are in die edges; returns px.
+ * Left/top offsets (px) of all tap targets of `hit` px, for dice centres in die edges on a `width` × `height` px table. Dice that rest against
+ * each other are closer than the smallest target (die 21 px, target 24), so their targets are pushed apart, half each, along the axis with
+ * the smaller overlap. A wall stops a target, and then its neighbour gives way for both; all dice are solved together because
+ * the push of one pair can close the next (a row of dice along a wall). The drawn dice do not move.
  */
-export function hitSpread(me: { x: number; z: number }, others: { x: number; z: number }[], dieSize: number, hit: number): { x: number; z: number } {
-  const slack = Math.max(0, (hit - dieSize) / 2);
-  const out = { x: 0, z: 0 };
-  if (slack <= 0) return out;
-  for (const o of others) {
-    const dx = (me.x - o.x) * dieSize, dz = (me.z - o.z) * dieSize;
-    const ox = hit - Math.abs(dx), oz = hit - Math.abs(dz);
-    if (ox <= 0 || oz <= 0) continue;
-    if (ox <= oz) out.x += Math.sign(dx || 1) * Math.min(slack, ox / 2);
-    else out.z += Math.sign(dz || 1) * Math.min(slack, oz / 2);
+export function hitLayout(dice: { x: number; z: number }[], dieSize: number, hit: number, width: number, height: number): { x: number; y: number }[] {
+  const home = dice.map((d) => ({ x: hitOffset(d.x * dieSize, hit, width), y: hitOffset(d.z * dieSize, hit, height) }));
+  if (hit <= dieSize) return home;
+  const out = home.map((h) => ({ ...h }));
+  const far = reach(dieSize, hit);
+  const move = (i: number, axis: "x" | "y", by: number) => {
+    const c = (axis === "x" ? dice[i].x : dice[i].z) * dieSize - hit / 2;
+    out[i][axis] = Math.min(Math.max(out[i][axis] + by, 0, c - far), Math.max(0, (axis === "x" ? width : height) - hit), c + far);
+  };
+  for (let pass = 0; pass < 24; pass++) {
+    let clear = true;
+    for (let i = 0; i < out.length; i++)
+      for (let j = i + 1; j < out.length; j++) {
+        const dx = out[i].x - out[j].x, dy = out[i].y - out[j].y;
+        const ox = hit - Math.abs(dx), oy = hit - Math.abs(dy);
+        if (ox <= 0.01 || oy <= 0.01) continue;
+        clear = false;
+        const axis = ox <= oy ? "x" : "y";
+        const by = (Math.min(ox, oy) / 2) * (Math.sign(axis === "x" ? dice[i].x - dice[j].x : dice[i].z - dice[j].z) || 1);
+        move(i, axis, by);
+        move(j, axis, -by);
+      }
+    if (clear) break;
   }
-  out.x = Math.max(-slack, Math.min(slack, out.x));
-  out.z = Math.max(-slack, Math.min(slack, out.z));
   return out;
 }

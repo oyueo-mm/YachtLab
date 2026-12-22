@@ -2,6 +2,8 @@ import type { MatchRecord } from "../identity/records";
 import type { SoloRecord } from "../solo/records";
 import { aiDisplayName, aiSeatName, legacyServerAiName } from "../ai-display";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * PROFILE (D-267): one feed of finished games for the profile — online / AI (MatchRecord) and 1인 플레이
@@ -11,7 +13,7 @@ import { tr } from "../i18n/tm";
 export type FeedItem = { type: "match"; record: MatchRecord } | { type: "solo"; record: SoloRecord };
 export type Kind = "quick" | "friend" | "online-ai" | "online-multi" | "online" | "ai" | "solo";
 
-export const KIND_LABEL: Record<Kind, string> = {
+export const KIND_LABEL: Record<Kind, string> = live(() => ({
   quick: tr("빠른 대전"),
   friend: tr("친구 대전"),
   "online-ai": tr("온라인 AI 대전"),
@@ -19,7 +21,7 @@ export const KIND_LABEL: Record<Kind, string> = {
   online: tr("온라인"),
   ai: tr("AI 대전"),
   solo: tr("1인 플레이"),
-};
+}));
 
 export function recordKind(item: FeedItem): Kind {
   if (item.type === "solo") return "solo";

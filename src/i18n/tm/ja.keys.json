@@ -455,7 +455,6 @@
  "settings.aiReactions.note": "AI対戦相手が対戦中に短いエモートやあいさつを見せます。ダイス・AIの手・結果には影響しません",
  "settings.aiReactions.off": "オフ",
  "settings.aiReactions.title": "AIのリアクション",
- "settings.language.note": "表示言語を変更します。変更すると画面を再読み込みします",
  "settings.language.title": "言語",
  "sgroup.all": "すべて",
  "sgroup.cheer": "応援・称賛",

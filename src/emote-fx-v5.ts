@@ -1,6 +1,8 @@
 import type { Emitter } from "./dice3d/dice-fx";
 import { t, type MessageKey } from "./i18n/messages";
 import type { EmoteFx } from "./emote-fx";
+import { live } from "./i18n/live";
+
 
 /**
  * Lv.3 particles and sound names of the 2026-12 emotes (EMOTE-CATALOG-2). Lv.2 motion lives in the artwork itself
@@ -58,9 +60,9 @@ export const EMOTE_FX_V5: Record<string, EmoteFx> = {
 };
 
 /** What Lv.2 / Lv.3 add, from the i18n catalogue (LANG-1 keys `social.emote.<slug>.lv2|lv3`). */
-export const EMOTE_LEVEL_TEXT_V5: Record<string, [string, string]> = Object.fromEntries(
+export const EMOTE_LEVEL_TEXT_V5: Record<string, [string, string]> = live(() => (Object.fromEntries(
   Object.keys(EMOTE_FX_V5).map((id) => {
     const slug = id.slice("emote.".length);
     return [id, [t(`social.emote.${slug}.lv2` as MessageKey), t(`social.emote.${slug}.lv3` as MessageKey)]];
   }),
-);
+)));

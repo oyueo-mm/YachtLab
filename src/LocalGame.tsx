@@ -131,7 +131,10 @@ export default function LocalGame({
           recordId: next.metadata.id, rules: RULES_ID, source: "device", verification: "client-reported",
           startedAt: Date.parse(next.metadata.createdAt) || Date.now(), endedAt: Date.now(),
           players: names.map((name, i) => ({ name: name.slice(0, 80) || tr("플레이어 {p0}", { p0: i + 1 }), score: totals[i] ?? 0 })),
-          winners: totals.flatMap((t, i) => (t === Math.max(...totals) ? [i] : [])),
+          winners: teamPlay
+            ? (() => { const sum = [0, 1].map((t) => totals.reduce((a, v, i) => a + (i % 2 === t ? v : 0), 0)); return totals.flatMap((_, i) => (sum[0] === sum[1] || sum[i % 2] === Math.max(...sum) ? [i] : [])); })()
+            : totals.flatMap((t, i) => (t === Math.max(...totals) ? [i] : [])),
+          ...(teamPlay ? { team: true as const } : {}),
         });
         // ANALYTICS-2: anonymous counters only (no-op while statistics are off); one shared device, so no win/loss
         trackFinish({ ...statInfo, outcome: "-", startedAt: Date.parse(next.metadata.createdAt) || Date.now(), cards: next.finalState.cards, scores: totals, rolls: next.actions.filter((a) => a.type === "roll").length });
@@ -298,7 +301,7 @@ export default function LocalGame({
             {state.done && teamPlay && (
               <p className="team-result" role="status">
                 {teams[0].rank === teams[1].rank ? tr("무승부") : (teams[0].team === 0 ? tr("A팀") : tr("B팀")) + " " + tr("승리")} · {teams.map((r) => (r.team === 0 ? "A " : "B ") + r.points).join(" : ")}
-                <small className="team-note"> {tr("보상과 전적은 개인 점수 기준이에요.")}</small>
+                <small className="team-note"> {tr("전적은 팀 기준이에요.")}</small>
               </p>
             )}
             {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}

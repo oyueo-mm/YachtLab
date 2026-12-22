@@ -455,7 +455,6 @@
  "settings.aiReactions.note": "Los rivales de IA muestran emotes y saludos breves durante la partida. No afectan a los dados, las jugadas de la IA ni el resultado",
  "settings.aiReactions.off": "Desactivadas",
  "settings.aiReactions.title": "Reacciones de la IA",
- "settings.language.note": "Cambia el idioma de la pantalla. Al cambiarlo, se vuelve a cargar la pantalla",
  "settings.language.title": "Idioma",
  "sgroup.all": "Todo",
  "sgroup.cheer": "Ánimo y elogios",
