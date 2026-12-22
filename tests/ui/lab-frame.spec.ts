@@ -46,9 +46,10 @@ test("design comparison: both sides open, isolated from this browser's data and 
   await page.goto("#cosmetics-lab");
   await page.evaluate(() => localStorage.setItem("yachtlab.probe", "mine"));
   await page.getByRole("button", { name: "비교 화면 열기" }).click();
-  const next = page.frameLocator('iframe[title="홈 새 후보"]');
-  await expect(page.frameLocator('iframe[title="홈 현재"]').locator(".lobby-e")).toBeVisible();
+  const next = page.frameLocator('iframe[title="홈 B 개선"]');
+  await expect(page.frameLocator('iframe[title="홈 A 운영"]').locator(".lobby-e")).toBeVisible();
   await expect(next.locator(".home-next")).toBeVisible();
+  await expect(page.frameLocator('iframe[title="홈 C 재설계"]').locator(".home-c")).toBeVisible();
   const frame = page.frames().find((f) => f.url().includes("design=home"))!;
   expect(await frame.evaluate(async () => {
     let socket = "opened";
@@ -79,6 +80,30 @@ for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 5
     }
   });
 }
+
+for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 568], ["landscape", 844, 390], ["pc", 1366, 768]] as const) {
+  test(`the redesign fits the screen and its main act can be pressed: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const [design, query, hash, act] of [["c-home", "", "home", ".hc-mode"], ["c-table", "", "play", ".roll-button"], ["c-shop", "", "shop", ".sp-buy button"], ["c-inventory", "", "inventory", ".lk-rack button"], ["c-room", "&scene=room", "home", ".rm-start"], ["c-pages", "", "records", ".lg-mast button"], ["c-pages", "", "quests", ".quest-tabs button"], ["c-pages", "", "friends", ".friend-code"], ["c-pages", "", "play-setup", ".setup-start"], ["c-pages", "", "draw", ".draw-go"]] as const) {
+      await page.goto(`?design=${design}&online-server=http%3A%2F%2F127.0.0.1%3A9${query}#${hash}`);
+      const button = page.locator(act).first();
+      await expect(button).toBeVisible();
+      await button.click({ trial: true });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${design} ${hash}`).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+test("the redesigned review: moving along the match shows the move under the finger", async ({ page }) => {
+  await page.goto("?design=c-review&online-server=http%3A%2F%2F127.0.0.1%3A9&scene=review#home");
+  const tide = page.getByRole("slider", { name: "경기 흐름" });
+  await expect(tide).toBeVisible({ timeout: 40_000 });
+  await tide.fill("20");
+  await expect(page.locator(".rc-rounds [aria-pressed=true]")).toHaveCount(1);
+  await page.locator(".rc-rounds button").nth(11).click();
+  await expect(page.locator(".rc-rounds [aria-pressed=true]")).toHaveText("12");
+  await expect(page.locator(".rc-dice svg")).toHaveCount(5);
+});
 
 test("reduced motion: a speech bubble sample in the shop stays visible, and the account area draws no focus box", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

@@ -11,6 +11,7 @@ import { installLabIsolation } from "../testlab/isolation";
 import { exampleRecords } from "./example-records";
 import { labPrefix } from "../testlab/mode";
 import { DEFAULT_LOADOUT, itemById, publicLook, type ItemDef } from "../economy/live/catalog";
+import { ACHIEVEMENTS, QUESTS } from "../economy/live/config";
 import type { Snapshot } from "../identity/economy-client";
 
 const LAB = "design";
@@ -32,7 +33,7 @@ export function exampleSnapshot(wear: { board?: string | null; dice?: string | n
     slots: { emote: 4, chat: 6 },
     loadout,
     look: publicLook(loadout, new Map(inventory.map((i) => [i.id, i.level]))),
-    state: { day: 1, week: 1, daily: [], weekly: [], dailyAll: false, weeklyAll: false, rerolls: 0, rewarded: 0, streak: 3, counters: { match: 12, win: 7, yacht: 2, best: 231 }, achievements: [] },
+    state: { day: 1, week: 1, daily: quests("daily", [1, 0.5, 0]), weekly: quests("weekly", [1, 0.6, 0.25, 0]), dailyAll: false, weeklyAll: false, rerolls: 0, rewarded: 0, streak: 3, counters: COUNTERS, achievements: ACHIEVEMENTS.filter((a) => (COUNTERS[a.key] ?? 0) >= a.count).map((a) => a.id) },
     ledger: [],
   } as Snapshot;
 }
@@ -42,10 +43,25 @@ const worn = () => {
   return exampleSnapshot({ board: q.get("board"), dice: q.get("dice"), pack: q.has("pack") });
 };
 
+const COUNTERS: Record<string, number> = { match: 12, win: 7, yacht: 2, best: 231 };
+
+/** Example quests of one period, each as far as `done` says. */
+const quests = (period: "daily" | "weekly", done: number[]) =>
+  QUESTS.filter((q) => q.period === period).filter((q, n, all) => all.findIndex((o) => o.metric === q.metric) === n).slice(0, done.length)
+    .map((q, n) => ({ id: q.id, progress: Math.floor(q.count * done[n]), done: done[n] === 1 }));
+
+const FRIENDS = {
+  me: { code: "YDL2470", nickname: "Captain", settings: { presence: "friends", pinsVisibility: "friends" } },
+  friends: [["Marina", "online"], ["Harbor", "playing"], ["Skipper", "offline"], ["Beacon", "offline"]].map(([nickname, status], n) => ({ code: `YDL100${n}`, nickname, status, since: Date.UTC(2026, 11, 1 + n) })),
+  incoming: [{ code: "YDL2001", nickname: "Compass", at: Date.UTC(2026, 11, 21) }], outgoing: [], blocked: [], presence: "v2",
+};
+
 /** The example server's answer for one API path (null: not part of the example). */
 export function exampleAnswer(path: string): unknown {
   if (path === "/api/features") return { signIn: true, economy: true, quickMatch: true, publicSpectate: true };
   if (path === "/api/me") return { profile: { userId: USER, provider: "google", nickname: "Captain", createdAt: Date.UTC(2026, 10, 1) } };
+  if (path === "/api/me/friends") return FRIENDS;
+  if (path === "/api/me/inbox") return { requests: 1, invites: [] };
   if (path === "/api/me/records") return { records: exampleRecords() };
   if (path === "/api/me/shop/draw") return { snapshot: worn(), draw: { now: Date.now(), history: [] } };
   if (path === "/api/me/economy" || path === "/api/me/loadout") return { snapshot: worn() };

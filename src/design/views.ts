@@ -24,6 +24,12 @@ export const VIEWS: readonly DesignView[] = [
   { id: "inventory", name: "인벤토리", group: "다른 화면", hash: "inventory", b: "shop", c: "c-inventory" },
   { id: "records", name: "기록", group: "다른 화면", hash: "records", b: "pages", c: "c-pages" },
   { id: "profile", name: "프로필", group: "다른 화면", hash: "profile", b: "pages", c: "c-pages" },
+  { id: "draw", name: "뽑기", group: "다른 화면", hash: "draw", b: "pages", c: "c-pages" },
+  { id: "quests", name: "퀘스트", group: "다른 화면", hash: "quests", b: "pages", c: "c-pages" },
+  { id: "achievements", name: "업적", group: "다른 화면", hash: "achievements", b: "pages", c: "c-pages" },
+  { id: "friends", name: "친구", group: "다른 화면", hash: "friends", b: "pages", c: "c-pages" },
+  { id: "setup", name: "AI 대전 설정", group: "다른 화면", hash: "play-setup", b: "pages", c: "c-pages" },
+  { id: "account", name: "계정 설정", group: "다른 화면", hash: "account", b: "pages", c: "c-pages" },
 ];
 
 /** Address of one side. The server address is a closed local port: the frame answers every request itself (src/design/frame.ts).
