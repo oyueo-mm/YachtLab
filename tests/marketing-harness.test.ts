@@ -113,9 +113,9 @@ describe("marketing harness", () => {
 import { gates } from "../scripts/marketing/play-stats-readiness.mjs";
 
 describe("PLAY_STATS readiness", () => {
-  it("reads the real gates and never reports activation as ready while the switch is off", () => {
+  it("reads the real gates: switch on (D-1478), opt-in and age wording closed, release var unreadable here", () => {
     const g = Object.fromEntries(gates().map((x: { id: string; state: string }) => [x.id, x.state]));
-    expect(g["server-switch"]).toBe("off");
+    expect(g["server-switch"]).toBe("on");
     expect(g["opt-in-consent"]).toBe("closed");
     expect(g["consent-age-wording"]).toBe("closed");
     expect(g["legal-release-var"]).toBe("unknown");
@@ -149,6 +149,13 @@ describe("short entry pages and their counting", () => {
     // Every distinct inline <script> adds one CSP hash to the site's _headers line, and Cloudflare rejects a line over 2000 characters
     // (the first /go build made the official-site deploy fail with code 100324). Redirect with the meta refresh only.
     for (const body of go.expected().values()) expect(String(body)).not.toMatch(/<script/i);
+  });
+
+  it("opens a language channel in that language and counts its path separately", () => {
+    const c = h.loadChannels().channels.find((x: { id: string }) => x.id === "youtube-shorts-en");
+    expect(go.pageHtml(c, "k037")).toContain("utm_content=k037&amp;lang=en#quick");
+    expect(go.pageHtml(h.loadChannels().channels.find((x: { id: string }) => x.id === "youtube-shorts"), "k037")).not.toContain("&lang=");
+    expect(cfs.goLinkKey("/go/youtube-shorts-en/k037/", cfs.registryChannelIds())).toBe("youtube-shorts-en|k037");
   });
 
   it("keeps only registered channel ids and creative codes from request paths (anyone can request any path)", () => {

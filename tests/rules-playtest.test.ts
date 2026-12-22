@@ -78,3 +78,51 @@ describe("팀전 결과 순위", () => {
     expect(rows.map((r) => [r.seat.id, r.rank])).toEqual([["a2", 1], ["a1", 1], ["b1", 3], ["b2", 3]]);
   });
 });
+
+import { teamModeEnabled } from "../src/rules/team-flag";
+describe("팀전 플래그", () => {
+  it("저장값이 없으면 켜짐(우호적 기본값), 예외 시에도 켜짐", () => {
+    expect(teamModeEnabled()).toBe(true);
+  });
+});
+
+import { teamifyResult } from "../src/rules/team-mode";
+describe("온라인 팀 결과", () => {
+  it("팀 합계로 승자·이름·팀 점수를 바꾼다", () => {
+    const seat = (id: string, total: number) => ({ id, name: id, card: {}, total });
+    const r = teamifyResult({ mode: "online", seats: [seat("a1", 30), seat("b1", 64), seat("a2", 50), seat("b2", 10)], winners: ["b1"] } as never);
+    expect(r.winners).toEqual(["a1", "a2"]);
+    expect(r.seats[1].teamPoints).toBe(74);
+    expect(r.seats[0].name).toContain("a1");
+  });
+});
+
+import { createGame13, transition13, choices13, ROUNDS13 } from "../src/rules/game13";
+describe("13칸 경기 상태기계", () => {
+  it("13라운드를 끝까지 진행하면 종료되고 점수가 합산된다", () => {
+    let g = createGame13(2, 7);
+    let guard = 0;
+    while (!g.done && guard++ < 200) {
+      g = transition13(g, { type: "roll" });
+      g = transition13(g, { type: "score", category: choices13(g)[0] });
+    }
+    expect(g.done).toBe(true);
+    expect(g.cards.every((c) => Object.keys(c).filter((k) => k !== "yahtzeeBonus").length === ROUNDS13)).toBe(true);
+    expect(g.winners.length).toBeGreaterThan(0);
+  });
+  it("굴리기 전에는 기록할 수 없고 4번째 굴림은 막힌다", () => {
+    let g = createGame13(1, 1);
+    expect(() => transition13(g, { type: "score", category: "chance" })).toThrow();
+    for (let i = 0; i < 3; i++) g = transition13(g, { type: "roll" });
+    expect(() => transition13(g, { type: "roll" })).toThrow();
+  });
+});
+
+describe("13칸 로컬 설정", () => {
+  it("rule13은 4명 이하에서만 유지되고 팀전과 동시 선택되지 않는다", () => {
+    expect(sanitizeLocalSetup({ count: 2, rule13: true }).rule13).toBe(true);
+    expect(sanitizeLocalSetup({ count: 5, rule13: true }).rule13).toBe(false);
+    expect(sanitizeLocalSetup({ count: 4, rule13: true, team: true })).toMatchObject({ rule13: true, team: false });
+    expect(sanitizeLocalSetup({ count: 2, ruleset: "yahtzee-13" }).ruleset).toBe("yacht-12");
+  });
+});

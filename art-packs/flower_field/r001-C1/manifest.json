@@ -1,0 +1,349 @@
+{
+  "lighting": {
+    "strength": 0.3,
+    "ambient": 0.75,
+    "specular": 0.1,
+    "emissive": 0.9,
+    "key": {
+      "angle": 120,
+      "height": 0.9,
+      "intensity": 0.3,
+      "color": [
+        1,
+        0.97,
+        0.88
+      ],
+      "drift": 0.15
+    }
+  },
+  "moments": {
+    "straight": {
+      "duration": 3,
+      "spawn": [
+        "butterfly-a"
+      ]
+    },
+    "yacht": {
+      "duration": 4,
+      "glow": 1.2,
+      "spawn": [
+        "butterfly-a",
+        "bee"
+      ]
+    },
+    "win": {
+      "duration": 5,
+      "glow": 1.0999999999999999,
+      "spawn": [
+        "butterfly-a"
+      ]
+    }
+  },
+  "format": "yachtlab-art-pack/1",
+  "id": "flower_field.r001-C1",
+  "theme": "flower_field",
+  "name": "꽃밭 파스텔 정원 (r001-C1)",
+  "license": "AI 생성 시안(Cloudflare Workers AI · FLUX.2 klein 4B (reference pictures), 2026-12-22). FLUX.2 klein 4B: Apache-2.0 model licence (Black Forest Labs), served by Cloudflare Workers AI. OWNER 선택 전 후보이며 운영 보드판에는 연결하지 않음",
+  "credit": "ART-PIPELINE-1 r001 방향 C 시드 783342084 · 맵은 그림에서 자동 계산",
+  "aspect": 1.6,
+  "images": {
+    "base": "base.webp",
+    "flower-a": "flower-a.webp",
+    "flower-b": "flower-b.webp",
+    "flower-c": "flower-c.webp",
+    "bud-a": "bud-a.webp",
+    "leaf-cluster": "leaf-cluster.webp",
+    "bee": "bee.webp",
+    "butterfly-a": "butterfly-a.webp",
+    "ladybug": "ladybug.webp",
+    "petal": "petal.webp",
+    "pollen": "pollen.webp",
+    "depth": "depth.webp",
+    "roughness": "roughness.webp",
+    "emissive": "emissive.webp",
+    "interact": "interact.webp"
+  },
+  "base": "base",
+  "maps": {
+    "depth": "depth",
+    "roughness": "roughness",
+    "emissive": "emissive",
+    "interact": "interact",
+    "interactDefault": 0
+  },
+  "sprites": [
+    {
+      "x": 0.08,
+      "y": 0.95,
+      "w": 0.06,
+      "z": 2,
+      "bend": {
+        "amp": 0.05,
+        "speed": 1,
+        "phase": 0.25
+      },
+      "react": {
+        "push": 0.06,
+        "radius": 0.2,
+        "tilt": 3
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "flower-a",
+      "image": "flower-a"
+    },
+    {
+      "x": 0.93,
+      "y": 0.92,
+      "w": 0.06,
+      "z": 2,
+      "bend": {
+        "amp": 0.05,
+        "speed": 1,
+        "phase": 2.88
+      },
+      "react": {
+        "push": 0.06,
+        "radius": 0.2,
+        "tilt": 3
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "flower-b",
+      "image": "flower-b"
+    },
+    {
+      "x": 0.88,
+      "y": 0.14,
+      "w": 0.05,
+      "z": 2,
+      "bend": {
+        "amp": 0.05,
+        "speed": 1,
+        "phase": 2.73
+      },
+      "react": {
+        "push": 0.06,
+        "radius": 0.2,
+        "tilt": 3
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "flower-c",
+      "image": "flower-c"
+    },
+    {
+      "x": 0.12,
+      "y": 0.1,
+      "w": 0.05,
+      "z": 2,
+      "bend": {
+        "amp": 0.04,
+        "speed": 1,
+        "phase": 0.37
+      },
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "bud-a",
+      "image": "bud-a"
+    },
+    {
+      "x": 0.2,
+      "y": 0.98,
+      "w": 0.08,
+      "z": 2,
+      "shadow": {
+        "dx": 0.05,
+        "dy": -0.03,
+        "blur": 2,
+        "opacity": 0.3
+      },
+      "id": "leaf-cluster",
+      "image": "leaf-cluster"
+    }
+  ],
+  "actors": [
+    {
+      "size": 0.03,
+      "every": [
+        6,
+        10
+      ],
+      "speed": [
+        0.04,
+        0.08
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 2,
+      "minLevel": 2,
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "bee",
+      "image": "bee",
+      "sheet": {
+        "cols": 4,
+        "rows": 1,
+        "frames": 4,
+        "fps": 14
+      }
+    },
+    {
+      "size": 0.045,
+      "every": [
+        8,
+        14
+      ],
+      "speed": [
+        0.025,
+        0.05
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 2,
+      "minLevel": 2,
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "butterfly-a",
+      "image": "butterfly-a",
+      "sheet": {
+        "cols": 4,
+        "rows": 2,
+        "frames": 6,
+        "fps": 10
+      }
+    },
+    {
+      "size": 0.025,
+      "every": [
+        20,
+        35
+      ],
+      "speed": [
+        0.01,
+        0.02
+      ],
+      "speedVar": 0.3,
+      "turn": 1.5,
+      "depth": [
+        0.3,
+        1
+      ],
+      "scaleByDepth": [
+        0.6,
+        1
+      ],
+      "opacityByDepth": [
+        0.6,
+        1
+      ],
+      "path": {
+        "from": "any",
+        "curve": 0.4
+      },
+      "maxConcurrent": 1,
+      "minLevel": 2,
+      "layer": "back",
+      "avoid": {
+        "radius": 0.25,
+        "strength": 1.2
+      },
+      "id": "ladybug",
+      "image": "ladybug",
+      "sheet": {
+        "cols": 4,
+        "rows": 1,
+        "frames": 4,
+        "fps": 6
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "kind": "fall",
+      "count": 12,
+      "size": 0.013,
+      "speed": 0.035,
+      "area": [
+        0,
+        0,
+        1,
+        0.8
+      ],
+      "sway": 0.02,
+      "opacity": 0.9,
+      "minLevel": 2,
+      "id": "petal",
+      "image": "petal"
+    },
+    {
+      "kind": "drift",
+      "count": 16,
+      "size": 0.006,
+      "speed": 0.02,
+      "area": [
+        0,
+        0.2,
+        1,
+        1
+      ],
+      "sway": 0.02,
+      "opacity": 0.6,
+      "minLevel": 2,
+      "id": "pollen",
+      "image": "pollen"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import { ZeroScoreToast } from "../match-result/ZeroScoreToast";
 import { useZeroScoreNotice } from "../match-result/useZeroScore";
 import { MatchResultPanel } from "../match-result/MatchResultPanel";
 import { fromOnline as resultFromOnline } from "../match-result/adapters";
+import { teamifyResult } from "../rules/team-mode";
 import { ActivityVisible } from "../shell/activity-visible";
 import { ReviewUnavailable } from "../match-result/ReviewUnavailable";
 import { ShareResultButton } from "../ui/ShareResult";
@@ -421,7 +422,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
     try {
       const ack = await c.command(action, versioned ? view.version : undefined);
       // A stale view is refreshed by the server automatically; no message needed.
-      if (!ack.ok && ack.error.code !== "STALE_VERSION") setError(ack.error.message);
+      if (!ack.ok && ack.error.code !== "STALE_VERSION") setError(ack.error.code === "TEAM_NEEDS_4" ? tr("2:2 팀전은 정확히 4명이 있어야 시작할 수 있어요.") : ack.error.message);
       return ack;
     } finally {
       setSending(false);
@@ -720,8 +721,9 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           disabled={status !== "online" || sending}
           onReady={(r) => conn.current?.ready(r)}
           onIntent={lobby?.intent ? (v) => conn.current?.intent(v) : undefined}
-          onSettings={(mode, t) => conn.current?.settings(mode, t)}
+          onSettings={(mode, t, team) => conn.current?.settings(mode, t, team)}
           onTransfer={(to) => conn.current?.transferHost(to)}
+          onSeats={lobby?.capacity ? (n) => conn.current?.seats(n) : undefined}
           onStart={() => void send({ type: "start" })}
         />
         <div className="lobby-chat">
@@ -844,8 +846,9 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           reviewSource={typeof reviewSource === "string" ? undefined : reviewSource}
           reviewReason={typeof reviewSource === "string" ? reviewSource : undefined}
           reward={finished && me && <MatchRewardSummary key={view.matchId} server={server} matchId={view.matchId} />}
-          result={finished ? resultFromOnline(view, [...reviewEvents.current.values()], me?.playerId ?? null, watching ? { spectator: true } : {}) : undefined}
+          result={finished ? (() => { const r = resultFromOnline(view, [...reviewEvents.current.values()], me?.playerId ?? null, watching ? { spectator: true } : {}); return lobby?.settings.team && view.seats === 4 ? teamifyResult(r) : r; })() : undefined}
           visible={screenVisible}
+          team={!!lobby?.settings.team && view.seats === 4}
           effect={winnerFxLook && winnerFxItem ? <FxBurst fx={winnerFxLook} level={winnerFxItem.fxLv} seed={view.matchId} /> : undefined}
           effectSound={!!winnerFxItem && winnerFxItem.fxLv >= 3}
           tools={toolGroups}

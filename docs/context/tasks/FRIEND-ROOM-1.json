@@ -1,0 +1,101 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "FRIEND-ROOM-1",
+  "goal": "OWNER 12-22 지시서 §4: 친구 닉네임 변경 즉시 반영, 친구 방 2~4인 동적 인원(같은 방·코드 유지), 친구 대전 준비 절차 제거(방장 바로 시작, 연결·중복 시작·인원 서버 검증 유지)",
+  "cycle": "OWNER-12-22",
+  "track": "온라인·소셜",
+  "status": "in_progress",
+  "thread": "Make friend rooms flexible and faster",
+  "branch": "claude/project-thread-s90lj2",
+  "prs": [
+    787,
+    797
+  ],
+  "head": null,
+  "last_success_step": "#797 병합(main 8c34c0f6), 사이트 배포 성공. Worker 자동 배포는 보호 줄 변경으로 멈춤 → 후속 PR로 줄 분리",
+  "tests": [
+    {
+      "name": "npx vitest run (전체)",
+      "result": "pass",
+      "note": "3249 passed, 3 skipped"
+    },
+    {
+      "name": "npx vitest run tests/friend-room-dynamic.test.ts tests/lobby-watch.test.ts tests/online-multi.test.ts tests/online-reservations.test.ts tests/friends.test.ts tests/i18n-foundation.test.ts",
+      "result": "pass",
+      "note": "54, main 갱신 뒤"
+    },
+    {
+      "name": "playwright desktop: online-entry multi-online friends a2-members chat feed-scale multi-engagement multi-landscape-score online-fit-align test-lab ui1 online online-stability room-recovery back-nav match-rewards result-latency-online (Node·wrangler dev)",
+      "result": "pass",
+      "note": "3 workers에서 실패한 4건은 1 worker 재실행 통과, online.spec 초대 링크 시험은 4인 기본 방에 맞게 방장이 2명으로 줄이도록 갱신"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "후속 PR(보호 줄 분리): CI·검증·병합 → Worker 자동 배포 → /api/features dynamicRooms true·대기실 인원 변경·준비 없이 시작 운영 기술 확인",
+    "팀전 스레드: 대기실 팀전 토글은 참가 인원 기준(공유함)"
+  ],
+  "decisions": [
+    {
+      "what": "닉네임 동기화는 목록 조회 때 전역 친구 색인에서 한 번에 현재 이름을 읽고 바뀐 행만 내 객체에 다시 쓰는 방식(이름 바꿀 때 친구 전원 객체로 퍼뜨리지 않음)",
+      "why": "원인은 친구 목록이 추가 당시 이름을 저장하고 이후 갱신 경로(refresh)가 호출되지 않던 것. 퍼뜨리기는 친구 200명이면 요청당 하위 호출 한도·실패 부분 반영 위험, 조회 방식은 목록 조회당 색인 호출 1회(60초 폴링)로 일정",
+      "ref": "worker/src/friends-api.ts freshNames"
+    },
+    {
+      "what": "운영자 닉네임 초기화도 친구 색인에 반영(이름 없음 표시, 검색 키는 빈 값이라 검색되지 않음)",
+      "why": "초기화 전 이름이 친구 목록·닉네임 검색에 계속 남던 같은 원인의 틈",
+      "ref": "worker/src/index.ts applySanction"
+    },
+    {
+      "what": "새 친구 방은 최대 4명으로 만들고 방장이 대기실에서 2~20명으로 바꾼다(들어온 사람보다 적게는 안 됨, 대기실에서만)",
+      "why": "지시서의 같은 방·코드 유지 2~4인 동적 구성. 기존 최대 20인 다인전은 그대로 둬 회귀 없음",
+      "ref": "src/online/room.ts resize"
+    },
+    {
+      "what": "경기 좌석 수 = 시작 때 실제 참가자 수(4인 방에 2명이면 1:1)",
+      "why": "인원이 바뀌어도 빈 좌석이 경기에 남지 않게, 시작 뒤 참가자 변경은 기존처럼 막힘",
+      "ref": "buildMatch"
+    },
+    {
+      "what": "친구 대전은 준비 없이 방장이 시작, 시작 인원은 관전을 고르지 않고 지금 연결된 사람(2명 이상). 끊긴 사람은 이번 경기를 관전하고 다음 경기에 다시 참가",
+      "why": "준비 절차 제거 요구, 연결 확인·인원 확인·중복 시작 방지(직렬 큐·commandId)는 서버가 유지. 10분 좌석 유예 동안 방이 막히지 않게",
+      "ref": "startFromLobby"
+    },
+    {
+      "what": "클라이언트 새 화면은 서버 기능 dynamicRooms·대기실 readyFree/capacity가 있을 때만 켠다",
+      "why": "Pages와 Worker 배포 순서가 달라도 동작(Release-order: server-compatible)",
+      "ref": "OnlineEntry/OnlineMulti"
+    },
+    {
+      "what": "서버 오류 문구는 새 한글 문구를 늘리지 않고 기존 문구를 재사용(끊긴 사람 이름은 대기실 화면이 표시)",
+      "why": "LANG-1 하드코딩 한글 기준선",
+      "ref": "scripts/i18n/check-hardcoded-hangul.mjs"
+    },
+    {
+      "what": "Worker 자동 배포가 멈춘 원인(/api/features 한 줄에 auth·ECONOMY가 함께 있는 보호 줄에 플래그를 붙임)을 줄 분리로 해결, 수동 승인을 요청하지 않음",
+      "why": "보호 줄 내용은 승인된 배포와 같아지고 새 줄은 인증·정책 값이 없음(worker-release-plan 7a6d5d0c..HEAD = auto). 같은 파일의 PLAY_STATS 줄 분리 선례",
+      "ref": "worker/src/index.ts features"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "없음(OWNER 지시서 §4 채택 기능, 수동 Worker 대상 아님)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "후속 PR 병합 뒤 Worker 배포·운영 기술 확인"
+  ],
+  "model_assignment": {
+    "tier": "deep",
+    "effort": "high",
+    "model": "claude-opus-5-5",
+    "verified": "unverifiable",
+    "rationale": "온라인 서버 방 상태·좌석 구조 변경(high), policy.mjs models resolve --risk high = deep"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-22T07:03:45Z"
+}

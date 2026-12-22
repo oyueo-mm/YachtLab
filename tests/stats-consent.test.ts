@@ -31,6 +31,11 @@ describe("동의 카드 14세 확인·철회 시 유입 정보 삭제", () => {
     expect(ko["stats.consent.accept"]).toMatch(/14세 이상/);
     expect(ko["stats.consent.body"]).toMatch(/만 14세 이상/);
     expect(ko["stats.consent.body"]).not.toMatch(/IP/);
+    // 개인정보 보호법 제15조 제2항: 목적·항목·보유기간·거부할 권리와 불이익 없음이 카드에 있다
+    expect(ko["stats.consent.body"]).toMatch(/서비스 개선/);
+    expect(ko["stats.consent.body"]).toMatch(/합계/);
+    expect(ko["stats.consent.body"]).toMatch(/90일/);
+    expect(ko["stats.consent.body"]).toMatch(/동의하지 않아도/);
   });
   it("clearAttribution은 저장된 첫·마지막 유입 정보를 지운다", async () => {
     const store = new Map<string, string>();

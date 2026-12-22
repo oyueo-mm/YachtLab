@@ -46,7 +46,7 @@ async function open(page: Page, hash: string, acc = account(), who = "a") {
 }
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드 이동, 일시정지, 컬렉션 바로가기 (판매 정책 없음)", async ({ page }) => {
+test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드 이동, 일시정지, 컬렉션 바로가기 (판매 정책 없음) ①시작·화살표·점", async ({ page }) => {
   await page.goto("#shop");
   const promo = page.getByRole("region", { name: "추천 컬렉션" });
   await expect(promo).toBeVisible();
@@ -73,6 +73,18 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   expect(await current()).toMatch(/오로라/);
   await promo.getByRole("button", { name: /^13번째/ }).click();
   expect(await current()).toMatch(/디저트 카페/); // COLLECTION-2: 12 = 고요한 정원, 13 = 디저트 카페, 14 = 레트로 아케이드, 15 = 항해 지도, 16 = 수묵화
+});
+
+// The carousel flow used to be one 30-click test: its 45 s budget ran out on a busy CI shard because the shop's dice cards draw their 3D stills
+// live in the test build (stills exist only in deploy builds). Same assertions, split into independent tests (AGENTS §14: no longer timeouts).
+test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드 이동, 일시정지, 컬렉션 바로가기 (판매 정책 없음) ②15번째부터 끝까지 한 칸씩, 처음으로 돌아옴", async ({ page }) => {
+  await page.goto("#shop");
+  const promo = page.getByRole("region", { name: "추천 컬렉션" });
+  await expect(promo).toBeVisible();
+  const slides = promo.locator('[aria-roledescription="slide"]');
+  await expect(slides).toHaveCount(25);
+  const current = () => promo.locator('.promo-dots [aria-current="true"]').getAttribute("aria-label");
+  if (!(await promo.locator(".promo-dots").isVisible())) return; // phone: "n / N" instead of dots, covered by the first test
   await promo.getByRole("button", { name: /^15번째/ }).click();
   expect(await current()).toMatch(/항해 지도/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
@@ -97,6 +109,16 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   expect(await current()).toMatch(/^25번째.*지옥/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
   expect(await current()).toMatch(/^1번째/); // wraps around
+});
+
+test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드 이동, 일시정지, 컬렉션 바로가기 (판매 정책 없음) ③자동 넘김 일시정지 표시, 컬렉션 바로가기", async ({ page }) => {
+  await page.goto("#shop");
+  const promo = page.getByRole("region", { name: "추천 컬렉션" });
+  await expect(promo).toBeVisible();
+  const slides = promo.locator('[aria-roledescription="slide"]');
+  await expect(slides).toHaveCount(25);
+  const current = () => promo.locator('.promo-dots [aria-current="true"]').getAttribute("aria-label");
+  if (!(await promo.locator(".promo-dots").isVisible())) return; // phone: "n / N" instead of dots, covered by the first test
   // reduced motion (test default): auto-advance starts paused and says so
   await expect(promo.getByRole("button", { name: "자동 넘김 켜기" })).toHaveAttribute("aria-pressed", "true");
   await promo.getByRole("button", { name: /^8번째/ }).click(); // 용암 (1 = 에디터 추천)
@@ -653,4 +675,31 @@ test("SHOP-FILTER-3: 상세 필터 드롭다운 목록이 모든 항목을 보�
       await expect(list).toHaveCount(0);
     }
   }
+});
+
+test("상점: 다른 상품군으로 넘어가면 화면에서 사라진 주사위 카드의 미리보기 렌더는 대기열에서 빠진다", async ({ page }) => {
+  // Live dice stills (a build without build-time stills) render one at a time, each a long task. A card that left the screen while it waited
+  // must not be rendered: it only delayed the cards that are on screen (a click took seconds on a busy CI shard).
+  await page.addInitScript(() => {
+    const w = window as unknown as { __webp: number };
+    w.__webp = 0;
+    const toDataURL = HTMLCanvasElement.prototype.toDataURL;
+    HTMLCanvasElement.prototype.toDataURL = function (type?: string, quality?: number) {
+      if (type === "image/webp") w.__webp++;
+      return toDataURL.call(this, type, quality);
+    };
+  });
+  await open(page, "shop", account([{ id: "dice.mint", level: 1 }], { dice: "dice.mint" }));
+  const nav = page.getByRole("tablist", { name: "상품군" });
+  await nav.getByRole("tab", { name: /^주사위/ }).click();
+  await expect(page.getByRole("list", { name: "주사위 상품" }).locator(".item-card").first()).toBeVisible();
+  const cards = await page.locator(".shop-grid-full .item-card, .item-card").count();
+  await nav.getByRole("tab", { name: /^보드판/ }).click();
+  await expect(page.getByRole("list", { name: "보드판 상품" }).locator(".item-card").first()).toBeVisible();
+  const count = () => page.evaluate(() => (window as unknown as { __webp: number }).__webp);
+  // the queue settles: the same number twice in a row (events, not a fixed wait)
+  let last = -1;
+  await expect.poll(async () => { const c = await count(); const same = c === last; last = c; return same; }, { timeout: 30_000, intervals: [600] }).toBe(true);
+  expect(cards).toBeGreaterThan(12);
+  expect(last, `주사위 카드 ${cards}장 중 화면을 떠난 카드까지 렌더하지 않아야 한다`).toBeLessThan(Math.ceil(cards / 2));
 });

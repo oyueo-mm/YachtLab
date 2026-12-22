@@ -91,7 +91,8 @@ describe("다인전 로비", () => {
     h.advance(400);
     await h.send(host, { t: "settings", mode: "simultaneous", timeoutMs: 90_000 });
     expect(c.sock.last("lobby")!.lobby.settings).toEqual({ mode: "simultaneous", timeoutMs: 90_000 });
-    expect((await h.cmd(host, { type: "start" })).error.code).toBe("NOT_READY");
+    // FRIEND-ROOM-1: no ready step; ready messages of older pages are still accepted and change nothing
+    expect(host.sock.last("lobby")!.lobby.readyFree).toBe(true);
     await h.send(b, { t: "ready", ready: true });
     await h.send(c, { t: "ready", ready: true });
     expect(host.sock.last("lobby")!.lobby.ready).toEqual({ [host.id]: false, [b.id]: true, [c.id]: true });
@@ -104,6 +105,30 @@ describe("다인전 로비", () => {
     expect(Object.keys(v.progress)).toHaveLength(3);
     // 3 players → 2 units of the daily budget (1 at creation + 1 more here)
     expect(h.allowed).toEqual([1]);
+  });
+
+  it("2:2 팀전 설정: 4인 방·순서대로에서만, 다른 인원 방은 거절", async () => {
+    const h4 = harness(4);
+    const host4 = await h4.join("방장");
+    await h4.join("둘째");
+    await h4.send(host4, { t: "settings", mode: "turns", timeoutMs: null, team: true });
+    expect(host4.sock.last("lobby")!.lobby.settings).toEqual({ mode: "turns", timeoutMs: null, team: true });
+    h4.advance(400);
+    await h4.send(host4, { t: "settings", mode: "simultaneous", timeoutMs: 90_000, team: true });
+    expect(host4.sock.last("lobby")!.lobby.settings).toEqual({ mode: "simultaneous", timeoutMs: 90_000 });
+    // 설정은 인원과 무관하게 보관하고, 시작 때 정확히 4명인지 판정한다.
+    const h2 = harness(4);
+    const a = await h2.join("방장");
+    const b = await h2.join("둘째");
+    await h2.send(a, { t: "settings", mode: "turns", timeoutMs: null, team: true });
+    await h2.send(b, { t: "ready", ready: true });
+    expect((await h2.cmd(a, { type: "start" })).error.code).toBe("TEAM_NEEDS_4");
+    // capacity 4 with exactly 4 participants starts in team mode
+    const h4b = harness(4);
+    const ps = [await h4b.join("1"), await h4b.join("2"), await h4b.join("3"), await h4b.join("4")];
+    await h4b.send(ps[0], { t: "settings", mode: "turns", timeoutMs: null, team: true });
+    expect((await h4b.cmd(ps[0], { type: "start" })).ok).toBe(true);
+    expect(ps[0].sock.last("view")!.view.seats).toBe(4);
   });
 
   it("방장 이전과 방장 퇴장 시 자동 승계", async () => {

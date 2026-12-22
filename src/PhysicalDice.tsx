@@ -17,7 +17,7 @@ import type { StageTone } from "./dice3d/table";
 import { HAND_RELEASE_WAIT_MS, handClusterTargets, handReleaseLaunch, type HandSample } from "./dice3d/hand-throw";
 import type { DebugRoll } from "./Dice";
 import { scatterSpots } from "./dice3d/scatter";
-import { hitOffset, hitSize } from "./dice3d/hit";
+import { hitOffset, hitSize, hitSpread } from "./dice3d/hit";
 import { tr } from "./i18n/tm";
 
 type Pose = { x: number; y: number; z: number; quat: [number, number, number, number] };
@@ -139,6 +139,7 @@ export function PhysicalDice({
   const holdRef = useRef(holdOrder);
   holdRef.current = holdOrder;
   const hitEls = useRef(new Map<number, HTMLElement>());
+  const drawnPose = useRef(new Map<number, { x: number; z: number }>());
   const dimsRef = useRef<typeof dims>(null);
   dimsRef.current = dims;
   const handledFx = useRef(0);
@@ -282,12 +283,19 @@ export function PhysicalDice({
     table.current.onContextFailure = onFailure;
     // Hit targets follow what is drawn (also while a die slides), not just where it is going.
     table.current.onPose = (id, p) => {
-      const el = hitEls.current.get(id),
-        d = dimsRef.current;
-      if (el && d) {
-        // transform, not left/top: moving five buttons every frame must not dirty layout (A1.1)
-        const hit = hitSize(d.size);
-        el.style.transform = `translate3d(${hitOffset(p.x * d.size, hit, d.w)}px, ${hitOffset(p.z * d.size, hit, d.h)}px, 0)`;
+      const d = dimsRef.current;
+      if (!d) return;
+      drawnPose.current.set(id, { x: p.x, z: p.z });
+      // transform, not left/top: moving five buttons every frame must not dirty layout (A1.1)
+      const hit = hitSize(d.size);
+      for (const [oid, el] of hitEls.current) {
+        const me = drawnPose.current.get(oid);
+        if (!me) continue;
+        const others: { x: number; z: number }[] = [];
+        for (const [k, q] of drawnPose.current) if (k !== oid && hitEls.current.has(k)) others.push(q);
+        const o = hitSpread(me, others, d.size, hit);
+        const tf = `translate3d(${hitOffset(me.x * d.size + o.x, hit, d.w)}px, ${hitOffset(me.z * d.size + o.z, hit, d.h)}px, 0)`;
+        if (el.style.transform !== tf) el.style.transform = tf;
       }
     };
     table.current.layout(dims.w, dims.h, dims.size);

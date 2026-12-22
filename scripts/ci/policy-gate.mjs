@@ -68,6 +68,7 @@ export const POLICY_VARS = {
   OFFLINE_REWARDS: (v) => v === "on", // verified offline play rewards (D-233; OFF-O2@1)
   ONBOARDING: (v) => v === "on", // ONBOARDING-1 new-player mission rewards (ONB-1; needs OWNER-confirmed amounts)
   REFERRAL: (v) => v === "on", // REFERRAL-1 friend referral reward (REF-1; 500 coins each side, default off)
+  PLAY_STATS: (v) => v === "on", // ANALYTICS-2 anonymous play statistics intake (personal-data collection switch; D-1478, needs the owner's approved manual release)
 };
 
 /** Stable JSON: sorted keys, Sets/Maps as sorted arrays, functions and classes dropped. */

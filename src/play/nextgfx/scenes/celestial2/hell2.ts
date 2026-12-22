@@ -1,4 +1,6 @@
 import { DRAW_HEAD, UPDATE_HEAD } from "../sim";
+import type { Splats } from "../../kit";
+import type { Rt } from "../../core";
 import { celScene } from "../celestial/base";
 import { glslVec3 } from "../celestial/layout";
 import { HELL2 } from "./layout2";
@@ -76,7 +78,8 @@ void main(){
 
 const pal = (k: keyof (typeof HELL2.pal)[0]) => `mix(${glslVec3(HELL2.pal[0][k])}, ${glslVec3(HELL2.pal[1][k])}, V)`;
 
-const DRAW = `${DRAW_HEAD}
+/** `grade`: GLSL of the lab-only light / material / depth candidates (celestial4): `uVar` then picks the candidate (0 = the product look) instead of the A/B design. */
+const drawSrc = (grade: string | null) => `${DRAW_HEAD}
 uniform float uAff, uLv;
 ${KIT2}
 ${NETWORKS}
@@ -556,9 +559,10 @@ vec3 bigFx(vec3 col, vec2 q, float k, float age, float kind, vec3 H){
 }
 
 ${HELL_FX}
+${grade ?? ""}
 void main(){
   px = max(fwidth(vUv.y) * 1.1, 1e-4);
-  V = step(.5, uVar);
+  V = ${grade ? "0." : "step(.5, uVar)"};
   HW = max(uA * .5, .8);
   cTop = ${pal("top")}; cMid = ${pal("mid")}; cLow = ${pal("low")}; cGlow = ${pal("glow")};
   cOS = ${pal("obsS")}; cOM = ${pal("obsM")}; cOL = ${pal("obsL")}; cOG = ${pal("obsG")}; cInk = ${pal("ink")};
@@ -626,7 +630,7 @@ void main(){
   }
   col = embers(col, q);
   col = hellFx(col, q);
-  // Lv.3 reactions that are not on the floor: the chains' dust and the shock lightens the air a little
+${grade ? "  col = hellGrade(col, q, H, lipY);\n" : ""}  // Lv.3 reactions that are not on the floor: the chains' dust and the shock lightens the air a little
   col += cEmber * shock * .05;
   col = bigFx(col, q, uBig, uBigAge, uBig > 0. ? uBigKind : 0., H);
   vec2 vq = vUv - .5;
@@ -634,12 +638,14 @@ void main(){
   o = vec4(clamp(col, 0., 1.), 1.);
 }`;
 
-export const hell2Scene = () =>
-  celScene("board.hell", UPDATE, DRAW, (rt, sp) => {
-    // a landing sets the nearest cracks alight (the heat then crawls along the network) and lights the seal nearby; the chains rattle
-    for (const im of rt.input.takeImpacts()) {
-      const s = im.s;
-      sp.add(im.x, im.y, 0.1 + 0.05 * s, (im.kind === "land" ? 1 : 0.7) * Math.min(1, 0.6 + s * 0.4), 0.9, 0.5 + 0.5 * s, 0.8 * s);
-    }
-    for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.07, 0.5, 0.7, 0.55, 0);
-  });
+// a landing sets the nearest cracks alight (the heat then crawls along the network) and lights the seal nearby; the chains rattle
+const gather = (rt: Rt, sp: Splats) => {
+  for (const im of rt.input.takeImpacts()) {
+    const s = im.s;
+    sp.add(im.x, im.y, 0.1 + 0.05 * s, (im.kind === "land" ? 1 : 0.7) * Math.min(1, 0.6 + s * 0.4), 0.9, 0.5 + 0.5 * s, 0.8 * s);
+  }
+  for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.07, 0.5, 0.7, 0.55, 0);
+};
+export const hell2Scene = () => celScene("board.hell", UPDATE, drawSrc(null), gather);
+/** The lab-only grading candidates on the product picture (CELESTIAL-INFERNAL-6). */
+export const hell2GradeScene = (id: string, gradeGlsl: string) => celScene(id, UPDATE, drawSrc(gradeGlsl), gather);

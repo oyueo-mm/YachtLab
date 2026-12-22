@@ -28,7 +28,8 @@ function loadSession() {
   if (cache.size) return;
   try {
     const raw = sessionStorage.getItem(SESSION_KEY);
-    if (raw) for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, string>)) cache.set(k, v);
+    // a blob: URL (a build-time still, D-1281) dies with the page, so it is never restored: an <img> pointing at it would show as broken
+    if (raw) for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, string>)) if (typeof v === "string" && !v.startsWith("blob:")) cache.set(k, v);
   } catch {
     /* private mode */
   }
@@ -45,6 +46,7 @@ function writeSession() {
     let total = 0;
     const out: Record<string, string> = {};
     for (const [k, v] of [...cache].reverse()) {
+      if (v.startsWith("blob:")) continue; // see loadSession: only self-contained data URLs survive a reload
       total += v.length;
       if (total > 1_500_000) break;
       out[k] = v;
@@ -149,8 +151,13 @@ export function diceThumbnailKey(look: DiceColors | null | undefined, px = 128, 
   return `${px}|${(opts.physical ?? true) ? 1 : 0}|${JSON.stringify(look ?? CLASSIC_DICE)}`;
 }
 
+/** Drops a still that failed to display (a dead URL) so the next request fetches or renders it again. */
+export function forgetDiceThumbnail(look: DiceColors | null | undefined, px = 128, opts: { physical?: boolean } = {}) {
+  cache.delete(diceThumbnailKey(look, px, opts));
+}
+
 /** Data URL of a 3D thumbnail of `look` (null without WebGL). `px` is the bitmap size (e.g. 2 × CSS size). */
-export function diceThumbnail(look: DiceColors | null | undefined, px = 128, opts: { physical?: boolean } = {}): Promise<string | null> {
+export function diceThumbnail(look: DiceColors | null | undefined, px = 128, opts: { physical?: boolean; cancelled?: () => boolean } = {}): Promise<string | null> {
   const l = look ?? CLASSIC_DICE;
   const physical = opts.physical ?? true;
   const key = diceThumbnailKey(l, px, opts);
@@ -160,7 +167,9 @@ export function diceThumbnail(look: DiceColors | null | undefined, px = 128, opt
   // Order: memory → IndexedDB (an earlier visit, D-1271) → the still made at build time (D-1281, fetched in parallel, not queued) → render here.
   // Renders run one at a time and wait a macrotask turn between two stills (D-1270), so taps and frames run between them.
   const render1 = () => {
-    const job = chain.then(() => yieldToMain()).then(() => cache.get(key) ?? render(l, px, physical, key));
+    // A card that left the screen while it waited (another shop tab, a closed dialog) is not rendered: its still would only delay the
+    // cards that are on screen now (each render is a long task). The next card to ask for it renders it then.
+    const job = chain.then(() => yieldToMain()).then(() => cache.get(key) ?? (opts.cancelled?.() ? null : render(l, px, physical, key)));
     chain = job.catch(() => null);
     return job;
   };
