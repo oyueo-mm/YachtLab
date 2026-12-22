@@ -398,6 +398,23 @@ describe("방 정리 (D-046: 재접속 유예·서버 알람)", () => {
     void before;
   });
 
+  it("팀전 기록: 전적은 팀 기준이고 보상에 쓰이는 개인 결과(outcome·rank·score)는 팀전 여부와 같다", async () => {
+    const run = async (team: boolean) => {
+      const r = await setup(4, { members: true, start: false });
+      if (team) await r.host.message(r.socks[0], JSON.stringify({ t: "settings", mode: "turns", timeoutMs: null, team: true }));
+      await r.host.message(r.socks[0], JSON.stringify({ t: "cmd", id: "go", action: { type: "start" } }));
+      for (const i of [1, 3, 2]) await r.host.message(r.socks[i], JSON.stringify({ t: "cmd", id: "rs" + i, action: { type: "resign" } }));
+      expect(status(r)).toBe("finished");
+      return r.host.room!.pendingRecords().map((e) => e.record);
+    };
+    const solo = await run(false);
+    const teamed = await run(true);
+    expect(solo.every((x) => !x.team)).toBe(true);
+    expect(teamed.every((x) => !!x.team)).toBe(true);
+    const strip = (x: (typeof solo)[number]) => { const { team: _t, recordId: _i, ...rest } = x; void _t; void _i; return rest; };
+    expect(teamed.map(strip)).toEqual(solo.map(strip)); // rewards read outcome/field.rank/score: unchanged
+  });
+
   it("클라이언트는 abandon 명령을 보낼 수 없다", async () => {
     const r = await setup(2);
     await r.host.message(r.socks[0], JSON.stringify({ t: "cmd", id: "x", action: { type: "abandon" } }));
