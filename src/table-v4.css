@@ -727,15 +727,18 @@
   text-overflow: ellipsis;
 }
 
-/* UI-UX-1: local multiplayer (2-4 players) on a PC: the sheet's rows take the height the board takes (min(66vh, 720px), matte.css), so both columns end on one line.
+/* UI-UX-1: local multiplayer (2-4 players) on a PC: the board takes the screen's height (OWNER 12-22: a bigger real rolling area; it was min(66vh, 720px),
+   so a 1920×1080 screen left ~170px empty under it) and the sheet's rows follow the board, so both columns end on one line.
    The sheet is ≈12 rows + 151px. With 2 players the board starts 65px below the sheet (the player strip sits above it); with 3-4 players both start on one line.
-   5+ players stack the sheet under the board and keep their rows. */
+   5+ players stack the sheet under the board and keep their rows. Below 701px of height the floor (430px) wins, as before. */
 @media (min-width: 1000px) and (min-height: 701px) {
+  :root:root .app-shell .multi-local-game { --local-board-h: clamp(430px, calc(100dvh - 240px), 960px); }
+  :root:root .app-shell.shell-game .multi-local-game .multi-game-grid.multi-small .game-board { min-height: var(--local-board-h); }
   :root:root .app-shell .multi-local-game .multi-game-grid.multi-small > .multi-scores .scoreboard tbody tr:not(.section-row):not(.bonus-row):not(.total-row) > :is(th, td) {
-    height: clamp(29px, calc((min(66vh, 720px) - 86px) / 12), 54px);
+    height: clamp(29px, calc((var(--local-board-h) - 86px) / 12), 62px);
   }
   :root:root .app-shell .multi-local-game .multi-game-grid.multi-small > .multi-scores .scoreboard:not([data-players="2"]) tbody tr:not(.section-row):not(.bonus-row):not(.total-row) > :is(th, td) {
-    height: clamp(29px, calc((min(66vh, 720px) - 151px) / 12), 54px);
+    height: clamp(29px, calc((var(--local-board-h) - 151px) / 12), 62px);
   }
 }
 
