@@ -88,7 +88,7 @@ test("menu: development group sits under its own section; deploy screen separate
   await open(page, "dev", "개발 현황");
   const drawer = page.getByRole("button", { name: "메뉴 열기" });
   if (await drawer.isVisible()) await drawer.click();
-  for (const s of ["서비스 운영", "개발 및 품질 관리", "시스템 관리"]) await expect(page.locator(".adm-nav-section", { hasText: s })).toBeVisible();
+  await expect(page.locator(".adm-nav-group-title", { hasText: "개발·품질" })).toBeVisible();
   if (await drawer.isVisible()) await page.keyboard.press("Escape");
   await adminNav(page, "배포·버전");
   await expect(page.getByRole("heading", { name: "배포·버전", level: 1 })).toBeVisible();

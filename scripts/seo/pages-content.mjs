@@ -55,9 +55,9 @@ export const PAGES = [
   {
     path: "solo/",
     crumb: "혼자·모바일",
-    title: "요트다이스 혼자 하기 | 모바일 무료 웹게임 · YachtDiceLab",
-    ogTitle: "요트다이스 혼자 하기 · 모바일 무료 웹게임 · YachtDiceLab",
-    description: "친구가 없어도 설치 없이 휴대폰 브라우저에서 무료로 요트다이스를 즐기세요. 1인 최고 점수 도전, 다섯 단계 AI 대전, 한 차례 연습과 규칙 튜토리얼을 제공합니다.",
+    title: "야추 혼자 하기 | 온라인 야추·요트다이스 모바일 무료 웹게임 · YachtDiceLab",
+    ogTitle: "야추 혼자 하기 · 온라인 야추·요트다이스 모바일 무료 웹게임 · YachtDiceLab",
+    description: "친구가 없어도 설치 없이 휴대폰 브라우저에서 무료로 온라인 야추(요트다이스)를 즐기세요. 1인 최고 점수 도전, 다섯 단계 AI 대전, 한 차례 연습과 규칙 튜토리얼을 제공합니다.",
     jsonld: [{ "@type": "VideoGame", name: "YachtDiceLab", url: SITE + "solo/", inLanguage: "ko", gamePlatform: "Web browser", applicationCategory: "Game", operatingSystem: "Android, iOS, Windows, macOS", offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" }, genre: "Dice game" }],
     body: `
     <article>

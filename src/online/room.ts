@@ -72,14 +72,17 @@ export const ROOM_LIMITS = {
 } as const;
 
 import { MAX_PLAYERS, ROUND_LIMITS, TURN_LIMITS } from "./wire";
+
+const SAVE_FAILED = "서버에서 저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
 export { MAX_PLAYERS, ROUND_LIMITS, TURN_LIMITS };
-export type RoomSettings = { mode: "turns" | "simultaneous"; timeoutMs: number | null };
+export type RoomSettings = { mode: "turns" | "simultaneous"; timeoutMs: number | null; /** 2:2 팀전: 4인 방·순서대로 진행에서만. 점수 계산은 개인 그대로이고 팀 합산은 화면이 한다. */ team?: boolean };
 
 export function parseRoomSettings(value: unknown): RoomSettings | null {
   if (!isRecord(value)) return null;
   const { mode, timeoutMs } = value;
+  const team = (value as Record<string, unknown>).team === true;
   if (mode === "simultaneous" && typeof timeoutMs === "number" && ROUND_LIMITS.includes(timeoutMs)) return { mode, timeoutMs };
-  if (mode === "turns" && (timeoutMs === null || typeof timeoutMs === "number") && TURN_LIMITS.includes(timeoutMs)) return { mode, timeoutMs };
+  if (mode === "turns" && (timeoutMs === null || typeof timeoutMs === "number") && TURN_LIMITS.includes(timeoutMs)) return { mode, timeoutMs, ...(team ? { team } : {}) };
   return null;
 }
 
@@ -147,8 +150,13 @@ export type RoomRecord = {
   ai?: { playerId: string; level: string };
   /** Friend rooms: settings chosen by the host in the lobby (applied when the match starts). */
   settings?: RoomSettings;
-  /** Friend rooms: lobby ready flags (reset when a match starts). */
+  /** Friend rooms: lobby ready flags (reset when a match starts). Kept for older pages; a friend match no longer needs them (FRIEND-ROOM-1). */
   ready?: Record<string, boolean>;
+  /**
+   * FRIEND-ROOM-1: most players the waiting room takes (the host may change it there). A match is built with exactly the
+   * players who start it, so its seat count is the roster, not this. Absent on older records: the lobby's seat count.
+   */
+  capacity?: number;
   /** Host chosen by transfer; when absent or gone, the earliest remaining player is host. */
   hostId?: string;
   /**
@@ -312,7 +320,7 @@ export class OnlineRoom {
     const seats = Math.max(2, Math.min(MAX_PLAYERS, Math.floor(options.seats ?? 2)));
     // Every match has its own random id (records, rematches); the room code is only the address.
     const state = createOnlineMatch({ matchId: newMatchId(deps.random), seats, turnTimeoutMs: options.turnTimeoutMs ?? null }, now);
-    const record: RoomRecord = { wire: WIRE_VERSION, code, createdAt: now, touchedAt: now, credentials: {}, log: state.log, matchNo: 1, ...(options.settings ? { settings: options.settings } : {}) };
+    const record: RoomRecord = { wire: WIRE_VERSION, code, createdAt: now, touchedAt: now, credentials: {}, log: state.log, matchNo: 1, capacity: seats, ...(options.settings ? { settings: options.settings } : {}) };
     return new OnlineRoom(record, deps, state);
   }
 
@@ -727,7 +735,7 @@ export class OnlineRoom {
     if (msg.t === "bye") return this.bye(playerId);
     if (msg.t === "return") return this.returnToLobby(conn, playerId);
     if (msg.t === "spectate") return this.setSpectate(conn, playerId, msg.allow, msg.visibility);
-    if (msg.t === "ready" || msg.t === "settings" || msg.t === "host" || msg.t === "intent") return this.lobbyChange(conn, playerId, msg);
+    if (msg.t === "ready" || msg.t === "settings" || msg.t === "host" || msg.t === "intent" || msg.t === "seats") return this.lobbyChange(conn, playerId, msg);
     if (msg.t === "cmd" && msg.action.type === "start" && this.kind === "friend") return this.startFromLobby(conn, playerId, msg.id);
     if (msg.t === "hold") {
       // Shared presentation state: the dice actually kept still travel with the next `roll` command
@@ -784,6 +792,11 @@ export class OnlineRoom {
 
   settings(): RoomSettings {
     return this.record.settings ?? { mode: "turns", timeoutMs: this.state.turnTimeoutMs };
+  }
+  /** FRIEND-ROOM-1: most players the waiting room takes (older records: the seat count their lobby was made with). */
+  capacity(): number {
+    const c = this.record.capacity;
+    return Number.isInteger(c) && c! >= 2 && c! <= MAX_PLAYERS ? c! : this.state.seats;
   }
   /** The host: the transferred host if still in the room, else the earliest remaining player. */
   hostId(): string | null {
@@ -850,7 +863,9 @@ export class OnlineRoom {
     const ready = Object.fromEntries(this.state.players.map((p) => [p.playerId, this.intentOf(p.playerId) === "ready"]));
     if (this.kind !== "friend") return { hostId: this.hostId(), ready, settings: this.settings(), maxPlayers: this.state.seats };
     const intent = Object.fromEntries(this.state.status === "lobby" ? this.state.players.map((p) => [p.playerId, this.intentOf(p.playerId)]) : []);
-    return { hostId: this.hostId(), ready, settings: this.settings(), maxPlayers: this.state.seats, intent, watchers: this.watcherNames(), minPlayers: 2 };
+    // FRIEND-ROOM-1: no ready step (`readyFree`), and the host may change the room size between these bounds.
+    const capacity = { min: Math.max(2, this.state.status === "lobby" ? this.state.players.length : this.memberIds().length), max: MAX_PLAYERS };
+    return { hostId: this.hostId(), ready, settings: this.settings(), maxPlayers: this.capacity(), intent, watchers: this.watcherNames(), minPlayers: 2, readyFree: true, capacity };
   }
   private broadcastLobby() {
     const lobby = this.lobbyState();
@@ -860,7 +875,7 @@ export class OnlineRoom {
   private lobbyAt = new Map<string, number>();
 
   /** Ready toggle (any player), match settings and host transfer (host only), in the lobby or after a match. */
-  private async lobbyChange(conn: RoomConnection, playerId: string, msg: Extract<ClientMessage, { t: "ready" | "settings" | "host" | "intent" }>) {
+  private async lobbyChange(conn: RoomConnection, playerId: string, msg: Extract<ClientMessage, { t: "ready" | "settings" | "host" | "intent" | "seats" }>) {
     const fail = (message: string) => conn.send({ t: "error", code: "LOBBY", message });
     if (this.kind !== "friend") return fail("이 방에서는 바꿀 수 없어요.");
     if (this.state.status === "playing") return fail("경기 중에는 바꿀 수 없어요.");
@@ -871,6 +886,7 @@ export class OnlineRoom {
     const now = this.deps.now();
     if (now - (this.lobbyAt.get(playerId) ?? -Infinity) < 300) return fail("잠시 후 다시 눌러 주세요.");
     if (this.lobbyOps >= ROOM_LIMITS.lobbyOps) return fail("변경을 너무 많이 했어요. 잠시 후 다시 시도해 주세요.");
+    if (msg.t === "seats") return this.resize(conn, msg.n, now);
     let next: RoomRecord;
     if (msg.t === "ready" || msg.t === "intent") {
       // `ready` (older pages) is `intent` ready / idle; it also clears a watch choice.
@@ -896,9 +912,43 @@ export class OnlineRoom {
   }
 
   /**
-   * The host starts the match from the lobby: everyone else must be ready (a 1:1 room starts at once,
-   * as before). The match is rebuilt with the chosen settings (mode, time limit) and the host moves
-   * first; seat tokens and player ids stay the same.
+   * FRIEND-ROOM-1: the host changes how many players the waiting room takes, in the same room with the same code. Never
+   * below the people already in it. The waiting room's log is rebuilt with the same player ids, names and seat order
+   * (seat tokens stay valid); every screen gets the new picture.
+   */
+  private async resize(conn: RoomConnection, n: number, now: number) {
+    const fail = (message: string) => conn.send({ t: "error", code: "LOBBY", message });
+    const players = [...this.state.players].sort((a, b) => a.seat - b.seat);
+    if (this.state.status !== "lobby" || !Number.isInteger(n) || n < Math.max(2, players.length) || n > MAX_PLAYERS) return fail("인원을 확인해 주세요.");
+    if (n === this.capacity() && n === this.state.seats) return conn.send({ t: "lobby", lobby: this.lobbyState() });
+    let next = createOnlineMatch({ matchId: this.state.matchId, seats: n, turnTimeoutMs: this.state.turnTimeoutMs, ...(this.state.mode === "simultaneous" ? { mode: "simultaneous" as const } : {}) }, now);
+    for (const [i, p] of players.entries()) {
+      const joined = applyCommand(next, { commandId: `resize-${this.lobbyOps}-join-${i}`, playerId: p.playerId, action: { type: "join", name: p.name } }, { now, dice: this.dice });
+      if (!joined.ok) return fail(joined.error.message);
+      next = joined.state;
+    }
+    const before = { state: this.state, record: this.record };
+    this.state = next;
+    try {
+      await this.saveRecord({ ...this.record, log: next.log, capacity: n, hold: null });
+    } catch {
+      this.state = before.state;
+      this.record = before.record;
+      return fail(SAVE_FAILED);
+    }
+    this.lobbyAt.set(conn.playerId ?? "", now);
+    this.lobbyOps++;
+    for (const c of this.connections) if (c.playerId || c.spectator) this.sendView(c, 0);
+    this.broadcastLobby();
+  }
+
+  /**
+   * The host starts the match from the lobby. FRIEND-ROOM-1: no ready step — the players who start are the members who
+   * did not choose to watch AND are connected right now (at least two; a host who chose to watch keeps starting). A member whose page is
+   * away watches this match from the room and plays the next one; a match never starts with an absent seat. The match
+   * is built with exactly these players (its seat count is the roster) and the room's settings; the host moves first;
+   * seat tokens and player ids stay the same. Commands are applied one at a time, so a second start (another tab, a
+   * double tap) is answered as a duplicate and a join or leave racing the start lands before or after it, never inside.
    */
   private async startFromLobby(conn: RoomConnection, playerId: string, commandId: string) {
     const nack = (code: string, message: string) => conn.send({ t: "ack", id: commandId, ok: false, error: { code, message } });
@@ -907,11 +957,14 @@ export class OnlineRoom {
     if (this.hostId() !== playerId) return nack("NOT_HOST", "방장만 경기를 시작할 수 있어요.");
     // C3.1: members who chose to watch are not in the roster and are not counted for ready / minimum.
     const watching = new Set(this.record.watch ?? []);
-    const players = this.state.players.filter((p) => !watching.has(p.playerId));
-    if (players.length < 2) return nack("NOT_ENOUGH_PLAYERS", watching.size ? "참가하는 사람이 최소 2명이어야 해요. 관전을 고른 사람은 인원에 들어가지 않아요." : "최소 2명이 필요해요.");
-    const notReady = players.filter((p) => p.playerId !== playerId && this.record.ready?.[p.playerId] !== true);
-    // A 1:1 room starts at once as before; with watchers in the room, the other player must be ready too.
-    if ((this.state.seats > 2 || watching.size) && notReady.length) return nack("NOT_READY", `아직 준비하지 않은 사람이 있어요: ${notReady.map((p) => p.name).join(", ")}`);
+    const online = new Set(this.onlinePlayers());
+    const players = this.state.players.filter((p) => !watching.has(p.playerId) && online.has(p.playerId));
+    if (players.length < 2) {
+      const away = this.state.players.filter((p) => !watching.has(p.playerId) && !online.has(p.playerId));
+      return nack("NOT_ENOUGH_PLAYERS", !away.length && watching.size ? "참가하는 사람이 최소 2명이어야 해요. 관전을 고른 사람은 인원에 들어가지 않아요." : "최소 2명이 필요해요.");
+    }
+    // 2:2 team mode counts the players actually starting: exactly 4 (the setting is kept while people come and go).
+    if (this.settings().team && players.length !== 4) return nack("TEAM_NEEDS_4", "Team mode needs exactly 4 players.");
     // Larger matches cost more of the shared daily budget (about one unit per two players; the room
     // creation already used one for the first match; a match started from the lobby again pays its own).
     const extra = this.matchNumber > 1 ? Math.max(1, Math.ceil(players.length / 2)) : Math.ceil(players.length / 2) - 1;
@@ -924,11 +977,12 @@ export class OnlineRoom {
     const host = players.find((p) => p.playerId === playerId);
     const others = players.filter((p) => p.playerId !== playerId).sort((a, b) => a.seat - b.seat);
     const ordered = host ? [host, ...others] : others;
+    const capacity = this.capacity();
     const started = this.buildMatch(ordered, `start-${commandId}`);
     const before = { state: this.state, record: this.record };
     this.state = started;
     try {
-      await this.saveRecord({ ...this.record, log: started.log, ready: {}, hold: null, hostId: playerId, members: this.memberMap(), watch: [...watching].filter((id) => this.memberMap()[id]) });
+      await this.saveRecord({ ...this.record, log: started.log, ready: {}, hold: null, hostId: playerId, members: this.memberMap(), watch: [...watching].filter((id) => this.memberMap()[id]), capacity });
     } catch {
       this.state = before.state;
       this.record = before.record;
@@ -947,7 +1001,8 @@ export class OnlineRoom {
   private buildMatch(order: { playerId: string; name: string }[], prefix: string): OnlineMatchState {
     const now = this.deps.now();
     const { mode, timeoutMs } = this.settings();
-    let next = createOnlineMatch({ matchId: newMatchId(this.random), seats: this.state.seats, turnTimeoutMs: timeoutMs, ...(mode === "simultaneous" ? { mode } : {}) }, now);
+    // FRIEND-ROOM-1: the match has exactly its players' seats (a 1:1 match in a larger room is a 1:1 match).
+    let next = createOnlineMatch({ matchId: newMatchId(this.random), seats: Math.max(2, order.length), turnTimeoutMs: timeoutMs, ...(mode === "simultaneous" ? { mode } : {}) }, now);
     const ctx = { now, dice: this.dice };
     for (const [i, p] of order.entries()) {
       const joined = applyCommand(next, { commandId: `${prefix}-join-${i}`, playerId: p.playerId, action: { type: "join", name: p.name } }, ctx);
@@ -1434,6 +1489,7 @@ export class OnlineRoom {
     // Alternate who starts: seats rotate by one (two players: swap).
     const bySeat = [...joining].sort((a, b) => a.seat - b.seat);
     const order = [...bySeat.slice(1), bySeat[0]];
+    const capacity = this.capacity();
     const started = { state: this.buildMatch(order, `rematch-${matchNo}`) };
     // Players who did not ask (larger rooms) leave the room for good: their seat tokens stop working.
     const dropped = this.state.players.filter((p) => !requests.includes(p.playerId)).map((p) => p.playerId);
@@ -1441,7 +1497,7 @@ export class OnlineRoom {
     const before = { state: this.state, record: this.record };
     this.state = started.state;
     try {
-      await this.saveRecord({ ...this.record, log: started.state.log, matchNo, rematch: null, hold: null, credentials, departed: [], ready: {} });
+      await this.saveRecord({ ...this.record, log: started.state.log, matchNo, rematch: null, hold: null, credentials, departed: [], ready: {}, capacity });
     } catch (error) {
       this.state = before.state;
       this.record = before.record;
@@ -1502,7 +1558,9 @@ export class OnlineRoom {
     const all = this.memberMap();
     const stay = this.memberIds().filter((id) => !departed.has(id) && this.record.credentials[id]);
     const now = this.deps.now();
-    let next = createOnlineMatch({ matchId: newMatchId(this.random), seats: this.state.seats, turnTimeoutMs: this.settings().timeoutMs }, now);
+    // FRIEND-ROOM-1: the waiting room opens again with the room's size (the finished match had only its players' seats).
+    const capacity = Math.min(MAX_PLAYERS, Math.max(this.capacity(), stay.length, 2));
+    let next = createOnlineMatch({ matchId: newMatchId(this.random), seats: capacity, turnTimeoutMs: this.settings().timeoutMs }, now);
     for (const [i, id] of stay.entries()) {
       const joined = applyCommand(next, { commandId: `lobby-${matchNo}-join-${i}`, playerId: id, action: { type: "join", name: all[id].name } }, { now, dice: this.dice });
       if (!joined.ok) return fail(joined.error.message);
@@ -1512,11 +1570,11 @@ export class OnlineRoom {
     const before = { state: this.state, record: this.record };
     this.state = next;
     try {
-      await this.saveRecord({ ...this.record, log: next.log, matchNo, members, watch: [], ready: {}, rematch: null, departed: [], hold: null });
+      await this.saveRecord({ ...this.record, log: next.log, matchNo, members, watch: [], ready: {}, rematch: null, departed: [], hold: null, capacity });
     } catch {
       this.state = before.state;
       this.record = before.record;
-      return fail("서버에서 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      return fail(SAVE_FAILED);
     }
     this.lobbyOps++;
     this.rematchBlocked = null;

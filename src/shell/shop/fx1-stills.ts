@@ -10,5 +10,5 @@ import { registerPreviewProvider } from "./preview-registry";
 registerPreviewProvider({
   id: "fx1-dice-stills",
   categories: ["dice"],
-  thumbnailAsync: async (item, level, px) => (await loadDiceThumbnail())(lookAt(item, level).dice ?? null, px),
+  thumbnailAsync: async (item, level, px, cancelled) => (await loadDiceThumbnail())(lookAt(item, level).dice ?? null, px, { cancelled }),
 });

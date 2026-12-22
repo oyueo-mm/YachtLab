@@ -298,6 +298,7 @@ export default function LocalGame({
             {state.done && teamPlay && (
               <p className="team-result" role="status">
                 {teams[0].rank === teams[1].rank ? tr("무승부") : (teams[0].team === 0 ? tr("A팀") : tr("B팀")) + " " + tr("승리")} · {teams.map((r) => (r.team === 0 ? "A " : "B ") + r.points).join(" : ")}
+                <small className="team-note"> {tr("보상과 전적은 개인 점수 기준이에요.")}</small>
               </p>
             )}
             {state.done && offline && <p className="offline-reward" role="status">{outcomeText(offline)}</p>}

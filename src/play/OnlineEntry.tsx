@@ -240,7 +240,7 @@ export default function OnlineEntry({ server, onEnter, onBack, match, onWatch }:
         ) : shown === "watch" ? (
           <WatchRooms server={server} activityOn={!!features.activity} onWatch={onWatch} />
         ) : (
-          <FriendPanel defaultTurnTimeoutMs={features.defaultTurnTimeoutMs} createSettings={!!features.createSettings} server={server} name={trimmed} enter={enter} onEnter={onEnter} />
+          <FriendPanel defaultTurnTimeoutMs={features.defaultTurnTimeoutMs} createSettings={!!features.createSettings} dynamicRooms={!!features.dynamicRooms} server={server} name={trimmed} enter={enter} onEnter={onEnter} />
         )}
       </div>
     </section>
@@ -250,7 +250,10 @@ export default function OnlineEntry({ server, onEnter, onBack, match, onWatch }:
 const formatLimit = (ms: number | null) => ms === null ? tr("시간 제한 없음") : tr("{p0}초", { p0: ms / 1000 });
 
 /** Invite a friend: create a room or join with a code (the original online screen). */
-function FriendPanel({ server, name, enter, onEnter, createSettings, defaultTurnTimeoutMs }: { createSettings: boolean; defaultTurnTimeoutMs?: number | null; server: string; name: string; enter: (seat: Seat) => void; onEnter: (code: string) => void }) {
+/** FRIEND-ROOM-1: rooms on a server with `dynamicRooms` take up to this many players; the host changes it in the waiting room. */
+const DYNAMIC_ROOM_SIZE = 4;
+
+function FriendPanel({ server, name, enter, onEnter, createSettings, dynamicRooms, defaultTurnTimeoutMs }: { createSettings: boolean; dynamicRooms: boolean; defaultTurnTimeoutMs?: number | null; server: string; name: string; enter: (seat: Seat) => void; onEnter: (code: string) => void }) {
   const [code, setCode] = useState("");
   const [size, setSize] = useState(() => {
     try {
@@ -272,11 +275,11 @@ function FriendPanel({ server, name, enter, onEnter, createSettings, defaultTurn
     setError("");
     try {
       try {
-        if (kind === "create") localStorage.setItem("yachtlab.online.size", String(size));
+        if (kind === "create" && !dynamicRooms) localStorage.setItem("yachtlab.online.size", String(size));
       } catch {
         /* ignore */
       }
-      enter(kind === "create" ? await createRoom(server, name, size, createSettings && settings ? settings : undefined) : await joinRoom(server, target, name));
+      enter(kind === "create" ? await createRoom(server, name, dynamicRooms ? DYNAMIC_ROOM_SIZE : size, createSettings && settings ? settings : undefined) : await joinRoom(server, target, name));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -291,14 +294,18 @@ function FriendPanel({ server, name, enter, onEnter, createSettings, defaultTurn
           void run("create");
         }}>
           <h2 id="create-room-title"><Plus size={18} aria-hidden="true" /> {tr("새 방 만들기")}</h2>
-          <label className="room-size">
-            {tr("최대 인원")}
-            <select aria-label={tr("최대 인원")} value={size} onChange={(e) => setSize(Number(e.target.value))}>
-              {Array.from({ length: 19 }, (_, i) => i + 2).map((n) => (
-                <option key={n} value={n}>{n === 2 ? tr("2명 (1:1)") : tr("{n}명", { n })}</option>
-              ))}
-            </select>
-          </label>
+          {dynamicRooms ? (
+            <p className="room-size-note">{tr("최대 {n}명 · 대기실에서 바꿀 수 있어요", { n: DYNAMIC_ROOM_SIZE })}</p>
+          ) : (
+            <label className="room-size">
+              {tr("최대 인원")}
+              <select aria-label={tr("최대 인원")} value={size} onChange={(e) => setSize(Number(e.target.value))}>
+                {Array.from({ length: 19 }, (_, i) => i + 2).map((n) => (
+                  <option key={n} value={n}>{n === 2 ? tr("2명 (1:1)") : tr("{n}명", { n })}</option>
+                ))}
+              </select>
+            </label>
+          )}
           {createSettings && (
             <>
               <label className="room-size">

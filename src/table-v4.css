@@ -739,23 +739,23 @@
   }
 }
 
-/* UI-UX-1: online rooms with 3-4 players on a PC: the sheet's rows follow the height of the board (≥574px, then 100dvh − 330px, items.css) so the columns end on one line.
+/* UI-UX-1: online rooms with 3-4 players on a PC: the sheet's rows follow the height of the board (≥574px, then 100dvh − 240px, items.css) so the columns end on one line.
    The sheet is ≈12 rows + 152px. */
 @media (min-width: 1000px) and (min-height: 701px) {
   :root:root .app-shell .online-multi.game-grid > .multi-scores .scoreboard tbody tr:not(.section-row):not(.bonus-row):not(.total-row) > :is(th, td) {
-    height: clamp(29px, calc((max(574px, 100dvh - 330px) - 152px) / 12), 54px);
+    height: clamp(29px, calc((max(574px, 100dvh - 240px) - 152px) / 12), 62px);
   }
 }
 
-/* UI-UX-1: 1:1 online rooms and spectating on a PC: the board there is max(590px | 552px, 100dvh - 330px) tall (items.css), not 100dvh - 170px as in AI games,
+/* UI-UX-1: 1:1 online rooms and spectating on a PC: the board there is max(590px | 552px, 100dvh - 240px) tall (items.css), not 100dvh - 170px as in AI games,
    so the rows follow that height (the sheet is ≈12 rows + 166px) and both columns end on one line. 590px is the online room's floor (turn line), 552px the spectator's. */
 @media (min-width: 1000px) and (min-height: 701px) {
   :root:root .app-shell .page-online-room { --fit-floor: 590px; }
   :root:root .app-shell .page-spectate { --fit-floor: 552px; }
   :root:root .app-shell :is(.page-online-room, .page-spectate) .game-grid > .scoreboard tbody tr:not(.section-row):not(.bonus-row):not(.total-row) > :is(th, td) {
-    height: clamp(26px, calc((max(var(--fit-floor), 100dvh - 330px) - 166px) / 12), 66px);
+    height: clamp(26px, calc((max(var(--fit-floor), 100dvh - 240px) - 166px) / 12), 66px);
   }
   :root:root .app-shell :is(.page-online-room, .page-spectate) .game-grid > .scoreboard tbody tr:not(.section-row):not(.bonus-row):not(.total-row) :is(.score-option, .fixed-score) {
-    height: calc(clamp(26px, calc((max(var(--fit-floor), 100dvh - 330px) - 166px) / 12), 66px) - 6px);
+    height: calc(clamp(26px, calc((max(var(--fit-floor), 100dvh - 240px) - 166px) / 12), 66px) - 6px);
   }
 }
