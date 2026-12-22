@@ -75,10 +75,15 @@ test("인벤토리의 혼합 순서가 경기 퀵바가 되고, Shift+숫자로 
   const m = await device(browser, member, { width: 1366, height: 900 });
   for (const p of [m, other]) { await p.goto(`?online-server=${encodeURIComponent(worker.url)}#online`); await p.getByRole("button", { name: "빠른 대전 시작" }).click(); }
   for (const p of [m, other]) await expect(p.locator(".roll-button")).toBeVisible({ timeout: 20_000 });
-  const cells = m.getByRole("group", { name: "빠른 반응" }).getByRole("button");
-  await expect(cells.first()).toHaveText("화이팅!");
-  await expect(cells).toHaveCount(7); // six slots + 더보기
-  await expect(m.getByRole("group", { name: "빠른 반응" }).getByRole("button", { name: "미소" })).toHaveCount(0);
+  // QUICK-POPUP-1: one speech-bubble button; the popup lists everything equipped (emotes as a grid, lines as rows), the saved order inside each kind
+  await expect(m.getByRole("group", { name: "빠른 반응" }).getByRole("button")).toHaveCount(1);
+  await m.getByRole("button", { name: /^빠른 반응/ }).click();
+  const pop = m.getByRole("dialog", { name: "빠른 반응", exact: true });
+  await expect(pop.locator(".quick-cell")).toHaveCount(9);
+  await expect(pop.locator(".quick-cell.is-chat").first()).toHaveText("화이팅!");
+  await expect(pop.getByRole("button", { name: "미소", exact: true })).toHaveCount(0);
+  await m.keyboard.press("Escape");
+  await expect(pop).toHaveCount(0);
   // PC shortcut: Shift+1 sends slot 1
   await m.locator("body").click({ position: { x: 5, y: 5 } });
   await m.keyboard.press("Shift+Digit1");
@@ -91,8 +96,8 @@ test("더보기 팝업은 경기판을 밀지 않고, 항목을 보내면 닫히
   test.setTimeout(180_000);
   const { a, b } = await match(browser, { width: 1366, height: 900 }, false);
   const before = { board: await rect(a, ".game-board"), roll: await rect(a, ".roll-button"), bar: await rect(a, ".quick-bar") };
-  await a.getByRole("button", { name: /^더보기/ }).click();
-  const popup = a.getByRole("dialog", { name: "더보기", exact: true });
+  await a.getByRole("button", { name: /^빠른 반응/ }).click();
+  const popup = a.getByRole("dialog", { name: "빠른 반응", exact: true });
   await expect(popup).toBeVisible();
   expect({ board: await rect(a, ".game-board"), roll: await rect(a, ".roll-button"), bar: await rect(a, ".quick-bar") }).toEqual(before);
   // the popup floats above the bar (it may cover the board while open)
@@ -102,7 +107,7 @@ test("더보기 팝업은 경기판을 밀지 않고, 항목을 보내면 닫히
   // Escape closes; reopening and sending closes and sends
   await a.keyboard.press("Escape");
   await expect(popup).toHaveCount(0);
-  await a.getByRole("button", { name: /^더보기/ }).click();
+  await a.getByRole("button", { name: /^빠른 반응/ }).click();
   await popup.getByRole("button", { name: "감사합니다!", exact: true }).click();
   await expect(popup).toHaveCount(0);
   await expect(b.locator(".table-feed .feed-msg:not(.mine) .feed-text")).toHaveText("감사합니다!", { timeout: 8000 });
@@ -171,16 +176,16 @@ for (const [label, size] of [["320x568", { width: 320, height: 568 }], ["375x667
       expect(after.roll.b).toBeLessThanOrEqual(after.vh);
     }
     // one tap on a slot sends; the rest are in 더보기 (nothing lost on a narrow phone); the popup stays on screen and moves nothing
-    await a.locator(".quick-bar .quick-cell").first().tap();
+    await a.getByRole("button", { name: /^빠른 반응/ }).tap();
+    await a.locator(".quick-popup .quick-cell.is-chat").first().tap();
     await expect(b.locator(".table-feed .feed-msg:not(.mine) .feed-text")).toBeVisible({ timeout: 8000 });
-    const slots = await a.locator(".quick-bar .quick-cell").count();
     const before = await rect(a, ".game-board");
-    await a.getByRole("button", { name: /^더보기/ }).tap();
+    await a.getByRole("button", { name: /^빠른 반응/ }).tap();
     const pop = await a.locator(".quick-popup").boundingBox();
     expect(pop!.y).toBeGreaterThanOrEqual(0);
     expect(pop!.x + pop!.width).toBeLessThanOrEqual(size.width + 1);
     expect(pop!.y + pop!.height).toBeLessThanOrEqual(size.height + 1);
-    expect(slots + (await a.locator(".quick-popup-grid .quick-cell").count())).toBe(10);
+    expect(await a.locator(".quick-popup .quick-cell").count()).toBe(10);
     expect(await rect(a, ".game-board")).toEqual(before);
   });
 }

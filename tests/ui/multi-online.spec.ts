@@ -170,7 +170,7 @@ test("3인 동시 진행 관전: 모두 허용하면 관전 링크가 생기고,
   await expect(w.locator(".game-board .multi-seat")).toHaveCount(3);
   await expect(w.getByRole("status", { name: "이번 라운드 진행" })).toContainText("0/3명 기록");
   await expect(w.locator(".roll-button")).toHaveCount(0);
-  await expect(w.getByRole("button", { name: /^더보기/ })).toHaveCount(0);
+  await expect(w.getByRole("button", { name: /^빠른 반응/ })).toHaveCount(0);
   await playRound(players[1]);
   await expect(w.getByRole("status", { name: "이번 라운드 진행" })).toContainText("1/3명 기록");
   // pick a player → their score sheet
@@ -216,11 +216,11 @@ for (const simultaneous of [false, true]) {
       await other.keyboard.press("Space");
       await expect(other.locator(".board-top b")).toHaveText("0");
     }
-    await player.getByRole("button", { name: /^더보기/ }).click();
+    await player.getByRole("button", { name: /^빠른 반응/ }).click();
     await player.keyboard.press("1");
     await expect(player.locator(".board-top b")).toHaveText("0");
     await player.keyboard.press("Escape");
-    await expect(player.getByRole("dialog", { name: "더보기", exact: true })).toBeHidden();
+    await expect(player.getByRole("dialog", { name: "빠른 반응", exact: true })).toBeHidden();
     await player.evaluate(() => (document.activeElement as HTMLElement)?.blur());
     await player.keyboard.press("Control+Space");
     await expect(player.locator(".board-top b")).toHaveText("0");

@@ -121,16 +121,16 @@ test("게스트 PC↔휴대폰: 기본 이모티콘 4·채팅 6 전부 양방향
   await expect(pc.locator(".quick-state")).toHaveCount(0);
   const frames: string[] = [];
   pc.on("websocket", (ws) => ws.on("framesent", (f) => frames.push(String(f.payload))));
-  const bar = pc.getByRole("group", { name: "빠른 반응" });
-  await bar.getByRole("button", { name: "박수" }).click();
-  await bar.getByRole("button", { name: "박수" }).click();
+  const bubble = pc.getByRole("button", { name: /^빠른 반응/ });
+  await quickSend(pc, "박수");
+  await quickSend(pc, "박수");
   await expect(pc.locator(".quick-state")).toContainText(/초 뒤/);
+  await pc.keyboard.press("Escape");
   // offline: every button is disabled and the bar says it is reconnecting (nothing pretends to be sent)
   await pc.context().setOffline(true);
-  await expect(pc.getByRole("button", { name: /^더보기/ })).toBeDisabled({ timeout: 15_000 });
-  await expect(bar.getByRole("button", { name: "미소" })).toBeDisabled();
+  await expect(pc.getByRole("button", { name: /^빠른 반응/ })).toBeDisabled({ timeout: 15_000 });
   await pc.context().setOffline(false);
-  await expect(bar.getByRole("button", { name: "미소" })).toBeEnabled({ timeout: 20_000 });
+  await expect(bubble).toBeEnabled({ timeout: 20_000 });
 });
 
 test("3인 방: 받은 메시지에 보낸 사람 이름이 붙고 모두에게 전달된다", async ({ browser }, testInfo) => {
@@ -186,7 +186,10 @@ test("회원: 인벤토리에서 저장한 장착(일부만)이 경기의 보내
   // exactly the saved emotes are offered
   // QUICK-CHAT-1: one mixed bar, default order kept after unequipping, emotes and lines mixed, then "더보기"
   // (QUICK-BAR-UX-2: a line's drawn text may lose its trailing "!" to fit the cell; its name is always the full text)
-  await expect.poll(() => m.getByRole("group", { name: "빠른 반응" }).getByRole("button").evaluateAll((b) => b.map((x) => (x.classList.contains("is-chat") ? x.getAttribute("aria-label") : x.textContent?.trim())))).toEqual(["안녕하세요!", "🎉", "👏", "좋은 경기였어요!", "더보기"]);
+  // QUICK-POPUP-1: the table shows one bubble button; the popup lists emotes (grid) then lines, each in the saved order
+  await m.getByRole("button", { name: /^빠른 반응/ }).click();
+  await expect.poll(() => m.getByRole("dialog", { name: "빠른 반응", exact: true }).locator(".quick-cell").evaluateAll((b) => b.map((x) => (x.classList.contains("is-chat") ? x.getAttribute("aria-label") : x.textContent?.trim())))).toEqual(["🎉", "👏", "안녕하세요!", "좋은 경기였어요!"]);
+  await m.keyboard.press("Escape");
   const seen = await watchFeed(g);
   const member = (await m.locator(".online-nick, .player-name").first().textContent()) ?? "";
   void member;
@@ -198,8 +201,8 @@ test("회원: 인벤토리에서 저장한 장착(일부만)이 경기의 보내
     await send(m, line, "chat");
     await expect.poll(() => seen.some((x) => x.endsWith("|" + line))).toBe(true);
   }
-  await m.getByRole("button", { name: /^더보기/ }).click();
-  await expect(m.getByRole("dialog", { name: "더보기", exact: true })).toContainText("더보기에 둘 반응이 없어요");
+  await m.getByRole("button", { name: /^빠른 반응/ }).click();
+  await expect(m.getByRole("dialog", { name: "빠른 반응", exact: true }).locator(".quick-cell")).toHaveCount(4);
   // the guest has the default set and its messages reach the member
   const seenM = await watchFeed(m);
   await send(g, "감사합니다!", "chat");

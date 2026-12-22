@@ -157,7 +157,7 @@ export function forgetDiceThumbnail(look: DiceColors | null | undefined, px = 12
 }
 
 /** Data URL of a 3D thumbnail of `look` (null without WebGL). `px` is the bitmap size (e.g. 2 × CSS size). */
-export function diceThumbnail(look: DiceColors | null | undefined, px = 128, opts: { physical?: boolean } = {}): Promise<string | null> {
+export function diceThumbnail(look: DiceColors | null | undefined, px = 128, opts: { physical?: boolean; cancelled?: () => boolean } = {}): Promise<string | null> {
   const l = look ?? CLASSIC_DICE;
   const physical = opts.physical ?? true;
   const key = diceThumbnailKey(l, px, opts);
@@ -167,7 +167,9 @@ export function diceThumbnail(look: DiceColors | null | undefined, px = 128, opt
   // Order: memory → IndexedDB (an earlier visit, D-1271) → the still made at build time (D-1281, fetched in parallel, not queued) → render here.
   // Renders run one at a time and wait a macrotask turn between two stills (D-1270), so taps and frames run between them.
   const render1 = () => {
-    const job = chain.then(() => yieldToMain()).then(() => cache.get(key) ?? render(l, px, physical, key));
+    // A card that left the screen while it waited (another shop tab, a closed dialog) is not rendered: its still would only delay the
+    // cards that are on screen now (each render is a long task). The next card to ask for it renders it then.
+    const job = chain.then(() => yieldToMain()).then(() => cache.get(key) ?? (opts.cancelled?.() ? null : render(l, px, physical, key)));
     chain = job.catch(() => null);
     return job;
   };
