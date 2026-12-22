@@ -162,7 +162,7 @@ export function LobbyPanel(p: {
           <label className="lobby-team">
             <input type="checkbox" checked={!!settings.team} onChange={(e) => p.onSettings("turns", settings.timeoutMs, e.target.checked)} />
             {tr("2:2 팀전")}
-            {settings.team && <small> {tr("입장 순서대로 A·B·A·B팀 · 보상과 전적은 개인 점수 기준")}</small>}
+            {settings.team && <small> {tr("입장 순서대로 A·B·A·B팀 · 전적은 팀 기준, 보상은 개인 점수 기준")}</small>}
           </label>
         )}
         <p className="lobby-note">
@@ -267,7 +267,7 @@ function TeamStrip({ players, turn, done }: { players: { playerId: string; name:
           </div>
         );
       })}
-      {done && <p className="team-note">{tr("보상과 전적은 개인 점수 기준이에요.")}</p>}
+      {done && <p className="team-note">{tr("전적은 팀 기준, 보상은 개인 점수 기준이에요.")}</p>}
     </div>
   );
 }
