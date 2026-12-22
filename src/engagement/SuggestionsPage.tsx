@@ -124,7 +124,7 @@ function SuggestionForm({ server, done }: { server: string; done: (id: string | 
         {priv && <p className="eng-note">{tr("이 분류는 비공개로 접수돼요. 작성자와 운영진만 볼 수 있어요. 비밀번호·인증 코드 같은 비밀 정보는 적지 마세요.")}</p>}
         <label>{tr("제목")}<input required minLength={4} maxLength={80} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
         <label>{tr("내용")}<textarea required minLength={10} maxLength={4000} rows={8} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></label>
-        <p className="eng-muted">{tr("글자만 저장돼요(HTML·서식 없음). 링크는 3개까지, 누를 수 없는 글자로 표시돼요. 스크린샷 첨부는 안전한 저장소가 정해질 때까지 준비 중이에요. 하루 5개까지 쓸 수 있어요.")}</p>
+        <p className="eng-muted">{tr("글자만 저장돼요. 링크는 3개까지 넣을 수 있고, 하루 5개까지 쓸 수 있어요.")}</p>
         </div>
         {f.category === "bug" && <ReproBox onChange={setRepro} />}
         {error && <p className="eng-error sg-wide" role="alert">{error}</p>}
@@ -235,7 +235,7 @@ function GuestBugForm({ server, done }: { server: string; done: () => void }) {
           <p className="eng-note">{tr("비공개로 접수돼 운영진만 볼 수 있어요. 이름·이메일·연락처는 받지 않으니 적지 말아 주세요. 접수된 제보는 180일 뒤 자동으로 지워져요.")}</p>
           <label>{tr("제목")}<input required minLength={4} maxLength={80} value={f.title} placeholder={tr("예: AI 대전에서 굴리기 버튼이 눌리지 않아요")} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
           <label>{tr("내용")}<textarea required minLength={10} maxLength={2000} rows={7} value={f.body} placeholder={tr("어떤 순서로 하다가 문제가 생겼는지 적어 주세요.")} onChange={(e) => setF({ ...f, body: e.target.value })} /></label>
-          <p className="eng-muted">{tr("글자만 저장돼요. 하루 3건까지 보낼 수 있어요. 스크린샷 첨부는 준비 중이에요.")}</p>
+          <p className="eng-muted">{tr("글자만 저장돼요. 하루 3건까지 보낼 수 있어요.")}</p>
         </div>
         <ReproBox onChange={setRepro} />
         {error && <p className="eng-error sg-wide" role="alert">{error}</p>}
