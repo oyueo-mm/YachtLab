@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const HOME_URL = (JSON.parse(readFileSync("site/site.config.json", "utf8")) as { siteUrl: string }).siteUrl; // official address
-const HOME_TITLE = "요트다이스랩 | 무료 온라인 요트다이스(야추) AI·친구 대전 · YachtDiceLab";
+const HOME_TITLE = "야추 온라인 | 요트다이스랩 – 설치 없이 무료 야추 다이스 · YachtDiceLab";
 
 test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 홈페이지의 검색 정보를 제공한다", async ({ browser, baseURL, request }) => {
   const contexts = await Promise.all([false, true].map((javaScriptEnabled) =>
