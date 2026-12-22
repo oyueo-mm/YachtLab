@@ -1,6 +1,8 @@
 import { SCENARIOS, playedGame, type Scenario } from "../match-result/fixtures";
 import { seatTotal } from "../match-result/model";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 type Seq = Parameters<typeof playedGame>[0][number]["seq"];
 const start = Date.UTC(2026, 10, 27, 3, 0);
@@ -19,7 +21,7 @@ const four = playedGame([{ id: "me", name: "Captain", you: true, seq: A }, { id:
 const pair = playedGame([{ id: "me", name: "Captain", you: true, seq: A }, { id: "a", name: "Marina", seq: D }, { id: "b", name: "Skipper", seq: C }, { id: "c", name: "Harbor", seq: B }]);
 const even = playedGame([{ id: "me", name: "Captain", you: true, seq: [["choice", 24], ["full", 25], ["fours", 12], ["small", 15], ["four", 22], ["sixes", 18], ["large", 0], ["threes", 9]] }, { id: "a", name: "Marina", seq: [["sixes", 12], ["small", 0], ["choice", 26], ["fives", 20], ["large", 30], ["threes", 9], ["four", 12], ["fours", 16]] }]);
 const totals = pair.seats.map(seatTotal);
-const team = { ...pair, seats: pair.seats.map((s, i) => ({ ...s, name: `${i < 2 ? tr("A팀") : tr("B팀")} · ${s.name}`, teamPoints: i < 2 ? totals[0] + totals[1] : totals[2] + totals[3] })) };
+const team = live(() => ({ ...pair, seats: pair.seats.map((s, i) => ({ ...s, name: `${i < 2 ? tr("A팀") : tr("B팀")} · ${s.name}`, teamPoints: i < 2 ? totals[0] + totals[1] : totals[2] + totals[3] })) }));
 
 /** Example matches of the comparison pages that the shared fixtures do not have: three and four players, and two against two. */
 export const EXAMPLES: Scenario[] = [
