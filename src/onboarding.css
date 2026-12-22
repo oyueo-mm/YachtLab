@@ -735,3 +735,21 @@ button.rl-die { cursor: pointer; min-width: 44px; min-height: 44px; }
 .onboarding[data-design="c"] .primary { background: var(--c-act); }
 .onboarding[data-design="c"] .rl-wrong { background: #fde8ea; border-left-color: var(--c-act); }
 .onboarding[data-design="c"][data-step] :is(button, li, p, div, section, summary, i, span.rl-die) { border-radius: 0; }
+
+/* RULES-TUTORIAL-6: design B follows the game's table (dark warm tray, --table-tray) and takes the structural parts of C with soft colours:
+   a coloured edge on answer feedback, a heavier calculation line, flat rows. Applies to data-design="b" only. */
+.onboarding[data-design="b"] { --b-tray: var(--table-tray, #29262a); --b-shelf: var(--table-shelf, #1d1b1e); --b-ok: #3f8a5a; --b-ok-bg: #e9f3ec; --b-no: #b8573f; --b-no-bg: #fbeae5; }
+@media (orientation: portrait) and (min-height: 700px) {
+  .onboarding[data-design="b"] .rl-judge > .rl-dice, .onboarding[data-design="b"] .rl-stack > .rl-dice, .onboarding[data-design="b"] .rl-left > .rl-dice { background: var(--b-tray); box-shadow: inset 0 10px 18px -8px #0008, inset 0 0 0 1px #0000004d; }
+  .onboarding[data-design="b"] .rl-felt { background: var(--b-tray); box-shadow: inset 0 10px 18px -8px #0008, inset 0 0 0 1px #0000004d; }
+}
+.onboarding[data-design="b"] .rl-felt { background: var(--b-tray); color: #f2eeea; box-shadow: inset 0 10px 18px -8px #0008, inset 0 0 0 1px #0000004d; }
+.onboarding[data-design="b"] .rl-felt-shelf span { background: var(--b-shelf); box-shadow: inset 0 2px 3px #000a; }
+.onboarding[data-design="b"] .rl-felt-note small { color: #f2eeeab3; }
+.onboarding[data-design="b"] .rl-felt-row .rl-die[data-state="kept"] { border-color: #ffffff99; background: #ffffff14; }
+.onboarding[data-design="b"] .rl-right { border-left: 5px solid var(--b-ok); background: var(--b-ok-bg); border-radius: 10px; padding: 10px 12px; color: #1d4a2e; }
+.onboarding[data-design="b"] .rl-wrong { border-left: 5px solid var(--b-no); background: var(--b-no-bg); color: #7a3524; }
+.onboarding[data-design="b"] .rl-why li[data-fit="true"] { border-left: 4px solid var(--b-ok); }
+.onboarding[data-design="b"] .rl-why li[data-fit="false"] { border-left: 4px solid #cfc7c1; }
+.onboarding[data-design="b"] .rl-why li { border-radius: 8px; }
+.onboarding[data-design="b"] .rl-calc { border-left: 5px solid var(--red-deep, #a3231c); border-radius: 8px; font-size: 18px; }
