@@ -71,8 +71,8 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
     await expect(page.getByRole("region", { name: "한 차례 연습하기" })).toBeVisible();
   });
 
-  test("첫 표시에서는 WebGL을 만들지 않고 첫 굴림부터 같은 크기의 실제 3D 보드를 사용한다", async ({ page }) => {
-    // The default motion is 3D. A persisted quality setting is a returning-visitor marker.
+  test("규칙 학습의 직접 굴려 보기는 WebGL을 만들지 않고, 굴림·킵이 강제 없이 동작한다", async ({ page }) => {
+    // The lesson's optional free roll uses the light 2.5D dice only; the 3D table stays for real games and #practice.
     await withMotion(page);
     await page.addInitScript(() => {
       const context = HTMLCanvasElement.prototype.getContext;
@@ -83,19 +83,16 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
         return Reflect.apply(context, this, [type, options]);
       } as typeof context;
     });
-    const { guide } = await openPractice(page);
-    const board = guide.locator(".guided-dice");
-    const roll = guide.getByRole("button", { name: "주사위 굴리기" });
+    await page.goto("#home");
+    const dialog = page.locator("dialog.onboarding-dialog");
+    await dialog.getByRole("button", { name: /처음이에요/ }).click();
+    await dialog.getByText(/직접 굴려 보기/).click();
+    const roll = dialog.getByRole("button", { name: /^굴리기/ });
     await expect(roll).toBeEnabled();
-    await expect(board.locator("canvas")).toHaveCount(0);
-    expect(await page.evaluate(() => (window as unknown as { webglCalls: number }).webglCalls)).toBe(0);
-    const height = (await board.boundingBox())!.height;
     await roll.click();
-    await expect(board.locator("canvas")).toBeVisible();
-    await expect(board.locator(".die-hit").first()).toBeEnabled();
-    expect((await board.boundingBox())!.height).toBe(height);
-    const result = await page.evaluate(() => (window as unknown as { __yachtlabDice: { last: { mode: string } } }).__yachtlabDice.last.mode);
-    expect(result).toBe("3d");
+    await expect(dialog.getByRole("button", { name: /^다시 굴리기/ })).toBeEnabled();
+    expect(await page.evaluate(() => (window as unknown as { webglCalls: number }).webglCalls)).toBe(0);
+    await expect(dialog.locator("canvas")).toHaveCount(0);
   });
 
   test("초대 URL을 유지한 채 환영을 보여 주고, 답한 뒤에는 첫 게임 튜토리얼을 다시 띄우지 않는다", async ({ page }) => {
