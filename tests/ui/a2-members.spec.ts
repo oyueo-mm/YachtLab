@@ -1,4 +1,5 @@
 import { returningVisitorState } from "./visitor";
+import { lobbyConnected } from "./helpers";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 import { fakeLogin, startFakeIdp, type FakeIdp } from "../helpers/fake-idp";
@@ -112,7 +113,6 @@ test("순차 3인(서로 다른 장착): 보드판·주사위 스킨이 현재 �
   const host = await device(browser, "a");
   await host.goto(entry());
   await host.getByRole("tab", { name: "친구 대전" }).click();
-  await host.getByLabel("최대 인원").selectOption("3");
   await host.getByRole("button", { name: "방 만들기" }).click();
   await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
   const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -121,9 +121,9 @@ test("순차 3인(서로 다른 장착): 보드판·주사위 스킨이 현재 �
     const g = await device(browser, key);
     await g.goto(entry(code));
     await g.getByRole("button", { name: "입장하기" }).click();
-    await g.getByRole("button", { name: "준비 완료" }).click();
     pages.push(g);
   }
+  await lobbyConnected(host, 3);
   await host.getByRole("button", { name: /게임 시작/ }).click();
   for (const p of pages) await expect(p.locator(".roll-button")).toBeVisible({ timeout: 15_000 });
 
@@ -185,7 +185,6 @@ test("동시 4인(회원 3 + 게스트 1): 각자 자기 보드판·주사위 �
   const host = await device(browser, "a");
   await host.goto(entry());
   await host.getByRole("tab", { name: "친구 대전" }).click();
-  await host.getByLabel("최대 인원").selectOption("4");
   await host.getByRole("button", { name: "방 만들기" }).click();
   await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
   const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -195,10 +194,10 @@ test("동시 4인(회원 3 + 게스트 1): 각자 자기 보드판·주사위 �
     await g.goto(entry(code));
     if (!key) await g.evaluate(() => { localStorage.setItem("yachtlab.online.name", "게스트"); window.dispatchEvent(new Event("yachtlab-nickname")); });
     await g.getByRole("button", { name: "입장하기" }).click();
-    await g.getByRole("button", { name: "준비 완료" }).click();
     pages.push(g);
   }
   await host.getByText("동시 진행").click();
+  await lobbyConnected(host, 4);
   await host.getByRole("button", { name: /게임 시작/ }).click();
   for (const p of pages) await expect(p.locator(".roll-button")).toBeEnabled({ timeout: 15_000 });
   const own = async (i: number) => {
@@ -236,7 +235,6 @@ for (const players of [2, 3, 4]) {
     const host = await device(browser, "a", { width: 1280, height: 720 });
     await host.goto(entry());
     await host.getByRole("tab", { name: "친구 대전" }).click();
-    if (players > 2) await host.getByLabel("최대 인원").selectOption(String(players));
     await host.getByRole("button", { name: "방 만들기" }).click();
     await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
     const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -246,9 +244,9 @@ for (const players of [2, 3, 4]) {
       await g.goto(entry(code));
       if (!key) await g.evaluate(() => { localStorage.setItem("yachtlab.online.name", "아주아주긴닉네임을가진게스트플레이어"); window.dispatchEvent(new Event("yachtlab-nickname")); });
       await g.getByRole("button", { name: "입장하기" }).click();
-      if (players > 2) await g.getByRole("button", { name: "준비 완료" }).click();
       pages.push(g);
     }
+    await lobbyConnected(host, players);
     await host.getByRole("button", { name: /게임 시작/ }).click();
     for (const p of pages) await expect(p.locator(".scoreboard")).toBeVisible({ timeout: 15_000 });
     for (const p of pages) {

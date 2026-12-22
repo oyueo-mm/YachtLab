@@ -91,7 +91,8 @@ describe("다인전 로비", () => {
     h.advance(400);
     await h.send(host, { t: "settings", mode: "simultaneous", timeoutMs: 90_000 });
     expect(c.sock.last("lobby")!.lobby.settings).toEqual({ mode: "simultaneous", timeoutMs: 90_000 });
-    expect((await h.cmd(host, { type: "start" })).error.code).toBe("NOT_READY");
+    // FRIEND-ROOM-1: no ready step; ready messages of older pages are still accepted and change nothing
+    expect(host.sock.last("lobby")!.lobby.readyFree).toBe(true);
     await h.send(b, { t: "ready", ready: true });
     await h.send(c, { t: "ready", ready: true });
     expect(host.sock.last("lobby")!.lobby.ready).toEqual({ [host.id]: false, [b.id]: true, [c.id]: true });

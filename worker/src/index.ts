@@ -910,7 +910,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return this.dailyStore.log(date, "official");
   }
   /* ---------------------------------------------- friends (I/J): one generic RPC over FriendStore ---------------------------------------------- */
-  private static FR_OPS = new Set(["code", "setCode", "spend", "isFriend", "isBlocking", "relation", "friendIds", "peerId", "lists", "canRequest", "recordOutgoing", "addFriend", "removeFriend", "cancelOutgoing", "declineIncoming", "dropIncoming", "incomingPeer", "block", "unblock", "receiveRequest", "outgoingDeclined", "incomingCancelled", "blockedBy", "unblockedBy", "acceptedBy", "forget", "forgetMany", "retiredCodes", "residuePairs", "refresh", "receiveInvite", "invites", "takeInvite", "inboxCount", "friendPeers", "takeInviteFrom", "dropInvite"]);
+  private static FR_OPS = new Set(["code", "setCode", "spend", "isFriend", "isBlocking", "relation", "friendIds", "peerId", "lists", "canRequest", "recordOutgoing", "addFriend", "removeFriend", "cancelOutgoing", "declineIncoming", "dropIncoming", "incomingPeer", "block", "unblock", "receiveRequest", "outgoingDeclined", "incomingCancelled", "blockedBy", "unblockedBy", "acceptedBy", "forget", "forgetMany", "retiredCodes", "residuePairs", "refresh", "receiveInvite", "invites", "takeInvite", "inboxCount", "friendPeers", "takeInviteFrom", "dropInvite", "namedPeers", "refreshMany"]);
   async fr(op: string, ...args: unknown[]) {
     if (!UserStore.FR_OPS.has(op)) throw Error("unknown op");
     // an account that does not exist (never created, or deleted) answers neutrally and stores nothing
@@ -1451,7 +1451,11 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.ctx.storage.transactionSync(() => {
       if (this.member.applySanction(s, now) && s.kind === "nickname_reset") this.store.resetNickname(now);
     });
-    if (s.kind === "nickname_reset") await this.admin().op("nicknameChanged", p.userId, null).catch(() => undefined);
+    if (s.kind === "nickname_reset") {
+      await this.admin().op("nicknameChanged", p.userId, null).catch(() => undefined);
+      // FRIEND-SYNC-1: friends' lists and the nickname search stop showing the reset name.
+      if (this.friends.code()) await this.env.FRIENDS.get(this.env.FRIENDS.idFromName("index")).rename(p.userId, null).catch(() => undefined);
+    }
     return "ok" as const;
   }
   async liftSanction(id: string) {
@@ -1888,6 +1892,12 @@ export class FriendIndex extends DurableObject<Env> {
   }
   async search(nickname: string) {
     return this.core.search(nickname);
+  }
+  async names(userIds: string[]) {
+    return this.core.names(Array.isArray(userIds) ? userIds : []);
+  }
+  async rename(userId: string, nickname: string | null) {
+    this.core.rename(userId, nickname);
   }
   async remove(userId: string) {
     this.core.remove(userId);
@@ -2560,7 +2570,7 @@ export default {
       }
       // What this server offers (the page hides what is not available).
       if (url.pathname === "/api/features" && request.method === "GET")
-        return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
+        return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, dynamicRooms: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
           // ANALYTICS-2 (D-614): anonymous counters for members and guests alike; off until LEGAL-1 + OWNER approval.
           // Its own line so the release guard of the payout-flag line below stays untouched.
           playStats: env.PLAY_STATS === "on" && !!env.STATS,

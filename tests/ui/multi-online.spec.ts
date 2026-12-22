@@ -1,5 +1,5 @@
 import { returningVisitorState } from "./visitor";
-import { nick } from "./helpers";
+import { nick, lobbyConnected } from "./helpers";
 import { expect, test, devices, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 
@@ -57,7 +57,6 @@ test("4인 동시 진행: 방 인원 설정 → 초대 링크 입장 → 준비 
   await host.goto(entry());
   await host.getByRole("tab", { name: "친구 대전" }).click();
   await nick(host, "방장");
-  await host.getByLabel("최대 인원").selectOption("4");
   await host.getByRole("button", { name: "방 만들기" }).click();
   await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
   await expect(host.getByText("참가자 1 / 4명")).toBeVisible();
@@ -69,19 +68,17 @@ test("4인 동시 진행: 방 인원 설정 → 초대 링크 입장 → 준비 
     await expect(g.getByText("1/4명").or(g.getByText(/\d\/4명/))).toBeVisible();
     await nick(g, name);
     await g.getByRole("button", { name: "입장하기" }).click();
-    await expect(g.getByRole("button", { name: "준비 완료" })).toBeVisible();
+    await expect(g.getByRole("heading", { name: "대기실" })).toBeVisible();
     guests.push(g);
   }
   await expect(host.getByText("참가자 4 / 4명")).toBeVisible();
-  // only the host can change settings; start waits until everyone is ready
+  // only the host can change settings; FRIEND-ROOM-1: no ready step, the host starts with the connected players
   await expect(guests[0].getByRole("radiogroup", { name: "진행 방식" }).getByText("동시 진행")).toBeVisible();
   await expect(guests[0].getByLabel("제한 시간")).toBeDisabled();
   await host.getByText("동시 진행").click();
   await expect(guests[2].locator(".segmented-choice label.on")).toHaveText("동시 진행");
   await host.getByLabel("제한 시간").selectOption("120000");
-  await expect(host.getByRole("button", { name: /게임 시작/ })).toBeDisabled();
-  for (const g of guests) await g.getByRole("button", { name: "준비 완료" }).click();
-  await expect(host.locator(".online-tag.ready.on")).toHaveCount(3);
+  await lobbyConnected(host, 4);
   await host.getByRole("button", { name: /게임 시작/ }).click();
   const all = [host, ...guests];
   // MULTI-UX: every player sits on the board (rank and total on the chip); no ranking list under the board
@@ -143,7 +140,6 @@ test("3인 동시 진행 관전: 모두 허용하면 관전 링크가 생기고,
   await host.goto(entry());
   await host.getByRole("tab", { name: "친구 대전" }).click();
   await nick(host, "관방장");
-  await host.getByLabel("최대 인원").selectOption("3");
   await host.getByRole("button", { name: "방 만들기" }).click();
   await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
   const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -153,7 +149,6 @@ test("3인 동시 진행 관전: 모두 허용하면 관전 링크가 생기고,
     await g.goto(entry(code));
     await nick(g, name);
     await g.getByRole("button", { name: "입장하기" }).click();
-    await g.getByRole("button", { name: "준비 완료" }).click();
     players.push(g);
   }
   await host.getByText("동시 진행").click();
@@ -168,6 +163,7 @@ test("3인 동시 진행 관전: 모두 허용하면 관전 링크가 생기고,
   await host.getByLabel("관전 범위").selectOption("invite");
   const link = await host.getByLabel("관전 링크").inputValue();
   await host.locator("body").click({ position: { x: 5, y: 5 } });
+  await lobbyConnected(host, 3);
   await host.getByRole("button", { name: /게임 시작/ }).click();
   const w = await device(browser, false);
   await w.goto(link);
@@ -194,7 +190,6 @@ for (const simultaneous of [false, true]) {
     await host.goto(entry());
     await host.getByRole("tab", { name: "친구 대전" }).click();
     await nick(host, "키보드방장");
-    await host.getByLabel("최대 인원").selectOption("3");
     await host.getByRole("button", { name: "방 만들기" }).click();
     await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
     const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -208,9 +203,9 @@ for (const simultaneous of [false, true]) {
       await guest.goto(entry(code));
       await nick(guest, name);
       await guest.getByRole("button", { name: "입장하기" }).click();
-      await guest.getByRole("button", { name: "준비 완료" }).click();
       guests.push(guest);
     }
+    await lobbyConnected(host, 3);
     await host.getByRole("button", { name: /게임 시작/ }).click();
     const pages = [host, ...guests];
     for (const page of pages) await expect(page.locator(".board-top b")).toHaveText("0");

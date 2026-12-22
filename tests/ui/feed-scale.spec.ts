@@ -1,5 +1,5 @@
 import { returningVisitorState } from "./visitor";
-import { nick } from "./helpers";
+import { nick, lobbyConnected } from "./helpers";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 
@@ -31,7 +31,6 @@ test("4인 PC: 동시에 보낸 이모티콘·채팅이 64~80px / 14~16px로 겹
   await host.goto(entry());
   await host.getByRole("tab", { name: "친구 대전" }).click();
   await nick(host, "방장");
-  await host.getByLabel("최대 인원").selectOption("4");
   await host.getByRole("button", { name: "방 만들기" }).click();
   await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
   await host.getByText("동시 진행").click();
@@ -43,10 +42,10 @@ test("4인 PC: 동시에 보낸 이모티콘·채팅이 64~80px / 14~16px로 겹
     await expect(g.getByText(/\d\/4명/)).toBeVisible();
     await nick(g, name);
     await g.getByRole("button", { name: "입장하기" }).click();
-    await expect(g.getByRole("button", { name: "준비 완료" })).toBeVisible();
+    await expect(g.getByRole("heading", { name: "대기실" })).toBeVisible();
     guests.push(g);
   }
-  for (const g of guests) await g.getByRole("button", { name: "준비 완료" }).click();
+  await lobbyConnected(host, 4);
   await host.getByRole("button", { name: /게임 시작/ }).click();
   const all = [host, ...guests];
   for (const p of all) await expect(p.locator(".game-board .multi-seat")).toHaveCount(4);
