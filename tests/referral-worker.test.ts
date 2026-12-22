@@ -4,7 +4,7 @@ import { EconomyStore, type EconSql } from "../worker/src/economy";
 import { APPROVED_SOURCES, RewardGrants, type GrantSource } from "../worker/src/grants";
 import { ReferralStore, driveReferral } from "../worker/src/referral";
 import { issueInviteCode, verifyInviteCode } from "../worker/src/referral-code";
-import { REFERRAL, inviterAmount, qualifyingMatch } from "../src/economy/referral/policy";
+import { REFERRAL, inviterAmount, inviterProgress, qualifyingMatch } from "../src/economy/referral/policy";
 
 /**
  * REFERRAL-1 (REF-1@1): the REAL ReferralStore over two real accounts (RewardGrants + EconomyStore, SQLite), driven with a
@@ -254,5 +254,32 @@ describe("양쪽 지급(실제 ReferralStore, 두 계정)", () => {
     expect(inviter.coins()).toBe(1000);
     expect(invitee.coins()).toBe(1000);
     verify(inviter, invitee);
+  });
+  it("한쪽이 거절하면 사유를 저장하고(대기 사유 표시), 지급되면 지운다", async () => {
+    const { inviter, invitee } = fresh();
+    link(invitee, inviter);
+    expect(await drive(invitee, rpcTo(inviter, { eligible: false }), T0 + 1000)).toBe("pending");
+    expect(invitee.ref.link(invitee.id)?.wait_code).toBe("INVITER_INELIGIBLE");
+    expect(await drive(invitee, rpcTo(inviter, { crashBefore: true }), T0 + 2000)).toBe("pending");
+    expect(invitee.ref.link(invitee.id)?.wait_code).toBe("UNAVAILABLE");
+    expect(await drive(invitee, rpcTo(inviter), T0 + 3000)).toBe("paid");
+    expect(invitee.ref.link(invitee.id)?.wait_code).toBeNull();
+  });
+  it("하루 한도로 늦어진 초대는 사유 DAILY_LIMIT, 다음 날 지급", async () => {
+    const burst = new Account(uid("w"));
+    let fourth: Account | null = null;
+    for (let k = 0; k < 4; k++) {
+      const invitee = new Account(uid("e").slice(0, 21) + k);
+      link(invitee, burst, T0 + k * 1000);
+      await drive(invitee, rpcTo(burst), T0 + k * 1000 + 500);
+      fourth = invitee;
+    }
+    expect(fourth!.ref.link(fourth!.id)).toMatchObject({ inviter_state: "pending", wait_code: "DAILY_LIMIT" });
+    expect(await drive(fourth!, rpcTo(burst), T0 + DAY + 1000)).toBe("paid");
+  });
+  it("초대자 자격 진행: 남은 일수와 경기 수를 한 규칙으로 계산한다", () => {
+    expect(inviterProgress(T0, 0, T0)).toEqual({ eligible: false, daysLeft: 3, matchesLeft: 3 });
+    expect(inviterProgress(T0 - 2 * DAY - 1000, 5, T0)).toEqual({ eligible: false, daysLeft: 1, matchesLeft: 0 });
+    expect(inviterProgress(T0 - 3 * DAY, 3, T0)).toEqual({ eligible: true, daysLeft: 0, matchesLeft: 0 });
   });
 });
