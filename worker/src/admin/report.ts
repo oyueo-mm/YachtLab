@@ -19,9 +19,9 @@ export const REPORT_VERSION = 1;
 export const MIN_CELL = 5;
 /** A ratio needs at least this many in its denominator to be shown (same spirit as the admin screens' "표본 부족"). */
 export const MIN_DENOM = 20;
-export const SECTIONS = ["users", "games", "economy", "gacha", "shop", "growth", "ops"] as const;
+export const SECTIONS = ["users", "games", "economy", "gacha", "shop", "growth", "behavior", "ops"] as const;
 export type Section = (typeof SECTIONS)[number];
-export const SECTION_LABELS: Record<Section, string> = { users: "이용자", games: "게임", economy: "경제", gacha: "뽑기", shop: "상점·상품", growth: "홍보·성장", ops: "운영" };
+export const SECTION_LABELS: Record<Section, string> = { users: "이용자", games: "게임", economy: "경제", gacha: "뽑기", shop: "상점·상품", growth: "홍보·성장", behavior: "이용 행동·온보딩", ops: "운영" };
 
 export type Status = "measured" | "zero" | "not_collected" | "disabled" | "suppressed" | "insufficient";
 export type Basis = "server-verified" | "server-counter" | "ledger-scan" | "client-reported" | "external-report" | "estimate" | "none";
@@ -32,6 +32,13 @@ export type Metric = {
 export type Group = { id: string; section: Section; title: string; definition: string };
 export type ActDay = { day: string; dau: number; wau: number; mau: number; signups: number; deleted: number; returns: Record<string, number> };
 export type PlayRow = { day: string; key: string; n: number };
+export type Audience = "all" | "member" | "guest";
+/** Position of the member/guest dimension per PLAY_STATS metric (same table as the admin screen's behavior-model). */
+const WHO_AT: Record<string, number> = { visit: 0, "game.start": 3, "game.finish": 4, "game.abandon": 3, feature: 1, "screen.view": 1, session: 0 };
+export function filterAudience(rows: PlayRow[], audience: Audience): PlayRow[] {
+  if (audience === "all") return rows;
+  return rows.filter((r) => { const p = r.key.split("|"); const at = WHO_AT[p[0]!]; return at === undefined || p[1 + at] === audience; });
+}
 export type PlayInput = { status: "off" | "failed" | "ok"; rows: PlayRow[]; keptFrom?: string | null; clamped?: boolean };
 
 export type ReportInput = {
@@ -44,6 +51,8 @@ export type ReportInput = {
   search?: SearchConsoleData | null;
   /** CF-ANALYTICS-1: Cloudflare Web Analytics / HTTP analytics collection (absent = not collected). */
   web?: CloudflareAnalyticsData | null;
+  /** AUDIENCE-1: which browsers' counters the client-reported metrics cover. Server metrics are member accounts only. */
+  audience?: Audience;
 };
 
 const round = (v: number, d = 4) => Math.round(v * 10 ** d) / 10 ** d;
@@ -142,8 +151,10 @@ export function buildReport(i: ReportInput) {
   const P = i.hubPrev; // previous period's counters (null = no comparison data)
   const series: Record<string, { day: string; value: number | null; status: Status }[]> = {};
   const playOn = i.play.status === "ok";
-  const playCur = playOn ? playSum(i.play.rows, i.range.from, i.range.to) : new Map<string, number>();
-  const playPrv = playOn ? playSum(i.play.rows, i.prev.from, i.prev.to) : new Map<string, number>();
+  const audience: Audience = i.audience ?? "all";
+  const playRows = playOn ? filterAudience(i.play.rows, audience) : [];
+  const playCur = playOn ? playSum(playRows, i.range.from, i.range.to) : new Map<string, number>();
+  const playPrv = playOn ? playSum(playRows, i.prev.from, i.prev.to) : new Map<string, number>();
   const playOff: Opts = { status: i.play.status === "off" ? "disabled" : "not_collected", note: i.play.status === "off" ? "기기 보고 통계(PLAY_STATS)가 꺼져 있어 수집하지 않음" : "기기 보고 통계를 읽지 못함" };
   const playBasis: Opts = { basis: "client-reported", note: "기기 보고 값은 옵트아웃·광고 차단·오프라인으로 과소 집계될 수 있음" };
   const cmpSum = (f: (days: DayCounters[]) => number | null | undefined) => (P ? f(P) : undefined);
@@ -383,6 +394,38 @@ export function buildReport(i: ReportInput) {
     b.put("growth", "growth.share.influx", "공유·초대 링크 유입", "visits", null, { status: "not_collected", note: "위 유입 채널 표에서 medium=result_card·daily_card·invite 행으로 확인(기기 보고 켜짐 필요)" });
   }
 
+
+  /* ---------------------------------------------------------------- behavior (AUDIENCE-1) ---------------------------------------------------------------- */
+  if (want.has("behavior")) {
+    const feat = (m: Map<string, number>, name: string) => pSum(m, (p) => p[0] === "feature" && p[1] === name);
+    // guest wallet issuance and guest→member carry-overs are server counters (no PLAY_STATS needed)
+    const ec = economyStats(i.hub).issued, ecP = P ? economyStats(P).issued : null;
+    b.put("behavior", "behavior.guest.coins", "게스트 지갑 코인 발행", "coins", ec.guestCoins, { basis: "server-counter", prev: ecP?.guestCoins, definition: "회원 지갑 발행(economy.coins.issued)과 별도", note: "비로그인 이용자의 서버 기록" });
+    b.put("behavior", "behavior.guest.gems", "게스트 지갑 젬 발행", "gems", ec.guestGems, { basis: "server-counter", prev: ecP?.guestGems });
+    b.put("behavior", "behavior.guest.merges", "게스트→회원 전환(지갑 이전)", "merges", ec.guestMerges, { basis: "server-counter", prev: ecP?.guestMerges, definition: "게스트 지갑이 계정으로 이전된 횟수. 이전 금액은 새 발행이 아니라 이월이라 발행에 넣지 않음" });
+    // ONBOARDING-1 / REFERRAL: server counters written when a payout really happened (idempotent grants only), so they are account-based, not device-reported
+    const sumKey = (days: DayCounters[] | null, key: string) => (days && days.some((d) => key in d) ? days.reduce((a, d) => a + (typeof d[key] === "number" ? (d[key] as number) : 0), 0) : days ? 0 : null);
+    b.group("behavior", "behavior.mission", "신규 미션 보상 지급(미션별, 서버 기록)", "미션을 마쳐 실제로 보상이 지급된 횟수. 시작·노출 수가 없어 완료율은 아님(분모는 신규 가입 수를 따로 봐야 함)");
+    for (const id of ["tutorial", "preview", "equip", "review", "friend"]) b.put("behavior", `behavior.mission.${id}`, `미션 보상 지급: ${id}`, "payouts", sumKey(i.hub, `onboarding.mission.${id}`), { basis: "server-counter", prev: sumKey(i.hubPrev, `onboarding.mission.${id}`) });
+    b.put("behavior", "behavior.referral.paid", "친구 추천 초대자 보상 지급", "payouts", sumKey(i.hub, "referral.inviter.paid"), { basis: "server-counter", prev: sumKey(i.hubPrev, "referral.inviter.paid"), definition: "초대자에게 실제로 보상이 지급된 횟수(멱등). 링크 클릭·가입 수는 별도 집계가 없어 전환율을 계산하지 않음" });
+    if (!playOn) {
+      for (const [id, label, unit] of [["behavior.tutorial.completion", "튜토리얼 완료율", "ratio"], ["behavior.game.completion", "경기 완료율(기기 보고)", "ratio"], ["behavior.game.abandon", "중도 이탈률", "ratio"], ["behavior.return.share", "재방문 비중", "ratio"], ["behavior.bounce", "한 화면만 보고 종료한 세션 비율", "ratio"], ["behavior.perf.poor", "성능 나쁨 비율(LCP)", "ratio"]] as const) b.put("behavior", id, label, unit, null, playOff);
+    } else {
+      b.ratio("behavior", "behavior.tutorial.completion", "튜토리얼 완료율", feat(playCur, "tutorial.finish"), feat(playCur, "tutorial.start"), { ...playBasis, prevNum: feat(playPrv, "tutorial.finish"), prevDen: feat(playPrv, "tutorial.start"), definition: "튜토리얼 완료 ÷ 시작(기기 보고)" });
+      const st = (m: Map<string, number>) => pSum(m, (p) => p[0] === "game.start"), fi = (m: Map<string, number>) => pSum(m, (p) => p[0] === "game.finish"), ab = (m: Map<string, number>) => pSum(m, (p) => p[0] === "game.abandon");
+      b.ratio("behavior", "behavior.game.completion", "경기 완료율(기기 보고)", fi(playCur), st(playCur), { ...playBasis, prevNum: fi(playPrv), prevDen: st(playPrv) });
+      b.ratio("behavior", "behavior.game.abandon", "중도 이탈률", ab(playCur), st(playCur), { ...playBasis, prevNum: ab(playPrv), prevDen: st(playPrv) });
+      const vis = (m: Map<string, number>) => pSum(m, (p) => p[0] === "visit"), ret = (m: Map<string, number>) => pSum(m, (p) => p[0] === "visit" && p[2] === "return");
+      b.ratio("behavior", "behavior.return.share", "재방문 비중", ret(playCur), vis(playCur), { ...playBasis, prevNum: ret(playPrv), prevDen: vis(playPrv), definition: "방문 중 재방문의 비중. D1·D7·D30 코호트 재방문율이 아님" });
+      b.group("behavior", "behavior.return.age", "재방문까지 걸린 기간(첫 방문 기준)", "재방문 기록만, 같은 기기가 스스로 센 구간. 소수 셀은 숨김");
+      for (const age of ["1", "2-6", "7-13", "14-29", "30+"]) b.put("behavior", `behavior.return.age.${age}`, `첫 방문 ${age}일 뒤`, "visits", pSum(playCur, (p) => p[0] === "visit" && p[2] === "return" && p[3] === age), { ...playBasis, group: "behavior.return.age", people: true, prev: pSum(playPrv, (p) => p[0] === "visit" && p[2] === "return" && p[3] === age) });
+      const sess = (m: Map<string, number>) => pSum(m, (p) => p[0] === "session"), bounce = (m: Map<string, number>) => pSum(m, (p) => p[0] === "session" && p[3] === "1");
+      b.ratio("behavior", "behavior.bounce", "한 화면만 보고 종료한 세션 비율", bounce(playCur), sess(playCur), { ...playBasis, prevNum: bounce(playPrv), prevDen: sess(playPrv) });
+      const lcp = (m: Map<string, number>, band: string | null) => pSum(m, (p) => p[0] === "perf" && p[1] === "lcp" && (!band || p[2] === band));
+      b.ratio("behavior", "behavior.perf.poor", "성능 나쁨 비율(LCP)", lcp(playCur, "poor"), lcp(playCur, null), { ...playBasis, prevNum: lcp(playPrv, "poor"), prevDen: lcp(playPrv, null), definition: "기기가 보고한 LCP 구간 중 ‘나쁨’의 비중" });
+    }
+  }
+
   /* ------------------------------------------------------------------- ops ------------------------------------------------------------------- */
   if (want.has("ops")) {
     const sy = systemStats(i.hub), ps = P ? systemStats(P) : null;
@@ -398,6 +441,13 @@ export function buildReport(i: ReportInput) {
     ] as const) b.put("ops", id, label, "n/a", null, { status: "not_collected", note });
   }
 
+  if (audience === "guest") {
+    // server counters and ledgers describe member accounts; for guests only the guest-wallet counters and browser reports apply
+    const browserSide = /^(behavior\.|users\.visits\.|growth\.|shop\.screenViews|games\.(mode|ai|invite|rematch))/;
+    b.metrics = b.metrics.filter((m) => m.id.startsWith("behavior.guest.") || (browserSide.test(m.id) && !["server-verified", "server-counter", "ledger-scan"].includes(m.basis)));
+    b.groups = b.groups.filter((g) => b.metrics.some((m) => m.group === g.id));
+    for (const k of Object.keys(series)) delete series[k];
+  }
   protectTotals(b.metrics, series);
   const sections = i.sections;
   const playNote = i.play.status === "off" ? "꺼짐(PLAY_STATS=off): 게스트·오프라인·유입 채널·화면 이동 지표는 수집하지 않음" : i.play.status === "failed" ? "읽기 실패" : `켜짐(client-reported)${i.play.clamped ? " · 기간이 92일을 넘어 앞부분 생략" : ""}`;
@@ -407,6 +457,7 @@ export function buildReport(i: ReportInput) {
     period: { from: i.range.from, to: i.range.to, days: i.range.days },
     previousPeriod: i.compare ? { from: i.prev.from, to: i.prev.to, days: i.range.days } : null,
     dataAsOf: new Date(i.now).toISOString(),
+    audience: { selected: audience, note: audience === "all" ? "서버 지표는 회원 계정 기준, 기기 보고 지표는 회원·게스트 브라우저 전체(서로 다른 단위라 합치지 않음)" : audience === "member" ? "서버 지표(회원)와 회원으로 보고된 기기 지표" : "비로그인: 게스트로 보고된 기기 지표와 게스트 지갑 서버 카운터만(회원 서버 지표는 제외)" },
     sections, sectionLabels: Object.fromEntries(sections.map((s) => [s, SECTION_LABELS[s]])),
     collection: {
       serverCounters: { basis: hubQ.basis, exactDays: hubQ.exactDays, partialDays: hubQ.partialDays, utcDays: hubQ.utcDays, daysWithoutRecord: hubQ.unknownDays, hourlySince: i.hourlySince, previousBasis: hubPrevQ?.basis ?? null, note: "서버 카운터는 KST 일 단위. 2026-11-30 이전 유실분은 복구 불가이며 추정으로 채우지 않음" },

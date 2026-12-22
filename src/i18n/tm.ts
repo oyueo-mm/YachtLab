@@ -1,3 +1,4 @@
+import { display } from "./hook";
 import { getLocale } from "./locale";
 import { interpolate, tmStore, type Params } from "./store";
 // Same ordering guarantee as messages.ts: modules that call tr() at module level run after the catalogue is loaded.
@@ -13,3 +14,5 @@ export function tr(source: string, params?: Params): string {
   const text = locale === "ko" ? source : (tmStore[locale]?.[source] ?? tmStore.en?.[source] ?? source);
   return params ? interpolate(text, params) : text;
 }
+
+display.tr = (source) => tr(source);

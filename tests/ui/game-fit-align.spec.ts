@@ -88,3 +88,28 @@ for (const count of [3, 4] as const)
         await ctx.close();
       }
     });
+
+for (const [w, h] of [[390, 844], [320, 568]] as const)
+  test(`폰 ${w}×${h}: 점수판 위쪽 반쪽 머리글(상단·하단·족보)이 시트 안에 들어온다`, async ({ browser }, info) => {
+    test.skip(info.project.name !== "mobile", "모바일 프로젝트");
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, baseURL: "http://127.0.0.1:5173/YachtLab/", storageState: returningVisitorState() });
+    const page = await ctx.newPage();
+    try {
+      await withMotion(page, "3d");
+      await page.route(/workers\.dev|\/api\//, (r) => r.abort());
+      await page.goto("#play-setup");
+      await page.getByRole("button", { name: /게임 시작/ }).click();
+      await page.waitForSelector(".game-board .physical-dice[data-ready=true]", { timeout: 20_000 });
+      const out = await page.evaluate(() => {
+        const sb = document.querySelector(".game-grid .scoreboard")!.getBoundingClientRect();
+        const th = document.querySelector(".game-grid .scoreboard thead th:first-child")!.getBoundingClientRect();
+        return [...document.querySelectorAll(".game-grid .scoreboard thead th:first-child > *, .game-grid .scoreboard .score-half-head td:first-child")]
+          .map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0)
+          .map((b) => ({ aboveSheet: sb.top - b.top, aboveCell: th.top - b.top }));
+      });
+      expect(out.length).toBeGreaterThan(0);
+      for (const o of out) expect(o.aboveSheet, "시트 위로 삐져나옴").toBeLessThanOrEqual(0);
+    } finally {
+      await ctx.close();
+    }
+  });

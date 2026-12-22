@@ -1,4 +1,5 @@
 import { clearScoreFx } from "../score-fx";
+import { noteMission } from "../economy/onboarding/report";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { t } from "../i18n";
 import { Dices, Maximize2, Play } from "lucide-react";
@@ -91,9 +92,12 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
     void boardStillUrl(item.id).then((url) => alive && url && setBoardStill(url));
     return () => { alive = false; };
   }, [seen, item.id, item.category]);
-  const image = provider?.thumbnail?.(item, level) ?? still;
+  // An <img> that cannot load (a dead blob URL, a 404, a broken data URL) must never show as a broken-image icon: the card falls back to the 2D picture.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const candidate = provider?.thumbnail?.(item, level) ?? still;
+  const image = candidate && candidate !== failedSrc ? candidate : null;
   let body: React.ReactNode = null;
-  if (image) body = seen ? <img className="item-thumb-still" src={image} alt="" width={size} height={size} decoding="async" /> : null;
+  if (image) body = seen ? <img className="item-thumb-still" src={image} alt="" width={size} height={size} decoding="async" onError={() => setFailedSrc(image)} /> : null;
   else if (item.category === "dice") body = seen ? <DiceFace item={item} level={level} size={size} /> : null;
   else if (item.category === "board") {
     const theme = boardTheme(item, level, false);
@@ -163,6 +167,7 @@ const BUBBLE_LINES = [tr("안녕하세요!"), tr("대단해요!"), tr("정말요
  */
 export function ItemStage({ item, level, name = tr("내 닉네임"), partnerId, replay: replayRequest = 0, levels, actions }: { item: ItemDef; level: number; name?: string; partnerId?: string | null; replay?: number; levels?: ReactNode; actions?: ReactNode }) {
   const look = lookAt(item, level);
+  useEffect(() => noteMission("preview"), []); // ONBOARDING-1: opening an item preview is noted locally (no request); the mission card reports it
   // Single active stage (preview-registry): the newest stage owns the token; an older one goes static.
   const [token] = useState(claimStage);
   const [active, setActive] = useState(true);

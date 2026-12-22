@@ -19,6 +19,7 @@ import { ActivityVisible } from "./shell/activity-visible";
 import { addNotice, dropNotices, noticesFor, type PendingNotice } from "./match-result/reward-notices";
 import { completeSignIn, session, upgradeSessionToCookie } from "./identity/account-client";
 import { probeCookieSupport } from "./identity/session-mode";
+import { captureInvite, claimStoredInvite } from "./economy/referral/invite";
 import { linkGuestWallet } from "./identity/guest-link";
 import { startRecordSync } from "./records-sync/sync";
 import { peekResume } from "./shell/login-resume";
@@ -247,6 +248,15 @@ export default function App() {
       window.removeEventListener("online", sync);
       window.removeEventListener("yachtlab-session", sync);
     };
+  }, [onlineServer]);
+  // REFERRAL-1: remember an invite link's code, and attach the account to the inviter once signed in (the server decides).
+  useEffect(() => {
+    captureInvite(window.location.search);
+    if (!onlineServer) return;
+    const claim = () => void claimStoredInvite(onlineServer);
+    claim();
+    window.addEventListener("yachtlab-session", claim);
+    return () => window.removeEventListener("yachtlab-session", claim);
   }, [onlineServer]);
   // …and right away when the home menu or the friends page opens (badge / invites without waiting).
   useEffect(() => {

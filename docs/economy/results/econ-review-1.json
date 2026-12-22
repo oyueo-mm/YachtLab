@@ -1,0 +1,4934 @@
+{
+ "generatedBy": "scripts/economy/econ-review-1.ts",
+ "economy": "M3i-W30@4",
+ "catalog": {
+  "total": {
+   "items": 280,
+   "coinBuyable": 269,
+   "coinsList": 494555,
+   "gemsList": 33237,
+   "upgradable": 161,
+   "upgradeCoins": 642590,
+   "total": 1137145
+  },
+  "byTier": {
+   "common": {
+    "items": 78,
+    "coinBuyable": 78,
+    "coinsList": 12945,
+    "gemsList": 693,
+    "upgradable": 22,
+    "upgradeCoins": 4190,
+    "total": 17135
+   },
+   "rare": {
+    "items": 78,
+    "coinBuyable": 72,
+    "coinsList": 36610,
+    "gemsList": 2277,
+    "upgradable": 32,
+    "upgradeCoins": 16915,
+    "total": 53525
+   },
+   "epic": {
+    "items": 64,
+    "coinBuyable": 61,
+    "coinsList": 89100,
+    "gemsList": 5934,
+    "upgradable": 53,
+    "upgradeCoins": 98805,
+    "total": 187905
+   },
+   "legendary": {
+    "items": 38,
+    "coinBuyable": 37,
+    "coinsList": 145800,
+    "gemsList": 9735,
+    "upgradable": 32,
+    "upgradeCoins": 192680,
+    "total": 338480
+   },
+   "mythic": {
+    "items": 22,
+    "coinBuyable": 21,
+    "coinsList": 210100,
+    "gemsList": 14598,
+    "upgradable": 22,
+    "upgradeCoins": 330000,
+    "total": 540100
+   }
+  },
+  "byCategory": {
+   "dice": {
+    "items": 45,
+    "coinBuyable": 42,
+    "coinsList": 150050,
+    "gemsList": 10190,
+    "upgradable": 43,
+    "upgradeCoins": 223125,
+    "total": 373175
+   },
+   "board": {
+    "items": 35,
+    "coinBuyable": 33,
+    "coinsList": 104760,
+    "gemsList": 7376,
+    "upgradable": 35,
+    "upgradeCoins": 163705,
+    "total": 268465
+   },
+   "chat": {
+    "items": 68,
+    "coinBuyable": 68,
+    "coinsList": 33405,
+    "gemsList": 2152,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 33405
+   },
+   "emote": {
+    "items": 45,
+    "coinBuyable": 45,
+    "coinsList": 56810,
+    "gemsList": 3740,
+    "upgradable": 45,
+    "upgradeCoins": 73970,
+    "total": 130780
+   },
+   "bubble": {
+    "items": 15,
+    "coinBuyable": 14,
+    "coinsList": 18235,
+    "gemsList": 1221,
+    "upgradable": 9,
+    "upgradeCoins": 23600,
+    "total": 41835
+   },
+   "profile": {
+    "items": 27,
+    "coinBuyable": 25,
+    "coinsList": 30950,
+    "gemsList": 2059,
+    "upgradable": 7,
+    "upgradeCoins": 28975,
+    "total": 59925
+   },
+   "nameFx": {
+    "items": 14,
+    "coinBuyable": 13,
+    "coinsList": 36400,
+    "gemsList": 2476,
+    "upgradable": 10,
+    "upgradeCoins": 51225,
+    "total": 87625
+   },
+   "fx": {
+    "items": 15,
+    "coinBuyable": 14,
+    "coinsList": 53675,
+    "gemsList": 3351,
+    "upgradable": 12,
+    "upgradeCoins": 77990,
+    "total": 131665
+   },
+   "title": {
+    "items": 16,
+    "coinBuyable": 15,
+    "coinsList": 10270,
+    "gemsList": 672,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 10270
+   }
+  },
+  "byTierCategory": {
+   "common/dice": {
+    "items": 7,
+    "coinBuyable": 7,
+    "coinsList": 1750,
+    "gemsList": 90,
+    "upgradable": 7,
+    "upgradeCoins": 1575,
+    "total": 3325
+   },
+   "rare/dice": {
+    "items": 10,
+    "coinBuyable": 9,
+    "coinsList": 6300,
+    "gemsList": 360,
+    "upgradable": 8,
+    "upgradeCoins": 5040,
+    "total": 11340
+   },
+   "epic/dice": {
+    "items": 11,
+    "coinBuyable": 10,
+    "coinsList": 18000,
+    "gemsList": 1200,
+    "upgradable": 11,
+    "upgradeCoins": 23760,
+    "total": 41760
+   },
+   "legendary/dice": {
+    "items": 9,
+    "coinBuyable": 8,
+    "coinsList": 36000,
+    "gemsList": 2700,
+    "upgradable": 9,
+    "upgradeCoins": 60750,
+    "total": 96750
+   },
+   "rare/board": {
+    "items": 6,
+    "coinBuyable": 5,
+    "coinsList": 3150,
+    "gemsList": 200,
+    "upgradable": 6,
+    "upgradeCoins": 3360,
+    "total": 6510
+   },
+   "epic/board": {
+    "items": 13,
+    "coinBuyable": 13,
+    "coinsList": 21060,
+    "gemsList": 1188,
+    "upgradable": 13,
+    "upgradeCoins": 25220,
+    "total": 46280
+   },
+   "common/chat": {
+    "items": 35,
+    "coinBuyable": 35,
+    "coinsList": 4725,
+    "gemsList": 280,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 4725
+   },
+   "rare/chat": {
+    "items": 24,
+    "coinBuyable": 24,
+    "coinsList": 9240,
+    "gemsList": 576,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 9240
+   },
+   "rare/emote": {
+    "items": 15,
+    "coinBuyable": 15,
+    "coinsList": 8050,
+    "gemsList": 507,
+    "upgradable": 15,
+    "upgradeCoins": 7210,
+    "total": 15260
+   },
+   "common/emote": {
+    "items": 11,
+    "coinBuyable": 11,
+    "coinsList": 2035,
+    "gemsList": 121,
+    "upgradable": 11,
+    "upgradeCoins": 1815,
+    "total": 3850
+   },
+   "legendary/emote": {
+    "items": 6,
+    "coinBuyable": 6,
+    "coinsList": 21375,
+    "gemsList": 1425,
+    "upgradable": 6,
+    "upgradeCoins": 32050,
+    "total": 53425
+   },
+   "epic/emote": {
+    "items": 12,
+    "coinBuyable": 12,
+    "coinsList": 17100,
+    "gemsList": 1140,
+    "upgradable": 12,
+    "upgradeCoins": 20520,
+    "total": 37620
+   },
+   "epic/chat": {
+    "items": 6,
+    "coinBuyable": 6,
+    "coinsList": 5940,
+    "gemsList": 396,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 5940
+   },
+   "legendary/chat": {
+    "items": 3,
+    "coinBuyable": 3,
+    "coinsList": 13500,
+    "gemsList": 900,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 13500
+   },
+   "mythic/emote": {
+    "items": 1,
+    "coinBuyable": 1,
+    "coinsList": 8250,
+    "gemsList": 547,
+    "upgradable": 1,
+    "upgradeCoins": 12375,
+    "total": 20625
+   },
+   "common/bubble": {
+    "items": 5,
+    "coinBuyable": 5,
+    "coinsList": 875,
+    "gemsList": 40,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 875
+   },
+   "epic/bubble": {
+    "items": 4,
+    "coinBuyable": 4,
+    "coinsList": 5040,
+    "gemsList": 336,
+    "upgradable": 4,
+    "upgradeCoins": 6020,
+    "total": 11060
+   },
+   "common/profile": {
+    "items": 10,
+    "coinBuyable": 10,
+    "coinsList": 1850,
+    "gemsList": 99,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 1850
+   },
+   "rare/profile": {
+    "items": 7,
+    "coinBuyable": 5,
+    "coinsList": 2625,
+    "gemsList": 198,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 2625
+   },
+   "epic/profile": {
+    "items": 6,
+    "coinBuyable": 6,
+    "coinsList": 8100,
+    "gemsList": 540,
+    "upgradable": 4,
+    "upgradeCoins": 6480,
+    "total": 14580
+   },
+   "epic/nameFx": {
+    "items": 5,
+    "coinBuyable": 4,
+    "coinsList": 5760,
+    "gemsList": 480,
+    "upgradable": 5,
+    "upgradeCoins": 8625,
+    "total": 14385
+   },
+   "mythic/nameFx": {
+    "items": 2,
+    "coinBuyable": 2,
+    "coinsList": 17600,
+    "gemsList": 1168,
+    "upgradable": 2,
+    "upgradeCoins": 26400,
+    "total": 44000
+   },
+   "legendary/fx": {
+    "items": 6,
+    "coinBuyable": 6,
+    "coinsList": 25650,
+    "gemsList": 1425,
+    "upgradable": 6,
+    "upgradeCoins": 38460,
+    "total": 64110
+   },
+   "common/title": {
+    "items": 6,
+    "coinBuyable": 6,
+    "coinsList": 810,
+    "gemsList": 24,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 810
+   },
+   "rare/title": {
+    "items": 5,
+    "coinBuyable": 4,
+    "coinsList": 1540,
+    "gemsList": 120,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 1540
+   },
+   "legendary/profile": {
+    "items": 3,
+    "coinBuyable": 3,
+    "coinsList": 10125,
+    "gemsList": 675,
+    "upgradable": 2,
+    "upgradeCoins": 10120,
+    "total": 20245
+   },
+   "mythic/dice": {
+    "items": 8,
+    "coinBuyable": 8,
+    "coinsList": 88000,
+    "gemsList": 5840,
+    "upgradable": 8,
+    "upgradeCoins": 132000,
+    "total": 220000
+   },
+   "rare/bubble": {
+    "items": 4,
+    "coinBuyable": 3,
+    "coinsList": 1470,
+    "gemsList": 124,
+    "upgradable": 3,
+    "upgradeCoins": 1305,
+    "total": 2775
+   },
+   "common/board": {
+    "items": 4,
+    "coinBuyable": 4,
+    "coinsList": 900,
+    "gemsList": 39,
+    "upgradable": 4,
+    "upgradeCoins": 800,
+    "total": 1700
+   },
+   "legendary/board": {
+    "items": 5,
+    "coinBuyable": 5,
+    "coinsList": 20250,
+    "gemsList": 1350,
+    "upgradable": 5,
+    "upgradeCoins": 30375,
+    "total": 50625
+   },
+   "mythic/board": {
+    "items": 7,
+    "coinBuyable": 6,
+    "coinsList": 59400,
+    "gemsList": 4599,
+    "upgradable": 7,
+    "upgradeCoins": 103950,
+    "total": 163350
+   },
+   "legendary/bubble": {
+    "items": 1,
+    "coinBuyable": 1,
+    "coinsList": 3150,
+    "gemsList": 210,
+    "upgradable": 1,
+    "upgradeCoins": 4725,
+    "total": 7875
+   },
+   "mythic/bubble": {
+    "items": 1,
+    "coinBuyable": 1,
+    "coinsList": 7700,
+    "gemsList": 511,
+    "upgradable": 1,
+    "upgradeCoins": 11550,
+    "total": 19250
+   },
+   "mythic/profile": {
+    "items": 1,
+    "coinBuyable": 1,
+    "coinsList": 8250,
+    "gemsList": 547,
+    "upgradable": 1,
+    "upgradeCoins": 12375,
+    "total": 20625
+   },
+   "rare/nameFx": {
+    "items": 4,
+    "coinBuyable": 4,
+    "coinsList": 2240,
+    "gemsList": 108,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 2240
+   },
+   "legendary/nameFx": {
+    "items": 3,
+    "coinBuyable": 3,
+    "coinsList": 10800,
+    "gemsList": 720,
+    "upgradable": 3,
+    "upgradeCoins": 16200,
+    "total": 27000
+   },
+   "rare/fx": {
+    "items": 3,
+    "coinBuyable": 3,
+    "coinsList": 1995,
+    "gemsList": 84,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 1995
+   },
+   "epic/fx": {
+    "items": 4,
+    "coinBuyable": 3,
+    "coinsList": 5130,
+    "gemsList": 456,
+    "upgradable": 4,
+    "upgradeCoins": 8180,
+    "total": 13310
+   },
+   "mythic/fx": {
+    "items": 2,
+    "coinBuyable": 2,
+    "coinsList": 20900,
+    "gemsList": 1386,
+    "upgradable": 2,
+    "upgradeCoins": 31350,
+    "total": 52250
+   },
+   "epic/title": {
+    "items": 3,
+    "coinBuyable": 3,
+    "coinsList": 2970,
+    "gemsList": 198,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 2970
+   },
+   "legendary/title": {
+    "items": 2,
+    "coinBuyable": 2,
+    "coinsList": 4950,
+    "gemsList": 330,
+    "upgradable": 0,
+    "upgradeCoins": 0,
+    "total": 4950
+   }
+  },
+  "slotCoins": 11000
+ },
+ "draw": {
+  "cost": 250,
+  "tierOdds": {
+   "common": 0.4012345679012346,
+   "rare": 0.38580246913580246,
+   "epic": 0.16203703703703703,
+   "legendary": 0.05015432098765432,
+   "mythic": 0.0007716049382716049
+  },
+  "poolSize": {
+   "common": 11,
+   "rare": 14,
+   "epic": 13,
+   "legendary": 8,
+   "mythic": 9
+  },
+  "avgListPrice": {
+   "common": 241,
+   "rare": 675,
+   "epic": 1717,
+   "legendary": 4275,
+   "mythic": 10511
+  },
+  "evListPerDraw": 858,
+  "listValuePerCoin": 3.43,
+  "netCostPerDrawByOwnedFraction": {
+   "0": 250,
+   "0.25": 235,
+   "0.5": 221,
+   "0.75": 206
+  }
+ },
+ "ceilings": {
+  "dailyQuestAllCoins": 105,
+  "dailyQuestGems": 1,
+  "dailyMatchBonusOnlineCoins": 37,
+  "weeklyQuestAllCoins": 405,
+  "weeklyQuestAllGems": 15,
+  "monthlyQuestAllCoins": 320,
+  "welcome": {
+   "coins": 500,
+   "gems": 20,
+   "boostDays": 7,
+   "boostPerMatch": 5
+  },
+  "firstMatches": [
+   50,
+   50,
+   50
+  ],
+  "onboardingMission": {
+   "coins": 260,
+   "gems": 10,
+   "note": "ONBOARDING-1(#764) 입력값, 구현은 해당 스레드"
+  },
+  "referral": {
+   "coinsEach": 500,
+   "note": "OWNER 12-21 결정: 초대한 사람·초대받은 사람 각각 500코인. 구현·한도는 성장 스레드"
+  }
+ },
+ "priceRatios": {
+  "common": {
+   "coins": 250,
+   "referral500PctOfPrice": 200,
+   "upgradeLv2": 75,
+   "upgradeLv3": 150
+  },
+  "rare": {
+   "coins": 700,
+   "referral500PctOfPrice": 71.4,
+   "upgradeLv2": 210,
+   "upgradeLv3": 420
+  },
+  "epic": {
+   "coins": 1800,
+   "referral500PctOfPrice": 27.8,
+   "upgradeLv2": 720,
+   "upgradeLv3": 1440
+  },
+  "legendary": {
+   "coins": 4500,
+   "referral500PctOfPrice": 11.1,
+   "upgradeLv2": 2250,
+   "upgradeLv3": 4500
+  },
+  "mythic": {
+   "coins": 11000,
+   "referral500PctOfPrice": 4.5,
+   "upgradeLv2": 5500,
+   "upgradeLv3": 11000
+  }
+ },
+ "referralVsDraw": {
+  "drawsFor500": 2
+ },
+ "categorySets": {
+  "dice": {
+   "items": 45,
+   "coinsList": 150050,
+   "upgradeCoins": 223125
+  },
+  "board": {
+   "items": 35,
+   "coinsList": 104760,
+   "upgradeCoins": 163705
+  },
+  "chat": {
+   "items": 68,
+   "coinsList": 33405,
+   "upgradeCoins": 0
+  },
+  "emote": {
+   "items": 45,
+   "coinsList": 56810,
+   "upgradeCoins": 73970
+  },
+  "bubble": {
+   "items": 15,
+   "coinsList": 18235,
+   "upgradeCoins": 23600
+  },
+  "profile": {
+   "items": 27,
+   "coinsList": 30950,
+   "upgradeCoins": 28975
+  },
+  "nameFx": {
+   "items": 14,
+   "coinsList": 36400,
+   "upgradeCoins": 51225
+  },
+  "fx": {
+   "items": 15,
+   "coinsList": 53675,
+   "upgradeCoins": 77990
+  },
+  "title": {
+   "items": 16,
+   "coinsList": 10270,
+   "upgradeCoins": 0
+  }
+ },
+ "starter": {
+  "welcome": 500,
+  "first3": 150,
+  "onboarding": 260,
+  "referralInvitee": 500,
+  "total": 1410,
+  "draws": 5.6,
+  "withoutReferral": 910,
+  "items": {
+   "withReferral": 10,
+   "withoutReferral": 6
+  },
+  "gems": 30
+ },
+ "sim": {
+  "source": "scripts/economy/econ3-sim.ts --allow-live --users 40 --seeds eval (평가 시드 6401~6403)",
+  "rows": [
+   {
+    "id": "trial",
+    "label": "첫 경기만 체험",
+    "weight": 0.2,
+    "perHour": 4393,
+    "collector": {
+     "7": 4,
+     "28": 4,
+     "90": 4,
+     "365": 4
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 9,
+     "28": 9,
+     "90": 9,
+     "365": 9
+    },
+    "coinsDay": {
+     "1": 558.1,
+     "7": 558.1,
+     "28": 558.1,
+     "90": 558.1,
+     "365": 558.1
+    },
+    "gemsDay": {
+     "7": 21.54,
+     "28": 21.54,
+     "90": 21.54,
+     "365": 21.54
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 8
+     },
+     "rare": {
+      "day": 9999,
+      "unreached": 0.9833,
+      "minutes": 9999
+     },
+     "epic": {
+      "day": 9999,
+      "unreached": 1,
+      "minutes": 9999
+     },
+     "upgLv2": {
+      "day": 9999,
+      "unreached": 1,
+      "minutes": 9999
+     },
+     "upgLv3": {
+      "day": 9999,
+      "unreached": 1,
+      "minutes": 9999
+     },
+     "legendary": {
+      "day": 9999,
+      "unreached": 1,
+      "minutes": 9999
+     },
+     "mythic": {
+      "day": 9999,
+      "unreached": 1,
+      "minutes": 9999
+     },
+     "themeForest": {
+      "day": 9999,
+      "unreached": 1,
+      "minutes": 9999
+     },
+     "themeSakura": {
+      "day": 9999,
+      "unreached": 1,
+      "minutes": 9999
+     },
+     "saveEpic": {
+      "day": 9999,
+      "unreached": 1,
+      "minutes": 9999
+     },
+     "saveLegendary": {
+      "day": 9999,
+      "unreached": 1,
+      "minutes": 9999
+     },
+     "saveMythic": {
+      "day": 9999,
+      "unreached": 1,
+      "minutes": 9999
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 504.8,
+      "p50": 536
+     },
+     "30": {
+      "mean": 504.8,
+      "p50": 536
+     },
+     "90": {
+      "mean": 504.8,
+      "p50": 536
+     },
+     "365": {
+      "mean": 504.8,
+      "p50": 536
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 9.042,
+      "p50": 5
+     },
+     "30": {
+      "mean": 9.042,
+      "p50": 5
+     },
+     "90": {
+      "mean": 9.042,
+      "p50": 5
+     },
+     "365": {
+      "mean": 9.042,
+      "p50": 5
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 1.017,
+      "p50": 1
+     },
+     "30": {
+      "mean": 1.017,
+      "p50": 1
+     },
+     "90": {
+      "mean": 1.017,
+      "p50": 1
+     },
+     "365": {
+      "mean": 1.017,
+      "p50": 1
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 1,
+      "p10": 1,
+      "p25": 1,
+      "p50": 1,
+      "p75": 1,
+      "p90": 1,
+      "ci95": [
+       1,
+       1
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 0,
+      "p10": 0,
+      "p25": 0,
+      "p50": 0,
+      "p75": 0,
+      "p90": 0,
+      "ci95": [
+       0,
+       0
+      ]
+     },
+     "spent": {
+      "buy": 41.67,
+      "upg": 0,
+      "draw": 250,
+      "gemsBuy": 12.13
+     },
+     "balance": {
+      "7": {
+       "mean": 266.5,
+       "p50": 287
+      },
+      "30": {
+       "mean": 266.5,
+       "p50": 287
+      },
+      "90": {
+       "mean": 266.5,
+       "p50": 287
+      },
+      "365": {
+       "mean": 266.5,
+       "p50": 287
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 1.975,
+       "p50": 2
+      },
+      "30": {
+       "mean": 1.975,
+       "p50": 2
+      },
+      "90": {
+       "mean": 1.975,
+       "p50": 2
+      },
+      "365": {
+       "mean": 1.975,
+       "p50": 2
+      }
+     },
+     "days": {
+      "rare": 9999,
+      "epic": 9999,
+      "legendary": 9999,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "m5",
+    "label": "하루 5분(1판, 주 4일)",
+    "weight": 0.1,
+    "perHour": 538.5,
+    "collector": {
+     "7": 5,
+     "28": 13,
+     "90": 37,
+     "365": 88
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 11,
+     "28": 19,
+     "90": 42,
+     "365": 90
+    },
+    "coinsDay": {
+     "1": 301.5,
+     "7": 793.4,
+     "28": 1879,
+     "90": 4998,
+     "365": 17100
+    },
+    "gemsDay": {
+     "7": 29.43,
+     "28": 75.04,
+     "90": 178.2,
+     "365": 461.7
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 9
+     },
+     "rare": {
+      "day": 7,
+      "unreached": 0,
+      "minutes": 32.5
+     },
+     "epic": {
+      "day": 41,
+      "unreached": 0,
+      "minutes": 216.5
+     },
+     "upgLv2": {
+      "day": 56,
+      "unreached": 0,
+      "minutes": 291.5
+     },
+     "upgLv3": {
+      "day": 80,
+      "unreached": 0,
+      "minutes": 407
+     },
+     "legendary": {
+      "day": 174,
+      "unreached": 0,
+      "minutes": 900.8
+     },
+     "mythic": {
+      "day": 9999,
+      "unreached": 0.8833,
+      "minutes": 9999
+     },
+     "themeForest": {
+      "day": 63,
+      "unreached": 0,
+      "minutes": 336.5
+     },
+     "themeSakura": {
+      "day": 172,
+      "unreached": 0,
+      "minutes": 890.3
+     },
+     "saveEpic": {
+      "day": 27,
+      "unreached": 0,
+      "minutes": 140
+     },
+     "saveLegendary": {
+      "day": 81,
+      "unreached": 0,
+      "minutes": 425.5
+     },
+     "saveMythic": {
+      "day": 224,
+      "unreached": 0,
+      "minutes": 1162
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 290.5,
+      "p50": 220
+     },
+     "30": {
+      "mean": 1117,
+      "p50": 1186
+     },
+     "90": {
+      "mean": 795,
+      "p50": 734
+     },
+     "365": {
+      "mean": 7322,
+      "p50": 7803
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 16.93,
+      "p50": 13
+     },
+     "30": {
+      "mean": 64.4,
+      "p50": 64
+     },
+     "90": {
+      "mean": 74.48,
+      "p50": 62
+     },
+     "365": {
+      "mean": 318.5,
+      "p50": 329
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 1.658,
+      "p50": 2
+     },
+     "30": {
+      "mean": 2.075,
+      "p50": 2
+     },
+     "90": {
+      "mean": 3.992,
+      "p50": 4
+     },
+     "365": {
+      "mean": 5.133,
+      "p50": 5
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 75.72,
+      "p10": 69,
+      "p25": 72,
+      "p50": 75,
+      "p75": 80,
+      "p90": 83,
+      "ci95": [
+       74.64,
+       76.79
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 44.08,
+      "p10": 37,
+      "p25": 40,
+      "p50": 44,
+      "p75": 48,
+      "p90": 51,
+      "ci95": [
+       43.05,
+       45.11
+      ]
+     },
+     "spent": {
+      "buy": 47.92,
+      "upg": 19.17,
+      "draw": 16875,
+      "gemsBuy": 212.8
+     },
+     "balance": {
+      "7": {
+       "mean": 141.3,
+       "p50": 147
+      },
+      "30": {
+       "mean": 133.7,
+       "p50": 133
+      },
+      "90": {
+       "mean": 136.4,
+       "p50": 142
+      },
+      "365": {
+       "mean": 156.8,
+       "p50": 165
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 3.275,
+       "p50": 3
+      },
+      "30": {
+       "mean": 7.967,
+       "p50": 8
+      },
+      "90": {
+       "mean": 17.25,
+       "p50": 17
+      },
+      "365": {
+       "mean": 34.73,
+       "p50": 35
+      }
+     },
+     "days": {
+      "rare": 20,
+      "epic": 86,
+      "legendary": 9999,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "m10",
+    "label": "하루 10분(1~2판)",
+    "weight": 0.1,
+    "perHour": 510.9,
+    "collector": {
+     "7": 6,
+     "28": 17,
+     "90": 45,
+     "365": 102
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 12,
+     "28": 23,
+     "90": 50,
+     "365": 104
+    },
+    "coinsDay": {
+     "1": 395.2,
+     "7": 938.6,
+     "28": 2421,
+     "90": 6399,
+     "365": 22230
+    },
+    "gemsDay": {
+     "7": 36.6,
+     "28": 92.92,
+     "90": 214.4,
+     "365": 568.5
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 9
+     },
+     "rare": {
+      "day": 4,
+      "unreached": 0,
+      "minutes": 35
+     },
+     "epic": {
+      "day": 30,
+      "unreached": 0,
+      "minutes": 222.5
+     },
+     "upgLv2": {
+      "day": 44,
+      "unreached": 0,
+      "minutes": 314.5
+     },
+     "upgLv3": {
+      "day": 57,
+      "unreached": 0,
+      "minutes": 422
+     },
+     "legendary": {
+      "day": 134,
+      "unreached": 0,
+      "minutes": 964.8
+     },
+     "mythic": {
+      "day": 317,
+      "unreached": 0.03333,
+      "minutes": 2286
+     },
+     "themeForest": {
+      "day": 47,
+      "unreached": 0,
+      "minutes": 349.8
+     },
+     "themeSakura": {
+      "day": 132,
+      "unreached": 0,
+      "minutes": 948.8
+     },
+     "saveEpic": {
+      "day": 20,
+      "unreached": 0,
+      "minutes": 153
+     },
+     "saveLegendary": {
+      "day": 60,
+      "unreached": 0,
+      "minutes": 441
+     },
+     "saveMythic": {
+      "day": 169,
+      "unreached": 0,
+      "minutes": 1205
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 303.6,
+      "p50": 255
+     },
+     "30": {
+      "mean": 848.1,
+      "p50": 542
+     },
+     "90": {
+      "mean": 2003,
+      "p50": 1965
+     },
+     "365": {
+      "mean": 2726,
+      "p50": 2582
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 22.6,
+      "p50": 24
+     },
+     "30": {
+      "mean": 76.55,
+      "p50": 80
+     },
+     "90": {
+      "mean": 105.9,
+      "p50": 93
+     },
+     "365": {
+      "mean": 194,
+      "p50": 187
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 1.883,
+      "p50": 2
+     },
+     "30": {
+      "mean": 2.575,
+      "p50": 3
+     },
+     "90": {
+      "mean": 4,
+      "p50": 4
+     },
+     "365": {
+      "mean": 6.933,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 100.8,
+      "p10": 93,
+      "p25": 96,
+      "p50": 101,
+      "p75": 105,
+      "p90": 108,
+      "ci95": [
+       99.69,
+       101.9
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 65.84,
+      "p10": 58,
+      "p25": 62,
+      "p50": 66,
+      "p75": 70,
+      "p90": 73,
+      "ci95": [
+       64.76,
+       66.92
+      ]
+     },
+     "spent": {
+      "buy": 16.67,
+      "upg": 19.17,
+      "draw": 22050,
+      "gemsBuy": 207.5
+     },
+     "balance": {
+      "7": {
+       "mean": 133.2,
+       "p50": 136
+      },
+      "30": {
+       "mean": 136.4,
+       "p50": 148
+      },
+      "90": {
+       "mean": 142.3,
+       "p50": 154
+      },
+      "365": {
+       "mean": 141.7,
+       "p50": 138
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 3.9,
+       "p50": 4
+      },
+      "30": {
+       "mean": 9.85,
+       "p50": 10
+      },
+      "90": {
+       "mean": 20.63,
+       "p50": 20
+      },
+      "365": {
+       "mean": 37.99,
+       "p50": 38
+      }
+     },
+     "days": {
+      "rare": 16,
+      "epic": 70,
+      "legendary": 9999,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "m15",
+    "label": "하루 15분(2판)",
+    "weight": 0.1,
+    "perHour": 487.1,
+    "collector": {
+     "7": 8,
+     "28": 24,
+     "90": 60,
+     "365": 121
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 14,
+     "28": 30,
+     "90": 64,
+     "365": 122
+    },
+    "coinsDay": {
+     "1": 419.6,
+     "7": 1146,
+     "28": 3296,
+     "90": 9011,
+     "365": 31730
+    },
+    "gemsDay": {
+     "7": 44.33,
+     "28": 127.2,
+     "90": 295.7,
+     "365": 793.4
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 16
+     },
+     "rare": {
+      "day": 4,
+      "unreached": 0,
+      "minutes": 40
+     },
+     "epic": {
+      "day": 20,
+      "unreached": 0,
+      "minutes": 226
+     },
+     "upgLv2": {
+      "day": 28,
+      "unreached": 0,
+      "minutes": 319.5
+     },
+     "upgLv3": {
+      "day": 41,
+      "unreached": 0,
+      "minutes": 426.3
+     },
+     "legendary": {
+      "day": 88,
+      "unreached": 0,
+      "minutes": 951.5
+     },
+     "mythic": {
+      "day": 215,
+      "unreached": 0,
+      "minutes": 2316
+     },
+     "themeForest": {
+      "day": 33,
+      "unreached": 0,
+      "minutes": 354
+     },
+     "themeSakura": {
+      "day": 88,
+      "unreached": 0,
+      "minutes": 944.5
+     },
+     "saveEpic": {
+      "day": 14,
+      "unreached": 0,
+      "minutes": 158
+     },
+     "saveLegendary": {
+      "day": 41,
+      "unreached": 0,
+      "minutes": 440.5
+     },
+     "saveMythic": {
+      "day": 116,
+      "unreached": 0,
+      "minutes": 1230
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 476.2,
+      "p50": 437
+     },
+     "30": {
+      "mean": 576.3,
+      "p50": 558
+     },
+     "90": {
+      "mean": 1957,
+      "p50": 1473
+     },
+     "365": {
+      "mean": 11900,
+      "p50": 11649
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 29.46,
+      "p50": 28
+     },
+     "30": {
+      "mean": 50.47,
+      "p50": 33
+     },
+     "90": {
+      "mean": 183.7,
+      "p50": 178
+     },
+     "365": {
+      "mean": 407.4,
+      "p50": 410
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 1.95,
+      "p50": 2
+     },
+     "30": {
+      "mean": 3.592,
+      "p50": 4
+     },
+     "90": {
+      "mean": 4.592,
+      "p50": 5
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 146.8,
+      "p10": 137,
+      "p25": 142,
+      "p50": 146,
+      "p75": 152,
+      "p90": 157,
+      "ci95": [
+       145.3,
+       148.4
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 108.7,
+      "p10": 100,
+      "p25": 104,
+      "p50": 108,
+      "p75": 114,
+      "p90": 118,
+      "ci95": [
+       107.2,
+       110.2
+      ]
+     },
+     "spent": {
+      "buy": 43.33,
+      "upg": 215.6,
+      "draw": 31300,
+      "gemsBuy": 211.3
+     },
+     "balance": {
+      "7": {
+       "mean": 155.2,
+       "p50": 142
+      },
+      "30": {
+       "mean": 139.9,
+       "p50": 123
+      },
+      "90": {
+       "mean": 156.6,
+       "p50": 154
+      },
+      "365": {
+       "mean": 168.5,
+       "p50": 165
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 4.658,
+       "p50": 4
+      },
+      "30": {
+       "mean": 12.55,
+       "p50": 13
+      },
+      "90": {
+       "mean": 25.79,
+       "p50": 26
+      },
+      "365": {
+       "mean": 41.23,
+       "p50": 41
+      }
+     },
+     "days": {
+      "rare": 11,
+      "epic": 43,
+      "legendary": 9999,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "m20",
+    "label": "하루 20분(2~3판)",
+    "weight": 0.08,
+    "perHour": 449.5,
+    "collector": {
+     "7": 9,
+     "28": 28,
+     "90": 70,
+     "365": 135
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 15,
+     "28": 34,
+     "90": 73,
+     "365": 136
+    },
+    "coinsDay": {
+     "1": 466.8,
+     "7": 1285,
+     "28": 3871,
+     "90": 10970,
+     "365": 39390
+    },
+    "gemsDay": {
+     "7": 46.89,
+     "28": 145.5,
+     "90": 338.8,
+     "365": 952.4
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 17
+     },
+     "rare": {
+      "day": 3,
+      "unreached": 0,
+      "minutes": 45
+     },
+     "epic": {
+      "day": 18,
+      "unreached": 0,
+      "minutes": 247.8
+     },
+     "upgLv2": {
+      "day": 24,
+      "unreached": 0,
+      "minutes": 335
+     },
+     "upgLv3": {
+      "day": 33,
+      "unreached": 0,
+      "minutes": 456.5
+     },
+     "legendary": {
+      "day": 73,
+      "unreached": 0,
+      "minutes": 1034
+     },
+     "mythic": {
+      "day": 172,
+      "unreached": 0,
+      "minutes": 2457
+     },
+     "themeForest": {
+      "day": 27,
+      "unreached": 0,
+      "minutes": 386.3
+     },
+     "themeSakura": {
+      "day": 71,
+      "unreached": 0,
+      "minutes": 1023
+     },
+     "saveEpic": {
+      "day": 13,
+      "unreached": 0,
+      "minutes": 175.5
+     },
+     "saveLegendary": {
+      "day": 34,
+      "unreached": 0,
+      "minutes": 482
+     },
+     "saveMythic": {
+      "day": 90,
+      "unreached": 0,
+      "minutes": 1319
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 565.5,
+      "p50": 542
+     },
+     "30": {
+      "mean": 600.3,
+      "p50": 597
+     },
+     "90": {
+      "mean": 2542,
+      "p50": 2409
+     },
+     "365": {
+      "mean": 19750,
+      "p50": 19739
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 32.77,
+      "p50": 31
+     },
+     "30": {
+      "mean": 53.28,
+      "p50": 40
+     },
+     "90": {
+      "mean": 203.3,
+      "p50": 213
+     },
+     "365": {
+      "mean": 553.4,
+      "p50": 547
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 1.992,
+      "p50": 2
+     },
+     "30": {
+      "mean": 3.858,
+      "p50": 4
+     },
+     "90": {
+      "mean": 4.975,
+      "p50": 5
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 184,
+      "p10": 173,
+      "p25": 179,
+      "p50": 184,
+      "p75": 189,
+      "p90": 194,
+      "ci95": [
+       182.6,
+       185.4
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 144.3,
+      "p10": 134,
+      "p25": 140,
+      "p50": 144,
+      "p75": 149,
+      "p90": 154,
+      "ci95": [
+       142.9,
+       145.6
+      ]
+     },
+     "spent": {
+      "buy": 45,
+      "upg": 445.6,
+      "draw": 38710,
+      "gemsBuy": 221.6
+     },
+     "balance": {
+      "7": {
+       "mean": 163,
+       "p50": 151
+      },
+      "30": {
+       "mean": 171.1,
+       "p50": 157
+      },
+      "90": {
+       "mean": 177.2,
+       "p50": 174
+      },
+      "365": {
+       "mean": 194.7,
+       "p50": 186
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 5.058,
+       "p50": 5
+      },
+      "30": {
+       "mean": 14.43,
+       "p50": 14
+      },
+      "90": {
+       "mean": 28.61,
+       "p50": 28
+      },
+      "365": {
+       "mean": 42.83,
+       "p50": 43
+      }
+     },
+     "days": {
+      "rare": 10,
+      "epic": 37,
+      "legendary": 9999,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "m30",
+    "label": "하루 30분(3~4판)",
+    "weight": 0.08,
+    "perHour": 402.8,
+    "collector": {
+     "7": 11,
+     "28": 37,
+     "90": 79,
+     "365": 149
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 17,
+     "28": 42,
+     "90": 81,
+     "365": 150
+    },
+    "coinsDay": {
+     "1": 514.8,
+     "7": 1593,
+     "28": 5119,
+     "90": 13710,
+     "365": 49390
+    },
+    "gemsDay": {
+     "7": 59.95,
+     "28": 188.7,
+     "90": 400.1,
+     "365": 1123
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 24
+     },
+     "rare": {
+      "day": 2,
+      "unreached": 0,
+      "minutes": 51
+     },
+     "epic": {
+      "day": 13,
+      "unreached": 0,
+      "minutes": 265
+     },
+     "upgLv2": {
+      "day": 19,
+      "unreached": 0,
+      "minutes": 356.8
+     },
+     "upgLv3": {
+      "day": 24,
+      "unreached": 0,
+      "minutes": 486.5
+     },
+     "legendary": {
+      "day": 55,
+      "unreached": 0,
+      "minutes": 1106
+     },
+     "mythic": {
+      "day": 133,
+      "unreached": 0,
+      "minutes": 2677
+     },
+     "themeForest": {
+      "day": 20,
+      "unreached": 0,
+      "minutes": 402.3
+     },
+     "themeSakura": {
+      "day": 54,
+      "unreached": 0,
+      "minutes": 1090
+     },
+     "saveEpic": {
+      "day": 9,
+      "unreached": 0,
+      "minutes": 184
+     },
+     "saveLegendary": {
+      "day": 25,
+      "unreached": 0,
+      "minutes": 503.3
+     },
+     "saveMythic": {
+      "day": 73,
+      "unreached": 0,
+      "minutes": 1460
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 785,
+      "p50": 727
+     },
+     "30": {
+      "mean": 1081,
+      "p50": 1048
+     },
+     "90": {
+      "mean": 4878,
+      "p50": 4707
+     },
+     "365": {
+      "mean": 29670,
+      "p50": 29207
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 43.08,
+      "p50": 39
+     },
+     "30": {
+      "mean": 89.35,
+      "p50": 80
+     },
+     "90": {
+      "mean": 271.9,
+      "p50": 271
+     },
+     "365": {
+      "mean": 729.6,
+      "p50": 720
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 2.075,
+      "p50": 2
+     },
+     "30": {
+      "mean": 3.992,
+      "p50": 4
+     },
+     "90": {
+      "mean": 5.017,
+      "p50": 5
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 231.1,
+      "p10": 217,
+      "p25": 222,
+      "p50": 231,
+      "p75": 239,
+      "p90": 247,
+      "ci95": [
+       229,
+       233.2
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 190,
+      "p10": 176,
+      "p25": 182,
+      "p50": 188,
+      "p75": 198,
+      "p90": 205,
+      "ci95": [
+       187.9,
+       192
+      ]
+     },
+     "spent": {
+      "buy": 153.8,
+      "upg": 996.7,
+      "draw": 47960,
+      "gemsBuy": 437.6
+     },
+     "balance": {
+      "7": {
+       "mean": 317.8,
+       "p50": 243
+      },
+      "30": {
+       "mean": 280.7,
+       "p50": 215
+      },
+      "90": {
+       "mean": 274.5,
+       "p50": 223
+      },
+      "365": {
+       "mean": 277.1,
+       "p50": 204
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 5.725,
+       "p50": 6
+      },
+      "30": {
+       "mean": 17.52,
+       "p50": 17
+      },
+      "90": {
+       "mean": 31.41,
+       "p50": 32
+      },
+      "365": {
+       "mean": 44.74,
+       "p50": 45
+      }
+     },
+     "days": {
+      "rare": 8,
+      "epic": 25,
+      "legendary": 293,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "m45",
+    "label": "하루 45분(5판)",
+    "weight": 0.05,
+    "perHour": 372.9,
+    "collector": {
+     "7": 15,
+     "28": 48,
+     "90": 94,
+     "365": 167
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 21,
+     "28": 52,
+     "90": 96,
+     "365": 168
+    },
+    "coinsDay": {
+     "1": 616.8,
+     "7": 2114,
+     "28": 6784,
+     "90": 19460,
+     "365": 69860
+    },
+    "gemsDay": {
+     "7": 83.4,
+     "28": 239.9,
+     "90": 585.3,
+     "365": 1545
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 34.5
+     },
+     "rare": {
+      "day": 2,
+      "unreached": 0,
+      "minutes": 50.5
+     },
+     "epic": {
+      "day": 9,
+      "unreached": 0,
+      "minutes": 288
+     },
+     "upgLv2": {
+      "day": 13,
+      "unreached": 0,
+      "minutes": 409
+     },
+     "upgLv3": {
+      "day": 17,
+      "unreached": 0,
+      "minutes": 540.3
+     },
+     "legendary": {
+      "day": 38,
+      "unreached": 0,
+      "minutes": 1216
+     },
+     "mythic": {
+      "day": 91,
+      "unreached": 0,
+      "minutes": 2849
+     },
+     "themeForest": {
+      "day": 14,
+      "unreached": 0,
+      "minutes": 452
+     },
+     "themeSakura": {
+      "day": 38,
+      "unreached": 0,
+      "minutes": 1208
+     },
+     "saveEpic": {
+      "day": 6,
+      "unreached": 0,
+      "minutes": 200
+     },
+     "saveLegendary": {
+      "day": 18,
+      "unreached": 0,
+      "minutes": 560
+     },
+     "saveMythic": {
+      "day": 50,
+      "unreached": 0,
+      "minutes": 1574
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 974.2,
+      "p50": 1089
+     },
+     "30": {
+      "mean": 2651,
+      "p50": 2730
+     },
+     "90": {
+      "mean": 5676,
+      "p50": 7737
+     },
+     "365": {
+      "mean": 50270,
+      "p50": 50021
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 61.13,
+      "p50": 65
+     },
+     "30": {
+      "mean": 136.6,
+      "p50": 134
+     },
+     "90": {
+      "mean": 333.8,
+      "p50": 365
+     },
+     "365": {
+      "mean": 1143,
+      "p50": 1151
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 2.308,
+      "p50": 2
+     },
+     "30": {
+      "mean": 4.025,
+      "p50": 4
+     },
+     "90": {
+      "mean": 5.908,
+      "p50": 5
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 288.5,
+      "p10": 278,
+      "p25": 283,
+      "p50": 289,
+      "p75": 295,
+      "p90": 299,
+      "ci95": [
+       287.1,
+       290
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 247.1,
+      "p10": 236,
+      "p25": 242,
+      "p50": 247,
+      "p75": 253,
+      "p90": 258,
+      "ci95": [
+       245.6,
+       248.6
+      ]
+     },
+     "spent": {
+      "buy": 3244,
+      "upg": 1725,
+      "draw": 59050,
+      "gemsBuy": 1176
+     },
+     "balance": {
+      "7": {
+       "mean": 587.1,
+       "p50": 555
+      },
+      "30": {
+       "mean": 601.7,
+       "p50": 478
+      },
+      "90": {
+       "mean": 1306,
+       "p50": 1055
+      },
+      "365": {
+       "mean": 5841,
+       "p50": 5797
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 6.6,
+       "p50": 7
+      },
+      "30": {
+       "mean": 19.86,
+       "p50": 20
+      },
+      "90": {
+       "mean": 34.66,
+       "p50": 35
+      },
+      "365": {
+       "mean": 47.53,
+       "p50": 48
+      }
+     },
+     "days": {
+      "rare": 4,
+      "epic": 17,
+      "legendary": 73,
+      "mythic": 249
+     }
+    }
+   },
+   {
+    "id": "m60",
+    "label": "하루 1시간(7판)",
+    "weight": 0.04,
+    "perHour": 344,
+    "collector": {
+     "7": 24,
+     "28": 64,
+     "90": 115,
+     "365": 188
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 29,
+     "28": 68,
+     "90": 116,
+     "365": 188
+    },
+    "coinsDay": {
+     "1": 778.3,
+     "7": 3278,
+     "28": 9885,
+     "90": 28360,
+     "365": 99450
+    },
+    "gemsDay": {
+     "7": 135.8,
+     "28": 360.8,
+     "90": 890,
+     "365": 2177
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 51.75
+     },
+     "rare": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 61.5
+     },
+     "epic": {
+      "day": 6,
+      "unreached": 0,
+      "minutes": 268
+     },
+     "upgLv2": {
+      "day": 8,
+      "unreached": 0,
+      "minutes": 382
+     },
+     "upgLv3": {
+      "day": 11,
+      "unreached": 0,
+      "minutes": 521.5
+     },
+     "legendary": {
+      "day": 24,
+      "unreached": 0,
+      "minutes": 1173
+     },
+     "mythic": {
+      "day": 58,
+      "unreached": 0,
+      "minutes": 2827
+     },
+     "themeForest": {
+      "day": 9,
+      "unreached": 0,
+      "minutes": 425.5
+     },
+     "themeSakura": {
+      "day": 24,
+      "unreached": 0,
+      "minutes": 1193
+     },
+     "saveEpic": {
+      "day": 4,
+      "unreached": 0,
+      "minutes": 187.5
+     },
+     "saveLegendary": {
+      "day": 11,
+      "unreached": 0,
+      "minutes": 546.5
+     },
+     "saveMythic": {
+      "day": 32,
+      "unreached": 0,
+      "minutes": 1573
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 609.6,
+      "p50": 543
+     },
+     "30": {
+      "mean": 2634,
+      "p50": 2294
+     },
+     "90": {
+      "mean": 9532,
+      "p50": 9330
+     },
+     "365": {
+      "mean": 80630,
+      "p50": 80563
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 63.58,
+      "p50": 60
+     },
+     "30": {
+      "mean": 204.8,
+      "p50": 229
+     },
+     "90": {
+      "mean": 437,
+      "p50": 460
+     },
+     "365": {
+      "mean": 1724,
+      "p50": 1736
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 3.408,
+      "p50": 4
+     },
+     "30": {
+      "mean": 4.967,
+      "p50": 5
+     },
+     "90": {
+      "mean": 7,
+      "p50": 7
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 309.2,
+      "p10": 302,
+      "p25": 305,
+      "p50": 309,
+      "p75": 314,
+      "p90": 318,
+      "ci95": [
+       308,
+       310.5
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 267.9,
+      "p10": 260,
+      "p25": 263,
+      "p50": 268,
+      "p75": 273,
+      "p90": 276,
+      "ci95": [
+       266.6,
+       269.2
+      ]
+     },
+     "spent": {
+      "buy": 10970,
+      "upg": 1725,
+      "draw": 63040,
+      "gemsBuy": 730.5
+     },
+     "balance": {
+      "7": {
+       "mean": 769.5,
+       "p50": 738
+      },
+      "30": {
+       "mean": 1018,
+       "p50": 985
+      },
+      "90": {
+       "mean": 7576,
+       "p50": 7790
+      },
+      "365": {
+       "mean": 23720,
+       "p50": 22690
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 7.825,
+       "p50": 8
+      },
+      "30": {
+       "mean": 21.28,
+       "p50": 22
+      },
+      "90": {
+       "mean": 35.92,
+       "p50": 36
+      },
+      "365": {
+       "mean": 47.75,
+       "p50": 48
+      }
+     },
+     "days": {
+      "rare": 2,
+      "epic": 8,
+      "legendary": 36,
+      "mythic": 119
+     }
+    }
+   },
+   {
+    "id": "m120",
+    "label": "하루 2시간(14판)",
+    "weight": 0.02,
+    "perHour": 217.4,
+    "collector": {
+     "7": 37,
+     "28": 83,
+     "90": 137,
+     "365": 211
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 42,
+     "28": 85,
+     "90": 138,
+     "365": 211
+    },
+    "coinsDay": {
+     "1": 1135,
+     "7": 5087,
+     "28": 14970,
+     "90": 40710,
+     "365": 140100
+    },
+    "gemsDay": {
+     "7": 232.4,
+     "28": 579.2,
+     "90": 1198,
+     "365": 2614
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 104
+     },
+     "rare": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 111.3
+     },
+     "epic": {
+      "day": 3,
+      "unreached": 0,
+      "minutes": 324
+     },
+     "upgLv2": {
+      "day": 4,
+      "unreached": 0,
+      "minutes": 443.5
+     },
+     "upgLv3": {
+      "day": 6,
+      "unreached": 0,
+      "minutes": 634
+     },
+     "legendary": {
+      "day": 15,
+      "unreached": 0,
+      "minutes": 1561
+     },
+     "mythic": {
+      "day": 36,
+      "unreached": 0,
+      "minutes": 3904
+     },
+     "themeForest": {
+      "day": 5,
+      "unreached": 0,
+      "minutes": 525
+     },
+     "themeSakura": {
+      "day": 15,
+      "unreached": 0,
+      "minutes": 1592
+     },
+     "saveEpic": {
+      "day": 2,
+      "unreached": 0,
+      "minutes": 250
+     },
+     "saveLegendary": {
+      "day": 6,
+      "unreached": 0,
+      "minutes": 708.8
+     },
+     "saveMythic": {
+      "day": 20,
+      "unreached": 0,
+      "minutes": 2094
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 1064,
+      "p50": 1024
+     },
+     "30": {
+      "mean": 6780,
+      "p50": 7646
+     },
+     "90": {
+      "mean": 22370,
+      "p50": 22007
+     },
+     "365": {
+      "mean": 121700,
+      "p50": 121229
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 109.7,
+      "p50": 105
+     },
+     "30": {
+      "mean": 397.4,
+      "p50": 441
+     },
+     "90": {
+      "mean": 713.2,
+      "p50": 736
+     },
+     "365": {
+      "mean": 2130,
+      "p50": 2142
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 4,
+      "p50": 4
+     },
+     "30": {
+      "mean": 5.217,
+      "p50": 5
+     },
+     "90": {
+      "mean": 7,
+      "p50": 7
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 329,
+      "p10": 322,
+      "p25": 325,
+      "p50": 330,
+      "p75": 333,
+      "p90": 336,
+      "ci95": [
+       328,
+       330.1
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 287.9,
+      "p10": 281,
+      "p25": 284,
+      "p50": 288,
+      "p75": 292,
+      "p90": 296,
+      "ci95": [
+       286.9,
+       289
+      ]
+     },
+     "spent": {
+      "buy": 13020,
+      "upg": 1725,
+      "draw": 66800,
+      "gemsBuy": 655.4
+     },
+     "balance": {
+      "7": {
+       "mean": 542.4,
+       "p50": 486
+      },
+      "30": {
+       "mean": 5849,
+       "p50": 5944
+      },
+      "90": {
+       "mean": 8090,
+       "p50": 7958
+      },
+      "365": {
+       "mean": 58540,
+       "p50": 58573
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 9.317,
+       "p50": 9
+      },
+      "30": {
+       "mean": 22.69,
+       "p50": 23
+      },
+      "90": {
+       "mean": 38.17,
+       "p50": 38
+      },
+      "365": {
+       "mean": 47.76,
+       "p50": 48
+      }
+     },
+     "days": {
+      "rare": 1,
+      "epic": 3,
+      "legendary": 18,
+      "mythic": 53
+     }
+    }
+   },
+   {
+    "id": "m240",
+    "label": "하루 4시간 이상(28판)",
+    "weight": 0.01,
+    "perHour": 129,
+    "collector": {
+     "7": 51,
+     "28": 97,
+     "90": 152,
+     "365": 223
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 55,
+     "28": 99,
+     "90": 152,
+     "365": 223
+    },
+    "coinsDay": {
+     "1": 2042,
+     "7": 7462,
+     "28": 20500,
+     "90": 51560,
+     "365": 178400
+    },
+    "gemsDay": {
+     "7": 412.4,
+     "28": 872.2,
+     "90": 1530,
+     "365": 2901
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 210
+     },
+     "rare": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 210
+     },
+     "epic": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 321
+     },
+     "upgLv2": {
+      "day": 2,
+      "unreached": 0,
+      "minutes": 511
+     },
+     "upgLv3": {
+      "day": 3,
+      "unreached": 0,
+      "minutes": 677
+     },
+     "legendary": {
+      "day": 8,
+      "unreached": 0,
+      "minutes": 1804
+     },
+     "mythic": {
+      "day": 20,
+      "unreached": 0,
+      "minutes": 4610
+     },
+     "themeForest": {
+      "day": 3,
+      "unreached": 0,
+      "minutes": 651.8
+     },
+     "themeSakura": {
+      "day": 9,
+      "unreached": 0,
+      "minutes": 2058
+     },
+     "saveEpic": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 286
+     },
+     "saveLegendary": {
+      "day": 4,
+      "unreached": 0,
+      "minutes": 857.3
+     },
+     "saveMythic": {
+      "day": 12,
+      "unreached": 0,
+      "minutes": 2651
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 3035,
+      "p50": 3443
+     },
+     "30": {
+      "mean": 5871,
+      "p50": 6437
+     },
+     "90": {
+      "mean": 35380,
+      "p50": 35733
+     },
+     "365": {
+      "mean": 162200,
+      "p50": 162113
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 178.8,
+      "p50": 209
+     },
+     "30": {
+      "mean": 291.7,
+      "p50": 273
+     },
+     "90": {
+      "mean": 901.6,
+      "p50": 892
+     },
+     "365": {
+      "mean": 2273,
+      "p50": 2251
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 4.417,
+      "p50": 4
+     },
+     "30": {
+      "mean": 7,
+      "p50": 7
+     },
+     "90": {
+      "mean": 7,
+      "p50": 7
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 347.1,
+      "p10": 342,
+      "p25": 344,
+      "p50": 347,
+      "p75": 351,
+      "p90": 352,
+      "ci95": [
+       346.3,
+       347.9
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 305.9,
+      "p10": 300,
+      "p25": 303,
+      "p50": 306,
+      "p75": 309,
+      "p90": 311,
+      "ci95": [
+       305.1,
+       306.7
+      ]
+     },
+     "spent": {
+      "buy": 12840,
+      "upg": 1725,
+      "draw": 70300,
+      "gemsBuy": 690.5
+     },
+     "balance": {
+      "7": {
+       "mean": 2107,
+       "p50": 2209
+      },
+      "30": {
+       "mean": 3445,
+       "p50": 1242
+      },
+      "90": {
+       "mean": 18170,
+       "p50": 18128
+      },
+      "365": {
+       "mean": 93530,
+       "p50": 93648
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 9.867,
+       "p50": 10
+      },
+      "30": {
+       "mean": 25.07,
+       "p50": 25
+      },
+      "90": {
+       "mean": 39.13,
+       "p50": 39
+      },
+      "365": {
+       "mean": 48.06,
+       "p50": 48
+      }
+     },
+     "days": {
+      "rare": 1,
+      "epic": 2,
+      "legendary": 8,
+      "mythic": 29
+     }
+    }
+   },
+   {
+    "id": "w1",
+    "label": "주 1회(토요일 5판)",
+    "weight": 0.05,
+    "perHour": 362.6,
+    "collector": {
+     "7": 4,
+     "28": 10,
+     "90": 25,
+     "365": 69
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 10,
+     "28": 16,
+     "90": 30,
+     "365": 72
+    },
+    "coinsDay": {
+     "1": 0,
+     "7": 660.1,
+     "28": 1402,
+     "90": 3402,
+     "365": 10790
+    },
+    "gemsDay": {
+     "7": 26.07,
+     "28": 55.61,
+     "90": 134.3,
+     "365": 327.6
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 6,
+      "unreached": 0,
+      "minutes": 37
+     },
+     "rare": {
+      "day": 13,
+      "unreached": 0,
+      "minutes": 57
+     },
+     "epic": {
+      "day": 62,
+      "unreached": 0,
+      "minutes": 314.5
+     },
+     "upgLv2": {
+      "day": 90,
+      "unreached": 0,
+      "minutes": 440
+     },
+     "upgLv3": {
+      "day": 118,
+      "unreached": 0,
+      "minutes": 610
+     },
+     "legendary": {
+      "day": 293,
+      "unreached": 0.075,
+      "minutes": 1432
+     },
+     "mythic": {
+      "day": 9999,
+      "unreached": 1,
+      "minutes": 9999
+     },
+     "themeForest": {
+      "day": 97,
+      "unreached": 0,
+      "minutes": 506.5
+     },
+     "themeSakura": {
+      "day": 286,
+      "unreached": 0.008333,
+      "minutes": 1417
+     },
+     "saveEpic": {
+      "day": 41,
+      "unreached": 0,
+      "minutes": 219.5
+     },
+     "saveLegendary": {
+      "day": 125,
+      "unreached": 0,
+      "minutes": 641
+     },
+     "saveMythic": {
+      "day": 9999,
+      "unreached": 0.625,
+      "minutes": 9999
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 304.3,
+      "p50": 206
+     },
+     "30": {
+      "mean": 720.3,
+      "p50": 689
+     },
+     "90": {
+      "mean": 581.7,
+      "p50": 509
+     },
+     "365": {
+      "mean": 2358,
+      "p50": 2167
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 13.69,
+      "p50": 10
+     },
+     "30": {
+      "mean": 38.36,
+      "p50": 36
+     },
+     "90": {
+      "mean": 49.65,
+      "p50": 36
+     },
+     "365": {
+      "mean": 207.4,
+      "p50": 209
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 1.375,
+      "p50": 1
+     },
+     "30": {
+      "mean": 2.008,
+      "p50": 2
+     },
+     "90": {
+      "mean": 3.608,
+      "p50": 4
+     },
+     "365": {
+      "mean": 4.925,
+      "p50": 5
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 42.74,
+      "p10": 39,
+      "p25": 41,
+      "p50": 43,
+      "p75": 45,
+      "p90": 46,
+      "ci95": [
+       42.27,
+       43.21
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 18.18,
+      "p10": 15,
+      "p25": 16,
+      "p50": 18,
+      "p75": 20,
+      "p90": 22,
+      "ci95": [
+       17.67,
+       18.7
+      ]
+     },
+     "spent": {
+      "buy": 296.8,
+      "upg": 325.8,
+      "draw": 9868,
+      "gemsBuy": 203.1
+     },
+     "balance": {
+      "7": {
+       "mean": 367.2,
+       "p50": 413
+      },
+      "30": {
+       "mean": 412,
+       "p50": 393
+      },
+      "90": {
+       "mean": 474.1,
+       "p50": 440
+      },
+      "365": {
+       "mean": 298.9,
+       "p50": 222
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 1.842,
+       "p50": 2
+      },
+      "30": {
+       "mean": 4.667,
+       "p50": 5
+      },
+      "90": {
+       "mean": 11.26,
+       "p50": 11
+      },
+      "365": {
+       "mean": 27.82,
+       "p50": 28
+      }
+     },
+     "days": {
+      "rare": 27,
+      "epic": 111,
+      "legendary": 9999,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "w2",
+    "label": "주 2회(수·토 4판)",
+    "weight": 0.04,
+    "perHour": 400,
+    "collector": {
+     "7": 6,
+     "28": 15,
+     "90": 39,
+     "365": 91
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 11,
+     "28": 20,
+     "90": 44,
+     "365": 93
+    },
+    "coinsDay": {
+     "1": 0,
+     "7": 815.1,
+     "28": 2054,
+     "90": 5379,
+     "365": 18020
+    },
+    "gemsDay": {
+     "7": 29.72,
+     "28": 82.13,
+     "90": 191.8,
+     "365": 522.6
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 3,
+      "unreached": 0,
+      "minutes": 27
+     },
+     "rare": {
+      "day": 6,
+      "unreached": 0,
+      "minutes": 56.5
+     },
+     "epic": {
+      "day": 38,
+      "unreached": 0,
+      "minutes": 293.5
+     },
+     "upgLv2": {
+      "day": 55,
+      "unreached": 0,
+      "minutes": 404.5
+     },
+     "upgLv3": {
+      "day": 73,
+      "unreached": 0,
+      "minutes": 540.5
+     },
+     "legendary": {
+      "day": 167,
+      "unreached": 0,
+      "minutes": 1252
+     },
+     "mythic": {
+      "day": 9999,
+      "unreached": 0.85,
+      "minutes": 9999
+     },
+     "themeForest": {
+      "day": 59,
+      "unreached": 0,
+      "minutes": 446.5
+     },
+     "themeSakura": {
+      "day": 164,
+      "unreached": 0,
+      "minutes": 1246
+     },
+     "saveEpic": {
+      "day": 27,
+      "unreached": 0,
+      "minutes": 202.5
+     },
+     "saveLegendary": {
+      "day": 76,
+      "unreached": 0,
+      "minutes": 577
+     },
+     "saveMythic": {
+      "day": 220,
+      "unreached": 0,
+      "minutes": 1645
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 315.1,
+      "p50": 264
+     },
+     "30": {
+      "mean": 1037,
+      "p50": 1177
+     },
+     "90": {
+      "mean": 1141,
+      "p50": 1054
+     },
+     "365": {
+      "mean": 7658,
+      "p50": 8578
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 16.97,
+      "p50": 13
+     },
+     "30": {
+      "mean": 65.96,
+      "p50": 69
+     },
+     "90": {
+      "mean": 82.66,
+      "p50": 73
+     },
+     "365": {
+      "mean": 366.9,
+      "p50": 390
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 1.633,
+      "p50": 2
+     },
+     "30": {
+      "mean": 2.183,
+      "p50": 2
+     },
+     "90": {
+      "mean": 4,
+      "p50": 4
+     },
+     "365": {
+      "mean": 5.267,
+      "p50": 5
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 76.11,
+      "p10": 69,
+      "p25": 72,
+      "p50": 76,
+      "p75": 80,
+      "p90": 84,
+      "ci95": [
+       75.07,
+       77.15
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 44.56,
+      "p10": 38,
+      "p25": 40,
+      "p50": 44,
+      "p75": 48,
+      "p90": 52,
+      "ci95": [
+       43.59,
+       45.53
+      ]
+     },
+     "spent": {
+      "buy": 172.3,
+      "upg": 618.1,
+      "draw": 16950,
+      "gemsBuy": 239.6
+     },
+     "balance": {
+      "7": {
+       "mean": 349.3,
+       "p50": 368
+      },
+      "30": {
+       "mean": 415.1,
+       "p50": 377
+      },
+      "90": {
+       "mean": 364.4,
+       "p50": 285
+      },
+      "365": {
+       "mean": 276.1,
+       "p50": 217
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 2.592,
+       "p50": 3
+      },
+      "30": {
+       "mean": 7.192,
+       "p50": 7
+      },
+      "90": {
+       "mean": 17.55,
+       "p50": 17
+      },
+      "365": {
+       "mean": 34.96,
+       "p50": 35
+      }
+     },
+     "days": {
+      "rare": 20,
+      "epic": 80,
+      "legendary": 9999,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "weekend",
+    "label": "주말만(토·일 6판)",
+    "weight": 0.04,
+    "perHour": 378.4,
+    "collector": {
+     "7": 7,
+     "28": 21,
+     "90": 52,
+     "365": 112
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 13,
+     "28": 27,
+     "90": 56,
+     "365": 114
+    },
+    "coinsDay": {
+     "1": 0,
+     "7": 1009,
+     "28": 2891,
+     "90": 7637,
+     "365": 27270
+    },
+    "gemsDay": {
+     "7": 39.67,
+     "28": 118.4,
+     "90": 263.1,
+     "365": 732.5
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 6,
+      "unreached": 0,
+      "minutes": 43
+     },
+     "rare": {
+      "day": 6,
+      "unreached": 0,
+      "minutes": 61.5
+     },
+     "epic": {
+      "day": 27,
+      "unreached": 0,
+      "minutes": 306
+     },
+     "upgLv2": {
+      "day": 41,
+      "unreached": 0,
+      "minutes": 430.8
+     },
+     "upgLv3": {
+      "day": 49,
+      "unreached": 0,
+      "minutes": 576
+     },
+     "legendary": {
+      "day": 111,
+      "unreached": 0,
+      "minutes": 1282
+     },
+     "mythic": {
+      "day": 251,
+      "unreached": 0,
+      "minutes": 3014
+     },
+     "themeForest": {
+      "day": 41,
+      "unreached": 0,
+      "minutes": 471.5
+     },
+     "themeSakura": {
+      "day": 111,
+      "unreached": 0,
+      "minutes": 1253
+     },
+     "saveEpic": {
+      "day": 20,
+      "unreached": 0,
+      "minutes": 220.5
+     },
+     "saveLegendary": {
+      "day": 49,
+      "unreached": 0,
+      "minutes": 587
+     },
+     "saveMythic": {
+      "day": 140,
+      "unreached": 0,
+      "minutes": 1649
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 416.9,
+      "p50": 380
+     },
+     "30": {
+      "mean": 689,
+      "p50": 502
+     },
+     "90": {
+      "mean": 2666,
+      "p50": 2883
+     },
+     "365": {
+      "mean": 7893,
+      "p50": 7797
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 23.54,
+      "p50": 23
+     },
+     "30": {
+      "mean": 70.48,
+      "p50": 81
+     },
+     "90": {
+      "mean": 167.2,
+      "p50": 153
+     },
+     "365": {
+      "mean": 316.2,
+      "p50": 337
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 1.867,
+      "p50": 2
+     },
+     "30": {
+      "mean": 3.067,
+      "p50": 3
+     },
+     "90": {
+      "mean": 4.075,
+      "p50": 4
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 92.71,
+      "p10": 89,
+      "p25": 90,
+      "p50": 93,
+      "p75": 95,
+      "p90": 97,
+      "ci95": [
+       92.1,
+       93.31
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 59.12,
+      "p10": 54,
+      "p25": 57,
+      "p50": 59,
+      "p75": 62,
+      "p90": 64,
+      "ci95": [
+       58.45,
+       59.79
+      ]
+     },
+     "spent": {
+      "buy": 1314,
+      "upg": 1725,
+      "draw": 20355,
+      "gemsBuy": 421.5
+     },
+     "balance": {
+      "7": {
+       "mean": 419,
+       "p50": 455
+      },
+      "30": {
+       "mean": 826.8,
+       "p50": 847
+      },
+      "90": {
+       "mean": 562.6,
+       "p50": 428
+      },
+      "365": {
+       "mean": 3875,
+       "p50": 3982
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 2.933,
+       "p50": 3
+      },
+      "30": {
+       "mean": 8.35,
+       "p50": 8
+      },
+      "90": {
+       "mean": 19.45,
+       "p50": 19
+      },
+      "365": {
+       "mean": 38.08,
+       "p50": 38
+      }
+     },
+     "days": {
+      "rare": 14,
+      "epic": 48,
+      "legendary": 188,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "friendN",
+    "label": "친구 대전 중심",
+    "weight": 0.03,
+    "perHour": 442.1,
+    "collector": {
+     "7": 11,
+     "28": 38,
+     "90": 85,
+     "365": 158
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 17,
+     "28": 43,
+     "90": 87,
+     "365": 159
+    },
+    "coinsDay": {
+     "1": 410.5,
+     "7": 1609,
+     "28": 5163,
+     "90": 15770,
+     "365": 58180
+    },
+    "gemsDay": {
+     "7": 74.04,
+     "28": 209.8,
+     "90": 536,
+     "365": 1427
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 36
+     },
+     "rare": {
+      "day": 2,
+      "unreached": 0,
+      "minutes": 45
+     },
+     "epic": {
+      "day": 13,
+      "unreached": 0,
+      "minutes": 270
+     },
+     "upgLv2": {
+      "day": 17,
+      "unreached": 0,
+      "minutes": 351
+     },
+     "upgLv3": {
+      "day": 24,
+      "unreached": 0,
+      "minutes": 477
+     },
+     "legendary": {
+      "day": 49,
+      "unreached": 0,
+      "minutes": 1062
+     },
+     "mythic": {
+      "day": 110,
+      "unreached": 0,
+      "minutes": 2439
+     },
+     "themeForest": {
+      "day": 20,
+      "unreached": 0,
+      "minutes": 414
+     },
+     "themeSakura": {
+      "day": 49,
+      "unreached": 0,
+      "minutes": 1071
+     },
+     "saveEpic": {
+      "day": 10,
+      "unreached": 0,
+      "minutes": 189
+     },
+     "saveLegendary": {
+      "day": 25,
+      "unreached": 0,
+      "minutes": 513
+     },
+     "saveMythic": {
+      "day": 61,
+      "unreached": 0,
+      "minutes": 1350
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 816.5,
+      "p50": 809
+     },
+     "30": {
+      "mean": 1351,
+      "p50": 1237
+     },
+     "90": {
+      "mean": 6846,
+      "p50": 7189
+     },
+     "365": {
+      "mean": 38890,
+      "p50": 38510
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 50.02,
+      "p50": 49
+     },
+     "30": {
+      "mean": 105.5,
+      "p50": 101
+     },
+     "90": {
+      "mean": 372.2,
+      "p50": 397
+     },
+     "365": {
+      "mean": 1004,
+      "p50": 1011
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 2.117,
+      "p50": 2
+     },
+     "30": {
+      "mean": 3.992,
+      "p50": 4
+     },
+     "90": {
+      "mean": 5.1,
+      "p50": 5
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 216.8,
+      "p10": 205,
+      "p25": 210,
+      "p50": 216,
+      "p75": 223,
+      "p90": 230,
+      "ci95": [
+       215,
+       218.6
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 176.9,
+      "p10": 164,
+      "p25": 170,
+      "p50": 178,
+      "p75": 184,
+      "p90": 190,
+      "ci95": [
+       175.1,
+       178.7
+      ]
+     },
+     "spent": {
+      "buy": 3506,
+      "upg": 1725,
+      "draw": 45050,
+      "gemsBuy": 1129
+     },
+     "balance": {
+      "7": {
+       "mean": 526.5,
+       "p50": 484
+      },
+      "30": {
+       "mean": 628.7,
+       "p50": 549
+      },
+      "90": {
+       "mean": 1446,
+       "p50": 1231
+      },
+      "365": {
+       "mean": 7896,
+       "p50": 7677
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 5.083,
+       "p50": 5
+      },
+      "30": {
+       "mean": 15.98,
+       "p50": 16
+      },
+      "90": {
+       "mean": 31.12,
+       "p50": 31
+      },
+      "365": {
+       "mean": 45.95,
+       "p50": 46
+      }
+     },
+     "days": {
+      "rare": 6,
+      "epic": 19,
+      "legendary": 78,
+      "mythic": 269
+     }
+    }
+   },
+   {
+    "id": "offN",
+    "label": "오프라인 중심(AI·1인·로컬)",
+    "weight": 0.03,
+    "perHour": 243.9,
+    "collector": {
+     "7": 8,
+     "28": 23,
+     "90": 58,
+     "365": 120
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 14,
+     "28": 29,
+     "90": 62,
+     "365": 121
+    },
+    "coinsDay": {
+     "1": 496.1,
+     "7": 1196,
+     "28": 3217,
+     "90": 8655,
+     "365": 30970
+    },
+    "gemsDay": {
+     "7": 31.52,
+     "28": 70.38,
+     "90": 164.1,
+     "365": 475.5
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 26
+     },
+     "rare": {
+      "day": 3,
+      "unreached": 0,
+      "minutes": 68.25
+     },
+     "epic": {
+      "day": 20,
+      "unreached": 0,
+      "minutes": 422.5
+     },
+     "upgLv2": {
+      "day": 43,
+      "unreached": 0,
+      "minutes": 914
+     },
+     "upgLv3": {
+      "day": 58,
+      "unreached": 0,
+      "minutes": 1204
+     },
+     "legendary": {
+      "day": 110,
+      "unreached": 0,
+      "minutes": 2339
+     },
+     "mythic": {
+      "day": 247,
+      "unreached": 0,
+      "minutes": 5151
+     },
+     "themeForest": {
+      "day": 33,
+      "unreached": 0,
+      "minutes": 694.8
+     },
+     "themeSakura": {
+      "day": 91,
+      "unreached": 0,
+      "minutes": 1899
+     },
+     "saveEpic": {
+      "day": 14,
+      "unreached": 0,
+      "minutes": 282.5
+     },
+     "saveLegendary": {
+      "day": 41,
+      "unreached": 0,
+      "minutes": 866.5
+     },
+     "saveMythic": {
+      "day": 120,
+      "unreached": 0,
+      "minutes": 2510
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 480.1,
+      "p50": 480
+     },
+     "30": {
+      "mean": 840.7,
+      "p50": 896
+     },
+     "90": {
+      "mean": 2839,
+      "p50": 2932
+     },
+     "365": {
+      "mean": 9733,
+      "p50": 9756
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 18.52,
+      "p50": 15
+     },
+     "30": {
+      "mean": 59.19,
+      "p50": 57
+     },
+     "90": {
+      "mean": 139.4,
+      "p50": 151
+     },
+     "365": {
+      "mean": 183,
+      "p50": 196
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 1.975,
+      "p50": 2
+     },
+     "30": {
+      "mean": 3,
+      "p50": 3
+     },
+     "90": {
+      "mean": 4.025,
+      "p50": 4
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 143.6,
+      "p10": 135,
+      "p25": 140,
+      "p50": 144,
+      "p75": 150,
+      "p90": 153,
+      "ci95": [
+       142.4,
+       144.9
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 105.4,
+      "p10": 96,
+      "p25": 101,
+      "p50": 106,
+      "p75": 110,
+      "p90": 114,
+      "ci95": [
+       104.2,
+       106.6
+      ]
+     },
+     "spent": {
+      "buy": 31.25,
+      "upg": 76.67,
+      "draw": 30690,
+      "gemsBuy": 184.5
+     },
+     "balance": {
+      "7": {
+       "mean": 150.7,
+       "p50": 165
+      },
+      "30": {
+       "mean": 129.3,
+       "p50": 120
+      },
+      "90": {
+       "mean": 149.2,
+       "p50": 156
+      },
+      "365": {
+       "mean": 168.9,
+       "p50": 169
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 4.742,
+       "p50": 5
+      },
+      "30": {
+       "mean": 12.35,
+       "p50": 12
+      },
+      "90": {
+       "mean": 24.43,
+       "p50": 25
+      },
+      "365": {
+       "mean": 41.06,
+       "p50": 41
+      }
+     },
+     "days": {
+      "rare": 17,
+      "epic": 89,
+      "legendary": 9999,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "guest",
+    "label": "비회원(게스트 지갑)",
+    "weight": 0.03,
+    "perHour": 330,
+    "collector": {
+     "7": 8,
+     "28": 24,
+     "90": 60,
+     "365": 124
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 13,
+     "28": 30,
+     "90": 64,
+     "365": 125
+    },
+    "coinsDay": {
+     "1": 131.6,
+     "7": 1091,
+     "28": 3303,
+     "90": 9075,
+     "365": 33190
+    },
+    "gemsDay": {
+     "7": 43.03,
+     "28": 126,
+     "90": 279.9,
+     "365": 794.7
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 2,
+      "unreached": 0,
+      "minutes": 59
+     },
+     "rare": {
+      "day": 6,
+      "unreached": 0,
+      "minutes": 158
+     },
+     "epic": {
+      "day": 21,
+      "unreached": 0,
+      "minutes": 405
+     },
+     "upgLv2": {
+      "day": 31,
+      "unreached": 0,
+      "minutes": 551.5
+     },
+     "upgLv3": {
+      "day": 41,
+      "unreached": 0,
+      "minutes": 714
+     },
+     "legendary": {
+      "day": 92,
+      "unreached": 0,
+      "minutes": 1541
+     },
+     "mythic": {
+      "day": 208,
+      "unreached": 0,
+      "minutes": 3433
+     },
+     "themeForest": {
+      "day": 32,
+      "unreached": 0,
+      "minutes": 584.3
+     },
+     "themeSakura": {
+      "day": 87,
+      "unreached": 0,
+      "minutes": 1486
+     },
+     "saveEpic": {
+      "day": 14,
+      "unreached": 0,
+      "minutes": 297.5
+     },
+     "saveLegendary": {
+      "day": 41,
+      "unreached": 0,
+      "minutes": 720.5
+     },
+     "saveMythic": {
+      "day": 112,
+      "unreached": 0,
+      "minutes": 1907
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 529.1,
+      "p50": 534
+     },
+     "30": {
+      "mean": 687.3,
+      "p50": 618
+     },
+     "90": {
+      "mean": 2353,
+      "p50": 2486
+     },
+     "365": {
+      "mean": 13380,
+      "p50": 13099
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 32.03,
+      "p50": 31
+     },
+     "30": {
+      "mean": 57.88,
+      "p50": 58
+     },
+     "90": {
+      "mean": 180.2,
+      "p50": 172
+     },
+     "365": {
+      "mean": 407.2,
+      "p50": 410
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 1.7,
+      "p50": 2
+     },
+     "30": {
+      "mean": 3.475,
+      "p50": 4
+     },
+     "90": {
+      "mean": 4.475,
+      "p50": 4
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 151.5,
+      "p10": 141,
+      "p25": 145,
+      "p50": 151,
+      "p75": 158,
+      "p90": 165,
+      "ci95": [
+       149.8,
+       153.3
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 113.1,
+      "p10": 103,
+      "p25": 107,
+      "p50": 113,
+      "p75": 118,
+      "p90": 125,
+      "ci95": [
+       111.4,
+       114.8
+      ]
+     },
+     "spent": {
+      "buy": 132.1,
+      "upg": 546.3,
+      "draw": 32250,
+      "gemsBuy": 212.3
+     },
+     "balance": {
+      "7": {
+       "mean": 204.2,
+       "p50": 172
+      },
+      "30": {
+       "mean": 218.2,
+       "p50": 183
+      },
+      "90": {
+       "mean": 178.1,
+       "p50": 170
+      },
+      "365": {
+       "mean": 267,
+       "p50": 218
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 4.158,
+       "p50": 4
+      },
+      "30": {
+       "mean": 12.46,
+       "p50": 13
+      },
+      "90": {
+       "mean": 25.58,
+       "p50": 26
+      },
+      "365": {
+       "mean": 41.59,
+       "p50": 42
+      }
+     },
+     "days": {
+      "rare": 13,
+      "epic": 44,
+      "legendary": 9999,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "returning",
+    "label": "장기 미접속 후 복귀(기존 계정)",
+    "weight": 0,
+    "perHour": 410.8,
+    "collector": {
+     "7": 8,
+     "28": 31,
+     "90": 70,
+     "365": 136
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 14,
+     "28": 37,
+     "90": 73,
+     "365": 137
+    },
+    "coinsDay": {
+     "1": 131.1,
+     "7": 1155,
+     "28": 4259,
+     "90": 11090,
+     "365": 39960
+    },
+    "gemsDay": {
+     "7": 26.17,
+     "28": 122.5,
+     "90": 297.3,
+     "365": 880.6
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 2,
+      "unreached": 0,
+      "minutes": 67
+     },
+     "rare": {
+      "day": 7,
+      "unreached": 0,
+      "minutes": 167
+     },
+     "epic": {
+      "day": 16,
+      "unreached": 0,
+      "minutes": 412.8
+     },
+     "upgLv2": {
+      "day": 27,
+      "unreached": 0,
+      "minutes": 604
+     },
+     "upgLv3": {
+      "day": 34,
+      "unreached": 0,
+      "minutes": 666
+     },
+     "legendary": {
+      "day": 77,
+      "unreached": 0,
+      "minutes": 1347
+     },
+     "mythic": {
+      "day": 174,
+      "unreached": 0,
+      "minutes": 2945
+     },
+     "themeForest": {
+      "day": 23,
+      "unreached": 0,
+      "minutes": 535.8
+     },
+     "themeSakura": {
+      "day": 71,
+      "unreached": 0,
+      "minutes": 1270
+     },
+     "saveEpic": {
+      "day": 11,
+      "unreached": 0,
+      "minutes": 285.5
+     },
+     "saveLegendary": {
+      "day": 30,
+      "unreached": 0,
+      "minutes": 653
+     },
+     "saveMythic": {
+      "day": 90,
+      "unreached": 0,
+      "minutes": 1584
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 449.2,
+      "p50": 368
+     },
+     "30": {
+      "mean": 755.5,
+      "p50": 774
+     },
+     "90": {
+      "mean": 2503,
+      "p50": 2593
+     },
+     "365": {
+      "mean": 19510,
+      "p50": 19457
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 21.17,
+      "p50": 18
+     },
+     "30": {
+      "mean": 70.28,
+      "p50": 69
+     },
+     "90": {
+      "mean": 216.6,
+      "p50": 218
+     },
+     "365": {
+      "mean": 534.4,
+      "p50": 537
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 1.767,
+      "p50": 2
+     },
+     "30": {
+      "mean": 3.667,
+      "p50": 4
+     },
+     "90": {
+      "mean": 4.825,
+      "p50": 5
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 173.5,
+      "p10": 158,
+      "p25": 165,
+      "p50": 173,
+      "p75": 183,
+      "p90": 188,
+      "ci95": [
+       171.5,
+       175.5
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 134.3,
+      "p10": 121,
+      "p25": 127,
+      "p50": 134,
+      "p75": 143,
+      "p90": 148,
+      "ci95": [
+       132.3,
+       136.2
+      ]
+     },
+     "spent": {
+      "buy": 327.5,
+      "upg": 1658,
+      "draw": 36590,
+      "gemsBuy": 441.4
+     },
+     "balance": {
+      "7": {
+       "mean": 225.7,
+       "p50": 182
+      },
+      "30": {
+       "mean": 452.8,
+       "p50": 374
+      },
+      "90": {
+       "mean": 410.8,
+       "p50": 329
+      },
+      "365": {
+       "mean": 1385,
+       "p50": 977
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 4.058,
+       "p50": 4
+      },
+      "30": {
+       "mean": 14.55,
+       "p50": 14
+      },
+      "90": {
+       "mean": 27.6,
+       "p50": 28
+      },
+      "365": {
+       "mean": 43.11,
+       "p50": 43
+      }
+     },
+     "days": {
+      "rare": 14,
+      "epic": 39,
+      "legendary": 179,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "t15_old",
+    "label": "하루 15~30분(혼합) · 기존 계정",
+    "weight": 0.3,
+    "perHour": 410.2,
+    "collector": {
+     "7": 5,
+     "28": 24,
+     "90": 70,
+     "365": 138
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 11,
+     "28": 30,
+     "90": 73,
+     "365": 139
+    },
+    "coinsDay": {
+     "1": 95.02,
+     "7": 750.6,
+     "28": 3328,
+     "90": 11170,
+     "365": 41540
+    },
+    "gemsDay": {
+     "7": 14.53,
+     "28": 74.04,
+     "90": 295,
+     "365": 853.8
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 3,
+      "unreached": 0,
+      "minutes": 58
+     },
+     "rare": {
+      "day": 9,
+      "unreached": 0,
+      "minutes": 148
+     },
+     "epic": {
+      "day": 24,
+      "unreached": 0,
+      "minutes": 398.8
+     },
+     "upgLv2": {
+      "day": 41,
+      "unreached": 0,
+      "minutes": 691
+     },
+     "upgLv3": {
+      "day": 49,
+      "unreached": 0,
+      "minutes": 842.8
+     },
+     "legendary": {
+      "day": 82,
+      "unreached": 0,
+      "minutes": 1417
+     },
+     "mythic": {
+      "day": 179,
+      "unreached": 0,
+      "minutes": 3072
+     },
+     "themeForest": {
+      "day": 31,
+      "unreached": 0,
+      "minutes": 517.5
+     },
+     "themeSakura": {
+      "day": 72,
+      "unreached": 0,
+      "minutes": 1212
+     },
+     "saveEpic": {
+      "day": 17,
+      "unreached": 0,
+      "minutes": 280
+     },
+     "saveLegendary": {
+      "day": 39,
+      "unreached": 0,
+      "minutes": 639.3
+     },
+     "saveMythic": {
+      "day": 88,
+      "unreached": 0,
+      "minutes": 1500
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 364.3,
+      "p50": 345
+     },
+     "30": {
+      "mean": 758.1,
+      "p50": 692
+     },
+     "90": {
+      "mean": 2388,
+      "p50": 2042
+     },
+     "365": {
+      "mean": 20430,
+      "p50": 20457
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 11.4,
+      "p50": 7
+     },
+     "30": {
+      "mean": 68.32,
+      "p50": 68
+     },
+     "90": {
+      "mean": 246.9,
+      "p50": 266
+     },
+     "365": {
+      "mean": 551.3,
+      "p50": 549
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 1.225,
+      "p50": 1
+     },
+     "30": {
+      "mean": 3.092,
+      "p50": 3
+     },
+     "90": {
+      "mean": 4.758,
+      "p50": 5
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 193.6,
+      "p10": 178,
+      "p25": 185,
+      "p50": 194,
+      "p75": 202,
+      "p90": 210,
+      "ci95": [
+       191.4,
+       195.8
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 153.3,
+      "p10": 139,
+      "p25": 145,
+      "p50": 153,
+      "p75": 161,
+      "p90": 170,
+      "ci95": [
+       151.2,
+       155.3
+      ]
+     },
+     "spent": {
+      "buy": 92.5,
+      "upg": 603.8,
+      "draw": 40600,
+      "gemsBuy": 214.3
+     },
+     "balance": {
+      "7": {
+       "mean": 145,
+       "p50": 139
+      },
+      "30": {
+       "mean": 199.8,
+       "p50": 182
+      },
+      "90": {
+       "mean": 225.6,
+       "p50": 185
+      },
+      "365": {
+       "mean": 244.7,
+       "p50": 201
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 2.667,
+       "p50": 3
+      },
+      "30": {
+       "mean": 12.48,
+       "p50": 12
+      },
+      "90": {
+       "mean": 28.41,
+       "p50": 28
+      },
+      "365": {
+       "mean": 43.24,
+       "p50": 43
+      }
+     },
+     "days": {
+      "rare": 24,
+      "epic": 61,
+      "legendary": 9999,
+      "mythic": 9999
+     }
+    }
+   },
+   {
+    "id": "t60_old",
+    "label": "하루 1시간(혼합) · 기존 계정",
+    "weight": 0.17,
+    "perHour": 330.6,
+    "collector": {
+     "7": 15,
+     "28": 56,
+     "90": 110,
+     "365": 186
+    },
+    "collectorWithOnboardingAndReferral": {
+     "7": 21,
+     "28": 60,
+     "90": 112,
+     "365": 187
+    },
+    "coinsDay": {
+     "1": 287.1,
+     "7": 2080,
+     "28": 8366,
+     "90": 26090,
+     "365": 97255
+    },
+    "gemsDay": {
+     "7": 48.13,
+     "28": 209.6,
+     "90": 603.2,
+     "365": 1772
+    },
+    "minutesYearMean": null,
+    "reach": {
+     "firstAny": {
+      "day": 1,
+      "unreached": 0,
+      "minutes": 76.5
+     },
+     "rare": {
+      "day": 3,
+      "unreached": 0,
+      "minutes": 177
+     },
+     "epic": {
+      "day": 9,
+      "unreached": 0,
+      "minutes": 450
+     },
+     "upgLv2": {
+      "day": 16,
+      "unreached": 0,
+      "minutes": 746.3
+     },
+     "upgLv3": {
+      "day": 19,
+      "unreached": 0,
+      "minutes": 901.5
+     },
+     "legendary": {
+      "day": 34,
+      "unreached": 0,
+      "minutes": 1662
+     },
+     "mythic": {
+      "day": 72,
+      "unreached": 0,
+      "minutes": 3474
+     },
+     "themeForest": {
+      "day": 12,
+      "unreached": 0,
+      "minutes": 585
+     },
+     "themeSakura": {
+      "day": 30,
+      "unreached": 0,
+      "minutes": 1428
+     },
+     "saveEpic": {
+      "day": 7,
+      "unreached": 0,
+      "minutes": 315.8
+     },
+     "saveLegendary": {
+      "day": 15,
+      "unreached": 0,
+      "minutes": 711
+     },
+     "saveMythic": {
+      "day": 37,
+      "unreached": 0,
+      "minutes": 1791
+     }
+    },
+    "balance": {
+     "7": {
+      "mean": 973.1,
+      "p50": 1109
+     },
+     "30": {
+      "mean": 2370,
+      "p50": 2565
+     },
+     "90": {
+      "mean": 5161,
+      "p50": 5156
+     },
+     "365": {
+      "mean": 76330,
+      "p50": 76304
+     }
+    },
+    "gemBalance": {
+     "7": {
+      "mean": 39.48,
+      "p50": 38
+     },
+     "30": {
+      "mean": 182.3,
+      "p50": 195
+     },
+     "90": {
+      "mean": 289.1,
+      "p50": 288
+     },
+     "365": {
+      "mean": 1458,
+      "p50": 1457
+     }
+    },
+    "owned": {
+     "7": {
+      "mean": 2.15,
+      "p50": 2
+     },
+     "30": {
+      "mean": 4.258,
+      "p50": 4
+     },
+     "90": {
+      "mean": 7,
+      "p50": 7
+     },
+     "365": {
+      "mean": 7,
+      "p50": 7
+     }
+    },
+    "drawer": {
+     "draws": {
+      "n": 120,
+      "mean": 309.1,
+      "p10": 301,
+      "p25": 306,
+      "p50": 310,
+      "p75": 313,
+      "p90": 316,
+      "ci95": [
+       308,
+       310.1
+      ]
+     },
+     "dups": {
+      "n": 120,
+      "mean": 267.4,
+      "p10": 261,
+      "p25": 264,
+      "p50": 267,
+      "p75": 272,
+      "p90": 275,
+      "ci95": [
+       266.3,
+       268.5
+      ]
+     },
+     "spent": {
+      "buy": 11760,
+      "upg": 1725,
+      "draw": 63000,
+      "gemsBuy": 633.1
+     },
+     "balance": {
+      "7": {
+       "mean": 429.3,
+       "p50": 387
+      },
+      "30": {
+       "mean": 598,
+       "p50": 501
+      },
+      "90": {
+       "mean": 5534,
+       "p50": 5618
+      },
+      "365": {
+       "mean": 20770,
+       "p50": 19896
+      }
+     },
+     "owned": {
+      "7": {
+       "mean": 6.15,
+       "p50": 6
+      },
+      "30": {
+       "mean": 20.69,
+       "p50": 21
+      },
+      "90": {
+       "mean": 35.73,
+       "p50": 35
+      },
+      "365": {
+       "mean": 47.67,
+       "p50": 48
+      }
+     },
+     "days": {
+      "rare": 7,
+      "epic": 17,
+      "legendary": 61,
+      "mythic": 145
+     }
+    }
+   }
+  ]
+ }
+}

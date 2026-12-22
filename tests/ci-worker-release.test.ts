@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { FILE_LINE_GUARDS, GUARDED, authRegions, PAYOUT_CODE, POLICY_SWITCHES, RELEASE_CONTROLS, additiveMigration, configChange, deployedCommit, destructiveStorageLine, planRelease, releaseRun, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
+import { FILE_LINE_GUARDS, GUARDED, authRegions, PAYOUT_CODE, POLICY_SWITCHES, RELEASE_CONTROLS, additiveMigration, configChange, deployedCommit, destructiveStorageLine, planRelease, releaseRun, tomlVars, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
 // @ts-expect-error plain ESM script without types
 import { releaseLock, reconcilable, diagnoseLock, LockReadError, LOCK_STEP, MAX_PAGES, PER_PAGE } from "../scripts/ci/worker-release-lock.mjs";
 // @ts-expect-error plain ESM script without types
@@ -131,7 +131,7 @@ describe("release plan", () => {
       // a data-deleting switch default flipped in code (FRIEND_RESIDUE_CLEANUP is a guarded variable)
       ['env.FRIEND_RESIDUE_CLEANUP : "off")', 'env.FRIEND_RESIDUE_CLEANUP : "on")'],
       // payout sources or the retention policy overridden where the engine is wired
-      ["this.grants = new RewardGrants(this.econSql(), this.econ);", "this.grants = new RewardGrants(this.econSql(), this.econ, { enabled: new Set(GRANT_SOURCES) });"],
+      ["this.grants = new RewardGrants(this.econSql(), this.econ, { enabled: this.grantSources() });", "this.grants = new RewardGrants(this.econSql(), this.econ, { enabled: new Set(GRANT_SOURCES) });"],
       ["this.retention = new RetentionStore(this.econSql(), this.grants);", "this.retention = new RetentionStore(this.econSql(), this.grants, CUSTOM);"],
       // a payout switch read differently (the policy gate assumes `=== "on"`)
       ['return this.env.ECONOMY === "on";', 'return this.env.ECONOMY !== "off";'],
@@ -384,8 +384,39 @@ describe("policy gate (D-143)", () => {
   it("stops an unapproved policy fingerprint and an unapproved switch", () => {
     expect(checkPolicy({ ...snapA, rewards: { fingerprint: fp("9") } }, vars(), ledgerA()).problems).toEqual([`rewards policy ${fp("9").slice(0, 12)} is not approved`]);
     expect(checkPolicy({ ...snapA, draw: { fingerprint: fp("9") } }, vars(), ledgerA()).problems).toEqual([`draw policy ${fp("9").slice(0, 12)} is not approved`]);
-    for (const [name, value] of [["ADMIN_WRITES", "on"], ["MAILBOX", "on"], ["ADMIN_REWARD_POLICY", "v1"], ["FEEDBACK_BOARD", "on"], ["NOTICES", "on"], ["GUEST_WALLET", "on"], ["OFFLINE_REWARDS", "on"]]) {
+    for (const [name, value] of [["ADMIN_WRITES", "on"], ["MAILBOX", "on"], ["ADMIN_REWARD_POLICY", "v1"], ["FEEDBACK_BOARD", "on"], ["NOTICES", "on"], ["GUEST_WALLET", "on"], ["OFFLINE_REWARDS", "on"], ["PLAY_STATS", "on"]]) {
       expect(checkPolicy(snapA, vars({ [name]: value }), ledgerA()).problems, name).toContain(`${name}=${JSON.stringify(value)} is not approved`);
+    }
+  });
+  it("D-1478: PLAY_STATS (personal-data intake) is a policy switch: on needs owner approval evidence, off is always allowed", () => {
+    // outside the automatic allow-list a plain variable used to ride the automatic path; the gate now stops it
+    const l = ledgerA();
+    expect(checkPolicy(snapA, vars({ PLAY_STATS: "on" }), l).problems).toContain('PLAY_STATS="on" is not approved');
+    expect(checkPolicy(snapA, vars({ PLAY_STATS: "off" }), l)).toMatchObject({ ok: true });
+    expect(checkPolicy(snapA, vars({ PLAY_STATS: "" }), l)).toMatchObject({ ok: true });
+    l.vars.PLAY_STATS = [entry({ value: "on", by: "claude", status: "proposed" })];
+    const ownerOnly = (_k: string, _n: string, e: unknown) => (e as Entry).by === "owner";
+    expect(checkPolicy(snapA, vars({ PLAY_STATS: "on" }), l, ownerOnly).problems).toContain('PLAY_STATS="on" is in the ledger without owner approval evidence');
+    expect(checkPolicy(snapA, vars({ PLAY_STATS: "on" }), l)).toMatchObject({ ok: true });
+    // lines of Worker code that read the switch are guarded lines (manual release), the file stays automatic otherwise
+    const inputs = ["worker/src/new.ts"];
+    const plan = (line: string) => planRelease(inputs, [...inputs], () => ({ before: "export {};\n", after: `export {};\n${line}\n` }));
+    expect(plan('const on = env.PLAY_STATS === "on";')).toMatchObject({ kind: "manual" });
+    expect(plan("const unrelated = 1;")).toMatchObject({ kind: "auto" });
+  });
+  it("D-1478: the shipped wrangler PLAY_STATS value never rides the automatic path without owner approval evidence", async () => {
+    const shipped = tomlVars(readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8"));
+    const real = JSON.parse(readFileSync(join(ROOT, LEDGER), "utf8"));
+    expect(ledgerProblems(real)).toEqual([]);
+    const snapshot = await policySnapshot();
+    const claudeOnly = (_k: string, _n: string, e: unknown) => (e as Entry).by === "owner";
+    const res = checkPolicy(snapshot, shipped ?? new Map(), real, claudeOnly);
+    if (shipped?.get("PLAY_STATS") === "on") {
+      // switched on: a Claude-written entry is not evidence, so the release is held for the manual Worker approval
+      expect(res.problems).toContain('PLAY_STATS="on" is in the ledger without owner approval evidence');
+      expect((real.vars.PLAY_STATS ?? []).map((e: Entry) => e.value)).toContain("on");
+    } else {
+      expect(res.problems.filter((p: string) => p.startsWith("PLAY_STATS"))).toEqual([]);
     }
   });
   it("D-219: an entry counts only with owner approval evidence; Claude may only propose", () => {
@@ -434,7 +465,7 @@ describe("policy gate (D-143)", () => {
   });
   it("canonical JSON ignores key order and functions, and orders sets", () => {
     expect(canonical({ b: 1, a: new Set(["y", "x"]), f: () => 1 })).toBe(canonical({ a: new Set(["x", "y"]), b: 1 }));
-    expect(Object.keys(POLICY_VARS).sort()).toEqual(["ADMIN_REWARD_POLICY", "ADMIN_WRITES", "DICE_DRAW", "ECONOMY", "FEEDBACK_BOARD", "GUEST_WALLET", "MAILBOX", "NOTICES", "OFFLINE_REWARDS", "RETENTION"]);
+    expect(Object.keys(POLICY_VARS).sort()).toEqual(["ADMIN_REWARD_POLICY", "ADMIN_WRITES", "DICE_DRAW", "ECONOMY", "FEEDBACK_BOARD", "GUEST_WALLET", "MAILBOX", "NOTICES", "OFFLINE_REWARDS", "ONBOARDING", "PLAY_STATS", "REFERRAL", "RETENTION"]);
   });
 });
 

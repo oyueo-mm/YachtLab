@@ -422,6 +422,236 @@
     "gate": "policy-weakening",
     "text": "보호 경로 파일을 삭제함"
   },
+  "models": {
+    "_doc": "모델 독립 배정(D-1610): 작업 → 능력 등급(class) → 레지스트리의 모델. 새 모델은 registry에 한 항목(status trial)만 더하고 compare 결과로 승격·복귀한다(코드·지침 수정 없음). 근거 docs/operations/AI-RESOURCE-POLICY.md §8.",
+    "classes": {
+      "deep": {
+        "effort": "high",
+        "useFor": "복잡한 설계·보안·인증·재화·경제 어뷰징·온라인 서버 권위 상태 검증·마이그레이션·일반 모델로 안 풀린 문제"
+      },
+      "standard": {
+        "effort": "medium",
+        "useFor": "일반 기능·UI/UX·버그 수정·테스트·일반 독립 검증·코드 리뷰·통합"
+      },
+      "efficient": {
+        "effort": "low",
+        "useFor": "단순 구현·번역·마케팅 작성·데이터 분석·반복 작업·검증 끝난 PR 병합·일반 운영"
+      },
+      "light": {
+        "effort": "low",
+        "useFor": "로그 분석·문서·상태 기록·단순 정보 수집·상태 확인"
+      }
+    },
+    "selection": {
+      "deepRiskKinds": [
+        "security",
+        "auth",
+        "economy",
+        "ledger",
+        "online-server",
+        "migration",
+        "irreversible",
+        "abuse",
+        "econom",
+        "admin",
+        "online",
+        "payment",
+        "currency",
+        "reward",
+        "privacy",
+        "permission",
+        "secret",
+        "보안",
+        "인증",
+        "로그인",
+        "경제",
+        "재화",
+        "코인",
+        "보상",
+        "결제",
+        "온라인",
+        "서버",
+        "관리자",
+        "어뷰징",
+        "개인정보",
+        "권한",
+        "마이그레이션",
+        "비가역"
+      ],
+      "efficientKinds": [
+        "simple-impl",
+        "translation",
+        "marketing",
+        "data-analysis",
+        "repetitive",
+        "merge-routine"
+      ],
+      "lightKinds": [
+        "log",
+        "status",
+        "docs",
+        "info-gathering"
+      ],
+      "difficultyToDeep": "high",
+      "factors": [
+        "난이도",
+        "위험도",
+        "요구 역량(추론·도구 활용)",
+        "속도",
+        "사용량 효율"
+      ]
+    },
+    "registry": {
+      "claude-opus-5-5": {
+        "family": "opus",
+        "classes": [
+          "deep"
+        ],
+        "status": "default",
+        "rank": 1,
+        "fallback": null,
+        "since": "2026-12-12",
+        "note": "deep 등급 기준선. 이 체크아웃의 작업 기록에는 이 모델로 확인된(confirmed) 사례가 아직 없어, 5.6과의 비교는 outcome 기록이 쌓인 뒤에 가능하다"
+      },
+      "claude-opus-5-6": {
+        "family": "opus",
+        "classes": [
+          "deep"
+        ],
+        "status": "trial",
+        "rank": 2,
+        "fallback": "claude-opus-5-5",
+        "since": "2026-12-21",
+        "sources": [
+          "https://platform.claude.com/docs/en/models/overview",
+          "https://platform.claude.com/docs/en/release-notes/overview"
+        ],
+        "trial": {
+          "classes": [
+            "deep"
+          ],
+          "maxRisk": "medium",
+          "sharePct": 50,
+          "minTasks": 8,
+          "note": "보안·인증·재화·온라인 서버 검증은 승격 전에 대체하지 않고 5.5 결과의 2차 검토로만 쓴다"
+        }
+      },
+      "claude-sonnet-5-5": {
+        "family": "sonnet",
+        "classes": [
+          "standard",
+          "efficient"
+        ],
+        "status": "default",
+        "rank": 1,
+        "fallback": null,
+        "since": "2026-11-30",
+        "note": "현 기준선"
+      },
+      "claude-sonnet-5-6": {
+        "family": "sonnet",
+        "classes": [
+          "standard",
+          "efficient"
+        ],
+        "status": "trial",
+        "rank": 2,
+        "fallback": "claude-sonnet-5-5",
+        "since": "2026-12-21",
+        "sources": [
+          "https://platform.claude.com/docs/en/models/overview",
+          "https://platform.claude.com/docs/en/release-notes/overview"
+        ],
+        "trial": {
+          "classes": [
+            "efficient"
+          ],
+          "maxRisk": "low",
+          "sharePct": 50,
+          "minTasks": 8,
+          "note": "번역·마케팅·데이터 분석·반복 작업부터. 사고 항상 켜짐·기본 effort medium이라 effort를 명시한다"
+        }
+      },
+      "claude-haiku-5-5": {
+        "family": "haiku",
+        "classes": [
+          "light"
+        ],
+        "status": "default",
+        "rank": 1,
+        "fallback": null,
+        "since": "2026-11-30",
+        "note": "단순 정보·상태 작업"
+      },
+      "claude-fable-5-2": {
+        "family": "fable",
+        "classes": [
+          "deep"
+        ],
+        "status": "reserve",
+        "rank": 9,
+        "fallback": "claude-opus-5-5",
+        "since": "2026-12-21",
+        "note": "입력·출력 단가가 Opus 5.6의 2배(공식 모델 표): 기본 배정에 쓰지 않고 deep 등급 기본 모델이 풀지 못한 문제에 근거를 남기고 쓴다"
+      }
+    },
+    "legacyTiers": {
+      "opus-high": "deep", "opus-xhigh": "deep", "opus-medium": "deep",
+      "sonnet-medium": "standard", "sonnet-low": "efficient", "haiku-low": "light",
+      "deep": "deep", "standard": "standard", "efficient": "efficient", "light": "light"
+    },
+    "evaluation": {
+      "baselineStatus": "default",
+      "minTasks": 8,
+      "maxFailureRateDelta": 0.1,
+      "maxReworkRateDelta": 0.1,
+      "maxEscalationRateDelta": 0.15,
+      "rollbackMinTasks": 4,
+      "outcomeFields": [
+        "critical_incidents",
+        "verify_failures",
+        "rework_rounds",
+        "minutes",
+        "tokens"
+      ],
+      "criticalIncident": "후보 모델 배정 작업의 outcome.critical_incidents(보안·재화·인증 사건 수)가 1 이상이면 표본 수와 무관하게 hold"
+    },
+    "platform": {
+      "observed": "2026-12-21",
+      "levers": [
+        {
+          "lever": "프로젝트 기본 모델",
+          "who": "OWNER",
+          "applies": "새 스레드 전체",
+          "note": "총괄이 바꿀 수 없다. 기본 모델은 OWNER 설정"
+        },
+        {
+          "lever": "start_thread effort·model",
+          "who": "coordinator",
+          "applies": "새 스레드",
+          "note": "코디네이터의 start_thread model 인자는 동작한다(12-21: claude-sonnet-5-6 요청, 응답 model 값 claude-sonnet-5-6[1m], 시험 스레드가 get_session으로 실제 실행 모델 claude-sonnet-5-6 effort medium 확인, 사용자가 특정 모델을 요청했을 때만 사용). effort도 지정 가능"
+        },
+        {
+          "lever": "Agent 도구 model 별칭(sonnet·opus·haiku·fable)",
+          "who": "any thread",
+          "applies": "하위 에이전트",
+          "note": "2026-12-21 하위 에이전트 자기 보고: opus→claude-opus-5-6, sonnet→claude-sonnet-5-5. 별칭이 어느 버전을 가리키는지는 플랫폼이 정하므로 매번 확인하고, 정확한 버전 지정은 불가"
+        },
+        {
+          "lever": "switch_model·set_effort_level",
+          "who": "user only",
+          "applies": "그 세션",
+          "note": "사용자가 직접 말했을 때만"
+        },
+        {
+          "lever": "claude -p / .claude/settings.json",
+          "who": "-",
+          "applies": "클라우드 컨테이너",
+          "note": "2026-12-21 컨테이너 안 Claude Code 로그인 안 됨: 별칭·버전 시험 불가"
+        }
+      ]
+    }
+  },
   "judgment": {
     "_": "D-1538 조사·판단·문제 해결 품질(OWNER 12-17 11:24Z, 출발 사례 H-021 YouTube API 정책 오판). 판단 기록(judgment) 검사 규칙: 사실·추정 구분, 근거의 최신성·변경 이력·교차 검증, 불가능 판단의 대체 경로·독립 재검토.",
     "kinds": [

@@ -1,3 +1,4 @@
+import { getLocale } from "../i18n/locale";
 import { EmoteFace } from "./EmoteGlyph";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
@@ -223,7 +224,7 @@ export function SocialDock({ chat, look = GUEST_LOOK, online, transport, names =
   // one font size per row; the popup's wider cells get their own
   const lay = (items: SocialItem[], inner: number) => {
     const chats = items.filter((i) => i.kind === "chat");
-    const { font, labels } = layoutLabels(chats.map((c) => c.text), inner, chats.map((c) => quickShort[c.id]));
+    const { font, labels } = layoutLabels(chats.map((c) => c.text), inner, chats.map((c) => (getLocale() === "ko" ? quickShort[c.id] : undefined)));
     return { font: inner > 0 ? font : undefined, byId: new Map(chats.map((c, i) => [c.id, labels[i]])) };
   };
   const barLay = lay(quick, barInner);

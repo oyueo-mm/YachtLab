@@ -1,0 +1,58 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "REFERRAL-1",
+  "goal": "OWNER 12-21: 친구 추천 보상 양쪽 500코인(정상 친구 대전 인정, 다계정·담합 방지, 부분 실패 중복 지급 검증)",
+  "cycle": "OWNER-12-21",
+  "track": "F 경제",
+  "status": "done",
+  "thread": "Build rewarded new-player onboarding missions",
+  "branch": "claude/project-thread-m9001t",
+  "prs": [
+    770
+  ],
+  "head": null,
+  "last_success_step": "구현(기본 꺼짐)·시험 완료, PR 대기",
+  "tests": [
+    {
+      "name": "npx vitest run tests/referral-worker.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "npx tsc (앱·worker)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "ONBOARDING-1"
+  ],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "정상 친구 대전 인정, 경기 품질·초대자 한도·자격으로 어뷰징 통제, 별도 스위치 REFERRAL, 기본 꺼짐",
+      "why": "OWNER 12-21 지시, 부분 실패 시 결정적 키로 중복 지급 방지",
+      "ref": "docs/economy/REFERRAL-1.md, D-1503"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "활성화는 ACTIVATE-ONB-REF-1",
+      "state": "pending"
+    }
+  ],
+  "next_steps": [
+    "PR 생성",
+    "독립 검증 요청"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "effort": "medium",
+    "model": "claude-sonnet-5-5",
+    "verified": "unverifiable",
+    "rationale": "일반 개발(경제 시뮬레이션·Worker 구현)"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-21T08:59:01Z"
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ACTIVATE-ONB-REF-1",
+  "goal": "온보딩·친구 추천 활성화 준비: 초대받은 사람 지급을 초대자 슬롯에 묶고 ONBOARDING·REFERRAL 정책 기록·변수 제안",
+  "cycle": "OWNER-12-21",
+  "track": "F 경제",
+  "status": "review",
+  "thread": "Build rewarded new-player onboarding missions",
+  "branch": "claude/project-thread-m9001t",
+  "prs": [772],
+  "head": null,
+  "last_success_step": "구현·시험 완료, PR 대기",
+  "tests": [
+    {
+      "name": "npx vitest run tests/referral-worker.test.ts tests/ci-worker-release.test.ts",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "ONBOARDING-1",
+    "REFERRAL-1"
+  ],
+  "remaining": [
+    "독립 검증(high: wrangler 변수·정책 승인 기록·지급 구현)",
+    "수동 Worker 승인(정책 기록 승인 = 활성화)"
+  ],
+  "decisions": [
+    {
+      "what": "초대받은 사람 500코인은 초대자 슬롯 확정 때만 지급(일일 한도는 보류, 총 한도 소진은 양쪽 미지급)",
+      "why": "한 코드 공유 다계정의 무상한 지급 차단(보안 검증 권고)",
+      "ref": "docs/economy/REFERRAL-1.md"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "ONBOARDING·REFERRAL=on 정책 기록 수동 승인",
+      "state": "pending"
+    }
+  ],
+  "next_steps": [
+    "PR 생성",
+    "독립 검증 요청",
+    "OWNER에게 승인 링크 한 번에 요청(코디네이터)"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "effort": "medium",
+    "model": "claude-sonnet-5-5",
+    "verified": "unverifiable",
+    "rationale": "일반 개발(경제 시뮬레이션·Worker 구현)"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-21T08:59:01Z"
+}

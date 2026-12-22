@@ -28,7 +28,8 @@ export const STATUSES = ["planned", "in_progress", "blocked", "review", "done", 
 export const ACTIVE = new Set(["planned", "in_progress", "blocked", "review"]);
 export const APPROVAL_STATES = ["not_needed", "pending", "approved", "rejected"];
 export const TEST_RESULTS = ["pass", "fail", "skipped", "not_run"];
-export const MODEL_TIERS = ["opus-high", "opus-xhigh", "opus-medium", "sonnet-medium", "sonnet-low", "haiku-low"];
+// Legacy names stay valid for old records; new records use the model-independent classes of harness/policy.json `models` (D-1610).
+export const MODEL_TIERS = ["opus-high", "opus-xhigh", "opus-medium", "sonnet-medium", "sonnet-low", "haiku-low", "deep", "standard", "efficient", "light"];
 export const MODEL_VERIFIED = ["confirmed", "unverifiable", "mismatch"];
 export const USAGE_STATES = ["ok", "warning", "limit", "unknown"];
 export const RISK_LEVELS = ["low", "medium", "high"];
@@ -96,6 +97,7 @@ export function validate(record, file = null, now = Date.now()) {
       if (!MODEL_VERIFIED.includes(a.verified)) p.push(`model_assignment.verified must be one of ${MODEL_VERIFIED.join(", ")}`);
       if (a.risk !== undefined && !RISK_LEVELS.includes(a.risk)) p.push(`model_assignment.risk must be one of ${RISK_LEVELS.join(", ")}`);
       if (a.usage_state !== undefined && !USAGE_STATES.includes(a.usage_state)) p.push(`model_assignment.usage_state must be one of ${USAGE_STATES.join(", ")}`);
+      if (a.outcome !== undefined && (!a.outcome || typeof a.outcome !== "object" || Array.isArray(a.outcome) || Object.entries(a.outcome).some(([k, v]) => !["verify_failures", "rework_rounds", "minutes", "tokens", "critical_incidents"].includes(k) || !Number.isFinite(v) || v < 0))) p.push("model_assignment.outcome allows only non-negative numbers: verify_failures, rework_rounds, minutes, tokens, critical_incidents");
       if (a.escalations !== undefined && (!Array.isArray(a.escalations) || !a.escalations.every((e) => e && isStr(e.from) && isStr(e.to) && isStr(e.why)))) p.push("model_assignment.escalations needs {from, to, why}");
     }
   }

@@ -3,7 +3,8 @@ import type { PrivateProfile } from "../account";
 import type { SessionUser } from "../accounts-api";
 import { adminRewardPolicy } from "../grants";
 import { ACTION_KINDS, CONFIRM_ISSUANCE_AT, GRANT_CAPS, can, permissionsOf, type ActionKind, type AdminSettings, type Permission, type Role } from "./roles";
-import { CODE_NO_END, cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
+import { CODE_NO_END, STATS_TOKEN_DEFAULT_DAYS, STATS_TOKEN_MAX, STATS_TOKEN_MAX_DAYS, cleanText, type DeliverResult, type InboxItem, type RewardPayload, type SanctionPayload, type SuggestionRewardPayload } from "./store";
+import { compactReport, isReportView, selectView } from "../../../src/admin/report/shape";
 import { buildReport, SECTIONS, type PlayInput, type Section, type ActDay } from "./report";
 import { economyStats, endStats, itemStats, ledgerStats, matchStats, matchingStats, payoutStats, quality, questStats, summary, systemStats, type DayCounters, type LedgerReport } from "./stats";
 import type { InboxView } from "./member";
@@ -110,6 +111,9 @@ type Reply = (status: number, body: unknown) => Response;
 
 /** SEC-1 2차 INT-1: the shared limited reader (declared length AND streamed bytes), never the unbounded body readers. */
 const readJson = (request: Request, max: number = BODY_LIMITS.admin): Promise<Record<string, unknown>> => readJsonObject(request, max);
+/** STATS-TOKEN-1 call limits (per token). */
+export const STATS_TOKEN_PER_DAY = 200;
+export const STATS_TOKEN_PER_MINUTE = 12;
 const bearer = (request: Request) => (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
 const days = (url: URL, def = 14) => Math.max(1, Math.min(120, Math.floor(Number(url.searchParams.get("days") ?? def)) || def));
 /**
@@ -183,6 +187,48 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       if (e instanceof PasskeyError) return bad(e.reason);
       throw e;
     }
+  };
+  /**
+   * ADMIN-REPORT-1 / STATS-TOKEN-1: the aggregate report, built the same way for an admin session and for a statistics token.
+   * `audit` is the caller's own audit writer (session actor or token id). Nothing here reads or returns a per-person row.
+   */
+  const serveReport = async (audit: (action: string, result: string, target: string, detail: unknown) => Promise<unknown>): Promise<Response> => {
+    const r = statsRange(url, now, 30);
+    const asked = (url.searchParams.get("sections") ?? "").split(",").filter((x): x is Section => (SECTIONS as readonly string[]).includes(x));
+    const sections = asked.length ? SECTIONS.filter((s) => asked.includes(s)) : [...SECTIONS];
+    const compare = url.searchParams.get("compare") !== "0";
+    const [hub, prevHub, activity, ledger, usage, play, search, web] = await Promise.all([
+      b.hubRange ? b.hubRange(r.from, r.to) : b.hubReport(r.len),
+      compare && b.hubRange ? b.hubRange(r.prevFrom, r.prevTo).catch(() => null) : Promise.resolve(null),
+      b.admin.op<{ days: ActDay[]; indexedMembers?: number; since?: string | null }>("activityRange", r.prevFrom, r.to).catch(() => null),
+      b.admin.op<LedgerReport>("ledgerReport", r.prevFrom, r.to).catch(() => null),
+      b.usage().catch(() => null),
+      (async (): Promise<PlayInput> => {
+        if (!b.playStats) return { status: "off", rows: [] };
+        const lo = isoDate(Math.max(compare ? r.prevFrom : r.from, r.to - 91));
+        const sum = (await b.playStats(lo, isoDate(r.to)).catch(() => undefined)) as { rows?: { day: string; key: string; n: number }[]; keptFrom?: string } | null | undefined;
+        return sum ? { status: "ok", rows: sum.rows ?? [], keptFrom: sum.keptFrom ?? null, clamped: (compare ? r.prevFrom : r.from) < r.to - 91 } : { status: "failed", rows: [] };
+      })(),
+      b.searchConsole ? b.searchConsole().catch(() => null) : Promise.resolve(null),
+      b.webAnalytics ? b.webAnalytics().catch(() => null) : Promise.resolve(null),
+    ]);
+    const inR = (d: string) => d >= isoDate(r.from) && d <= isoDate(r.to);
+    const days = (activity?.days ?? []) as ActDay[];
+    const pick = (rep: LedgerReport, lo: number, hi: number): LedgerReport => (rep ? { ...rep, rows: rep.rows.filter((x) => x.day >= isoDate(lo) && x.day <= isoDate(hi)) } : null);
+    const audience = (["all", "member", "guest"] as const).find((x) => x === url.searchParams.get("audience")) ?? "all";
+    const asView = url.searchParams.get("view");
+    const view = isReportView(asView) ? asView : "full";
+    const compact = url.searchParams.get("compact") === "1";
+    await audit("stats.report", "ok", "", { sections: sections.join(","), days: r.len, audience, view, compact: compact ? "1" : "0" });
+    const built = buildReport({
+      now, sections, compare, range: { from: isoDate(r.from), to: isoDate(r.to), days: r.len }, prev: { from: isoDate(r.prevFrom), to: isoDate(r.prevTo) },
+      hub: hub.days, hubPrev: prevHub ? prevHub.days : null, hourlySince: (hub as { hourlySince?: string }).hourlySince ?? null,
+      act: days.filter((x) => inR(x.day)), actPrev: compare ? days.filter((x) => !inR(x.day)) : [], indexed: activity?.indexedMembers ?? null, actSince: (activity as { since?: string | null } | null)?.since ?? null,
+      ledger: pick(ledger, r.from, r.to), ledgerPrev: compare ? pick(ledger, r.prevFrom, r.prevTo) : null, play, usage, search, web, audience,
+    });
+    // REPORT-EXPORT: same numbers, fewer tokens for the reader (summary / changes only, texts stored once)
+    const shaped = selectView(built as never, view);
+    return reply(200, compact ? compactReport(shaped) : shaped);
   };
   if (await b.limited("admin:" + b.client, 120)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
 
@@ -296,6 +342,22 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
     return reply(200, { token, role, method: method_, permissions: permissionsOf(role), writes: b.settings.writes, approval: b.settings.approval, selfApprove: b.settings.selfApprove, reauth: b.settings.reauth, reauthAt, rewardPolicy: b.settings.rewardPolicy, idleMs: b.settings.idleMs, absoluteMs: b.settings.absoluteMs, freshMs: b.settings.freshMs });
   }
 
+  /* ------------------------------------------- STATS-TOKEN-1: read-only statistics token (aggregate report only) ------------------------------------------- */
+  // A token reaches exactly this route. It carries no admin session, no role and no permission; a wrong, revoked or expired token
+  // looks like a missing route. Every use (and a rate-limited sample of failures) is written to the admin audit log.
+  if (path === "/api/admin/stats-read/report" && method === "GET") {
+    const given = bearer(request);
+    if (!given.startsWith("ystat1.")) return notFound();
+    if (await b.limited("stats-token-ip:" + b.client, 60)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    const checked = await b.admin.op<{ ok: true; id: string; label: string } | { ok: false; reason: string }>("checkStatsToken", given, now, STATS_TOKEN_PER_DAY);
+    if (!checked.ok) {
+      if (!(await b.limited("stats-token-fail:" + b.client, 20))) await b.admin.op("audit", { at: now, actor: "stats-token:-", role: "stats-token", action: "stats.token.denied", result: "denied", detail: { reason: checked.reason }, client: b.client });
+      return checked.reason === "daily-limit" ? fail(429, "RATE_LIMITED", "오늘 호출 한도를 넘었어요.") : notFound();
+    }
+    if (await b.limited("stats-token:" + checked.id, STATS_TOKEN_PER_MINUTE)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    return serveReport((action, result, target, detail) => b.admin.op("audit", { at: now, actor: "stats-token:" + checked.id, role: "stats-token", action: action + ".token", target, result, detail, client: b.client }));
+  }
+
   const token = bearer(request);
   const session = token.startsWith("a1.") ? await b.admin.op<{ userId: string; createdAt: number; reauthAt: number | null } | null>("checkSession", token, now, { idleMs: b.settings.idleMs, absoluteMs: b.settings.absoluteMs }) : null;
   const role = session ? b.settings.accounts.get(session.userId) : undefined;
@@ -319,6 +381,34 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
   const fresh = () => (reauthAt !== null && now - reauthAt <= b.settings.freshMs ? null : fail(401, "REAUTH_REQUIRED", "위험한 작업 전에는 패스키로 다시 인증해 주세요."));
   const policy = () => (b.settings.rewardPolicy ? null : fail(409, "POLICY_PENDING", "지급액 정책이 아직 승인되지 않았어요(ADMIN_REWARD_POLICY)."));
 
+  /* STATS-TOKEN-1 management: owner only; creating or revoking needs a fresh passkey login like other high-risk changes. The secret is returned once and never stored or logged. */
+  if (path === "/api/admin/stats-tokens" && method === "GET") {
+    if (role !== "owner") { await audit("denied", "forbidden", path, { need: "owner" }); return fail(403, "FORBIDDEN", "이 작업을 할 권한이 없어요."); }
+    return reply(200, { tokens: await b.admin.op("statsTokens", now), limits: { max: STATS_TOKEN_MAX, maxDays: STATS_TOKEN_MAX_DAYS, defaultDays: STATS_TOKEN_DEFAULT_DAYS, perDay: STATS_TOKEN_PER_DAY, perMinute: STATS_TOKEN_PER_MINUTE } });
+  }
+  if ((path === "/api/admin/stats-tokens" || path === "/api/admin/stats-tokens/revoke" || path === "/api/admin/stats-tokens/revoke-all") && method === "POST") {
+    if (role !== "owner") { await audit("denied", "forbidden", path, { need: "owner" }); return fail(403, "FORBIDDEN", "이 작업을 할 권한이 없어요."); }
+    const stale = fresh(); if (stale) return stale;
+    const input = await readJsonObject(request, BODY_LIMITS.adminLogin).catch(() => null);
+    if (!input) return fail(400, "INVALID", "요청 형식이 올바르지 않아요.");
+    if (path === "/api/admin/stats-tokens") {
+      const made = await b.admin.op<{ ok: true; id: string; token: string; expiresAt: number } | { ok: false; code: string }>("createStatsToken", input.label, input.days, actor, now);
+      if (!made.ok) {
+        await audit("stats.token.create", "failed", "", { code: made.code });
+        return fail(made.code === "LIMIT" ? 409 : 400, made.code, made.code === "LIMIT" ? `통계 토큰은 동시에 ${STATS_TOKEN_MAX}개까지 쓸 수 있어요. 먼저 하나를 폐기해 주세요.` : "라벨(40자 이하)과 유효 기간(1~90일)을 확인해 주세요.");
+      }
+      await audit("stats.token.create", "ok", made.id, { label: String(input.label).trim().slice(0, 40), expiresAt: made.expiresAt });
+      return reply(200, { id: made.id, token: made.token, expiresAt: made.expiresAt, note: "이 값은 지금 한 번만 보여요. 저장소·채팅·로그에 붙여 넣지 마세요." });
+    }
+    if (path === "/api/admin/stats-tokens/revoke") {
+      const done = await b.admin.op<boolean>("revokeStatsToken", input.id, now);
+      await audit("stats.token.revoke", done ? "ok" : "failed", typeof input.id === "string" ? input.id.slice(0, 20) : "");
+      return done ? reply(200, { ok: true }) : fail(404, "NOT_FOUND", "없는 토큰이에요.");
+    }
+    const n = await b.admin.op<number>("revokeAllStatsTokens", now);
+    await audit("stats.token.revoke-all", "ok", "", { revoked: n });
+    return reply(200, { ok: true, revoked: n });
+  }
   if (path === "/api/admin/logout" && method === "POST") {
     await b.admin.op("endSession", token);
     await audit("session.end", "ok");
@@ -497,35 +587,7 @@ export async function handleAdminRoute(request: Request, url: URL, b: AdminBacke
       // ADMIN-REPORT-1: one aggregate report (JSON; the console renders Markdown/CSV from it). Admin session + stats.read only, never public.
       if (path === "/api/admin/report") {
         const denied = need("stats.read"); if (denied) return denied;
-        const r = statsRange(url, now, 30);
-        const asked = (url.searchParams.get("sections") ?? "").split(",").filter((x): x is Section => (SECTIONS as readonly string[]).includes(x));
-        const sections = asked.length ? SECTIONS.filter((s) => asked.includes(s)) : [...SECTIONS];
-        const compare = url.searchParams.get("compare") !== "0";
-        const [hub, prevHub, activity, ledger, usage, play, search, web] = await Promise.all([
-          b.hubRange ? b.hubRange(r.from, r.to) : b.hubReport(r.len),
-          compare && b.hubRange ? b.hubRange(r.prevFrom, r.prevTo).catch(() => null) : Promise.resolve(null),
-          b.admin.op<{ days: ActDay[]; indexedMembers?: number; since?: string | null }>("activityRange", r.prevFrom, r.to).catch(() => null),
-          b.admin.op<LedgerReport>("ledgerReport", r.prevFrom, r.to).catch(() => null),
-          b.usage().catch(() => null),
-          (async (): Promise<PlayInput> => {
-            if (!b.playStats) return { status: "off", rows: [] };
-            const lo = isoDate(Math.max(compare ? r.prevFrom : r.from, r.to - 91));
-            const sum = (await b.playStats(lo, isoDate(r.to)).catch(() => undefined)) as { rows?: { day: string; key: string; n: number }[]; keptFrom?: string } | null | undefined;
-            return sum ? { status: "ok", rows: sum.rows ?? [], keptFrom: sum.keptFrom ?? null, clamped: (compare ? r.prevFrom : r.from) < r.to - 91 } : { status: "failed", rows: [] };
-          })(),
-          b.searchConsole ? b.searchConsole().catch(() => null) : Promise.resolve(null),
-          b.webAnalytics ? b.webAnalytics().catch(() => null) : Promise.resolve(null),
-        ]);
-        const inR = (d: string) => d >= isoDate(r.from) && d <= isoDate(r.to);
-        const days = (activity?.days ?? []) as ActDay[];
-        const pick = (rep: LedgerReport, lo: number, hi: number): LedgerReport => (rep ? { ...rep, rows: rep.rows.filter((x) => x.day >= isoDate(lo) && x.day <= isoDate(hi)) } : null);
-        await audit("stats.report", "ok", "", { sections: sections.join(","), days: r.len });
-        return reply(200, buildReport({
-          now, sections, compare, range: { from: isoDate(r.from), to: isoDate(r.to), days: r.len }, prev: { from: isoDate(r.prevFrom), to: isoDate(r.prevTo) },
-          hub: hub.days, hubPrev: prevHub ? prevHub.days : null, hourlySince: (hub as { hourlySince?: string }).hourlySince ?? null,
-          act: days.filter((x) => inR(x.day)), actPrev: compare ? days.filter((x) => !inR(x.day)) : [], indexed: activity?.indexedMembers ?? null, actSince: (activity as { since?: string | null } | null)?.since ?? null,
-          ledger: pick(ledger, r.from, r.to), ledgerPrev: compare ? pick(ledger, r.prevFrom, r.prevTo) : null, play, usage, search, web,
-        }));
+        return serveReport(audit);
       }
       if (path === "/api/admin/stats/ledger-scan") {
         const denied = need("stats.read"); if (denied) return denied;

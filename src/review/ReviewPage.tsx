@@ -1,3 +1,4 @@
+import { reportMission } from "../economy/onboarding/report";
 import { localeTag } from "../i18n/locale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBgmScene } from "../audio/useBgm";
@@ -26,6 +27,7 @@ const fmt = (value: number) => value.toFixed(2);
 export default function ReviewPage({ source, close, position }: { source: ReviewSource; close: () => void; position: { current: number } }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useBgmScene("review", 2);
+  useEffect(() => reportMission("review"), []); // ONBOARDING-1 (once per account, signed in only)
   useEffect(() => {
     const previous = document.activeElement;
     const surface = dialog.current;

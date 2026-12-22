@@ -19,7 +19,7 @@
  "src/engagement/MailboxPage.tsx": 1,
  "src/engagement/SuggestionsPage.tsx": 1,
  "src/engagement/repro.ts": 1,
- "src/engine.ts": 20,
+ "src/engine.ts": 8,
  "src/fx-texts.ts": 126,
  "src/identity/nickname.ts": 27,
  "src/legal/LegalPage.tsx": 2,

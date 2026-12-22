@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { invitedNote, inviteHeadline, inviteeTiming } from "../src/rewards/referral-copy";
+
+const stats = (o: Partial<{ paidCount: number; paidCoins: number; todayCount: number; nextAmount: number }>) => ({ paidCount: 0, paidCoins: 0, todayCount: 0, nextAmount: 500, ...o });
+
+describe("referral card wording", () => {
+  it("promises the amount the server will pay for the next invite", () => {
+    const h = inviteHeadline(stats({ nextAmount: 500 }));
+    expect(h.pays).toBe(true);
+    expect(h.chip).toContain("500");
+    expect(h.note).toContain("500");
+    expect(inviteHeadline(stats({ nextAmount: 100, paidCount: 12 })).chip).toContain("100");
+  });
+  it("says the friend's coins come with my reward, up to 14 days", () => {
+    const t = inviteeTiming(500);
+    expect(t).toContain("500");
+    expect(t).toContain("내 보상이 확정될 때");
+    expect(t).toContain("14일");
+  });
+  it("says plainly when an invite pays nothing (daily cap or limit)", () => {
+    const daily = inviteHeadline(stats({ nextAmount: 0, todayCount: 3 }));
+    expect(daily.pays).toBe(false);
+    expect(daily.note).toContain("내일");
+    const limit = inviteHeadline(stats({ nextAmount: 0, todayCount: 0, paidCount: 30 }));
+    expect(limit.pays).toBe(false);
+    expect(limit.note).toContain("보상이 없어요");
+  });
+  it("tells an invited member their coins wait for the inviter's reward", () => {
+    expect(invitedNote(null, 500)).toBeNull();
+    expect(invitedNote({ state: "pending" }, 500)).toContain("초대한 친구에게 보상이 확정되면");
+    expect(invitedNote({ state: "paid" }, 500)).toContain("받았어요");
+    expect(invitedNote({ state: "void" }, 500)).toBeNull();
+  });
+});

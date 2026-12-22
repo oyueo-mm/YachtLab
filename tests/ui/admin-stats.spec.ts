@@ -39,6 +39,7 @@ async function mock(page: Page, empty = false) {
     if (p === "/api/admin/session") return json(200, { token: ADMIN, role: "owner", permissions: ["stats.read"], writes: false, selfApprove: false, freshMs: 600000 });
     if (p === "/api/admin/overview") return json(200, { activity: { timezone: "Asia/Seoul", since: null, indexedMembers: 0, days: [] }, live: null, usage: null });
     if (p === "/api/admin/stats") return json(200, statsReply(empty));
+    if (p === "/api/admin/stats/play") return json(200, { status: "off", trust: "client-reported" });
     if (p === "/api/admin/actions") return json(200, { actions: [] });
     return json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
   });
@@ -84,4 +85,21 @@ test("admin stats: a window with no stored day shows 집계 전, not zeros", asy
   await expect(page.getByText("이 기간에는 집계된 기록이 없어요")).toBeVisible();
   await expect(page.locator(".ui-stat", { hasText: "종료 경기 ·" })).toContainText("집계 시작 전");
   await expect(page.locator(".ui-stat", { hasText: "경기 완료율" })).toContainText("집계 시작 전");
+});
+
+test("admin stats: 이용자 구분 selector (전체·비로그인·로그인) with a side-by-side summary and no mixed totals", async ({ page }) => {
+  await mock(page);
+  await page.goto(SERVER + "/admin/");
+  await page.getByRole("button", { name: "관리자 세션 시작" }).click();
+  await expect(page.getByRole("heading", { name: "서비스 개요" })).toBeVisible();
+  await adminNav(page, "경기 통계");
+  const group = page.getByRole("radiogroup", { name: "이용자 구분" });
+  await expect(group).toBeVisible();
+  await expect(page.getByText("이용자 구분 요약")).toBeVisible();
+  await expect(page.getByText("합산 안 함").first()).toBeVisible();
+  await group.getByRole("radio", { name: "비로그인", exact: true }).click();
+  await expect(page.getByText("이 화면의 서버 기록은 회원 계정 기준이에요")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/NaN|Infinity/);
+  await group.getByRole("radio", { name: "로그인", exact: true }).click();
+  await expect(page.getByText("이 화면의 서버 기록은 회원 계정 기준이에요")).toHaveCount(0);
 });

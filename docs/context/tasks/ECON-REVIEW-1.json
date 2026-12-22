@@ -1,0 +1,80 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ECON-REVIEW-1",
+  "goal": "OWNER 12-21 경제 종합 재검토: 일일·주간 획득량, 콘텐츠별 필요 시간, 보유량 분포, 구매·강화 비용, 퀘스트·업적 보상 적정성, 친구 추천 500/500 검증 기준(운영 값 변경 없음)",
+  "cycle": "OWNER-FEEDBACK-1221",
+  "track": "F 경제",
+  "status": "review",
+  "thread": "Review currency supply and content pacing",
+  "branch": "claude/project-thread-1mt6nl",
+  "prs": [
+    767
+  ],
+  "head": null,
+  "last_success_step": "라이브 정책(M3i-W30@4) 시뮬레이션 재실행·정적 분석·문서(ECON-REVIEW-1, D-1502) 작성",
+  "tests": [
+    {
+      "name": "npx tsx scripts/economy/econ3-sim.ts --allow-live --users 40 --seeds eval (PKG:LIVE@4 조합)",
+      "result": "pass"
+    },
+    {
+      "name": "npx tsx scripts/economy/econ-review-1.ts --sim <결과>",
+      "result": "pass"
+    },
+    {
+      "name": "npx vitest run tests/referral-saga-model.test.ts (추천 양쪽 지급 모델 11건)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증(문서·분석·시험, low)",
+    "경제 재평가: 이용 28일 이상 코호트 30명 이상 + 원장 대조 최신화(12-02 이후 미실행) 뒤. 12-21 읽기 확인 결과는 ECON-REVIEW-1 §6",
+    "추천 보상 구현(온보딩 스레드)이 ECON-REVIEW-1 §7 조건·한도·복구·검증 항목을 따르는지 대조"
+  ],
+  "decisions": [
+    {
+      "what": "기존 보상·가격 유지, 추천 500/500은 서버 검증 정상 완료·평생 한도(500×10+100×20, 하루 3건)·다계정 방지 조건으로 구현 제안",
+      "why": "시뮬레이션상 발행 영향 작고(10% 경로 연 +0.24%) 위험은 다계정 반복이라 한도가 통제의 핵심",
+      "ref": "docs/economy/ECON-REVIEW-1.md, D-1502"
+    },
+    {
+      "what": "초대한 사람과의 친구 대전도 정상 완료로 인정, 담합은 판의 질·한도로 통제, 양쪽 지급은 결정적 txId·금액 1회 결정",
+      "why": "OWNER 12-21 후속, 상대 조건은 제3 계정으로 우회돼 보호 효과 없이 정상 경로만 막음",
+      "ref": "docs/economy/ECON-REVIEW-1.md §7, tests/referral-saga-model.test.ts"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "추천 각 500코인·신규 미션 260코인·10보석 유지(방향)",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeYM2DUFdQJ2D1dhisqSrm9o"
+    },
+    {
+      "item": "관리자 패스키 로그인(원장 읽기)",
+      "state": "approved"
+    },
+    {
+      "item": "추천 500/500·신규 미션 260/10 유지, 기존 가격·보상 유지(원장 확인 전 변경 금지), 한도는 초기 운영값",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxe8vVvNjeZ3TgBZ5c6b2bMiB"
+    }
+  ],
+  "next_steps": [
+    "PR 리뷰·병합(문서·스크립트만)",
+    "성장 스레드에 추천 보상 한도·검증 항목 전달",
+    "OWNER 로그인 뒤 원장 지표로 §5·§8 E-5 재판정"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "effort": "medium",
+    "model": "claude-sonnet-5-5",
+    "verified": "unverifiable",
+    "rationale": "분석·문서화(운영 코드 변경 없음)"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-21T10:57:31Z"
+}

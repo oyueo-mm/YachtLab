@@ -1,0 +1,38 @@
+import { REFERRAL } from "../economy/referral/policy";
+import { tr } from "../i18n/tm";
+import type { ReferralView } from "../identity/economy-client";
+
+/** The sentences of the invite card. Pure, so the wording rules (what is promised, when it is paid) are tested. */
+
+/** What the next invite pays me, or why it pays nothing right now (0 = no reward for me and, because the friend's coins wait for my slot, none for the friend). */
+export function inviteHeadline(stats: ReferralView["stats"]): { chip: string; note: string; pays: boolean } {
+  if (stats.nextAmount > 0) {
+    return {
+      chip: tr("초대 1명당 {p0}코인", { p0: stats.nextAmount }),
+      note: tr("친구가 가입해 3분 이상·60점 이상 정상 경기를 마치면 나는 {p0}코인을 받아요.", { p0: stats.nextAmount }),
+      pays: true,
+    };
+  }
+  const daily = stats.todayCount >= REFERRAL.inviter.perDay;
+  return {
+    chip: daily ? tr("오늘은 보상 마감") : tr("보상 한도 도달"),
+    note: daily
+      ? tr("하루 {p0}명까지 보상이 나가요. 내일 초대하면 보상을 받아요.", { p0: REFERRAL.inviter.perDay })
+      : tr("초대 보상 한도에 도달했어요. 지금 초대한 친구에게는 보상이 없어요."),
+    pays: false,
+  };
+}
+
+/** When the friend's coins arrive: together with the inviter's reward, not at the friend's first match. */
+export const inviteeTiming = (inviteeCoins: number) => tr("친구의 {p0}코인은 내 보상이 확정될 때 함께 지급돼요. 길어지면 최대 14일 걸려요.", { p0: inviteeCoins });
+
+/** My own state when I was invited. */
+export function invitedNote(link: ReferralView["link"], inviteeCoins: number): string | null {
+  if (!link) return null;
+  if (link.state === "linked") return tr("초대받았어요. 정상 경기를 마치면 보상 확정을 기다려요.");
+  if (link.state === "pending") return tr("초대한 친구에게 보상이 확정되면 {p0}코인이 지급돼요.", { p0: inviteeCoins });
+  if (link.state === "paid") return tr("초대 보상 {p0}코인을 받았어요.", { p0: inviteeCoins });
+  return null;
+}
+
+export const shareMessage = () => tr("요트다이스랩에서 같이 한 판 해요. 가입 없이 바로 시작할 수 있어요.");

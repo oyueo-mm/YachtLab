@@ -99,3 +99,8 @@
   .att-cell.att-stamped > svg, .att-reveal { animation: none; }
 }
 .rewards-page .items-help { min-height: 44px; }
+
+.referral-card .referral-link { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; min-width: 0; }
+.referral-card .referral-link input { min-width: 0; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--muted); font-size: 13px; text-overflow: ellipsis; }
+.referral-card .referral-link .text-button { min-height: 36px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+@media (max-width: 380px) { .referral-card .referral-link { grid-template-columns: minmax(0, 1fr) auto; } .referral-card .referral-link input { grid-column: 1 / -1; } }

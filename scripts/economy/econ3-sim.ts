@@ -453,6 +453,8 @@ const COMBOS: Combo[] = [
   { id: "PKG:BAL-HYBRID", earn: "BAL-HYBRID", price: "P-R", upg: "U-TIER", draw: "D-250-T" },
   { id: "PKG:BAL-START-LIGHT", earn: "BAL-START-LIGHT", price: "P-CUR", upg: "U-CUR", draw: "D-CUR" },
   { id: "PKG:BAL-HYBRID-B", earn: "BAL-HYBRID", price: "P-B", upg: "U-TIER", draw: "D-250-T" },
+  // ECON-REVIEW-1 (12-21): the LIVE @4 policy as its own baseline (run with --allow-live: earn "BAL" = the live reward code, live R prices, U-TIER, tiered refunds).
+  { id: "PKG:LIVE@4", earn: "BAL", price: "P-R", upg: "U-TIER", draw: "D-250-T" },
   { id: "PKG:BAL-HYBRID-LITE", earn: "BAL-SCORE", price: "P-R", upg: "U-TIER", draw: "D-250-T" },
 ];
 

@@ -1,0 +1,59 @@
+{
+  "version": "ONB-1",
+  "maxPayout": {
+    "coins": 260,
+    "gems": 10
+  },
+  "fixed": {
+    "welcome": 500,
+    "welcomeGems": 20,
+    "first3": 150
+  },
+  "drawCost": 250,
+  "rows": [
+    {
+      "persona": "occasional",
+      "label": "가끔(주 2일)",
+      "before": 689,
+      "mission": 51,
+      "after": 740,
+      "liftPct": 7.4,
+      "gems": 20,
+      "drawsBefore": 2.8,
+      "drawsAfter": 3
+    },
+    {
+      "persona": "light",
+      "label": "가벼운(주 3일)",
+      "before": 799,
+      "mission": 94,
+      "after": 893,
+      "liftPct": 11.8,
+      "gems": 20,
+      "drawsBefore": 3.2,
+      "drawsAfter": 3.6
+    },
+    {
+      "persona": "regular",
+      "label": "보통(주 6일)",
+      "before": 1672,
+      "mission": 153,
+      "after": 1825,
+      "liftPct": 9.2,
+      "gems": 20,
+      "drawsBefore": 6.7,
+      "drawsAfter": 7.3
+    },
+    {
+      "persona": "heavy",
+      "label": "많이(매일)",
+      "before": 2591,
+      "mission": 260,
+      "after": 2851,
+      "liftPct": 10,
+      "gems": 33,
+      "drawsBefore": 10.4,
+      "drawsAfter": 11.4
+    }
+  ]
+}

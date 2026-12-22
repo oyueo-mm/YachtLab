@@ -1,0 +1,55 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ONBOARDING-1",
+  "goal": "OWNER 12-21 지시 2번: 신규 이용자 보상형 온보딩 미션(기존 보상 재사용, 이중 지급·어뷰징 방지, 경제 시뮬레이션 제안)",
+  "cycle": "OWNER-12-21",
+  "track": "F 경제",
+  "status": "done",
+  "thread": "Build rewarded new-player onboarding missions",
+  "branch": "claude/project-thread-m9001t",
+  "prs": [],
+  "head": null,
+  "last_success_step": "PR #764 병합(a3e0776e), 기본 꺼짐",
+  "tests": [
+    {
+      "name": "npx vitest run tests/onboarding-missions.test.ts tests/ci-worker-release.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "npx tsc --noEmit (앱·worker)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "기존 보상이 있는 단계는 새 코인 없이 체크만, 새 코인 최대 260코인·10보석, 기본 꺼짐",
+      "why": "이중 지급·인플레이션 방지, OWNER 확정 전 활성화 금지",
+      "ref": "docs/economy/ONBOARDING-MISSIONS-1.md, D-1501"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "ONBOARDING=on 활성화·수동 Worker 승인(grants 지문)",
+      "state": "pending"
+    }
+  ],
+  "next_steps": [
+    "PR 생성",
+    "독립 검증 요청",
+    "성장 스레드에 첫 주 총량 회신"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "effort": "medium",
+    "model": "claude-sonnet-5-5",
+    "verified": "unverifiable",
+    "rationale": "일반 개발(경제 시뮬레이션·Worker 구현)"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-21T08:59:01Z"
+}

@@ -35,6 +35,7 @@ export const DEFAULTS = {
   deployMin: 30,    // a merge to main without a finished deploy run after this long
   actedMin: 5,      // activity on the PR this recently means somebody is already working on it
   retryCapPerHour: 3,
+  approvalMin: 30,  // a workflow run waiting on an OWNER click (Environment approval) this long without the OWNER having the link is a stall (D-1539, H-022)
 };
 
 export const COLLECTION = {
@@ -162,11 +163,26 @@ export function retryCapReached(commits, now = Date.now(), th = {}) {
   return { recent, capped: recent >= t.retryCapPerHour };
 }
 
-export function render(d, chain = []) {
+/**
+ * D-1539 (incident H-022, OWNER 12-21): a manual Worker release waited ~2 hours for the OWNER's click while this tool said "정체 없음",
+ * because it only looked at PR queue states and main-push deploy runs, and an OWNER wait was never counted as a stall. A workflow run in
+ * status "waiting" is by definition a ready approval (every other job has finished). Pure. `runs` = actions runs with status=waiting.
+ * Returns [{id, name, minutes, url, late}]: `late` = waiting at least approvalMin, i.e. the link must already be with the OWNER.
+ */
+export function pendingApprovals(runs, { now = Date.now(), th = {} } = {}) {
+  const t = { ...DEFAULTS, ...th };
+  return (runs ?? []).filter((r) => r.status === "waiting").map((r) => {
+    const minutes = mins(now, r.created_at);
+    return { id: r.id, name: r.name ?? r.display_title ?? "workflow", minutes, url: r.html_url ?? null, late: (minutes ?? 0) >= t.approvalMin };
+  }).sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0));
+}
+
+export function render(d, chain = [], approvals = []) {
   const L = [`### 병합 정체 점검 (D-1347) — 모드 ${d.mode}${d.head ? `, 현재 #${d.head}` : ""}, 큐 ${d.queueLength}건, 마지막 병합 ${d.minutesSinceLastMerge ?? "미확인"}분 전`];
-  if (!d.stalled.length && !chain.length) L.push("정체 없음.");
+  if (!d.stalled.length && !chain.length && !approvals.some((a) => a.late)) L.push("정체 없음.");
   for (const s of d.stalled) L.push(`- **정체** #${s.number} ${s.kind} ${s.minutes ?? "?"}분${s.next ? ` → 다음 조치 ${s.next}` : ""}${s.recoverable ? " (안전한 자동 복구 가능: stall-watch recover --apply)" : " (자동 복구 없음, 담당에게 전달)"}`);
   for (const c of chain) L.push(`- **배포** #${c.number} ${c.kind} ${c.minutes}분${c.run ? ` ${c.run}` : ""}`);
+  for (const a of approvals) L.push(`- **OWNER 승인 대기** ${a.name} ${a.minutes ?? "?"}분${a.late ? ` — ${DEFAULTS.approvalMin}분 넘음: 승인 링크를 지금 OWNER에게 직접 전달(묶음·부재 규칙으로 보류 금지)` : " (링크 전달 대상)"} ${a.url ?? ""}`.trimEnd());
   if (d.progressing.length) L.push(`- 정상 진행: ${d.progressing.map((p) => `#${p.number} ${p.kind}`).join(", ")}`);
   if (d.waitingOnOthers.length) L.push(`- 다른 담당 대기(정체로 세지 않음): ${d.waitingOnOthers.map((w) => `#${w.number} ${w.kind}(${w.who}, ${w.minutes ?? "?"}분)`).join(", ")}`);
   if (d.abandoned) L.push(`- 3일 넘게 손대지 않은 PR ${d.abandoned}건은 목록에서 제외(정리 대상 여부는 별도 판단)`);
@@ -176,6 +192,13 @@ export function render(d, chain = []) {
 async function lastMerges(repo) {
   const closed = await ghGetAsync(`repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=20`, { maxPages: 1 });
   return closed.filter((p) => p.merged_at).map((p) => ({ number: p.number, merged_at: p.merged_at, merge_commit_sha: p.merge_commit_sha })).sort((a, b) => b.merged_at.localeCompare(a.merged_at));
+}
+
+async function waitingRuns(repo) {
+  try {
+    const r = await ghGetAsync(`repos/${repo}/actions/runs?status=waiting&per_page=30`, { maxPages: 1 });
+    return r.workflow_runs ?? [];
+  } catch { return null; } // unreadable: "미측정", never "대기 없음"
 }
 
 async function collectionRuns(repo) {
@@ -206,17 +229,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const runs = await mainRuns(repo);
   const recent = merges.filter((m) => now - Date.parse(m.merged_at) < 3 * 3600e3);
   const chain = runs ? deployChain(recent, runs, { now, th }) : [];
+  const wRuns = await waitingRuns(repo);
+  const approvals = wRuns ? pendingApprovals(wRuns, { now, th }) : [];
   const cRuns = await collectionRuns(repo);
   const coll = cRuns ? collectionStatus(cRuns, { now }) : null;
 
   if (cmd === "check") {
     const collBad = coll !== null && coll.state !== "ok";
-    if (args.includes("--json")) console.log(JSON.stringify({ ...d, deploy: chain, deployChecked: runs !== null, collection: coll }, null, 2));
-    else { const text = render(d, chain) + (runs === null ? "\n- 배포 실행 조회 불가: 배포 연결은 미측정" : "") + "\n" + (coll ? renderCollection(coll) : "- 웹 통계 수집 실행 조회 불가: 미측정"); console.log(text); if (process.env.GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + "\n"); }
+    if (args.includes("--json")) console.log(JSON.stringify({ ...d, deploy: chain, deployChecked: runs !== null, approvals, approvalsChecked: wRuns !== null, collection: coll }, null, 2));
+    else { const text = render(d, chain, approvals) + (runs === null ? "\n- 배포 실행 조회 불가: 배포 연결은 미측정" : "") + (wRuns === null ? "\n- 승인 대기 실행 조회 불가: 미측정" : "") + "\n" + (coll ? renderCollection(coll) : "- 웹 통계 수집 실행 조회 불가: 미측정"); console.log(text); if (process.env.GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + "\n"); }
     for (const s of d.stalled) console.log(`::error::병합 정체 #${s.number} ${s.kind} ${s.minutes ?? "?"}분`);
     for (const c of chain) console.log(`::error::배포 이상 #${c.number} ${c.kind}`);
+    const lateApprovals = approvals.filter((a) => a.late);
+    for (const a of lateApprovals) console.log(`::error::OWNER 승인 대기 ${a.name} ${a.minutes}분 ${a.url ?? ""}`);
     if (collBad) console.log(`::error::웹 통계 수집 ${coll.state} ${coll.note}`);
-    process.exit(d.stalled.length || chain.length || collBad ? 1 : 0);
+    process.exit(d.stalled.length || chain.length || collBad || lateApprovals.length ? 1 : 0);
   } else if (cmd === "recover") {
     const apply = args.includes("--apply");
     if (coll?.recoverable) {

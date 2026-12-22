@@ -39,6 +39,7 @@ export function primaryPrompt(chain, attempt) {
   return [
     `[merge-rearm role=primary chain=${chain}]`,
     "Merge queue check (attempt " + attempt + "): `git fetch origin main`, `node scripts/ci/merge-watch.mjs plan`, `node scripts/ci/stall-watch.mjs check`.",
+    "If the check prints an 'OWNER 승인 대기' line, that approval is ready: send its link to the coordinator NOW as its own short message saying the OWNER must click (bundle only what is ready at that moment, never hold it for more), and repeat at every check until the line is gone (D-1539).",
     "Merge any ready PR one at a time, update only the head with update-branch, ask the coordinator for OWNER approval only per D-1346, and report blockers to the coordinator.",
     "BEFORE arming the next pair: delete the backup scheduled task of this chain (name 'Merge queue backup', prompt contains chain=" + chain + "), then `node scripts/ci/merge-rearm.mjs plan --attempt <N+1 if nothing changed else 0>` and create the new pair from its output. Stop (arm nothing) only when the queue is empty.",
   ].join("\n");
@@ -50,7 +51,7 @@ export function backupPrompt(chain, sessionId) {
     "You are the dead-man backup of the merge queue check (HARNESS-ENGINEERING-2 section 9, D-1348). The primary wake into session " + (sessionId || "<merge session>") + " did not delete this task, so it may be gone.",
     "1. `git fetch origin main`, then `node scripts/ci/merge-watch.mjs plan`. Queue empty -> delete this task and stop.",
     "2. `list_triggers` (this Project). If an ENABLED scheduled task named 'Merge queue check' with a future run_once_at exists, the primary re-armed itself: delete this task and stop.",
-    "3. Otherwise run `node scripts/ci/stall-watch.mjs check`; for a recoverable stall take the ONE guarded step `node scripts/ci/stall-watch.mjs recover --apply`. Never approve, skip verification, touch an OWNER approval or resolve conflicts.",
+    "3. Otherwise run `node scripts/ci/stall-watch.mjs check`; for a recoverable stall take the ONE guarded step `node scripts/ci/stall-watch.mjs recover --apply`. Never approve, skip verification, touch an OWNER approval or resolve conflicts. If it prints an 'OWNER 승인 대기' line, tell the coordinator the link immediately (D-1539).",
     "4. Become the primary: `node scripts/ci/merge-rearm.mjs plan --attempt 0` and create the pair it prints (primary into this session, backup as a fresh session). Tell the coordinator in one line that the previous merge session had stopped and what you did.",
   ].join("\n");
 }

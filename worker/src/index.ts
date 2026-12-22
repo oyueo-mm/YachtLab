@@ -10,11 +10,15 @@ import { EconomyStore, type EconSql, type GuestMergePayload, type Quote } from "
 import { GUEST_ID, GUEST_WALLET_POLICY, GuestWalletStore, guestIdFromKey } from "./guest-wallet";
 import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline-play";
 import type { OfflineDifficulty, OfflineMode } from "../../src/economy/live/offline";
-import { RewardGrants, type GrantRecord } from "./grants";
+import { APPROVED_SOURCES, RewardGrants, type GrantRecord, type GrantSource } from "./grants";
 import { RetentionStore, type DailyContentActivity } from "./retention";
+import { OnboardingStore } from "./onboarding";
+import { ReferralStore, driveReferral } from "./referral";
+import { REFERRAL, qualifyingMatch } from "../../src/economy/referral/policy";
+import { isMissionId, missionDef, ONBOARDING_EQUIP_SLOTS, type MissionId } from "../../src/economy/onboarding/policy";
 import { guestTag, type DailyEvent, type RewardInput } from "../../src/economy/live/rewards";
 import { ECONOMY } from "../../src/economy/live/config";
-import { itemById } from "../../src/economy/live/catalog";
+import { DEFAULT_LOADOUT, itemById } from "../../src/economy/live/catalog";
 
 /** Coin balance bucket for the privacy-light balance distribution. */
 const bucket = (c: number) => (c < 100 ? "0-99" : c < 500 ? "100-499" : c < 2000 ? "500-1999" : c < 10000 ? "2000-9999" : c < 50000 ? "10k-49k" : "50k+");
@@ -32,7 +36,9 @@ import type { MatchRecord } from "../../src/identity/records";
 import type { SeatSpec } from "../../src/online/room";
 import type { PublicLook } from "../../src/economy/live/catalog";
 import type { MatchKind } from "../../src/economy/live/config";
-import { HubCore, type HubSql, type QueueSeat } from "./hub";
+import { HubCore, kstDayOf, type HubSql, type QueueSeat } from "./hub";
+import { createAlertsCache } from "./ops-alerts";
+let isolateOpsAlerts: ReturnType<typeof createAlertsCache> | undefined;
 import { PresenceHub, SocialStore, type SocialSql } from "./social";
 import { BODY_LIMITS, readJsonObject } from "./limits";
 import { clearStaleReservations, migrateReservations, reserve, type ReservationSql } from "./reservations";
@@ -130,6 +136,17 @@ export interface Env extends ConfigVars {
    * activation is a separate owner approval (docs/economy/C5-RETENTION-RESEARCH.md §11).
    */
   RETENTION?: string;
+  /**
+   * ONBOARDING-1 rewarded new-player missions (proposal ONB-1, docs/economy/ONBOARDING-MISSIONS-1.md): "on" lets the
+   * `onboarding` grant source pay (needs ECONOMY="on" and RETENTION="on"); anything else — the default — keeps the
+   * missions listed but unpaid. Activation needs the OWNER-confirmed amounts and the policy approval record.
+   */
+  ONBOARDING?: string;
+  /**
+   * REFERRAL-1 friend referral reward (proposal REF-1, docs/economy/REFERRAL-1.md): "on" lets the `referral` grant source pay
+   * (needs ECONOMY="on" and RETENTION="on"). Its own emergency switch, apart from ONBOARDING; anything else — the default — pays nothing.
+   */
+  REFERRAL?: string;
   /**
    * Purchase-like requests (buy / upgrade / slot / draw): "required" refuses requests without the quote
    * fields (CLIENT_UPDATE_REQUIRED); anything else — the default — accepts them (older pages).
@@ -624,11 +641,16 @@ function grantCounts(grants: readonly GrantRecord[]): [string, number][] {
 }
 
 /** One account (Phase 4): profile, hashed sessions, match records. Addressed by `idFromName(userId)`. */
+/** How often a pending referral payout is retried. */
+const REFERRAL_RETRY_MS = 15 * 60_000;
+
 export class UserStore extends DurableObject<Env> implements UserApi {
   private store: AccountStore;
   private econ: EconomyStore;
   private grants: RewardGrants;
   private retention: RetentionStore;
+  private onboarding: OnboardingStore;
+  private referral: ReferralStore;
   private friends: FriendStore;
   private cleanup: CleanupQueue;
   /** SEC-1 2차 INT-7: admin-index / board jobs in a table an older Worker never reads (rollback-safe). */
@@ -645,8 +667,10 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.dailyStore = new DailyPlayStore(this.econSql() as unknown as DailySql);
     this.econ = new EconomyStore(this.econSql());
     // C5-CORE + AR-1 sources can pay (operator, suggestion, redeem codes need the admin switches; daily content: off)
-    this.grants = new RewardGrants(this.econSql(), this.econ);
+    this.grants = new RewardGrants(this.econSql(), this.econ, { enabled: this.grantSources() });
     this.retention = new RetentionStore(this.econSql(), this.grants);
+    this.onboarding = new OnboardingStore(this.econSql(), this.grants);
+    this.referral = new ReferralStore(this.econSql(), this.grants);
     this.friends = new FriendStore(this.econSql() as unknown as FriendSql);
     this.cleanup = new CleanupQueue(ctx.storage.sql as unknown as Sql);
     this.extCleanup = new CleanupQueue(ctx.storage.sql as unknown as Sql, EXT_CLEANUP_TABLE);
@@ -655,6 +679,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       this.econ.init();
       this.grants.init();
       this.retention.init();
+      this.onboarding.init();
+      this.referral.init();
       this.friends.init();
       this.cleanup.init();
       this.extCleanup.init();
@@ -724,6 +750,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const coins = DAILY_CHALLENGE_REWARDS[mode as keyof typeof DAILY_CHALLENGE_REWARDS];
     const r = this.grants.issue(p.userId, { txId: `daily-challenge:${date}:${mode}`, source: "daily-content", coins, gems: 0, policyVersion: DAILY_REWARD_POLICY, label: mode === "official" ? "오늘의 도전 완료" : "오늘의 도전 추가 완료", actor: "system", delivery: "direct" }, now);
     if (r.ok && !r.duplicate) await Promise.all([...grantCounts([r.record]), [`daily.challenge.reward.${mode}`, 1] as [string, number]].map(([k, n]) => this.hub().count(k, n))).catch(() => undefined);
+    if (mode === "official") await this.onboardingEvent("daily");
   }
   async dailyStart(date: string, mode: DailyMode) {
     const p = this.store.profile();
@@ -839,6 +866,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     // DAILY-REWARD-1: only the FIRST answer of a puzzle is graded for the record, so only a correct first answer can pay
     // (a retry of the same answer re-runs the idempotent grant, so a failed payout heals; a paid one is a duplicate)
     const paid = stored.result.correct ? this.payDailyPuzzle(date, stored.result.puzzleId) : null;
+    if (stored.result.correct && !stored.result.puzzleId.startsWith("rerun:")) await this.onboardingEvent("puzzle");
     // OPS counters (no account id): clears and coins per level, all-clears, and the shared `grant.daily-content.*` issuance counters
     if (stored.first) await this.hub().count(`daily.puzzle.${stored.result.correct ? "clear" : "miss"}.${puzzleById(stored.result.puzzleId)?.level ?? "unknown"}`).catch(() => undefined);
     if (stored.retried) await this.hub().count(`daily.puzzle.retry.${stored.result.correct ? "clear" : "miss"}`).catch(() => undefined);
@@ -882,7 +910,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return this.dailyStore.log(date, "official");
   }
   /* ---------------------------------------------- friends (I/J): one generic RPC over FriendStore ---------------------------------------------- */
-  private static FR_OPS = new Set(["code", "setCode", "spend", "isFriend", "isBlocking", "relation", "friendIds", "peerId", "lists", "canRequest", "recordOutgoing", "addFriend", "removeFriend", "cancelOutgoing", "declineIncoming", "dropIncoming", "incomingPeer", "block", "unblock", "receiveRequest", "outgoingDeclined", "incomingCancelled", "blockedBy", "unblockedBy", "acceptedBy", "forget", "forgetMany", "retiredCodes", "residuePairs", "refresh", "receiveInvite", "invites", "takeInvite", "inboxCount", "friendPeers", "takeInviteFrom", "dropInvite"]);
+  private static FR_OPS = new Set(["code", "setCode", "spend", "isFriend", "isBlocking", "relation", "friendIds", "peerId", "lists", "canRequest", "recordOutgoing", "addFriend", "removeFriend", "cancelOutgoing", "declineIncoming", "dropIncoming", "incomingPeer", "block", "unblock", "receiveRequest", "outgoingDeclined", "incomingCancelled", "blockedBy", "unblockedBy", "acceptedBy", "forget", "forgetMany", "retiredCodes", "residuePairs", "refresh", "receiveInvite", "invites", "takeInvite", "inboxCount", "friendPeers", "takeInviteFrom", "dropInvite", "namedPeers", "refreshMany"]);
   async fr(op: string, ...args: unknown[]) {
     if (!UserStore.FR_OPS.has(op)) throw Error("unknown op");
     // an account that does not exist (never created, or deleted) answers neutrally and stores nothing
@@ -982,6 +1010,13 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   }
   private get economyOn() {
     return this.env.ECONOMY === "on";
+  }
+  /** The grant sources this account object may pay: the approved ones, plus `onboarding` only with ONBOARDING=on (ONB-1). */
+  private grantSources(): ReadonlySet<GrantSource> {
+    const extra: GrantSource[] = [];
+    if (this.env.ONBOARDING === "on") extra.push("onboarding");
+    if (this.env.REFERRAL === "on") extra.push("referral");
+    return extra.length ? new Set([...APPROVED_SOURCES, ...extra]) : APPROVED_SOURCES;
   }
   private get retentionOn() {
     return this.economyOn && this.env.RETENTION === "on";
@@ -1098,7 +1133,9 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return this.econAction("buy", (u, n) => this.econ.buy(u, itemId, currency, requestId, n, quote), () => [`buy.${tier}.${currency === "gems" ? "gems" : "coins"}`, ...(itemById(itemId) ? [`item.${itemById(itemId)!.id}`] : [])]);
   }
   async claimStarter(itemId: unknown) {
-    return this.econAction("starter", (u, n) => this.econ.claimStarter(u, itemId, n), () => ["shop.starter"]);
+    const r = await this.econAction("starter", (u, n) => this.econ.claimStarter(u, itemId, n), () => ["shop.starter"]);
+    if (r.ok) await this.onboardingEvent("starter");
+    return r;
   }
   async upgrade(itemId: unknown, requestId: string, quote: Quote = {}) {
     return this.econAction("upgrade", (u, n) => this.econ.upgrade(u, itemId, requestId, n, quote), () => {
@@ -1110,7 +1147,13 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return this.econAction("slot", (u, n) => this.econ.buySlot(u, kind, currency, requestId, n, quote), () => `slot.${kind === "chat" ? "chat" : "emote"}`);
   }
   async setLoadout(loadout: unknown) {
-    return this.econAction("loadout", (u, n) => this.econ.setLoadout(u, loadout, n));
+    const r = await this.econAction("loadout", (u, n) => this.econ.setLoadout(u, loadout, n));
+    // ONBOARDING-1: any cosmetic slot that differs from the default look counts as "equipped something"
+    if (r.ok) {
+      const l = r.snapshot.loadout as Record<string, unknown>;
+      if (ONBOARDING_EQUIP_SLOTS.some((k) => l[k] !== (DEFAULT_LOADOUT as Record<string, unknown>)[k])) await this.onboardingEvent("equip");
+    }
+    return r;
   }
   async rerollQuest(index: number | "all", period: "daily" | "weekly" = "daily", expected?: number) {
     return this.econAction("reroll", (u, n) => this.econ.rerollQuest(u, index, n, period, expected), () => "quest.reroll");
@@ -1149,6 +1192,88 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       wallet: this.econ.balance(),
       ...(changed ? { snapshot: this.econ.snapshot(userId, now) } : {}),
     };
+  }
+  /** One server-seen mission event: pays what it earns (ONB-1) and counts it (no ids). Never throws into the caller's flow. */
+  private async onboardingEvent(id: MissionId): Promise<void> {
+    try {
+      if (!this.retentionOn || !this.onboarding.enabled) return;
+      const p = this.store.profile();
+      if (!p) return;
+      const now = Date.now();
+      if (this.member.standing(now).suspended) return;
+      // a deleted-and-rejoined account is inside the re-join cooldown (like the welcome grant): no mission payout until it ends
+      if ((this.rejoinBlockedUntil() ?? 0) > now) return;
+      this.welcome(now);
+      const paid = this.onboarding.event(p.userId, p.createdAt, id, now);
+      if (paid.length) await Promise.all([...grantCounts(paid), [`onboarding.mission.${id}`, 1] as [string, number]].map(([k, n]) => this.hub().count(k, n))).catch(() => undefined);
+    } catch (e) {
+      console.error("ONBOARDING_EVENT_FAILED", id, e instanceof Error ? e.message : String(e));
+    }
+  }
+  /** GET /api/me/onboarding — the checklist (listed even while payouts are off; `enabled` says whether it pays). */
+  async onboardingStatus() {
+    const gate = this.retentionGate();
+    if (gate) return gate;
+    const p = this.store.profile()!;
+    return { ok: true as const, onboarding: this.onboarding.view(p.createdAt, Date.now()) };
+  }
+  /** POST /api/me/onboarding/report — a client-side experience (tutorial, shop preview, review). Once per account, inside the 14-day window. */
+  async reportOnboarding(id: unknown) {
+    const gate = this.retentionGate();
+    if (gate) return gate;
+    if (!isMissionId(id) || missionDef(id).kind !== "client") return { ok: false as const, code: "INVALID", message: "Unknown mission." };
+    const p = this.store.profile()!;
+    await this.onboardingEvent(id);
+    return { ok: true as const, onboarding: this.onboarding.view(p.createdAt, Date.now()), snapshot: this.econ.snapshot(p.userId, Date.now()) };
+  }
+  /** The server-held facts about this account the referral rules use. */
+  private referralFacts() {
+    const p = this.store.profile();
+    const completed = this.ctx.storage.sql.exec<{ n: number }>("SELECT count(*) AS n FROM matches WHERE verification = 'server-verified' AND source = 'server'").toArray()[0]?.n ?? 0;
+    return { p, completed };
+  }
+  /** Drive this account's referral link (idempotent; a failure leaves it pending for the alarm). Never throws into the caller's flow. */
+  private async driveReferral(): Promise<void> {
+    try {
+      const p = this.store.profile();
+      if (!p || this.member.standing(Date.now()).suspended) return;
+      const state = await driveReferral(this.referral, p.userId, Date.now(), async (inviterId) => {
+        const r = await (this.env.USERS.get(this.env.USERS.idFromName(inviterId)) as unknown as { referralPay(inviteeId: string): Promise<{ ok: true; amount: number } | { ok: false; code: string }> }).referralPay(p.userId);
+        return r;
+      });
+      if (state) await this.hub().count(`referral.link.${state}`, 1).catch(() => undefined);
+    } catch (e) {
+      console.error("REFERRAL_DRIVE_FAILED", e instanceof Error ? e.message : String(e));
+    }
+  }
+  /** Inviter side (RPC from the invitee's object): decide and pay once. Eligibility is judged here, with this account's own facts. */
+  async referralPay(inviteeId: string): Promise<{ ok: true; amount: number } | { ok: false; code: string }> {
+    const { p, completed } = this.referralFacts();
+    if (!p) return { ok: false, code: "NO_ACCOUNT" };
+    const now = Date.now();
+    this.welcome(now);
+    const eligible = !this.member.standing(now).suspended && !((this.rejoinBlockedUntil() ?? 0) > now) && now - p.createdAt >= REFERRAL.inviterMinAgeMs && completed >= REFERRAL.inviterMinMatches;
+    const r = this.referral.payInviter(p.userId, inviteeId, { eligible }, now);
+    if (r.ok && !r.duplicate && r.amount > 0) await this.hub().count("referral.inviter.paid", 1).catch(() => undefined);
+    return r.ok ? { ok: true, amount: r.amount } : r;
+  }
+  /** POST /api/me/referral/claim — attach to an inviter (the Worker already verified the code). */
+  async claimReferral(inviterId: string) {
+    const gate = this.retentionGate();
+    if (gate) return gate;
+    const { p, completed } = this.referralFacts();
+    if (!p) return { ok: false as const, code: "NO_ACCOUNT", message: "No account." };
+    if (this.member.standing(Date.now()).suspended) return { ok: false as const, code: "SUSPENDED", message: SUSPENDED_MESSAGE };
+    const r = this.referral.attach(p.userId, inviterId, { createdAt: p.createdAt, completedMatches: completed, rejoinBlockedUntil: this.rejoinBlockedUntil() }, Date.now());
+    return r.ok ? { ok: true as const, linked: true } : { ok: false as const, code: r.code, message: "Referral not available." };
+  }
+  /** GET /api/me/referral — this account's own numbers (an invite code is issued by the API layer). */
+  async referralStatus() {
+    const gate = this.retentionGate();
+    if (gate) return gate;
+    const p = this.store.profile()!;
+    const l = this.referral.link(p.userId);
+    return { ok: true as const, enabled: this.referral.enabled, inviteeCoins: REFERRAL.inviteeCoins, stats: this.referral.stats(Date.now()), link: l ? { state: l.inviter_state } : null };
   }
   private retentionGate(): { ok: false; code: string; message: string } | null {
     if (!this.retentionOn) return { ok: false, code: "RETENTION_OFF", message: "출석·연속 활동 보상은 아직 준비 중이에요." };
@@ -1326,7 +1451,11 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.ctx.storage.transactionSync(() => {
       if (this.member.applySanction(s, now) && s.kind === "nickname_reset") this.store.resetNickname(now);
     });
-    if (s.kind === "nickname_reset") await this.admin().op("nicknameChanged", p.userId, null).catch(() => undefined);
+    if (s.kind === "nickname_reset") {
+      await this.admin().op("nicknameChanged", p.userId, null).catch(() => undefined);
+      // FRIEND-SYNC-1: friends' lists and the nickname search stop showing the reset name.
+      if (this.friends.code()) await this.env.FRIENDS.get(this.env.FRIENDS.idFromName("index")).rename(p.userId, null).catch(() => undefined);
+    }
     return "ok" as const;
   }
   async liftSanction(id: string) {
@@ -1472,10 +1601,14 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     this.econ = new EconomyStore(this.econSql());
     this.econ.init();
     // SEC-1 2차 ECO-1: the C5 stores too (their tables were dropped, and they hold the old EconomyStore)
-    this.grants = new RewardGrants(this.econSql(), this.econ);
+    this.grants = new RewardGrants(this.econSql(), this.econ, { enabled: this.grantSources() });
     this.grants.init();
     this.retention = new RetentionStore(this.econSql(), this.grants);
     this.retention.init();
+    this.onboarding = new OnboardingStore(this.econSql(), this.grants);
+    this.onboarding.init();
+    this.referral = new ReferralStore(this.econSql(), this.grants);
+    this.referral.init();
     this.friends = new FriendStore(this.econSql() as unknown as FriendSql);
     this.friends.init();
     this.socialStore.reset();
@@ -1528,7 +1661,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     // a deletion record already past its end waits for the active retries (handled in the same alarm run
     // as the last one), so it never schedules on its own — otherwise the alarm would fire every second
     const end = until === null ? null : until + 60_000 > Date.now() || retryAt === null ? until + 60_000 : null;
-    const times = [expiry === null ? null : expiry + 60_000, retryAt, parkedCheck, end].filter((t): t is number => t !== null);
+    const referralRetry = this.store.exists() && this.referral.pendingCount() ? Date.now() + REFERRAL_RETRY_MS : null;
+    const times = [expiry === null ? null : expiry + 60_000, retryAt, parkedCheck, end, referralRetry].filter((t): t is number => t !== null);
     if (!times.length) return;
     const want = Math.max(Math.min(...times), Date.now() + 1000);
     const current = await this.ctx.storage.getAlarm();
@@ -1592,6 +1726,13 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       return receipt.quests.length || receipt.grants.length || receipt.achievements?.length || receipt.limit ? receipt : undefined;
     }));
     const result = settlement.current;
+    // ONBOARDING-1: a rewarded, server-verified match ticks "first match", and a friend match "friend" (self-play and capped matches are never reason "ok")
+    if (result?.reason === "ok" && record.source === "server" && record.verification === "server-verified") {
+      await this.onboardingEvent("match");
+      if (record.kind === "friend") await this.onboardingEvent("friend");
+    }
+    // REFERRAL-1: the invitee's first qualifying match settles their link (pays them, then asks the inviter's object to pay)
+    if (result && this.referral.enabled && this.retentionOn && qualifyingMatch({ ...record, startedAt: record.startedAt, endedAt: record.endedAt }, result.reason)) await this.driveReferral();
     if (result) {
       // Privacy-light operations counters (no ids): issuance, quests, achievements, daily actives.
       const coins = result.grants.reduce((a, g) => a + g.coins, 0);
@@ -1624,6 +1765,8 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     const requeued = this.cleanup.requeue(epoch, now) + this.extCleanup.requeue(epoch, now);
     if (requeued) await this.cleanupReport({ requeued });
     if (this.cleanup.pending() || this.extCleanup.pending()) await this.runCleanup();
+    // REFERRAL-1: a link whose inviter payout has not landed yet is retried (closed after the retry window)
+    if (this.store.exists() && this.referral.pendingCount()) await this.driveReferral();
     // Forget the deletion timestamp once the re-join cooldown is over (and the cleanup has finished;
     // jobs still parked then are dropped — the peer-side residue check is the remaining path).
     const until = this.rejoinBlockedUntil();
@@ -1749,6 +1892,12 @@ export class FriendIndex extends DurableObject<Env> {
   }
   async search(nickname: string) {
     return this.core.search(nickname);
+  }
+  async names(userIds: string[]) {
+    return this.core.names(Array.isArray(userIds) ? userIds : []);
+  }
+  async rename(userId: string, nickname: string | null) {
+    this.core.rename(userId, nickname);
   }
   async remove(userId: string) {
     this.core.remove(userId);
@@ -1973,7 +2122,7 @@ export class GuestLink extends DurableObject<Env> implements GuestApi {
 /* ------------------------------------------------------------- admin (ADMIN-1) ------------------------------------------------------------- */
 
 /** Allowlisted AdminCore methods callable over RPC (one generic method keeps the shell thin). */
-const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "pkChallenge", "pkTakeChallenge", "pkList", "pkEnrollUsed", "pkAdd", "pkUsed", "pkRevoke", "useSelfApproval", "nicknameChanged", "activityReport", "activityRange", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "memberCount", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal", "ledgerScanStart", "ledgerScanState", "ledgerScanNext", "ledgerScanAdd", "ledgerScanFinish", "ledgerReport", "payoutReport"]);
+const ADMIN_OPS = new Set(["audited", "createSession", "checkSession", "endSession", "endSessionsOf", "audit", "auditLog", "activity", "activityBatch", "signup", "carriedSanctions", "deleted", "purgeRetention", "createReauth", "consumeReauth", "pkChallenge", "pkTakeChallenge", "pkList", "pkEnrollUsed", "pkAdd", "pkUsed", "pkRevoke", "useSelfApproval", "nicknameChanged", "activityReport", "activityRange", "searchMembers", "draft", "action", "actions", "decide", "decideSelf", "finishAction", "beginExecution", "finishExecution", "checkReward", "previewReward", "scheduleCampaign", "campaigns", "cancelCampaign", "retryFailed", "createCode", "code", "codes", "memberCount", "setCodeStatus", "redemptions", "redeem", "confirmRedeem", "saveNotice", "endNotice", "notices", "createReport", "reports", "report", "updateReport", "checkSanction", "recordSanction", "sanctions", "liftSanction", "liftSynced", "voidSanction", "createAppeal", "appeals", "answerAppeal", "createStatsToken", "statsTokens", "revokeStatsToken", "revokeAllStatsTokens", "checkStatsToken", "ledgerScanStart", "ledgerScanState", "ledgerScanNext", "ledgerScanAdd", "ledgerScanFinish", "ledgerReport", "payoutReport"]);
 
 /**
  * ADMIN-1: one object for the service (`idFromName("admin")`). Only the Worker and account objects
@@ -2429,6 +2578,17 @@ export default {
           ads: env.ADS_DISPLAY === "on",
           // INT-1 entry flags (src/shell/entries.ts): every member feature is hidden unless its own variable is "on".
           retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", offlineRewards: !!auth && env.ECONOMY === "on" && env.OFFLINE_REWARDS === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
+      // OPS-ALERTS-1: anomaly codes derived from the existing counters (codes and severities only, no counts, no identifiers).
+      if (url.pathname === "/api/ops/alerts" && request.method === "GET") {
+        if (isolateLimited("ops-alerts:" + (await clientKey(request)), 10)) return fail(429, "RATE_LIMITED", "Too many requests.", allowed);
+        isolateOpsAlerts ??= createAlertsCache(async () => {
+          const today = kstDayOf(Date.now());
+          const range = await hub().reportRange(today - 8, today).catch(() => null);
+          return range ? (range.days as never) : null;
+        });
+        const body = await isolateOpsAlerts(Date.now());
+        return json(200, { status: body.status, ...(body.alerts ? { alerts: body.alerts } : {}) }, allowed, "public, max-age=300");
+      }
       if (url.pathname === "/api/activity" && request.method === "GET") {
         if (isolateLimited("activity:" + (await clientKey(request)), 15)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", allowed);
         // PR118-02: one hub call (the hub caches the directory lookup), and this isolate reuses the
