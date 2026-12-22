@@ -592,3 +592,21 @@ button.rl-die { cursor: pointer; min-width: 44px; min-height: 44px; }
 }
 @media (max-height: 700px) { .rl-stage { gap: 8px; } .onboarding-page p { line-height: 1.45; } }
 @media (orientation: landscape) and (max-height: 520px) { .rl-bonus-dice .die-icon { width: 16px; } .rl-bonus-col { padding: 3px 2px; } }
+/* short landscape: bonus dice in one row, a bit tighter; narrow landscape phones (≤720px wide) fit three example columns */
+@media (orientation: landscape) and (max-height: 520px) {
+  .rl-bonus-dice { grid-template-columns: repeat(4, auto); justify-content: center; }
+  .rl-bonus { gap: 4px; }
+  .rl-bonus-bar { height: 8px; }
+  .rl-bonus-sum { font-size: 13px; line-height: 1.35; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+  .rl-lower { grid-template-columns: repeat(auto-fit, minmax(186px, 1fr)); }
+  .rl-lower .rl-example { column-gap: 6px; }
+  .rl-lower .rl-example .rl-die .die-icon { width: 22px; }
+  .rl-lower .rl-rule { grid-template-columns: auto 1fr; }
+  .rl-lower .rl-rule .rl-progress { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) { .rl-stage { gap: 4px; } .onboarding-page p { line-height: 1.35; } .rl-goal-grid li { padding: 6px 8px; gap: 2px; } }
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) { .rl-bonus-sum { font-size: 12px; } .rl-segment button { min-height: 28px; } }
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) { .rl-bonus-dice .die-icon { width: 14px; } .rl-bonus-col { gap: 1px; } .rl-bonus-sum { line-height: 1.25; } .rl-bonus-sum b { font-size: 13px; } .rl-bonus-cols { gap: 3px; } }
+@media (orientation: landscape) and (max-height: 520px) { .rl-segment button { white-space: nowrap; padding: 0 10px; font-size: 13px; } }
