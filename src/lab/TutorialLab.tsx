@@ -28,9 +28,9 @@ export default function TutorialLab({ navigate }: { navigate: (r: Route) => void
       marker: (s) => (s.welcomeWouldShow ? "지금 홈에서 뜸" : "지금은 안 뜸") + (s.outcome ? ` · 결과 ${s.outcome}` : "") },
     { id: "first-game", title: "첫 게임 튜토리얼", text: "주사위 굴리기·고정·족보 선택을 실제 화면에서 익혀요.", run: () => navigate("tutorial"), marker: (s) => s.outcome ? `결과 ${s.outcome}` : s.auto ? "시작함" : "아직 안 봄" },
     { id: "lesson", title: "규칙 레슨", text: "규칙 페이지에서 다시 여는 6쪽 레슨이에요.", run: () => navigate("learn"), marker: (s) => (s.lessonStep ? `${s.lessonStep}쪽에서 멈춤` : "—") },
-    ...(["a", "b"] as const).map((d) => ({
-      id: `lesson-design-${d}`, title: d === "a" ? "규칙 레슨 · A안 (운영 디자인)" : "규칙 레슨 · B안 (현재 개선 디자인)",
-      text: d === "a" ? "지금 운영 중인 레슨 화면으로 열어요." : "세로 휴대폰 주사위 확대·트레이·정오답 표시, 1단계 테이블 장면을 적용한 화면으로 열어요. 이 브라우저에서만 보여요.",
+    ...(["a", "b", "c"] as const).map((d) => ({
+      id: `lesson-design-${d}`, title: d === "a" ? "규칙 레슨 · A안 (운영 디자인)" : d === "b" ? "규칙 레슨 · B안 (현재 개선 디자인)" : "규칙 레슨 · C안 (과감한 재설계)",
+      text: d === "a" ? "지금 운영 중인 레슨 화면으로 열어요." : d === "c" ? "레슨 전체를 어두운 게임 테이블 위에 올리고, 주사위를 크게, 설명은 종이 카드로, 정오답은 큰 배너로 바꾼 화면이에요. 이 브라우저에서만 보여요." : "세로 휴대폰 주사위 확대·트레이·정오답 표시, 1단계 테이블 장면을 적용한 화면으로 열어요. 이 브라우저에서만 보여요.",
       run: () => { if (d === "a") localStorage.removeItem(LESSON_DESIGN_KEY); else localStorage.setItem(LESSON_DESIGN_KEY, d); navigate("learn"); },
       marker: () => (lessonDesign() === d ? "선택됨" : "—"),
     })),
