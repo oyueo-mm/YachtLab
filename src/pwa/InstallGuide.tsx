@@ -4,8 +4,10 @@ import { Sheet } from "../ui/kit";
 import { appUrl, externalOpenUrl, requestInstall, setInstallGuide, useInstallGuideOpen, useInstallState, type InstallState } from "./install";
 import "./install.css";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
 
-const IN_APP_NAME = { kakao: tr("카카오톡"), line: "LINE", naver: tr("네이버 앱"), meta: tr("인스타그램·페이스북"), other: tr("이 앱") } as const;
+
+const IN_APP_NAME = live(() => ({ kakao: tr("카카오톡"), line: "LINE", naver: tr("네이버 앱"), meta: tr("인스타그램·페이스북"), other: tr("이 앱") } as const));
 
 function Steps({ items }: { items: React.ReactNode[] }) {
   return <ol className="install-steps">{items.map((item, i) => <li key={i}>{item}</li>)}</ol>;

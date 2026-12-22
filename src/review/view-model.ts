@@ -4,6 +4,8 @@ import { grades } from "./quality";
 import type { ReviewedAction, ReviewedRoll, ReviewReport } from "./report";
 import { aiSeatName, legacyServerAiName } from "../ai-display";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * Pure view model for the A5 review screen. Everything here is read from the C2 report
@@ -13,7 +15,7 @@ import { tr } from "../i18n/tm";
 
 export type Grade = keyof typeof grades;
 export type Filter = "all" | "good" | "mistake" | "lucky" | "unlucky";
-export const filterLabels: Record<Filter, string> = { all: tr("전체"), good: tr("좋은 판단"), mistake: tr("실수"), lucky: tr("행운"), unlucky: tr("불운") };
+export const filterLabels: Record<Filter, string> = live(() => ({ all: tr("전체"), good: tr("좋은 판단"), mistake: tr("실수"), lucky: tr("행운"), unlucky: tr("불운") }));
 export const goodGrades: readonly Grade[] = ["!!", "!", "★", "✓"];
 export const mistakeGrades: readonly Grade[] = ["?!", "?", "??"];
 export const gradeOrder: readonly Grade[] = ["!!", "!", "★", "✓", "?!", "?", "??"];
@@ -202,11 +204,11 @@ export function signed(value: number, digits = 2) {
   return value > 0 && Number(fixed) !== 0 ? "+" + fixed : fixed.replace(/^-(0\.0+)$/, "$1");
 }
 
-export const unassessedReason = {
+export const unassessedReason = live(() => ({
   automatic: tr("자동 기록"),
   "no-distinct-choice": tr("선택 차이 없음"),
   "model-unavailable": tr("분석 값 없음"),
-} as const;
+} as const));
 
 /** Running decision loss of one seat after each of its assessed actions (the report's own cumulative value). */
 export function lossSeries(report: ReviewReport, seat: number): SeriesPoint[] {
@@ -242,13 +244,13 @@ export function rollText(roll: ReviewedRoll) {
   return roll.swing > 0 ? tr("{what} 결과가 평균보다 좋았어요.", { what }) : tr("{what} 결과가 평균보다 나빴어요.", { what });
 }
 
-export const metricHelp = {
+export const metricHelp = live(() => ({
   accuracy: tr("추천 선택에 가까울수록 100에 가까워요."),
   luck: (solo: boolean) => tr("주사위가 {p0}{p1} 평균보다 얼마나 올리거나 내렸는지예요.", { p0: metricName(solo), p1: solo ? tr("를") : tr("을") }),
   value: (solo: boolean) => solo
     ? tr("기대 최종점수: 지금부터 최선을 다했을 때 예상되는 최종 점수예요.")
     : tr("승리점수율: 승리 1, 무승부 0.5로 계산한 기대값이에요. 50%보다 높으면 유리해요. 단순 승리 확률과는 달라요."),
-};
+}));
 
 /* ---------------------------------------------------------------- score difference distribution ---------------------------------------------------------------- */
 

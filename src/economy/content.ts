@@ -6,10 +6,12 @@ import matchEvents from "./data/match-events.json";
 import exactPmf from "./data/exact-score-pmf.json";
 import rare from "./data/rare-events.json";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 export type TierId = "beginner" | "casual" | "intermediate" | "strong" | "expert";
 export const TIER_IDS: TierId[] = ["beginner", "casual", "intermediate", "strong", "expert"];
-export const TIER_LABEL: Record<TierId, string> = { beginner: tr("입문"), casual: tr("초급"), intermediate: tr("중급"), strong: tr("숙련"), expert: tr("전문가") };
+export const TIER_LABEL: Record<TierId, string> = live(() => ({ beginner: tr("입문"), casual: tr("초급"), intermediate: tr("중급"), strong: tr("숙련"), expert: tr("전문가") }));
 
 /** Per-match event keys. Count-type keys use the per-match mean as an (almost always 0/1) Bernoulli rate. */
 export type EventKey =
@@ -59,7 +61,7 @@ export type Period = "daily" | "weekly" | "monthly";
 export type Difficulty = 0 | 1 | 2; // easy / medium / hard
 /** `onHold`: kept in the catalog for reference but excluded from simulations and recommendations (user decision 2026-11-24). */
 export type QuestDef = { id: string; period: Period; difficulty: Difficulty; label: string; key: EventKey; count: number; onHold?: string };
-export const QUESTS: QuestDef[] = [
+export const QUESTS: QuestDef[] = live(() => ([
   { id: "d.play3", period: "daily", difficulty: 0, label: tr("경기 3회 완료"), key: "match", count: 3 },
   { id: "d.full1", period: "daily", difficulty: 0, label: tr("풀 하우스 1회 기록"), key: "fullScored", count: 1 },
   { id: "d.small1", period: "daily", difficulty: 0, label: tr("스몰 스트레이트 1회 기록"), key: "smallScored", count: 1 },
@@ -81,10 +83,10 @@ export const QUESTS: QuestDef[] = [
   { id: "w.win12", period: "weekly", difficulty: 2, label: tr("12승"), key: "win", count: 12 },
   { id: "m.play60", period: "monthly", difficulty: 1, label: tr("경기 60회 완료"), key: "match", count: 60 },
   { id: "m.yacht8", period: "monthly", difficulty: 2, label: tr("요트 8회"), key: "yachtScored", count: 8 },
-];
+]));
 export const ACTIVE_QUESTS = () => QUESTS.filter((q) => !q.onHold);
 /** Rejected quest ideas (policy): kept so the reasoning is visible in the lab and docs. */
-export const REJECTED_QUESTS = [
+export const REJECTED_QUESTS = live(() => ([
   { label: tr("N회 패배하기 / 0점 기록하기"), reason: tr("고의 패배·고의 0점(샌드배깅)을 보상 — 상대 경험 훼손, 랭크 오염") },
   { label: tr("친구와 N경기"), reason: tr("두 계정 담합(승리 거래)의 직접 유인") },
   { label: tr("이모티콘·채팅 N회 보내기"), reason: tr("도배 유도 — 소셜 속도 제한과 충돌") },
@@ -94,7 +96,7 @@ export const REJECTED_QUESTS = [
   { label: tr("로컬 AI N승"), reason: tr("클라이언트 기록은 조작 가능 — 공식 보상 불가") },
   { label: tr("특정 칸에 특정 점수(예: 에이스 5점)"), reason: tr("점수 최대화와 반대되는 비정상 전략 유도(상대·AI 비교 왜곡)") },
   { label: tr("매우 어려운 AI(전문가·Win DP v2) 승리"), reason: tr("보류(합의) — 실력 상위만 가능하고 서버 AI 대전 미구현·AI 승률이 낮아(전문가 상대 중급 33%) 좌절 유도") },
-];
+]));
 
 // ---------------- achievements ----------------
 export type AchGroup = "cumulative" | "skill" | "luck" | "special" | "collection" | "ranked";
@@ -108,7 +110,7 @@ export type AchievementDef = {
   note?: string;
   onHold?: string;
 };
-export const ACHIEVEMENTS: AchievementDef[] = [
+export const ACHIEVEMENTS: AchievementDef[] = live(() => ([
   ...[10, 100, 500, 1000, 5000, 10000].map((n) => ({ id: `a.match.${n}`, group: "cumulative" as const, label: tr("경기 {n}회 완료", { n }), key: "match" as const, count: n })),
   ...[10, 100, 500, 2000].map((n) => ({ id: `a.win.${n}`, group: "cumulative" as const, label: tr("{n}승", { n }), key: "win" as const, count: n })),
   ...[1, 10, 50, 200, 1000].map((n) => ({ id: `a.yacht.${n}`, group: "cumulative" as const, label: tr("요트 {n}회", { n }), key: "yachtScored" as const, count: n })),
@@ -134,14 +136,14 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: "c.yachtfaces", group: "collection", label: tr("1~6 모든 눈으로 요트"), key: "yachtFaces", count: 6 },
   ...[30, 100, 365, 1000].map((n) => ({ id: `c.days.${n}`, group: "collection" as const, label: tr("서버 검증 경기를 한 날 {n}일", { n }), key: "activeDays" as const, count: n })),
   ...[30, 180, 365].map((n) => ({ id: `c.dq.${n}`, group: "collection" as const, label: tr("일일 퀘스트 {n}회 완료", { n }), key: "dailyQuests" as const, count: n })),
-];
+]));
 /** Future ranked achievements: analysed analytically only (no ranked mode yet). */
-export const RANKED_IDEAS = [
+export const RANKED_IDEAS = live(() => ([
   { label: tr("시즌 배치 경기 10회 완료"), condition: tr("server-verified 무작위 대전 10경기"), difficulty: tr("쉬움"), reward: tr("칭호(시즌 표기)") },
   { label: tr("시즌 최고 구간 도달(상위 ~10%)"), condition: tr("레이팅 상위 비율 — 실력 분포 의존"), difficulty: tr("어려움"), reward: tr("시즌 테두리(업적 전용)") },
   { label: tr("시즌 최상위 1%"), condition: tr("레이팅 상위 1% — 정의상 1%만 가능"), difficulty: tr("극히 어려움"), reward: tr("상징 아이템(구매 불가)") },
   { label: tr("3시즌 연속 같은 구간 유지"), condition: tr("장기 실력 유지"), difficulty: tr("어려움"), reward: tr("칭호") },
-];
+]));
 
 /** Difficulty band of an achievement from its expected matches for a reference player. */
 export function difficultyBand(expectedMatches: number): { band: string; label: string } {

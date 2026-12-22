@@ -1,5 +1,7 @@
 import { t, type MessageKey } from "../i18n/messages";
 import type { Emotion, SocialItem, SocialTier } from "./catalog";
+import { live } from "../i18n/live";
+
 
 /**
  * CHAT-CATALOG-2 / EMOTE-CATALOG-2 (catalog revision 5, D-790~): 54 shop chat lines, 38 shop emotes and 3 free
@@ -67,22 +69,22 @@ const EMOTE_ROWS: EmoteRow[] = [
 const shop = { acquisition: "shop", rev: SOCIAL_REV } as const;
 const key = (kind: "chat" | "emote", slug: string) => `social.${kind}.${slug}` as MessageKey;
 
-const chats: SocialItem[] = CHAT_ROWS.map(([slug, tier, emotion, style]) => {
+const chats: SocialItem[] = live(() => (CHAT_ROWS.map(([slug, tier, emotion, style]) => {
   const textKey = key("chat", slug);
   const text = t(textKey);
   return { id: "chat." + slug, kind: "chat", text, label: text, tier, style: style ?? "default", emotion, textKey, ...shop };
-});
-const emotes: SocialItem[] = EMOTE_ROWS.map(([slug, tier, emotion, fallback]) => {
+})));
+const emotes: SocialItem[] = live(() => (EMOTE_ROWS.map(([slug, tier, emotion, fallback]) => {
   const textKey = key("emote", slug);
   return { id: "emote." + slug, kind: "emote", text: fallback, label: t(textKey), tier, style: "default", emotion, textKey, ...shop };
-});
+})));
 
 /** Free for everyone (acquisition "default"): the two missing basic feelings — entreaty and disappointment. */
-const free: SocialItem[] = [
+const free: SocialItem[] = live(() => ([
   { id: "chat.please", kind: "chat", text: t(key("chat", "please")), label: t(key("chat", "please")), tier: "basic", acquisition: "default", style: "default", emotion: "hope", textKey: key("chat", "please"), rev: SOCIAL_REV },
   { id: "chat.sigh", kind: "chat", text: t(key("chat", "sigh")), label: t(key("chat", "sigh")), tier: "basic", acquisition: "default", style: "default", emotion: "regret", textKey: key("chat", "sigh"), rev: SOCIAL_REV },
   { id: "emote.pensive", kind: "emote", text: "😔", label: t(key("emote", "pensive")), tier: "basic", acquisition: "default", style: "default", emotion: "regret", textKey: key("emote", "pensive"), rev: SOCIAL_REV },
-];
+]));
 
 export const NEW_SOCIAL_ITEMS: readonly SocialItem[] = [...free, ...chats, ...emotes];
 export const NEW_SOCIAL_SHOP_IDS: ReadonlySet<string> = new Set([...chats, ...emotes].map((i) => i.id));

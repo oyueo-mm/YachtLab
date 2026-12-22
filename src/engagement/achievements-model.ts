@@ -2,6 +2,8 @@ import { t, type MessageKey } from "../i18n";
 import { ACHIEVEMENTS, ACHIEVEMENTS_V3, type AchievementDef } from "../economy/live/config";
 import { ACHIEVEMENTS_V2, type A2Group, type A2Verify } from "../economy/live/achievements-v2";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * ACHIEVEMENT collection view (D-277). Pure presentation over the existing definitions: achievement ids,
@@ -12,16 +14,16 @@ import { tr } from "../i18n/tm";
  * - A *single* is any achievement alone on its counter, or a hidden one.
  */
 export type Group = AchievementDef["group"] | A2Group;
-export const GROUPS: readonly { id: Group; label: string }[] = [
+export const GROUPS: readonly { id: Group; label: string }[] = live(() => ([
   { id: "cumulative", label: tr("누적") },
   { id: "skill", label: tr("실력") },
   { id: "luck", label: tr("행운") },
   { id: "collection", label: tr("수집·장기") },
   { id: "special", label: tr("숨김 도전") },
-];
+]));
 
 /** ACHIEVE-2 (D-424) categories of the 140-achievement catalog (GROUPS above are the pre-ACHIEVE-2 groups). */
-export const GROUPS_V2: readonly { id: A2Group; label: string }[] = [
+export const GROUPS_V2: readonly { id: A2Group; label: string }[] = live(() => ([
   { id: "play", label: tr("누적 플레이") },
   { id: "ai", label: tr("AI 도전") },
   { id: "skill", label: tr("전략·실력") },
@@ -30,7 +32,7 @@ export const GROUPS_V2: readonly { id: A2Group; label: string }[] = [
   { id: "collection", label: tr("수집·강화") },
   { id: "activity", label: tr("꾸준한 활동") },
   { id: "hidden", label: tr("숨김") },
-];
+]));
 /** Where each live achievement goes in the ACHIEVE-2 categories (presentation only: ids and groups in config stay). */
 export function categoryV2(def: { id: string; group: string; key: string }): A2Group {
   if (def.group === "special") return "hidden";
@@ -42,7 +44,7 @@ export function categoryV2(def: { id: string; group: string; key: string }): A2G
   return "luck"; // yacht / large / full series, l.*, c.yachtfaces
 }
 export type DefV2 = Omit<AchievementDef, "group"> & { group: Group; verify?: A2Verify };
-const DEVICE_LEVELS = [tr("매우 쉬움"), tr("쉬움"), tr("보통"), tr("어려움"), tr("매우 어려움")] as const;
+const DEVICE_LEVELS = live(() => ([tr("매우 쉬움"), tr("쉬움"), tr("보통"), tr("어려움"), tr("매우 어려움")] as const));
 /**
  * ACHIEVE-2 device records (D-416): offline AI wins per displayed difficulty, from this device's own records. Shown
  * only; the server never grants or pays for them. Server records (`source: "server"`) are not offline games.
@@ -80,7 +82,7 @@ export function allDefs(): DefV2[] {
 /** Kept for the ACHIEVE-2 preview tests and links (`?ach2=preview` now shows the same list). */
 export const previewDefs = allDefs;
 
-const SERIES_TITLE: Record<string, string> = {
+const SERIES_TITLE: Record<string, string> = live(() => ({
   match: tr("경기 완료"),
   win: tr("승리"),
   yacht: tr("요트"),
@@ -115,7 +117,7 @@ const SERIES_TITLE: Record<string, string> = {
   devWin4: tr("어려움 AI 승리"),
   devWin5: tr("매우 어려움 AI 승리"),
   yacht6: tr("6 요트"),
-};
+}));
 
 /** The label of an achievement for screens: the dictionary text of the new ones (English included), else the Korean label. */
 export const defLabel = (d: { label: string; labelKey?: string }) => (d.labelKey ? t(d.labelKey as MessageKey) : d.label);
