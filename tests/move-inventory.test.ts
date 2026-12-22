@@ -23,6 +23,7 @@ const IDB_MOVED = ["YachtLabReplays", "YachtLabMultiReplays"];
 const IDB_NOT_MOVED: Record<string, string> = {
   YachtLabReview: "recomputable analysis cache of finished games; rebuilt on demand, holds no player-authored data",
   "yachtlab-dice-stills": "shop dice thumbnails rendered from the catalog and keyed by build id (D-1271); rebuilt on demand, no player data",
+  YachtLab13Replays: "13칸 기보(YachtLab-13-v1, 기능 플래그 ?rule13 뒤, D-1580 ③). 기기 이사 연결은 13칸 전적·기록 통합 단계에서 함께 한다(후속). 그때까지는 기보 JSON 내보내기로 옮길 수 있다",
   "yachtlab-board-floors": "baked board floor bitmaps keyed by build id (D-1271); rebuilt on demand, no player data",
 };
 
