@@ -7,6 +7,7 @@ import type { QuestSlot } from "../economy/live/rewards";
 import type { MissionId } from "../economy/onboarding/policy";
 import { adoptPriceSheet } from "../economy/live/price-sheet";
 import { tr } from "../i18n/tm";
+import { ADMIN_FRAMED } from "../lab/lab-frame";
 
 /**
  * Browser side of coins, gems, quests, achievements, inventory and the shop (Phase 5/6).
@@ -52,7 +53,8 @@ const guestServers = new Set<string>();
 export const GUEST_OWNER = "guest";
 /** Called with the server's `features.guestWallet` answer. */
 export function setGuestWallet(server: string, on: boolean) {
-  if (on) guestServers.add(server);
+  // LAB-INTEGRATED-1: a lab inside the admin console never opens a guest wallet on the production server.
+  if (on && !ADMIN_FRAMED) guestServers.add(server);
   else guestServers.delete(server);
 }
 /** Signed out, on a server that keeps a guest wallet for this browser. */

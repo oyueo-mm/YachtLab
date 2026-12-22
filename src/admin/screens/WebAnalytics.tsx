@@ -1,3 +1,4 @@
+import { TrafficTabs } from "./TrafficTabs";
 import { useMemo, useState } from "react";
 import { type Ctx, useLoad } from "../core";
 import { BarList, Heatmap, TimeChart, type Cat } from "../ui/charts";
@@ -93,6 +94,7 @@ export function WebAnalytics({ ctx }: { ctx: Ctx }) {
   const heat = useMemo(() => (d?.rum?.hourly ? kstHeat(d.rum.hourly) : null), [d]);
   return (
     <>
+      <TrafficTabs ctx={ctx} active="web" />
       <PageHeader title="웹 통계" description="Cloudflare가 집계한 방문·페이지 조회·웹 성능과 HTTP 요청이에요. 자동으로 여러 번 모으고, 값은 샘플링 추정이에요. 일별 값은 UTC 기준 완료된 날만, 최근 48시간은 진행 중인 시간까지 나와요."
         meta={<UpdatedAt at={at} basis={d ? `수집 ${d.generatedAt.slice(0, 16).replace("T", " ")}Z` : "수집 전"} />}
         actions={<Button icon="refresh" loading={loading && !!data} onClick={reload}>새로고침</Button>} />

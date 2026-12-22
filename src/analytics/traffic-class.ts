@@ -11,6 +11,9 @@
  * and no separate "internal" series exists to be re-identified. Cloudflare's own Web Analytics beacon is outside this
  * code and cannot be switched off per device, so Cloudflare numbers keep including these visits.
  */
+import { ADMIN_FRAMED } from "../lab/lab-frame";
+
+// LAB-INTEGRATED-1: a lab running inside the admin console (ADMIN_FRAMED) reports nothing either.
 const KEY = "yachtlab.traffic-class.v1";
 
 export type TrafficFlag = "internal" | "public" | null;
@@ -29,7 +32,7 @@ export function isAutomated(nav: { webdriver?: boolean } | undefined = globalThi
 }
 
 /** True when this browser must not report play statistics (operator device or automation). */
-export const excludedFromStats = () => isInternalDevice() || isAutomated();
+export const excludedFromStats = () => isInternalDevice() || isAutomated() || ADMIN_FRAMED;
 
 /** Read the `traffic` link parameter once, remember or forget the flag, and tidy the address bar. */
 export function captureTrafficClass(search = globalThis.location?.search ?? "", storage: Pick<Storage, "setItem" | "removeItem"> | undefined = globalThis.localStorage): TrafficFlag {

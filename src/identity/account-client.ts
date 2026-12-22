@@ -5,6 +5,7 @@ import { t } from "../i18n";
 import { loginBlock } from "./login-env";
 import { COOKIE_MARK, cookieSessionCapable, credentialsFor, isCookieSession } from "./session-mode";
 import { tr } from "../i18n/tm";
+import { ADMIN_FRAMED } from "../lab/lab-frame";
 
 /**
  * Browser side of accounts (Phase 4). Sign-in is optional and off until the server says it is
@@ -57,6 +58,8 @@ async function sha256(text: string) {
 }
 
 export function session(): string | null {
+  // LAB-INTEGRATED-1: a lab running inside the admin console never acts as a member (src/lab/lab-frame.ts).
+  if (ADMIN_FRAMED) return null;
   try {
     const s = localStorage.getItem(SESSION_KEY);
     return s && /^s1\.u_[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}$/.test(s) ? s : null;
