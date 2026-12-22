@@ -12,10 +12,12 @@ import { useScrollMemory } from "./scroll-memory";
 import { names } from "../engine";
 import { aiDisplayName, aiSeatName, legacyServerAiName } from "../ai-display";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 1000) / 10}%`);
 const num = (x: number | null, digits = 0) => (x === null ? "—" : x.toFixed(digits));
-const outcomeText = { win: tr("승"), loss: tr("패"), draw: tr("무") } as const;
+const outcomeText = live(() => ({ win: tr("승"), loss: tr("패"), draw: tr("무") } as const));
 
 /** Small trend line of the last scores (no chart library; drawn only with ≥ 2 games). */
 function Trend({ scores }: { scores: number[] }) {

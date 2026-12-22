@@ -3,6 +3,8 @@ import { chanceValues, dpActionValues } from "../../dp";
 import { available, categories, names, score, total, upper, type Card, type Category, type Game } from "../../engine";
 import { EPS, keepKey, scoreKey, type ValuedAction } from "./types";
 import { tr } from "../../i18n/tm";
+import { live } from "../../i18n/live";
+
 
 /**
  * Exact action values for a turn decision (LIVE-1 puzzles).
@@ -140,7 +142,7 @@ export const bestKeys = (values: ValuedAction[]) => values.filter((v) => v.value
 /* --------------------------------------------------------------- probability --------------------------------------------------------------- */
 
 export type Target = "yacht" | "four" | "full" | "small" | "large" | "fullOrFour";
-export const TARGET_NAMES: Record<Target, string> = { yacht: tr("요트"), four: tr("포커(같은 눈 4개 이상)"), full: tr("풀 하우스"), small: tr("스몰 스트레이트 이상"), large: tr("라지 스트레이트"), fullOrFour: tr("풀 하우스 또는 포커") };
+export const TARGET_NAMES: Record<Target, string> = live(() => ({ yacht: tr("요트"), four: tr("포커(같은 눈 4개 이상)"), full: tr("풀 하우스"), small: tr("스몰 스트레이트 이상"), large: tr("라지 스트레이트"), fullOrFour: tr("풀 하우스 또는 포커") }));
 export function hits(values: number[], target: Target): boolean {
   if (target === "fullOrFour") return score(values, "full") > 0 || score(values, "four") > 0;
   return score(values, target) > 0;

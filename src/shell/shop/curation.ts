@@ -11,7 +11,10 @@ import { shopPrice } from "../../economy/live/price-sheet";
 import { COLLECTIONS, collectionsOf, type Collection } from "../../economy/live/collections";
 import { TIERS, type TierId } from "../../economy/live/config";
 import { tr } from "../../i18n/tm";
+import { live } from "../../i18n/live";
 
+
+import { localeTag } from "../../i18n/locale";
 /** Editor's picks across product families — existing items only (on sale: SOCIAL-CATALOG-3 swapped two off-sale social picks), a mix of price ranges. Order = display order. */
 export const EDITOR_PICKS: readonly string[] = [
   "dice.hologram", "board.deep_sea", "fx.fireworks", "bubble.aurora", "nameFx.neon", "profile.crystal",
@@ -51,7 +54,7 @@ export function promoSlides(): PromoSlide[] {
 }
 
 export type SortKey = "recommended" | "new" | "tier-desc" | "tier-asc" | "price-asc" | "price-desc" | "name";
-export const SORTS: readonly { value: SortKey; label: string }[] = [
+export const SORTS: readonly { value: SortKey; label: string }[] = live(() => ([
   { value: "recommended", label: tr("추천순") },
   { value: "new", label: tr("신상품순") },
   { value: "tier-desc", label: tr("등급 높은순") },
@@ -59,19 +62,19 @@ export const SORTS: readonly { value: SortKey; label: string }[] = [
   { value: "price-asc", label: tr("가격 낮은순") },
   { value: "price-desc", label: tr("가격 높은순") },
   { value: "name", label: tr("이름순") },
-];
+]));
 
 export type PriceFilter = "all" | "coins" | "gems" | "afford";
 export type PriceBand = "all" | "low" | "mid" | "high" | "top";
 /** Coin bands (gem-only items use their coin-equivalent tier list price via the gem band). */
-export const PRICE_BANDS: readonly { value: PriceBand; label: string; min: number; max: number }[] = [
+export const PRICE_BANDS: readonly { value: PriceBand; label: string; min: number; max: number }[] = live(() => ([
   { value: "all", label: tr("모든 가격대"), min: 0, max: Infinity },
   // M3i-W30@4 price list R (250 · 700 · 1,800 · 4,500 · 11,000)
   { value: "low", label: tr("500코인 미만"), min: 0, max: 500 },
   { value: "mid", label: tr("500~1,999코인"), min: 500, max: 2000 },
   { value: "high", label: tr("2,000~7,999코인"), min: 2000, max: 8000 },
   { value: "top", label: tr("8,000코인 이상"), min: 8000, max: Infinity },
-];
+]));
 export type OwnFilter = "all" | "owned" | "unowned";
 
 export type ShopQuery = {
@@ -142,7 +145,7 @@ export function sortItems(items: readonly ItemDef[], sort: SortKey): ItemDef[] {
     "tier-asc": (a, b) => tierRank(a.tier) - tierRank(b.tier) || base(a, b),
     "price-asc": (a, b) => sortPrice(a) - sortPrice(b) || base(a, b),
     "price-desc": (a, b) => (sortPrice(b) === Infinity ? -1 : sortPrice(a) === Infinity ? 1 : sortPrice(b) - sortPrice(a)) || base(a, b),
-    name: (a, b) => a.name.localeCompare(b.name, "ko") || base(a, b),
+    name: (a, b) => a.name.localeCompare(b.name, localeTag()) || base(a, b),
   };
   return [...items].sort((a, b) => {
     const r = cmp[sort](a, b);

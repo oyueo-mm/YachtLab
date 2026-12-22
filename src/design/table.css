@@ -1,0 +1,39 @@
+/* DESIGN-REVIEW-1 game-table candidate. The board art of an equipped board is untouched: only its frame, recess and light change. */
+[data-design~="table"] {
+  --table-tray: #29262a;
+  --table-shelf: #1d1b1e;
+}
+/* The frame: a solid rim with a lit top edge and weight below, instead of a flat colour with a hairline. */
+[data-design~="table"] .app-shell .game-board {
+  border: 0;
+  box-shadow: inset 0 1px 0 #ffffff33, inset 0 0 0 1px #0000004d, inset 0 -3px 0 #0000004d, 0 10px 20px -14px #171010a6 !important;
+}
+/* The playing surface sits lower than the frame. */
+[data-design~="table"] .physical-dice { box-shadow: 0 1px 0 #ffffff2b, 0 0 0 1px #00000059; border-radius: 16px; }
+[data-design~="table"] .dice-tray-area { border-radius: 16px 16px 0 0; box-shadow: inset 0 12px 22px -8px #0000008c, inset 10px 0 18px -10px #00000080, inset -10px 0 18px -10px #00000066 !important; }
+[data-design~="table"] :not(.board-themed) > * > .dice-tray-area { background: radial-gradient(75% 85% at 36% 26%, #464047 0%, #46404700 78%), var(--table-tray); }
+/* The keep row: one groove with five wells, so a kept die has a place to sit. */
+[data-design~="table"] .dice-hold-area { border-radius: 0 0 16px 16px; box-shadow: inset 0 1px 0 #0000008c, inset 0 2px 0 #ffffff14, inset 0 -8px 16px -10px #00000080 !important; }
+[data-design~="table"] .app-shell .physical-dice .hold-slot { border: 0; border-radius: 14px; background: linear-gradient(#0000007a, #00000047); box-shadow: inset 0 0 0 2px #ffffff7a, inset 0 5px 9px #0000008c, 0 1px 0 #ffffff33; }
+/* The next free well glows a little while the dice may be kept, so the row reads as the place to put them. */
+[data-design~="table"] .app-shell .physical-dice:has(.die-hit:not(:disabled)) .hold-slot { box-shadow: inset 0 0 0 2px #ffffffb3, inset 0 5px 9px #0000008c, 0 1px 0 #ffffff33; }
+/* The roll button is the one thing to press. */
+[data-design~="table"] .app-shell .game-board .roll-area .roll-button:not(:disabled) {
+  background: linear-gradient(#e23b34, #bd2622); font-weight: 800;
+  box-shadow: inset 0 1px 0 #ffffff47, 0 8px 18px #00000059;
+}
+
+/* Score sheet: a choice worth points is a filled chip; a zero is a quiet number that can still be pressed. */
+[data-design~="table"][data-design~="table"] .app-shell .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard tbody .score-option { border-color: transparent; background: #fbe4de; color: #a3231c; font-weight: 800; }
+[data-design~="table"][data-design~="table"] .app-shell .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard tbody .score-option.is-zero { background: transparent; color: #8a827d; font-weight: 600; box-shadow: inset 0 0 0 1px #e9e4e0; }
+[data-design~="table"][data-design~="table"] .app-shell .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard tbody .score-option:is(:hover, :focus-visible) { background: #f6cbc2; color: #8d1d17; }
+[data-design~="table"][data-design~="table"] .app-shell .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard tbody .score-option[aria-pressed="true"] { background: var(--red); color: #fff; }
+@media (max-width: 760px) { [data-design~="table"] .scoreboard .category-help:not(:focus-visible, [aria-expanded="true"]) { opacity: .5; } }
+[data-design~="table"] .scoreboard .empty-score { opacity: .5; }
+/* Phone sheet: bigger numbers in every cell and quieter helpers, on the same row heights. */
+@media (max-width: 760px) {
+  [data-design~="table"][data-design~="table"] .app-shell .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard tbody :is(.score-option, .fixed-score) { font-size: 17px; font-weight: 800; }
+  [data-design~="table"][data-design~="table"] .app-shell .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard tbody .score-option.is-zero { font-size: 15px; font-weight: 600; }
+  [data-design~="table"] .scoreboard .category-label { font-weight: 650; }
+  [data-design~="table"] .scoreboard tbody tr:nth-child(even of [data-category]) :is(th, td) { background-color: #faf8f6; }
+}

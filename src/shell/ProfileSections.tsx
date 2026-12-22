@@ -15,6 +15,8 @@ import { achievementIcon } from "../engagement/achievement-icons";
 import { ItemThumb } from "./ItemViews";
 import { buildFeed, endReasonText, KIND_LABEL, opponentText, recordKind, reviewable, type FeedItem } from "./profile-matches";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * Game-profile sections (2026-11-27). Every number comes from stored records or the server snapshot;
@@ -22,7 +24,7 @@ import { tr } from "../i18n/tm";
  */
 const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v * 1000) / 10}`);
 const date = (t: number) => new Date(t).toLocaleDateString(localeTag(), { year: "2-digit", month: "numeric", day: "numeric" });
-const outcomeText = { win: tr("승"), loss: tr("패"), draw: tr("무") } as const;
+const outcomeText = live(() => ({ win: tr("승"), loss: tr("패"), draw: tr("무") } as const));
 
 export function VersusSummary({ stats, records, server, pending = 0 }: { stats: Stats; records: MatchRecord[]; server: boolean; pending?: number }) {
   const verified = records.filter((r) => r.verification === "server-verified").length;
@@ -235,7 +237,7 @@ export function usePinnedAchievements(earned: string[], store: PinStore = localP
   return { pins: valid, toggle, synced, error };
 }
 
-const GROUP_LABEL: Record<string, string> = { cumulative: tr("누적"), skill: tr("실력"), luck: tr("행운"), collection: tr("수집"), special: tr("특별") };
+const GROUP_LABEL: Record<string, string> = live(() => ({ cumulative: tr("누적"), skill: tr("실력"), luck: tr("행운"), collection: tr("수집"), special: tr("특별") }));
 
 /** 대표 업적 as icon tiles (header of the profile and the achievements card). Read-only. */
 export function PinnedAchievements({ pins, compact = false }: { pins: string[]; compact?: boolean }) {
@@ -313,9 +315,9 @@ export function Achievements({ earned, pins, toggle, synced = false, error = "" 
   );
 }
 
-const SLOT_LABEL: Partial<Record<ItemCategory, string>> = { dice: tr("주사위"), board: tr("보드판"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임 효과"), fx: tr("특수 연출"), title: tr("칭호") };
+const SLOT_LABEL: Partial<Record<ItemCategory, string>> = live(() => ({ dice: tr("주사위"), board: tr("보드판"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임 효과"), fx: tr("특수 연출"), title: tr("칭호") }));
 const COLLECT: ItemCategory[] = ["dice", "board", "emote", "bubble", "profile", "nameFx", "fx", "title"];
-const CATEGORY_LABEL: Record<ItemCategory, string> = { dice: tr("주사위"), board: tr("보드판"), emote: tr("이모티콘"), chat: tr("채팅"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임"), fx: tr("특수 연출"), title: tr("칭호") };
+const CATEGORY_LABEL: Record<ItemCategory, string> = live(() => ({ dice: tr("주사위"), board: tr("보드판"), emote: tr("이모티콘"), chat: tr("채팅"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임"), fx: tr("특수 연출"), title: tr("칭호") }));
 
 export function EquippedLooks({ look, signedIn }: { look: PublicLook; signedIn: boolean }) {
   const lvOf = (slot: string) => (look as Record<string, unknown>)[slot + "Lv"] as number | undefined;

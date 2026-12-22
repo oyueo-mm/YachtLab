@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Copy, Eye } from "lucide-react";
 import type { SpectateState } from "../online/wire";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
 
-const RANGE_LABEL = { private: tr("비공개"), invite: tr("링크 관전"), public: tr("공개") } as const;
+
+const RANGE_LABEL = live(() => ({ private: tr("비공개"), invite: tr("링크 관전"), public: tr("공개") } as const));
 
 /**
  * Spectating control. Friend rooms (D-095, `hostControl`): the host picks private / link / public and

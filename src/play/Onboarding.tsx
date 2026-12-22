@@ -8,6 +8,8 @@ import { decideStatsConsent, deferStatsConsent, deferred } from "../shell/StatsC
 import { LEGAL_VISIBLE } from "../legal/release";
 import { clearLessonStep, saveLessonStep, savedLessonStep, type TutorialOutcome } from "./tutorial-progress";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * ONBOARDING-2 (D-470~D-474): the rules lesson for players new to Yacht Dice.
@@ -52,7 +54,8 @@ export function ServiceTiles() {
  * RULES-TUTORIAL-2 (OWNER 12-22): the lesson teaches the rules, not the buttons. Stage numbers are also the analytics
  * step numbers (`trackTutorialStep`): 0 welcome · 1 goal · 2 upper · 3 lower · 4 judge · 5 practice · 6 finish.
  */
-export const LESSON_STAGES = [tr("게임 목표"), tr("상단 족보"), tr("하단 족보"), tr("족보 판단"), tr("실전 판단"), tr("정리")] as const;
+export const LESSON_STAGES = live(() => ([tr("게임 목표"), tr("상단 족보"), tr("하단 족보"), tr("족보 판단"), tr("실전 판단"), tr("정리")] as const));
+import { lessonDesign } from "./lesson-design";
 const STAGE_COUNT = LESSON_STAGES.length;
 const REACHED_KEY = "yachtlab.onboarding-reached.v1";
 
@@ -107,7 +110,7 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
   };
   const skipLabel = mode === "welcome" ? (context.invite ? tr("건너뛰고 방으로") : tr("건너뛰기")) : tr("나가기");
   return (
-    <div className="onboarding" data-step={step}>
+    <div className="onboarding" data-step={step} data-design={lessonDesign()}>
       <header className="onboarding-head">
         <h2 id="onboarding-title">
           <BookOpen size={18} aria-hidden="true" /> {step === 0 ? tr("요트다이스에 오신 걸 환영해요") : tr("요트다이스 규칙 배우기")}

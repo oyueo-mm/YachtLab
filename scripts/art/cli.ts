@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pngCodec, type Codec } from "./lib/codec";
@@ -7,6 +7,7 @@ import { sharpCodec } from "./lib/codec-sharp";
 import { doctor } from "./lib/doctor";
 import { fixtureMaker } from "./lib/fixture";
 import { judgeSheet } from "./lib/judge";
+import { conditionLayer, layerOptionsFor } from "./lib/lightlayer";
 import { parseLimits, QuotaExhaustedError, usedToday } from "./lib/limits";
 import { calibration, usageReport } from "./lib/usage";
 import { adopt, nextRunId, readAllRuns, readRuns, Runner, writeRuns } from "./lib/pipeline";
@@ -29,6 +30,7 @@ import type { Provider } from "./lib/types";
  *   node --import tsx scripts/art/cli.ts status [<theme>]
  *   node --import tsx scripts/art/cli.ts doctor [--live]
  *   node --import tsx scripts/art/cli.ts verify <theme> [<pack>] [--shots <dir>]   (browser check at PC / phone / phone landscape; every candidate when no pack is given)
+ *   node --import tsx scripts/art/cli.ts relight <theme> [<pack>]   (re-condition the overlay layers of existing candidates to pure light/shade/wisps; free, then run verify)
  *   node --import tsx scripts/art/cli.ts adopt <theme> <pack>
  *   node --import tsx scripts/art/cli.ts usage [--by model|size|asset] [--calibrate <model> <dashboardNeurons>]
  *   node --import tsx scripts/art/cli.ts publish <theme>       (drops candidates that fail the objective gate: score, render check)
@@ -193,6 +195,32 @@ async function command(argv: string[]): Promise<void> {
       if (!render.ok) bad++;
     }
     if (bad) process.exitCode = 1;
+    return;
+  }
+
+  if (cmd === "relight") {
+    const codec: Codec = await sharpCodec();
+    const names = args[1] && !args[1].startsWith("--") ? [args[1]] : runs.runs.flatMap((r) => r.candidates).filter((c) => c.status === "candidate").map((c) => c.pack);
+    for (const pack of names) {
+      const dir = join(outRoot, theme.theme, pack);
+      const mf = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as { images: Record<string, string>; overlays?: { id: string; image: string }[] };
+      const done: string[] = [];
+      for (const ov of mf.overlays ?? []) {
+        const spec = theme.assets.find((a) => a.kind === "overlay" && a.id === ov.id);
+        const file = mf.images[ov.image];
+        if (!spec || !file) continue;
+        const out = conditionLayer(await codec.decode(readFileSync(join(dir, file))), { ...layerOptionsFor(spec), sealed: true });
+        const enc = await codec.encode(out, "art");
+        const name = file.replace(/\.[a-z0-9]+$/i, `.${enc.ext}`);
+        writeFileSync(join(dir, name), enc.bytes);
+        if (name !== file) { rmSync(join(dir, file)); mf.images[ov.image] = name; }
+        done.push(ov.id);
+      }
+      writeFileSync(join(dir, "manifest.json"), JSON.stringify(mf, null, 2) + "\n");
+      for (const r of runs.runs) for (const c of r.candidates) if (c.pack === pack) delete c.render; // the render check is stale now
+      log(`${pack}: layers re-conditioned: ${done.join(", ") || "none"}`);
+    }
+    writeRuns(outRoot, runs);
     return;
   }
 

@@ -13,7 +13,7 @@ const KIND_RULES: Record<AssetSpec["kind"], (a: AssetSpec, key: string) => strin
   sprite: (_a, key) => `One single isolated object centred on a perfectly flat solid pure ${keyName(key)} background (${key}), nothing else in the picture, no cast shadow, no ground, no reflection, no text, soft clean edges, full object visible with empty space around it.`,
   actor: (_a, key) => `One single creature in side view facing right, centred on a perfectly flat solid pure ${keyName(key)} background (${key}), no cast shadow, no ground, no text, full body visible with empty space around it.`,
   particle: (_a, key) => `One single small particle shape centred on a perfectly flat solid pure ${keyName(key)} background (${key}), simple soft shape, no text, no shadow.`,
-  overlay: (a) => `Full-frame atmospheric layer, soft and low contrast${a.tile ? ", perfectly seamless and tileable in every direction with no visible edges or centre" : ""}, no objects with hard outlines, no text.`,
+  overlay: (a) => `Full-frame atmospheric layer, soft and low contrast${a.tile ? ", perfectly seamless and tileable in every direction with no visible edges or centre" : ""}, an abstract pattern only: no objects, no rocks, shells, plants, creatures or buildings, no hard outlines, no text.`,
 };
 
 function keyName(hex: string): string {
