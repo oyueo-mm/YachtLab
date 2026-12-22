@@ -4,16 +4,17 @@
   "goal": "전 화면 디자인·UI/UX 점검, 주요 변경은 연구실에서 현재/후보 비교 후 화면별 채택 (OWNER 12-22)",
   "cycle": "OWNER-12-22",
   "track": "UI",
-  "status": "review",
+  "status": "in_progress",
   "thread": "Audit and improve overall design",
   "branch": "claude/project-thread-d3lase",
   "prs": [
-    824
+    824,
+    828
   ],
-  "last_success_step": "A·B·C 비교 화면, B안 보완, C안 15개 화면, 테마 후보 33개 연결, 로컬 시험",
+  "last_success_step": "#824 병합, #828(운영 버그 2건·문구) 검증 대기, 온라인 첫 화면·알림·설정 B·C안과 문구 전수 점검 완료",
   "tests": [
     {
-      "name": "npx vitest run (3338)",
+      "name": "npx vitest run (3348)",
       "result": "pass"
     },
     {
@@ -48,6 +49,14 @@
     {
       "what": "새 버전 알림의 경기 중 노출은 디자인 선택을 기다리지 않고 운영에 고침, 알림 11종 B·C안은 비교 화면에만 둠",
       "why": "OWNER 12-22 18:38Z: 경기 진행 중 새로고침으로 플레이가 중단되지 않게, 알림 디자인 통일"
+    },
+    {
+      "what": "개발 이력 문구는 운영에서 바로 제거(#828), 반복 설명은 B·C안에서만 숨기고(src/design/copy.css) 채택 때 코드·번역에서 삭제",
+      "why": "OWNER 12-22 19:05Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeLBpDTkxgwPZKc3F2kyqC78"
+    },
+    {
+      "what": "설정은 여섯 묶음을 한 번에 하나씩 보이는 B·C안(src/design/SettingsNext.tsx)",
+      "why": "OWNER 12-22 19:14Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe1dmZTBiL5aJTWq6XJjH3s4"
     }
   ],
   "approvals": [],
@@ -63,7 +72,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-22T18:53:00Z",
+  "updated_at": "2026-12-22T19:30:00Z",
   "next_steps": [
     "새 head 독립 검증",
     "OWNER 체험과 화면별 선택"
