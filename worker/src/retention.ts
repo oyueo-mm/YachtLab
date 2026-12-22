@@ -169,3 +169,6 @@ export class RetentionStore {
     };
   }
 }
+
+/** Whether a settled match counts for activity days and win streaks: forfeits, too-short matches and other rule sets (13-category) do not. */
+export const countableSettlement = (reason: string): boolean => reason !== "own-forfeit" && reason !== "too-short" && reason !== "other-rules";
