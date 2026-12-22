@@ -93,6 +93,10 @@ dialog.modal:not(.ui-sheet), dialog.match-result-dialog, dialog.a3-result-dialog
 .lobby-today-link { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 600; }
 .lobby-today-link:hover { background: var(--soft); }
 .ui1-notice { display: flex; align-items: center; gap: 10px; max-width: 1240px; margin: 0 auto 12px; padding: 6px 6px 6px 14px; border: 1px solid #f0d9a8; border-radius: 12px; background: #fffaf0; font-size: 14px; }
+/* The home is a flex row around the lobby: a notice (or the way back to a game set aside) takes a line of its own above it instead of squeezing it. */
+.page-home.main:has(> :is(.ui1-notice, .notice-slot, button)) { flex-wrap: wrap; align-content: flex-start; }
+.page-home.main:has(> :is(.ui1-notice, .notice-slot, button)) :is(.ui1-notice, .lobby) { flex: 1 0 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.page-home.main > button { margin: 0 auto 12px; }
 .ui1-notice strong { flex: none; color: #8a5a00; }
 .ui1-notice-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; color: var(--ink); }
 .ui1-notice .icon-button { flex: none; width: 36px; height: 36px; }
