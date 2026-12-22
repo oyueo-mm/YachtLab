@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { invitedNote, inviteHeadline, inviteeTiming, slotsLeft } from "../src/social/referral-copy";
+import { eligibilityNote, invitedNote, inviteHeadline, inviteeTiming, slotsLeft } from "../src/social/referral-copy";
 
 const stats = (o: Partial<{ paidCount: number; paidCoins: number; todayCount: number; nextAmount: number }>) => ({ paidCount: 0, paidCoins: 0, todayCount: 0, nextAmount: 500, ...o });
 
@@ -15,7 +15,7 @@ describe("referral card wording", () => {
     const t = inviteeTiming(500);
     expect(t).toContain("500");
     expect(t).toContain("내 보상이 확정될 때");
-    expect(t).toContain("14일");
+    expect(t).toContain("14일 안에 확정되지 않으면");
   });
   it("says plainly when an invite pays nothing (daily cap or limit)", () => {
     const daily = inviteHeadline(stats({ nextAmount: 0, todayCount: 3 }));
@@ -36,5 +36,16 @@ describe("referral card wording", () => {
     expect(slotsLeft(stats({ paidCount: 29, todayCount: 0 }))).toEqual({ today: 1, total: 1 });
     expect(slotsLeft(stats({ paidCount: 30, todayCount: 0 }))).toEqual({ today: 0, total: 0 });
     expect(slotsLeft(stats({ paidCount: 5, todayCount: 3 })).today).toBe(0);
+  });
+  it("says why an invited member's coins wait, and what an inviter still needs", () => {
+    expect(invitedNote({ state: "pending", wait: "inviter-eligibility" }, 500)).toContain("보상 자격이 갖춰지면");
+    expect(invitedNote({ state: "pending", wait: "inviter-daily-limit" }, 500)).toContain("내일");
+    expect(invitedNote({ state: "pending", wait: "retrying" }, 500)).toContain("보상이 확정되면");
+    expect(eligibilityNote({ eligible: true, daysLeft: 0, matchesLeft: 0 })).toBeNull();
+    expect(eligibilityNote(undefined)).toBeNull();
+    const n = eligibilityNote({ eligible: false, daysLeft: 2, matchesLeft: 1 })!;
+    expect(n).toContain("2일");
+    expect(n).toContain("정상 경기 1회");
+    expect(eligibilityNote({ eligible: false, daysLeft: 0, matchesLeft: 3 })).toContain("정상 경기 3회");
   });
 });

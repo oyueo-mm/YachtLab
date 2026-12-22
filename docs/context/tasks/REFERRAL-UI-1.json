@@ -4,12 +4,14 @@
   "goal": "지시서 §5: 새 친구 초대를 친구 화면으로 이전하고 출석 페이지 정리",
   "cycle": "OWNER-12-21",
   "track": "F 경제",
-  "status": "review",
+  "status": "done",
   "thread": "Build rewarded new-player onboarding missions",
   "branch": "claude/project-thread-m9001t",
-  "prs": [],
+  "prs": [
+    786
+  ],
   "head": null,
-  "last_success_step": "구현·시험 완료, PR 대기",
+  "last_success_step": "PR #786 병합",
   "tests": [
     {
       "name": "vitest referral-copy, playwright referral-invite·rewards(desktop)",
@@ -17,10 +19,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "CI",
-    "독립 검증(일반 위험)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "친구 화면 상단 한 줄 카드, 출석 페이지는 바로가기만",
@@ -29,10 +28,7 @@
     }
   ],
   "approvals": [],
-  "next_steps": [
-    "PR 생성",
-    "지급 대기 개선(별도 PR)"
-  ],
+  "next_steps": [],
   "model_assignment": {
     "tier": "sonnet-medium",
     "effort": "medium",
