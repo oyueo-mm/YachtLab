@@ -15,7 +15,7 @@ import {
   type RunningOnlineServer,
 } from "../../server/online/server";
 import { startLocalWorker } from "../helpers/wrangler";
-import { scoreCategory, nick, quickSend } from "./helpers";
+import { scoreCategory, nick, quickSend, quickFirstEmote } from "./helpers";
 
 /**
  * Online play with two separate browser contexts (= two devices with their own storage), against both
@@ -315,7 +315,7 @@ for (const kind of ["node", "workers"] as const) {
         await expect(w.locator(".table-v4 .game-board .seat-bar .seat-chip")).toHaveCount(2);
         await expect(w.locator(".seat-chip.selected")).toHaveCount(1);
         // a player's emote shows under that player's chip on the board, below the app header
-        await a.getByRole("group", { name: "빠른 반응" }).getByRole("button").first().click();
+        await quickFirstEmote(a);
         const bubble = w.locator(".game-board .seat-chip .table-feed .feed-msg").first();
         await expect(bubble).toBeVisible();
         const header = await w.locator("header.shell-top").boundingBox();

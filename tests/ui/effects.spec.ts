@@ -134,7 +134,7 @@ test("온라인: 상대 입장 효과음은 새 입장에만 한 번, 재접속�
   await expect(a.getByRole("list", { name: "참가자" })).toContainText("손님");
   await expect.poll(async () => (await sounds(a)).filter((n) => n === "join").length).toBe(1);
   expect(await sounds(b)).not.toContain("join"); // the joiner does not hear itself
-  await a.getByRole("button", { name: "박수" }).click();
+  await quickSend(a, "박수");
   for (const player of [a, b]) {
     await expect(player.getByRole("img", { name: "박수" }).or(player.locator(".table-feed .feed-text[aria-label=박수]"))).toBeVisible();
     await expect.poll(async () => (await sounds(player)).filter((name) => name === "emote" || name === "emoteLv3").length).toBe(1);
