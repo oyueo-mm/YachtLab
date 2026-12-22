@@ -1,6 +1,6 @@
 import { validateReplay13, type Replay13 } from "./replay13";
 
-/** 13칸 기보 전용 저장소(12칸 `YachtLabMultiReplays`와 분리). */
+/** 13칸 기보 전용 저장소(12칸 `YachtLabMultiReplays`와 분리). 이름·버전·저장소 정의는 `move/replays.ts`(기기 이사)와 같아야 한다. */
 function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("YachtLab13Replays", 1);

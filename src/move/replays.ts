@@ -1,5 +1,6 @@
 import { validateMultiReplay } from "../multi-replay";
 import { validateReplay } from "../replay";
+import { validateReplay13 } from "../rules/replay13";
 import type { ReplayRows } from "./transfer";
 
 /**
@@ -10,6 +11,7 @@ import type { ReplayRows } from "./transfer";
  */
 const REPLAYS = "YachtLabReplays";
 const MULTI = "YachtLabMultiReplays";
+const T13 = "YachtLab13Replays";
 const STORE = "replays";
 
 function open(name: string): Promise<IDBDatabase> {
@@ -41,8 +43,8 @@ async function readAll(name: string): Promise<unknown[]> {
 
 /** Every saved replay of this browser. Without IndexedDB there is nothing to read; a store that errors throws. */
 export async function readReplayRows(): Promise<ReplayRows> {
-  if (typeof indexedDB === "undefined") return { replays: [], multi: [] };
-  return { replays: await readAll(REPLAYS), multi: await readAll(MULTI) };
+  if (typeof indexedDB === "undefined") return { replays: [], multi: [], t13: [] };
+  return { replays: await readAll(REPLAYS), multi: await readAll(MULTI), t13: await readAll(T13) };
 }
 
 async function writeAll(name: string, rows: unknown[], validate: (row: unknown) => { metadata: { id: string } }) {
@@ -75,8 +77,9 @@ async function writeAll(name: string, rows: unknown[], validate: (row: unknown) 
 }
 
 export async function writeReplayRows(rows: ReplayRows): Promise<{ written: number; same: number; invalid: number }> {
-  if (typeof indexedDB === "undefined") return { written: 0, same: 0, invalid: rows.replays.length + rows.multi.length };
+  if (typeof indexedDB === "undefined") return { written: 0, same: 0, invalid: rows.replays.length + rows.multi.length + (rows.t13?.length ?? 0) };
   const a = await writeAll(REPLAYS, rows.replays, validateReplay);
   const b = await writeAll(MULTI, rows.multi, validateMultiReplay);
-  return { written: a.written + b.written, same: a.same + b.same, invalid: a.invalid + b.invalid };
+  const c = await writeAll(T13, rows.t13 ?? [], validateReplay13);
+  return { written: a.written + b.written + c.written, same: a.same + b.same + c.same, invalid: a.invalid + b.invalid + c.invalid };
 }

@@ -19,11 +19,10 @@ const NOT_MOVED: Record<string, string> = {
 const NOT_MOVED_PREFIX = ["yachtlab.admin."]; // the admin console (kept on its own host) and its sessionStorage
 
 /** IndexedDB databases the app opens: each is moved (with the move's replay parts) or explained here. */
-const IDB_MOVED = ["YachtLabReplays", "YachtLabMultiReplays"];
+const IDB_MOVED = ["YachtLabReplays", "YachtLabMultiReplays", "YachtLab13Replays"];
 const IDB_NOT_MOVED: Record<string, string> = {
   YachtLabReview: "recomputable analysis cache of finished games; rebuilt on demand, holds no player-authored data",
   "yachtlab-dice-stills": "shop dice thumbnails rendered from the catalog and keyed by build id (D-1271); rebuilt on demand, no player data",
-  YachtLab13Replays: "13칸 기보(YachtLab-13-v1, 기능 플래그 ?rule13 뒤, D-1580 ③). 기기 이사 연결은 13칸 전적·기록 통합 단계에서 함께 한다(후속). 그때까지는 기보 JSON 내보내기로 옮길 수 있다",
   "yachtlab-board-floors": "baked board floor bitmaps keyed by build id (D-1271); rebuilt on demand, no player data",
 };
 
@@ -79,7 +78,7 @@ describe("IndexedDB 데이터베이스와 이사 대상", () => {
   });
   it("이사하는 기보 저장소는 이사 코드의 이름·버전·저장소 정의와 앱 저장소 모듈이 같다", () => {
     const mover = readFileSync("src/move/replays.ts", "utf8");
-    for (const [name, file] of [["YachtLabReplays", "src/replay-storage.ts"], ["YachtLabMultiReplays", "src/multi-replay-storage.ts"]] as const) {
+    for (const [name, file] of [["YachtLabReplays", "src/replay-storage.ts"], ["YachtLabMultiReplays", "src/multi-replay-storage.ts"], ["YachtLab13Replays", "src/rules/replay13-storage.ts"]] as const) {
       expect(mover).toContain(`"${name}"`);
       const app = readFileSync(file, "utf8");
       expect(app).toMatch(new RegExp(`indexedDB\\.open\\(\\s*"${name}",\\s*1\\)`));
