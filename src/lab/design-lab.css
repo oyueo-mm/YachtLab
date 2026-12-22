@@ -1,0 +1,14 @@
+.design-lab { display: grid; gap: 10px; }
+.design-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px; align-items: start; }
+.design-pair[data-size="phone"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 390px)); }
+.design-pair:is([data-size="pc"], [data-size="land"]) { grid-template-columns: 1fr; }
+.design-pair figure { min-width: 0; margin: 0; container-type: inline-size; }
+.design-pair figcaption { margin-bottom: 6px; font-weight: 750; }
+/* The frame keeps its real pixel size (so its own media queries hold) and is scaled down to the space it has. */
+.design-frame { --k: min(1, calc(tan(atan2(100cqw, calc(var(--w) * 1px))))); width: calc(var(--w) * var(--k) * 1px); height: calc(var(--h) * var(--k) * 1px); overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); }
+.design-frame iframe { display: block; border: 0; background: #fff; transform: scale(var(--k)); transform-origin: 0 0; }
+/* On a phone the two sides sit next to each other and swipe, so they can be compared without a long scroll. */
+@media (max-width: 760px) {
+  .design-pair, .design-pair[data-size] { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .design-pair figure { flex: 0 0 92%; scroll-snap-align: center; }
+}

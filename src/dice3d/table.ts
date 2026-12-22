@@ -1,3 +1,4 @@
+import { designOn } from "../design/variant";
 import { FxCanvas } from "./fx-canvas";
 import { diceFx, type DiceFxProfile } from "./dice-fx";
 import { emitFx } from "../fx-bus";
@@ -98,6 +99,13 @@ export function softwareGL(renderer: THREE.WebGLRenderer): boolean {
   }
 }
 export type { Quat, SimResult };
+/**
+ * The table's light. LIVE is what every game uses. NEXT is a DESIGN-REVIEW-1 candidate (comparison pages of the admin lab only): a
+ * warmer, stronger key over a darker ground, so a white die reads white on its top face and shaded on its sides, not evenly grey.
+ */
+const LIVE_LIGHT = { fill: 1.45, ground: 0xa8a8a8, key: 0.95, keyColor: 0xffffff, rim: 0.32, shadow: 0.9, spread: 1.08 };
+const NEXT_LIGHT = { fill: 1.2, ground: 0x7a747c, key: 1.75, keyColor: 0xfff3e2, rim: 0.4, shadow: 1, spread: 1.2 };
+const LIGHT = designOn("table") ? NEXT_LIGHT : LIVE_LIGHT;
 export type Pose = { x: number; y: number; z: number; quat: Quat };
 const QUARTER = new Set([1, 4, 5]);
 
@@ -262,12 +270,12 @@ export class DiceTable {
     const stored = storedMaterialTier();
     this.software = softwareGL(this.renderer);
     this.matTier = stored >= 0 ? stored : this.software ? 2 : quality === "3d" ? 1 : 0;
-    this.fill = new THREE.HemisphereLight(0xffffff, 0xa8a8a8, 1.45);
+    this.fill = new THREE.HemisphereLight(0xffffff, LIGHT.ground, LIGHT.fill);
     this.scene.add(this.fill);
-    this.light = new THREE.DirectionalLight(0xffffff, 0.95);
+    this.light = new THREE.DirectionalLight(LIGHT.keyColor, LIGHT.key);
     this.scene.add(this.light, this.light.target);
     // A weak back light from the far side: an edge highlight that separates polished dice from the board.
-    this.rim = new THREE.DirectionalLight(0xdfe8ff, 0.32);
+    this.rim = new THREE.DirectionalLight(0xdfe8ff, LIGHT.rim);
     this.scene.add(this.rim, this.rim.target);
     this.buildMaterials(CLASSIC_DICE);
     this.blob = blobTexture();
@@ -442,8 +450,8 @@ export class DiceTable {
       const h = Math.max(0, p.y - 0.5);
       // the key light is up-left: the shadow falls a little down-right and spreads as the die lifts (wider than the die so it shows on any board)
       b.position.set(p.x + 0.1 * (1 + h), 0.002, p.z + 0.16 * (1 + h));
-      b.scale.setScalar((1.08 + h * 0.34) * scale);
-      (b.material as THREE.MeshBasicMaterial).opacity = Math.max(0.1, 0.9 - h * 0.45);
+      b.scale.setScalar((LIGHT.spread + h * 0.34) * scale);
+      (b.material as THREE.MeshBasicMaterial).opacity = Math.max(0.1, LIGHT.shadow - h * 0.45);
     }
     this.onPose?.(id, p);
   }
@@ -571,17 +579,17 @@ export class DiceTable {
     const color = tone ? tone.color : 0xffffff;
     const k = tone ? tone.power : 0;
     const b = this.boardLight, bc = b ? new THREE.Color(b.color) : null, bk = b ? b.power : 0;
-    this.light.color.setHex(0xffffff);
+    this.light.color.setHex(LIGHT.keyColor);
     if (bc) this.light.color.lerp(bc, 0.3 * bk);
     this.light.color.lerp(new THREE.Color(color), 0.55 * k);
-    this.light.intensity = 0.95 + 0.3 * k + 0.25 * bk; // a coloured key loses some brightness: give it back
+    this.light.intensity = LIGHT.key + 0.3 * k + 0.25 * bk; // a coloured key loses some brightness: give it back
     // the board's colour bounces up from the table (ground colour of the sky/ground light) and edges the dice from behind
-    this.fill.groundColor.setHex(0xa8a8a8);
+    this.fill.groundColor.setHex(LIGHT.ground);
     if (bc) this.fill.groundColor.lerp(bc, 1.0 * bk);
     this.rim.color.setHex(0xdfe8ff);
     if (bc) this.rim.color.lerp(bc, 0.9 * bk);
     this.rim.color.lerp(new THREE.Color(color), 0.8 * k);
-    this.rim.intensity = 0.32 + 0.55 * k + 0.3 * bk;
+    this.rim.intensity = LIGHT.rim + 0.55 * k + 0.3 * bk;
     this.fill.color.setHex(0xffffff);
     if (bc) this.fill.color.lerp(bc, 0.5 * bk);
     this.fill.color.lerp(new THREE.Color(color), 0.18 * k);

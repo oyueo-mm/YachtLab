@@ -242,7 +242,7 @@ function Rows({
             <td key={i} className={(state.player===i&&!state.done?"current-score-cell":"")+tone(i)}>
               {can ? (
                 <button
-                  className="score-option"
+                  className={"score-option" + (score(state.dice.map((d) => d.value), c) === 0 ? " is-zero" : "")}
                   aria-pressed={selected === c}
                   onClick={() => select?.(c)}
                   aria-label={tr("{p0} {p1}점 {p2}", { p0: names[c], p1: score(
