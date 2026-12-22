@@ -388,7 +388,7 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
         expect(overflow, `stage ${stage} horizontal overflow`).toBeLessThanOrEqual(1);
         // nothing inside a card or row may be wider than its own box (clipped content does not move the body's scrollWidth)
         const inner = await dialog.locator(".onboarding-body *").evaluateAll((nodes) => nodes
-          .filter((node) => node.scrollWidth - node.clientWidth > 1 && node.clientWidth > 0 && getComputedStyle(node).display !== "inline" && !(node as HTMLElement).closest("svg") && node.tagName !== "svg" && !node.classList.contains("sr-only"))
+          .filter((node) => node.scrollWidth - node.clientWidth > 1 && node.clientWidth > 2 && getComputedStyle(node).display !== "inline" && !(node as HTMLElement).closest("svg") && node.tagName !== "svg" && !node.classList.contains("sr-only"))
           .map((node) => `${node.tagName}.${(node as HTMLElement).className}:${node.scrollWidth}>${node.clientWidth}`));
         expect(inner, `stage ${stage} inner overflow`).toEqual([]);
         if (stage < 6) await dialog.getByRole("button", { name: new RegExp(`^${stage + 1}단계`) }).click();
@@ -396,6 +396,46 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
   }
+});
+
+/** OWNER: explanation and example on one screen. Each stage's core content and the nav buttons are visible without scrolling. */
+test.describe("한 화면 안에서 보이기", () => {
+test.use({ storageState: { cookies: [], origins: [] } });
+for (const [name, width, height] of [["가로 휴대폰", 844, 390], ["노트북", 1366, 650], ["세로 휴대폰", 375, 667]] as const) {
+  test(`${name}(${width}×${height}): 단계별 핵심 내용과 이동 버튼이 스크롤 없이 보인다`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("#home");
+    const dialog = welcome(page);
+    await dialog.getByRole("button", { name: /처음이에요/ }).click();
+    const noScroll = async (label: string) => {
+      await page.waitForTimeout(150);
+      const body = await dialog.locator(".onboarding-body").evaluate((node) => ({ over: node.scrollHeight - node.clientHeight, bottom: node.getBoundingClientRect().bottom }));
+      expect(body.over, `${label}: content needs scrolling`).toBeLessThanOrEqual(1);
+      const nav = (await dialog.locator(".onboarding-nav").boundingBox())!;
+      expect(nav.y + nav.height, `${label}: nav inside viewport`).toBeLessThanOrEqual(height + 1);
+    };
+    const stage = (n: number) => dialog.getByRole("button", { name: new RegExp(`^${n}단계`) }).click();
+    await noScroll("1 목표");
+    await stage(2);
+    await noScroll("2 상단");
+    await dialog.getByRole("tab", { name: "63점 보너스" }).click();
+    await noScroll("2 보너스");
+    await stage(3);
+    for (const category of ["초이스", "포커", "풀 하우스", "스몰 스트레이트", "라지 스트레이트", "요트"]) {
+      await dialog.getByRole("tab", { name: category }).click();
+      await noScroll(`3 ${category}`);
+    }
+    await stage(4);
+    await noScroll("4 판단");
+    await dialog.getByRole("group", { name: "족보 선택" }).getByRole("button", { name: /초이스/ }).click();
+    await dialog.getByRole("button", { name: "확인", exact: true }).click();
+    await noScroll("4 해설");
+    await stage(5);
+    await noScroll("5 킵");
+    await stage(6);
+    await noScroll("6 정리");
+  });
+}
 });
 
 test("기존 사용자는 초대 링크와 홈에서 환영을 보지 않는다", async ({ page }) => {

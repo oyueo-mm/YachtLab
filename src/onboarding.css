@@ -331,7 +331,8 @@ dialog.onboarding-dialog {
   overflow: hidden;
 }
 dialog.onboarding-dialog::backdrop { background: #fff; }
-.onboarding-route { width: min(100%, 760px); margin-inline: auto; border: 1px solid var(--line); border-radius: 18px; background: #fff; overflow: hidden; }
+/* #learn is its own learning screen, like the welcome dialog: nothing of the site around it takes height */
+.onboarding-route { position: fixed; inset: 0; z-index: 60; background: #fff; overflow: hidden; }
 .onboarding {
   display: flex;
   flex-direction: column;
@@ -341,7 +342,7 @@ dialog.onboarding-dialog::backdrop { background: #fff; }
   margin-inline: auto;
   padding: 14px clamp(14px, 3vw, 22px) calc(12px + var(--safe-bottom, 0px));
 }
-.onboarding-route .onboarding { height: auto; }
+.onboarding-route .onboarding { height: 100%; }
 .onboarding-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .onboarding-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: clamp(17px, 3.6vw, 22px); }
 .onboarding-skip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; white-space: nowrap; }
@@ -480,7 +481,7 @@ button.rl-die { cursor: pointer; min-width: 44px; min-height: 44px; }
 .rl-chips button[data-state="locked"] { background: var(--soft); color: var(--muted); }
 .rl-rule { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 12px; padding: 8px 12px; border-radius: 10px; background: var(--soft); }
 .rl-rule p { margin: 0; }
-.rl-rule-name { margin: 0; padding: 3px 12px; border-radius: 999px; background: var(--ink, #1f2a44); color: #fff; font-size: 15px; white-space: nowrap; }
+.rl-rule-name { margin: 0; justify-self: start; padding: 3px 12px; border-radius: 999px; background: var(--ink, #1f2a44); color: #fff; font-size: 15px; white-space: nowrap; }
 .rl-progress { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .rl-calcline { color: var(--ink, #1f2a44); }
 @media (max-width: 480px) { .rl-rule { grid-template-columns: auto auto; } .rl-rule p { grid-column: 1 / -1; grid-row: 2; } }
@@ -545,3 +546,49 @@ button.rl-die { cursor: pointer; min-width: 44px; min-height: 44px; }
 .rl-goal-grid .rl-dice { display: flex; width: 100%; }
 .rl-goal-grid .rl-die { flex: 1 1 0; min-width: 0; max-width: 32px; padding: 0; }
 .rl-goal-grid .rl-die .die-icon { width: 100%; height: auto; max-width: 28px; }
+
+/* short landscape (phones): chrome shrinks, side-by-side examples, no stage heading (the bar names the stage) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .onboarding { gap: 4px; padding-block: 6px 6px; }
+  .onboarding-head h2 { font-size: 15px; }
+  .onboarding-skip { min-height: 30px; }
+  .onboarding-steps li[data-state="current"] span { display: block; }
+  .onboarding-steps li button { min-height: 16px; font-size: 11px; }
+  .onboarding-steps li button::before { height: 4px; margin-bottom: 2px; }
+  .rl-stage { gap: 6px; }
+  .rl-lower > h3:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rl-lower { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); align-items: start; }
+  .rl-lower > :not(.rl-examples) { grid-column: 1 / -1; }
+  .rl-lower > .rl-examples { display: contents; }
+  .rl-lower .rl-example { padding: 6px 8px; }
+  .rl-lower .rl-example .rl-die .die-icon { width: 28px; }
+  .rl-goal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rl-goal-grid li { padding: 8px; }
+  .rl-judge { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; column-gap: 14px; }
+  .rl-judge > .rl-dice, .rl-judge > .rl-chips, .rl-judge > button { grid-column: 1; }
+  .rl-judge > h3 { grid-column: 1 / -1; font-size: 15px; }
+  .rl-judge > .rl-verdict { grid-column: 2; grid-row: 2 / span 4; }
+  .rl-judge .rl-chips { gap: 4px; }
+  .rl-judge .rl-chips button { min-height: 34px; padding: 0 9px; font-size: 13px; }
+  .rl-judge .rl-why { gap: 3px; }
+  .rl-judge .rl-why li { padding: 4px 10px; }
+  .rl-judge .rl-verdict { gap: 4px; }
+  .rl-bonus { gap: 6px; }
+  .rl-bonus-dice { display: grid; grid-template-columns: repeat(2, auto); gap: 2px; }
+  .rl-bonus-dice .die-icon { width: 18px; }
+  .rl-bonus-col { padding: 4px 2px; }
+  .onboarding-nav { padding-top: 4px; }
+  .onboarding-nav button { min-height: 36px; }
+}
+/* short screens (small phones in portrait, landscape phones): slightly tighter controls so core content stays in one view */
+@media (max-height: 700px) {
+  .rl-chips button { min-height: 38px; }
+  .rl-example { padding-block: 6px; }
+  .rl-segment button { min-height: 36px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .rl-segment button { min-height: 32px; }
+  .rl-bonus-sum { font-size: 14px; }
+}
+@media (max-height: 700px) { .rl-stage { gap: 8px; } .onboarding-page p { line-height: 1.45; } }
+@media (orientation: landscape) and (max-height: 520px) { .rl-bonus-dice .die-icon { width: 16px; } .rl-bonus-col { padding: 3px 2px; } }
