@@ -58,7 +58,8 @@ const FRIENDS = {
 
 /** The example server's answer for one API path (null: not part of the example). */
 export function exampleAnswer(path: string): unknown {
-  if (path === "/api/features") return { signIn: true, economy: true, quickMatch: true, publicSpectate: true };
+  if (path === "/api/features") return { signIn: true, economy: true, quickMatch: true, publicSpectate: true, createSettings: true, dynamicRooms: true };
+  if (path === "/api/spectate/rooms") return { rooms: [[["Marina", 148], ["Harbor", 131], 9], [["Skipper", 76], ["Beacon", 92], 5], [["Compass", 24], ["Pilot", 31], 2]].map(([a, b, round], n) => ({ code: `EXAMPLE${n}`, kind: "random", round, rounds: 12, spectators: 3 - n, max: 20, players: [a, b].map((p) => ({ name: (p as [string, number])[0], score: (p as [string, number])[1], look: publicLook(DEFAULT_LOADOUT, new Map()) })) })) };
   if (path === "/api/me") return { profile: { userId: USER, provider: "google", nickname: "Captain", createdAt: Date.UTC(2026, 10, 1) } };
   if (path === "/api/me/friends") return FRIENDS;
   if (path === "/api/me/inbox") return { requests: 1, invites: [] };

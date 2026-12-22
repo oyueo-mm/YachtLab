@@ -20,6 +20,7 @@ export const VIEWS: readonly DesignView[] = [
   result("result-solo", "1인", "solo"),
   // the tutorial candidates (`tutorial`, `c-tutorial`) are added here with the lesson itself
   { id: "tutorial", name: "튜토리얼", group: "다른 화면", hash: "learn" },
+  { id: "online", name: "온라인 첫 화면", group: "다른 화면", hash: "online", b: "room", c: "c-room" },
   { id: "room", name: "대기실", group: "다른 화면", hash: "home", query: "scene=room", b: "room", c: "c-room" },
   { id: "review", name: "복기", group: "다른 화면", hash: "home", query: "scene=review", b: "review", c: "c-review" },
   { id: "notices", name: "알림", group: "다른 화면", hash: "home", query: "scene=notices", b: "home,table,notices", c: "c-home,c-table,c-notices" },
