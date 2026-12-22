@@ -118,8 +118,8 @@ function RevealArt({ item, level, setLevel, animate }: { item: ItemDef; level: n
   const levels = item.maxLevel > 1 ? <LevelTabs item={item} level={level} setLevel={setLevel} /> : null;
   switch (item.category) {
     case "dice":
-      // the five dice on the table are drawn in this die's skin right now (see DrawPanel); the picture is its still
-      return <span className="draw-art art-dice">{levels}</span>;
+      // shown without the 3D stage (reduced motion, 2D dice, no WebGL): the die's own picture is the only place it can be seen
+      return <span className="draw-art art-dice"><ItemThumb item={item} level={level} size={128} />{levels}</span>;
     case "board": {
       const theme = boardTheme(item, level, animate);
       return (
