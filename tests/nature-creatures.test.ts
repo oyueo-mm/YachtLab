@@ -4,6 +4,7 @@ import { buildStill, creatureDefs, visibleCount } from "../src/play/nextgfx/crea
 import { CREATURE_SETS } from "../src/play/nextgfx/creatures/sets";
 import { SPECIES } from "../src/play/nextgfx/creatures/paint";
 import { SPECIES as SPECIES1 } from "../src/play/nextgfx/creatures/paint1";
+import { SPECIES as SPECIES3 } from "../src/play/nextgfx/creatures/paint3";
 
 /**
  * NATURE-CREATURES-1: the creatures of the five nature boards (심해·바다·숲·초원·꽃밭) are painted sprites moved by the artpack ActorSim. No browser here: the
@@ -51,6 +52,12 @@ describe("nature board creatures", () => {
   it("the first and the second painted set have the same species, cell sizes and frame counts (so the lab can swap them under the same simulation)", () => {
     expect(Object.keys(SPECIES1).sort()).toEqual(Object.keys(SPECIES).sort());
     for (const id of Object.keys(SPECIES)) expect([SPECIES1[id].w, SPECIES1[id].h, SPECIES1[id].frames], id).toEqual([SPECIES[id].w, SPECIES[id].h, SPECIES[id].frames]);
+  });
+
+  it("the third painted set keeps every species, cell size and frame count of the second (NATURE-CREATURES-3 redraws figures, not the sheet layout)", () => {
+    expect(Object.keys(SPECIES3).sort()).toEqual(Object.keys(SPECIES).sort());
+    for (const id of Object.keys(SPECIES)) expect([SPECIES3[id].w, SPECIES3[id].h, SPECIES3[id].frames], id).toEqual([SPECIES[id].w, SPECIES[id].h, SPECIES[id].frames]);
+    for (const id of ["whale", "shark", "dolphin", "turtle", "bird_robin", "butterfly_monarch", "ladybird", "grasshopper"]) expect(SPECIES3[id].paint, id).not.toBe(SPECIES[id].paint);
   });
 
   it("Lv.1 is a still picture that already has creatures in it, on a wide tray and on a phone", () => {

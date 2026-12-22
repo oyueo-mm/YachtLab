@@ -4,6 +4,7 @@ import { ActorSim, type DieNow, type Env } from "../artpack/actors";
 import type { ActorDef } from "../artpack/manifest";
 import * as V2 from "./paint";
 import * as V1 from "./paint1";
+import * as V3 from "./paint3";
 import { creatureVariant } from "./variant";
 
 const SPECIES = V2.SPECIES;   // ids, sizes and frame counts are the same in both variants (v1 is the same set, painted the first way)
@@ -66,7 +67,7 @@ export function sheetOf(id: string): HTMLCanvasElement | null {
   const v = creatureVariant(), key = v + ":" + id;
   let s = sheets.get(key);
   if (!s) {
-    const lib = v === 1 ? V1 : V2, sp = lib.SPECIES[id];
+    const lib = v === 1 ? V1 : v === 3 ? V3 : V2, sp = lib.SPECIES[id];
     if (!sp || typeof document === "undefined") return null;
     const t0 = performance.now();
     s = lib.paintSheet(sp, (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; });
