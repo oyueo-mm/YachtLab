@@ -39,12 +39,13 @@ export async function loadLocale(locale: Locale): Promise<void> {
 }
 
 // Browser globals through a loose view: the server and worker projects compile this file without the DOM lib.
-const env = globalThis as unknown as { location?: { search: string }; navigator?: { languages?: readonly string[]; language?: string; userAgent?: string; webdriver?: boolean } };
+const env = globalThis as unknown as { document?: unknown; location?: { search: string }; navigator?: { languages?: readonly string[]; language?: string; userAgent?: string; webdriver?: boolean } };
 /** Crawlers and automated browsers keep the Korean source language, so indexed pages and the test suites do not depend on the machine's language. */
 const AUTOMATED = /bot|crawl|spider|slurp|lighthouse|headless|prerender|facebookexternalhit|preview/i;
 if (env.location && env.navigator) {
   const nav = env.navigator;
-  const auto = !nav.webdriver && !AUTOMATED.test(nav.userAgent ?? "");
+  // Web workers (the AI and physics workers) have no document and no saved choice: they stay in Korean, as they always did.
+  const auto = env.document !== undefined && !nav.webdriver && !AUTOMATED.test(nav.userAgent ?? "");
   const initial = resolveInitialLocale(env.location.search, nav.languages?.length ? nav.languages : nav.language ? [nav.language] : [], auto);
   if (initial !== "ko") {
     try {
