@@ -1,60 +1,110 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { RotateCcw, X } from "lucide-react";
+import { ITEMS, isOnSale } from "../economy/live/catalog";
+import { VIEWS, sideUrl, type DesignView, type Side } from "../design/views";
+import { THEMES } from "./nextgfx/artpack-diag";
+import { committedPacks } from "./nextgfx/artpack-loader";
 import "./design-lab.css";
 
 /**
- * DESIGN-REVIEW-1: the current screen next to its candidate, both real and playable, in isolated same-origin frames
- * (src/design/frame.ts: own storage, no server). Choosing here changes nothing for players.
+ * DESIGN-REVIEW-1: one page to compare and play the live design (A), the improved design (B) and the redesign (C) of every screen, and the
+ * art candidates of every board theme. Each side is the real screen in an isolated same-origin frame (src/design/frame.ts: own storage, no
+ * server). Choosing here changes nothing for players.
  */
-type View = { id: string; name: string; design: string; query?: string; hash: string };
-const VIEWS: View[] = [
-  { id: "home", name: "홈", design: "home", hash: "home" },
-  { id: "table", name: "게임 화면", design: "table", hash: "play" },
-  { id: "result", name: "결과 · 1:1", design: "result", query: "scene=comeback", hash: "home" },
-  { id: "result-multi", name: "결과 · 여러 명", design: "result", query: "scene=field", hash: "home" },
-  { id: "room", name: "대기실", design: "room", query: "scene=room", hash: "home" },
-  { id: "review", name: "복기", design: "review", query: "scene=review", hash: "home" },
-  { id: "shop", name: "상점", design: "shop", hash: "shop" },
-  { id: "inventory", name: "인벤토리", design: "shop", hash: "inventory" },
-  { id: "records", name: "기록", design: "pages", hash: "records" },
-  { id: "profile", name: "프로필", design: "pages", hash: "profile" },
-];
+const SIDES: { id: Side; name: string }[] = [{ id: "a", name: "A 운영" }, { id: "b", name: "B 개선" }, { id: "c", name: "C 재설계" }];
 const SIZES = [
   { id: "phone", name: "세로 휴대폰", w: 390, h: 844 },
   { id: "land", name: "가로 휴대폰", w: 844, h: 390 },
   { id: "pc", name: "데스크톱", w: 1366, h: 768 },
+  { id: "fit", name: "이 기기 화면", w: 0, h: 0 },
 ] as const;
+type Size = (typeof SIZES)[number];
+type Frame = { id: string; name: string; url: string };
 
-/** Address of one side. The server address is a closed local port: the frame answers every request itself. */
-export const designUrl = (v: View, side: "current" | "candidate") =>
-  `${location.pathname}?design=${side === "current" ? "current" : v.design}&online-server=${encodeURIComponent("http://127.0.0.1:9")}${v.query ? "&" + v.query : ""}#${v.hash}`;
+const table = VIEWS.find((v) => v.id === "table")!;
+const boards = ITEMS.filter((i) => i.category === "board" && isOnSale(i));
+const dice = ITEMS.filter((i) => i.category === "dice" && isOnSale(i));
+const GROUPS = [...new Set(VIEWS.map((v) => v.group))];
+const themes = THEMES.map((t) => ({ ...t, packs: committedPacks(t.key).sort((a, b) => a.id.localeCompare(b.id)) })).filter((t) => t.packs.length > 0);
+const isPhone = () => matchMedia("(max-width: 760px), (max-height: 520px)").matches;
 
 export default function DesignLab() {
-  const [view, setView] = useState(VIEWS[0]);
-  const [size, setSize] = useState<(typeof SIZES)[number]>(SIZES[0]);
-  const [run, setRun] = useState(0);
   const [open, setOpen] = useState(false);
   return (
     <section aria-label="디자인 비교" className="design-lab">
-      <h2>디자인 비교 <small>(현재 · 새 후보, 운영 화면에는 반영되지 않음)</small></h2>
-      <div className="row chips" role="group" aria-label="비교할 화면">
-        {VIEWS.map((v) => <button key={v.id} type="button" aria-pressed={view === v} onClick={() => { setView(v); setOpen(true); }}>{v.name}</button>)}
-      </div>
-      <div className="row chips" role="group" aria-label="화면 크기">
-        {SIZES.map((s) => <button key={s.id} type="button" aria-pressed={size === s} onClick={() => setSize(s)}>{s.name}</button>)}
-        {open && <button type="button" onClick={() => setRun((n) => n + 1)}>다시 불러오기</button>}
-      </div>
-      {!open ? <button type="button" className="primary" onClick={() => setOpen(true)}>비교 화면 열기</button> : (
-        <div className="design-pair" data-size={size.id}>
-          {(["current", "candidate"] as const).map((side) => (
-            <figure key={side}>
-              <figcaption>{side === "current" ? "현재" : "새 후보"}</figcaption>
-              <div className="design-frame" style={{ "--w": size.w, "--h": size.h } as React.CSSProperties}>
-                <iframe key={`${view.id}-${run}`} title={`${view.name} ${side === "current" ? "현재" : "새 후보"}`} src={designUrl(view, side)} width={size.w} height={size.h} />
-              </div>
-            </figure>
-          ))}
-        </div>
-      )}
+      <h2>디자인 비교 <small>(A 운영 · B 개선 · C 재설계, 11개 보드판 테마 후보)</small></h2>
+      <button type="button" className="primary" onClick={() => setOpen(true)}>비교 화면 열기</button>
+      {open && <Compare onClose={() => setOpen(false)} />}
     </section>
   );
+}
+
+function Compare({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [view, setView] = useState<DesignView>(VIEWS[0]);
+  const [theme, setTheme] = useState<string | null>(null);
+  const [look, setLook] = useState<Side>("a");
+  const [size, setSize] = useState<Size>(() => SIZES[isPhone() ? 3 : 0]);
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [one, setOne] = useState("b");
+  const [board, setBoard] = useState("");
+  const [die, setDie] = useState("");
+  const [run, setRun] = useState(0);
+  useEffect(() => { dialog.current?.showModal(); }, []);
+
+  const frames: Frame[] = useMemo(() => {
+    const at = themes.find((t) => t.key === theme);
+    if (at) {
+      const wear = { board: at.board, dice: die };
+      return [
+        { id: "now", name: "운영 보드판", url: sideUrl(location.pathname, table, look, { ...wear, slot: "1" })! },
+        ...at.packs.map((p, n) => ({ id: p.id, name: `후보 ${p.label.replace(/^r\d+-/, "")}`, url: sideUrl(location.pathname, table, look, { ...wear, pack: p.id, slot: String(n + 2) })! })),
+      ];
+    }
+    const wear = view.id === "table" ? { board, dice: die } : {};
+    return SIDES.flatMap((s, n) => { const url = sideUrl(location.pathname, view, s.id, { ...wear, slot: String(n + 1) }); return url ? [{ id: s.id, name: s.name, url }] : []; });
+  }, [view, theme, look, board, die]);
+  const single = size.id === "fit";
+  const shown = single ? [frames.find((f) => f.id === one) ?? frames[0]] : frames.filter((f) => !hidden.has(f.id));
+  const title = theme ? themes.find((t) => t.key === theme)!.name : view.name;
+  const toggle = (id: string) => setHidden((h) => { const n = new Set(h); if (!n.delete(id) && frames.filter((f) => !h.has(f.id)).length > 1) n.add(id); return n; });
+
+  return (
+    <dialog ref={dialog} className="dc" aria-label="디자인 비교 화면" onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      <header className="dc-bar">
+        <select aria-label="비교할 화면" value={theme ? `theme:${theme}` : view.id} onChange={(e) => {
+          const v = e.target.value;
+          if (v.startsWith("theme:")) setTheme(v.slice(6));
+          else { setTheme(null); setView(VIEWS.find((x) => x.id === v)!); }
+        }}>
+          {GROUPS.map((g) => <optgroup key={g} label={g}>{VIEWS.filter((v) => v.group === g).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</optgroup>)}
+          <optgroup label="보드판 테마">{themes.map((t) => <option key={t.key} value={`theme:${t.key}`}>{t.name}</option>)}</optgroup>
+        </select>
+        <div className="dc-seg" role="group" aria-label="보여 줄 안">
+          {frames.map((f) => <button key={f.id} type="button" aria-pressed={single ? shown[0].id === f.id : !hidden.has(f.id)} onClick={() => (single ? setOne(f.id) : toggle(f.id))}>{f.name}</button>)}
+        </div>
+        <div className="dc-seg dc-sizes" role="group" aria-label="화면 크기">
+          {SIZES.map((s) => <button key={s.id} type="button" aria-pressed={size === s} onClick={() => setSize(s)}>{s.name}</button>)}
+        </div>
+        {(theme || view.id === "table") && <div className="dc-wear">
+          {theme ? <Pick label="게임 화면 디자인" value={look} onChange={(v) => setLook(v as Side)} options={SIDES.map((s) => [s.id, s.name])} /> : <Pick label="보드판" value={board} onChange={setBoard} options={[["", "기본 보드판"], ...boards.map((b) => [b.id, b.name] as [string, string])]} />}
+          <Pick label="주사위" value={die} onChange={setDie} options={[["", "기본 주사위"], ...dice.map((d) => [d.id, d.name] as [string, string])]} />
+        </div>}
+        <button type="button" className="dc-again" aria-label="처음부터 다시" title="처음부터 다시" onClick={() => setRun((n) => n + 1)}><RotateCcw size={18} aria-hidden="true" /></button>
+        <button type="button" className="dc-close" aria-label="비교 닫기" onClick={onClose}><X size={22} aria-hidden="true" /></button>
+      </header>
+      <div className="dc-stage" data-size={size.id} data-many={shown.length > 1 || undefined} style={{ "--w": size.w, "--h": size.h, "--n": shown.length } as CSSProperties}>
+        {shown.map((f) => (
+          <figure key={f.id}>
+            {!single && <figcaption>{f.name}</figcaption>}
+            <div className="dc-frame"><iframe key={`${f.url}-${run}`} title={`${title} ${f.name}`} src={f.url} /></div>
+          </figure>
+        ))}
+      </div>
+    </dialog>
+  );
+}
+
+function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: (readonly [string, string])[] }) {
+  return <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>{options.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>;
 }

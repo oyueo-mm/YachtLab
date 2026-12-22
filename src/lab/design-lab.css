@@ -1,14 +1,42 @@
-.design-lab { display: grid; gap: 10px; }
-.design-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px; align-items: start; }
-.design-pair[data-size="phone"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 390px)); }
-.design-pair:is([data-size="pc"], [data-size="land"]) { grid-template-columns: 1fr; }
-.design-pair figure { min-width: 0; margin: 0; container-type: inline-size; }
-.design-pair figcaption { margin-bottom: 6px; font-weight: 750; }
-/* The frame keeps its real pixel size (so its own media queries hold) and is scaled down to the space it has. */
-.design-frame { --k: min(1, calc(tan(atan2(100cqw, calc(var(--w) * 1px))))); width: calc(var(--w) * var(--k) * 1px); height: calc(var(--h) * var(--k) * 1px); overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); }
-.design-frame iframe { display: block; border: 0; background: #fff; transform: scale(var(--k)); transform-origin: 0 0; }
-/* On a phone the two sides sit next to each other and swipe, so they can be compared without a long scroll. */
+.design-lab { display: grid; justify-items: start; gap: 10px; }
+
+/* The comparison covers the window: one bar of choices, everything else belongs to the screens being compared. */
+.dc { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #e4e7ea; color: #16181b; }
+.dc[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.dc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 60px 8px 12px; position: relative; background: #16181b; }
+.dc-bar :is(select, button) { min-height: 40px; border: 0; border-radius: 8px; background: #2d3136; color: #fff; font-size: 14px; font-weight: 650; cursor: pointer; }
+.dc-bar select { max-width: 190px; padding: 0 28px 0 12px; }
+.dc-bar button { flex: none; padding: 0 13px; white-space: nowrap; }
+.dc-again { display: grid; place-items: center; }
+.dc-seg { display: flex; max-width: 100%; overflow-x: auto; border-radius: 8px; background: #2d3136; scrollbar-width: none; }
+.dc-seg button { background: none; color: #b6bdc5; }
+.dc-seg button[aria-pressed="true"] { background: #fff; color: #16181b; }
+.dc-wear { display: flex; gap: 8px; }
+.dc-bar :focus-visible { outline: 3px solid #6db3ff; outline-offset: -3px; }
+.dc-close.dc-close { position: absolute; top: 8px; right: 12px; display: grid; place-items: center; width: 40px; padding: 0; }
+
+/* A frame keeps its real pixel size, so its own media queries hold, and is scaled down to the room it has. */
+.dc-stage { display: flex; justify-content: safe center; align-items: flex-start; gap: 20px; min-height: 0; padding: 14px 16px; overflow: auto; container-type: size; }
+.dc-stage figure { --kw: tan(atan2(calc((100cqw - 20px * (var(--n) - 1)) / var(--n)), calc(var(--w) * 1px))); --kh: tan(atan2(calc(100cqh - 28px), calc(var(--h) * 1px))); --k: min(1, max(var(--floor, .4), min(var(--kw), var(--kh)))); flex: none; margin: 0; }
+.dc-stage[data-size="phone"] figure { --floor: .72; }
+.dc-stage[data-size="pc"] figure { --floor: .5; }
+.dc-stage[data-size="land"] figure { --floor: .62; }
+/* Wide screens stand two by two, so each keeps a size that can be read and played. */
+.dc-stage:is([data-size="land"], [data-size="pc"]) { flex-wrap: wrap; align-content: flex-start; row-gap: 10px; }
+.dc-stage:is([data-size="land"], [data-size="pc"])[data-many] figure { --kw: tan(atan2(calc((100cqw - 22px) / 2), calc(var(--w) * 1px))); --kh: tan(atan2(calc((100cqh - 12px) / 2 - 26px), calc(var(--h) * 1px))); }
+.dc-stage figcaption { height: 24px; font-size: 14px; font-weight: 800; }
+.dc-frame { width: calc(var(--w) * var(--k) * 1px); height: calc(var(--h) * var(--k) * 1px); overflow: hidden; background: #fff; }
+.dc-frame iframe { display: block; width: calc(var(--w) * 1px); height: calc(var(--h) * 1px); border: 0; transform: scale(var(--k)); transform-origin: 0 0; }
+/* This device: one design at its true size. */
+.dc-stage[data-size="fit"] { display: block; padding: 0; overflow: hidden; }
+.dc-stage[data-size="fit"] :is(figure, .dc-frame, iframe) { width: 100%; height: 100%; transform: none; }
+
 @media (max-width: 760px) {
-  .design-pair, .design-pair[data-size] { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; }
-  .design-pair figure { flex: 0 0 92%; scroll-snap-align: center; }
+  .dc-bar { gap: 6px; padding: 6px 52px 6px 6px; }
+  .dc-bar :is(select, button) { min-height: 40px; font-size: 13px; }
+  .dc-bar button { padding: 0 10px; }
+  .dc-sizes { display: none; }
+  .dc-close.dc-close { top: 6px; right: 6px; }
+  .dc-bar select { max-width: 132px; padding-left: 9px; }
 }
+@media (max-height: 520px) and (orientation: landscape) { .dc-sizes { display: none; } .dc-bar { flex-wrap: nowrap; padding-block: 4px; overflow-x: auto; } .dc-bar .dc-close { position: sticky; right: 0; top: 0; flex: none; } }

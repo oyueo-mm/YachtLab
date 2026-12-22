@@ -3,7 +3,7 @@
  * 연결: 1인(SoloGame)·사람 vs AI(HumanGame)·로컬 다인전(LocalGame). 온라인 화면은 C3 병합 후
  * (docs/context/A3-MATCH-RESULT-2026-11-27.md §8).
  */
-import { isValidElement, useEffect, useId, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { isValidElement, lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { Award, Check, Clock, Coins, Flame, Gem, Home, Medal, RotateCcw, Search, Share2, Sparkles, TrendingUp, Trophy, UserPlus, X, Zap } from "lucide-react";
 import { QUESTS } from "../economy/live/config";
 import { motionLevel, type MotionLevel } from "../settings";
@@ -22,6 +22,13 @@ import type { ReviewSource } from "../review/sources";
 import type { ReviewMatch } from "../review/model";
 import type { MultiReviewMatch } from "../review/multi/model";
 import { tr } from "../i18n/tm";
+import { designOn } from "../design/variant";
+import { teamsOf, withTeamTitle } from "../design/team";
+
+/** DESIGN-REVIEW-1: result layout of candidate C, only on a comparison page of the admin lab. */
+const ResultC = designOn("c-result") ? lazy(() => import("../design/c/ResultC")) : null;
+const TeamResult = designOn("result") ? lazy(() => import("../design/TeamResult")) : null;
+const TEAM_TITLE = designOn("result") || designOn("c-result");
 type Analyzer = ComponentType<{ match: ReviewMatch | MultiReviewMatch; onStats: (stats: ReviewStats) => void }>;
 import "./match-result-a3.css";
 
@@ -116,7 +123,7 @@ function useCountUp(target: number, enabled: boolean, ms = 900) {
 
 export function MatchResultPanel({ input, actions, avatars = {}, sound = "accent", motion, questLookup = questFromConfig, effect, effectSound = false, visible = true, children, className = "", invitation = false, review, reviewStats }: MatchResultPanelProps) {
   const id = useId();
-  const summary = useMemo(() => summarize(input), [input]);
+  const summary = useMemo(() => (TEAM_TITLE ? withTeamTitle(input, summarize(input)) : summarize(input)), [input]);
   const rewards = useMemo(() => rewardView(input.rewards, questLookup), [input.rewards, questLookup]);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -196,8 +203,10 @@ export function MatchResultPanel({ input, actions, avatars = {}, sound = "accent
         {opened && effect}
         {opened && !effect && level !== "none" && tone === "win" && <Burst grand={summary.drama === "grand-comeback" || summary.drama === "comeback"} lite={level === "lite"} />}
         {wantAnalysis && Analyzer && reviewSource && typeof reviewSource !== "string" && <Analyzer match={reviewSource} onStats={setAnalysed} />}
+        {ResultC ? <Suspense fallback={null}><ResultC id={id} input={input} summary={summary} stats={stats} animate={opened && level !== "none"} rewards={<Rewards view={rewards} />} actions={<ReviewActions actions={actions} input={input} stats={stats} />} /></Suspense> : <>
         <ResultHeader id={id} summary={summary} />
-        <Standings summary={summary} avatars={avatars} animate={opened && level !== "none"} solo={input.seats.length === 1} stats={stats} order={input.seats.map((seat) => seat.id)} />
+        {TeamResult && teamsOf(summary.standings) ? <Suspense fallback={null}><TeamResult summary={summary} stats={stats} order={input.seats.map((seat) => seat.id)} /></Suspense> :
+        <Standings summary={summary} avatars={avatars} animate={opened && level !== "none"} solo={input.seats.length === 1} stats={stats} order={input.seats.map((seat) => seat.id)} />}
         <Meta summary={summary} />
         {summary.highlights.length > 0 && (
           <ul className="a3-highlights" aria-label={tr("경기 하이라이트")}>
@@ -208,7 +217,7 @@ export function MatchResultPanel({ input, actions, avatars = {}, sound = "accent
         )}
         {children}
         <Rewards view={rewards} />
-        <ReviewActions actions={actions} input={input} stats={stats} />
+        <ReviewActions actions={actions} input={input} stats={stats} /></>}
       </section>
     </dialog>
   </>;

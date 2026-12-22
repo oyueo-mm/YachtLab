@@ -6,7 +6,8 @@ import ShopRail from "./ShopRail";
 import DrawPanel from "./DrawPanel";
 import { DrawOddsCard } from "./draw/DrawOddsViews";
 import { COLLECTIONS, collectionProgress, collectionsOf, synergyOf } from "../economy/live/collections";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { designOn } from "../design/variant";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Award, Backpack, Check, CircleHelp, Coins, Compass, Dices, Gem, Grid2x2, MessageCircle, MessageSquareText, Signature, Smile, UserRound, RotateCcw, Star, Search, SlidersHorizontal, Sparkles, Store, Trash2, X } from "lucide-react";
 import { Coach, useCoach, type CoachStep } from "../ui/Coach";
 import { INVENTORY_STEPS } from "../ui/feature-guides";
@@ -53,6 +54,9 @@ import { tr } from "../i18n/tm";
  * the same quiet page layout as the profile. Everything shown comes from the server snapshot.
  */
 type Go = (r: Route) => void;
+
+/** DESIGN-REVIEW-1: shop of candidate C, only on a comparison page of the admin lab. */
+const ShopC = designOn("c-shop") ? lazy(() => import("../design/c/ShopC")) : null;
 
 export function useEconomy(server: string | null) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
@@ -452,6 +456,7 @@ export function ItemsPage({ server, go, route }: { server: string | null; go: Go
     go(to);
   };
   const clearIntent = () => setIntent(null);
+  if (ShopC && route === "shop") return economyState.snap ? <Suspense fallback={null}><ShopC snapshot={economyState.snap} navigate={go} /></Suspense> : null;
   return <section className={"econ-page items-hub hub-" + route} data-preview-motion={motion === "full" ? "full" : "static"} aria-labelledby="items-title">
     <div className="items-head">
       <h1 id="items-title">{HUB_TITLE[route]}</h1>

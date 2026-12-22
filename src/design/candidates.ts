@@ -6,3 +6,4 @@ import "./shop.css";
 import "./pages.css";
 import "./room.css";
 import "./review.css";
+import "./c/index.css";
