@@ -824,8 +824,8 @@ export class OnlineConnection {
     return this.sendNow({ t: "return" });
   }
   /** Host: match settings (mode and time limit). */
-  settings(mode: "turns" | "simultaneous", timeoutMs: number | null) {
-    return this.sendNow({ t: "settings", mode, timeoutMs });
+  settings(mode: "turns" | "simultaneous", timeoutMs: number | null, team = false) {
+    return this.sendNow({ t: "settings", mode, timeoutMs, ...(team ? { team } : {}) });
   }
   /** FRIEND-ROOM-1 (lobby.capacity), host: how many players the waiting room takes. */
   seats(n: number) {
