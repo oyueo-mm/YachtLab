@@ -1,3 +1,4 @@
+import { TrafficTabs } from "./TrafficTabs";
 import { type Ctx, useLoad } from "../core";
 import { Badge, Button, Callout, Card, DataTable, EmptyState, ErrorState, Loading, PageHeader, StatCard, StatGrid, UpdatedAt, type Column } from "../ui/components";
 
@@ -30,6 +31,7 @@ export function Seo({ ctx }: { ctx: Ctx }) {
   const d = data?.data ?? null;
   return (
     <>
+      <TrafficTabs ctx={ctx} active="seo" />
       <PageHeader title="검색 노출" description="Google Search Console의 검색 실적, 색인 상태, 사이트맵 상태예요. 하루 한 번 자동으로 모으고, 값은 Google 기준(약 2일 지연)이에요."
         meta={<UpdatedAt at={at} basis={d ? `수집 ${d.generatedAt.slice(0, 16).replace("T", " ")}Z` : "수집 전"} />}
         actions={<Button icon="refresh" loading={loading && !!data} onClick={reload}>새로고침</Button>} />

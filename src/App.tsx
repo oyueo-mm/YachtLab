@@ -30,6 +30,7 @@ import { findResume, type ResumeKind } from "./online/resume";
 import { setRouteSource, trackScreen } from "./analytics/screen-stats";
 import { currentRoute, researchToolsEnabled, routes, type Route } from "./routes";
 import { exchangeTicket, pendingTicket } from "./lab/lab-gate";
+import { FRAME_BLOCKED_TEXT, frameAllows } from "./lab/lab-frame";
 import LabGuard from "./lab/LabGuard";
 import { useProfileEconomy } from "./shell/profile-economy";
 import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
@@ -45,7 +46,7 @@ import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { installAudioUnlock } from "./sound";
 import { installBgm, type BgmScene } from "./audio/bgm";
 import { useBgmScene } from "./audio/useBgm";
-import { ToastHost } from "./ui/kit";
+import { ToastHost, toast } from "./ui/kit";
 import { installShortcuts, ShortcutHelpHost } from "./ui/shortcuts";
 import { useUpdateAvailable } from "./version";
 import { LEGAL_VISIBLE, POLICY_ROUTES, type PolicyRoute } from "./legal/release";
@@ -310,8 +311,15 @@ export default function App() {
   const pendingHistory = useRef<{ idx: number; undo: () => void } | null>(null);
   const historyKey = () => location.href + ":" + history.state?.idx;
   const handledHistory = useRef("");
+  const frameLab = useRef<Route>(routes[pageRef.current].tier === "lab" ? pageRef.current : "lab");
   /** Switch screens without touching the URL (the URL already says where we are). */
   const enter = (p: Route) => {
+    // LAB-INTEGRATED-1: inside the admin console only the labs and offline practice open; anything else goes back to the lab.
+    if (!frameAllows(p)) {
+      p = frameLab.current;
+      history.replaceState(history.state, "", location.pathname + location.search + "#" + p);
+      toast(FRAME_BLOCKED_TEXT, 2400);
+    } else if (routes[p].tier === "lab") frameLab.current = p;
     if (p === "online" || p === "online-room") setOnlineCode(roomFromUrl());
     else if (new URLSearchParams(location.search).has("room")) setRoomInUrl(null);
     if (suspendedRef.current?.route === p) {
