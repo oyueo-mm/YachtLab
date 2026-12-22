@@ -8,9 +8,10 @@
   "thread": "Streamline admin console and dashboard",
   "branch": "claude/project-thread-beak3i",
   "prs": [
-    792
+    792,
+    807
   ],
-  "last_success_step": "#792 병합(1단계+개요 이용 행동 카드). 2단계-b 유입·마케팅 탭+외부 링크 PR 준비",
+  "last_success_step": "#792·#807 병합. 개요에 이용 행동(켜짐 상태 시험 포함)·재화 발행·소비 카드 PR",
   "tests": [
     {
       "name": "vitest 전체 3241 pass",
@@ -27,7 +28,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "PR(유입·마케팅 메뉴) 병합 뒤: 핵심 대시보드 기간·변화량 보강, 운영 액션 센터"
+    "신규 미션·추천 지급 건수는 서버 카운터를 /api/admin/stats에 노출해야 해서(지급 구현 파일 영향 가능) 보류, 현재는 통계 내보내기에만 있음",
+    "운영 액션 센터"
   ],
   "decisions": [
     {
@@ -44,6 +46,6 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-22T10:35:00Z",
+  "updated_at": "2026-12-22T13:00:00Z",
   "head": "d87de9a"
 }
