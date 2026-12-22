@@ -31,6 +31,9 @@ import MobileQuickScore from "../MobileQuickScore";
 import { Segmented } from "../ui/kit";
 import { BoardSplitter } from "../ui/BoardSplitter";
 import { tr } from "../i18n/tm";
+import { teamModeEnabled } from "../rules/team-flag";
+import { seatsOf, teamOf } from "../rules/team-mode";
+import type { TeamId } from "../rules/team-mode";
 
 type ViewPlayer = PlayerView["players"][number];
 const secs = (ms: number | null) => (ms === null ? tr("없음") : tr("{p0}초", { p0: ms / 1000 }));
@@ -51,7 +54,7 @@ export function LobbyPanel(p: {
   onReady: (ready: boolean) => void;
   /** C3.1: present only with a Worker that reports `lobby.intent` (participate / watch / undecided). */
   onIntent?: (value: "ready" | "watch" | "idle") => void;
-  onSettings: (mode: "turns" | "simultaneous", timeoutMs: number | null) => void;
+  onSettings: (mode: "turns" | "simultaneous", timeoutMs: number | null, team?: boolean) => void;
   onTransfer: (to: string) => void;
   /** FRIEND-ROOM-1 (lobby.capacity): the host changes how many players the room takes. */
   onSeats?: (n: number) => void;
@@ -139,7 +142,7 @@ export function LobbyPanel(p: {
                 type="radio"
                 name="mode"
                 checked={settings.mode === mode}
-                onChange={() => p.onSettings(mode, mode === "simultaneous" ? (settings.timeoutMs && ROUND_LIMITS.includes(settings.timeoutMs) ? settings.timeoutMs : 90_000) : settings.timeoutMs)}
+                onChange={() => p.onSettings(mode, mode === "simultaneous" ? (settings.timeoutMs && ROUND_LIMITS.includes(settings.timeoutMs) ? settings.timeoutMs : 90_000) : settings.timeoutMs, mode === "turns" && !!settings.team)}
               />
               {label}
             </label>
@@ -147,7 +150,7 @@ export function LobbyPanel(p: {
         </div>
         <label className="lobby-time">
           <Timer size={15} /> {settings.mode === "simultaneous" ? tr("라운드 제한 시간") : tr("턴 제한 시간")}
-          <select aria-label={tr("제한 시간")} value={String(settings.timeoutMs)} onChange={(e) => p.onSettings(settings.mode, e.target.value === "null" ? null : Number(e.target.value))}>
+          <select aria-label={tr("제한 시간")} value={String(settings.timeoutMs)} onChange={(e) => p.onSettings(settings.mode, e.target.value === "null" ? null : Number(e.target.value), !!settings.team)}>
             {limits.map((ms) => (
               <option key={String(ms)} value={String(ms)}>
                 {secs(ms)}
@@ -155,6 +158,13 @@ export function LobbyPanel(p: {
             ))}
           </select>
         </label>
+        {p.seats >= 4 && settings.mode === "turns" && teamModeEnabled() && (
+          <label className="lobby-team">
+            <input type="checkbox" checked={!!settings.team} onChange={(e) => p.onSettings("turns", settings.timeoutMs, e.target.checked)} />
+            {tr("2:2 팀전")}
+            {settings.team && <small> {tr("입장 순서대로 A·B·A·B팀 · 보상과 전적은 개인 점수 기준")}</small>}
+          </label>
+        )}
         <p className="lobby-note">
           {settings.mode === "simultaneous" ? tr("모두가 각자의 주사위로 같은 라운드를 동시에 해요. 시간 안에 기록하지 않으면 자동 기록되고, 3번 연속이면 기권 처리돼요.") : tr("한 사람씩 차례대로 해요.")}
         </p>
@@ -243,6 +253,25 @@ export function OnlineStandings({ view, me, online, looks, final = false, select
  * same "점수 기록" button + sheet as 1:1. The whole ranking is on the chips (≤ 8 players) or one tap away
  * (9+); the final ranking is the result panel's.
  */
+/** 2:2 팀전: A팀(좌석 1·3번째) / B팀(2·4번째) 합계 줄. 점수는 개인 점수의 합이다. */
+function TeamStrip({ players, turn, done }: { players: { playerId: string; name: string; total: number }[]; turn: string | null; done: boolean }) {
+  return (
+    <div className="multi-player-strip team-strip" aria-label={tr("팀 점수 요약")}>
+      {([0, 1] as TeamId[]).map((t) => {
+        const members = seatsOf(t).map((i) => players[i]);
+        const mine = !done && members.some((m) => m.playerId === turn);
+        return (
+          <div key={t} className={"multi-player-chip team-chip team-" + (t === 0 ? "a" : "b") + (mine ? " selected" : "")}>
+            <span>{t === 0 ? tr("A팀") : tr("B팀")} · {members.map((m) => m.name).join(" + ")}</span>
+            <strong>{members.reduce((s, m) => s + m.total, 0)}<small>{tr("점")}</small></strong>
+          </div>
+        );
+      })}
+      {done && <p className="team-note">{tr("보상과 전적은 개인 점수 기준이에요.")}</p>}
+    </div>
+  );
+}
+
 export function MultiTable(p: {
   view: PlayerView;
   code: string;
@@ -260,6 +289,8 @@ export function MultiTable(p: {
   /** MULTI-ENGAGEMENT: the player's economy snapshot (null: signed out / unknown → no reward-looking lines). */
   goalProfile?: GoalProfile | null;
   review?: React.ReactNode;
+  /** 2:2 팀전 방(로비 설정 team). 4명일 때 팀 점수 줄을 보인다. */
+  team?: boolean;
   /** MULTI-REVIEW-2: the 3·4인 decision record the result popup analyses on this device. */
   reviewSource?: MultiReviewMatch | ReviewMatch;
   /** Why no review is available (log lost, 5+ players). */
@@ -384,6 +415,7 @@ export function MultiTable(p: {
           <Celebrate value={p.celebration} />
           {p.zero}
           <BonusMoments scope={view.matchId} players={players.map((x) => ({ id: x.playerId, name: x.name, card: x.card, mine: x.playerId === p.me, look: p.looks[x.playerId] }))} />
+          {p.team && players.length === 4 && <TeamStrip players={players} turn={!simultaneous && playing ? view.turn?.playerId ?? null : null} done={finished} />}
           <TableSeats
             players={players}
             me={observer ? null : p.me}

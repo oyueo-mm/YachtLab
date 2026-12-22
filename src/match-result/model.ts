@@ -140,7 +140,7 @@ export const COMEBACK = {
 /** 경기 시간 표시 상한. 이보다 길면 시계 오류나 방치로 보고 표시하지 않는다. */
 export const MAX_SHOWN_DURATION_MS = 6 * 60 * 60 * 1000;
 
-const seatTotal = (seat: ResultSeat) => seat.total ?? total(seat.card);
+export const seatTotal = (seat: ResultSeat) => seat.total ?? total(seat.card);
 
 /**
  * 실제 채점 순서를 처음부터 다시 쌓아 라운드별 누적 점수(상단 보너스 포함)를 만든다.
