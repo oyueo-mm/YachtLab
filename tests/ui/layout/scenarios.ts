@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { startOnlineServer, type RunningOnlineServer } from "../../../server/online/server";
-import { nick, startAI, startLocal } from "../helpers";
+import { lobbyConnected, nick, startAI, startLocal } from "../helpers";
 import { returningVisitorState } from "../visitor";
 
 /**
@@ -186,7 +186,6 @@ export async function openScenario(browser: Browser, mode: Mode, vp: Viewport, o
   const friend = host.getByRole("tab", { name: "친구 대전" });
   if (await friend.count()) await friend.click();
   await nick(host, long ? LONG_NAMES[0] : "민수");
-  if (seats > 2) await host.getByLabel("최대 인원").selectOption(String(seats));
   await host.getByRole("button", { name: "방 만들기" }).click();
   await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
   const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -219,10 +218,10 @@ export async function openScenario(browser: Browser, mode: Mode, vp: Viewport, o
     await g.goto(entry(code));
     await nick(g, names[i]);
     await g.getByRole("button", { name: "입장하기" }).click();
-    if (seats > 2) await g.getByRole("button", { name: "준비 완료" }).click();
     others.push(g);
   }
   await expect(host.getByRole("list", { name: "참가자" })).toContainText(names[seats - 2]);
+  await lobbyConnected(host, seats);
   await host.getByRole("button", { name: "게임 시작" }).click();
   await expect(page.locator(".online-turn-line .turn-timer, .game-board .roll-button").first()).toBeVisible({ timeout: 20_000 });
   const roll = page.locator(".game-board .roll-button");
