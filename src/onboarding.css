@@ -541,3 +541,7 @@ button.rl-die { cursor: pointer; min-width: 44px; min-height: 44px; }
   .rl-sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rl-row { min-height: 32px; }
 }
+/* goal cards: five dice always share the card width (320px phones: two columns of ~142px) */
+.rl-goal-grid .rl-dice { display: flex; width: 100%; }
+.rl-goal-grid .rl-die { flex: 1 1 0; min-width: 0; max-width: 32px; padding: 0; }
+.rl-goal-grid .rl-die .die-icon { width: 100%; height: auto; max-width: 28px; }

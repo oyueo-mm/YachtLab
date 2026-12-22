@@ -386,6 +386,11 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
         expect(box.x + box.width, `stage ${stage} right`).toBeLessThanOrEqual(width + 1);
         const overflow = await dialog.locator(".onboarding-body").evaluate((node) => node.scrollWidth - node.clientWidth);
         expect(overflow, `stage ${stage} horizontal overflow`).toBeLessThanOrEqual(1);
+        // nothing inside a card or row may be wider than its own box (clipped content does not move the body's scrollWidth)
+        const inner = await dialog.locator(".onboarding-body *").evaluateAll((nodes) => nodes
+          .filter((node) => node.scrollWidth - node.clientWidth > 1 && node.clientWidth > 0 && getComputedStyle(node).display !== "inline" && !(node as HTMLElement).closest("svg") && node.tagName !== "svg" && !node.classList.contains("sr-only"))
+          .map((node) => `${node.tagName}.${(node as HTMLElement).className}:${node.scrollWidth}>${node.clientWidth}`));
+        expect(inner, `stage ${stage} inner overflow`).toEqual([]);
         if (stage < 6) await dialog.getByRole("button", { name: new RegExp(`^${stage + 1}단계`) }).click();
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
