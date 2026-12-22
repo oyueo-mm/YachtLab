@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_LOADOUT, SLOT_POOL_MAX, publicLook, sanitizeLook, sanitizeLoadout, slotPool, validateLoadout, type Loadout, type Owned, type Slots } from "../src/economy/live/catalog";
 import { SLOTS } from "../src/economy/live/config";
 import { SOCIAL_ITEMS } from "../src/social/catalog";
-import { interleaveQuick, normalizeQuick, quickKeyIndex, quickSplit } from "../src/social/quick";
+import { interleaveQuick, normalizeQuick, quickKeyIndex, quickSplit, replaceQuick } from "../src/social/quick";
 
 /** SOCIAL-UX-3 / QUICK-CHAT-1: ordering rules and the no-loss compatibility of the pooled slots (D-780). */
 const shopEmotes = SOCIAL_ITEMS.filter((s) => s.kind === "emote" && s.acquisition === "shop" && !s.retired).map((s) => s.id);
@@ -101,5 +101,15 @@ describe("pooled equip slots", () => {
     expect(look.quick![0]).toBe([...DEFAULT_LOADOUT.quick!].reverse()[0]);
     const big = sanitizeLook({ ...look, chats: Array(40).fill(defaultChats[0]) });
     expect(big.chats.length).toBeLessThanOrEqual(SLOT_POOL_MAX);
+  });
+});
+
+describe("replaceQuick (INVENTORY-SWAP-1)", () => {
+  it("replaces in place and keeps every other slot's position", () => {
+    expect(replaceQuick(["a", "b", "c", "d"], "b", "x")).toEqual(["a", "x", "c", "d"]);
+  });
+  it("is a no-op for an unknown slot or an item already equipped", () => {
+    expect(replaceQuick(["a", "b"], "z", "x")).toEqual(["a", "b"]);
+    expect(replaceQuick(["a", "b"], "a", "b")).toEqual(["a", "b"]);
   });
 });
