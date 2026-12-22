@@ -151,6 +151,13 @@ describe("short entry pages and their counting", () => {
     for (const body of go.expected().values()) expect(String(body)).not.toMatch(/<script/i);
   });
 
+  it("opens a language channel in that language and counts its path separately", () => {
+    const c = h.loadChannels().channels.find((x: { id: string }) => x.id === "youtube-shorts-en");
+    expect(go.pageHtml(c, "k037")).toContain("utm_content=k037&amp;lang=en#quick");
+    expect(go.pageHtml(h.loadChannels().channels.find((x: { id: string }) => x.id === "youtube-shorts"), "k037")).not.toContain("&lang=");
+    expect(cfs.goLinkKey("/go/youtube-shorts-en/k037/", cfs.registryChannelIds())).toBe("youtube-shorts-en|k037");
+  });
+
   it("keeps only registered channel ids and creative codes from request paths (anyone can request any path)", () => {
     const ids = cfs.registryChannelIds() as Set<string>;
     expect(ids.has("youtube-shorts")).toBe(true);

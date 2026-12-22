@@ -1,6 +1,6 @@
 {
   "schema": "yachtlab-marketing-channels-v1",
-  "updated": "2026-12-21",
+  "updated": "2026-12-22",
   "rules": "비용 0원만. 12-17 OWNER 포괄 위임(ref 아래 approval.ref): 공식 YachtDiceLab 계정으로 채널 생성·프로필·게시·예약·수정·무료 등록·커뮤니티 홍보는 승인 없이 진행한다. OWNER 몫(owner_steps)은 본인 인증·인증 코드·캡차·결제·계약·법적 의무·민감 개인정보·계정 소유권·보안 설정뿐이다. 가짜 후기·다중 계정·구매 트래픽·스팸·참여 조작 금지, 플랫폼 규정·저작권·개인정보 준수. 개인 계정 대리 사용·기존 계정 중복 생성 금지. utm 값은 등록부 코드만. link=go: 짧은 진입 경로 /go/<채널 id>/<소재 코드>/ (정적 페이지, 방문 시 utm이 붙은 홈으로 이동). link=direct: 플랫폼이 단축·리다이렉트 링크를 금지하는 곳(GeekNews 등)이라 utm 직접 링크.",
   "statuses": [
     "idea",
@@ -163,6 +163,45 @@
         "k038"
       ],
       "owner_steps": []
+    },
+    {
+      "id": "youtube-shorts-en",
+      "name": "유튜브 쇼츠(영어)",
+      "region": "Global",
+      "kind": "short-video",
+      "cost": 0,
+      "status": "approved",
+      "source": "youtube",
+      "medium": "video",
+      "campaign": "c002",
+      "content": "k035",
+      "rules": {
+        "state": "confirmed",
+        "url": "https://support.google.com/youtube/answer/10059070"
+      },
+      "approval": {
+        "need": "delegated",
+        "state": "approved",
+        "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeTnBT2bs2RErfUKsWivV3Wh"
+      },
+      "ice": [
+        6,
+        5,
+        6
+      ],
+      "posted_at": null,
+      "notes": "같은 공식 채널의 영어 영상. 링크는 /go/youtube-shorts-en/<k###>/ 이 ?lang=en을 붙여 영어 화면으로 연다(자동 감지는 꺼져 있음). Shorts 설명 링크는 클릭 불가라 채널 프로필에 영어 링크(k038)를 따로 둔다. 영상 속 게임 화면은 한국어라 설명에 '화면은 한국어' 고지.",
+      "link": "go",
+      "contents": [
+        "k029",
+        "k031",
+        "k033",
+        "k035",
+        "k037",
+        "k038"
+      ],
+      "owner_steps": [],
+      "lang": "en"
     },
     {
       "id": "instagram-reels",

@@ -99,6 +99,88 @@
     "보드게임"
    ],
    "privacy": "public"
+  },
+  {
+   "id": "tour_en",
+   "k": "k029",
+   "channel": "youtube-shorts-en",
+   "file": "/mnt/project-files/promo-2/gameplay/tour_en.mp4",
+   "lang": "en",
+   "title": "Real physics dice on four different boards | YachtDiceLab",
+   "hook": "Heaven, hell, deep sea, forest: the dice really roll on every board.",
+   "cta": "Play free in your browser (the video shows the Korean UI; the game has an English UI)",
+   "tags": [
+    "yachtdice",
+    "dicegame",
+    "indiegame"
+   ],
+   "privacy": "public"
+  },
+  {
+   "id": "crane_en",
+   "k": "k031",
+   "channel": "youtube-shorts-en",
+   "file": "/mnt/project-files/promo-2/gameplay/crane_en.mp4",
+   "lang": "en",
+   "title": "We turned item draws into a claw machine | YachtDiceLab",
+   "hook": "Grab a capsule, open it, equip it.",
+   "cta": "Play free in your browser; draws use in-game coins and need sign-in (the video shows the Korean UI; the game has an English UI)",
+   "note": "Staged recreation; actual results are decided by the server.",
+   "tags": [
+    "clawmachine",
+    "dicegame",
+    "indiegame"
+   ],
+   "privacy": "public"
+  },
+  {
+   "id": "custom_en",
+   "k": "k033",
+   "channel": "youtube-shorts-en",
+   "file": "/mnt/project-files/promo-2/gameplay/custom_en.mp4",
+   "lang": "en",
+   "title": "Same game, nine different looks | YachtDiceLab",
+   "hook": "Mix boards and dice your way.",
+   "cta": "Play free in your browser (the video shows the Korean UI; the game has an English UI)",
+   "tags": [
+    "yachtdice",
+    "indiegame",
+    "dicegame"
+   ],
+   "privacy": "public"
+  },
+  {
+   "id": "ai_en",
+   "k": "k035",
+   "channel": "youtube-shorts-en",
+   "file": "/mnt/project-files/promo-2/gameplay/ai_en.mp4",
+   "lang": "en",
+   "title": "Playing the Hard AI at Yacht Dice | YachtDiceLab",
+   "hook": "The AI picks which dice to hold and rerolls on its own.",
+   "cta": "Play free in your browser (the video shows the Korean UI; the game has an English UI)",
+   "tags": [
+    "yachtdice",
+    "dicegame",
+    "aigame"
+   ],
+   "privacy": "public"
+  },
+  {
+   "id": "daily_en",
+   "k": "k037",
+   "channel": "youtube-shorts-en",
+   "file": "/mnt/project-files/promo-2/gameplay/daily_en.mp4",
+   "lang": "en",
+   "title": "Daily Yacht: same dice for everyone | YachtDiceLab",
+   "hook": "Three rounds from today's challenge. One official run a day.",
+   "cta": "Play free in your browser; the daily run needs sign-in (the video shows the Korean UI; the game has an English UI)",
+   "note": "Recorded with a test account.",
+   "tags": [
+    "dailygame",
+    "yachtdice",
+    "dicegame"
+   ],
+   "privacy": "public"
   }
  ]
 }

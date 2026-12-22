@@ -22,14 +22,22 @@ describe("youtube upload manifest", () => {
   });
 
   it("links every description to the counted /go path of its creative", () => {
-    for (const v of manifest().videos) expect(y.buildDescription(v)).toContain(`https://yachtdicelab.app/go/youtube-shorts/${v.k}/`);
+    for (const v of manifest().videos) expect(y.buildDescription(v)).toContain(`https://yachtdicelab.app/go/${v.channel ?? "youtube-shorts"}/${v.k}/`);
   });
 
   it("does not claim 'no sign-up' for videos whose feature needs a login", () => {
     for (const v of manifest().videos) {
       const d = y.buildDescription(v);
+      if (v.lang === "en") continue;
       if (["crane", "daily"].includes(v.id)) expect(d).not.toContain("가입 없이");
       else expect(d).toContain("가입 없이");
+    }
+  });
+
+  it("sends English videos through the English go-path of the same creative", () => {
+    for (const v of manifest().videos.filter((x: { lang: string }) => x.lang === "en")) {
+      expect(v.channel).toBe("youtube-shorts-en");
+      expect(y.buildDescription(v)).toContain(`https://yachtdicelab.app/go/youtube-shorts-en/${v.k}/`);
     }
   });
 
