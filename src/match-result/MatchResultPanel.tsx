@@ -32,6 +32,7 @@ const TEAM_TITLE = designOn("result") || designOn("c-result");
 type Analyzer = ComponentType<{ match: ReviewMatch | MultiReviewMatch; onStats: (stats: ReviewStats) => void }>;
 import "./match-result-a3.css";
 
+import { localeTag } from "../i18n/locale";
 export type ResultActions = {
   onRematch?: () => void;
   /** 온라인 재대결처럼 상태가 있는 컨트롤은 호출한 쪽의 요소를 그대로 넣는다(onRematch 대신). */
@@ -330,9 +331,9 @@ function Rewards({ view }: { view: ReturnType<typeof rewardView> }) {
         <>
           {(view.coins > 0 || view.gems > 0) && (
             <p className="a3-wallet">
-              {view.coins > 0 && <span><Coins size={16} aria-hidden="true" /> +{view.coins.toLocaleString()}{tr("코인")}</span>}
-              {view.gems > 0 && <span><Gem size={16} aria-hidden="true" /> +{view.gems.toLocaleString()}{tr("보석")}</span>}
-              <small>{tr("잔액")} {view.balance.coins.toLocaleString()}{tr("코인 ·")} {view.balance.gems.toLocaleString()}{tr("보석")}</small>
+              {view.coins > 0 && <span><Coins size={16} aria-hidden="true" /> +{view.coins.toLocaleString(localeTag())}{tr("코인")}</span>}
+              {view.gems > 0 && <span><Gem size={16} aria-hidden="true" /> +{view.gems.toLocaleString(localeTag())}{tr("보석")}</span>}
+              <small>{tr("잔액")} {view.balance.coins.toLocaleString(localeTag())}{tr("코인 ·")} {view.balance.gems.toLocaleString(localeTag())}{tr("보석")}</small>
             </p>
           )}
           {moved.length > 0 && (

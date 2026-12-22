@@ -8,6 +8,7 @@ import type { Snapshot } from "../../identity/economy-client";
 import type { Route } from "../../routes";
 import { tr } from "../../i18n/tm";
 
+import { localeTag } from "../../i18n/locale";
 const RANK = new Map(TIERS.map((t, i) => [t.id, i]));
 
 /**
@@ -31,7 +32,7 @@ export default function ShopC({ snapshot, navigate }: { snapshot: Snapshot | nul
     const price = shopPrice(i, currency);
     return price === null || price === 0 ? null : (
       <button type="button" className={currency} onClick={() => setBought((s) => new Set(s).add(i.id))}>
-        {currency === "coins" ? <Coins size={20} aria-hidden="true" /> : <Gem size={20} aria-hidden="true" />}<b>{price.toLocaleString()}</b><span>{currency === "coins" ? tr("코인") : tr("보석")}</span>
+        {currency === "coins" ? <Coins size={20} aria-hidden="true" /> : <Gem size={20} aria-hidden="true" />}<b>{price.toLocaleString(localeTag())}</b><span>{currency === "coins" ? tr("코인") : tr("보석")}</span>
       </button>
     );
   };
@@ -76,5 +77,5 @@ export default function ShopC({ snapshot, navigate }: { snapshot: Snapshot | nul
 
 function Price({ item }: { item: ItemDef }) {
   const coins = shopPrice(item, "coins"), gems = shopPrice(item, "gems");
-  return coins !== null ? <span className="sp-price"><Coins size={13} aria-hidden="true" /> {coins.toLocaleString()}</span> : gems !== null ? <span className="sp-price"><Gem size={13} aria-hidden="true" /> {gems.toLocaleString()}</span> : null;
+  return coins !== null ? <span className="sp-price"><Coins size={13} aria-hidden="true" /> {coins.toLocaleString(localeTag())}</span> : gems !== null ? <span className="sp-price"><Gem size={13} aria-hidden="true" /> {gems.toLocaleString(localeTag())}</span> : null;
 }
