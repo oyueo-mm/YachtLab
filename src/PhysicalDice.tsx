@@ -228,12 +228,12 @@ export function PhysicalDice({
     return { x: s.x, y: 0.5, z: s.z, quat: mod.uprightNear(value, near ?? mod.canonicalOrientation(value)) as Pose["quat"] };
   };
   /** Nearest floor spot near (x, z) that does not touch another resting die. */
-  const freeSpot = (x: number, z: number, skip: number): { x: number; z: number } => {
+  const freeSpot = (x: number, z: number, skip: number, spacing = 1.15): { x: number; z: number } => {
     // the tray as it is now: a throw that lands after the screen changed size runs with older render values
     const dims = dimsRef.current;
     if (!dims) return { x, z };
     const others = [...tray.current.entries()].filter(([id]) => id !== skip).map(([, p]) => p);
-    const ok = (px: number, pz: number) => px >= 0.65 && px <= dims.W - 0.65 && pz >= 0.65 && pz <= dims.trayH - 0.65 && others.every((o) => Math.hypot(o.x - px, o.z - pz) >= 1.15);
+    const ok = (px: number, pz: number) => px >= 0.65 && px <= dims.W - 0.65 && pz >= 0.65 && pz <= dims.trayH - 0.65 && others.every((o) => Math.hypot(o.x - px, o.z - pz) >= spacing);
     if (ok(x, z)) return { x, z };
     for (let r = 0.4; r < 6; r += 0.3)
       for (let a = 0; a < 16; a++) {
@@ -624,6 +624,22 @@ export function PhysicalDice({
               tray.current.set(tr.id, to);
               pending.push(() => t.moveTo(tr.id, to, MOVE_MS)); // slides from where it is drawn now
             } else tray.current.set(tr.id, pose);
+          }
+          // Two dice that touch rest 1 edge apart, and on a small tray (die 22 px) their 24 px tap targets then overlap
+          // (320×568: 64 px²). Rests closer than the tap target are slid apart (top faces unchanged), as for a stacked die.
+          const dm = dimsRef.current;
+          if (dm) {
+            const apart = Math.max(1.15, hitSize(dm.size) / dm.size + 0.02);
+            for (const tr of result.tracks) {
+              const me = tray.current.get(tr.id);
+              if (!me) continue;
+              const clash = [...tray.current.entries()].some(([id, o]) => id !== tr.id && !stateRef.current.dice.find((d) => d.id === id)?.held && Math.hypot(o.x - me.x, o.z - me.z) < apart - 1e-6);
+              if (!clash) continue;
+              const to = { ...me, ...freeSpot(me.x, me.z, tr.id, apart) };
+              if (Math.hypot(to.x - me.x, to.z - me.z) < 1e-6) continue;
+              tray.current.set(tr.id, to);
+              pending.push(() => t.moveTo(tr.id, to, MOVE_MS));
+            }
           }
           pending.forEach((go) => go());
           sound("settle", { material, surface, intensity: 0.35 });
