@@ -99,7 +99,7 @@ test("검색용 페이지는 자바스크립트 없이 열리고 canonical·사�
       };
     }, sitemap);
     expect(entries.namespace).toBe("http://www.sitemaps.org/schemas/sitemap/0.9");
-    expect(entries.urls.sort()).toEqual(["", "guide/", ...SEARCH_PAGES, "research/", "research/en/"].map((path) => HOME_URL + path).sort());
+    expect(entries.urls.sort()).toEqual(["", "guide/", ...SEARCH_PAGES, "research/", "research/en/", "en/guide/", "en/faq/"].map((path) => HOME_URL + path).sort());
     const titles = new Set<string>();
     for (const path of SEARCH_PAGES) {
       const res = await page.goto("./" + path);
