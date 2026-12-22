@@ -1,13 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { scoreCategory, withMotion, dicePortrait } from "./helpers";
 
-/** ONBOARDING-2: a new browser answers "처음이에요" on its first screen; the lesson opens on the goal page, then the guided turn. */
+/** ONBOARDING-2: a new browser answers "처음이에요" on its first screen. RULES-TUTORIAL-2: the lesson teaches rules; the guided first turn is the separate #practice screen. */
 async function startFirstLesson(page: Page) {
   await page.goto("#play-setup");
   const dialog = page.locator("dialog.onboarding-dialog");
   await dialog.getByRole("button", { name: /처음이에요/ }).click();
-  await dialog.getByRole("button", { name: "직접 해 볼게요" }).click();
-  return { dialog, guide: dialog.getByRole("region", { name: "조작 연습" }) };
+  return { dialog };
+}
+async function openPractice(page: Page) {
+  await page.goto("#practice");
+  return { guide: page.getByRole("region", { name: "한 차례 연습하기" }) };
 }
 
 test.describe("최초 방문과 첫 오프라인 게임", () => {
@@ -24,7 +27,7 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
   });
 
   test("강조된 조작만 허용하고 고정 시나리오를 기록한다", async ({ page }) => {
-    const { dialog, guide } = await startFirstLesson(page);
+    const { guide } = await openPractice(page);
     await expect(guide).toBeVisible();
     const dice = guide.locator(".die-button");
     const roll = guide.locator(".roll-button");
@@ -44,8 +47,11 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
     await expect(roll).toBeDisabled();
     await guide.getByRole("button", { name: /헥사.*24점 기록/ }).click();
     await expect(guide.getByText("헥사 24점 기록 완료")).toBeVisible();
-    // the finished practice moves on by itself to the scoreboard tour
-    await expect(dialog.getByRole("region", { name: "점수판 알아보기" })).toBeVisible({ timeout: 8000 });
+  });
+
+  test("환영에서 규칙 배우기를 건너뛰면 AI 대전 설정으로 돌아와 경기를 시작한다", async ({ page }) => {
+    const { dialog } = await startFirstLesson(page);
+    await expect(dialog.getByRole("heading", { name: "12칸을 채워 총점이 높은 쪽이 이겨요" })).toBeVisible();
     await dialog.getByRole("button", { name: "건너뛰기", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page).toHaveURL(/#play-setup$/);
@@ -77,7 +83,7 @@ test.describe("최초 방문과 첫 오프라인 게임", () => {
         return Reflect.apply(context, this, [type, options]);
       } as typeof context;
     });
-    const { guide } = await startFirstLesson(page);
+    const { guide } = await openPractice(page);
     const board = guide.locator(".guided-dice");
     const roll = guide.getByRole("button", { name: "주사위 굴리기" });
     await expect(roll).toBeEnabled();

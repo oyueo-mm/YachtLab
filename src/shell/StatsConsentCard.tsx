@@ -7,6 +7,14 @@ import { t } from "../i18n";
 import { LEGAL_VISIBLE } from "../legal/release";
 import "./stats-consent.css";
 
+/** The one place a consent answer is applied (the home card and the welcome dialog both call it). Declining clears everything, as before. */
+export function decideStatsConsent(granted: boolean) {
+  writeConsent(granted ? "granted" : "declined");
+  updateSettings({ usageStats: granted });
+  if (granted) void resumePlayStats();
+  else { setServerEnabled(false); clearAttribution(); }
+}
+
 /** Opt-in mode only (STATS_CONSENT_MODE): asks once, on the home screen. Renders nothing in opt-out mode or while the server's PLAY_STATS is off. */
 export default function StatsConsentCard({ active }: { active: boolean }) {
   const [open, setOpen] = useState(needsConsentPrompt);
@@ -20,10 +28,7 @@ export default function StatsConsentCard({ active }: { active: boolean }) {
   }, []);
   if (!open || !active || !serverOn) return null;
   const decide = (granted: boolean) => {
-    writeConsent(granted ? "granted" : "declined");
-    updateSettings({ usageStats: granted });
-    if (granted) void resumePlayStats();
-    else { setServerEnabled(false); clearAttribution(); }
+    decideStatsConsent(granted);
     setOpen(false);
   };
   return (

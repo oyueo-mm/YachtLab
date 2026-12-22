@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, CalendarDays, Dices, Globe, Palette, Sparkles, User, X } from "lucide-react";
 import { t } from "../i18n";
-import Tutorial from "./Tutorial";
-import { ScoreTour } from "./ScoreTour";
-import { RulesGoal, RulesTrial } from "./RulesTrial";
+import { StageFinish, StageGoal, StageJudge, StageLower, StagePractice, StageUpper } from "./RulesStages";
+import { serverStatsOn, trackFeature, trackTutorialStep } from "../analytics/play-stats";
+import { needsConsentPrompt, readConsent } from "../analytics/consent";
+import { decideStatsConsent } from "../shell/StatsConsentCard";
+import { LEGAL_VISIBLE } from "../legal/release";
 import { clearLessonStep, saveLessonStep, savedLessonStep, type TutorialOutcome } from "./tutorial-progress";
 import { tr } from "../i18n/tm";
 
@@ -46,20 +48,57 @@ export function ServiceTiles() {
   );
 }
 
-/** RULES-TUTORIAL-1: goal (one short page) → hands-on practice turn → scoreboard tour → pick-the-category trial → recap. Rules are learned by deciding, not by reading. */
-const PAGES = [tr("게임 목표"), tr("주사위 조작"), tr("점수판"), tr("족보 고르기")] as const;
+/**
+ * RULES-TUTORIAL-2 (OWNER 12-22): the lesson teaches the rules, not the buttons. Stage numbers are also the analytics
+ * step numbers (`trackTutorialStep`): 0 welcome · 1 goal · 2 upper · 3 lower · 4 judge · 5 practice · 6 finish.
+ */
+export const LESSON_STAGES = [tr("게임 목표"), tr("상단 족보"), tr("하단 족보"), tr("족보 판단"), tr("실전 판단"), tr("정리")] as const;
+const STAGE_COUNT = LESSON_STAGES.length;
+const REACHED_KEY = "yachtlab.onboarding-reached.v1";
+
+/** Counts each stage once per lesson run (kept in this tab until the run ends), so back/forward moves and reloads never inflate the funnel. */
+function countStage(step: number) {
+  // Nothing is stored or sent before the player agreed (opt-in): no stage markers either.
+  if (step > STAGE_COUNT || readConsent() !== "granted") return;
+  let reached: string[] = [];
+  try { reached = JSON.parse(sessionStorage.getItem(REACHED_KEY) ?? "[]"); } catch {}
+  if (reached.includes(String(step))) return;
+  if (step >= 1 && !reached.includes("start")) {
+    trackFeature("tutorial.start");
+    reached.push("start");
+  }
+  trackTutorialStep(step);
+  reached.push(String(step));
+  try { sessionStorage.setItem(REACHED_KEY, JSON.stringify(reached)); } catch {}
+}
+function endRun(completed: boolean) {
+  let reached: string[] = [];
+  try { reached = JSON.parse(sessionStorage.getItem(REACHED_KEY) ?? "[]"); } catch {}
+  if (completed && reached.includes(String(STAGE_COUNT))) trackFeature("tutorial.finish");
+  try { sessionStorage.removeItem(REACHED_KEY); } catch {}
+}
 
 export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "lesson"; context: LessonContext; onFinish: (outcome: TutorialOutcome) => void }) {
-  // A reload in the middle of the lesson comes back to the same page (this tab only).
-  const [step, setStepState] = useState(() => Math.min(savedLessonStep(), PAGES.length) || (mode === "welcome" ? 0 : 1));
+  // A reload in the middle of the lesson comes back to the same stage (this tab only).
+  const [step, setStepState] = useState(() => Math.min(savedLessonStep(), STAGE_COUNT) || (mode === "welcome" ? 0 : 1));
+  const [lowerSeen, setLowerSeen] = useState(1);
   const setStep = (next: number) => {
     setStepState(next);
     saveLessonStep(next);
     document.querySelector(".onboarding-body")?.scrollTo?.(0, 0);
   };
-  const finish = (outcome: TutorialOutcome) => {
+  useEffect(() => countStage(step), [step]);
+  // Welcome only: a browser that has not decided about usage statistics is asked once, right before it leaves the dialog.
+  const [pending, setPending] = useState<{ outcome: TutorialOutcome; startAi: boolean } | null>(null);
+  const finish = (outcome: TutorialOutcome, startAi = false, asked = false) => {
+    if (mode === "welcome" && !asked && needsConsentPrompt() && serverStatsOn()) {
+      setPending({ outcome, startAi });
+      return;
+    }
+    endRun(outcome === "completed");
     clearLessonStep();
     onFinish(outcome);
+    if (startAi) window.setTimeout(() => { window.location.hash = "#play-setup"; }, 0);
   };
   const skipLabel = mode === "welcome" ? (context.invite ? tr("건너뛰고 방으로") : tr("건너뛰기")) : tr("나가기");
   return (
@@ -77,27 +116,54 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
           {tr("초대받은 방")} <b>{context.invite}</b> · {step === 0 ? tr("고른 뒤 바로 참가 화면으로 가요.") : tr("언제든 건너뛰면 바로 참가 화면으로 가요.")}
         </p>
       )}
-      {step > 0 && (
-        <ol className="onboarding-steps" aria-label={tr("{step}/{p1}단계 · {p2}", { step, p1: PAGES.length, p2: PAGES[step - 1] })}>
-          {PAGES.map((label, index) => <li key={label} data-state={index + 1 < step ? "done" : index + 1 === step ? "current" : "next"} aria-current={index + 1 === step ? "step" : undefined}>
-            <span className="sr-only">{label}</span>
-          </li>)}
+      {pending && <ConsentStep onDone={(granted) => {
+        if (granted !== null) decideStatsConsent(granted);
+        finish(pending.outcome, pending.startAi, true);
+      }} />}
+      {!pending && step > 0 && (
+        <ol className="onboarding-steps" aria-label={tr("{step}/{p1}단계 · {p2}", { step, p1: STAGE_COUNT, p2: LESSON_STAGES[step - 1] })}>
+          {LESSON_STAGES.map((label, index) => (
+            <li key={label} data-state={index + 1 < step ? "done" : index + 1 === step ? "current" : "next"} aria-current={index + 1 === step ? "step" : undefined}>
+              <button type="button" onClick={() => setStep(index + 1)} aria-label={tr("{p0}단계 {p1}", { p0: index + 1, p1: label })}><span>{label}</span></button>
+            </li>
+          ))}
         </ol>
       )}
-      <div className="onboarding-body">
+      <div className="onboarding-body" hidden={!!pending}>
         {step === 0 && <Welcome invite={context.invite} intro={context.intro !== false && !context.invite} onKnow={() => finish("experienced")} onLearn={() => setStep(1)} />}
-        {step === 1 && <RulesGoal onDone={() => setStep(2)} />}
-        {step === 2 && <Tutorial lesson onExit={() => setStep(3)} />}
-        {step === 3 && <ScoreTour onDone={() => setStep(4)} />}
-        {step === 4 && <RulesTrial onDone={() => finish("completed")} />}
+        {step === 1 && <StageGoal />}
+        {step === 2 && <StageUpper />}
+        {step === 3 && <StageLower onSeen={setLowerSeen} />}
+        {step === 4 && <StageJudge />}
+        {step === 5 && <StagePractice />}
+        {step === 6 && <StageFinish ai={!context.invite && !/AI/.test(context.destination)} destination={context.destination} onStart={() => finish("completed", true)} onDone={() => finish("completed")} />}
       </div>
-      {step > 0 && (
+      {!pending && step > 0 && (
         <footer className="onboarding-nav">
-          <span />
-          <button type="button" className="text-button" onClick={() => (step < PAGES.length ? setStep(step + 1) : finish("completed"))}>{tr("이 단계 건너뛰기")}</button>
+          <button type="button" className="text-button" onClick={() => setStep(step - 1)} disabled={step === 1 && mode === "lesson"}>{tr("이전")}</button>
+          {step < STAGE_COUNT && <button type="button" className={step === 3 && lowerSeen < 6 ? "secondary" : "primary"} onClick={() => setStep(step + 1)}>{tr("다음")}</button>}
         </footer>
       )}
     </div>
+  );
+}
+
+/**
+ * Usage-statistics question (privacy requirements, OWNER 12-22): shown once, last in the welcome dialog, only while the
+ * server collects and nothing was decided yet. Nothing is preselected; the two answers look the same; no progress button
+ * counts as agreement; "나중에" leaves it undecided (the home card asks again).
+ */
+function ConsentStep({ onDone }: { onDone: (granted: boolean | null) => void }) {
+  return (
+    <section className="onboarding-page onboarding-consent" aria-labelledby="ob-consent">
+      <h3 id="ob-consent">{t("stats.consent.title")}</h3>
+      <p>{t("stats.consent.body")}{LEGAL_VISIBLE && <> <a href="#privacy" target="_blank" rel="noopener">{t("stats.consent.more")}</a></>}</p>
+      <div className="onboarding-consent-actions">
+        <button type="button" className="secondary" onClick={() => onDone(false)}>{t("stats.consent.decline")}</button>
+        <button type="button" className="secondary" onClick={() => onDone(true)}>{t("stats.consent.accept")}</button>
+      </div>
+      <button type="button" className="text-button" onClick={() => onDone(null)}>{tr("나중에 정할게요")}</button>
+    </section>
   );
 }
 
@@ -110,7 +176,7 @@ function Welcome({ invite, intro, onKnow, onLearn }: { invite: string | null; in
         <button type="button" className="primary onboarding-choice" onClick={onLearn} autoFocus>
           <Sparkles size={20} aria-hidden="true" />
           <strong>{tr("처음이에요")}</strong>
-          <span>{tr("직접 해 보며 배워요")}</span>
+          <span>{tr("규칙부터 차근차근 배워요 (3~5분)")}</span>
         </button>
         <button type="button" className="secondary onboarding-choice" onClick={onKnow}>
           <Dices size={20} aria-hidden="true" />
