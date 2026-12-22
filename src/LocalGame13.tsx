@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useMemo, useRef, useState } from "react";
 import { Dices, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { DiceArea } from "./DiceArea";
 import { diceLookOf, diceMaterialOf } from "./play/Looks";
@@ -7,7 +7,11 @@ import { useDiceBusy } from "./useDiceBusy";
 import { allDiceHeld } from "./engine";
 import { createGame13, choices13, transition13, type Game13 } from "./rules/game13";
 import { bonus13, categories13, recordScore13, score13, total13, upper13, yahtzeeBonus13, type Category13 } from "./rules/yahtzee13";
+import { appendAction13, newReplay13, type Replay13 } from "./rules/replay13";
+import { saveReplay13 } from "./rules/replay13-storage";
 import { tr } from "./i18n/tm";
+
+const Replay13Viewer = lazy(() => import("./Replay13Viewer"));
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const labels = (): Record<Category13, string> => ({
@@ -17,11 +21,14 @@ const labels = (): Record<Category13, string> => ({
 });
 
 /**
- * 13칸 규칙(yahtzee-13@1) 로컬 대전(1~4명, 한 기기). 플레이 연습용 1차 화면: 기보·보상·기록은 연결하지 않는다.
+ * 13칸 규칙(yahtzee-13@1) 로컬 대전(1~4명, 한 기기). 기보(YachtLab-13-v1)는 이 기기에 저장하고 복기할 수 있고, 보상·전적은 연결하지 않는다.
  * 12칸 화면(LocalGame)과 점수·기록이 섞이지 않도록 별도 구현이다.
  */
 export default function LocalGame13({ players, onChangeSetup, onLeave }: { players: string[]; onChangeSetup: () => void; onLeave: () => void }) {
+  const replay = useRef<Replay13 | null>(null);
   const [state, setState] = useState<Game13>(() => createGame13(players.length, newSeed()));
+  const [viewing, setViewing] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [rollEvent, setRollEvent] = useState(0);
   const [error, setError] = useState("");
   const rolling = useDiceBusy();
@@ -33,7 +40,12 @@ export default function LocalGame13({ players, onChangeSetup, onLeave }: { playe
   const options = choices13(state);
   const act = (action: Parameters<typeof transition13>[1]) => {
     try {
-      setState((s) => transition13(s, action));
+      const next = transition13(state, action);
+      // the replay starts at the first action of a game (same seed as the state it records)
+      if (!replay.current || replay.current.seed !== state.seed) replay.current = newReplay13(createGame13(players.length, state.seed), players, tr("13칸") + " " + players.length + tr("인전"));
+      replay.current = appendAction13(replay.current, action);
+      setState(next);
+      if (next.done && !state.done) void saveReplay13(replay.current).catch(() => setSaveFailed(true));
       setError("");
       if (action.type === "roll") setRollEvent((n) => n + 1);
     } catch (e) {
@@ -41,7 +53,7 @@ export default function LocalGame13({ players, onChangeSetup, onLeave }: { playe
     }
   };
   const toggle = (id: number) => act({ type: "hold", ids: state.dice.filter((d) => (d.id === id ? !d.held : d.held)).map((d) => d.id) });
-  const restart = () => { setState(createGame13(players.length, newSeed())); setError(""); };
+  const restart = () => { replay.current = null; setState(createGame13(players.length, newSeed())); setViewing(false); setSaveFailed(false); setError(""); };
   const boardRef = useRef<HTMLElement | null>(null);
   const top = state.done ? Math.max(...state.cards.map(total13)) : 0;
   return (
@@ -70,9 +82,19 @@ export default function LocalGame13({ players, onChangeSetup, onLeave }: { playe
             {state.winners.length > 1 ? tr("무승부") : names[state.winners[0]] + " " + tr("승리")} · {state.cards.map((c, i) => names[i] + " " + total13(c)).join(" : ")}
           </p>
         )}
-        {state.done && <div className="g13-end"><button className="primary" onClick={restart}>{tr("한 번 더 플레이")}</button><button className="text-button" onClick={onLeave}>{tr("나가기")}</button></div>}
+        {state.done && <div className="g13-end"><button className="primary" onClick={restart}>{tr("한 번 더 플레이")}</button><button className="secondary" onClick={() => setViewing(true)}>{tr("기보 보기")}</button><button className="text-button" onClick={onLeave}>{tr("나가기")}</button></div>}
       </section>
+      <details className="g13-guide">
+        <summary>{tr("12칸과 다른 점")}</summary>
+        <ul>
+          <li>{tr("칸이 13개예요. 쓰리 오브 어 카인드가 더해져요.")}</li>
+          <li>{tr("풀 하우스 25점, 스몰 스트레이트 30점, 라지 스트레이트 40점으로 점수가 정해져 있어요.")}</li>
+          <li>{tr("야추를 50점으로 기록한 뒤 또 야추가 나오면 +100점이고, 조커 규칙으로 다른 칸에 쓸 수 있어요.")}</li>
+        </ul>
+      </details>
       {error && <p role="alert" className="error">{error}</p>}
+      {saveFailed && <p role="status" className="small-note">{tr("기보를 이 기기에 저장하지 못했어요. 기보 보기에서 JSON으로 내보낼 수 있어요.")}</p>}
+      {viewing && replay.current && <Suspense fallback={null}><Replay13Viewer replay={replay.current} onClose={() => setViewing(false)} /></Suspense>}
       <div className="g13-scores">
         <table className="g13-table">
           <thead>

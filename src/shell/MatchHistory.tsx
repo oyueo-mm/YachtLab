@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerRecords } from "../match-result/account-refresh";
 import { session } from "../identity/account-client";
 import { localRecords } from "../identity/local";
-import { computeStats, type MatchRecord, type RecordMode } from "../identity/records";
+import { computeStats, shownOutcome, type MatchRecord, type RecordMode } from "../identity/records";
 import { mergeAccountRecords } from "../identity/account-records";
 import ReviewLauncher from "../review/ReviewLauncher";
 import { matchRecordReview } from "../review/record-review";
@@ -165,8 +165,8 @@ export default function MatchHistory({ server }: { server: string | null }) {
               .sort((a, b) => b.endedAt - a.endedAt)
               .slice(0, 10)
               .map((r) => (
-                <li key={r.recordId} className={"result-" + r.outcome}>
-                  <strong>{outcomeText[r.outcome]}</strong>
+                <li key={r.recordId} className={"result-" + shownOutcome(r)}>
+                  <strong>{outcomeText[shownOutcome(r)]}</strong>
                   <span className="profile-recent-vs">
                     {r.mode === "ai" ? aiDisplayName(r.aiLevel ?? r.opponent.aiLevel) : r.opponent.kind === "ai" || r.opponent.name === legacyServerAiName ? aiSeatName(r.opponent.name) : r.opponent.name}
                     <small>

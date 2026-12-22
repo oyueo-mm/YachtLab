@@ -3038,3 +3038,17 @@ input[type="range"],
 .g13-end { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
 .team-note { flex: 0 0 100%; margin: 0; font-size: .8em; opacity: .75; font-weight: 400; }
 .team-strip { flex-wrap: wrap; }
+
+/* 13칸 기보 복기 */
+.g13-replay-dice{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
+.g13-replay-dice b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;border:2px solid var(--line,#8884);background:var(--surface,#fff);font-size:1.1rem}
+.g13-replay-dice b.held{border-color:var(--accent,#d33)}
+.g13-replay-dice small{margin-left:auto;opacity:.7}
+.g13-guide{margin:6px 12px;font-size:.88rem}
+.g13-guide summary{cursor:pointer;font-weight:600}
+.g13-guide ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
+.replays13{margin:14px 0}
+.replays13-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.replays13-list li{display:flex;gap:6px;align-items:stretch}
+.replays13-list li > .secondary{flex:1;display:grid;text-align:left;gap:2px;min-width:0}
+.replays13-list li > .secondary span{font-size:.85rem;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

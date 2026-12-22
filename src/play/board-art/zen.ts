@@ -82,7 +82,18 @@ function leaf(g: CanvasRenderingContext2D, x: number, y: number, rot: number, le
   g.restore();
 }
 
-export function zenFloor(W = ZEN_W, H = ZEN_H, scale = 1) {
+/**
+ * The two per-pixel passes below take 1.5 s on a desktop and several times that on a phone: one long task froze taps, the shop's tab
+ * changes and the page's own frames for that long (a click waited for it; the CI shop tests hit their time limit on it). They now hand
+ * the thread back every ~12 ms of work, so the picture is the same and only arrives in slices between frames and input.
+ */
+export async function zenFloor(W = ZEN_W, H = ZEN_H, scale = 1): Promise<HTMLCanvasElement> {
+  let slice = performance.now();
+  const breathe = async () => {
+    if (performance.now() - slice < 12) return;
+    await new Promise<void>((done) => setTimeout(done, 0));
+    slice = performance.now();
+  };
   const c = mk(W * scale, H * scale), g = c.getContext("2d")!;
   const cw = W * scale, ch = H * scale, img = g.createImageData(cw, ch), d = img.data;
   const n = cw * ch, hs = new Float32Array(n), sdA = new Float32Array(n), tp = new Float32Array(n), tid = new Uint8Array(n), tap = new Float32Array(n);
@@ -106,12 +117,14 @@ export function zenFloor(W = ZEN_W, H = ZEN_H, scale = 1) {
       hs[o] = rake + bank + collar; sdA[o] = sd; tp[o] = taper;
       const [th, id] = stoneTop(x, y); tap[o] = th; tid[o] = id;
     }
+    await breathe();
   }
   const sunR = 1, sunG = 0.94, sunB = 0.84, skyR = 0.37, skyG = 0.41, skyB = 0.5;
   const tanE = LDZ / Math.hypot(LDX, LDY), ldx = LDX / Math.hypot(LDX, LDY), ldy = LDY / Math.hypot(LDX, LDY);
   const at = (arr: Float32Array, x: number, y: number) => arr[clamp(y | 0, 0, ch - 1) * cw + clamp(x | 0, 0, cw - 1)];
   let o = 0;
   for (let py = 0; py < ch; py++) for (let px = 0; px < cw; px++, o++) {
+    if (px === 0 && py > 0) await breathe();
     const x = fx(px), y = fy(py), sd = sdA[o];
     const l = o - 1 < 0 ? o : o - 1, r = o + 1 >= n ? o : o + 1, u = o - cw < 0 ? o : o - cw, dn = o + cw >= n ? o : o + cw;
     const gx = (hs[r] - hs[l]) / ((2 * pxF) / 600), gy = (hs[u] - hs[dn]) / ((2 * pxF) / 600);
