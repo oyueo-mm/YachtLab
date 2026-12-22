@@ -70,6 +70,21 @@ test("design comparison: both sides open, isolated from this browser's data and 
   expect(outside).toEqual([]);
 });
 
+for (const [name, width, height] of [["phone", 390, 844], ["landscape", 844, 390]] as const) {
+  test(`a board theme names its recommended candidate and every choice can be pressed: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("#cosmetics-lab");
+    await page.getByRole("button", { name: "비교 화면 열기" }).click();
+    const bar = page.locator(".dc-bar");
+    await bar.getByLabel("비교할 화면").selectOption("theme:volcano");
+    await expect(bar.locator(".dc-advice")).toContainText("추천 후보 B1");
+    await bar.getByRole("button", { name: "후보 B1 · 추천" }).click();
+    await expect(page.locator('iframe[title="화산 후보 B1 · 추천"]')).toBeVisible();
+    await bar.getByRole("button", { name: "비교 닫기" }).click();
+    await expect(page.locator(".design-compare")).toHaveCount(0);
+  });
+}
+
 for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 568], ["landscape", 844, 390], ["pc", 1366, 768]] as const) {
   test(`design candidates fit the screen: ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
