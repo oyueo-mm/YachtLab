@@ -6,8 +6,8 @@
   "byStage": {
    "done": 100,
    "deploy": 9,
-   "dev": 56,
-   "verify": 79,
+   "dev": 55,
+   "verify": 80,
    "merge": 8,
    "research": 13,
    "plan": 1,
@@ -6305,23 +6305,25 @@
    "goal": "OWNER 12-22 지시서 §4: 친구 닉네임 변경 즉시 반영, 친구 방 2~4인 동적 인원(같은 방·코드 유지), 친구 대전 준비 절차 제거(방장 바로 시작, 연결·중복 시작·인원 서버 검증 유지)",
    "cycle": "OWNER-12-22",
    "track": "온라인·소셜",
-   "status": "in_progress",
-   "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
    "priority": null,
    "risk": null,
    "thread": "Make friend rooms flexible and faster",
    "branch": "claude/project-thread-s90lj2",
-   "prs": [],
+   "prs": [
+    787
+   ],
    "head": null,
-   "updatedAt": "2026-12-21T22:20:00Z",
-   "lastStep": "1단계 닉네임 동기화 구현·시험 통과",
-   "nextStep": "1단계 PR·독립 검증 요청",
-   "remaining": 4,
+   "updatedAt": "2026-12-22T00:55:00Z",
+   "lastStep": "1단계 #787 병합(main dbf7a066), 2·3단계 구현·단위·온라인 브라우저 시험 통과",
+   "nextStep": "2·3단계 PR 독립 검증 요청",
+   "remaining": 3,
    "remainingFirst": [
-    "1단계 PR: 독립 검증(high, worker friends)·병합·Worker 자동 배포·운영 확인",
-    "순서: 온라인 2:2 팀전 PR(팀전 스레드, room.ts RoomSettings·lobbyChange 겹침): 팀전이 먼저 들어가고 동적 방이 맞추는 순서, 늦어지면 먼저 들어간 쪽에 다른 쪽이 맞춤",
-    "2단계 동적 인원: room record capacity, 방장 대기실 인원 변경, 경기 좌석 수 = 실제 참가자 수, 서버 기능 표시로 클라이언트 구·신 호환"
+    "2·3단계 PR: 독립 검증(high, 온라인 방 상태)·병합·Pages+Worker 자동 배포·운영 기술 확인(/api/features dynamicRooms, 대기실 인원 변경·준비 없이 시작)",
+    "1단계 #787 운영 기술 확인(Worker 배포 뒤 친구 목록 이름 반영)",
+    "팀전 스레드: 대기실 팀전 토글은 p.seats(최대 인원) 대신 참가 인원으로 판단(공유함)"
    ],
    "dependsOn": [],
    "wait": null,
@@ -6331,9 +6333,9 @@
    "deploy": null,
    "approvals": [],
    "tests": {
-    "pass": 1,
+    "pass": 3,
     "fail": 0,
-    "total": 1
+    "total": 3
    },
    "agent": {
     "tier": "deep",
@@ -6345,7 +6347,9 @@
    "targetDate": null,
    "decisions": [
     "닉네임 동기화는 목록 조회 때 전역 친구 색인에서 한 번에 현재 이름을 읽고 바뀐 행만 내 객체에 다시 쓰는 방식(이름 바꿀 때 친구 전원 객체로 퍼뜨리지 않음)",
-    "운영자 닉네임 초기화도 친구 색인에 반영(이름 없음 표시, 검색 키는 빈 값이라 검색되지 않음)"
+    "운영자 닉네임 초기화도 친구 색인에 반영(이름 없음 표시, 검색 키는 빈 값이라 검색되지 않음)",
+    "새 친구 방은 최대 4명으로 만들고 방장이 대기실에서 2~20명으로 바꾼다(들어온 사람보다 적게는 안 됨, 대기실에서만)",
+    "경기 좌석 수 = 시작 때 실제 참가자 수(4인 방에 2명이면 1:1)"
    ]
   },
   {
