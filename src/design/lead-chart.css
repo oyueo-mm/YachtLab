@@ -1,0 +1,22 @@
+/* The lead over the match: red above the even line, blue below it, names on their own side. */
+.lead-chart { --ahead: #d3302c; --behind: #3a6fc0; margin: 0; padding: 12px 16px 14px; border-radius: 20px; background: #f6f4f2; text-align: left; }
+.lead-chart figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: #6d6661; font-size: 13px; font-weight: 600; }
+.lead-chart output b { display: inline-block; min-width: 2.4em; color: var(--ink); font-size: 16px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.lead-plot { position: relative; height: 104px; margin-top: 8px; touch-action: pan-y; cursor: crosshair; }
+.lead-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.lead-plot polygon { opacity: .2; }
+.lead-plot polyline { fill: none; stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.lead-plot g.ahead { fill: var(--ahead); stroke: var(--ahead); }
+.lead-plot g.behind { fill: var(--behind); stroke: var(--behind); }
+.lead-plot polygon { stroke: none; }
+.lead-plot .even { stroke: #171010; stroke-opacity: .28; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.lead-plot > i { position: absolute; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; box-shadow: 0 0 0 2px #f6f4f2; pointer-events: none; }
+.lead-plot > i.ahead { background: var(--ahead); }
+.lead-plot > i.behind { background: var(--behind); }
+.lead-plot > span { position: absolute; left: 0; max-width: 46%; overflow: hidden; padding: 0 4px; border-radius: 4px; background: #f6f4f2cc; color: var(--ink); font-size: 12px; font-weight: 650; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.lead-plot > span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; }
+.lead-plot > span.ahead { top: 0; }
+.lead-plot > span.ahead::before { background: var(--ahead); }
+.lead-plot > span.behind { bottom: 0; }
+.lead-plot > span.behind::before { background: var(--behind); }
+@media (orientation: landscape) and (max-height: 520px) { .lead-chart { padding: 8px 12px 10px; border-radius: 16px; } .lead-plot { height: 64px; margin-top: 4px; } }

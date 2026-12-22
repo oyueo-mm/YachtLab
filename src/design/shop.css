@@ -9,10 +9,12 @@
 [data-design~="shop"] .items-hub .item-card.equipped { outline: 0; box-shadow: inset 0 0 0 3px var(--red); }
 [data-design~="shop"] .items-hub .item-card-button { height: 100%; padding: 0 0 13px; gap: 0; align-items: stretch; text-align: left; }
 [data-design~="shop"] .items-hub .item-card[class*="tier-"] .item-card-art { position: relative; aspect-ratio: 5 / 4; margin: 0 0 11px; border-radius: 0; overflow: hidden; background: radial-gradient(70% 62% at 50% 42%, #fff 0%, var(--tb) 100%); box-shadow: inset 0 -4px 0 var(--tc); }
-[data-design~="shop"] .items-hub .item-card:is(.tier-legendary, .tier-mythic) .item-card-art { background: conic-gradient(from 0deg at 50% 44%, #ffffffb8 0 14deg, #fff0 14deg 45deg, #ffffffb8 45deg 59deg, #fff0 59deg 90deg, #ffffffb8 90deg 104deg, #fff0 104deg 135deg, #ffffffb8 135deg 149deg, #fff0 149deg 180deg, #ffffffb8 180deg 194deg, #fff0 194deg 225deg, #ffffffb8 225deg 239deg, #fff0 239deg 270deg, #ffffffb8 270deg 284deg, #fff0 284deg 315deg, #ffffffb8 315deg 329deg, #fff0 329deg), var(--tb); }
+/* The piece stands on a plain stage in the light of its tier; the two highest tiers have a deeper light and a heavier band, no pattern. */
+[data-design~="shop"] .items-hub .item-card:is(.tier-legendary, .tier-mythic) .item-card-art { background: radial-gradient(62% 58% at 50% 44%, #fff 0%, #fffc 34%, #fff0 100%), var(--tb); box-shadow: inset 0 -6px 0 var(--tc); }
+[data-design~="shop"] .items-hub .item-card:is([data-cat="dice"], [data-cat="fx"]) .item-card-art::before { content: ""; position: absolute; left: 24%; right: 24%; bottom: 13%; height: 11%; border-radius: 50%; background: radial-gradient(closest-side, #1710102e, #17101000); }
 [data-design~="shop"] .items-hub .item-card[data-cat="board"] .item-card-art { aspect-ratio: 5 / 4; }
-[data-design~="shop"] .items-hub .item-card:is([data-cat="dice"], [data-cat="emote"]) .item-card-art > :first-child { transform: scale(1.16); transition: transform .16s ease; }
-[data-design~="shop"] .items-hub .item-card-button:hover .item-card-art > :first-child { transform: scale(1.24); }
+[data-design~="shop"] .items-hub .item-card:is([data-cat="dice"], [data-cat="emote"]) .item-card-art > :first-child { transform: scale(1.26); transition: transform .16s ease; }
+[data-design~="shop"] .items-hub .item-card-button:hover .item-card-art > :first-child { transform: scale(1.33); }
 /* What a press does is on the card: it opens the live preview. */
 [data-design~="shop"] .items-hub .item-card:is([data-cat="dice"], [data-cat="board"], [data-cat="emote"], [data-cat="fx"]) .item-card-art::after { content: ""; position: absolute; right: 8px; bottom: 12px; width: 30px; height: 30px; border-radius: 50%; background: #171010d9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M12 9.5v11l9-5.5z' fill='%23fff'/%3E%3C/svg%3E"); }
 [data-design~="shop"] .items-hub .item-card-name { padding: 0 13px; font-size: 15.5px; font-weight: 750; letter-spacing: -.015em; }
@@ -29,19 +31,50 @@
 [data-design~="shop"] .item-detail-actions button { min-height: 52px; border-radius: 15px; font-weight: 800; white-space: nowrap; }
 [data-design~="shop"] .item-detail-v2 .stage-together { border: 0; background: #f6f4f2; border-radius: 14px; }
 
-/* Categories: icons on the page, only the chosen one is filled. */
-@media (max-width: 560px) {
-  /* Promo: words left, the item right and whole. The live phone layout crops the art at the top edge. */
-  [data-design~="shop"] .items-hub.hub-shop .promo-slide { grid-template-columns: minmax(0, 1fr) 118px; min-height: 148px; padding: 16px; gap: 8px; }
-  [data-design~="shop"] .items-hub.hub-shop .promo-art { order: 0; height: 116px; }
-  [data-design~="shop"] .items-hub.hub-shop .promo-copy h2 { font-size: 21px; }
-  [data-design~="shop"] .items-hub.hub-shop .promo-actions { flex-direction: column; align-items: flex-start; }
-  [data-design~="shop"] .items-hub.hub-shop .promo-actions .secondary { min-height: 40px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
-}
-@media (max-width: 560px), (orientation: landscape) and (max-height: 520px) {
-  [data-design~="shop"] .promo-piece { background: none; box-shadow: none; backdrop-filter: none; }
-  [data-design~="shop"] .promo-piece-0 { transform: rotate(-6deg) scale(1.25); }
+/* Promo: one low strip. Its controls lie on it, a count instead of 25 dots, so the first row of items is in the first view. */
+[data-design~="shop"]:root:root .items-hub .promo { position: relative; margin-bottom: 14px; }
+[data-design~="shop"]:root:root .items-hub .promo-slide { min-height: 0; height: 176px; padding: 18px 28px; }
+[data-design~="shop"] .items-hub .promo-slide:first-child .promo-kicker { display: none; }
+[data-design~="shop"] .items-hub .promo-art { height: 140px; }
+[data-design~="shop"] .items-hub .promo-piece { background: none; box-shadow: none; backdrop-filter: none; }
+[data-design~="shop"]:root:root .items-hub .promo-controls { position: absolute; right: 14px; bottom: 8px; display: flex; align-items: center; gap: 0; margin: 0; padding: 0 2px; border-radius: 10px; background: #171010a6; }
+[data-design~="shop"]:root:root .items-hub .promo-controls .icon-button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; border: 0; background: none; color: #fff; }
+[data-design~="shop"]:root:root .items-hub .promo-dots { display: none; }
+[data-design~="shop"]:root:root .items-hub .promo-count { display: block; min-width: 44px; color: #fff; }
+@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) {
+  [data-design~="shop"]:root:root .items-hub .promo-slide { height: 124px; grid-template-columns: minmax(0, 1fr) 118px; padding: 10px 14px; gap: 8px; align-content: center; }
+  [data-design~="shop"] .items-hub .promo-art { order: 0; height: 84px; align-self: start; }
+  [data-design~="shop"] .items-hub .promo-copy h2 { font-size: 20px; }
+  [data-design~="shop"] .items-hub .promo-copy p { display: none; }
+  [data-design~="shop"]:root:root .items-hub .promo-actions .secondary { display: none; }
+  [data-design~="shop"] .promo-piece-0 { transform: rotate(-6deg) scale(1.15); }
   [data-design~="shop"] :is(.promo-piece-1, .promo-piece-2, .promo-piece-3) { display: none; }
+  [data-design~="shop"]:root:root .items-hub .promo-controls { right: 8px; bottom: 6px; background: none; }
+  [data-design~="shop"]:root:root .items-hub .promo-controls > :is(:first-child, .promo-count + .promo-dots + .icon-button) { display: none; } /* a swipe turns the page */
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  [data-design~="shop"]:root:root main.main:has(.hub-shop) { padding-top: 6px; }
+  [data-design~="shop"]:root:root .items-hub .promo { margin-bottom: 8px; }
+  [data-design~="shop"]:root:root .items-hub .promo-slide { height: 92px; }
+  [data-design~="shop"] .items-hub .promo-copy { display: flex; align-items: center; gap: 18px; }
+  [data-design~="shop"] .items-hub .promo-copy p { display: none; }
+  [data-design~="shop"]:root:root .items-hub .promo-controls { right: 128px; bottom: 28px; }
+  [data-design~="shop"] .items-hub .promo-art { height: 64px; }
+}
+/* Phone: categories in one row, search and filters in one row. */
+@media (max-width: 760px) and (orientation: portrait) {
+  [data-design~="shop"]:root:root .items-hub.hub-shop .shop-side:not(.inv-side) .cat-nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: -14px; padding: 0 14px 2px; }
+  [data-design~="shop"]:root:root .items-hub.hub-shop .shop-side:not(.inv-side) .cat-nav button { flex: none; flex-direction: row; width: auto; min-width: 0; min-height: 44px; padding: 0 13px; gap: 6px; border: 0; background: #f4f1ee; white-space: nowrap; }
+  [data-design~="shop"]:root:root .items-hub.hub-shop .shop-side:not(.inv-side) .cat-nav button.active { background: var(--ink); }
+}
+@media (min-width: 350px) and (max-width: 760px) and (orientation: portrait) {
+  [data-design~="shop"]:root:root .items-hub.hub-shop .shop-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  [data-design~="shop"]:root:root .items-hub.hub-shop .shop-toolbar .shop-search { flex: 1 1 100px; min-width: 0; }
+  [data-design~="shop"]:root:root .items-hub.hub-shop .shop-toolbar .econ-filters { flex: none; display: flex; gap: 6px; margin: 0; }
+  [data-design~="shop"]:root:root .items-hub.hub-shop .shop-toolbar .econ-filters > * { flex: none; }
+  [data-design~="shop"]:root:root .items-hub.hub-shop .shop-toolbar .econ-filters select { width: 82px; padding-inline: 8px 18px; text-overflow: ellipsis; }
+  [data-design~="shop"]:root:root .items-hub.hub-shop .shop-toolbar .shop-detail-toggle { width: 44px; min-width: 44px; padding: 0; gap: 0; font-size: 0; justify-content: center; }
+  [data-design~="shop"]:root:root .items-hub.hub-shop .shop-toolbar .shop-detail-toggle b { font-size: 11px; }
 }
 
 /* Detail on a phone: the two prices are two equal buttons on one line, the link sits under them. */

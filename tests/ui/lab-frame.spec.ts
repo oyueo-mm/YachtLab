@@ -46,15 +46,17 @@ test("design comparison: both sides open, isolated from this browser's data and 
   await page.goto("#cosmetics-lab");
   await page.evaluate(() => localStorage.setItem("yachtlab.probe", "mine"));
   await page.getByRole("button", { name: "비교 화면 열기" }).click();
-  // a phone shows one design at its true size and changes it with the buttons; a wide screen shows all three side by side
+  // a phone shows one design at its true size and changes it with the buttons; a wide screen shows them side by side
   const phone = page.viewportSize()!.width <= 760;
   const show = async (name: string) => { if (phone) await page.getByRole("button", { name, exact: true }).click(); };
   await show("A 운영");
   await expect(page.frameLocator('iframe[title="홈 A 운영"]').locator(".lobby-e")).toBeVisible();
-  await show("C 재설계");
-  await expect(page.frameLocator('iframe[title="홈 C 재설계"]').locator(".home-c")).toBeVisible();
-  await show("B 개선");
-  const next = page.frameLocator('iframe[title="홈 B 개선"]');
+  // the dropped redesign stays for reference and opens only when asked for
+  await expect(page.locator('iframe[title="홈 C안 (참고)"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "C안 (참고)", exact: true }).click();
+  await expect(page.frameLocator('iframe[title="홈 C안 (참고)"]').locator(".home-c")).toBeVisible();
+  await show("최종 B안");
+  const next = page.frameLocator('iframe[title="홈 최종 B안"]');
   await expect(next.locator(".home-next")).toBeVisible();
   const frame = page.frames().find((f) => f.url().includes("design=home"))!;
   expect(await frame.evaluate(async () => {
@@ -133,6 +135,62 @@ for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 5
     }
   });
 }
+
+const FINAL = "home,table,result,shop,pages,room,review,notices,settings,tutorial", OFFLINE = "&online-server=http%3A%2F%2F127.0.0.1%3A9";
+
+for (const [name, width, height] of [["phone", 390, 844], ["landscape", 844, 390], ["laptop", 1366, 650]] as const) {
+  test(`final B: every way to play is in the first view of the home and no notice lies on a control: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(`?design=${FINAL}${OFFLINE}&scene=notices#home`);
+    const picker = page.getByRole("navigation", { name: "보여 줄 알림" });
+    await page.addStyleTag({ content: ".notice-picker { opacity: 0; pointer-events: none; }" });
+    await expect(page.locator(".hn-mode")).toHaveCount(4);
+    for (const [notice, root] of [["새 버전", ".update-notice"], ["빠른 대전", ".mm-match-bar"], ["친구 초대", ".invite-toast"], ["경기 보상", ".match-rewards"], ["통계 동의", ".stats-consent"], ["짧은 알림", ".ui-toast"]] as const) {
+      await picker.getByRole("button", { name: notice, exact: true }).dispatchEvent("click");
+      await expect(page.locator(root)).toBeVisible();
+      const top = (await page.locator(root).boundingBox())!.y;
+      for (const act of [page.locator(".lobby-quick-button"), ...(await page.locator(".hn-mode").all())]) {
+        const box = (await act.boundingBox())!;
+        expect(box.y + box.height, notice).toBeLessThanOrEqual(top);
+      }
+    }
+    // during a game the short ones are read in the header band, off the table and off the header's own buttons
+    for (const [notice, root] of [["상대 연결 끊김", ".online-banner"], ["0점 기록", ".a3-zero-toast"]] as const) {
+      await picker.getByRole("button", { name: notice, exact: true }).dispatchEvent("click");
+      const box = (await page.locator(root).boundingBox())!;
+      const header = (await page.locator(".shell-top").boundingBox())!;
+      expect(box.y + box.height, notice).toBeLessThanOrEqual(header.y + header.height + 3);
+      for (const act of await page.locator(".shell-top button:visible").all()) {
+        const b = (await act.boundingBox())!;
+        expect(Math.min(b.x + b.width, box.x + box.width) - Math.max(b.x, box.x), `${notice} ${await act.getAttribute("aria-label")}`).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+}
+
+test("final B: the lead graph of a result reads any round, for two players, more players and teams", async ({ page }) => {
+  for (const [scene, last] of [["comeback", "+33"], ["four", "-19"], ["team", "+163"]] as const) {
+    await page.goto(`?design=${FINAL}${OFFLINE}&scene=${scene}#home`);
+    const chart = page.locator(".lead-chart");
+    await expect(chart.locator("output")).toHaveText(`12라운드 ${last}`);
+    const plot = chart.locator(".lead-plot"), box = (await plot.boundingBox())!;
+    await plot.dispatchEvent("pointerdown", { clientX: box.x + 1, clientY: box.y + 5 });
+    await expect(chart.locator("output")).toContainText("1라운드");
+  }
+  await page.goto(`?design=${FINAL}${OFFLINE}&scene=solo#home`);
+  await expect(page.locator(".a3-score").first()).toBeVisible();
+  await expect(page.locator(".lead-chart")).toHaveCount(0);
+});
+
+test("final B: choosing a language in the settings changes the page in place", async ({ page }) => {
+  await page.goto(`?design=${FINAL}${OFFLINE}&scene=settings#home`);
+  await page.locator(".st-tab").nth(3).click();
+  await page.evaluate(() => { (window as { stays?: boolean }).stays = true; });
+  await page.getByRole("radio", { name: "English" }).click();
+  await expect(page.locator(".st-tab").first()).toHaveText("Sound");
+  await expect(page.locator(".hn-mode").first()).toContainText("Friend match");
+  expect(await page.evaluate(() => (window as { stays?: boolean }).stays)).toBe(true);
+});
 
 test("the redesigned review: moving along the match shows the move under the finger", async ({ page }) => {
   await page.goto("?design=c-review&online-server=http%3A%2F%2F127.0.0.1%3A9&scene=review#home");

@@ -8,11 +8,11 @@ import RECOMMENDED from "../../art-pipeline/recommendations.json";
 import "./design-lab.css";
 
 /**
- * DESIGN-REVIEW-1: one page to compare and play the live design (A), the improved design (B) and the redesign (C) of every screen, and the
+ * DESIGN-REVIEW-1: one page to compare and play the live design (A) and the final B of every screen, with the dropped redesign (C) for reference, and the
  * art candidates of every board theme. Each side is the real screen in an isolated same-origin frame (src/design/frame.ts: own storage, no
  * server). Choosing here changes nothing for players.
  */
-const SIDES: { id: Side; name: string }[] = [{ id: "a", name: "A 운영" }, { id: "b", name: "B 개선" }, { id: "c", name: "C 재설계" }];
+const SIDES: { id: Side; name: string }[] = [{ id: "a", name: "A 운영" }, { id: "b", name: "최종 B안" }, { id: "c", name: "C안 (참고)" }];
 const SIZES = [
   { id: "phone", name: "세로 휴대폰", w: 390, h: 844 },
   { id: "land", name: "가로 휴대폰", w: 844, h: 390 },
@@ -36,7 +36,7 @@ export default function DesignLab() {
   const [open, setOpen] = useState(false);
   return (
     <section aria-label="디자인 비교" className="design-lab">
-      <h2>디자인 비교 <small>(A 운영 · B 개선 · C 재설계, 11개 보드판 테마 후보)</small></h2>
+      <h2>디자인 비교 <small>(현재 운영 · 최종 B안, 11개 보드판 테마 후보)</small></h2>
       <button type="button" className="primary" onClick={() => setOpen(true)}>비교 화면 열기</button>
       {open && <Compare onClose={() => setOpen(false)} />}
     </section>
@@ -49,7 +49,7 @@ function Compare({ onClose }: { onClose: () => void }) {
   const [theme, setTheme] = useState<string | null>(null);
   const [look, setLook] = useState<Side>("a");
   const [size, setSize] = useState<Size>(() => SIZES[isPhone() ? 3 : 0]);
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set(["c"]));
   const [one, setOne] = useState("b");
   const [board, setBoard] = useState("");
   const [die, setDie] = useState("");

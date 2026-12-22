@@ -45,13 +45,16 @@
 [data-design~="result"] .a3-actions .secondary { border-color: transparent; border-radius: 14px; background: #f1eeeb; font-weight: 700; }
 [data-design~="result"] :is(.a3-more-actions .secondary, .a3-review-actions > .secondary:not(:first-child), .a3-review-actions > :not(:first-child) .secondary) { min-height: 44px; margin-top: -6px; background: none; color: #6d6661; }
 
-/* A phone on its side: the score fills the left half, everything else is beside it, so no number is behind an inner scroll. */
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
-  [data-design~="result"] .a3-result-dialog { width: min(760px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 12px); }
+/* Scores and how they came about are one block. */
+[data-design~="result"] .a3-scores { display: grid; gap: 10px; min-width: 0; align-content: start; }
+[data-design~="result"] .a3-scores > .a3-standings { max-height: none; }
+
+/* Wide screens and a phone on its side: the scores and the match on the left, everything else beside them, so nothing is behind an inner scroll. */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  [data-design~="result"] .a3-result-dialog { width: min(920px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 12px); }
   [data-design~="result"] .a3-result { grid-template-columns: minmax(0, 1.05fr) minmax(0, .5fr) minmax(0, .5fr); grid-auto-rows: auto; gap: 8px 10px; padding: 14px 16px; align-content: start; }
   [data-design~="result"] .a3-result > :not(.a3-actions) { grid-column: 2 / -1; }
-  [data-design~="result"] .a3-result > .a3-standings { grid-column: 1; grid-row: 1 / span 9; align-self: stretch; max-height: none; }
-  [data-design~="result"] .a3-result > .a3-standings:not(.duel, .solo) { max-height: calc(100dvh - 42px); }
+  [data-design~="result"] .a3-result > .a3-scores { grid-column: 1; grid-row: 1 / span 9; align-self: stretch; grid-template-rows: 1fr auto; align-content: stretch; }
   [data-design~="result"] .a3-result-head h2 { margin-top: 0; font-size: 28px; }
   [data-design~="result"] .a3-result-icon { display: none; }
   [data-design~="result"] .a3-standings li { padding: 14px 8px; align-content: center; }
@@ -108,3 +111,10 @@
 [data-design~="result"] .a3-standings.multi .a3-review-metrics { flex-direction: column; gap: 0; }
 [data-design~="result"] .a3-standings.multi .a3-review-metric { justify-content: flex-start; }
 [data-design~="result"] .a3-standings.multi :is(.a3-review-metric dt, .a3-review-metric dd) { white-space: nowrap; line-height: 1.4; }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 800px) { [data-design~="result"] .a3-standings.multi .a3-review-metrics { flex-direction: row; gap: 12px; } }
+@media (max-width: 380px) {
+  [data-design~="result"] .a3-standings.duel li { padding-inline: 8px; }
+  [data-design~="result"] .a3-review-metric { gap: 4px; }
+  [data-design~="result"] :is(.a3-review-metric dt, .a3-review-metric dd) { font-size: 12.5px; letter-spacing: -.03em; white-space: nowrap; }
+}
+@media (max-width: 380px) { [data-design~="result"] .a3-standings.multi li { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 0 6px; padding-inline: 8px 10px; } [data-design~="result"] .a3-standings.multi .a3-score { font-size: 29px; } }
