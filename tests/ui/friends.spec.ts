@@ -1,4 +1,5 @@
 import { returningVisitorState } from "./visitor";
+import { lobbyConnected } from "./helpers";
 import { expect, test, devices, type Browser, type BrowserContext } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 import { fakeLogin, startFakeIdp, type FakeIdp } from "../helpers/fake-idp";
@@ -71,7 +72,6 @@ test("친구: 코드로 요청 → 홈 알림 → 수락 → 접속 상태 → �
   // Alice opens a 3-seat friend room and invites Bob from the waiting room
   await a.goto(at("online"));
   await a.getByRole("tab", { name: "친구 대전" }).click();
-  await a.getByLabel("최대 인원").selectOption("3");
   await a.getByRole("button", { name: "방 만들기" }).click();
   await expect(a.getByRole("heading", { name: "대기실" })).toBeVisible();
   await a.getByRole("button", { name: "친구 초대" }).click();
@@ -84,9 +84,9 @@ test("친구: 코드로 요청 → 홈 알림 → 수락 → 접속 상태 → �
   expect(ink[1]).not.toBe("rgb(255, 255, 255)");
   await expect(picker.locator(".friend-invite-avatar .player-icon")).toHaveCount(1);
   await expect(picker.locator(".status-dot.s-online")).toHaveCount(1);
-  await expect(picker.getByText("0 / 2명 선택")).toBeVisible();
+  await expect(picker.getByText("0 / 3명 선택")).toBeVisible();
   await picker.getByRole("checkbox").check();
-  await expect(picker.getByText("1 / 2명 선택")).toBeVisible();
+  await expect(picker.getByText("1 / 3명 선택")).toBeVisible();
   await picker.getByRole("button", { name: "1명 초대하기" }).click();
   await expect(picker.locator(".friend-tag")).toHaveText(/^초대함 · 10분$/);
   await expect(picker.getByRole("status").filter({ hasText: "1명에게 초대를 보냈어요." })).toBeVisible();
@@ -111,7 +111,7 @@ test("친구: 코드로 요청 → 홈 알림 → 수락 → 접속 상태 → �
   await expect(picker.getByRole("checkbox")).toBeDisabled();
   await a.keyboard.press("Escape");
   // in a match both show "경기 중" to friends
-  await b.getByRole("button", { name: "준비 완료" }).click();
+  await lobbyConnected(a, 2);
   await a.getByRole("button", { name: /게임 시작/ }).click();
   await expect(a.locator(".roll-button")).toBeVisible();
   const status = await b.evaluate(async (u) => (await (await fetch(u + "/api/me/friends", { headers: { authorization: "Bearer " + localStorage.getItem("yachtlab.session.v1") } })).json()).friends[0].status, worker.url);

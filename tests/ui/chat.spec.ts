@@ -2,7 +2,7 @@ import { returningVisitorState } from "./visitor";
 import { expect, test, devices, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 import { fakeLogin, startFakeIdp, type FakeIdp } from "../helpers/fake-idp";
-import { nick, quickSend } from "./helpers";
+import { nick, quickSend, lobbyConnected } from "./helpers";
 
 /**
  * Preset chat & emotes in real browsers (C, 2026-11-25) against the local Worker (wrangler dev) with a
@@ -140,7 +140,6 @@ test("3인 방: 받은 메시지에 보낸 사람 이름이 붙고 모두에게 
   await host.goto(entry());
   await host.getByRole("tab", { name: "친구 대전" }).click();
   await nick(host, "가방장");
-  await host.getByLabel("최대 인원").selectOption("3");
   await host.getByRole("button", { name: "방 만들기" }).click();
   await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
   const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -150,13 +149,13 @@ test("3인 방: 받은 메시지에 보낸 사람 이름이 붙고 모두에게 
     await g.goto(entry(code));
     await nick(g, n);
     await g.getByRole("button", { name: "입장하기" }).click();
-    await g.getByRole("button", { name: "준비 완료" }).click();
     all.push(g);
   }
   // the lobby already has the bar
   const seen = await Promise.all(all.map((p) => watchFeed(p)));
   await send(all[1], "축하", "emote", "🎉");
   for (const i of [0, 2]) await expect.poll(() => seen[i].includes("나둘|🎉")).toBe(true);
+  await lobbyConnected(host, 3);
   await host.getByRole("button", { name: /게임 시작/ }).click();
   for (const p of all) await expect(p.locator(".game-board .multi-seat")).toHaveCount(3);
   for (const [i, p] of all.entries()) await send(p, LINES[i], "chat");

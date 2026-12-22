@@ -44,6 +44,8 @@ export type ClientMessage =
   | { t: "host"; to: string }
   /** C3.1, friend rooms, waiting room only: play the next match, watch it, or undecided. */
   | { t: "intent"; value: "ready" | "watch" | "idle" }
+  /** FRIEND-ROOM-1: the host changes how many players the waiting room takes (friend rooms, lobby only). */
+  | { t: "seats"; n: number }
   /** C3.1, host, after a match: bring every member back to the waiting room (choose play / watch again). */
   | { t: "return" }
   | { t: "ping" };
@@ -135,6 +137,10 @@ export type LobbyState = {
   watchers?: Record<string, string>;
   /** C3.1: players needed to start (watchers excluded). */
   minPlayers?: number;
+  /** FRIEND-ROOM-1: the host starts without a ready step (connected participants play). Missing (older server) = ready needed. */
+  readyFree?: boolean;
+  /** FRIEND-ROOM-1: bounds the host may set the room size to in the waiting room (`seats`). Missing = fixed size. */
+  capacity?: { min: number; max: number };
 };
 
 /** HTTP responses. */
@@ -186,6 +192,9 @@ export function parseClientMessage(data: string): ClientMessage | null {
       if (raw.mode !== "turns" && raw.mode !== "simultaneous") return null;
       if (raw.timeoutMs !== null && !Number.isSafeInteger(raw.timeoutMs)) return null;
       return { t: "settings", mode: raw.mode, timeoutMs: raw.timeoutMs as number | null };
+    case "seats":
+      if (!Number.isSafeInteger(raw.n)) return null;
+      return { t: "seats", n: raw.n as number };
     case "intent":
       if (raw.value !== "ready" && raw.value !== "watch" && raw.value !== "idle") return null;
       return { t: "intent", value: raw.value };

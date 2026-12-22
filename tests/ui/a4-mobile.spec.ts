@@ -1,7 +1,7 @@
 import { returningVisitorState } from "./visitor";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
-import { nick } from "./helpers";
+import { nick, lobbyConnected } from "./helpers";
 
 /**
  * A4 mobile layout of real rooms (isolated local Worker, guests): the subject is a phone-sized viewport
@@ -38,7 +38,6 @@ for (const players of [2, 3, 4]) {
       await host.goto(entry());
       await nick(host, "나는방장");
       await host.getByRole("tab", { name: "친구 대전" }).click();
-      if (players > 2) await host.getByLabel("최대 인원").selectOption(String(players));
       await host.getByRole("button", { name: "방 만들기" }).click();
       await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
       const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -47,8 +46,8 @@ for (const players of [2, 3, 4]) {
         await g.goto(entry(code));
         await nick(g, name);
         await g.getByRole("button", { name: "입장하기" }).click();
-        if (players > 2) await g.getByRole("button", { name: "준비 완료" }).click();
       }
+      await lobbyConnected(host, players);
       await host.getByRole("button", { name: /게임 시작/ }).click().catch(() => undefined);
       await expect(host.locator(".roll-button")).toBeVisible({ timeout: 20_000 });
       await host.waitForTimeout(400);

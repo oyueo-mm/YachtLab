@@ -79,6 +79,10 @@ describe("경기 참가 잠금 복구 (PR118-03)", () => {
     const conn = { playerId: null, seenSeq: 0, bucket: { tokens: 30, at: 0 }, send: () => {}, close: () => {} };
     room.connect(conn);
     await room.message(conn, JSON.stringify({ t: "hello", token: a.token }));
+    // FRIEND-ROOM-1: only connected players start a friend match
+    const connB = { playerId: null, seenSeq: 0, bucket: { tokens: 30, at: 0 }, send: () => {}, close: () => {} };
+    room.connect(connB);
+    await room.message(connB, JSON.stringify({ t: "hello", token: b.token }));
     t += 10;
     await room.message(conn, JSON.stringify({ t: "cmd", id: "s", action: { type: "start" } }));
     expect(room.match.status).toBe("playing");

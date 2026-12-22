@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { gameDifficulties } from "../../src/GameDifficulty";
 
 export async function chooseAlgorithm(page: Page, label: string, value: string) {
@@ -183,4 +183,14 @@ export async function quickFirstEmote(page: Page, timeout = 2000) {
   const popup = page.getByRole("dialog", { name: "빠른 반응", exact: true });
   if (!(await popup.isVisible())) await page.getByRole("button", { name: /^빠른 반응/ }).click({ timeout });
   await popup.locator(".quick-cell.is-emote").first().click({ timeout });
+}
+
+/**
+ * FRIEND-ROOM-1: a friend room starts with the participants who are connected (no ready step), so before the host
+ * presses start, wait until `count` participants are listed and every one of them is connected.
+ */
+export async function lobbyConnected(page: { locator(selector: string): Locator }, count: number) {
+  const rows = page.locator(".lobby-panel .online-players li[data-player]");
+  await expect(rows).toHaveCount(count);
+  await expect(rows.locator(".online-dot.on")).toHaveCount(count);
 }

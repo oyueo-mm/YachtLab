@@ -4,24 +4,36 @@
   "goal": "OWNER 12-22 지시서 §4: 친구 닉네임 변경 즉시 반영, 친구 방 2~4인 동적 인원(같은 방·코드 유지), 친구 대전 준비 절차 제거(방장 바로 시작, 연결·중복 시작·인원 서버 검증 유지)",
   "cycle": "OWNER-12-22",
   "track": "온라인·소셜",
-  "status": "in_progress",
+  "status": "review",
   "thread": "Make friend rooms flexible and faster",
   "branch": "claude/project-thread-s90lj2",
-  "prs": [],
+  "prs": [
+    787
+  ],
   "head": null,
-  "last_success_step": "1단계 닉네임 동기화 구현·시험 통과",
+  "last_success_step": "1단계 #787 병합(main dbf7a066), 2·3단계 구현·단위·온라인 브라우저 시험 통과",
   "tests": [
     {
-      "name": "npx vitest run tests/friends.test.ts tests/friends-worker.test.ts tests/friend-relations.test.ts tests/i18n-foundation.test.ts",
-      "result": "pass"
+      "name": "npx vitest run (전체)",
+      "result": "pass",
+      "note": "3249 passed, 3 skipped"
+    },
+    {
+      "name": "npx vitest run tests/friend-room-dynamic.test.ts tests/lobby-watch.test.ts tests/online-multi.test.ts tests/online-reservations.test.ts tests/friends.test.ts tests/i18n-foundation.test.ts",
+      "result": "pass",
+      "note": "54, main 갱신 뒤"
+    },
+    {
+      "name": "playwright desktop: online-entry multi-online friends a2-members chat feed-scale multi-engagement multi-landscape-score online-fit-align test-lab ui1 online online-stability room-recovery back-nav match-rewards result-latency-online (Node·wrangler dev)",
+      "result": "pass",
+      "note": "3 workers에서 실패한 4건은 1 worker 재실행 통과, online.spec 초대 링크 시험은 4인 기본 방에 맞게 방장이 2명으로 줄이도록 갱신"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "1단계 PR: 독립 검증(high, worker friends)·병합·Worker 자동 배포·운영 확인",
-    "순서: 온라인 2:2 팀전 PR(팀전 스레드, room.ts RoomSettings·lobbyChange 겹침): 팀전이 먼저 들어가고 동적 방이 맞추는 순서, 늦어지면 먼저 들어간 쪽에 다른 쪽이 맞춤",
-    "2단계 동적 인원: room record capacity, 방장 대기실 인원 변경, 경기 좌석 수 = 실제 참가자 수, 서버 기능 표시로 클라이언트 구·신 호환",
-    "3단계 준비 제거: 친구 방 시작 조건 = 참가자 2명 이상 + 전원 연결, ready 메시지는 구 페이지 호환용 유지"
+    "2·3단계 PR: 독립 검증(high, 온라인 방 상태)·병합·Pages+Worker 자동 배포·운영 기술 확인(/api/features dynamicRooms, 대기실 인원 변경·준비 없이 시작)",
+    "1단계 #787 운영 기술 확인(Worker 배포 뒤 친구 목록 이름 반영)",
+    "팀전 스레드: 대기실 팀전 토글은 p.seats(최대 인원) 대신 참가 인원으로 판단(공유함)"
   ],
   "decisions": [
     {
@@ -33,6 +45,31 @@
       "what": "운영자 닉네임 초기화도 친구 색인에 반영(이름 없음 표시, 검색 키는 빈 값이라 검색되지 않음)",
       "why": "초기화 전 이름이 친구 목록·닉네임 검색에 계속 남던 같은 원인의 틈",
       "ref": "worker/src/index.ts applySanction"
+    },
+    {
+      "what": "새 친구 방은 최대 4명으로 만들고 방장이 대기실에서 2~20명으로 바꾼다(들어온 사람보다 적게는 안 됨, 대기실에서만)",
+      "why": "지시서의 같은 방·코드 유지 2~4인 동적 구성. 기존 최대 20인 다인전은 그대로 둬 회귀 없음",
+      "ref": "src/online/room.ts resize"
+    },
+    {
+      "what": "경기 좌석 수 = 시작 때 실제 참가자 수(4인 방에 2명이면 1:1)",
+      "why": "인원이 바뀌어도 빈 좌석이 경기에 남지 않게, 시작 뒤 참가자 변경은 기존처럼 막힘",
+      "ref": "buildMatch"
+    },
+    {
+      "what": "친구 대전은 준비 없이 방장이 시작, 시작 인원은 관전을 고르지 않고 지금 연결된 사람(2명 이상). 끊긴 사람은 이번 경기를 관전하고 다음 경기에 다시 참가",
+      "why": "준비 절차 제거 요구, 연결 확인·인원 확인·중복 시작 방지(직렬 큐·commandId)는 서버가 유지. 10분 좌석 유예 동안 방이 막히지 않게",
+      "ref": "startFromLobby"
+    },
+    {
+      "what": "클라이언트 새 화면은 서버 기능 dynamicRooms·대기실 readyFree/capacity가 있을 때만 켠다",
+      "why": "Pages와 Worker 배포 순서가 달라도 동작(Release-order: server-compatible)",
+      "ref": "OnlineEntry/OnlineMulti"
+    },
+    {
+      "what": "서버 오류 문구는 새 한글 문구를 늘리지 않고 기존 문구를 재사용(끊긴 사람 이름은 대기실 화면이 표시)",
+      "why": "LANG-1 하드코딩 한글 기준선",
+      "ref": "scripts/i18n/check-hardcoded-hangul.mjs"
     }
   ],
   "approvals": [
@@ -42,8 +79,8 @@
     }
   ],
   "next_steps": [
-    "1단계 PR·독립 검증 요청",
-    "팀전 스레드 PR 상태 확인 뒤 2·3단계 착수"
+    "2·3단계 PR 독립 검증 요청",
+    "병합·배포 뒤 운영 기술 확인"
   ],
   "model_assignment": {
     "tier": "deep",
@@ -56,5 +93,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-21T22:20:00Z"
+  "updated_at": "2026-12-22T00:55:00Z"
 }
