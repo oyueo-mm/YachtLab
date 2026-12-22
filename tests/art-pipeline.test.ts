@@ -7,6 +7,7 @@ import { pngCodec } from "../scripts/art/lib/codec";
 import { candidateScore, evaluateAsset } from "../scripts/art/lib/evaluate";
 import { fixtureMaker } from "../scripts/art/lib/fixture";
 import { judgeSheet } from "../scripts/art/lib/judge";
+import { conditionLayer, layerOptionsFor } from "../scripts/art/lib/lightlayer";
 import { DEFAULT_LIMITS, LimitError, Meter, parseLimits, QuotaExhaustedError, usedToday } from "../scripts/art/lib/limits";
 import { packSheet, pingPong } from "../scripts/art/lib/pack";
 import { adopt, genDims, nextRunId, readRuns, Runner, writeRuns } from "../scripts/art/lib/pipeline";
@@ -638,5 +639,50 @@ describe("ART-PIPELINE-1 the provider's own refusal", () => {
       expect(rec.candidates.every((c) => !c.missing?.length)).toBe(true);
       expect(existsSync(join(out, "deep_sea", "r001-A1"))).toBe(false);
     } finally { rmSync(out, { recursive: true, force: true }); }
+  });
+});
+
+describe("light layers (design review 12-22)", () => {
+  // a pastel "scene" with a big flat body, as the model draws it: the layer must keep only fine light and drop the body
+  const scene = (): Rgba => {
+    const img = blankRgba(128, 80);
+    for (let y = 0; y < 80; y++) for (let x = 0; x < 128; x++) {
+      const i = (y * 128 + x) * 4, body = x > 40 && x < 90 && y > 20 && y < 60, spark = (x * 7 + y * 13) % 29 === 0;
+      const v = spark ? 250 : body ? 200 : 150;
+      img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = Math.min(255, v + 10); img.data[i + 3] = 255;
+    }
+    return img;
+  };
+  const mean = (img: Rgba, c: number) => { let s = 0; for (let i = 0; i < img.w * img.h; i++) s += img.data[i * 4 + c]; return s / (img.w * img.h); };
+
+  it("maps the engine blend to a layer kind", () => {
+    expect(layerOptionsFor({ subject: "caustic light", tile: true, use: { blend: "add" } })).toEqual({ mode: "add", polarity: "light", tile: true });
+    expect(layerOptionsFor({ subject: "leaf shadow", use: { blend: "multiply" } })).toEqual({ mode: "multiply", polarity: "dark", tile: false });
+    expect(layerOptionsFor({ subject: "drifting smoke", use: { blend: "normal" } }).polarity).toBe("dark");
+    expect(layerOptionsFor({ subject: "sea foam", use: { blend: "normal" } })).toMatchObject({ mode: "alpha", polarity: "light" });
+  });
+
+  it("an additive layer is sparse light on black and fades to nothing at the edges", () => {
+    const out = conditionLayer(scene(), { mode: "add", polarity: "light", tile: false });
+    expect(mean(out, 0)).toBeLessThan(60);
+    for (let x = 0; x < out.w; x++) { expect(out.data[x * 4]).toBe(0); expect(out.data[((out.h - 1) * out.w + x) * 4]).toBe(0); }
+  });
+
+  it("a multiply layer is shade on white (never darker than the picture's own contrast) and keeps full alpha", () => {
+    const out = conditionLayer(scene(), { mode: "multiply", polarity: "dark", tile: true });
+    expect(mean(out, 0)).toBeGreaterThan(200);
+    expect(out.data[3]).toBe(255);
+  });
+
+  it("an alpha layer carries the pattern in alpha over one flat tint", () => {
+    const out = conditionLayer(scene(), { mode: "alpha", polarity: "light", tile: true });
+    expect(out.data[0]).toBe(out.data[4]);
+    let a = 0; for (let i = 0; i < out.w * out.h; i++) a += out.data[i * 4 + 3];
+    expect(a / (out.w * out.h)).toBeLessThan(110);
+  });
+
+  it("a tiling layer wraps: the left and right edge columns are as alike as neighbouring columns", () => {
+    const out = conditionLayer(scene(), { mode: "add", polarity: "light", tile: true });
+    expect(seamRatio(out)).toBeLessThan(2.5);
   });
 });
