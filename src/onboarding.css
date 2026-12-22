@@ -610,3 +610,35 @@ button.rl-die { cursor: pointer; min-width: 44px; min-height: 44px; }
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) { .rl-bonus-sum { font-size: 12px; } .rl-segment button { min-height: 28px; } }
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) { .rl-bonus-dice .die-icon { width: 14px; } .rl-bonus-col { gap: 1px; } .rl-bonus-sum { line-height: 1.25; } .rl-bonus-sum b { font-size: 13px; } .rl-bonus-cols { gap: 3px; } }
 @media (orientation: landscape) and (max-height: 520px) { .rl-segment button { white-space: nowrap; padding: 0 10px; font-size: 13px; } }
+
+/* RULES-TUTORIAL-5: tall portrait phones — bigger dice on a tray, clearer answer states, a finish screen with weight.
+   Everything here is portrait + tall only; landscape and short screens keep the compact layout above. */
+@media (orientation: portrait) and (min-height: 700px) {
+  .rl-judge > .rl-dice, .rl-stack > .rl-dice, .rl-left > .rl-dice { display: flex; width: 100%; justify-content: space-evenly; gap: 6px; padding: 14px 6px; border-radius: 16px; background: #fbf5ec; box-shadow: inset 0 2px 6px #5b3a1a14; }
+  .rl-judge > .rl-dice .die-icon, .rl-stack > .rl-dice .die-icon, .rl-left > .rl-dice .die-icon { width: clamp(44px, 14vw, 60px); }
+  .rl-judge > .rl-dice .rl-die, .rl-stack > .rl-dice .rl-die, .rl-left > .rl-dice .rl-die { min-width: 0; }
+  .rl-example .rl-die .die-icon { width: clamp(36px, 10.5vw, 44px); }
+  .rl-example .rl-dice { gap: 6px; }
+  .rl-example[data-ok="true"] .rl-die[data-state="on"] .die-icon { color: #17562c; }
+  .rl-example[data-ok="true"] .rl-die[data-state="on"] .die-icon rect { fill: #e8f6ec; }
+  .rl-calc { padding: 12px 14px; font-size: 18px; }
+  .rl-bonus-dice .die-icon { width: clamp(22px, 7vw, 30px); }
+  .rl-bonus-bar { height: 14px; border-radius: 7px; }
+  .rl-bonus:has(.rl-bonus-sum[data-reached]) .rl-bonus-bar i { background: #2f8f4e; }
+  .rl-bonus-sum { font-size: 16px; }
+  .rl-judge .rl-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rl-judge .rl-chips button { min-height: 56px; justify-content: center; font-size: 16px; border-radius: 16px; }
+  .rl-judge .rl-chips button[data-state="hit"]::before { content: "✓"; font-weight: 700; }
+  .rl-judge .rl-chips button[data-state="wrong"] { border-color: #c9a3a0; background: #f4f1f0; color: var(--muted); }
+  .rl-judge .rl-chips button[data-state="wrong"]::before { content: "✕"; font-weight: 700; }
+  .rl-judge .rl-chips button[data-state="missed"] { border-width: 2px; }
+  .rl-wrong { padding: 10px 12px; border-radius: 12px; background: #fdecec; }
+  .rl-stack > .primary, .rl-judge > .primary, .rl-verdict > .primary { width: 100%; justify-self: stretch; min-height: 52px; }
+  .rl-right::before { content: "✓ "; font-weight: 700; }
+  .rl-recap { gap: 8px; }
+  .rl-recap li { align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--soft); font-size: 16px; }
+  .rl-recap svg { width: 26px; height: 26px; margin: 0; padding: 4px; border-radius: 10px; background: #fff; }
+  .rl-cta { flex-direction: column; }
+  .rl-cta button { width: 100%; min-height: 54px; }
+  .rl-sheet .rl-row { min-height: 44px; }
+}
