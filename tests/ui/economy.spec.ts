@@ -264,6 +264,32 @@ test("인벤토리: 장착 이모티콘 순서를 끌어서(키보드 포함) �
   expect(acc.requests.at(-1)).toMatchObject({ path: "/api/me/loadout" });
 });
 
+test("인벤토리(INVENTORY-SWAP-1): 슬롯이 가득 차도 장착을 누르고 바꿀 슬롯을 고르면 그 자리에서 교체되고 나머지 순서는 유지된다", async ({ page }) => {
+  const acc = await open(page, "inventory");
+  acc.snap.inventory = [{ id: "emote.fire", level: 1, via: "coins", at: 2 }];
+  await page.reload();
+  await page.getByRole("tab", { name: /^이모티콘/ }).click();
+  await expect(page.getByText("장착 10/10")).toBeVisible();
+  const order = page.getByRole("list", { name: "빠른 반응 순서" });
+  await expect(order.locator("li")).toHaveCount(10);
+  const before = await order.locator("li .inv-order-grip").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
+  await page.getByRole("button", { name: "대단해요 장착", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "바꿀 슬롯 고르기" });
+  await expect(dialog).toBeVisible();
+  await dialog.locator("[data-swap-out]").nth(2).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("장착 10/10")).toBeVisible();
+  await expect(page.locator(".loadout-save")).toContainText("저장됨");
+  const saved = acc.requests.at(-1)!;
+  expect(saved).toMatchObject({ path: "/api/me/loadout" });
+  expect(saved.loadout.quick[2]).toBe("emote.fire");
+  expect(saved.loadout.quick).toHaveLength(10);
+  // every other slot kept its place
+  const after = await order.locator("li .inv-order-grip").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
+  expect(after.filter((_, n) => n !== 2).length).toBe(9);
+  expect(before.length).toBe(after.length);
+});
+
 test("인벤토리: 장착 미리보기·상품군 탭·기본 이모티콘 4·채팅 6, 순서 변경은 자동 저장 (저장 버튼 없음)", async ({ page }) => {
   const acc = await open(page, "inventory");
   await expect(page.getByRole("region", { name: "장착 미리보기" }).or(page.locator(".loadout-preview"))).toBeVisible();

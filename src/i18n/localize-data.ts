@@ -76,3 +76,22 @@ export function localizeData(): void {
   const seen = new WeakSet<object>();
   for (const m of MODULES) for (const key of Object.keys(m)) walk(m[key], seen);
 }
+
+/** Hangul strings still left in the data after localizeData(), for the language QA check. */
+export function leftoverData(): string[] {
+  const out = new Set<string>();
+  const seen = new WeakSet<object>();
+  const scan = (value: unknown): void => {
+    if (!value || typeof value !== "object" || seen.has(value)) return;
+    const proto = Object.getPrototypeOf(value);
+    if (!Array.isArray(value) && proto !== Object.prototype && proto !== null) return;
+    seen.add(value);
+    for (const key of Object.keys(value)) {
+      const d = Object.getOwnPropertyDescriptor(value, key);
+      if (!d || d.get || d.set) continue;
+      if (typeof d.value === "string") { if (HANGUL.test(d.value)) out.add(d.value); } else scan(d.value);
+    }
+  };
+  for (const m of MODULES) for (const key of Object.keys(m)) scan(m[key]);
+  return [...out];
+}
