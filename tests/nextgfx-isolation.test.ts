@@ -22,7 +22,11 @@ describe("nextgfx isolation", () => {
     const users = walk(join(__dirname, "../src")).filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("/nextgfx/") && /(from|import\() ?"[^"]*nextgfx\//.test(readFileSync(f, "utf8"))).map((f) => f.replace(/.*\/src\//, "src/")).sort();
     // NATURE-CREATURES-1: the Canvas2D fallback of the nature boards reaches the creatures through one dynamic import (and a type-only import), nothing else
     // CELESTIAL-INFERNAL-3: the Canvas2D living layer of heaven and hell is one dynamic import too (celestial-overlay.ts)
-    expect(users).toEqual(["src/lab/CosmeticsLab.tsx", "src/play/celestial-overlay.ts", "src/play/creature-scene.ts", "src/play/next-board-mount.ts"]);
+    // DESIGN-REVIEW-1: a board art candidate on the game of a comparison page (labs only) is one dynamic import of main.tsx; DesignLab only lists the committed packs
+    expect(users).toEqual(["src/design/pack.ts", "src/lab/CosmeticsLab.tsx", "src/lab/DesignLab.tsx", "src/play/celestial-overlay.ts", "src/play/creature-scene.ts", "src/play/next-board-mount.ts"]);
+    const main = readFileSync(join(__dirname, "../src/main.tsx"), "utf8");
+    expect(main).toMatch(/import\("\.\/design\/pack"\)/);
+    expect(main).not.toMatch(/from "\.\/design\/pack"/);
     const ov = readFileSync(join(__dirname, "../src/play/celestial-overlay.ts"), "utf8");
     expect(ov).toMatch(/import\("\.\/nextgfx\/scenes\/celestial\/fallback"\)/);
     expect(ov.match(/^import (?!type).*nextgfx\//gm) ?? []).toEqual([]);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { Copy, Eye, LogOut, MessageCircle } from "lucide-react";
 import { tr } from "../i18n/tm";
 import { t } from "../i18n";
@@ -7,6 +7,7 @@ import { PlayerTag } from "../play/Looks";
 import { LobbyPanel } from "../play/OnlineMulti";
 import type { LobbyState } from "../online/wire";
 import type { PlayerView } from "../online/server-engine";
+import { designOn } from "./variant";
 import "../online.css";
 import "../social/quick-bar.css";
 
@@ -15,8 +16,14 @@ const look = publicLook(DEFAULT_LOADOUT, new Map());
 const player = (playerId: string, name: string, seat: number) => ({ playerId, name, seat, card: {}, total: 0, status: "active" }) as unknown as ViewPlayer;
 const PLAYERS = [player("p1", "Captain", 0), player("p2", "Marina", 1)];
 
+const RoomC = designOn("c-room") ? lazy(() => import("./c/RoomC")) : null;
+
 /** `?scene=room`: the friend waiting room with an example guest. The roster and settings are the real panel; no room exists behind it. */
 export default function RoomScene() {
+  return RoomC ? <Suspense fallback={null}><RoomC /></Suspense> : <Room />;
+}
+
+function Room() {
   const [seats, setSeats] = useState(4);
   const [settings, setSettings] = useState<LobbyState["settings"]>({ mode: "turns", timeoutMs: 120_000 });
   const [intent, setIntent] = useState<"ready" | "watch" | "idle">("idle");

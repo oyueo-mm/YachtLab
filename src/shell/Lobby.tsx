@@ -18,7 +18,7 @@ import { designOn } from "../design/variant";
 type Go = (route: Route) => void;
 
 /** DESIGN-REVIEW-1: the home candidate, only on a comparison page of the admin lab. */
-const HomeNext = designOn("home") ? lazy(() => import("../design/HomeNext")) : null;
+const HomeNext = designOn("c-home") ? lazy(() => import("../design/c/HomeC")) : designOn("home") ? lazy(() => import("../design/HomeNext")) : null;
 
 export type Mode = { id: string; title: string; sub: string; icon: ReactNode; go: () => void };
 
