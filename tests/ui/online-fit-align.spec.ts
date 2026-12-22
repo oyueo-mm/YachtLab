@@ -49,6 +49,7 @@ for (const [W, H] of [[1366, 768], [1920, 1080]] as const)
       }
       expect(await rect(host, ".game-board"), "굴린 뒤").toEqual(board0);
       expect(await host.evaluate(() => document.documentElement.scrollWidth - innerWidth), "가로 넘침").toBeLessThanOrEqual(0);
+      if (H >= 900) expect(await host.evaluate(() => document.documentElement.scrollHeight - innerHeight), "세로 넘침").toBeLessThanOrEqual(0);
     } finally {
       await server.close?.();
     }
@@ -65,11 +66,16 @@ for (const mode of ["online-1v1", "spectate"] as const)
         await s.page.waitForTimeout(2000);
         const r = await s.page.evaluate(() => {
           const f = (q: string) => { const b = document.querySelector(q)!.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
-          return { board: f(".game-board"), sheet: f(".game-grid > .scoreboard"), ov: document.documentElement.scrollWidth - innerWidth };
+          return { board: f(".game-board"), sheet: f(".game-grid > .scoreboard"), ov: document.documentElement.scrollWidth - innerWidth, oh: document.documentElement.scrollHeight - innerHeight, boardH: Math.round(document.querySelector(".game-board")!.getBoundingClientRect().height) };
         });
         expect(Math.abs(r.board.bottom - r.sheet.bottom), "아래 줄").toBeLessThanOrEqual(4);
         expect(Math.abs(r.board.top - r.sheet.top), "위 줄").toBeLessThanOrEqual(2);
         expect(r.ov, "가로 넘침").toBeLessThanOrEqual(0);
+        // QUICK-POPUP-1 follow-up: on a tall PC the board uses the height the reaction row gave back, and the page still does not scroll
+        if (H >= 900) {
+          expect(r.oh, "세로 넘침").toBeLessThanOrEqual(0);
+          expect(r.boardH, "보드 높이(100dvh − 240px)").toBeGreaterThanOrEqual(H - 240 - 2);
+        }
       } finally {
         await s.close();
       }
