@@ -104,7 +104,7 @@ export function StageLower({ onSeen }: { onSeen?: (count: number) => void }) {
   };
   useEffect(() => onSeen?.(seen.size), [seen, onSeen]);
   return (
-    <section className="onboarding-page rl-stage" aria-labelledby="rl-lower">
+    <section className="onboarding-page rl-stage rl-lower" aria-labelledby="rl-lower">
       <h3 id="rl-lower">{tr("하단 6칸 · 조합을 만들어요")}</h3>
       <div className="rl-chips" role="tablist" aria-label={tr("하단 족보")}>
         {LOWER.map((category) => (
