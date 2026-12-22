@@ -562,3 +562,26 @@ test("다른 트랙 기능 진입점은 경로와 서버 플래그가 모두 있
   await expect(page.locator(".ui1-notice")).toHaveCount(0);
   expect(await menuEntries()).toEqual(["오늘의 요트", "제안 및 건의"]);
 });
+
+for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 568], ["pc", 1366, 768]] as const) {
+  test(`중요 공지는 홈 위에 한 줄로 놓이고 홈을 옆으로 밀거나 좁히지 않는다: ${name}`, async ({ page }, info) => {
+    test.skip(info.project.name === "mobile", "크기는 시험이 정한다");
+    await page.setViewportSize({ width, height });
+    const fake = "http://127.0.0.1:9", headers = { "access-control-allow-origin": "http://127.0.0.1:5173", "access-control-allow-credentials": "true" };
+    let on = false;
+    await page.route(`${fake}/api/features`, (route) => route.fulfill({ headers, json: { quickMatch: true, publicSpectate: true, notices: on } }));
+    await page.route(`${fake}/api/notices`, (route) => route.fulfill({ headers, json: { notices: [{ id: "n1", title: "12월 24일 04:00~04:30 서버 점검이 있어요. 진행 중인 경기는 저장돼요.", important: true }] } }));
+    const lobby = async () => (await page.locator(".lobby").boundingBox())!;
+    await page.goto(`?online-server=${encodeURIComponent(fake)}#home`);
+    await expect(page.locator(".lobby .mode-card")).toHaveCount(4);
+    const before = await lobby();
+    on = true;
+    await page.reload();
+    const notice = page.locator(".ui1-notice");
+    await expect(notice).toBeVisible();
+    const after = await lobby(), box = (await notice.boundingBox())!;
+    expect([after.x, after.width].map(Math.round)).toEqual([before.x, before.width].map(Math.round));
+    expect(box.y + box.height).toBeLessThanOrEqual(after.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
