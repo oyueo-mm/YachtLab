@@ -2435,13 +2435,14 @@
    "branch": "claude/project-thread-06m3av",
    "prs": [],
    "head": null,
-   "updatedAt": "2026-12-13T12:00:00Z",
+   "updatedAt": "2026-12-21T22:36:54Z",
    "lastStep": "정식 상품 4종 등록·장면 승격·폴백·시너지·풀 확장·시험 갱신",
-   "nextStep": "이름 변경 PR 병합",
-   "remaining": 2,
+   "nextStep": "PR 독립 검증·병합",
+   "remaining": 4,
    "remainingFirst": [
-    "PR 병합·Pages 배포",
-    "실기기 GPU·WebGL2 성능 미측정"
+    "PR 병합·Pages 배포(연구실 전용)",
+    "OWNER가 후보 선택",
+    "선택 뒤: 정지 그림(D-1430)·Canvas2D 폴백·실기기 GPU 성능"
    ],
    "dependsOn": [],
    "wait": {
@@ -15798,7 +15799,7 @@
   ]
  },
  "decisions": {
-  "total": 710,
+  "total": 711,
   "latest": [
    {
     "n": 1610,
