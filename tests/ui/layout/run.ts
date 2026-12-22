@@ -24,10 +24,10 @@ async function enter(s: Scenario, state: StateName) {
   if (state === "opponent") return s.opponent();
   if (state === "myIdle") return s.myIdle();
   if (state === "myRolled") return s.myRolled();
-  const more = s.page.getByRole("button", { name: /^더보기/ });
+  const more = s.page.getByRole("button", { name: /^빠른 반응/ });
   if (!(await more.isVisible().catch(() => false))) return;
   await more.click();
-  await expect(s.page.getByRole("dialog", { name: "더보기", exact: true })).toBeVisible();
+  await expect(s.page.getByRole("dialog", { name: "빠른 반응", exact: true })).toBeVisible();
 }
 
 /** The turn sequence of a mode: the first state is compared with every later one for layout shifts. */

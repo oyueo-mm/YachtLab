@@ -1,5 +1,5 @@
 import { returningVisitorState } from "./visitor";
-import { nick } from "./helpers";
+import { nick, lobbyConnected } from "./helpers";
 import { expect, test, devices, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 
@@ -34,7 +34,6 @@ test("3인 방: 개인 목표 칩과 기권 확인창(진행률, 취소하면 �
   await host.goto(entry());
   await host.getByRole("tab", { name: "친구 대전" }).click();
   await nick(host, "방장");
-  await host.getByLabel("최대 인원").selectOption("3");
   await host.getByRole("button", { name: "방 만들기" }).click();
   await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
   const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -42,13 +41,12 @@ test("3인 방: 개인 목표 칩과 기권 확인창(진행률, 취소하면 �
   for (const [i, name] of ["둘째", "셋째"].entries()) {
     const g = await device(browser, i > 0);
     await g.goto(entry(code));
-    await expect(g.getByText(/\d\/3명/)).toBeVisible();
+    await expect(g.getByText(/\d\/4명/)).toBeVisible();
     await nick(g, name);
     await g.getByRole("button", { name: "입장하기" }).click();
-    await g.getByRole("button", { name: "준비 완료" }).click();
     guests.push(g);
   }
-  await expect(host.locator(".online-tag.ready.on")).toHaveCount(2);
+  await lobbyConnected(host, 3);
   await host.getByRole("button", { name: /게임 시작/ }).click();
   const goal = guests[0].locator("[data-goal-chip]");
   await expect(guests[0].locator(".game-board .multi-seat")).toHaveCount(3);
@@ -77,7 +75,6 @@ test("폰 세로: 목표 칩은 오버레이라 굴리기 버튼 위치를 바�
   await host.goto(entry());
   await host.getByRole("tab", { name: "친구 대전" }).click();
   await nick(host, "방장");
-  await host.getByLabel("최대 인원").selectOption("3");
   await host.getByRole("button", { name: "방 만들기" }).click();
   await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
   const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -86,17 +83,15 @@ test("폰 세로: 목표 칩은 오버레이라 굴리기 버튼 위치를 바�
   const g = await phone.newPage();
   const others: Page[] = [g];
   await g.goto(entry(code));
-  await expect(g.getByText(/\d\/3명/)).toBeVisible();
+  await expect(g.getByText(/\d\/4명/)).toBeVisible();
   await nick(g, "폰");
   await g.getByRole("button", { name: "입장하기" }).click();
-  await g.getByRole("button", { name: "준비 완료" }).click();
   const third = await device(browser, false);
   await third.goto(entry(code));
-  await expect(third.getByText(/\d\/3명/)).toBeVisible();
+  await expect(third.getByText(/\d\/4명/)).toBeVisible();
   await nick(third, "셋째");
   await third.getByRole("button", { name: "입장하기" }).click();
-  await third.getByRole("button", { name: "준비 완료" }).click();
-  await expect(host.locator(".online-tag.ready.on")).toHaveCount(2);
+  await lobbyConnected(host, 3);
   await host.getByRole("button", { name: /게임 시작/ }).click();
   const roll = g.locator(".roll-button");
   await expect(roll).toBeVisible();

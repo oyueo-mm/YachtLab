@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { buildSnapshot, stageOf, ownerTodos, parseRoadmap, ownerCategory } from "../scripts/dev/dev-snapshot.mjs";
 import { readFileSync } from "node:fs";
 import { devDashboardRoutes, resetDevCache, SNAPSHOT_SOURCES, WF, type DevDeps } from "../worker/src/admin/dev-dashboard";
-import { MENUS, GROUPS, SECTIONS } from "../src/admin/shell/nav";
+import { MENUS, GROUPS } from "../src/admin/shell/nav";
 
 /** DEV-DASHBOARD-1 (D-930): the snapshot only restates records, the Worker routes are GET-only and leak no credential. */
 const ROOT = resolve(import.meta.dirname, "..");
@@ -69,7 +69,7 @@ describe("admin menu", () => {
   it("puts the five development screens in one group and every group in a section", () => {
     const dev = MENUS.filter((m) => m.group === "devops").map((m) => m.id);
     expect(dev).toEqual(["dev", "labs", "owner", "roadmap", "deploy", "quality"]);
-    for (const g of GROUPS) expect(SECTIONS.some((s) => s.groups.includes(g.id)), g.id).toBe(true);
+    for (const g of GROUPS) expect(MENUS.some((m) => m.group === g.id), g.id).toBe(true);
     for (const m of MENUS.filter((x) => x.group === "devops")) expect(m.writes).toBeFalsy(); // read only
   });
 });

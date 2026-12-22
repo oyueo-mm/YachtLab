@@ -65,6 +65,8 @@ export interface FriendIndexApi {
   lookup(code: string): Promise<Peer | null>;
   search(nickname: string): Promise<Peer[]>;
   live?(pairs: { userId: string; code: string }[]): Promise<boolean[]>;
+  /** FRIEND-SYNC-1: current nicknames of these accounts (null = not listed, "" = no nickname), one call per list load. */
+  names?(userIds: string[]): Promise<(string | null)[]>;
 }
 /**
  * Residue of accounts deleted BEFORE the C4.2 cleanup (rows in other players' lists): "off" (default, no
@@ -96,6 +98,8 @@ export type FriendDeps = {
 /** INT-1: routes that exist only with SOCIAL_V2 on (anything else here was on production main or is a security fix). */
 export const SOCIAL_V2_PATHS = new Set(["/api/me/presence", "/api/me/friends/settings", "/api/me/profile/pins", "/api/me/invites/cancel", "/api/me/friends/challenge"]);
 type Reply = (status: number, body: unknown) => Response;
+/** Shown for an account without a nickname (never set, or reset by an operator). */
+export const NO_NAME = "이름 없음";
 
 /**
  * BUG-INVITE-UI (D-590): the waiting-room invite picker (`GET /api/me/friends?for=invite[&room=CODE]`) also shows
@@ -110,7 +114,7 @@ const profileOnly = (look: PublicLook | null | undefined) => (look?.profile ? { 
 /** The caller as a peer (registering a friend code the first time). */
 export async function selfPeer(userId: string, d: FriendDeps): Promise<Peer> {
   const u = d.user(userId);
-  const nickname = (await u.nickname()) ?? "이름 없음";
+  const nickname = (await u.nickname()) ?? NO_NAME;
   let code = await u.fr<string | null>("code");
   if (!code) {
     const retired = await u.fr<string[]>("retiredCodes");
@@ -258,10 +262,12 @@ export async function handleFriendRoute(request: Request, url: URL, me: { userId
   if (path === "/api/me/friends" && method === "GET") {
     const self = await selfPeer(me.userId, d);
     await residueCheck(me.userId, d);
-    const lists = await user.fr<FriendLists>("lists");
+    let lists = await user.fr<FriendLists>("lists");
     // Status of friends only: one call for the ids (my own object), one call to the central presence,
     // then a mutual-friendship check for the friends who look online only (SOC-1).
-    const peers = await user.fr<{ userId: string; code: string }[]>("friendPeers");
+    const named = await user.fr<{ userId: string; code: string; nickname: string; friend: boolean }[]>("namedPeers");
+    const peers = named.filter((p) => p.friend).map((p) => ({ userId: p.userId, code: p.code }));
+    lists = await freshNames(me.userId, named, lists, d);
     const byCode = new Map(peers.map((p) => [p.code, p]));
     const ordered = lists.friends.map((f) => byCode.get(f.code) ?? null);
     const known = ordered.filter((p): p is { userId: string; code: string } => !!p);
@@ -358,7 +364,7 @@ export async function handleFriendRoute(request: Request, url: URL, me: { userId
   if (path === "/api/me/friends/request") {
     if (await d.limited("freq:" + me.userId, 10)) return fail(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
     // The target as the index knows it now (its current generation), without writing to its account.
-    const target: Peer = { userId: peerId, code, nickname: found!.nickname || ((await other.nickname()) ?? "이름 없음") };
+    const target: Peer = { userId: peerId, code, nickname: found!.nickname || ((await other.nickname()) ?? NO_NAME) };
     const ok = await user.fr<{ ok: boolean; code?: string; message?: string }>("canRequest", target, now);
     if (!ok.ok) return fail(409, ok.code!, ok.message!);
     if (!(await user.fr<boolean>("spend", "requests", FRIEND_LIMITS.requestsPerDay, now))) return fail(429, "DAILY_LIMIT", "오늘은 친구 요청을 더 보낼 수 없어요.");
@@ -406,7 +412,7 @@ export async function handleFriendRoute(request: Request, url: URL, me: { userId
     return reply(200, { ok: true });
   }
   if (path === "/api/me/friends/block") {
-    const target: Peer = { userId: peerId, code, nickname: found!.nickname || ((await other.nickname()) ?? "이름 없음") };
+    const target: Peer = { userId: peerId, code, nickname: found!.nickname || ((await other.nickname()) ?? NO_NAME) };
     await user.fr("block", target, now);
     await other.fr("blockedBy", me.userId, self.code, now);
     return reply(200, { ok: true });
@@ -482,6 +488,35 @@ export const RESIDUE_CONFIRM_MAX = 50;
  *     A candidate whose account still holds that code is an index fault: counted, never touched.
  * Off by default; "dry-run" only counts. Never throws (the list is shown either way).
  */
+/**
+ * FRIEND-SYNC-1: friend lists keep the name a peer had when the row was written (request / accept), so a friend's
+ * nickname change never showed. On every list load the current names come from the global index in ONE call; rows
+ * whose name changed are rewritten in my own object (only those), and the reply already shows the new names. A
+ * failed lookup keeps the stored names (the list still loads). No fan-out to every friend on a rename.
+ */
+async function freshNames(userId: string, named: { userId: string; code: string; nickname: string }[], lists: FriendLists, d: FriendDeps): Promise<FriendLists> {
+  if (!named.length || !d.index.names) return lists;
+  let current: (string | null)[];
+  try {
+    current = await d.index.names(named.map((p) => p.userId));
+  } catch {
+    return lists;
+  }
+  const changed = new Map<string, string>();
+  const rows: { userId: string; nickname: string }[] = [];
+  named.forEach((p, i) => {
+    const now = current[i] === "" ? NO_NAME : current[i];
+    if (typeof now === "string" && now && now !== p.nickname) {
+      changed.set(p.code, now);
+      rows.push({ userId: p.userId, nickname: now });
+    }
+  });
+  if (!rows.length) return lists;
+  await d.user(userId).fr("refreshMany", rows).catch(() => undefined);
+  const fix = <T extends { code: string; nickname: string }>(r: T): T => (changed.has(r.code) ? { ...r, nickname: changed.get(r.code)! } : r);
+  return { ...lists, friends: lists.friends.map(fix).sort((a, b) => (a.nickname < b.nickname ? -1 : a.nickname > b.nickname ? 1 : 0)), incoming: lists.incoming.map(fix), outgoing: lists.outgoing.map(fix) };
+}
+
 async function residueCheck(userId: string, d: FriendDeps) {
   const mode = d.residue ?? "off";
   if (mode === "off" || !d.index.live) return;

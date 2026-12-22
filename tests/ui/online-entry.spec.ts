@@ -16,7 +16,8 @@ test("방 생성 설정과 코드 참가를 구분하고 생성 직후 설정·�
   await expect(create.getByLabel("턴 제한 시간")).toHaveValue("default");
   await expect(create.getByRole("option", { name: "120초 (기본)" })).toHaveCount(1);
   await expect(create.getByRole("option", { name: "시간 제한 없음" })).toHaveCount(1);
-  await create.getByLabel("최대 인원").selectOption("3");
+  // FRIEND-ROOM-1: no size at creation (the room takes up to 4, the host changes it in the waiting room)
+  await expect(create.getByLabel("최대 인원")).toHaveCount(0);
   await create.getByLabel("진행 방식").selectOption("simultaneous");
   await create.getByLabel("라운드 제한 시간").selectOption("60000");
   await create.getByRole("button", { name: "방 만들기" }).click();

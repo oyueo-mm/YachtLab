@@ -3,6 +3,7 @@ import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyb
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { tr } from "../../i18n/tm";
+import { EmoteFace } from "../../play/EmoteGlyph";
 
 export type OrderEntry = { id: string; text: string; name: string; kind?: "emote" | "chat" };
 
@@ -13,7 +14,7 @@ function Chip({ entry, index, last, bar, onMove }: { entry: OrderEntry; index: n
       <button type="button" className="inv-order-grip" aria-label={tr("{name} 순서 끌어서 바꾸기 ({p1}번째)", { name: entry.name, p1: index + 1 })} {...attributes} {...listeners}>
         <GripVertical size={14} aria-hidden="true" />
         <span className="inv-order-no" aria-hidden="true">{index + 1}</span>
-        <span>{entry.text}</span>
+        {entry.kind === "emote" ? <span className="inv-order-face"><EmoteFace id={entry.id} text={entry.text} /></span> : <span>{entry.text}</span>}
       </button>
       <button type="button" className="icon-button" aria-label={tr("{name} 앞으로", { name: entry.name })} disabled={index === 0} onClick={() => onMove(-1)}>
         <ArrowUp size={14} />

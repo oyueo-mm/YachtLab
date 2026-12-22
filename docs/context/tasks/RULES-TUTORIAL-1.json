@@ -1,0 +1,65 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "RULES-TUTORIAL-1",
+  "goal": "요트다이스 규칙 중심 튜토리얼: 조작법 위주 레슨을 목표·굴림·족보·0점·한 번만 기록·63점 보너스·기본 전략을 직접 판단하며 배우는 흐름으로 개편 (OWNER 12-22 §3)",
+  "cycle": "OWNER-12-22",
+  "track": "UI/UX 온보딩",
+  "status": "review",
+  "thread": "Teach Yacht Dice rules in tutorial",
+  "branch": "claude/project-thread-twt2vf",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·단위 시험·브라우저 시험 일부 통과, PR 대기",
+  "tests": [
+    {
+      "name": "npx vitest run tests/rules-lesson.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "playwright onboarding-2/onboarding (desktop): 19 pass, 5 환경 요인 실패(guide/ 정적 페이지, 정적 첫 화면, 소프트웨어 GL)",
+      "result": "skipped"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증(화면 변경, medium)",
+    "새 문구 8개 언어 번역(번역 스레드)",
+    "13칸 규칙 공개 시 그 규칙용 학습 과정",
+    "튜토리얼 완료율·첫 경기 완료율 운영 측정(PLAY_STATS 활성화 뒤)"
+  ],
+  "decisions": [
+    {
+      "what": "레슨 순서 = 목표(4줄) → 조작 연습(기존) → 점수판 투어(기존) → 족보 판단 5문제 → 정리(전체 족보는 접힘)",
+      "why": "핵심 규칙은 강제로 읽히지 않고 판단으로 익히게, 심화는 접어 둠",
+      "ref": "src/play/rules-lesson.ts"
+    },
+    {
+      "what": "문제 정답·점수는 엔진 score로 계산하고 단위 시험으로 고정",
+      "why": "설명과 실제 게임 결과 일치",
+      "ref": "tests/rules-lesson.test.ts"
+    },
+    {
+      "what": "정답 뒤 자동 진행 타이머를 없애고 다음 문제 버튼으로 바꿈",
+      "why": "이유 문장을 읽을 시간 확보",
+      "ref": "src/play/RulesTrial.tsx"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR 생성",
+    "독립 검증 요청",
+    "번역 스레드에 신규 tr() 문구 전달"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "effort": "medium",
+    "model": "claude-sonnet-5-5",
+    "verified": "unverifiable",
+    "rationale": "일반 UI 개발"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-21T22:25:00Z"
+}

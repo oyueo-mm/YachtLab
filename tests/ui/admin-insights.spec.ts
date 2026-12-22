@@ -14,7 +14,7 @@ const ROUTES = {
 
 test("each source keeps its own number and basis; off and missing sources are stated", async ({ page }) => {
   await mockAdmin(page, ROUTES);
-  await startAdmin(page, "분석 종합", "분석 종합");
+  await startAdmin(page, "데이터 출처·수집 상태", "데이터 출처·수집 상태");
   const row = (name: string) => page.locator("tr", { hasText: name }).first();
   await expect(row("Cloudflare 웹 분석")).toContainText("조회 1,230 · 방문 410");
   await expect(row("Cloudflare 웹 분석")).toContainText("샘플링 추정");
@@ -31,6 +31,6 @@ test("each source keeps its own number and basis; off and missing sources are st
 test("phone width: no horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await mockAdmin(page, ROUTES);
-  await startAdmin(page, "분석 종합", "분석 종합");
+  await startAdmin(page, "데이터 출처·수집 상태", "데이터 출처·수집 상태");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const HOME_URL = (JSON.parse(readFileSync("site/site.config.json", "utf8")) as { siteUrl: string }).siteUrl; // official address
-const HOME_TITLE = "요트다이스랩 | 무료 온라인 요트다이스(야추) AI·친구 대전 · YachtDiceLab";
+const HOME_TITLE = "야추 온라인 | 요트다이스랩 – 설치 없이 무료 야추 다이스 · YachtDiceLab";
 
 test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 홈페이지의 검색 정보를 제공한다", async ({ browser, baseURL, request }) => {
   const contexts = await Promise.all([false, true].map((javaScriptEnabled) =>
@@ -36,8 +36,8 @@ test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 
       ]));
     }
     const expected = await read(raw);
-    expect(expected.description).toContain("PC와 모바일");
-    expect(expected.description).toContain("야추 다이스");
+    expect(expected.description).toContain("설치·가입 없이");
+    expect(expected.description).toContain("온라인 야추(요트다이스)");
     expect(expected.intro).toContain("친구와 함께");
     const shown = await read(rendered);
     expect(shown).toEqual(expected);
@@ -99,7 +99,7 @@ test("검색용 페이지는 자바스크립트 없이 열리고 canonical·사�
       };
     }, sitemap);
     expect(entries.namespace).toBe("http://www.sitemaps.org/schemas/sitemap/0.9");
-    expect(entries.urls.sort()).toEqual(["", "guide/", ...SEARCH_PAGES, "research/", "research/en/"].map((path) => HOME_URL + path).sort());
+    expect(entries.urls.sort()).toEqual(["", "guide/", ...SEARCH_PAGES, "research/", "research/en/", "en/guide/", "en/faq/"].map((path) => HOME_URL + path).sort());
     const titles = new Set<string>();
     for (const path of SEARCH_PAGES) {
       const res = await page.goto("./" + path);
@@ -163,7 +163,7 @@ test("UTM이 붙은 초대 링크도 방 입장 화면을 열고, 캠페인 값�
 test("사이트맵의 모든 주소에 lastmod가 있고 IndexNow 키 파일이 텍스트로 제공된다", async ({ request }) => {
   const sitemap = await (await request.get("./sitemap.xml")).text();
   const urls = sitemap.match(/<url>[\s\S]*?<\/url>/g) ?? [];
-  expect(urls).toHaveLength(15);
+  expect(urls).toHaveLength(17);
   for (const url of urls) expect(url).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
   const key = "b3678a0369af6c2c422e25516dad7aab";
   const res = await request.get(`./${key}.txt`);

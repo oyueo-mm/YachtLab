@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { startOnlineServer } from "../../server/online/server";
-import { nick } from "./helpers";
+import { nick, lobbyConnected } from "./helpers";
 import { returningVisitorState } from "./visitor";
 
 /**
@@ -27,7 +27,6 @@ for (const [players, W, H] of [[3, 568, 320], [4, 740, 360]] as const)
       await expect(host.getByRole("button", { name: "방 만들기" }).or(friend)).toBeVisible();
       if (await friend.count()) await friend.click();
       await nick(host, "방장");
-      await host.getByLabel("최대 인원").selectOption(String(players));
       await host.getByRole("button", { name: "방 만들기" }).click();
       await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
       const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -37,10 +36,10 @@ for (const [players, W, H] of [[3, 568, 320], [4, 740, 360]] as const)
         await g.goto(entry(code));
         await nick(g, `게스트${i}`);
         await g.getByRole("button", { name: "입장하기" }).click();
-        await expect(g.getByRole("button", { name: "준비 완료" })).toBeVisible();
+        await expect(g.getByRole("heading", { name: "대기실" })).toBeVisible();
         guests.push(g);
       }
-      for (const g of guests) await g.getByRole("button", { name: "준비 완료" }).click();
+      await lobbyConnected(host, players);
       await host.getByRole("button", { name: /게임 시작/ }).click();
       const phone = guests[0];
       const others = [host, ...guests.slice(1)];
@@ -93,7 +92,6 @@ test("4인 온라인 방 375×667 세로: 점수 기록 버튼으로 점수판�
     await expect(host.getByRole("button", { name: "방 만들기" }).or(friend)).toBeVisible();
     if (await friend.count()) await friend.click();
     await nick(host, "방장");
-    await host.getByLabel("최대 인원").selectOption("4");
     await host.getByRole("button", { name: "방 만들기" }).click();
     await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
     const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -109,7 +107,7 @@ test("4인 온라인 방 375×667 세로: 점수 기록 버튼으로 점수판�
       await g.getByRole("button", { name: "입장하기" }).click();
       guests.push(g);
     }
-    for (const g of guests) await g.getByRole("button", { name: "준비 완료" }).click();
+    await lobbyConnected(host, 4);
     await host.getByRole("button", { name: /게임 시작/ }).click();
     await expect(phone.locator(".roll-button")).toBeVisible({ timeout: 15_000 });
     await expect(phone.getByRole("button", { name: "점수판 열기" })).toBeVisible();

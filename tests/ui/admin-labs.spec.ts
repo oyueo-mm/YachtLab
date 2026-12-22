@@ -23,6 +23,7 @@ async function open(page: Page, tickets: string[]) {
     if (p === "/api/admin/passkey/login-options") return json(200, { enrolled: false, enrollOpen: false });
     if (p === "/api/admin/session") return json(200, { token: ADMIN, role: "owner", permissions: ["stats.read", "lab.use"], writes: false, selfApprove: false, freshMs: 600000 });
     if (p === "/api/admin/overview") return json(200, { activity: { timezone: "KST", since: null, indexedMembers: 0, days: [] }, live: null, usage: null });
+    if (p === "/api/admin/stats/play") return json(200, { status: "off", trust: "client-reported" });
     if (p === "/api/admin/lab/ticket") {
       const lab = (JSON.parse(route.request().postData() ?? "{}") as { route: string }).route;
       tickets.push(lab);

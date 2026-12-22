@@ -15,7 +15,7 @@ import {
   type RunningOnlineServer,
 } from "../../server/online/server";
 import { startLocalWorker } from "../helpers/wrangler";
-import { scoreCategory, nick, quickSend } from "./helpers";
+import { scoreCategory, nick, quickSend, quickFirstEmote } from "./helpers";
 
 /**
  * Online play with two separate browser contexts (= two devices with their own storage), against both
@@ -243,13 +243,13 @@ for (const kind of ["node", "workers"] as const) {
         await expect(a.locator(".scoreboard")).toBeVisible();
         // Emote and preset chat after the match: shown live under the board on both screens; hiding the
         // other players' messages works (and the feed says so); free text cannot be typed.
-        await a.getByRole("button", { name: /^더보기/ }).click();
-        await expect(a.getByRole("dialog", { name: "더보기", exact: true }).locator("input[type=text], textarea")).toHaveCount(0);
+        await a.getByRole("button", { name: /^빠른 반응/ }).click();
+        await expect(a.getByRole("dialog", { name: "빠른 반응", exact: true }).locator("input[type=text], textarea")).toHaveCount(0);
         await a.keyboard.press("Escape");
         await quickSend(a, "박수");
         await expect(b.locator(".table-feed .feed-msg:not(.mine) .feed-text")).toHaveText("👏");
         await expect(a.locator(".table-feed .feed-msg.mine .feed-text")).toHaveText("👏");
-        await b.getByRole("button", { name: /^더보기/ }).click();
+        await b.getByRole("button", { name: /^빠른 반응/ }).click();
         await b.getByLabel("다른 사람 메시지 숨기기").check();
         await b.keyboard.press("Escape");
         await a.waitForTimeout(1600);
@@ -309,13 +309,13 @@ for (const kind of ["node", "workers"] as const) {
         // read-only: no roll button, no score options, no chat button
         await expect(w.locator(".roll-button")).toHaveCount(0);
         await expect(w.locator(".score-option")).toHaveCount(0);
-        await expect(w.getByRole("button", { name: /^더보기/ })).toHaveCount(0);
+        await expect(w.getByRole("button", { name: /^빠른 반응/ })).toHaveCount(0);
         await expect(w.getByRole("button", { name: "기권" })).toHaveCount(0);
         // SPECTATE-2: the players' own table — seat chips on the board (names, turn), not a separate layout
         await expect(w.locator(".table-v4 .game-board .seat-bar .seat-chip")).toHaveCount(2);
         await expect(w.locator(".seat-chip.selected")).toHaveCount(1);
         // a player's emote shows under that player's chip on the board, below the app header
-        await a.getByRole("group", { name: "빠른 반응" }).getByRole("button").first().click();
+        await quickFirstEmote(a);
         const bubble = w.locator(".game-board .seat-chip .table-feed .feed-msg").first();
         await expect(bubble).toBeVisible();
         const header = await w.locator("header.shell-top").boundingBox();
@@ -547,6 +547,9 @@ for (const kind of ["node", "workers"] as const) {
         await expect(a.getByRole("list", { name: "참가자" })).toContainText("예전닉");
         // refreshing the link afterwards goes straight back to the seat
         await b.reload();
+        await expect(b.getByText("방장이 게임을 시작하면 바로 시작돼요.")).toBeVisible();
+        // FRIEND-ROOM-1: the host narrows the room to the two people in it (same room, same code)
+        await a.getByLabel("최대 인원").selectOption("2");
         await expect(b.getByText("방장이 게임을 시작하면 바로 시작돼요.")).toBeVisible();
         // a third browser: full room, then in progress; an unknown code says the room is gone
         const c = await device(browser, "desktop");

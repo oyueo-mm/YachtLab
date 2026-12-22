@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { startOnlineServer } from "../../server/online/server";
-import { nick } from "./helpers";
+import { nick, lobbyConnected } from "./helpers";
 import { returningVisitorState } from "./visitor";
 import { openScenario } from "./layout/scenarios";
 
@@ -23,7 +23,6 @@ for (const [W, H] of [[1366, 768], [1920, 1080]] as const)
       await expect(host.getByRole("button", { name: "방 만들기" }).or(friend)).toBeVisible();
       if (await friend.count()) await friend.click();
       await nick(host, "방장");
-      await host.getByLabel("최대 인원").selectOption("3");
       await host.getByRole("button", { name: "방 만들기" }).click();
       await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
       const code = (await host.getByLabel("초대 코드").textContent())!.trim();
@@ -33,10 +32,10 @@ for (const [W, H] of [[1366, 768], [1920, 1080]] as const)
         await g.goto(entry(code));
         await nick(g, `게스트${i}`);
         await g.getByRole("button", { name: "입장하기" }).click();
-        await expect(g.getByRole("button", { name: "준비 완료" })).toBeVisible();
+        await expect(g.getByRole("heading", { name: "대기실" })).toBeVisible();
         guests.push(g);
       }
-      for (const g of guests) await g.getByRole("button", { name: "준비 완료" }).click();
+      await lobbyConnected(host, 3);
       await host.getByRole("button", { name: /게임 시작/ }).click();
       await expect(host.locator(".multi-scores")).toBeVisible({ timeout: 15_000 });
       await host.waitForTimeout(1500);
@@ -49,6 +48,7 @@ for (const [W, H] of [[1366, 768], [1920, 1080]] as const)
       }
       expect(await rect(host, ".game-board"), "굴린 뒤").toEqual(board0);
       expect(await host.evaluate(() => document.documentElement.scrollWidth - innerWidth), "가로 넘침").toBeLessThanOrEqual(0);
+      if (H >= 900) expect(await host.evaluate(() => document.documentElement.scrollHeight - innerHeight), "세로 넘침").toBeLessThanOrEqual(0);
     } finally {
       await server.close?.();
     }
@@ -65,11 +65,16 @@ for (const mode of ["online-1v1", "spectate"] as const)
         await s.page.waitForTimeout(2000);
         const r = await s.page.evaluate(() => {
           const f = (q: string) => { const b = document.querySelector(q)!.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
-          return { board: f(".game-board"), sheet: f(".game-grid > .scoreboard"), ov: document.documentElement.scrollWidth - innerWidth };
+          return { board: f(".game-board"), sheet: f(".game-grid > .scoreboard"), ov: document.documentElement.scrollWidth - innerWidth, oh: document.documentElement.scrollHeight - innerHeight, boardH: Math.round(document.querySelector(".game-board")!.getBoundingClientRect().height) };
         });
         expect(Math.abs(r.board.bottom - r.sheet.bottom), "아래 줄").toBeLessThanOrEqual(4);
         expect(Math.abs(r.board.top - r.sheet.top), "위 줄").toBeLessThanOrEqual(2);
         expect(r.ov, "가로 넘침").toBeLessThanOrEqual(0);
+        // QUICK-POPUP-1 follow-up: on a tall PC the board uses the height the reaction row gave back, and the page still does not scroll
+        if (H >= 900) {
+          expect(r.oh, "세로 넘침").toBeLessThanOrEqual(0);
+          expect(r.boardH, "보드 높이(100dvh − 240px)").toBeGreaterThanOrEqual(H - 240 - 2);
+        }
       } finally {
         await s.close();
       }

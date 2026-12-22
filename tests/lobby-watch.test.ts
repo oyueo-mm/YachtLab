@@ -103,9 +103,8 @@ describe("C3.1 대기실 참가/관전 분리", () => {
     expect(lobby.intent).toEqual({ [host.id]: "idle", [b.id]: "watch", [c.id]: "idle" });
     expect(lobby.watchers).toEqual({ [b.id]: "관전" });
     expect(lobby.minPlayers).toBe(2);
-    // the watcher is not needed as "ready", but the other player is (watchers in the room)
-    expect((await h.cmd(host, { type: "start" })).error.code).toBe("NOT_READY");
-    await h.send(c, { t: "intent", value: "ready" });
+    // FRIEND-ROOM-1: no ready step — the connected participants (watcher excluded) start
+    expect(lobby.readyFree).toBe(true);
     // external spectating on (link): players get the key, the watching member will not
     await h.send(host, { t: "spectate", allow: true, visibility: "invite" });
     expect((await h.cmd(host, { type: "start" })).ok).toBe(true);
