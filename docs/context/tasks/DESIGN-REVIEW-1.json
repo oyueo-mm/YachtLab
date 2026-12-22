@@ -52,5 +52,6 @@
   "next_steps": [
     "PR CI와 독립 검증 확인",
     "OWNER 선택 반영"
-  ]
+  ],
+  "head": null
 }
