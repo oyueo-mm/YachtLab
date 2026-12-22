@@ -33,3 +33,15 @@ describe("i18n foundation (LANG-1)", () => {
     expect(() => execFileSync("node", ["scripts/i18n/check-hardcoded-hangul.mjs"], { stdio: "pipe" })).not.toThrow();
   });
 });
+
+describe("localize-data covers the data files", () => {
+  it("imports every non-TSX file listed in scripts/i18n/data-files.json (Hangul literals are TM sources)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const files: string[] = JSON.parse(readFileSync("scripts/i18n/data-files.json", "utf8"));
+    const src = readFileSync("src/i18n/localize-data.ts", "utf8");
+    for (const f of files.filter((x) => x.endsWith(".ts"))) {
+      const spec = f.replace(/^src\//, "../").replace(/^\.\.\/i18n\//, "./").replace(/\.ts$/, "");
+      expect(src, f).toContain(`"${spec}"`);
+    }
+  });
+});
