@@ -1,10 +1,10 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 272,
+  "tasks": 273,
   "active": 160,
   "byStage": {
-   "done": 100,
+   "done": 101,
    "verify": 80,
    "deploy": 9,
    "dev": 56,
@@ -11492,8 +11492,8 @@
    ]
   },
   {
-   "id": "REFERRAL-UI-1",
-   "goal": "지시서 §5: 새 친구 초대를 친구 화면으로 이전하고 출석 페이지 정리",
+   "id": "REFERRAL-2",
+   "goal": "친구 추천 지급 대기 사유·초대자 자격 진행 표시(정책 불변)",
    "cycle": "OWNER-12-21",
    "track": "F 경제",
    "status": "review",
@@ -11511,8 +11511,53 @@
    "remaining": 2,
    "remainingFirst": [
     "CI",
-    "독립 검증(일반 위험)"
+    "독립 검증(high, 수동 Worker 승인)"
    ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "대기 사유(wait_code)를 저장·표시하고 초대자 자격 진행을 노출, 금액·한도·자격 규칙은 불변"
+   ]
+  },
+  {
+   "id": "REFERRAL-UI-1",
+   "goal": "지시서 §5: 새 친구 초대를 친구 화면으로 이전하고 출석 페이지 정리",
+   "cycle": "OWNER-12-21",
+   "track": "F 경제",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
+   "priority": null,
+   "risk": null,
+   "thread": "Build rewarded new-player onboarding missions",
+   "branch": "claude/project-thread-m9001t",
+   "prs": [
+    786
+   ],
+   "head": null,
+   "updatedAt": "2026-12-21T08:59:01Z",
+   "lastStep": "PR #786 병합",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
@@ -15841,7 +15886,7 @@
   ]
  },
  "decisions": {
-  "total": 711,
+  "total": 712,
   "latest": [
    {
     "n": 1610,
@@ -16048,6 +16093,12 @@
     "file": "docs/context/decisions/D-1510.md"
    },
    {
+    "n": 1506,
+    "id": "D-1506",
+    "title": "친구 추천 지급 대기 사유를 화면에 보인다(정책 불변)",
+    "file": "docs/context/decisions/D-1506.md"
+   },
+   {
     "n": 1505,
     "id": "D-1505",
     "title": "새 친구 초대(추천 링크)를 출석·보상 페이지에서 친구 화면으로 옮긴다",
@@ -16076,12 +16127,6 @@
     "id": "D-1501",
     "title": "ONBOARDING-1: 신규 이용자 보상형 미션을 기존 RewardGrants 위에 기본 꺼짐으로 구현한다",
     "file": "docs/context/decisions/D-1501.md"
-   },
-   {
-    "n": 1500,
-    "id": "D-1500",
-    "title": "주간 퀘스트 풀을 28종으로 늘리고 월간 도전 11종(3칸, ×0.5·코인만)과 신규 업적 34종을 신설하되, 보상 단가는 올리지 않고 플레이 이력 기반으로 배정하며 폐기된 서버 AI를 조건에서 뺀다.",
-    "file": "docs/context/decisions/D-1500.md"
    }
   ],
   "legacyCount": 431
