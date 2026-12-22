@@ -11,15 +11,17 @@ const VIEWS: View[] = [
   { id: "table", name: "게임 화면", design: "table", hash: "play" },
   { id: "result", name: "결과 · 1:1", design: "result", query: "scene=comeback", hash: "home" },
   { id: "result-multi", name: "결과 · 여러 명", design: "result", query: "scene=field", hash: "home" },
+  { id: "room", name: "대기실", design: "room", query: "scene=room", hash: "home" },
+  { id: "review", name: "복기", design: "review", query: "scene=review", hash: "home" },
   { id: "shop", name: "상점", design: "shop", hash: "shop" },
   { id: "inventory", name: "인벤토리", design: "shop", hash: "inventory" },
   { id: "records", name: "기록", design: "pages", hash: "records" },
   { id: "profile", name: "프로필", design: "pages", hash: "profile" },
 ];
 const SIZES = [
-  { id: "phone", name: "폰", w: 390, h: 844 },
-  { id: "land", name: "폰 가로", w: 844, h: 390 },
-  { id: "pc", name: "PC", w: 1366, h: 768 },
+  { id: "phone", name: "세로 휴대폰", w: 390, h: 844 },
+  { id: "land", name: "가로 휴대폰", w: 844, h: 390 },
+  { id: "pc", name: "데스크톱", w: 1366, h: 768 },
 ] as const;
 
 /** Address of one side. The server address is a closed local port: the frame answers every request itself. */

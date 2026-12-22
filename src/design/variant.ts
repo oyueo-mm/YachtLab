@@ -9,7 +9,7 @@
  */
 import { labOpen } from "../lab/lab-gate";
 
-export const DESIGN_SCREENS = ["home", "table", "result", "shop", "pages"] as const;
+export const DESIGN_SCREENS = ["home", "table", "result", "shop", "pages", "room", "review"] as const;
 export type DesignScreen = (typeof DESIGN_SCREENS)[number];
 
 export function parseDesign(search: string, open: boolean): { frame: boolean; on: DesignScreen[] } {

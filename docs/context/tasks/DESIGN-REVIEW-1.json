@@ -10,7 +10,7 @@
   "prs": [
     824
   ],
-  "last_success_step": "비교 장치·후보 5묶음·결함 3건 구현, 로컬 시험 통과",
+  "last_success_step": "비교 장치·후보 7묶음(대기실·복기 추가)·결함 5건, 꾸미기 연구실 관련 시험 통과",
   "tests": [
     {
       "name": "npx vitest run (3338)",
@@ -24,8 +24,10 @@
   "depends_on": [],
   "remaining": [
     "독립 검증·병합·배포",
-    "OWNER 화면별 선택 뒤 채택 PR",
-    "대기실·뽑기 대체 무대·복기·관리자 콘솔 후보"
+    "A·B·C 세 안 비교, C안(과감한 재설계) 제작",
+    "B안 보완(홈 배너 크기·킵 슬롯·점수판·결과 팀전·상점 등급 색 유지)",
+    "튜토리얼·11개 테마 후보 연결",
+    "관리자 콘솔"
   ],
   "decisions": [
     {
@@ -35,6 +37,10 @@
     {
       "what": "비교 화면은 저장소 분리·네트워크 차단",
       "why": "실제 계정·기보·매칭에 닿지 않게"
+    },
+    {
+      "what": "홈·게임·결과는 B안 방향 채택, 상점은 배너만 채택하고 등급 색 유지. 운영 적용은 OWNER가 연구실에서 화면별로 정한 뒤",
+      "why": "OWNER 12-22 17:33Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeMmTmvvR3Ym4gjq9qtj51fx"
     }
   ],
   "approvals": [],
@@ -50,10 +56,10 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-22T17:10:00Z",
+  "updated_at": "2026-12-22T17:35:00Z",
   "next_steps": [
-    "PR CI와 독립 검증 확인",
-    "OWNER 선택 반영"
+    "새 head 독립 검증",
+    "A·B·C 비교 화면과 C안"
   ],
   "head": null
 }

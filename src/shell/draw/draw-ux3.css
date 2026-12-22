@@ -31,7 +31,7 @@
   content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background:
     radial-gradient(ellipse 52% 44% at 50% 46%, color-mix(in srgb, var(--tier) var(--spot), transparent), transparent 72%),
-    conic-gradient(from 168deg at 50% -8%, transparent 0 8deg, rgba(255, 244, 214, .08) 8deg 28deg, transparent 28deg);
+    radial-gradient(ellipse 34% 88% at 50% 0, rgba(255, 244, 214, .12), rgba(255, 244, 214, 0));
   transition: background 700ms ease;
 }
 .draw-board::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse 100% 100% at 50% 50%, transparent 62%, rgba(0, 0, 0, .38)); }

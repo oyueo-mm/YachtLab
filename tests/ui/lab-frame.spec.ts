@@ -66,10 +66,16 @@ test("design comparison: both sides open, isolated from this browser's data and 
 for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 568], ["landscape", 844, 390], ["pc", 1366, 768]] as const) {
   test(`design candidates fit the screen: ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    for (const [design, query, hash, ready] of [["home", "", "home", ".hn-mode"], ["result", "&scene=comeback", "home", ".a3-main-actions .primary"], ["shop", "", "shop", ".item-card"], ["pages", "", "records", ".record-stats"], ["table", "", "play", ".roll-button"]] as const) {
+    for (const [design, query, hash, ready] of [["home", "", "home", ".hn-mode"], ["result", "&scene=comeback", "home", ".a3-main-actions .primary"], ["shop", "", "shop", ".item-card"], ["pages", "", "records", ".record-stats"], ["table", "", "play", ".roll-button"], ["room", "&scene=room", "home", ".online-start"], ["review", "&scene=review", "home", ".review-player"]] as const) {
       await page.goto(`?design=${design}&online-server=http%3A%2F%2F127.0.0.1%3A9${query}#${hash}`);
       await expect(page.locator(ready).first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), design).toBeLessThanOrEqual(0);
+      // the waiting room places its parts on a grid by name: no part may lie on another (the start button floats over the page on an upright phone)
+      if (design === "room") expect(await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll(".online-room-code, .online-players, .lobby-settings, .lobby-intent, .online-start, .online-leave")]
+          .filter((e) => getComputedStyle(e).position !== "sticky").map((e) => [e.className, e.getBoundingClientRect()] as const);
+        return boxes.flatMap(([a, x], i) => boxes.slice(i + 1).filter(([, y]) => Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1).map(([b]) => `${a} / ${b}`));
+      })).toEqual([]);
     }
   });
 }

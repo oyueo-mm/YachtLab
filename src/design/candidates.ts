@@ -4,3 +4,5 @@ import "./table.css";
 import "./result.css";
 import "./shop.css";
 import "./pages.css";
+import "./room.css";
+import "./review.css";
