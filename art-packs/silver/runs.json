@@ -154,7 +154,35 @@
           "bytes": 219751,
           "images": 12,
           "usd": 0,
-          "status": "candidate"
+          "status": "candidate",
+          "render": {
+            "at": "2026-12-22T17:34:01.862Z",
+            "ok": true,
+            "software": true,
+            "errors": 0,
+            "textureMB": 19.24025390625,
+            "drawCalls": 10,
+            "viewports": [
+              {
+                "name": "pc",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              },
+              {
+                "name": "phone",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              },
+              {
+                "name": "phone-landscape",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              }
+            ]
+          }
         },
         {
           "pack": "r001-B1",
@@ -251,7 +279,35 @@
           "bytes": 261070,
           "images": 12,
           "usd": 0,
-          "status": "candidate"
+          "status": "candidate",
+          "render": {
+            "at": "2026-12-22T17:35:08.761Z",
+            "ok": true,
+            "software": true,
+            "errors": 0,
+            "textureMB": 19.330546875000003,
+            "drawCalls": 10,
+            "viewports": [
+              {
+                "name": "pc",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              },
+              {
+                "name": "phone",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              },
+              {
+                "name": "phone-landscape",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              }
+            ]
+          }
         },
         {
           "pack": "r001-C1",
@@ -348,7 +404,35 @@
           "bytes": 190358,
           "images": 12,
           "usd": 0,
-          "status": "candidate"
+          "status": "candidate",
+          "render": {
+            "at": "2026-12-22T17:36:17.102Z",
+            "ok": true,
+            "software": true,
+            "errors": 0,
+            "textureMB": 19.4146240234375,
+            "drawCalls": 10,
+            "viewports": [
+              {
+                "name": "pc",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              },
+              {
+                "name": "phone",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              },
+              {
+                "name": "phone-landscape",
+                "ok": true,
+                "overflow": false,
+                "errors": 0
+              }
+            ]
+          }
         }
       ],
       "calls": [
