@@ -1,6 +1,7 @@
 import type { NextBoard } from "./index";
 import { CELESTIAL_BOARDS } from "./celestial";
 import { CELESTIAL3_BOARDS } from "./celestial3";
+import { CELESTIAL4_BOARDS } from "./celestial4";
 
 /**
  * Admin-lab drafts of the heaven and hell boards (CELESTIAL-INFERNAL-1): the first pass, kept as ".v1" comparison drafts next to the product boards
@@ -12,6 +13,6 @@ export const LAB_PROTOTYPE_BOARDS: NextBoard[] = [...CELESTIAL_BOARDS];
 /**
  * CELESTIAL-INFERNAL-4: the third-pass improvement proposals for the product boards "천국" and "지옥" (".r3"), shown next to them in the lab for comparison.
  * The product boards stay as they are until the OWNER chooses a proposal (then a separate decision swaps it in and adds its build-time still).
- * Same rule as the drafts: only the lab imports this file; never part of NEXT_BOARDS, the rollout, the catalogue or the shop.
+ * CELESTIAL-INFERNAL-6 adds ".r4": light / material / depth candidates on the product pictures themselves (variant 0 = the product look). Same rule as the drafts: only the lab imports this file; never part of NEXT_BOARDS, the rollout, the catalogue or the shop.
  */
-export const LAB_PROPOSAL_BOARDS: NextBoard[] = [...CELESTIAL3_BOARDS];
+export const LAB_PROPOSAL_BOARDS: NextBoard[] = [...CELESTIAL3_BOARDS, ...CELESTIAL4_BOARDS];

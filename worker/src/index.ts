@@ -2571,6 +2571,8 @@ export default {
       // What this server offers (the page hides what is not available).
       if (url.pathname === "/api/features" && request.method === "GET")
         return json(200, { quickMatch: true, publicSpectate: true, signIn: !!auth, createSettings: true, defaultTurnTimeoutMs: config.turnTimeoutMs, backgroundMatch: true, activity: true, friendPublicSpectate: true, lobbyWatch: true, social: !!auth, socialV2: !!auth && env.SOCIAL_V2 === "on", economy: !!auth && env.ECONOMY === "on", daily: dailyOn,
+          // FRIEND-ROOM-1: on its own line so the guarded feature line above stays as released (auto Worker release).
+          dynamicRooms: true,
           // ANALYTICS-2 (D-614): anonymous counters for members and guests alike; off until LEGAL-1 + OWNER approval.
           // Its own line so the release guard of the payout-flag line below stays untouched.
           playStats: env.PLAY_STATS === "on" && !!env.STATS,

@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { gameDifficulties } from "../../src/GameDifficulty";
 
 export async function chooseAlgorithm(page: Page, label: string, value: string) {
@@ -169,13 +169,28 @@ export async function fixClock(page: Page, iso: string) {
 }
 
 /**
- * SOCIAL-UX-3: send one reaction through the unified quick bar. A reaction in the bar is one tap; one that is only
- * equipped (not in the first slots) is two taps through the "더보기" popup, which closes after the send.
+ * QUICK-POPUP-1: send one reaction. The table shows one speech-bubble button; every equipped reaction is two taps through its popup,
+ * which closes after the send.
  */
 export async function quickSend(page: Page, label: string, timeout = 2000) {
-  const slot = page.getByRole("group", { name: "빠른 반응" }).getByRole("button", { name: label, exact: true });
-  if (await slot.isVisible()) return slot.click({ timeout });
-  const popup = page.getByRole("dialog", { name: "더보기", exact: true });
-  if (!(await popup.isVisible())) await page.getByRole("button", { name: /^더보기/ }).click({ timeout });
+  const popup = page.getByRole("dialog", { name: "빠른 반응", exact: true });
+  if (!(await popup.isVisible())) await page.getByRole("button", { name: /^빠른 반응/ }).click({ timeout });
   await popup.getByRole("button", { name: label, exact: true }).click({ timeout });
+}
+
+/** QUICK-POPUP-1: open the reaction popup and send the first equipped emote (the popup closes after the send). */
+export async function quickFirstEmote(page: Page, timeout = 2000) {
+  const popup = page.getByRole("dialog", { name: "빠른 반응", exact: true });
+  if (!(await popup.isVisible())) await page.getByRole("button", { name: /^빠른 반응/ }).click({ timeout });
+  await popup.locator(".quick-cell.is-emote").first().click({ timeout });
+}
+
+/**
+ * FRIEND-ROOM-1: a friend room starts with the participants who are connected (no ready step), so before the host
+ * presses start, wait until `count` participants are listed and every one of them is connected.
+ */
+export async function lobbyConnected(page: { locator(selector: string): Locator }, count: number) {
+  const rows = page.locator(".lobby-panel .online-players li[data-player]");
+  await expect(rows).toHaveCount(count);
+  await expect(rows.locator(".online-dot.on")).toHaveCount(count);
 }

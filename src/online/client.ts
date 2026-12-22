@@ -294,7 +294,7 @@ export async function refreshSeats(base: string, now = Date.now()): Promise<(Sav
 
 /* ------------------------------------------------------------- features / public spectating ------------------------------------------------------------- */
 
-export type Features = { /** GUEST-I / OFFLINE-I (Worker GUEST_WALLET / OFFLINE_REWARDS). Missing = off. */ guestWallet?: boolean; offlineRewards?: boolean; quickMatch: boolean; publicSpectate: boolean; signIn: boolean; economy?: boolean; createSettings?: boolean; defaultTurnTimeoutMs?: number | null; backgroundMatch?: boolean; activity?: boolean; friendPublicSpectate?: boolean; /** INT-1: SOC-1 social v2 (Worker SOCIAL_V2). Missing (older Worker) = off. */ socialV2?: boolean; /** ANALYTICS-2: client-reported play statistics (Worker PLAY_STATS). Missing = off. */ playStats?: boolean; /** COMMERCIALIZATION-1: ad display switch (Worker ADS_DISPLAY). Missing = off. */ ads?: boolean };
+export type Features = { /** GUEST-I / OFFLINE-I (Worker GUEST_WALLET / OFFLINE_REWARDS). Missing = off. */ guestWallet?: boolean; offlineRewards?: boolean; quickMatch: boolean; publicSpectate: boolean; signIn: boolean; economy?: boolean; createSettings?: boolean; defaultTurnTimeoutMs?: number | null; backgroundMatch?: boolean; activity?: boolean; friendPublicSpectate?: boolean; /** INT-1: SOC-1 social v2 (Worker SOCIAL_V2). Missing (older Worker) = off. */ socialV2?: boolean; /** FRIEND-ROOM-1: friend rooms grow and shrink in the waiting room, no ready step. Missing (older Worker) = fixed size. */ dynamicRooms?: boolean; /** ANALYTICS-2: client-reported play statistics (Worker PLAY_STATS). Missing = off. */ playStats?: boolean; /** COMMERCIALIZATION-1: ad display switch (Worker ADS_DISPLAY). Missing = off. */ ads?: boolean };
 const featureCache = new Map<string, Promise<Features>>();
 /** Resolved answers (for synchronous checks such as `guestSeat`). */
 const knownFeatures = new Map<string, Features>();
@@ -824,8 +824,12 @@ export class OnlineConnection {
     return this.sendNow({ t: "return" });
   }
   /** Host: match settings (mode and time limit). */
-  settings(mode: "turns" | "simultaneous", timeoutMs: number | null) {
-    return this.sendNow({ t: "settings", mode, timeoutMs });
+  settings(mode: "turns" | "simultaneous", timeoutMs: number | null, team = false) {
+    return this.sendNow({ t: "settings", mode, timeoutMs, ...(team ? { team } : {}) });
+  }
+  /** FRIEND-ROOM-1 (lobby.capacity), host: how many players the waiting room takes. */
+  seats(n: number) {
+    return this.sendNow({ t: "seats", n });
   }
   /** Host: hand the host role to another player. */
   transferHost(to: string) {
