@@ -3,7 +3,7 @@ import { Check, Lock, X } from "lucide-react";
 import { DieIcon } from "../Dice";
 import { categories, names, score, type Category } from "../engine";
 import { tr } from "../i18n/tm";
-import { UPPER, asDice, highlighted, type Example } from "./rules-lesson";
+import { UPPER, asDice, calc, highlighted, type Example } from "./rules-lesson";
 import { comboDiceIds } from "../combo";
 
 /** A row of dice. `on` = the ids that make the combination (the rest are dimmed); `kept` marks chosen dice (keep practice). */
@@ -44,14 +44,12 @@ export function ScoreRows({ dice, rows, selected, onSelect, filled = {} }: { dic
 
 /** One example roll: dice with the combination lit, the arithmetic and a one-line reason. */
 export function ExampleLine({ example, category, ok }: { example: Example; category: Category; ok: boolean }) {
-  const points = score(example.dice, category);
   const lit = ok ? comboDiceIds(asDice(example.dice), category) : undefined;
   return (
     <li className="rl-example" data-ok={ok}>
       <span className="rl-mark" aria-hidden="true">{ok ? <Check size={16} /> : <X size={16} />}</span>
       <DiceStrip values={example.dice} on={lit} />
-      <span className="rl-points">{points}{tr("점")}</span>
-      <p>{example.note}</p>
+      <p><b className="rl-calcline">{calc(example.dice, category)}</b> {example.note}</p>
     </li>
   );
 }

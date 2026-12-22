@@ -8,7 +8,8 @@
   "thread": "Teach Yacht Dice rules in tutorial",
   "branch": "claude/project-thread-twt2vf",
   "prs": [
-    788
+    788,
+    812
   ],
   "head": null,
   "last_success_step": "RULES-TUTORIAL-2 구현·시험·화면 크기별 캡처 완료, PR 대기",

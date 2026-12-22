@@ -4,7 +4,7 @@ import { t } from "../i18n";
 import { StageFinish, StageGoal, StageJudge, StageLower, StagePractice, StageUpper } from "./RulesStages";
 import { serverStatsOn, trackFeature, trackTutorialStep } from "../analytics/play-stats";
 import { needsConsentPrompt, readConsent } from "../analytics/consent";
-import { decideStatsConsent } from "../shell/StatsConsentCard";
+import { decideStatsConsent, deferStatsConsent, deferred } from "../shell/StatsConsentCard";
 import { LEGAL_VISIBLE } from "../legal/release";
 import { clearLessonStep, saveLessonStep, savedLessonStep, type TutorialOutcome } from "./tutorial-progress";
 import { tr } from "../i18n/tm";
@@ -90,8 +90,13 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
   useEffect(() => countStage(step), [step]);
   // Welcome only: a browser that has not decided about usage statistics is asked once, right before it leaves the dialog.
   const [pending, setPending] = useState<{ outcome: TutorialOutcome; startAi: boolean } | null>(null);
+  const [askLearn, setAskLearn] = useState(false);
+  const learn = () => {
+    if (mode === "welcome" && needsConsentPrompt() && serverStatsOn()) setAskLearn(true);
+    else setStep(1);
+  };
   const finish = (outcome: TutorialOutcome, startAi = false, asked = false) => {
-    if (mode === "welcome" && !asked && needsConsentPrompt() && serverStatsOn()) {
+    if (mode === "welcome" && !asked && !deferred() && needsConsentPrompt() && serverStatsOn()) {
       setPending({ outcome, startAi });
       return;
     }
@@ -116,11 +121,15 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
           {tr("초대받은 방")} <b>{context.invite}</b> · {step === 0 ? tr("고른 뒤 바로 참가 화면으로 가요.") : tr("언제든 건너뛰면 바로 참가 화면으로 가요.")}
         </p>
       )}
-      {pending && <ConsentStep onDone={(granted) => {
-        if (granted !== null) decideStatsConsent(granted);
-        finish(pending.outcome, pending.startAi, true);
+      {(pending || askLearn) && <ConsentStep onDone={(granted) => {
+        if (granted === null) deferStatsConsent(); else decideStatsConsent(granted);
+        if (askLearn) {
+          setAskLearn(false);
+          if (granted) countStage(0);
+          setStep(1);
+        } else if (pending) finish(pending.outcome, pending.startAi, true);
       }} />}
-      {!pending && step > 0 && (
+      {!pending && !askLearn && step > 0 && (
         <ol className="onboarding-steps" aria-label={tr("{step}/{p1}단계 · {p2}", { step, p1: STAGE_COUNT, p2: LESSON_STAGES[step - 1] })}>
           {LESSON_STAGES.map((label, index) => (
             <li key={label} data-state={index + 1 < step ? "done" : index + 1 === step ? "current" : "next"} aria-current={index + 1 === step ? "step" : undefined}>
@@ -129,19 +138,19 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
           ))}
         </ol>
       )}
-      <div className="onboarding-body" hidden={!!pending}>
-        {step === 0 && <Welcome invite={context.invite} intro={context.intro !== false && !context.invite} onKnow={() => finish("experienced")} onLearn={() => setStep(1)} />}
+      <div className="onboarding-body" hidden={!!pending || askLearn}>
+        {step === 0 && <Welcome invite={context.invite} intro={context.intro !== false && !context.invite} onKnow={() => finish("experienced")} onLearn={learn} />}
         {step === 1 && <StageGoal />}
         {step === 2 && <StageUpper />}
         {step === 3 && <StageLower onSeen={setLowerSeen} />}
-        {step === 4 && <StageJudge />}
-        {step === 5 && <StagePractice />}
+        {step === 4 && <StageJudge onNext={() => setStep(5)} />}
+        {step === 5 && <StagePractice onNext={() => setStep(6)} />}
         {step === 6 && <StageFinish ai={!context.invite && !/AI/.test(context.destination)} destination={context.destination} onStart={() => finish("completed", true)} onDone={() => finish("completed")} />}
       </div>
-      {!pending && step > 0 && (
+      {!pending && !askLearn && step > 0 && (
         <footer className="onboarding-nav">
           <button type="button" className="text-button" onClick={() => setStep(step - 1)} disabled={step === 1 && mode === "lesson"}>{tr("이전")}</button>
-          {step < STAGE_COUNT && <button type="button" className={step === 3 && lowerSeen < 6 ? "secondary" : "primary"} onClick={() => setStep(step + 1)}>{tr("다음")}</button>}
+          {step < STAGE_COUNT && <button type="button" className={(step === 3 && lowerSeen < 6) || step === 4 || step === 5 ? "secondary" : "primary"} onClick={() => setStep(step + 1)}>{step === 4 || step === 5 ? tr("건너뛰기") : tr("다음")}</button>}
         </footer>
       )}
     </div>
@@ -149,7 +158,7 @@ export function Onboarding({ mode, context, onFinish }: { mode: "welcome" | "les
 }
 
 /**
- * Usage-statistics question (privacy requirements, OWNER 12-22): shown once, last in the welcome dialog, only while the
+ * Usage-statistics question (privacy requirements, OWNER 12-22): shown once in the welcome dialog (right after "처음이에요", before stage 1; "규칙을 알아요" asks on leaving), only while the
  * server collects and nothing was decided yet. Nothing is preselected; the two answers look the same; no progress button
  * counts as agreement; "나중에" leaves it undecided (the home card asks again).
  */

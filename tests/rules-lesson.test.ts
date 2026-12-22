@@ -15,7 +15,7 @@ describe("RULES-TUTORIAL-2 content matches the engine", () => {
     expect(score(first("small"), "small")).toBe(15);
     expect(score(first("large"), "large")).toBe(30);
     expect(score(first("yacht"), "yacht")).toBe(50);
-    expect(calc(first("choice"), "choice")).toBe("1+3+4+5+6 = 19");
+    expect(calc(first("choice"), "choice")).toBe("1+3+4+5+6 = 19점");
   });
   it("highlights the dice that make each fitting example", () => {
     for (const lesson of LOWER_LESSONS) for (const e of lesson.fits) expect(highlighted(e.dice, lesson.category).length).toBeGreaterThan(0);
@@ -35,7 +35,7 @@ describe("RULES-TUTORIAL-2 content matches the engine", () => {
     expect(score(MULTI_DEMO, "fours")).toBe(16);
     const by = Object.fromEntries(SHEET.map((q) => [q.id, q]));
     expect(isOpen(by.once, "yacht")).toBe(false);
-    expect(acceptedAnswers(by.once).sort()).toEqual(["four", "sixes"]);
+    expect(acceptedAnswers(by.once).sort()).toEqual(["choice", "four", "sixes"]);
     expect(by.zero.options.map((o) => score(by.zero.dice, o))).toEqual([0, 0, 0]);
     expect(acceptedAnswers(by.zero)).toEqual(["yacht"]);
     expect(upperSoFar(by.bonus) + 15 + 18).toBe(63);

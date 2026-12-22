@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Dices, Repeat2, Sigma, Layers } from "lucide-react";
 import { DiceArea } from "../DiceArea";
-import { createGame, names, score, transition, type Category, type Game } from "../engine";
+import { available, createGame, names, score, transition, type Category, type Game } from "../engine";
 import { useDiceBusy } from "../useDiceBusy";
 import { tr } from "../i18n/tm";
 import { TutorialRules } from "./TutorialRules";
@@ -111,7 +111,7 @@ export function StageLower({ onSeen }: { onSeen?: (count: number) => void }) {
           <button key={category} type="button" role="tab" aria-selected={current === category} data-seen={seen.has(category) || undefined} onClick={() => pick(category)}>{names[category]}</button>
         ))}
       </div>
-      <p className="rl-rule"><b>{names[current]}</b>: {lesson.rule}</p>
+      <div className="rl-rule"><h4 className="rl-rule-name">{names[current]}</h4><p>{lesson.rule}</p><span className="rl-progress">{tr("{p0}/6개 확인", { p0: seen.size })}</span></div>
       <ul className="rl-examples" aria-label={tr("성립하는 예")}>
         {lesson.fits.map((example) => <ExampleLine key={example.dice.join("")} example={example} category={current} ok />)}
       </ul>
@@ -120,13 +120,12 @@ export function StageLower({ onSeen }: { onSeen?: (count: number) => void }) {
           {lesson.fails.map((example) => <ExampleLine key={example.dice.join("")} example={example} category={current} ok={false} />)}
         </ul>
       )}
-      <p className="rl-note">{tr("점수 계산")}: {lesson.fits[0].dice.join(", ")} → {calc(lesson.fits[0].dice, current)}{tr("점")} · {tr("{p0}/6개 확인", { p0: seen.size })}</p>
     </section>
   );
 }
 
 /** Stage 4: which categories does this roll fit? Several can fit at once; every answer is explained. */
-export function StageJudge() {
+export function StageJudge({ onNext }: { onNext?: () => void }) {
   const [index, setIndex] = useState(0);
   const [chosen, setChosen] = useState<Set<LowerCategory>>(new Set());
   const [checked, setChecked] = useState(false);
@@ -150,6 +149,7 @@ export function StageJudge() {
     <section className="onboarding-page rl-stage" aria-label={tr("족보 판단 끝")}>
       <h3>{tr("족보 판단 연습을 마쳤어요")}</h3>
       <p>{tr("한 번 굴린 조합이 여러 칸에 성립할 수 있다는 점을 기억해요. 다음은 점수판을 보며 고르는 연습이에요.")}</p>
+      {onNext && <button type="button" className="primary" onClick={onNext}>{tr("다음 단계로")}</button>}
       <button type="button" className="secondary" onClick={() => { setIndex(0); setChosen(new Set()); setChecked(false); }}>{tr("처음부터 다시")}</button>
     </section>
   );
@@ -167,12 +167,12 @@ export function StageJudge() {
         <button type="button" className="primary" onClick={() => setChecked(true)}>{tr("확인")}</button>
       ) : (
         <div role="status" className="rl-verdict">
-          <p className={exact ? "game-feedback" : "rl-wrong"}>{exact ? tr("모두 맞았어요! ") : tr("아쉬워요. 아래 설명을 확인해요. ")}{q.tip}</p>
+          <p className={exact ? "rl-right" : "rl-wrong"}>{exact ? tr("모두 맞았어요! ") : tr("아쉬워요. 아래 설명을 확인해요. ")}{q.tip}</p>
           <ul className="rl-why">
             {q.options.map((category) => {
               const points = score(q.dice, category);
               return <li key={category} data-fit={points > 0}>
-                <b>{names[category]}</b> {points > 0 ? <>{tr("성립")} · {calc(q.dice, category)}{tr("점")}</> : <>{tr("0점")} · {WHY_NOT[category]}</>}
+                <b>{names[category]}</b> {points > 0 ? <>{tr("성립")} · {calc(q.dice, category)}</> : <>{tr("0점")} · {WHY_NOT[category]}</>}
               </li>;
             })}
           </ul>
@@ -187,7 +187,7 @@ type Practice = "keep" | "multi" | "once" | "zero" | "bonus";
 const PRACTICE: Practice[] = ["keep", "multi", "once", "zero", "bonus"];
 
 /** Stage 5: small game situations (what to keep, one roll many cells, used cells, zeros, the bonus). */
-export function StagePractice() {
+export function StagePractice({ onNext }: { onNext?: () => void }) {
   const [index, setIndex] = useState(0);
   const kind = PRACTICE[Math.min(index, PRACTICE.length - 1)];
   const advance = () => setIndex((i) => Math.min(PRACTICE.length - 1, i + 1));
@@ -197,7 +197,7 @@ export function StagePractice() {
       <h3 id="rl-practice">{tr("실전 판단")} ({index + 1}/{PRACTICE.length})</h3>
       {kind === "keep" && <KeepPractice onNext={advance} />}
       {kind === "multi" && <MultiPractice onNext={advance} />}
-      {(kind === "once" || kind === "zero" || kind === "bonus") && <SheetPractice key={kind} id={kind} onNext={last ? undefined : advance} />}
+      {(kind === "once" || kind === "zero" || kind === "bonus") && <SheetPractice key={kind} id={kind} last={last} onNext={last ? onNext : advance} />}
       {index > 0 && <button type="button" className="text-button rl-back" onClick={() => setIndex((i) => i - 1)}>{tr("이전 상황")}</button>}
     </section>
   );
@@ -215,7 +215,7 @@ function KeepPractice({ onNext }: { onNext: () => void }) {
       <DiceStrip values={KEEP_DEMO.dice} onToggle={checked ? undefined : (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))} picked={picked} />
       {!checked ? <button type="button" className="primary" disabled={picked.length === 0} onClick={() => setChecked(true)}>{tr("확인")}</button> : (
         <div role="status" className="rl-verdict">
-          <p className={ok ? "game-feedback" : "rl-wrong"}>{ok ? tr("좋아요! ") : tr("아쉬워요. ")}{tr("같은 눈이 가장 많은 5 세 개를 킵하고, 나머지 두 개만 다시 굴려요. 5가 한 번 더 나오면 포커예요.")}</p>
+          <p className={ok ? "rl-right" : "rl-wrong"}>{ok ? tr("좋아요! ") : tr("아쉬워요. ")}{tr("같은 눈이 가장 많은 5 세 개를 킵하고, 나머지 두 개만 다시 굴려요. 5가 한 번 더 나오면 포커예요.")}</p>
           <button type="button" className="primary" onClick={onNext}>{tr("다음 상황")}</button>
         </div>
       )}
@@ -230,7 +230,7 @@ function MultiPractice({ onNext }: { onNext: () => void }) {
     <div className="rl-stack">
       <p>{tr("한 번 굴린 조합은 여러 칸에 적을 수 있어요. 칸을 눌러 점수를 비교해 보세요. 어디에 적을지는 내가 정해요.")}</p>
       <div className="rl-split">
-        <div className="rl-left"><DiceStrip values={MULTI_DEMO} on={lit.length ? lit : undefined} /><p className="rl-calc" role="status">{selected && <>{names[selected]}: <b>{calc(MULTI_DEMO, selected)}{score(MULTI_DEMO, selected) > 0 ? tr("점") : ""}</b></>}</p></div>
+        <div className="rl-left"><DiceStrip values={MULTI_DEMO} on={lit.length ? lit : undefined} /><p className="rl-calc" role="status">{selected && <>{names[selected]}: <b>{calc(MULTI_DEMO, selected)}</b></>}</p></div>
         <ScoreRows dice={MULTI_DEMO} rows={allRows} selected={selected} onSelect={setSelected} />
       </div>
       <button type="button" className="primary" onClick={onNext}>{tr("다음 상황")}</button>
@@ -238,34 +238,37 @@ function MultiPractice({ onNext }: { onNext: () => void }) {
   );
 }
 
-function SheetPractice({ id, onNext }: { id: string; onNext?: () => void }) {
+function SheetPractice({ id, onNext, last }: { id: string; onNext?: () => void; last?: boolean }) {
   const q = SHEET.find((item) => item.id === id)!;
   const [picked, setPicked] = useState<Category | null>(null);
   const [locked, setLocked] = useState(false);
   const answers = acceptedAnswers(q);
   const right = picked !== null && answers.includes(picked);
   const ref = useRef<HTMLButtonElement>(null);
+  const remaining = available(q.filled).length;
+  const choose = (category: Category) => {
+    if (right) return;
+    if (!isOpen(q, category)) { setLocked(true); setPicked(null); return; }
+    setLocked(false);
+    setPicked(category);
+    if (answers.includes(category)) window.setTimeout(() => ref.current?.focus({ preventScroll: true }), 0);
+  };
   return (
     <div className="rl-stack">
       <p>{q.prompt}</p>
-      <DiceStrip values={q.dice} />
-      {q.showUpper && <p className="rl-note">{tr("상단")} <b>{upperSoFar(q)}</b>/63 · {tr("에이스부터 쿼드까지 눈 3개씩 적었어요")}</p>}
-      <div className="rl-chips rl-multi" role="group" aria-label={tr("기록할 칸")}>
-        {q.options.map((category) => {
-          const open = isOpen(q, category);
-          const state = !open ? "locked" : picked && right && answers.includes(category) ? "hit" : category === picked ? "wrong" : undefined;
-          return <button key={category} type="button" data-state={state} disabled={right} aria-pressed={open ? picked === category : undefined}
-            onClick={() => { if (!open) { setLocked(true); setPicked(null); return; } setLocked(false); setPicked(category); if (answers.includes(category)) window.setTimeout(() => ref.current?.focus(), 0); }}>
-            {names[category]} {open ? ((picked || right) && <b>{score(q.dice, category)}{tr("점")}</b>) : <b>{tr("이미 기록 · {p0}점", { p0: q.filled[category] ?? 0 })}</b>}
-          </button>;
-        })}
+      <div className="rl-split">
+        <div className="rl-left">
+          <DiceStrip values={q.dice} />
+          <p className="rl-note">{tr("남은 칸 {p0}개", { p0: remaining })} · {tr("상단")} <b>{upperSoFar(q)}</b>/63{q.showUpper ? ` · ${tr("63점이면 보너스 +35점")}` : ""}</p>
+          <div role="status" className="rl-verdict">
+            {locked && <p className="rl-wrong">{tr("이미 적은 칸은 다시 쓸 수 없어요. 칸마다 한 번씩만 기록해요.")}</p>}
+            {picked && !right && <p className="rl-wrong">{tr("아쉬워요. {p0}: {p1}점이에요.", { p0: names[picked], p1: score(q.dice, picked) })} {q.hint}</p>}
+            {right && <p className="rl-right">{tr("정답이에요! ")}{q.tip}</p>}
+          </div>
+          {right && onNext && <button ref={ref} type="button" className="primary" onClick={onNext}>{last ? tr("다음 단계로") : tr("다음 상황")}</button>}
+        </div>
+        <ScoreRows dice={q.dice} rows={allRows} selected={picked} onSelect={choose} filled={q.filled} />
       </div>
-      <div role="status" className="rl-verdict">
-        {locked && <p className="rl-wrong">{tr("이미 적은 칸은 다시 쓸 수 없어요. 칸마다 한 번씩만 기록해요.")}</p>}
-        {picked && !right && <p className="rl-wrong">{tr("아쉬워요. {p0}은 {p1}점이에요. 다른 칸도 눌러 보세요.", { p0: names[picked], p1: score(q.dice, picked) })}</p>}
-        {right && <p className="game-feedback">{tr("정답이에요! ")}{q.tip}</p>}
-      </div>
-      {right && onNext && <button ref={ref} type="button" className="primary" onClick={onNext}>{tr("다음 상황")}</button>}
     </div>
   );
 }

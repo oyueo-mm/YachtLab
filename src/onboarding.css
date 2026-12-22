@@ -317,27 +317,31 @@
 
 /* ---------- ONBOARDING-2: first-visit welcome and rules lesson (src/play/Onboarding.tsx) ---------- */
 dialog.onboarding-dialog {
-  width: min(calc(100vw - 16px), 760px);
+  /* an own learning screen, not a floating window over the board */
+  width: 100vw;
   max-width: none;
-  max-height: calc(100dvh - 16px);
-  margin: auto;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 18px;
+  border-radius: 0;
   background: #fff;
   color: var(--ink);
   overflow: hidden;
 }
-dialog.onboarding-dialog::backdrop { background: #211817b3; }
+dialog.onboarding-dialog::backdrop { background: #fff; }
 .onboarding-route { width: min(100%, 760px); margin-inline: auto; border: 1px solid var(--line); border-radius: 18px; background: #fff; overflow: hidden; }
 .onboarding {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: calc(100dvh - 16px);
+  width: min(100%, 860px);
+  height: 100%;
+  margin-inline: auto;
   padding: 14px clamp(14px, 3vw, 22px) calc(12px + var(--safe-bottom, 0px));
 }
-.onboarding-route .onboarding { max-height: none; }
+.onboarding-route .onboarding { height: auto; }
 .onboarding-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .onboarding-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: clamp(17px, 3.6vw, 22px); }
 .onboarding-skip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; white-space: nowrap; }
@@ -380,8 +384,7 @@ dialog.onboarding-dialog::backdrop { background: #211817b3; }
 .onboarding-nav button { min-height: 44px; }
 .onboarding-nav .primary { display: inline-flex; align-items: center; gap: 6px; }
 @media (orientation: landscape) and (max-height: 520px) {
-  dialog.onboarding-dialog { width: min(calc(100vw - 16px), 900px); max-height: calc(100dvh - 8px); }
-  .onboarding { max-height: calc(100dvh - 8px); gap: 6px; padding-block: 8px; }
+  .onboarding { gap: 6px; padding-block: 8px; }
   .onboarding-choice { min-height: 72px; }
   /* the practice board side by side: dice on the left, instruction · roll · score on the right */
   .onboarding .guided-tutorial .guided-board { width: 100%; }
@@ -475,7 +478,12 @@ button.rl-die { cursor: pointer; min-width: 44px; min-height: 44px; }
 .rl-chips button[data-state="missed"] { border-color: #2f8f4e; border-style: dashed; background: #f4fbf6; }
 .rl-chips button[data-state="wrong"] { border-color: var(--red); background: #fdecec; }
 .rl-chips button[data-state="locked"] { background: var(--soft); color: var(--muted); }
-.rl-rule { padding: 8px 12px; border-radius: 10px; background: var(--soft); }
+.rl-rule { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 12px; padding: 8px 12px; border-radius: 10px; background: var(--soft); }
+.rl-rule p { margin: 0; }
+.rl-rule-name { margin: 0; padding: 3px 12px; border-radius: 999px; background: var(--ink, #1f2a44); color: #fff; font-size: 15px; white-space: nowrap; }
+.rl-progress { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.rl-calcline { color: var(--ink, #1f2a44); }
+@media (max-width: 480px) { .rl-rule { grid-template-columns: auto auto; } .rl-rule p { grid-column: 1 / -1; grid-row: 2; } }
 .rl-examples { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .rl-example { display: grid; grid-template-columns: auto auto 1fr; align-items: center; column-gap: 10px; row-gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
 .rl-example[data-ok="true"] { border-color: #b9e0c5; }
@@ -492,6 +500,8 @@ button.rl-die { cursor: pointer; min-width: 44px; min-height: 44px; }
 .rl-why li { padding: 6px 10px; border-radius: 8px; background: #fdf4f4; }
 .rl-why li[data-fit="true"] { background: #f0faf3; }
 .rl-wrong { color: var(--red-deep); }
+.rl-right { margin: 0; padding: 8px 12px; border-radius: 10px; background: #e8f6ec; color: #17562c; font-weight: 600; font-size: 14px; }
+@media (orientation: landscape) and (max-height: 520px) { .rl-stage .rl-examples { grid-template-columns: 1fr 1fr; } .rl-stage .rl-examples:only-of-type { grid-template-columns: 1fr; } }
 .rl-verdict { display: grid; gap: 8px; }
 .rl-verdict > .primary, .rl-stack > .primary, .rl-judge > .primary { justify-self: start; min-height: 44px; }
 .rl-back { justify-self: start; }
@@ -515,3 +525,8 @@ button.rl-die { cursor: pointer; min-width: 44px; min-height: 44px; }
 .onboarding-body[hidden] { display: none; }
 @media (max-width: 420px) { .onboarding-steps li:not([data-state="current"]) span { display: none; } .onboarding-head h2 { font-size: 16px; } }
 @media (orientation: landscape) and (max-height: 520px) { .onboarding-steps li span { display: none; } .onboarding-steps li button { min-height: 22px; } .onboarding-head h2 { font-size: 16px; } .rl-stage { gap: 8px; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .rl-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+  .rl-sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+  .rl-row { min-height: 32px; padding: 0 8px; font-size: 12px; }
+}

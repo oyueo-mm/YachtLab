@@ -14,15 +14,15 @@ export type LowerCategory = (typeof LOWER)[number];
 export const asDice = (values: number[]) => values.map((value, id) => ({ id, value }));
 export const highlighted = (values: number[], category: Category) => comboDiceIds(asDice(values), category);
 
-/** "1+3+4+5+6 = 19" style calculation shown next to a lower-section example. */
+/** "1+3+4+5+6 = 19점" style calculation shown next to a lower-section example. */
 export function calc(values: number[], category: Category): string {
   const points = score(values, category);
   const sum = values.join("+");
-  if (category === "choice") return `${sum} = ${points}`;
+  if (category === "choice") return tr("{p0} = {p1}점", { p0: sum, p1: points });
   if (points === 0) return tr("조건이 안 맞아서 0점");
-  if (category === "four" || category === "full") return `${sum} = ${points}`;
+  if (category === "four" || category === "full") return tr("{p0} = {p1}점", { p0: sum, p1: points });
   const faceIndex = UPPER.indexOf(category);
-  if (faceIndex >= 0) return `${faceIndex + 1}×${values.filter((v) => v === faceIndex + 1).length} = ${points}`;
+  if (faceIndex >= 0) return tr("{p0}×{p1} = {p2}점", { p0: faceIndex + 1, p1: values.filter((v) => v === faceIndex + 1).length, p2: points });
   return tr("고정 {p0}점", { p0: points });
 }
 
@@ -116,16 +116,18 @@ export type SheetQuestion = {
   /** Accepted open categories; left out = every open option that scores the most. */
   answer?: Category[];
   tip: string;
+  /** Shown after a wrong pick (why that cell is not the best one). */
+  hint?: string;
   showUpper?: boolean;
 };
 export const SHEET: SheetQuestion[] = [
-  { id: "once", prompt: tr("요트는 이미 적었어요. 다섯 개가 모두 6이에요."), dice: [6, 6, 6, 6, 6], filled: { yacht: 50 }, options: ["yacht", "sixes", "four"], tip: tr("한 칸은 한 번만 쓸 수 있어요. 이미 쓴 요트 대신 헥사 30점이나 포커 30점에 적어요.") },
-  { id: "zero", prompt: tr("점수가 나는 칸이 없어요. 0점을 어디에 적을까요?"), dice: [1, 2, 2, 4, 6], filled: { aces: 3, deuces: 6, threes: 9, fours: 12, fives: 15, sixes: 18, choice: 20, small: 15, full: 21 }, options: ["four", "large", "yacht"], answer: ["yacht"], tip: tr("맞는 족보가 없어도 한 칸에는 적어야 해요. 0점은 앞으로 만들기 가장 어려운 요트에 적어요.") },
-  { id: "bonus", prompt: tr("지금 초이스가 20점으로 가장 높아요. 어디에 적을까요?"), dice: [5, 5, 5, 2, 3], filled: { aces: 3, deuces: 6, threes: 9, fours: 12 }, options: ["fives", "choice", "sixes"], answer: ["fives"], showUpper: true, tip: tr("펜타 15점을 적으면 헥사 3개(18점)만 더해도 63점이에요. 점수가 낮아도 보너스를 노려 적는 게 이득이에요.") },
+  { id: "once", prompt: tr("요트는 이미 적었어요. 다섯 개가 모두 6이에요."), dice: [6, 6, 6, 6, 6], filled: { yacht: 50 }, options: ["yacht", "sixes", "four"], hint: tr("이미 적은 칸이거나 더 낮은 점수예요. 아직 비어 있는 칸 중 가장 높은 점수를 찾아요."), tip: tr("한 칸은 한 번만 쓸 수 있어요. 이미 쓴 요트 대신 헥사·초이스·포커 30점에 적어요.") },
+  { id: "zero", prompt: tr("점수가 나는 칸이 없어요. 0점을 어디에 적을까요?"), dice: [1, 2, 2, 4, 6], filled: { aces: 3, deuces: 6, threes: 9, fours: 12, fives: 15, sixes: 18, choice: 20, small: 15, full: 21 }, options: ["four", "large", "yacht"], answer: ["yacht"], hint: tr("그 칸은 앞으로 점수를 낼 수 있어요. 점수가 날 가능성이 낮은 칸에 0점을 버려요."), tip: tr("맞는 족보가 없어도 한 칸에는 적어야 해요. 0점은 앞으로 만들기 가장 어려운 요트에 적어요.") },
+  { id: "bonus", prompt: tr("지금 초이스가 20점으로 가장 높아요. 어디에 적을까요?"), dice: [5, 5, 5, 2, 3], filled: { aces: 3, deuces: 6, threes: 9, fours: 12 }, options: ["fives", "choice", "sixes"], answer: ["fives"], hint: tr("지금은 높아 보여도 상단 63점 보너스(+35)를 놓칠 수 있어요. 상단 칸을 눈 3개씩 채우는 쪽이 이득이에요."), showUpper: true, tip: tr("펜타 15점을 적으면 헥사 3개(18점)만 더해도 63점이에요. 점수가 낮아도 보너스를 노려 적는 게 이득이에요.") },
 ];
 export const isOpen = (q: Pick<SheetQuestion, "filled">, category: Category) => available(q.filled).includes(category);
 export function acceptedAnswers(q: SheetQuestion): Category[] {
-  const open = q.options.filter((category) => isOpen(q, category));
+  const open = available(q.filled);
   if (q.answer) return q.answer.filter((category) => open.includes(category));
   const top = Math.max(...open.map((category) => score(q.dice, category)));
   return open.filter((category) => score(q.dice, category) === top);

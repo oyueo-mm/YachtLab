@@ -63,24 +63,24 @@ async function completeLesson(scope: Locator) {
     await scope.getByRole("button", { name: "확인", exact: true }).click();
   }
   await scope.getByRole("button", { name: "마치기" }).click();
-  await next.click();
+  await scope.getByRole("button", { name: "다음 단계로" }).click();
   // practice: keep, one roll many cells, a used cell, a zero, the bonus
   await expect(scope.getByRole("heading", { name: /실전 판단/ })).toBeVisible();
   for (const id of [0, 1, 3]) await scope.locator(".rl-die").nth(id).click();
   await scope.getByRole("button", { name: "확인", exact: true }).click();
   await scope.getByRole("button", { name: "다음 상황" }).click();
   await scope.getByRole("button", { name: "다음 상황" }).click();
-  const cells = scope.getByRole("group", { name: "기록할 칸" });
+  const cells = scope.getByRole("list", { name: "점수판" });
   await cells.getByRole("button", { name: /요트/ }).click();
   await expect(scope.getByText(/이미 적은 칸은 다시 쓸 수 없어요/)).toBeVisible();
   await cells.getByRole("button", { name: /포커/ }).click();
-  await expect(cells.getByRole("button", { name: /포커/ })).toContainText("30점");
+  await expect(cells.getByRole("button", { name: /포커/ })).toContainText("30");
   await scope.getByRole("button", { name: "다음 상황" }).click();
-  await scope.getByRole("group", { name: "기록할 칸" }).getByRole("button", { name: /요트/ }).click();
+  await scope.getByRole("list", { name: "점수판" }).getByRole("button", { name: /요트/ }).click();
   await scope.getByRole("button", { name: "다음 상황" }).click();
-  await scope.getByRole("group", { name: "기록할 칸" }).getByRole("button", { name: /펜타/ }).click();
+  await scope.getByRole("list", { name: "점수판" }).getByRole("button", { name: /펜타/ }).click();
   await expect(scope.getByText(/정답이에요/)).toBeVisible();
-  await next.click();
+  await scope.getByRole("button", { name: "다음 단계로" }).click();
   await expect(scope.getByRole("region", { name: "규칙 정리" })).toBeVisible();
   await scope.locator(".rl-cta button").last().click();
 }
@@ -331,7 +331,6 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
       await page.goto(entry() + "#home");
       const dialog = welcome(page);
       await dialog.getByRole("button", { name: /처음이에요/ }).click();
-      await dialog.getByRole("button", { name: "건너뛰기", exact: true }).click();
       return dialog;
     }
     test("선택 전에는 아무것도 저장되지 않고, 두 답은 같은 모양이며, 나중에를 고르면 미결정으로 남는다", async ({ page }) => {
@@ -346,14 +345,21 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
       expect(Math.abs(a.height - d.height)).toBeLessThanOrEqual(1);
       await expect(accept).not.toHaveAttribute("aria-pressed", /.+/);
       await dialog.getByRole("button", { name: "나중에 정할게요" }).click();
+      // the lesson goes on with stage 1; leaving it later shows no second question, and the home card stays away this session
+      await expect(dialog.getByRole("heading", { name: "이용 통계 보내기" })).toHaveCount(0);
+      await dialog.getByRole("button", { name: "건너뛰기", exact: true }).click();
       await expect(dialog).toHaveCount(0);
       expect(await consent(page)).toBeNull();
+      await expect(page.getByRole("dialog", { name: "이용 통계 보내기" })).toHaveCount(0);
     });
     test("동의 안 함은 거부로 기록하고 다시 묻지 않는다", async ({ page }) => {
       const dialog = await leaveWelcome(page);
       await dialog.getByRole("button", { name: "동의 안 함" }).click();
-      await expect(dialog).toHaveCount(0);
+      await expect(dialog.getByRole("heading", { name: "이용 통계 보내기" })).toHaveCount(0);
       expect(await consent(page)).toBe("declined");
+      await dialog.getByRole("button", { name: "건너뛰기", exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByRole("dialog", { name: "이용 통계 보내기" })).toHaveCount(0);
     });
     test("규칙을 안다고 답해도 떠나기 전에 한 번 묻는다", async ({ page }) => {
       await page.goto(entry() + "#home");
@@ -372,7 +378,6 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
       await page.goto("#home");
       const dialog = welcome(page);
       await dialog.getByRole("button", { name: /처음이에요/ }).click();
-      const next = dialog.getByRole("button", { name: "다음", exact: true });
       for (let stage = 1; stage <= 6; stage++) {
         await expect(dialog.locator(".onboarding-steps li[data-state='current']")).toContainText(["게임 목표", "상단 족보", "하단 족보", "족보 판단", "실전 판단", "정리"][stage - 1]);
         const box = (await dialog.boundingBox())!;
@@ -381,7 +386,7 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
         expect(box.x + box.width, `stage ${stage} right`).toBeLessThanOrEqual(width + 1);
         const overflow = await dialog.locator(".onboarding-body").evaluate((node) => node.scrollWidth - node.clientWidth);
         expect(overflow, `stage ${stage} horizontal overflow`).toBeLessThanOrEqual(1);
-        if (stage < 6) await next.click();
+        if (stage < 6) await dialog.getByRole("button", { name: new RegExp(`^${stage + 1}단계`) }).click();
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
