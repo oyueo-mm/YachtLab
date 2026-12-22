@@ -35,14 +35,14 @@ const noOverflow = async (page: Page) => expect(await page.evaluate(() => docume
 
 test("nothing collected yet: an empty state, no numbers", async ({ page }) => {
   await mockAdmin(page, { "/api/admin/web-analytics": { data: null } });
-  await startAdmin(page, "웹 통계", "웹 통계");
+  await startAdmin(page, "유입·마케팅", "웹 통계");
   await expect(page.getByText("아직 수집한 데이터가 없어요")).toBeVisible();
   await expect(page.getByText("샘플링 간격(평균)")).toHaveCount(0);
 });
 
 test("collected: caveat, tabs, estimates and an unavailable bot field stated", async ({ page }) => {
   await mockAdmin(page, { "/api/admin/web-analytics": { source: "cloudflare-analytics", fetchedAt: Date.now(), data: DATA } });
-  await startAdmin(page, "웹 통계", "웹 통계");
+  await startAdmin(page, "유입·마케팅", "웹 통계");
   await expect(page.getByText("이 숫자는 순수 외부 이용자 수가 아니에요")).toBeVisible();
   await expect(page.getByText("1,230").first()).toBeVisible();
   await expect(page.getByText("최근 48시간 페이지 조회").first()).toBeVisible();
@@ -64,7 +64,7 @@ test("collected: caveat, tabs, estimates and an unavailable bot field stated", a
 test("phone width: no horizontal overflow on any tab", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await mockAdmin(page, { "/api/admin/web-analytics": { source: "cloudflare-analytics", fetchedAt: Date.now(), data: DATA } });
-  await startAdmin(page, "웹 통계", "웹 통계");
+  await startAdmin(page, "유입·마케팅", "웹 통계");
   for (const name of ["방문·유입", "HTTP 요청", "웹 성능", "집계 기준"]) {
     // Measured in the same task as the click and again after the next frame: a chart that drew one frame at its
     // 600 px fallback width used to push the phone page 273 px wider for that frame (flaky on CI).
@@ -78,4 +78,16 @@ test("phone width: no horizontal overflow on any tab", async ({ page }) => {
     for (const w of widths) expect(w, `${name} overflow`).toBeLessThanOrEqual(1);
     await noOverflow(page);
   }
+});
+
+test("admin9: 유입·마케팅 has 웹 통계·검색 노출 tabs and official external tool links", async ({ page }) => {
+  await mockAdmin(page, { "/api/admin/web-analytics": { data: null }, "/api/admin/seo": { fetchedAt: Date.now(), data: null } });
+  await startAdmin(page, "유입·마케팅", "웹 통계");
+  await expect(page.locator(".adm-side .adm-nav-label", { hasText: /^검색 노출$/ })).toHaveCount(0);
+  const links = page.getByRole("navigation", { name: "외부 분석 도구" }).getByRole("link");
+  await expect(links).toHaveCount(4);
+  for (const l of await links.all()) expect(await l.getAttribute("href")).toMatch(/^https:\/\//);
+  await page.getByRole("tab", { name: "검색 노출" }).click();
+  await expect(page).toHaveURL(/#\/seo$/);
+  await expect(page.getByRole("heading", { name: "검색 노출" })).toBeVisible();
 });

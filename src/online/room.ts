@@ -227,6 +227,27 @@ export async function hashToken(token: string): Promise<string> {
   return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
 }
 /** Constant-time compare of two equal-length hex strings. */
+/**
+ * 2:2 team match (seats 0,2 = A; 1,3 = B, like src/rules/team-mode.ts): the TEAM result of one seat for its record, or null when
+ * this is not a four-seat team match. Team total = both members' point totals; equal totals draw. A team with a forfeited
+ * member loses to a team without one (the match was cut short); when both teams have forfeits the totals decide.
+ */
+export function teamRecordOf(state: OnlineMatchState, seat: number, teamOn: boolean, totals: Record<string, number>): NonNullable<MatchRecord["team"]> | null {
+  if (!teamOn || state.players.length !== 4 || state.seats !== 4) return null;
+  const sum = [0, 0];
+  const out = [0, 0];
+  for (const q of state.players) {
+    sum[q.seat % 2] += totals[q.playerId] ?? 0;
+    if (q.status !== "active") out[q.seat % 2]++;
+  }
+  const mine = seat % 2;
+  const points = sum[mine];
+  const rival = sum[1 - mine];
+  const cut = Number(out[mine] > 0) - Number(out[1 - mine] > 0); // -1: only the rival team has forfeits
+  const outcome = cut < 0 ? "win" : cut > 0 ? "loss" : points > rival ? "win" : points < rival ? "loss" : "draw";
+  return { side: mine === 0 ? "A" : "B", outcome, points, rival };
+}
+
 function sameHash(a: string, b: string) {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -1296,9 +1317,12 @@ export class OnlineRoom {
         state.players.length === 2
           ? forfeit && forfeit.type === "playerForfeited" ? forfeit.reason : "completed"
           : myForfeit && myForfeit.type === "playerForfeited" ? myForfeit.reason : fullCard ? "completed" : "resign";
+      // 2:2 team match: the team result for 전적 (the individual outcome/rank above still feed the rewards unchanged)
+      const teamRec = teamRecordOf(state, p.seat, this.settings().team === true, totals);
       out.push({
         userId: id.userId,
         record: {
+          ...(teamRec ? { team: teamRec } : {}),
           recordId: state.matchId,
           mode: "online",
           rules: RULES_ID,
