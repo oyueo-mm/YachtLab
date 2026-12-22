@@ -36,7 +36,7 @@ describe("DESIGN-REVIEW-1 comparison pages", () => {
   it("the comparison list: every side names a known screen, and the frames open together never share storage", () => {
     const words: string[] = [...DESIGN_SCREENS, ...DESIGN_C];
     expect(new Set(VIEWS.map((v) => v.id)).size).toBe(VIEWS.length);
-    for (const v of VIEWS) for (const word of [v.b, v.c]) if (word) expect(words).toContain(word);
+    for (const v of VIEWS) for (const word of [v.b, v.c].flatMap((w) => w?.split(",") ?? [])) expect(words).toContain(word);
     const url = (side: "a" | "b" | "c", slot: string) => new URL(sideUrl("/", VIEWS[0], side, { slot })!, "http://x");
     expect(url("a", "1").searchParams.get("design")).toBe("current");
     expect(parseDesign(url("c", "3").search, true).on).toEqual(["c-home"]);

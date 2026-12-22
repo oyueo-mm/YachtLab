@@ -100,6 +100,25 @@ for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 5
   });
 }
 
+for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 568], ["landscape", 844, 390], ["pc", 1366, 768]] as const) {
+  test(`every notice lies inside the screen and can be answered, in all three designs: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const design of ["current", "home,table,notices", "c-home,c-table,c-notices"]) {
+      await page.goto(`?design=${design}&online-server=http%3A%2F%2F127.0.0.1%3A9&scene=notices#home`);
+      const picker = page.getByRole("navigation", { name: "보여 줄 알림" });
+      for (const [notice, root, act] of [["새 버전", ".update-notice", "새로고침"], ["상대 찾음", ".ui1-match-popup, .mm-match-bar", "지금 입장"], ["친구 초대", ".invite-toast", "수락"], ["경기 보상", ".match-rewards", "보상 알림 닫기"], ["공지", ".ui1-notice", "공지 닫기"], ["통계 동의", ".stats-consent", "보내기"]] as const) {
+        await picker.getByRole("button", { name: notice, exact: true }).click();
+        const shown = page.locator(root).first();
+        await expect(shown).toBeVisible();
+        await shown.getByRole("button", { name: act, exact: true }).click({ trial: true });
+        const box = (await shown.boundingBox())!;
+        expect([box.x >= -0.5, box.y >= -0.5, box.x + box.width <= width + 0.5, box.y + box.height <= height + 0.5], `${design} ${notice} ${JSON.stringify(box)}`).toEqual([true, true, true, true]);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), design).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
 test("the redesigned review: moving along the match shows the move under the finger", async ({ page }) => {
   await page.goto("?design=c-review&online-server=http%3A%2F%2F127.0.0.1%3A9&scene=review#home");
   const tide = page.getByRole("slider", { name: "경기 흐름" });

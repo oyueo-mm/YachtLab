@@ -93,7 +93,7 @@ if (labBoot) {
       await import("./design/candidates");
     }
     const scene = new URLSearchParams(location.search).get("scene");
-    const Screen = scene ? scene === "room" ? (await import("./design/RoomScene")).default : scene === "review" ? (await import("./design/ReviewScene")).default : (await import("./design/ResultScene")).default : null;
+    const Screen = scene ? scene === "room" ? (await import("./design/RoomScene")).default : scene === "notices" ? (await import("./lab/NoticeScene")).default : scene === "review" ? (await import("./design/ReviewScene")).default : (await import("./design/ResultScene")).default : null;
     root.render(<React.StrictMode>{Screen ? <Screen id={scene!} /> : <App />}</React.StrictMode>);
     const pack = new URLSearchParams(location.search).get("pack");
     if (pack) void import("./design/pack").then((m) => m.showPack(pack)).catch(() => undefined);
