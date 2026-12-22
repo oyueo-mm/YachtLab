@@ -96,7 +96,7 @@ describe("13칸 기록은 보상 대상이 아니다(12칸 지급은 그대로)"
     const card = Object.fromEntries(categories.map((c) => [c, 10])) as never;
     const base = { matchId: "m_1", kind: "random" as const, outcome: "win" as const, endReason: "completed" as const, score: 150, card, endedAt: T0 };
     const acct = { userId: "u_" + "x".repeat(22), createdAt: T0 - 30 * 86_400_000 };
-    const s = newEconState();
+    const s = newEconState(acct.userId, T0);
     const none = applyMatch(s, base, acct);
     const yacht12 = applyMatch(s, { ...base, rules: "yacht12@1" }, acct);
     expect(none.rewarded).toBe(true);

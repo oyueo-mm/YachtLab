@@ -57,7 +57,7 @@ export function createOnlineMatch(options: MatchOptions, now: number): OnlineMat
     throw Error("턴 제한 시간은 1000ms 이상의 정수여야 합니다.");
   if (!Number.isFinite(now)) throw Error("잘못된 시각입니다.");
   if (options.mode !== undefined && options.mode !== "turns" && options.mode !== "simultaneous") throw Error("알 수 없는 진행 방식입니다.");
-  if (options.rules !== undefined && options.rules !== "yahtzee13") throw Error("알 수 없는 규칙입니다.");
+  if (options.rules !== undefined && options.rules !== "yahtzee13") throw Error("Unknown rule set.");
   return applyEvent(emptyState(), {
     seq: 0,
     at: now,
@@ -278,7 +278,7 @@ function decide(
       if (!(ruleCategories(state) as readonly string[]).includes(action.category)) reject("INVALID_COMMAND", "알 수 없는 점수 칸입니다.");
       if (!turn.rolls) reject("MUST_ROLL_FIRST", "먼저 주사위를 굴려주세요.");
       if ((me!.card as Record<string, number | undefined>)[action.category] !== undefined) reject("CATEGORY_TAKEN", "이미 기록한 점수 칸입니다.");
-      if (state.rules === "yahtzee13" && !legal13(me!.card as Card13, turn.dice).includes(action.category as string as Category13)) reject("CATEGORY_NOT_ALLOWED", "조커 규칙상 지금은 고를 수 없는 칸입니다.");
+      if (state.rules === "yahtzee13" && !legal13(me!.card as Card13, turn.dice).includes(action.category as string as Category13)) reject("CATEGORY_NOT_ALLOWED", "The joker rule does not allow this category now.");
       const points = pointsOf(state, me!.card, turn.dice, action.category);
       const after = emit({ type: "categoryScored", playerId, category: action.category, points, dice: [...turn.dice] });
       if (simultaneous) advanceRound(after, now, emit);
