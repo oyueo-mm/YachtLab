@@ -723,6 +723,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           onIntent={lobby?.intent ? (v) => conn.current?.intent(v) : undefined}
           onSettings={(mode, t, team) => conn.current?.settings(mode, t, team)}
           onTransfer={(to) => conn.current?.transferHost(to)}
+          onSeats={lobby?.capacity ? (n) => conn.current?.seats(n) : undefined}
           onStart={() => void send({ type: "start" })}
         />
         <div className="lobby-chat">

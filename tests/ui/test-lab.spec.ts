@@ -1,4 +1,5 @@
 import { returningVisitorState } from "./visitor";
+import { lobbyConnected } from "./helpers";
 import { expect, test, type BrowserContext, type FrameLocator, type Page } from "@playwright/test";
 import { createServer, type Server } from "node:http";
 import { startLocalWorker, freePort, type LocalWorker } from "../helpers/wrangler";
@@ -138,10 +139,9 @@ test("3인 동시 진행: 한 사람이 세 자리를 전환하며 실제 서버
   await expect(seat(page, 1).getByRole("heading", { name: "대기실" })).toBeVisible({ timeout: 20_000 });
   await expect(seat(page, 1).getByText("참가자 3 / 3명")).toBeVisible();
   await pick(page, 2);
-  await seat(page, 2).getByRole("button", { name: "준비 완료" }).click();
   await pick(page, 3);
-  await seat(page, 3).getByRole("button", { name: "준비 완료" }).click();
   await pick(page, 1);
+  await lobbyConnected(seat(page, 1), 3);
   await seat(page, 1).getByRole("button", { name: /게임 시작/ }).click();
   for (const n of [1, 2, 3]) {
     await pick(page, n);
@@ -237,9 +237,9 @@ test("관전자 추가: 방장이 관전을 허용하고 관전자 화면이 열
   await expect(seat(page, 1).getByRole("heading", { name: "대기실" })).toBeVisible({ timeout: 20_000 });
   for (const n of [2, 3]) {
     await pick(page, n);
-    await seat(page, n).getByRole("button", { name: "준비 완료" }).click();
   }
   await pick(page, 1);
+  await lobbyConnected(seat(page, 1), 3);
   await seat(page, 1).getByRole("button", { name: /게임 시작/ }).click();
   await expect(seat(page, 1).locator(".game-board .multi-seat")).toHaveCount(3);
   await page.getByRole("button", { name: "연구실 도구" }).click();

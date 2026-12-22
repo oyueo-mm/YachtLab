@@ -5,7 +5,6 @@ import { EconomyError, claimAttendance, rewards, signedIn, type RewardsStatus, t
 import { itemById } from "../economy/live/catalog";
 import { BrandMark } from "../ui/BrandLoading";
 import OnboardingCard from "./OnboardingCard";
-import ReferralCard from "./ReferralCard";
 import { Coach, useCoach } from "../ui/Coach";
 import { REWARDS_STEPS } from "../ui/feature-guides";
 import { cue } from "../feedback/feedback";
@@ -83,7 +82,7 @@ export default function RewardsPage({ server, go }: { server: string | null; go:
           {error && <p className="error-message" role="alert">{error}</p>}
           {notice && <p className="econ-note rewards-notice" role="status">{notice}</p>}
           {!!view && <OnboardingCard server={server} go={go} />}
-          {!!view && <ReferralCard server={server} />}
+          {!!view && <button type="button" className="text-button rewards-ref-link" onClick={() => go("friends")}>{tr("친구 초대 보상은 친구 화면으로 옮겼어요")}</button>}
           {!view ? <p className="econ-note" role="status"><BrandMark /> {tr("불러오는 중…")}</p> : <Body view={view} busy={busy}
             stamp={stamp}
             onAttend={() => {
