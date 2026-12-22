@@ -82,3 +82,15 @@ export function quickKeyIndex(e: { code: string; shiftKey: boolean; ctrlKey?: bo
   const m = /^Digit([1-6])$/.exec(e.code);
   return m ? Number(m[1]) - 1 : null;
 }
+
+/**
+ * INVENTORY-SWAP-1: put `inId` into the place of `outId` (slots full: no unequip + re-equip + re-order). Every other
+ * slot keeps its position. Returns the order unchanged when `outId` is not in it or `inId` already is.
+ */
+export function replaceQuick(order: readonly string[], outId: string, inId: string): string[] {
+  const at = order.indexOf(outId);
+  if (at < 0 || order.includes(inId)) return [...order];
+  const next = [...order];
+  next[at] = inId;
+  return next;
+}

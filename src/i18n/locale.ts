@@ -8,7 +8,7 @@ export type Locale = "ko" | "en" | "ja" | "zh-Hans" | "zh-Hant" | "es" | "de" | 
 export const LOCALES: readonly Locale[] = ["ko", "en", "ja", "zh-Hans", "zh-Hant", "es", "de", "fr", "pt"];
 export const DEFAULT_LOCALE: Locale = "ko";
 /** Locales a player may pick today (a language is added here only when its catalogue passes the release checklist). */
-export const SELECTABLE_LOCALES: readonly Locale[] = ["ko", "en"];
+export const SELECTABLE_LOCALES: readonly Locale[] = ["ko", "en", "ja", "zh-Hans", "zh-Hant", "es", "pt", "de", "fr"];
 /** First-visit automatic choice from the browser language. Off until English coverage reaches the release bar. */
 export const AUTO_DETECT_LOCALES: readonly Locale[] = [];
 
@@ -16,7 +16,7 @@ const BCP47: Record<Locale, string> = { ko: "ko-KR", en: "en-US", ja: "ja-JP", "
 /** Each language written in itself (never translated), for the language picker. */
 export const LOCALE_NAMES: Record<Locale, string> = { ko: "한국어", en: "English", ja: "日本語", "zh-Hans": "简体中文", "zh-Hant": "繁體中文", es: "Español", de: "Deutsch", fr: "Français", pt: "Português" };
 /** The settings language picker is public only once English coverage is release-ready (docs/i18n/LANGUAGE-ROLLOUT.md); until then `?lang=en` previews it. */
-export const LANGUAGE_PICKER_PUBLIC = false;
+export const LANGUAGE_PICKER_PUBLIC = true;
 export const LOCALE_STORAGE_KEY = "yachtlab.locale";
 
 let current: Locale = DEFAULT_LOCALE;

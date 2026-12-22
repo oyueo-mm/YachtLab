@@ -46,7 +46,7 @@ async function open(page: Page, hash: string, acc = account(), who = "a") {
 }
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드 이동, 일시정지, 컬렉션 바로가기 (판매 정책 없음)", async ({ page }) => {
+test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드 이동, 일시정지, 컬렉션 바로가기 (판매 정책 없음) ①시작·화살표·점", async ({ page }) => {
   await page.goto("#shop");
   const promo = page.getByRole("region", { name: "추천 컬렉션" });
   await expect(promo).toBeVisible();
@@ -73,6 +73,18 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   expect(await current()).toMatch(/오로라/);
   await promo.getByRole("button", { name: /^13번째/ }).click();
   expect(await current()).toMatch(/디저트 카페/); // COLLECTION-2: 12 = 고요한 정원, 13 = 디저트 카페, 14 = 레트로 아케이드, 15 = 항해 지도, 16 = 수묵화
+});
+
+// The carousel flow used to be one 30-click test: its 45 s budget ran out on a busy CI shard because the shop's dice cards draw their 3D stills
+// live in the test build (stills exist only in deploy builds). Same assertions, split into independent tests (AGENTS §14: no longer timeouts).
+test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드 이동, 일시정지, 컬렉션 바로가기 (판매 정책 없음) ②15번째부터 끝까지 한 칸씩, 처음으로 돌아옴", async ({ page }) => {
+  await page.goto("#shop");
+  const promo = page.getByRole("region", { name: "추천 컬렉션" });
+  await expect(promo).toBeVisible();
+  const slides = promo.locator('[aria-roledescription="slide"]');
+  await expect(slides).toHaveCount(25);
+  const current = () => promo.locator('.promo-dots [aria-current="true"]').getAttribute("aria-label");
+  if (!(await promo.locator(".promo-dots").isVisible())) return; // phone: "n / N" instead of dots, covered by the first test
   await promo.getByRole("button", { name: /^15번째/ }).click();
   expect(await current()).toMatch(/항해 지도/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
@@ -97,6 +109,16 @@ test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드
   expect(await current()).toMatch(/^25번째.*지옥/);
   await promo.getByRole("button", { name: "다음 슬라이드" }).click();
   expect(await current()).toMatch(/^1번째/); // wraps around
+});
+
+test("상점 캐러셀: 기존 컬렉션 슬라이드, 화살표·점·키보드 이동, 일시정지, 컬렉션 바로가기 (판매 정책 없음) ③자동 넘김 일시정지 표시, 컬렉션 바로가기", async ({ page }) => {
+  await page.goto("#shop");
+  const promo = page.getByRole("region", { name: "추천 컬렉션" });
+  await expect(promo).toBeVisible();
+  const slides = promo.locator('[aria-roledescription="slide"]');
+  await expect(slides).toHaveCount(25);
+  const current = () => promo.locator('.promo-dots [aria-current="true"]').getAttribute("aria-label");
+  if (!(await promo.locator(".promo-dots").isVisible())) return; // phone: "n / N" instead of dots, covered by the first test
   // reduced motion (test default): auto-advance starts paused and says so
   await expect(promo.getByRole("button", { name: "자동 넘김 켜기" })).toHaveAttribute("aria-pressed", "true");
   await promo.getByRole("button", { name: /^8번째/ }).click(); // 용암 (1 = 에디터 추천)
