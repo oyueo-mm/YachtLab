@@ -106,7 +106,9 @@ function labelIdx(n: number, w: number) {
   const out = new Set<number>();
   for (let i = 0; i < n; i += every) out.add(i);
   out.add(n - 1);
-  if (out.has(n - 1) && n - 1 - (Math.floor((n - 1) / every) * every) < every / 2 && n > 2) out.delete(Math.floor((n - 1) / every) * every);
+  // The label before the last one goes when the two would touch; the last one itself always stays.
+  const before = Math.floor((n - 2) / every) * every;
+  if (before > 0 && n - 1 - before < every * 0.75) out.delete(before);
   return out;
 }
 /** Contiguous "pre" index ranges → hatched bands. */
