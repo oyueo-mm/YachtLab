@@ -159,6 +159,9 @@
       min-height: 20px;
       margin-left: 0;
     }
+    & .col-name .nm-full { display: none; }
+    & .col-name .nm-short { display: inline; }
+    & thead th .col-meta { white-space: normal; text-align: center; line-height: 10px; max-height: 20px; overflow: hidden; }
     & :is(thead th, .score-half-head td) :is(.score-col-name, .col-name) {
       display: block;
       max-width: 100%;

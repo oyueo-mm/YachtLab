@@ -161,6 +161,10 @@
         min-height: 20px;
         margin-left: 0;
       }
+      & .col-name .nm-full { display: none; }
+      & .col-name .nm-short { display: inline; }
+      /* "1위 · 차례" is wider than the column: it wraps into two short lines instead of being cut at the sheet's edge. */
+      & thead th .col-meta { white-space: normal; text-align: center; line-height: 10px; max-height: 20px; overflow: hidden; }
       & :is(thead th, .score-half-head td) :is(.score-col-name, .col-name) {
         display: block;
         max-width: 100%;
