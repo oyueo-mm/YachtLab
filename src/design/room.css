@@ -85,3 +85,25 @@
   [data-design~="room"]:root:root .app-shell .online-lobby .lobby-panel > .lobby-intent { grid-area: 4 / 1; }
   [data-design~="room"]:root:root .app-shell .online-lobby > .online-leave { grid-area: 6 / 1; justify-self: start; }
 }
+
+/* Online first screen: the dark table with the dice is the quick match; the friend room is two plain surfaces with the code as the biggest thing. */
+[data-design~="room"]:root:root .app-shell .online-entry { width: 100%; max-width: 760px; margin-inline: auto; }
+[data-design~="room"]:root:root .app-shell .online-entry .online-tabs { padding: 4px; border-radius: 14px; background: #f1edea; }
+[data-design~="room"]:root:root .app-shell .online-entry .online-tabs button { min-height: 44px; border-radius: 11px; font-size: 15px; }
+[data-design~="room"]:root:root .app-shell .online-entry .online-tabs button.active { box-shadow: none; }
+[data-design~="room"]:root:root .app-shell .online-entry .setup-body:has(.quick-public-note) { position: relative; overflow: hidden; }
+[data-design~="room"]:root:root .app-shell .online-entry .setup-body:has(.quick-public-note) .online-nick { order: 1; }
+[data-design~="room"]:root:root .app-shell .online-entry .setup-body:has(.quick-public-note)::after { content: ""; order: 2; height: clamp(150px, 34vh, 270px); border-radius: 22px 22px 0 0; background: url(./art/home-dice.webp) center 55% / contain no-repeat, linear-gradient(155deg, #312d30, #1a1819); }
+[data-design~="room"]:root:root .app-shell .online-entry .setup-body:has(.quick-public-note) .online-start { order: 3; margin-top: calc(-1 * var(--setup-gap, 16px)); min-height: 62px; border-radius: 0 0 22px 22px; background: linear-gradient(#e23b34, #c92a27); font-size: 19px; font-weight: 800; }
+[data-design~="room"]:root:root .app-shell .online-entry .setup-body .quick-public-note { order: 4; }
+[data-design~="room"]:root:root .app-shell .online-entry .friend-entry-choices .online-card { padding: 20px; border: 0; border-radius: 20px; background: #f6f4f2; }
+[data-design~="room"]:root:root .app-shell .online-entry .friend-entry-choices h2 { font-size: 19px; }
+[data-design~="room"]:root:root .app-shell .online-entry .friend-entry-choices select { border-color: transparent; background-color: #fff; }
+[data-design~="room"]:root:root .app-shell .online-entry .friend-entry-choices .online-code-input { height: 72px; border: 0; background: #fff; font-size: 34px; font-weight: 850; }
+[data-design~="room"]:root:root .app-shell .online-entry .friend-entry-choices .online-code-input::placeholder { color: #d9d2cd; }
+[data-design~="room"]:root:root .app-shell .online-entry .friend-entry-choices button { margin-top: auto; min-height: 52px; border-radius: 14px; font-size: 16px; font-weight: 750; }
+[data-design~="room"]:root:root .app-shell .online-entry .friend-entry-choices .secondary { border-color: transparent; background: #312d30; color: #fff; }
+[data-design~="room"]:root:root .app-shell .online-entry .watch-list { gap: 8px; }
+[data-design~="room"]:root:root .app-shell .online-entry .watch-list li { padding: 14px 16px; border: 0; border-radius: 18px; background: #f6f4f2; }
+[data-design~="room"]:root:root .app-shell .online-entry .watch-player strong { font-size: 24px; font-weight: 800; }
+[data-design~="room"]:root:root .app-shell .online-entry .watch-list button { min-height: 44px; border-color: transparent; background: #312d30; color: #fff; }
