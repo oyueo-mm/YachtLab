@@ -422,7 +422,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
     try {
       const ack = await c.command(action, versioned ? view.version : undefined);
       // A stale view is refreshed by the server automatically; no message needed.
-      if (!ack.ok && ack.error.code !== "STALE_VERSION") setError(ack.error.message);
+      if (!ack.ok && ack.error.code !== "STALE_VERSION") setError(ack.error.code === "TEAM_NEEDS_4" ? tr("2:2 팀전은 정확히 4명이 있어야 시작할 수 있어요.") : ack.error.message);
       return ack;
     } finally {
       setSending(false);

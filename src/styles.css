@@ -3036,3 +3036,5 @@ input[type="range"],
 .g13-total td, .g13-total th { font-weight: 800; }
 .g13-total td.win { color: var(--accent, #d33); }
 .g13-end { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
+.team-note { flex: 0 0 100%; margin: 0; font-size: .8em; opacity: .75; font-weight: 400; }
+.team-strip { flex-wrap: wrap; }
