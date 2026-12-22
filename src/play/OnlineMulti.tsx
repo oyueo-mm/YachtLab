@@ -7,7 +7,7 @@ import { ReviewUnavailable } from "../match-result/ReviewUnavailable";
 import type { ResultInput } from "../match-result/model";
 import { nearYacht, ScoreTotal } from "../ui/GameMoments";
 import { useRef, useState } from "react";
-import { Check, Crown, Dices, Flag, Play, RotateCcw, Timer, Wifi, WifiOff } from "lucide-react";
+import { Check, Crown, Dices, Flag, Play, RotateCcw, Timer, UsersRound, Wifi, WifiOff } from "lucide-react";
 import { categories, type Category } from "../engine";
 import type { MultiGame } from "../multi-engine";
 import "./multi-compact.css";
@@ -53,6 +53,8 @@ export function LobbyPanel(p: {
   onIntent?: (value: "ready" | "watch" | "idle") => void;
   onSettings: (mode: "turns" | "simultaneous", timeoutMs: number | null) => void;
   onTransfer: (to: string) => void;
+  /** FRIEND-ROOM-1 (lobby.capacity): the host changes how many players the room takes. */
+  onSeats?: (n: number) => void;
   onStart: () => void;
 }) {
   const lobby = p.lobby;
@@ -66,8 +68,14 @@ export function LobbyPanel(p: {
   const roster = p.players.filter((x) => !watching(x.playerId));
   const others = roster.filter((x) => x.playerId !== hostId);
   const allReady = others.every((x) => ready[x.playerId]);
-  const needReady = p.seats > 2 || (watchMode && roster.length !== p.players.length);
-  const canStart = roster.length >= (lobby?.minPlayers ?? 2) && (!needReady || allReady);
+  // FRIEND-ROOM-1: a server with `readyFree` starts with the connected participants (no ready step); older servers
+  // keep the ready rule they enforce.
+  const readyFree = !!lobby?.readyFree;
+  const needReady = !readyFree && (p.seats > 2 || (watchMode && roster.length !== p.players.length));
+  const starters = readyFree ? roster.filter((x) => p.online.includes(x.playerId)) : roster;
+  const away = readyFree ? roster.filter((x) => !p.online.includes(x.playerId)) : [];
+  const canStart = starters.length >= (lobby?.minPlayers ?? 2) && (!needReady || allReady);
+  const capacity = p.onSeats && lobby?.capacity ? lobby.capacity : null;
   const mine = intent?.[p.me] ?? "idle";
   const limits = settings.mode === "simultaneous" ? ROUND_LIMITS : TURN_LIMITS;
   return (
@@ -88,6 +96,8 @@ export function LobbyPanel(p: {
               </span>
             ) : watching(x.playerId) ? (
               <span className="online-tag watch">{tr("관전")}</span>
+            ) : readyFree ? (
+              !p.online.includes(x.playerId) && <span className="online-tag away">{tr("연결 끊김")}</span>
             ) : needReady || watchMode ? (
               <span className={"online-tag ready" + (ready[x.playerId] ? " on" : "")}>{ready[x.playerId] ? tr("준비 완료") : tr("준비 중")}</span>
             ) : null}
@@ -107,6 +117,16 @@ export function LobbyPanel(p: {
       </ul>
       <fieldset className="lobby-settings" disabled={!isHost || p.disabled}>
         <legend>{tr("경기 방식")}{isHost ? "" : tr(" (방장이 정해요)")}</legend>
+        {capacity && (
+          <label className="lobby-time lobby-size">
+            <UsersRound size={15} /> {tr("최대 인원")}
+            <select aria-label={tr("최대 인원")} value={String(p.seats)} onChange={(e) => p.onSeats!(Number(e.target.value))}>
+              {Array.from({ length: capacity.max - capacity.min + 1 }, (_, i) => capacity.min + i).map((n) => (
+                <option key={n} value={String(n)}>{tr("{n}명", { n })}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="segmented-choice" role="radiogroup" aria-label={tr("진행 방식")}>
           {(
             [
@@ -149,13 +169,16 @@ export function LobbyPanel(p: {
           <button type="button" className={mine === "watch" ? "primary" : "secondary"} aria-pressed={mine === "watch"} disabled={p.disabled} onClick={() => p.onIntent!(mine === "watch" ? "idle" : "watch")} data-intent-watch>
             {mine === "watch" ? tr("관전 취소") : tr("이번 경기 관전")}
           </button>
-          <p className="lobby-note">{tr("관전을 고르면 참가 인원·준비 조건에서 빠지고, 점수·보상·전적이 기록되지 않아요. 참가자가 최소")} {lobby?.minPlayers ?? 2}{tr("명이어야 시작해요.")}</p>
+          <p className="lobby-note">{readyFree ? tr("관전을 고르면 참가 인원에서 빠지고, 점수·보상·전적이 기록되지 않아요. 참가자가 최소") : tr("관전을 고르면 참가 인원·준비 조건에서 빠지고, 점수·보상·전적이 기록되지 않아요. 참가자가 최소")} {lobby?.minPlayers ?? 2}{tr("명이어야 시작해요.")}</p>
         </div>
       )}
       {isHost ? (
-        <button type="button" className="primary online-start" disabled={!canStart || p.disabled} onClick={p.onStart}>
-          <Play size={17} /> {tr("게임 시작")}{needReady && !allReady ? tr(" (모두 준비하면)") : ""}
-        </button>
+        <>
+          <button type="button" className="primary online-start" disabled={!canStart || p.disabled} onClick={p.onStart}>
+            <Play size={17} /> {tr("게임 시작")}{needReady && !allReady ? tr(" (모두 준비하면)") : ""}
+          </button>
+          {away.length > 0 && <p className="lobby-note lobby-away" role="status">{tr("연결이 끊긴 사람은 이번 경기를 관전해요: {names}", { names: away.map((x) => x.name).join(", ") })}</p>}
+        </>
       ) : watchMode && needReady ? null : needReady ? (
         <button type="button" className={ready[p.me] ? "secondary online-start" : "primary online-start"} disabled={p.disabled} onClick={() => p.onReady(!ready[p.me])} aria-pressed={!!ready[p.me]}>
           <Check size={17} /> {ready[p.me] ? tr("준비 취소") : tr("준비 완료")}
