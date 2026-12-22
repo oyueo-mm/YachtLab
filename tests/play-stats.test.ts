@@ -272,7 +272,7 @@ describe("device queue", () => {
   it("counts a browser's first finished game once, from a device boolean only", async () => {
     const m = await load();
     m.setServerEnabled(true);
-    const fin = { mode: "solo", players: 1, outcome: "-" as const, startedAt: t0 - 60000, cards: [], scores: [100] };
+    const fin = { mode: "solo" as const, players: 1, outcome: "-" as const, startedAt: t0 - 60000, cards: [], scores: [100] };
     m.trackFinish(fin, t0);
     m.trackFinish(fin, t0 + 1000);
     const st = JSON.parse(store.get("yachtlab.playstats.v1")!);
