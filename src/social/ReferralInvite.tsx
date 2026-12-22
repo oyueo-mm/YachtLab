@@ -5,6 +5,7 @@ import { eligibilityNote, invitedNote, inviteHeadline, inviteeTiming, shareMessa
 import { tr } from "../i18n/tm";
 import "./referral-invite.css";
 
+import { localeTag } from "../i18n/locale";
 /**
  * REFERRAL-1 invite for NEW players, on the friends screen (moved from the rewards page, D-1505). Not the friend code: the friend code adds a
  * friend; this link brings a new player in. The code, numbers and my own invited state come from the server (GET /api/me/referral); the
@@ -66,7 +67,7 @@ export default function ReferralInvite({ server }: { server: string }) {
         <p className="econ-note">{head.note}</p>
         {head.pays && <p className="econ-note">{inviteeTiming(view.inviteeCoins)}</p>}
         <p className="econ-note">{tr("오늘 {p0}명 · 전체 {p1}명 더 보상을 받을 수 있어요.", { p0: left.today, p1: left.total })}</p>
-        {view.stats.paidCount > 0 && <small>{tr("보상 받은 초대 {p0}명 · {p1}코인", { p0: view.stats.paidCount, p1: view.stats.paidCoins.toLocaleString() })}</small>}
+        {view.stats.paidCount > 0 && <small>{tr("보상 받은 초대 {p0}명 · {p1}코인", { p0: view.stats.paidCount, p1: view.stats.paidCoins.toLocaleString(localeTag()) })}</small>}
         <small>{tr("친구 추가에 쓰는 친구 코드와는 달라요. 이 링크는 아직 가입하지 않은 친구를 초대해요.")}</small>
       </details>
     </section>
