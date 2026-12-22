@@ -269,6 +269,18 @@ describe("device queue", () => {
     expect(d2["cosmetic.equip|board.volcano|on"]).toBe(1);
     expect(d2["cosmetic.equip|emote.x|on"]).toBeUndefined();
   });
+  it("counts a browser's first finished game once, from a device boolean only", async () => {
+    const m = await load();
+    m.setServerEnabled(true);
+    const fin = { mode: "solo", players: 1, outcome: "-" as const, startedAt: t0 - 60000, cards: [], scores: [100] };
+    m.trackFinish(fin, t0);
+    m.trackFinish(fin, t0 + 1000);
+    const st = JSON.parse(store.get("yachtlab.playstats.v1")!);
+    expect(st.pending[kstDay(t0)]["feature|game.first.finish|guest"]).toBe(1);
+    expect(st.pending[kstDay(t0)]["game.finish|solo|1|-|-|guest"]).toBe(2);
+    expect(st.finishedFirst).toBe(true);
+    expect(validKey("feature|game.first.finish|guest")).toBe(true);
+  });
   it("keeps only opaque registry codes for campaign and creative (GROWTH-ANALYTICS-2)", () => {
     expect(idPart("C001", CAMPAIGN_ID)).toBe("c001");
     expect(idPart("k012", CREATIVE_ID)).toBe("k012");
