@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { FILE_LINE_GUARDS, GUARDED, authRegions, PAYOUT_CODE, POLICY_SWITCHES, RELEASE_CONTROLS, additiveMigration, configChange, deployedCommit, destructiveStorageLine, planRelease, releaseRun, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
+import { FILE_LINE_GUARDS, GUARDED, authRegions, PAYOUT_CODE, POLICY_SWITCHES, RELEASE_CONTROLS, additiveMigration, configChange, deployedCommit, destructiveStorageLine, planRelease, releaseRun, tomlVars, workerInputs } from "../scripts/ci/worker-release-plan.mjs";
 // @ts-expect-error plain ESM script without types
 import { releaseLock, reconcilable, diagnoseLock, LockReadError, LOCK_STEP, MAX_PAGES, PER_PAGE } from "../scripts/ci/worker-release-lock.mjs";
 // @ts-expect-error plain ESM script without types
@@ -405,7 +405,6 @@ describe("policy gate (D-143)", () => {
     expect(plan("const unrelated = 1;")).toMatchObject({ kind: "auto" });
   });
   it("D-1478: the shipped wrangler PLAY_STATS value never rides the automatic path without owner approval evidence", async () => {
-    const { tomlVars } = await import("../scripts/ci/worker-release-plan.mjs");
     const shipped = tomlVars(readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8"));
     const real = JSON.parse(readFileSync(join(ROOT, LEDGER), "utf8"));
     expect(ledgerProblems(real)).toEqual([]);
