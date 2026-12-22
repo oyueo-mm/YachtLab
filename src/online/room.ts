@@ -526,7 +526,7 @@ export class OnlineRoom {
   private apply(playerId: string, raw: unknown): CommandResult {
     if (this.state.log.length >= ROOM_LIMITS.maxEvents)
       return { ok: false, error: { code: "INVALID_COMMAND", message: "이 방의 기록 한도에 도달했습니다." } };
-    const parsed = parseCommand(raw, playerId);
+    const parsed = parseCommand(raw, playerId, this.state.rules);
     if (!parsed.ok) return parsed;
     return applyCommand(this.state, parsed.command, { now: this.deps.now(), dice: this.dice });
   }
