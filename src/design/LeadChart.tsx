@@ -78,7 +78,10 @@ function GapPlot({ points, order, you, names }: { points: readonly Round[]; orde
   const [picked, setPicked] = useState<number | null>(null);
   const last = points.length, at = picked ?? last;
   const best = points.map((p) => Math.max(...order.map((id) => p.totals[id] ?? 0)));
-  const ids = you ? [you, ...order.filter((id) => id !== you)] : order;
+  // Four lines at most: a bigger room shows this player and whoever finished best among the others.
+  const end = points[last - 1].totals;
+  const others = order.filter((id) => id !== you), kept = [...others].sort((a, b) => (end[b] ?? 0) - (end[a] ?? 0)).slice(0, you ? 3 : 4);
+  const ids = [...(you ? [you] : []), ...others.filter((id) => kept.includes(id))];
   const lines = ids.map((id, i) => ({ id, tone: i, gaps: [0, ...points.map((p, r) => (p.totals[id] ?? 0) - best[r])] }));
   const span = Math.max(10, ...lines.flatMap((l) => l.gaps.map(Math.abs)));
   const top = (gap: number) => 5 + (-gap / span) * 90;

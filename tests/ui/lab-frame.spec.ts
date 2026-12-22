@@ -195,6 +195,10 @@ test("final B: with three or four players everybody has a line that ends at thei
     await plot.dispatchEvent("pointerdown", { clientX: box.x + 1, clientY: box.y + 5 });
     await expect(chart.locator("output")).toHaveText("1라운드");
   }
+  // A bigger room: this player, though last, and the three best of the others.
+  await page.goto(`?design=${FINAL}${OFFLINE}&scene=six#home`);
+  await expect(page.locator(".gap-names em")).toHaveText(["Harbor", "Pilot", "Marina", "Captain"]);
+  await expect(page.locator(".gaps polyline")).toHaveCount(4);
 });
 
 test("final B: a phone shows every shop category at once, each one a finger wide", async ({ page }) => {
