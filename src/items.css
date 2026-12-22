@@ -1214,9 +1214,12 @@
   .app-shell.shell-game .page-play .game-board {
     min-height: clamp(430px, calc(100dvh - 170px), 960px);
   }
+  /* QUICK-POPUP-1 follow-up (OWNER 12-21: the rolling area is too short on a wide PC): the reaction row is one button now and the room
+     tools are one slim row, so what sits under the board needs ≈ 164px, not 254px. 100dvh − 240px leaves ≈ 64px of air at the bottom
+     (1920×1080: board 840 instead of 750; below ~870px of height the floors in table-v4.css still win, so those screens are unchanged). */
   .app-shell.shell-game .page-online-room .game-board,
   .app-shell.shell-game .page-spectate .game-board {
-    min-height: clamp(380px, calc(100dvh - 330px), 880px);
+    min-height: clamp(380px, calc(100dvh - 240px), 960px);
   }
 }
 @media (min-width: 761px) and (max-height: 520px) {

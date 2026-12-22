@@ -81,7 +81,7 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
     // Async stills (FX-1): requested once the card is on screen; the 2D image stays until then.
     if (!seen || !provider?.thumbnailAsync) return;
     let alive = true;
-    provider.thumbnailAsync(item, level, px).then((url) => alive && url && setStill(url)).catch(() => {});
+    provider.thumbnailAsync(item, level, px, () => !alive).then((url) => alive && url && setStill(url)).catch(() => {});
     return () => { alive = false; };
   }, [seen, provider, item.id, level, px]);
   // ART-NEXT-GENERATION-1 §5.3: a redrawn board's card shows its build-time still (the real WebGL2 scene at Lv.1), not the older CSS picture.

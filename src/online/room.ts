@@ -75,13 +75,14 @@ import { MAX_PLAYERS, ROUND_LIMITS, TURN_LIMITS } from "./wire";
 
 const SAVE_FAILED = "서버에서 저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
 export { MAX_PLAYERS, ROUND_LIMITS, TURN_LIMITS };
-export type RoomSettings = { mode: "turns" | "simultaneous"; timeoutMs: number | null };
+export type RoomSettings = { mode: "turns" | "simultaneous"; timeoutMs: number | null; /** 2:2 팀전: 4인 방·순서대로 진행에서만. 점수 계산은 개인 그대로이고 팀 합산은 화면이 한다. */ team?: boolean };
 
 export function parseRoomSettings(value: unknown): RoomSettings | null {
   if (!isRecord(value)) return null;
   const { mode, timeoutMs } = value;
+  const team = (value as Record<string, unknown>).team === true;
   if (mode === "simultaneous" && typeof timeoutMs === "number" && ROUND_LIMITS.includes(timeoutMs)) return { mode, timeoutMs };
-  if (mode === "turns" && (timeoutMs === null || typeof timeoutMs === "number") && TURN_LIMITS.includes(timeoutMs)) return { mode, timeoutMs };
+  if (mode === "turns" && (timeoutMs === null || typeof timeoutMs === "number") && TURN_LIMITS.includes(timeoutMs)) return { mode, timeoutMs, ...(team ? { team } : {}) };
   return null;
 }
 
@@ -962,6 +963,8 @@ export class OnlineRoom {
       const away = this.state.players.filter((p) => !watching.has(p.playerId) && !online.has(p.playerId));
       return nack("NOT_ENOUGH_PLAYERS", !away.length && watching.size ? "참가하는 사람이 최소 2명이어야 해요. 관전을 고른 사람은 인원에 들어가지 않아요." : "최소 2명이 필요해요.");
     }
+    // 2:2 team mode counts the players actually starting: exactly 4 (the setting is kept while people come and go).
+    if (this.settings().team && players.length !== 4) return nack("TEAM_NEEDS_4", "Team mode needs exactly 4 players.");
     // Larger matches cost more of the shared daily budget (about one unit per two players; the room
     // creation already used one for the first match; a match started from the lobby again pays its own).
     const extra = this.matchNumber > 1 ? Math.max(1, Math.ceil(players.length / 2)) : Math.ceil(players.length / 2) - 1;

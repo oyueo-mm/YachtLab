@@ -97,12 +97,12 @@ test("모바일: 미리보기 페이지가 가로로 넘치지 않고 채팅 버
   expect(small).toBe(0);
 });
 
-test("더보기 팝업: 보내면 의미에 맞는 움직임으로 표시된다(등급 묶음 없음, 미리보기 전송 없음)", async ({ page }) => {
+test("빠른 반응 팝업: 보내면 의미에 맞는 움직임으로 표시된다(등급 묶음 없음, 미리보기 전송 없음)", async ({ page }) => {
   await withMotion(page);
   await open(page);
   const stage = page.getByTestId("dock-stage");
-  await stage.getByRole("button", { name: /^더보기/ }).click();
-  const sheet = stage.getByRole("dialog", { name: "더보기", exact: true });
+  await stage.getByRole("button", { name: /^빠른 반응/ }).click();
+  const sheet = stage.getByRole("dialog", { name: "빠른 반응", exact: true });
   await expect(sheet).toBeVisible();
   await expect(sheet.locator(".social-tier")).toHaveCount(0); // SOCIAL-UX-3: no rarity groups in the match
   expect(await sheet.locator(".quick-popup-grid button").evaluateAll((b) => b.filter((x) => x.getBoundingClientRect().height < 36).length)).toBe(0);

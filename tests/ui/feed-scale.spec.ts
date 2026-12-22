@@ -1,5 +1,5 @@
 import { returningVisitorState } from "./visitor";
-import { nick, lobbyConnected } from "./helpers";
+import { nick, quickFirstEmote, lobbyConnected } from "./helpers";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 
@@ -50,7 +50,7 @@ test("4인 PC: 동시에 보낸 이모티콘·채팅이 64~80px / 14~16px로 겹
   const all = [host, ...guests];
   for (const p of all) await expect(p.locator(".game-board .multi-seat")).toHaveCount(4);
   // everyone sends an emote at once (the viewer sees every other seat's feed that is on its chips)
-  await Promise.all(all.map((p) => p.locator(".quick-cell.is-emote").first().click()));
+  await Promise.all(all.map((p) => quickFirstEmote(p)));
   const emotes = host.locator(".anchored-feed .feed-msg.emote .emote-glyph");
   await expect.poll(() => emotes.count(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
   await host.waitForTimeout(150);
@@ -69,7 +69,7 @@ test("4인 PC: 동시에 보낸 이모티콘·채팅이 64~80px / 14~16px로 겹
   // a smaller window: still 64–80 px, inside the board, the page does not scroll sideways
   await host.waitForTimeout(4600);
   await host.setViewportSize({ width: 900, height: 700 });
-  await Promise.all(all.map((p) => p.locator(".quick-cell.is-emote").first().click()));
+  await Promise.all(all.map((p) => quickFirstEmote(p)));
   await expect.poll(() => emotes.count(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
   await host.waitForTimeout(150);
   const r2 = await read();

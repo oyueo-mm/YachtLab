@@ -4,14 +4,15 @@
   "goal": "OWNER 12-22 지시서 §4: 친구 닉네임 변경 즉시 반영, 친구 방 2~4인 동적 인원(같은 방·코드 유지), 친구 대전 준비 절차 제거(방장 바로 시작, 연결·중복 시작·인원 서버 검증 유지)",
   "cycle": "OWNER-12-22",
   "track": "온라인·소셜",
-  "status": "review",
+  "status": "in_progress",
   "thread": "Make friend rooms flexible and faster",
   "branch": "claude/project-thread-s90lj2",
   "prs": [
-    787
+    787,
+    797
   ],
   "head": null,
-  "last_success_step": "1단계 #787 병합(main dbf7a066), 2·3단계 구현·단위·온라인 브라우저 시험 통과",
+  "last_success_step": "#797 병합(main 8c34c0f6), 사이트 배포 성공. Worker 자동 배포는 보호 줄 변경으로 멈춤 → 후속 PR로 줄 분리",
   "tests": [
     {
       "name": "npx vitest run (전체)",
@@ -31,9 +32,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "2·3단계 PR: 독립 검증(high, 온라인 방 상태)·병합·Pages+Worker 자동 배포·운영 기술 확인(/api/features dynamicRooms, 대기실 인원 변경·준비 없이 시작)",
-    "1단계 #787 운영 기술 확인(Worker 배포 뒤 친구 목록 이름 반영)",
-    "팀전 스레드: 대기실 팀전 토글은 p.seats(최대 인원) 대신 참가 인원으로 판단(공유함)"
+    "후속 PR(보호 줄 분리): CI·검증·병합 → Worker 자동 배포 → /api/features dynamicRooms true·대기실 인원 변경·준비 없이 시작 운영 기술 확인",
+    "팀전 스레드: 대기실 팀전 토글은 참가 인원 기준(공유함)"
   ],
   "decisions": [
     {
@@ -70,6 +70,11 @@
       "what": "서버 오류 문구는 새 한글 문구를 늘리지 않고 기존 문구를 재사용(끊긴 사람 이름은 대기실 화면이 표시)",
       "why": "LANG-1 하드코딩 한글 기준선",
       "ref": "scripts/i18n/check-hardcoded-hangul.mjs"
+    },
+    {
+      "what": "Worker 자동 배포가 멈춘 원인(/api/features 한 줄에 auth·ECONOMY가 함께 있는 보호 줄에 플래그를 붙임)을 줄 분리로 해결, 수동 승인을 요청하지 않음",
+      "why": "보호 줄 내용은 승인된 배포와 같아지고 새 줄은 인증·정책 값이 없음(worker-release-plan 7a6d5d0c..HEAD = auto). 같은 파일의 PLAY_STATS 줄 분리 선례",
+      "ref": "worker/src/index.ts features"
     }
   ],
   "approvals": [
@@ -79,8 +84,7 @@
     }
   ],
   "next_steps": [
-    "2·3단계 PR 독립 검증 요청",
-    "병합·배포 뒤 운영 기술 확인"
+    "후속 PR 병합 뒤 Worker 배포·운영 기술 확인"
   ],
   "model_assignment": {
     "tier": "deep",
@@ -93,5 +97,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-22T00:55:00Z"
+  "updated_at": "2026-12-22T07:03:45Z"
 }
