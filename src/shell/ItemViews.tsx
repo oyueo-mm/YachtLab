@@ -25,6 +25,8 @@ import { ExperienceStage } from "./shop/ExperienceStage";
 // INT-1 (UI-2 §6.4): dice cards upgrade to FX-1 static 3D stills (one shared offscreen renderer).
 import "./shop/fx1-stills";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * Item visuals for the shop and the inventory (E/F/G, 2026-11-25).
@@ -156,7 +158,7 @@ function lookWith(item: ItemDef, level: number, equipped?: PublicLook | null): P
 }
 
 /** Sample lines for the bubble preview: one calm, one cheering, one questioning (never the live catalog). */
-const BUBBLE_LINES = [tr("안녕하세요!"), tr("대단해요!"), tr("정말요?")].map((text, i) => ({ id: "chat.hello", item: { id: "preview.line." + i, kind: "chat" as const, text, label: text, tier: "basic" as const, style: "default" as const } }));
+const BUBBLE_LINES = live(() => ([tr("안녕하세요!"), tr("대단해요!"), tr("정말요?")].map((text, i) => ({ id: "chat.hello", item: { id: "preview.line." + i, kind: "chat" as const, text, label: text, tier: "basic" as const, style: "default" as const } }))));
 
 
 /**
@@ -382,10 +384,10 @@ export function ItemStage({ item, level, name = tr("내 닉네임"), partnerId, 
 }
 
 /** Short words for levels that have no own description (boards and emotes share one ladder). */
-const LEVEL_FALLBACK: Partial<Record<ItemDef["category"], readonly string[]>> = {
+const LEVEL_FALLBACK: Partial<Record<ItemDef["category"], readonly string[]>> = live(() => ({
   board: [tr("정적 표면"), tr("움직이는 조명"), tr("굴림·킵·족보 반응")],
   emote: [tr("기본 이모티콘"), tr("애니메이션"), tr("강화 애니메이션과 빛")],
-};
+}));
 
 /**
  * Level picker for upgradable items, right under the preview: compact Lv.1~3 tabs and the chosen level's

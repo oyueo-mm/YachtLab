@@ -5,6 +5,8 @@ import "./engagement.css";
 import "./suggestions.css";
 import { MODES, PAGES, REPRO_LABEL, cleanErrorCode, collectRepro, type Repro } from "./repro";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * FEEDBACK-1 서비스 제안 (`#suggestions`). Moved out of EngagementPages.tsx (NEXT-2 FEEDBACK, ADMIN-2 plan §6:
@@ -13,8 +15,8 @@ import { tr } from "../i18n/tm";
  * Stored-XSS rule (SEC-1): every user or admin text is rendered as a React TEXT node. There is no raw-HTML
  * injection anywhere, no Markdown, and links in posts are shown as plain text (never anchors).
  */
-const CATEGORY = { feature: tr("신규 기능 제안"), uiux: tr("UI/UX 개선"), bug: tr("버그 제보"), item: tr("상품·연출 제안"), mode: "게임 규칙·모드 제안", etc: tr("기타 건의"), security: tr("보안 취약점 제보(비공개)"), privacy: tr("개인정보·민감 문의(비공개)") } as const;
-const STATUS = { received: tr("접수"), reviewing: tr("검토 중"), adopted: tr("채택"), in_progress: tr("개발 중"), done: tr("반영 완료"), on_hold: tr("보류"), declined: tr("미채택") } as const;
+const CATEGORY = live(() => ({ feature: tr("신규 기능 제안"), uiux: tr("UI/UX 개선"), bug: tr("버그 제보"), item: tr("상품·연출 제안"), mode: "게임 규칙·모드 제안", etc: tr("기타 건의"), security: tr("보안 취약점 제보(비공개)"), privacy: tr("개인정보·민감 문의(비공개)") } as const));
+const STATUS = live(() => ({ received: tr("접수"), reviewing: tr("검토 중"), adopted: tr("채택"), in_progress: tr("개발 중"), done: tr("반영 완료"), on_hold: tr("보류"), declined: tr("미채택") } as const));
 type Cat = keyof typeof CATEGORY;
 type Suggestion = { id: string; category: Cat; title: string; body?: string; status: keyof typeof STATUS; votes: number; voted?: boolean; mine?: boolean; author: string; private: boolean; createdAt: number; answer: string | null; answeredAt: number | null; credit?: boolean; repro?: Repro };
 const date = (t: number | null) => (t ? new Date(t).toLocaleDateString(localeTag()) : "");

@@ -6,6 +6,7 @@ import { getLocale } from "./i18n/locale";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import LiveLocale from "./i18n/LiveLocale";
 import "./ui/layout-base.css";
 import "./ui/tokens.css";
 import "./styles.css";
@@ -72,7 +73,7 @@ if (labBoot) {
         </p>
       ) : (
         <React.StrictMode>
-          <App />
+          <LiveLocale render={() => <App />} />
         </React.StrictMode>
       ),
     );
@@ -108,7 +109,7 @@ void preboot().then(() => {
   }
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      <App />
+      <LiveLocale render={() => <App />} />
     </React.StrictMode>,
   );
 });

@@ -12,8 +12,10 @@ import { t } from "../i18n";
 import { Scoreboard } from "../Scoreboard";
 import { Spotlight } from "../ui/Spotlight";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
 
-const steps = [
+
+const steps = live(() => ([
   { kind: "roll", values: [6, 6, 3, 2, 1], text: tr("굴려요") },
   { kind: "keep", id: 0, text: tr("킵해요") },
   { kind: "keep", id: 1, text: tr("하나 더 킵해요") },
@@ -23,7 +25,7 @@ const steps = [
   { kind: "keep", id: 2, text: tr("6이 늘었어요, 킵해요") },
   { kind: "roll", values: [6, 6, 6, 6, 2], text: tr("마지막 굴림이에요") },
   { kind: "score", text: tr("헥사 24점, 눌러 기록해요") },
-] as const;
+] as const));
 
 /**
  * The guided first turn (roll, keep, release, re-roll, score). `lesson` embeds it as one page of the rules

@@ -17,6 +17,8 @@ import { COLLECTION5_KO as C5 } from "../i18n/collection5-ko";
 import { COLLECTION7_KO as C7 } from "../i18n/collection7-ko";
 import { COLLECTION2_KO as C2 } from "../i18n/collection2-ko";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 export type FxShape =
   | "dot" | "glow" | "spark" | "ember" | "flame" | "smoke" | "crystal" | "snow" | "star" | "petal" | "leaf"
   | "heart" | "bubble" | "flake" | "shard" | "prism" | "chip" | "flower" | "glitch" | "drop" | "note" | "cloud";
@@ -64,7 +66,7 @@ const e = (shape: FxShape, colors: string[], n: number, o: Partial<Emitter> = {}
 });
 const ring = (color: string, radius: number, o: Partial<Ring> = {}): Ring => ({ color, radius, width: 2, life: 0.55, ...o });
 
-export const DICE_FX: Record<string, DiceFxProfile> = {
+export const DICE_FX: Record<string, DiceFxProfile> = live(() => ({
   "dice.mint": {
     lv2: tr("민트 거품이 피어올라요"), lv3: tr("착지하면 거품이 톡 터져요"),
     trail: [e("bubble", ["#c9f4e3", "#9de0c6", "#ffffff"], 1, { gravity: -60, speed: [4, 14], life: [0.5, 0.8], size: [2.5, 5] })],
@@ -377,7 +379,7 @@ export const DICE_FX: Record<string, DiceFxProfile> = {
     land: { burst: [e("drop", ["#15120f", "#1d1c1a", "#55534f"], 8, { speed: [30, 80], gravity: 180, life: [0.4, 0.7], size: [2, 4] }), e("smoke", ["#8e8c86"], 3, { speed: [4, 12], grow: 2.4, alpha: 0.3, size: [6, 10], life: [0.8, 1.2] })], ring: [ring("#15120f", 24, { width: 2.5, life: 0.7 }), ring("#55534f", 38, { delay: 0.12, width: 1.4, life: 0.9 })] },
     sound: "whoosh",
   },
-};
+}));
 
 /** Profile for a dice item (null for the basic die and unknown ids). */
 export const diceFx = (id: string | undefined | null): DiceFxProfile | null => (id ? DICE_FX[id] ?? null : null);

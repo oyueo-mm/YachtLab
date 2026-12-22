@@ -20,6 +20,8 @@ import type { MultiGame } from "../multi-engine";
 import type { DailyStep, DailyView } from "./game";
 import { DailyError, type AttemptView } from "./client";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * One daily game (공식 도전 / 같은 날 연습 / 지난 도전). The page gives a driver; the screen never computes
@@ -30,7 +32,7 @@ import { tr } from "../i18n/tm";
 export type GameMode = "official" | "practice" | "archive" | "challenge" | "extra1" | "extra2";
 export type Driver = { mode: GameMode; date: string; step(seq: number, step: DailyStep): Promise<{ attempt: Pick<AttemptView, "status" | "ranked" | "state"> }> };
 
-const MODE_LABEL: Record<GameMode, string> = { official: tr("공식 기록"), extra1: tr("추가 도전 1 · 최고 기록"), extra2: tr("추가 도전 2 · 최고 기록"), practice: tr("연습 · 기록 안 됨"), archive: tr("지난 도전 · 이 기기 연습"), challenge: tr("도전장 · 기록 안 됨") };
+const MODE_LABEL: Record<GameMode, string> = live(() => ({ official: tr("공식 기록"), extra1: tr("추가 도전 1 · 최고 기록"), extra2: tr("추가 도전 2 · 최고 기록"), practice: tr("연습 · 기록 안 됨"), archive: tr("지난 도전 · 이 기기 연습"), challenge: tr("도전장 · 기록 안 됨") }));
 
 export default function DailyGame({ driver, initial, name, onFinished, onExit }: {
   driver: Driver;

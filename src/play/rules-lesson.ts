@@ -1,6 +1,8 @@
 import { available, categories, score, upper, type Card, type Category } from "../engine";
 import { comboDiceIds } from "../combo";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * RULES-TUTORIAL-2: the content of the rules lesson. Every score, "does it fit" decision and highlighted die comes from
@@ -29,7 +31,7 @@ export function calc(values: number[], category: Category): string {
 export type Example = { dice: number[]; note: string };
 export type LowerLesson = { category: LowerCategory; rule: string; fits: Example[]; fails: Example[] };
 
-export const LOWER_LESSONS: LowerLesson[] = [
+export const LOWER_LESSONS: LowerLesson[] = live(() => ([
   {
     category: "choice",
     rule: tr("조건 없이 주사위 5개의 눈을 모두 더해요."),
@@ -81,30 +83,30 @@ export const LOWER_LESSONS: LowerLesson[] = [
     fits: [{ dice: [4, 4, 4, 4, 4], note: tr("가장 높은 점수예요.") }],
     fails: [{ dice: [4, 4, 4, 4, 2], note: tr("4개뿐이에요. 포커로는 기록할 수 있어요.") }],
   },
-];
+]));
 
 /** Stage 2: the roll the upper-section lesson explains. */
 export const UPPER_DEMO = [6, 2, 6, 3, 6];
 
 /** Stage 4: which categories fit a roll. The answer is whatever the engine scores above 0. */
 export type JudgeQuestion = { dice: number[]; options: LowerCategory[]; tip: string };
-export const JUDGE: JudgeQuestion[] = [
+export const JUDGE: JudgeQuestion[] = live(() => ([
   { dice: [2, 3, 4, 5, 6], options: ["choice", "small", "large", "yacht"], tip: tr("이어진 5개는 스몰과 라지 모두 성립해요. 초이스는 늘 성립해요.") },
   { dice: [3, 3, 3, 6, 6], options: ["choice", "four", "full", "yacht"], tip: tr("3개와 2개가 있으니 풀 하우스, 합계는 초이스로도 기록돼요.") },
   { dice: [5, 5, 5, 5, 5], options: ["choice", "four", "full", "yacht"], tip: tr("5개가 같으면 요트와 포커가 성립해요. 풀 하우스는 아니에요.") },
   { dice: [1, 2, 3, 4, 6], options: ["choice", "small", "large", "full"], tip: tr("1-2-3-4가 이어지니 스몰이에요. 라지에는 한 개가 모자라요.") },
   { dice: [2, 2, 5, 5, 6], options: ["choice", "four", "full", "small"], tip: tr("같은 눈 2개씩은 풀 하우스가 아니에요. 지금은 초이스만 성립해요.") },
-];
+]));
 export const fitting = (q: JudgeQuestion) => q.options.filter((category) => score(q.dice, category) > 0);
 
-export const WHY_NOT: Record<LowerCategory, string> = {
+export const WHY_NOT: Record<LowerCategory, string> = live(() => ({
   choice: tr("항상 성립해요."),
   four: tr("같은 눈이 4개 이상 필요해요."),
   full: tr("같은 눈 3개와 다른 같은 눈 2개가 필요해요."),
   small: tr("이어지는 눈 4개가 필요해요."),
   large: tr("이어지는 눈 5개가 필요해요."),
   yacht: tr("5개가 모두 같아야 해요."),
-};
+}));
 
 /** Stage 5: situations where the sheet matters. */
 export type SheetQuestion = {
@@ -120,11 +122,11 @@ export type SheetQuestion = {
   hint?: string;
   showUpper?: boolean;
 };
-export const SHEET: SheetQuestion[] = [
+export const SHEET: SheetQuestion[] = live(() => ([
   { id: "once", prompt: tr("요트는 이미 적었어요. 다섯 개가 모두 6이에요."), dice: [6, 6, 6, 6, 6], filled: { yacht: 50 }, options: ["yacht", "sixes", "four"], hint: tr("이미 적은 칸이거나 더 낮은 점수예요. 아직 비어 있는 칸 중 가장 높은 점수를 찾아요."), tip: tr("한 칸은 한 번만 쓸 수 있어요. 이미 쓴 요트 대신 헥사·초이스·포커 30점에 적어요.") },
   { id: "zero", prompt: tr("점수가 나는 칸이 없어요. 0점을 어디에 적을까요?"), dice: [1, 2, 2, 4, 6], filled: { aces: 3, deuces: 6, threes: 9, fours: 12, fives: 15, sixes: 18, choice: 20, small: 15, full: 21 }, options: ["four", "large", "yacht"], answer: ["yacht"], hint: tr("그 칸은 앞으로 점수를 낼 수 있어요. 점수가 날 가능성이 낮은 칸에 0점을 버려요."), tip: tr("맞는 족보가 없어도 한 칸에는 적어야 해요. 0점은 앞으로 만들기 가장 어려운 요트에 적어요.") },
   { id: "bonus", prompt: tr("지금 초이스가 20점으로 가장 높아요. 어디에 적을까요?"), dice: [5, 5, 5, 2, 3], filled: { aces: 3, deuces: 6, threes: 9, fours: 12 }, options: ["fives", "choice", "sixes"], answer: ["fives"], hint: tr("지금은 높아 보여도 상단 63점 보너스(+35)를 놓칠 수 있어요. 상단 칸을 눈 3개씩 채우는 쪽이 이득이에요."), showUpper: true, tip: tr("펜타 15점을 적으면 헥사 3개(18점)만 더해도 63점이에요. 점수가 낮아도 보너스를 노려 적는 게 이득이에요.") },
-];
+]));
 export const isOpen = (q: Pick<SheetQuestion, "filled">, category: Category) => available(q.filled).includes(category);
 export function acceptedAnswers(q: SheetQuestion): Category[] {
   const open = available(q.filled);

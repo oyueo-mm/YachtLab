@@ -8,6 +8,8 @@ import { decideStatsConsent, deferStatsConsent, deferred } from "../shell/StatsC
 import { LEGAL_VISIBLE } from "../legal/release";
 import { clearLessonStep, saveLessonStep, savedLessonStep, type TutorialOutcome } from "./tutorial-progress";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * ONBOARDING-2 (D-470~D-474): the rules lesson for players new to Yacht Dice.
@@ -52,7 +54,7 @@ export function ServiceTiles() {
  * RULES-TUTORIAL-2 (OWNER 12-22): the lesson teaches the rules, not the buttons. Stage numbers are also the analytics
  * step numbers (`trackTutorialStep`): 0 welcome · 1 goal · 2 upper · 3 lower · 4 judge · 5 practice · 6 finish.
  */
-export const LESSON_STAGES = [tr("게임 목표"), tr("상단 족보"), tr("하단 족보"), tr("족보 판단"), tr("실전 판단"), tr("정리")] as const;
+export const LESSON_STAGES = live(() => ([tr("게임 목표"), tr("상단 족보"), tr("하단 족보"), tr("족보 판단"), tr("실전 판단"), tr("정리")] as const));
 const STAGE_COUNT = LESSON_STAGES.length;
 const REACHED_KEY = "yachtlab.onboarding-reached.v1";
 

@@ -30,10 +30,12 @@ import { APPEAR_S, STAGE_MS } from "./draw/reveal3d/reveal-plan";
 import "./draw/draw-stage.css";
 import "./draw/draw-ux3.css";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /** `cost`: the draw cost shown when the player confirmed (PRICE-SNAP: quoted as is, never re-read at send time). */
 type Pending = { pool: DrawPool; requestId: string; cost?: number };
-const format = new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
+const format = live(() => (new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" })));
 const order = [0, 1, 2, 3, 4];
 /** GACHA-FUN-1 C: a 10-draw is ten ordinary single draws (same price, odds and refund), sent one after another. */
 const BATCH = 10;

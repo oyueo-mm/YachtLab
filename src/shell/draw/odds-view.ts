@@ -1,7 +1,9 @@
-import { localeTag } from "../../i18n/locale";
+import { getLocaleVersion, localeTag } from "../../i18n/locale";
 import { itemById } from "../../economy/live/catalog";
 import { HANDS, drawOdds, enumerateDrawHands, mergedSeasonsAt, type DrawHand, type DrawPool, type DrawTier } from "../../economy/live/draw";
 import { tr } from "../../i18n/tm";
+import { live } from "../../i18n/live";
+
 
 /**
  * What the draw screen shows about odds (DRAW-UI, D-270). Everything is read from `drawOdds(pool)`, the
@@ -22,6 +24,7 @@ export const HAND_PRIORITY: readonly DrawHand[] = ["yacht", "large", "four", "fu
 
 let handCounts: Record<DrawHand, number> | null = null;
 const views = new Map<string, OddsView>();
+let viewsLocale = -1;
 
 /**
  * `previousPool`: the table of a Worker whose pool release is still pending (see clientOdds): `true`/`"pool1"` = before
@@ -31,6 +34,8 @@ export function oddsView(pool: DrawPool, previousPool: boolean | "pool1" | "pool
   const previous = previousPool === true ? "pool1" : previousPool;
   const merged = previous === "pool1" ? "" : mergedSeasonsAt(now).join(",");
   const cacheKey = previous === "pool1" ? `${pool}:previous` : previous === "pool2" ? `${pool}:pool2:${merged}` : previous === "pool3" ? `${pool}:pool3:${merged}` : previous === "pool4" ? `${pool}:pool4:${merged}` : previous === "pool5" ? `${pool}:pool5:${merged}` : previous === "pool6" ? `${pool}:pool6:${merged}` : merged ? `${pool}:${merged}` : pool;
+  // Item names are part of the view: rebuild it after a language change.
+  if (viewsLocale !== getLocaleVersion()) { views.clear(); viewsLocale = getLocaleVersion(); }
   const cached = views.get(cacheKey);
   if (cached) return cached;
   const table = previous === "pool1" ? drawOdds(pool, undefined, { includeDiscontinued: true })
@@ -58,8 +63,8 @@ export function oddsView(pool: DrawPool, previousPool: boolean | "pool1" | "pool
 }
 
 const FLOOR = 0.0001; // percent
-const wide = new Intl.NumberFormat(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const narrow = new Intl.NumberFormat(localeTag(), { maximumSignificantDigits: 2 });
+const wide = live(() => (new Intl.NumberFormat(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })));
+const narrow = live(() => (new Intl.NumberFormat(localeTag(), { maximumSignificantDigits: 2 })));
 /**
  * A probability (0–1) as a percentage a player can read: one decimal from 1%, two significant digits
  * below it. A chance above zero is never written as "0%": two significant digits keep it visible, and
