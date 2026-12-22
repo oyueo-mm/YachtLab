@@ -642,3 +642,30 @@ button.rl-die { cursor: pointer; min-width: 44px; min-height: 44px; }
   .rl-cta button { width: 100%; min-height: 54px; }
   .rl-sheet .rl-row { min-height: 44px; }
 }
+
+/* RULES-TUTORIAL-5b: table-scene stage 1 (lab comparison; colours local until the shared tokens are agreed with the design audit thread) */
+.rl-felt { display: grid; gap: 8px; padding: 14px 12px 12px; border-radius: 18px; background: radial-gradient(ellipse at 50% 20%, #2f5a48, #1f3d31 75%); color: #f4efe3; box-shadow: inset 0 2px 10px #0006; }
+.rl-felt-cap { display: flex; justify-content: space-between; align-items: center; margin: 0; }
+.rl-felt .rl-roll-dots i { border-color: #ffffff66; }
+.rl-felt .rl-roll-dots i[data-on] { background: #f2a46b; border-color: #f2a46b; }
+.rl-felt-row .rl-dice { display: flex; width: 100%; justify-content: space-between; gap: 6px; }
+.rl-felt-row .rl-die { flex: 1 1 0; min-width: 0; }
+.rl-felt-row .rl-die .die-icon { width: 100%; max-width: 64px; }
+.rl-felt-row .rl-die .die-icon rect { fill: #fffdf7; }
+.rl-felt-row .rl-die[data-state="kept"] { transform: translateY(10px); border-color: #f2a46b; background: #f2a46b33; box-shadow: 0 8px 10px -6px #000a; }
+.rl-felt-shelf { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.rl-felt-shelf span { flex: 0 0 calc((100% - 24px) / 5); height: 6px; border-radius: 3px; background: #0006; }
+.rl-felt-note { margin: 0; display: grid; gap: 2px; }
+.rl-felt-note small { color: #f4efe3cc; line-height: 1.45; }
+.rl-goal-facts { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rl-goal-facts li { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+.rl-goal-facts small { color: var(--muted); line-height: 1.45; }
+.rl-free-toggle { width: 100%; min-height: 52px; justify-content: center; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .rl-goal-table { display: grid; grid-template-columns: 1.3fr 1fr; align-items: start; }
+  .rl-goal-table > h3 { grid-column: 1 / -1; }
+  .rl-felt { padding: 8px; gap: 4px; }
+  .rl-felt-row .rl-die .die-icon { max-width: 40px; }
+  .rl-felt-note small, .rl-goal-facts small { display: none; }
+  .rl-free-toggle { min-height: 40px; }
+}

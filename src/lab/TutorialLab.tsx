@@ -27,6 +27,8 @@ export default function TutorialLab({ navigate }: { navigate: (r: Route) => void
       marker: (s) => (s.welcomeWouldShow ? "지금 홈에서 뜸" : "지금은 안 뜸") + (s.outcome ? ` · 결과 ${s.outcome}` : "") },
     { id: "first-game", title: "첫 게임 튜토리얼", text: "주사위 굴리기·고정·족보 선택을 실제 화면에서 익혀요.", run: () => navigate("tutorial"), marker: (s) => s.outcome ? `결과 ${s.outcome}` : s.auto ? "시작함" : "아직 안 봄" },
     { id: "lesson", title: "규칙 레슨", text: "규칙 페이지에서 다시 여는 6쪽 레슨이에요.", run: () => navigate("learn"), marker: (s) => (s.lessonStep ? `${s.lessonStep}쪽에서 멈춤` : "—") },
+    { id: "lesson-goal-classic", title: "규칙 레슨 1단계 · 현재 화면", text: "지금 운영 중인 1단계 화면(카드 네 장)으로 레슨을 열어요.", run: () => { localStorage.removeItem("yachtlab.lesson-goal.v1"); navigate("learn"); }, marker: () => (localStorage.getItem("yachtlab.lesson-goal.v1") === "table" ? "—" : "선택됨") },
+    { id: "lesson-goal-table", title: "규칙 레슨 1단계 · 새 화면(테이블)", text: "주사위 한 벌을 크게, 킵을 아래 보관 칸으로, 직접 굴려 보기를 버튼으로 바꾼 후보예요. 이 브라우저에서만 보여요.", run: () => { localStorage.setItem("yachtlab.lesson-goal.v1", "table"); navigate("learn"); }, marker: () => (localStorage.getItem("yachtlab.lesson-goal.v1") === "table" ? "선택됨" : "—") },
     { id: "service-intro", title: "서비스 소개", text: "설정 도움말에서 여는 네 가지 서비스 소개예요.", run: () => { navigate("home"); window.setTimeout(() => window.dispatchEvent(new Event(OPEN_SERVICE_INTRO_EVENT)), 400); }, marker: () => "—" },
     ...HELP_GUIDES.map((g) => ({
       id: g.id, title: t(g.title), text: `${t(g.title)}을 처음 열었을 때처럼 다시 보여 줘요. 화면이 안내 대상이 있어야 열려요(보관함은 로그인 필요).`, run: guideRun(g.id, g.route), marker: (s: TutorialSnapshot) => done(s.coach[g.id]),
