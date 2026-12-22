@@ -1,4 +1,5 @@
-import { available, bonus, categories, score, total, upper, type Category } from "../engine";
+import { available, bonus, categories, score, total, upper, type Card, type Category } from "../engine";
+import { bonus13, categories13, legal13, open13, recordScore13, record13, total13, upper13, type Card13, type Category13 } from "../rules/yahtzee13";
 import type { DiceSource } from "./dice-source";
 import {
   DICE_COUNT,
@@ -35,7 +36,7 @@ import {
  */
 
 export type CommandContext = { now: number; dice: DiceSource };
-export type MatchOptions = { matchId: string; seats?: number; turnTimeoutMs?: number | null; mode?: MatchMode };
+export type MatchOptions = { matchId: string; seats?: number; turnTimeoutMs?: number | null; mode?: MatchMode; rules?: "yahtzee13" };
 
 class Rejection extends Error {
   constructor(readonly code: OnlineErrorCode, message: string) {
@@ -56,6 +57,7 @@ export function createOnlineMatch(options: MatchOptions, now: number): OnlineMat
     throw Error("턴 제한 시간은 1000ms 이상의 정수여야 합니다.");
   if (!Number.isFinite(now)) throw Error("잘못된 시각입니다.");
   if (options.mode !== undefined && options.mode !== "turns" && options.mode !== "simultaneous") throw Error("알 수 없는 진행 방식입니다.");
+  if (options.rules !== undefined && options.rules !== "yahtzee13") throw Error("Unknown rule set.");
   return applyEvent(emptyState(), {
     seq: 0,
     at: now,
@@ -66,6 +68,8 @@ export function createOnlineMatch(options: MatchOptions, now: number): OnlineMat
     protocol: ONLINE_PROTOCOL_VERSION,
     // Only written for the new mode, so logs of turn-by-turn matches stay byte-identical.
     ...(options.mode === "simultaneous" ? { mode: "simultaneous" as const } : {}),
+    // Same for the 13-category rules: a 12-category log carries no `rules` key.
+    ...(options.rules === "yahtzee13" ? { rules: "yahtzee13" as const } : {}),
   });
 }
 
@@ -96,6 +100,7 @@ export function applyEvent(state: OnlineMatchState, event: OnlineEvent): OnlineM
       next.matchId = event.matchId;
       next.seats = event.seats;
       next.turnTimeoutMs = event.turnTimeoutMs;
+      if (event.rules === "yahtzee13") next.rules = "yahtzee13";
       if (event.mode === "simultaneous") {
         next.mode = "simultaneous";
         next.turns = {};
@@ -121,7 +126,11 @@ export function applyEvent(state: OnlineMatchState, event: OnlineEvent): OnlineM
       break;
     case "categoryScored":
       next.players = state.players.map((p) =>
-        p.playerId === event.playerId ? { ...p, card: { ...p.card, [event.category]: event.points } } : p,
+        p.playerId !== event.playerId
+          ? p
+          : state.rules === "yahtzee13"
+            ? { ...p, card: record13(p.card as Card13, event.dice, event.category as string as Category13) as Card } // joker / extra-yahtzee bonus come from the dice of the event
+            : { ...p, card: { ...p.card, [event.category]: event.points } },
       );
       if (state.mode === "simultaneous") {
         const { [event.playerId]: _done, ...rest } = state.turns!;
@@ -266,10 +275,11 @@ function decide(
     }
     case "score": {
       const turn = requireTurn();
-      if (!(categories as readonly string[]).includes(action.category)) reject("INVALID_COMMAND", "알 수 없는 점수 칸입니다.");
+      if (!(ruleCategories(state) as readonly string[]).includes(action.category)) reject("INVALID_COMMAND", "알 수 없는 점수 칸입니다.");
       if (!turn.rolls) reject("MUST_ROLL_FIRST", "먼저 주사위를 굴려주세요.");
-      if (me!.card[action.category] !== undefined) reject("CATEGORY_TAKEN", "이미 기록한 점수 칸입니다.");
-      const points = score(turn.dice, action.category);
+      if ((me!.card as Record<string, number | undefined>)[action.category] !== undefined) reject("CATEGORY_TAKEN", "이미 기록한 점수 칸입니다.");
+      if (state.rules === "yahtzee13" && !legal13(me!.card as Card13, turn.dice).includes(action.category as string as Category13)) reject("CATEGORY_NOT_ALLOWED", "The joker rule does not allow this category now.");
+      const points = pointsOf(state, me!.card, turn.dice, action.category);
       const after = emit({ type: "categoryScored", playerId, category: action.category, points, dice: [...turn.dice] });
       if (simultaneous) advanceRound(after, now, emit);
       else advance(after, playerId, now, emit);
@@ -303,8 +313,9 @@ function decide(
             turn = draft.turns![id];
           }
           const card = draft.players.find((p) => p.playerId === id)!.card;
-          const best = available(card).reduce((b, c) => (score(turn.dice, c) > score(turn.dice, b) ? c : b), available(card)[0]);
-          draft = emit({ type: "categoryScored", playerId: id, category: best, points: score(turn.dice, best), dice: [...turn.dice], auto: true });
+          const choices = choicesOf(draft, card, turn.dice);
+          const best = choices.reduce((b, c) => (pointsOf(draft, card, turn.dice, c) > pointsOf(draft, card, turn.dice, b) ? c : b), choices[0]);
+          draft = emit({ type: "categoryScored", playerId: id, category: best, points: pointsOf(draft, card, turn.dice, best), dice: [...turn.dice], auto: true });
           if ((draft.missed?.[id] ?? 0) >= MAX_MISSED_ROUNDS) draft = emit({ type: "playerForfeited", playerId: id, reason: "timeout" });
         }
         advanceRound(draft, now, emit);
@@ -330,14 +341,23 @@ const phaseMessage = (status: OnlineMatchState["status"]) =>
   status === "lobby" ? "아직 경기가 시작되지 않았습니다." : status === "playing" ? "이미 경기가 진행 중입니다." : "이미 종료된 경기입니다.";
 
 const activePlayers = (state: OnlineMatchState) => state.players.filter((p) => p.status === "active");
-const filled = (player: OnlinePlayer) => categories.length - available(player.card).length;
+/* Rule adapter: the 12-category rules (default) or the separate 13-category rules (`state.rules`). */
+const ruleCategories = (state: OnlineMatchState): readonly string[] => (state.rules === "yahtzee13" ? categories13 : categories);
+const roundsOf = (state: OnlineMatchState) => ruleCategories(state).length;
+const openOf = (state: OnlineMatchState, card: Card): Category[] => (state.rules === "yahtzee13" ? (open13(card as Card13) as string[] as Category[]) : available(card));
+/** Categories this card may choose for these dice (13 categories: the joker rule applies). */
+const choicesOf = (state: OnlineMatchState, card: Card, dice: readonly number[]): Category[] => (state.rules === "yahtzee13" ? (legal13(card as Card13, dice) as string[] as Category[]) : available(card));
+const pointsOf = (state: OnlineMatchState, card: Card, dice: readonly number[], category: Category): number =>
+  state.rules === "yahtzee13" ? recordScore13(card as Card13, dice, category as string as Category13) : score(dice as number[], category);
+const totalOf = (state: OnlineMatchState, card: Card): number => (state.rules === "yahtzee13" ? total13(card as Card13) : total(card));
+const filled = (state: OnlineMatchState, player: OnlinePlayer) => roundsOf(state) - openOf(state, player.card).length;
 
 function turnStart(state: OnlineMatchState, playerId: string, now: number): PendingEvent {
   const player = state.players.find((p) => p.playerId === playerId)!;
   return {
     type: "turnStarted",
     playerId,
-    round: filled(player) + 1,
+    round: filled(state, player) + 1,
     deadline: state.turnTimeoutMs === null ? null : now + state.turnTimeoutMs,
   };
 }
@@ -351,7 +371,7 @@ function roundStart(state: OnlineMatchState, round: number, now: number): Pendin
 /** Simultaneous mode: when every active player has scored this round, start the next one or finish. */
 function advanceRound(state: OnlineMatchState, now: number, emit: (event: PendingEvent) => OnlineMatchState) {
   const active = activePlayers(state);
-  if (active.length <= 1 || active.every((p) => filled(p) >= categories.length)) {
+  if (active.length <= 1 || active.every((p) => filled(state, p) >= roundsOf(state))) {
     const standings = computeStandings(state);
     const winners = standings.filter((s) => s.rank === 1 && s.status === "active").map((s) => s.playerId);
     emit({ type: "matchFinished", standings, winners });
@@ -369,7 +389,7 @@ function advance(
   emit: (event: PendingEvent) => OnlineMatchState,
 ) {
   const active = activePlayers(state);
-  const pending = active.filter((p) => filled(p) < categories.length);
+  const pending = active.filter((p) => filled(state, p) < roundsOf(state));
   if (active.length <= 1 || pending.length === 0) {
     const standings = computeStandings(state);
     const winners = standings.filter((s) => s.rank === 1 && s.status === "active").map((s) => s.playerId);
@@ -389,7 +409,7 @@ function advance(
 /** Active players are ranked by points (ties share a rank); forfeited players always rank after them. */
 export function computeStandings(state: OnlineMatchState): Standing[] {
   const rows = state.players
-    .map((p) => ({ playerId: p.playerId, seat: p.seat, points: total(p.card), status: p.status, rank: 0 }))
+    .map((p) => ({ playerId: p.playerId, seat: p.seat, points: totalOf(state, p.card), status: p.status, rank: 0 }))
     .sort((a, b) => Number(a.status !== "active") - Number(b.status !== "active") || b.points - a.points || a.seat - b.seat);
   rows.forEach((row, i) => {
     const prev = rows[i - 1];
@@ -487,7 +507,7 @@ export function auditEventLog(events: unknown): LogAudit {
   let state: OnlineMatchState;
   try {
     state = createOnlineMatch(
-      { matchId: head.matchId as string, seats: head.seats as number, turnTimeoutMs: head.turnTimeoutMs as number | null, ...(head.mode === "simultaneous" ? { mode: "simultaneous" as const } : {}) },
+      { matchId: head.matchId as string, seats: head.seats as number, turnTimeoutMs: head.turnTimeoutMs as number | null, ...(head.mode === "simultaneous" ? { mode: "simultaneous" as const } : {}), ...(head.rules === "yahtzee13" ? { rules: "yahtzee13" as const } : {}) },
       head.at as number,
     );
   } catch (error) {
@@ -503,7 +523,7 @@ export function auditEventLog(events: unknown): LogAudit {
     const group = events.slice(start, end);
     const action = actionFromEvent(first);
     if (!action) return fail(start, `명령으로 시작할 수 없는 이벤트 유형입니다: ${String(first.type)}`);
-    const parsed = parseCommand({ commandId: first.by.commandId, action }, first.by.playerId as string);
+    const parsed = parseCommand({ commandId: first.by.commandId, action }, first.by.playerId as string, head.rules === "yahtzee13" ? "yahtzee13" : undefined);
     if (!parsed.ok) return fail(start, `명령을 복원할 수 없습니다: ${parsed.error.message}`);
     const dice = loggedDice(group);
     let result: CommandResult;
@@ -545,7 +565,9 @@ export type PlayerView = {
   seats: number;
   turnTimeoutMs: number | null;
   mode: MatchMode;
-  /** Current round (1..12). */
+  /** Present only for the 13-category rules; absent = the 12-category rules. */
+  rules?: "yahtzee13";
+  /** Current round (1..12, or 1..13 with the 13-category rules). */
   round: number;
   /** Simultaneous mode: time left in the round. */
   roundRemainingMs: number | null;
@@ -588,6 +610,7 @@ export function viewFor(state: OnlineMatchState, viewerId: string | null, now?: 
     seats: state.seats,
     turnTimeoutMs: state.turnTimeoutMs,
     mode: simultaneous ? "simultaneous" : "turns",
+    ...(state.rules === "yahtzee13" ? { rules: "yahtzee13" as const } : {}),
     round: simultaneous ? (state.round ?? 0) : (state.turn?.round ?? 0),
     roundRemainingMs: simultaneous && state.roundDeadline != null && now !== undefined ? Math.max(0, state.roundDeadline - now) : null,
     // Who is still playing this round and how far (simultaneous). Rolled dice of others stay private
@@ -600,9 +623,9 @@ export function viewFor(state: OnlineMatchState, viewerId: string | null, now?: 
       seat: p.seat,
       status: p.status,
       card: { ...p.card },
-      upper: upper(p.card),
-      bonus: bonus(p.card),
-      total: total(p.card),
+      upper: state.rules === "yahtzee13" ? upper13(p.card as Card13) : upper(p.card),
+      bonus: state.rules === "yahtzee13" ? bonus13(p.card as Card13) : bonus(p.card),
+      total: totalOf(state, p.card),
     })),
     turn: turn
       ? {
@@ -617,7 +640,7 @@ export function viewFor(state: OnlineMatchState, viewerId: string | null, now?: 
             canRoll: turn.rolls < MAX_ROLLS,
             canKeep: turn.rolls > 0 && turn.rolls < MAX_ROLLS,
             rollsLeft: MAX_ROLLS - turn.rolls,
-            scores: turn.rolls ? available(me!.card).map((category) => ({ category, points: score(turn.dice, category) })) : [],
+            scores: turn.rolls ? choicesOf(state, me!.card, turn.dice).map((category) => ({ category, points: pointsOf(state, me!.card, turn.dice, category) })) : [],
           }
         : null,
     standings: state.standings ? state.standings.map((s) => ({ ...s })) : null,
