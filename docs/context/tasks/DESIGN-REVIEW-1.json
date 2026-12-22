@@ -1,0 +1,65 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DESIGN-REVIEW-1",
+  "goal": "전 화면 디자인·UI/UX 점검, 주요 변경은 연구실에서 현재/후보 비교 후 화면별 채택 (OWNER 12-22)",
+  "cycle": "OWNER-12-22",
+  "track": "UI",
+  "status": "review",
+  "thread": "Audit and improve overall design",
+  "branch": "claude/project-thread-d3lase",
+  "prs": [
+    824
+  ],
+  "last_success_step": "비교 장치·후보 7묶음(대기실·복기 추가)·결함 5건, 꾸미기 연구실 관련 시험 통과",
+  "tests": [
+    {
+      "name": "npx vitest run (3338)",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui/lab-frame.spec.ts desktop+mobile",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증·병합·배포",
+    "A·B·C 세 안 비교, C안(과감한 재설계) 제작",
+    "B안 보완(홈 배너 크기·킵 슬롯·점수판·결과 팀전·상점 등급 색 유지)",
+    "튜토리얼·11개 테마 후보 연결",
+    "관리자 콘솔"
+  ],
+  "decisions": [
+    {
+      "what": "새 연구실 경로 대신 꾸미기 미리보기 안에 비교 화면(D-1680)",
+      "why": "Worker·관리자 인증 변경 없이 기존 토큰을 그대로 사용"
+    },
+    {
+      "what": "비교 화면은 저장소 분리·네트워크 차단",
+      "why": "실제 계정·기보·매칭에 닿지 않게"
+    },
+    {
+      "what": "홈·게임·결과는 B안 방향 채택, 상점은 배너만 채택하고 등급 색 유지. 운영 적용은 OWNER가 연구실에서 화면별로 정한 뒤",
+      "why": "OWNER 12-22 17:33Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeMmTmvvR3Ym4gjq9qtj51fx"
+    }
+  ],
+  "approvals": [],
+  "model_assignment": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "low",
+    "risk": "medium",
+    "rationale": "OWNER가 시각 판단에 이 모델을 지정",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-22T17:35:00Z",
+  "next_steps": [
+    "새 head 독립 검증",
+    "A·B·C 비교 화면과 C안"
+  ],
+  "head": null
+}
