@@ -46,8 +46,8 @@ export function HomeActivity({ server, features, entries, snapshot, navigate, wa
     const got = new Set(snapshot.state.achievements ?? []).size;
     tiles.push({ id: "achievements", go: () => navigate("achievements"), icon: <Award size={18} />, title: tr("업적"), status: `${got}/${ACHIEVEMENTS.length}` });
   }
-  if (server && watch) tiles.push({ id: "watch", go: watch, icon: <Eye size={18} />, title: tr("관전방"), status: "공개 경기" });
-  if (dailyOn) tiles.push({ id: "daily", go: () => navigate("daily"), icon: <Puzzle size={18} />, title: tr("오늘의 요트"), status: "오늘의 퍼즐" });
+  if (server && watch) tiles.push({ id: "watch", go: watch, icon: <Eye size={18} />, title: tr("관전방"), status: tr("공개 경기") });
+  if (dailyOn) tiles.push({ id: "daily", go: () => navigate("daily"), icon: <Puzzle size={18} />, title: tr("오늘의 요트"), status: tr("오늘의 퍼즐") });
   if (tiles.length === 0) return null;
   return (
     <nav className="lobby-today home-activity" aria-label={tr("오늘")}>
