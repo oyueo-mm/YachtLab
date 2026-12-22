@@ -4,6 +4,7 @@ import { DiceArea } from "../DiceArea";
 import { available, createGame, names, score, transition, type Category, type Game } from "../engine";
 import { useDiceBusy } from "../useDiceBusy";
 import { tr } from "../i18n/tm";
+import { lessonDesign } from "./lesson-design";
 import { TutorialRules } from "./TutorialRules";
 import { BonusDemo, DiceStrip, ExampleLine, ScoreRows, allRows, highlighted, upperRows } from "./RulesParts";
 import {
@@ -12,9 +13,8 @@ import {
 } from "./rules-lesson";
 
 /** Stage 1: the goal and the turn, short and visual. A free roll is offered, never required. */
-/** Lab comparison (admin 연구실): "table" shows the table-scene version of stage 1; anything else the current one. */
-export const GOAL_VARIANT_KEY = "yachtlab.lesson-goal.v1";
-function goalVariant() { try { return localStorage.getItem(GOAL_VARIANT_KEY) === "table" ? "table" : "classic"; } catch { return "classic"; } }
+/** Lab comparison (admin 연구실): designs B and C show the table-scene stage 1; A (production) the current one. */
+function goalVariant() { return lessonDesign() === "a" ? "classic" : "table"; }
 
 export function StageGoal() {
   return goalVariant() === "table" ? <StageGoalTable /> : <StageGoalClassic />;
