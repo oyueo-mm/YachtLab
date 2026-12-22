@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 271,
-  "active": 159,
+  "tasks": 272,
+  "active": 160,
   "byStage": {
    "done": 100,
+   "verify": 80,
    "deploy": 9,
    "dev": 56,
-   "verify": 79,
    "merge": 8,
    "research": 13,
    "plan": 1,
@@ -522,6 +522,48 @@
     "D-621 공통 기간(오늘·어제·7·30·90·직접 KST), days 대체값 병행",
     "D-622 6그룹 메뉴(대시보드·사용자 분석·게임 분석·경제 및 수익·서비스 운영·시스템 및 보안), ID·주소 불변, 빈 메뉴 없음",
     "D-623 KPI 클릭 이동·도움말 툴팁"
+   ]
+  },
+  {
+   "id": "ADMIN-9",
+   "goal": "관리자 콘솔 §9(OWNER 12-22): 1단계 사이드바 독립 스크롤·푸터 압축·스크롤 위치 유지와 6그룹 메뉴(대시보드·사용자·성장·게임·콘텐츠·경제·수익·개발·품질·설정). id·라우트·권한·패스키 정책 불변",
+   "cycle": "UNIFIED-1222",
+   "track": "ADMIN",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Streamline admin console and dashboard",
+   "branch": "claude/project-thread-beak3i",
+   "prs": [
+    792
+   ],
+   "head": "d87de9a",
+   "updatedAt": "2026-12-21T23:05:00Z",
+   "lastStep": "구현·vitest 전체·관리자 Playwright 통과, ui.generated.ts 재생성",
+   "nextStep": "PR 병합 후 연구실 스레드에 알림",
+   "remaining": 1,
+   "remainingFirst": [
+    "2단계: 웹 통계+검색 노출을 유입·마케팅으로 통합, 대시보드 핵심 지표·기간 필터·외부 도구 링크, 운영 액션 센터(분석 스레드 지표 재사용)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "메뉴 id·라우트 유지, 그룹만 재편(분석 종합→데이터 출처·수집 상태는 설정)"
    ]
   },
   {
