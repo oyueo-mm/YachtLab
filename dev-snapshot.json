@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 273,
-  "active": 160,
+  "tasks": 274,
+  "active": 161,
   "byStage": {
    "done": 101,
-   "verify": 80,
+   "verify": 81,
    "deploy": 9,
    "dev": 56,
    "merge": 8,
@@ -7898,6 +7898,58 @@
     "Lab Worker가 운영 Worker의 /api/lab/verify를 공개 HTTPS로 호출해 확인(서비스 바인딩·공유 시크릿 없음)",
     "15분 lab-online 토큰(종류 분리), 콘솔이 4분마다 갱신, 확인 결과 30초 캐시, 미확인 토큰 분당 30회 제한",
     "열린 좌석 소켓은 철회로 끊지 않음(문서화)"
+   ]
+  },
+  {
+   "id": "LAB-INTEGRATED-1",
+   "goal": "관리자 콘솔 안에서 연구실을 바로 실행(전체화면·새 창 포함), 운영과 분리된 안전한 테스트 환경 유지 (OWNER 12-22 §10)",
+   "cycle": "OWNER-12-22",
+   "track": "ADMIN",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": "high",
+   "thread": "Run test labs inside admin console",
+   "branch": "claude/project-thread-8ehypo",
+   "prs": [
+    791
+   ],
+   "head": "ac4fe37f",
+   "updatedAt": "2026-12-21T22:30:00Z",
+   "lastStep": "구현·로컬 시험 통과(vitest 전체, admin-labs·lab-frame·test-lab·tutorial-lab UI)",
+   "nextStep": "PR CI 확인",
+   "remaining": 3,
+   "remainingFirst": [
+    "독립 보안 검증(YACHTLAB-VERIFY)",
+    "병합 뒤 Worker(관리자 UI·CSP) 배포 경로 확인과 사이트 배포",
+    "배포 뒤 기술 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 4
+   },
+   "agent": {
+    "tier": "deep",
+    "model": "claude-opus-5-5",
+    "effort": "low",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "관리자 내부 라우트 대신 다른 출처 격리 iframe(D-1620)",
+    "게임 사이트는 다른 출처에 품기면 회원 세션·게스트 지갑·통계를 끄고 연구실·오프라인 화면만 연다",
+    "X-Frame-Options SAMEORIGIN 유지",
+    "아트 제작 센터는 꾸미기 미리보기(cosmetics-lab)로 연다"
    ]
   },
   {
@@ -15886,8 +15938,14 @@
   ]
  },
  "decisions": {
-  "total": 712,
+  "total": 713,
   "latest": [
+   {
+    "n": 1620,
+    "id": "D-1620",
+    "title": "연구실을 관리자 콘솔 안의 다른 출처 격리 iframe으로 실행한다 (LAB-INTEGRATED-1, OWNER 12-22 §10)",
+    "file": "docs/context/decisions/D-1620.md"
+   },
    {
     "n": 1610,
     "id": "D-1610",
@@ -16121,12 +16179,6 @@
     "id": "D-1502",
     "title": "재화 공급은 현행 보상·가격을 유지하고, 친구 추천 보상을 초대한 사람·초대받은 사람 각각 500코인으로 하되 서버 검증 정상 완료·평생 한도·다계정 방지 조건으로 구현하며, 신규 미션은 260코인·10보석(전체 완료 90)을 유지한다.",
     "file": "docs/context/decisions/D-1502.md"
-   },
-   {
-    "n": 1501,
-    "id": "D-1501",
-    "title": "ONBOARDING-1: 신규 이용자 보상형 미션을 기존 RewardGrants 위에 기본 꺼짐으로 구현한다",
-    "file": "docs/context/decisions/D-1501.md"
    }
   ],
   "legacyCount": 431
