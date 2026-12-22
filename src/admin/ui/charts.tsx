@@ -11,7 +11,7 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { compact, num, pct, shortDay, toCsv, downloadCsv } from "./format";
 import { type BlockState, type Point } from "./series";
-import { DataState, IconButton, Badge } from "./components";
+import { CARD_COLUMNS, DataState, IconButton, Badge } from "./components";
 
 const SERIES = Array.from({ length: 8 }, (_, i) => `var(--series-${i + 1})`);
 export const seriesColor = (slot: number) => SERIES[slot % SERIES.length];
@@ -78,9 +78,9 @@ export function ChartFrame({ title, subtitle, unit, legend, state = "ok", error,
 function ChartTable({ view }: { view: TableView }) {
   return (
     <div className="ui-table-wrap" tabIndex={0} role="region" aria-label="차트 데이터 표">
-      <table className="ui-table ui-table-dense">
-        <thead><tr>{view.cols.map((c, i) => <th key={c} scope="col" className={i ? "ui-a-right" : undefined}>{c}</th>)}</tr></thead>
-        <tbody>{view.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={j ? "ui-a-right num" : undefined}>{c === null ? "—" : typeof c === "number" ? num(c) : c}</td>)}</tr>)}</tbody>
+      <table role="table" className={"ui-table ui-table-dense" + (view.cols.length > CARD_COLUMNS ? " ui-table-cards" : "")}>
+        <thead role="rowgroup"><tr role="row">{view.cols.map((c, i) => <th key={c} role="columnheader" scope="col" className={i ? "ui-a-right" : undefined}>{c}</th>)}</tr></thead>
+        <tbody role="rowgroup">{view.rows.map((r, i) => <tr key={i} role="row">{r.map((c, j) => <td key={j} role="cell" data-label={view.cols[j]} className={j ? "ui-a-right num" : undefined}>{c === null ? "—" : typeof c === "number" ? num(c) : c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -403,16 +403,16 @@ export function Meter({ label, used, limit, unit, hint }: { label: string; used:
   );
 }
 
-/** A two-or-three-part ratio bar (성사/취소/이탈, 완료/기권) with labels and shares. */
-export function RatioBar({ title, parts, unit, state, csvName }: { title: string; parts: Cat[]; unit?: string; state?: BlockState; csvName?: string }) {
+/** A two-or-three-part ratio bar (성사/취소/이탈, 완료/기권) with labels and shares. `color` is for outcomes: a status token, so a failure is never the calmer color. */
+export function RatioBar({ title, parts, unit, state, csvName }: { title: string; parts: (Cat & { color?: string })[]; unit?: string; state?: BlockState; csvName?: string }) {
   const total = parts.reduce((a, p) => a + (p.value ?? 0), 0);
   const computed: BlockState = state ?? (total <= 0 ? "empty" : "ok");
   return (
     <ChartFrame title={title} unit={unit} state={computed} csvName={csvName} table={{ cols: ["항목", "값", "비율"], rows: parts.map((p) => [p.label, p.value, pct(total ? (p.value ?? 0) / total : null)]) }}>
       <div className="ui-ratio" role="img" aria-label={`${title}: ${parts.map((p) => `${p.label} ${pct(total ? (p.value ?? 0) / total : null)}`).join(", ")}`}>
-        {parts.map((p, i) => ((p.value ?? 0) > 0 ? <span key={p.label} style={{ flexGrow: p.value ?? 0, background: seriesColor(i) }} /> : null))}
+        {parts.map((p, i) => ((p.value ?? 0) > 0 ? <span key={p.label} style={{ flexGrow: p.value ?? 0, background: p.color ?? seriesColor(i) }} /> : null))}
       </div>
-      <ul className="ui-legend">{parts.map((p, i) => <li key={p.label}><span className="ui-swatch" style={{ background: seriesColor(i) }} aria-hidden />{p.label} <b className="num">{num(p.value)}</b> <small className="num">{pct(total ? (p.value ?? 0) / total : null)}</small></li>)}</ul>
+      <ul className="ui-legend">{parts.map((p, i) => <li key={p.label}><span className="ui-swatch" style={{ background: p.color ?? seriesColor(i) }} aria-hidden />{p.label} <b className="num">{num(p.value)}</b> <small className="num">{pct(total ? (p.value ?? 0) / total : null)}</small></li>)}</ul>
     </ChartFrame>
   );
 }
