@@ -2,6 +2,12 @@ import { REFERRAL } from "../economy/referral/policy";
 import { tr } from "../i18n/tm";
 import type { ReferralView } from "../identity/economy-client";
 
+/** Slots I can still be paid for: today (per-day cap) and in total (500 x 10 then 100 x 20). */
+export function slotsLeft(stats: ReferralView["stats"]): { today: number; total: number } {
+  const total = Math.max(0, REFERRAL.inviter.fullCount + REFERRAL.inviter.tailCount - stats.paidCount);
+  return { today: Math.min(total, Math.max(0, REFERRAL.inviter.perDay - stats.todayCount)), total };
+}
+
 /** The sentences of the invite card. Pure, so the wording rules (what is promised, when it is paid) are tested. */
 
 /** What the next invite pays me, or why it pays nothing right now (0 = no reward for me and, because the friend's coins wait for my slot, none for the friend). */

@@ -1,0 +1,48 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "REFERRAL-UI-1",
+  "goal": "지시서 §5: 새 친구 초대를 친구 화면으로 이전하고 출석 페이지 정리",
+  "cycle": "OWNER-12-21",
+  "track": "F 경제",
+  "status": "review",
+  "thread": "Build rewarded new-player onboarding missions",
+  "branch": "claude/project-thread-m9001t",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·시험 완료, PR 대기",
+  "tests": [
+    {
+      "name": "vitest referral-copy, playwright referral-invite·rewards(desktop)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "CI",
+    "독립 검증(일반 위험)"
+  ],
+  "decisions": [
+    {
+      "what": "친구 화면 상단 한 줄 카드, 출석 페이지는 바로가기만",
+      "why": "지시서 §5, 출석 페이지 공간 점유 제거",
+      "ref": "D-1505"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR 생성",
+    "지급 대기 개선(별도 PR)"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "effort": "medium",
+    "model": "claude-sonnet-5-5",
+    "verified": "unverifiable",
+    "rationale": "일반 개발(경제 시뮬레이션·Worker 구현)"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-21T08:59:01Z"
+}

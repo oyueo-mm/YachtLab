@@ -3971,5 +3971,10 @@
  "흔들리는 새싹 + 떨어지는 잎": "Swaying sprouts + falling leaves",
  "흔들리다 뚜껑이 열려요": "Wobbles until the lid pops open",
  "흠 없는 항해": "Flawless Voyage",
- "흰 대리석": "White Marble"
+ "흰 대리석": "White Marble",
+ "새 친구 초대": "Invite new friends",
+ "받는 조건 · 남은 횟수": "Conditions · slots left",
+ "오늘 {p0}명 · 전체 {p1}명 더 보상을 받을 수 있어요.": "You can still earn rewards for {p0} more today and {p1} more in total.",
+ "친구 추가에 쓰는 친구 코드와는 달라요. 이 링크는 아직 가입하지 않은 친구를 초대해요.": "This is not your friend code. This link invites friends who have not joined yet.",
+ "친구 초대 보상은 친구 화면으로 옮겼어요": "Invite rewards moved to the Friends screen"
 }
