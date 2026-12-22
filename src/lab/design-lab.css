@@ -1,8 +1,8 @@
 .design-lab { display: grid; justify-items: start; gap: 10px; }
 
 /* The comparison covers the window: one bar of choices, everything else belongs to the screens being compared. */
-.dc { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #e4e7ea; color: #16181b; }
-.dc[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.design-compare { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #e4e7ea; color: #16181b; }
+.design-compare[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .dc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 60px 8px 12px; position: relative; background: #16181b; }
 .dc-bar :is(select, button) { min-height: 40px; border: 0; border-radius: 8px; background: #2d3136; color: #fff; font-size: 14px; font-weight: 650; cursor: pointer; }
 .dc-bar select { max-width: 190px; padding: 0 28px 0 12px; }
@@ -34,9 +34,9 @@
 @media (max-width: 760px) {
   .dc-bar { gap: 6px; padding: 6px 52px 6px 6px; }
   .dc-bar :is(select, button) { min-height: 40px; font-size: 13px; }
-  .dc-bar button { padding: 0 10px; }
+  .dc-bar button { padding: 0 9px; }
   .dc-sizes { display: none; }
   .dc-close.dc-close { top: 6px; right: 6px; }
-  .dc-bar select { max-width: 132px; padding-left: 9px; }
+  .dc-bar select { max-width: 112px; padding: 0 22px 0 9px; }
 }
 @media (max-height: 520px) and (orientation: landscape) { .dc-sizes { display: none; } .dc-bar { flex-wrap: nowrap; padding-block: 4px; overflow-x: auto; } .dc-bar .dc-close { position: sticky; right: 0; top: 0; flex: none; } }

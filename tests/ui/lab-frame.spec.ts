@@ -46,10 +46,16 @@ test("design comparison: both sides open, isolated from this browser's data and 
   await page.goto("#cosmetics-lab");
   await page.evaluate(() => localStorage.setItem("yachtlab.probe", "mine"));
   await page.getByRole("button", { name: "비교 화면 열기" }).click();
-  const next = page.frameLocator('iframe[title="홈 B 개선"]');
+  // a phone shows one design at its true size and changes it with the buttons; a wide screen shows all three side by side
+  const phone = page.viewportSize()!.width <= 760;
+  const show = async (name: string) => { if (phone) await page.getByRole("button", { name, exact: true }).click(); };
+  await show("A 운영");
   await expect(page.frameLocator('iframe[title="홈 A 운영"]').locator(".lobby-e")).toBeVisible();
-  await expect(next.locator(".home-next")).toBeVisible();
+  await show("C 재설계");
   await expect(page.frameLocator('iframe[title="홈 C 재설계"]').locator(".home-c")).toBeVisible();
+  await show("B 개선");
+  const next = page.frameLocator('iframe[title="홈 B 개선"]');
+  await expect(next.locator(".home-next")).toBeVisible();
   const frame = page.frames().find((f) => f.url().includes("design=home"))!;
   expect(await frame.evaluate(async () => {
     let socket = "opened";

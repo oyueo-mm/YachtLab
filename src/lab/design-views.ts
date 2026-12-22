@@ -18,7 +18,8 @@ export const VIEWS: readonly DesignView[] = [
   result("result-four", "4인", "four"),
   result("result-team", "팀전", "team"),
   result("result-solo", "1인", "solo"),
-  { id: "tutorial", name: "튜토리얼", group: "다른 화면", hash: "learn", b: "tutorial", c: "c-tutorial" },
+  // the tutorial candidates (`tutorial`, `c-tutorial`) are added here with the lesson itself
+  { id: "tutorial", name: "튜토리얼", group: "다른 화면", hash: "learn" },
   { id: "room", name: "대기실", group: "다른 화면", hash: "home", query: "scene=room", b: "room", c: "c-room" },
   { id: "review", name: "복기", group: "다른 화면", hash: "home", query: "scene=review", b: "review", c: "c-review" },
   { id: "inventory", name: "인벤토리", group: "다른 화면", hash: "inventory", b: "shop", c: "c-inventory" },

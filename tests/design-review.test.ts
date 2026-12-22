@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { DESIGN_C, DESIGN_SCREENS, designSlot, parseDesign } from "../src/design/variant";
-import { VIEWS, sideUrl } from "../src/design/views";
+import { VIEWS, sideUrl } from "../src/lab/design-views";
 import { EXAMPLES } from "../src/design/examples";
 import { summarize } from "../src/match-result/model";
 import { teamsOf, withTeamTitle } from "../src/design/team";
@@ -29,14 +29,14 @@ describe("DESIGN-REVIEW-1 comparison pages", () => {
   });
   it("every rule of the redesign is scoped to a word of the redesign", () => {
     for (const file of readdirSync("src/design/c").filter((f) => f.endsWith(".css") && f !== "index.css")) {
-      const css = readFileSync(`src/design/c/${file}`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]*\{/g, "").replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "").replace(/\{[^{}]*\}/g, "\n");
+      const css = readFileSync(`src/design/c/${file}`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@(media|container)[^{]*\{/g, "").replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "").replace(/\{[^{}]*\}/g, "\n");
       for (const line of css.split("\n").map((l) => l.trim()).filter((l) => l && l !== "}")) expect(line, file).toMatch(/data-design(~|\*)="c-/);
     }
   });
   it("the comparison list: every side names a known screen, and the frames open together never share storage", () => {
     const words: string[] = [...DESIGN_SCREENS, ...DESIGN_C];
     expect(new Set(VIEWS.map((v) => v.id)).size).toBe(VIEWS.length);
-    for (const v of VIEWS) for (const word of [v.b, v.c]) expect(words).toContain(word);
+    for (const v of VIEWS) for (const word of [v.b, v.c]) if (word) expect(words).toContain(word);
     const url = (side: "a" | "b" | "c", slot: string) => new URL(sideUrl("/", VIEWS[0], side, { slot })!, "http://x");
     expect(url("a", "1").searchParams.get("design")).toBe("current");
     expect(parseDesign(url("c", "3").search, true).on).toEqual(["c-home"]);

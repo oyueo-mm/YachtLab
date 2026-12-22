@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { RotateCcw, X } from "lucide-react";
 import { ITEMS, isOnSale } from "../economy/live/catalog";
-import { VIEWS, sideUrl, type DesignView, type Side } from "../design/views";
+import { VIEWS, sideUrl, type DesignView, type Side } from "./design-views";
 import { THEMES } from "./nextgfx/artpack-diag";
 import { committedPacks } from "./nextgfx/artpack-loader";
 import "./design-lab.css";
@@ -70,7 +70,7 @@ function Compare({ onClose }: { onClose: () => void }) {
   const toggle = (id: string) => setHidden((h) => { const n = new Set(h); if (!n.delete(id) && frames.filter((f) => !h.has(f.id)).length > 1) n.add(id); return n; });
 
   return (
-    <dialog ref={dialog} className="dc" aria-label="디자인 비교 화면" onCancel={(e) => { e.preventDefault(); onClose(); }}>
+    <dialog ref={dialog} className="design-compare" aria-label="디자인 비교 화면" onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <header className="dc-bar">
         <select aria-label="비교할 화면" value={theme ? `theme:${theme}` : view.id} onChange={(e) => {
           const v = e.target.value;
