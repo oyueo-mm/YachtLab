@@ -1,4 +1,6 @@
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 /**
  * Candidate economy models (research only). Coin amounts are in an abstract unit; the experiment
  * runner normalizes coin faucets so a reference user earns the same median per day in every model,
@@ -6,9 +8,9 @@ import { tr } from "../i18n/tm";
  */
 export type Mode = "online_random" | "online_friend" | "server_ai" | "local_ai" | "local_pvp";
 export const MODES: Mode[] = ["online_random", "online_friend", "server_ai", "local_ai", "local_pvp"];
-export const MODE_LABEL: Record<Mode, string> = {
+export const MODE_LABEL: Record<Mode, string> = live(() => ({
   online_random: tr("온라인 무작위"), online_friend: tr("친구 대전"), server_ai: tr("서버 검증 AI"), local_ai: tr("로컬 AI"), local_pvp: tr("로컬 2인"),
-};
+}));
 /** Trust level of each mode's record (D-028): only server-verified records may grant official currency. */
 export const MODE_TRUST: Record<Mode, "server-verified" | "client-reported"> = {
   online_random: "server-verified", online_friend: "server-verified", server_ai: "server-verified", local_ai: "client-reported", local_pvp: "client-reported",
@@ -98,7 +100,7 @@ const baseQuests = {
 };
 const baseEvents = { everyDays: 42, lengthDays: 7, coinMultiplier: 1.5, rewardGems: 10, rewardCoins: 200, minMatches: 10 };
 
-export const MODELS: EconomyModel[] = [
+export const MODELS: EconomyModel[] = live(() => ([
   {
     id: "M0", label: tr("M0 단순 신뢰(반례)"), counterfactual: true,
     summary: tr("모든 모드(로컬 AI 포함 클라이언트 기록)에 보상, 상한 없음. 어뷰징 위험을 측정하기 위한 반례 — 채택 후보 아님."),
@@ -159,7 +161,7 @@ export const MODELS: EconomyModel[] = [
     achievementGemScale: 1, achievementCoinPerGem: 10,
     newUser: { coins: 300, gems: 20, boostDays: 7, boostMultiplier: 1.5 }, events: baseEvents, guestCarryoverDays: 7,
   },
-];
+]));
 export const modelById = (id: string) => MODELS.find((m) => m.id === id)!;
 
 /** Scale all coin faucets of a model (used for normalization). Gems are not scaled. */

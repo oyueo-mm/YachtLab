@@ -15,6 +15,8 @@ import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
 import type { Route } from "../routes";
 import { socialV2On, useSocialV2 } from "./entries";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /* ----------------------------------------------------------- inbox (shared store) ----------------------------------------------------------- */
 /**
@@ -143,9 +145,9 @@ const savedSeatFor = (code: string) => {
   }
 };
 
-const STATUS = { online: tr("접속 중"), playing: tr("경기 중"), offline: tr("오프라인"), unknown: tr("상태 확인 불가") } as const;
+const STATUS = live(() => ({ online: tr("접속 중"), playing: tr("경기 중"), offline: tr("오프라인"), unknown: tr("상태 확인 불가") } as const));
 const STATUS_ORDER = ["playing", "online", "unknown", "offline"];
-const SENT_STATE = { pending: tr("응답 기다리는 중"), accepted: tr("수락함"), declined: tr("거절함"), expired: tr("만료됨"), cancelled: tr("취소함") } as const;
+const SENT_STATE = live(() => ({ pending: tr("응답 기다리는 중"), accepted: tr("수락함"), declined: tr("거절함"), expired: tr("만료됨"), cancelled: tr("취소함") } as const));
 
 export function FriendsPage({ server, go, onEnterRoom }: { server: string | null; go: (r: Route) => void; /** SOC-1: open a friend room (challenge sent). */ onEnterRoom?: (code: string) => void }) {
   const [data, setData] = useState<FriendData | null>(null);
@@ -501,7 +503,7 @@ const INVITE_TTL_MS = 10 * 60_000;
 /** Above this many friends the picker offers a filter by nickname (my own list only; never a lookup). */
 const INVITE_FILTER_FROM = 8;
 type InviteMark = { kind: "in-room" | "pending" | "recent" | "accepted" | "declined" | "expired" | "not-friend"; expires?: number };
-const MARK_LABEL: Record<InviteMark["kind"], string> = { "in-room": tr("참여 중"), pending: tr("초대함"), recent: tr("방금 초대함"), accepted: tr("수락함"), declined: tr("거절함"), expired: tr("만료됨"), "not-friend": tr("친구 아님") };
+const MARK_LABEL: Record<InviteMark["kind"], string> = live(() => ({ "in-room": tr("참여 중"), pending: tr("초대함"), recent: tr("방금 초대함"), accepted: tr("수락함"), declined: tr("거절함"), expired: tr("만료됨"), "not-friend": tr("친구 아님") }));
 /** Marks that make a friend unselectable (already here, an invite still valid, or not a friend any more). */
 const LOCKED: InviteMark["kind"][] = ["in-room", "pending", "recent", "accepted", "not-friend"];
 

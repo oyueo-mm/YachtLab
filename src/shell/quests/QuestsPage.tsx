@@ -15,6 +15,8 @@ import { cue, newlyDone } from "../../feedback/feedback";
 import { t, type MessageKey } from "../../i18n";
 import "./quests.css";
 import { tr } from "../../i18n/tm";
+import { live } from "../../i18n/live";
+
 
 /**
  * QUEST-WALLET (NEXT-1 §7, D-275~276): the daily / weekly quest page. Same quests, re-roll rules and reward amounts as
@@ -34,7 +36,7 @@ const METRIC_ICON: Partial<Record<QuestMetric, LucideIcon>> = {
 const OFFLINE_METRICS: readonly QuestMetric[] = ["play", "days", "modes", "offai", "solo"];
 /** Screen text of a quest: the dictionary text of the newer quests (English included), else the Korean label. */
 const questText = (def: QuestDef) => (def.labelKey ? t(def.labelKey as MessageKey) : def.label);
-const DIFFICULTY = [tr("쉬움"), tr("보통"), tr("어려움")] as const;
+const DIFFICULTY = live(() => ([tr("쉬움"), tr("보통"), tr("어려움")] as const));
 
 export const untilText = (t: number, now = Date.now()) => {
   const m = Math.max(0, Math.round((t - now) / 60_000));

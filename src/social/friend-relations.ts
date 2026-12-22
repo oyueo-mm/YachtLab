@@ -40,7 +40,7 @@ const RELATIONS = new Set(["self", "friend", "incoming", "outgoing", "blocked", 
 export const liveApi = (server: string, room?: string | null): FriendApi => ({
   relationByUserId: async (userId) => {
     const v = await api<VerifiedRelation>(server, `/api/me/friends/relation?userId=${encodeURIComponent(userId)}${room ? `&room=${encodeURIComponent(room)}` : ""}`);
-    if (!v || !RELATIONS.has(v.relation) || typeof v.code !== "string" || !/^YL[0-9A-Z]{8}$/.test(v.code) || typeof v.nickname !== "string") throw new Error(MANUAL_ADD_MESSAGE);
+    if (!v || !RELATIONS.has(v.relation) || typeof v.code !== "string" || !/^YL[0-9A-Z]{8}$/.test(v.code) || typeof v.nickname !== "string") throw new Error(manualAddMessage());
     return { relation: v.relation, code: v.code, nickname: v.nickname };
   },
   request: (code) => api<{ status?: string }>(server, "/api/me/friends/request", { body: { code } }),
@@ -128,7 +128,7 @@ export async function loadRelation(server: string, userId: string, api: FriendAp
 }
 
 export type SendOutcome = { ok: true; relation: "friend" | "outgoing" | "incoming" | "blocked" | "self" | "none"; sent: boolean } | { ok: false; message: string };
-export const MANUAL_ADD_MESSAGE = tr("친구 요청은 상대의 친구 코드로 보낼 수 있어요. 친구 화면에서 코드를 입력해 주세요.");
+export const manualAddMessage = () => tr("친구 요청은 상대의 친구 코드로 보낼 수 있어요. 친구 화면에서 코드를 입력해 주세요.");
 /**
  * Send ONE friend request, only to a server-verified person who is currently "none". Never sends when
  * the person is already a friend, already asked (either way), blocked, yourself or unresolved; a second
@@ -144,7 +144,7 @@ export async function sendFriendRequest(server: string, userId: string, api: Fri
     try {
       const now = await loadRelation(server, userId, api, true); // fresh: someone may have asked meanwhile
       if (syncScope() !== start) return { ok: false, message: tr("계정이 바뀌어 요청을 보내지 않았어요.") };
-      if (now.relation === "unresolved" || !now.code) return { ok: false, message: MANUAL_ADD_MESSAGE };
+      if (now.relation === "unresolved" || !now.code) return { ok: false, message: manualAddMessage() };
       if (now.relation !== "none") return { ok: true, relation: now.relation, sent: false };
       const r = await api.request(now.code);
       if (syncScope() !== start) return { ok: false, message: tr("계정이 바뀌어 결과를 반영하지 않았어요.") }; // late answer of the old account

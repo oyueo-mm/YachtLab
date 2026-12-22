@@ -147,8 +147,8 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
               options={[{ value: "sheet", label: t("shell.portrait.sheet") }, { value: "dice", label: t("shell.portrait.dice") }]} />
           </Row>
           {(LANGUAGE_PICKER_PUBLIC || getLocale() !== "ko") && (
-            <Row title={t("settings.language.title")} note={t("settings.language.note")}>
-              <Select label={t("settings.language.title")} value={getLocale()} onChange={(v) => chooseLocale(v as Locale)}
+            <Row title={t("settings.language.title")}>
+              <Select label={t("settings.language.title")} value={getLocale()} onChange={(v) => void chooseLocale(v as Locale)}
                 options={SELECTABLE_LOCALES.map((l) => ({ value: l, label: LOCALE_NAMES[l] }))} />
             </Row>
           )}

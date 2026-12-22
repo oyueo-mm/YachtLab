@@ -9,11 +9,13 @@ import { LEGAL_VISIBLE, POLICY_ROUTES } from "./legal/release";
 import { labOpen, TUTORIAL_LAB_TITLE } from "./lab/lab-gate";
 import { hasPlayedBefore } from "./play/tutorial-progress";
 import { tr } from "./i18n/tm";
+import { live } from "./i18n/live";
+
 
 export type Route = "home" | "tutorial" | "practice" | "learn" | "offline" | "online" | "online-room" | "spectate" | "play-setup" | "pvp-setup" | "play" | "pvp" | "solo" | "records" | "profile" | "account" | "shop" | "draw" | "inventory" | "quests" | "achievements" | "rewards" | "friends" | "suggestions" | "mailbox" | "admin" | "daily" | "lab" | "watch" | "tournament" | "analysis" | "dice-lab" | "economy-lab" | "cosmetics-lab" | "test-lab" | "tutorial-lab" | "privacy" | "terms" | "policy" | "contact" | "licenses";
 export type Shell = "lobby" | "game" | "lab" | "page";
 
-export const routes: Record<Route, { title: string; shell: Shell; tier: "core" | "lab" }> = {
+export const routes: Record<Route, { title: string; shell: Shell; tier: "core" | "lab" }> = live(() => ({
   home: { title: tr("요트다이스랩"), shell: "lobby", tier: "core" },
   tutorial: { title: tr("튜토리얼"), shell: "page", tier: "core" },
   practice: { title: tr("한 차례 연습하기"), shell: "page", tier: "core" },
@@ -63,7 +65,7 @@ export const routes: Record<Route, { title: string; shell: Shell; tier: "core" |
   "test-lab": { title: tr("온라인 테스트 연구실"), shell: "lab", tier: "lab" },
   // ADMIN-TEST-CENTER-1: every tutorial listed, run on its own, with this browser's done/skipped state resettable.
   "tutorial-lab": { title: TUTORIAL_LAB_TITLE, shell: "lab", tier: "lab" },
-};
+}));
 
 export const labTools = ["watch", "tournament", "analysis", "dice-lab", "economy-lab", "cosmetics-lab", "test-lab", "tutorial-lab"] as const satisfies readonly Route[];
 

@@ -6,6 +6,8 @@ import { iceCrackPlan } from "./play/ice-crack";
 import { makeDieCVoices } from "./emote-art/die-c/voices";
 import { DIE_C_SERIES3_IDS } from "./emote-art/die-c/series3-ids";
 import { tr } from "./i18n/tm";
+import { live } from "./i18n/live";
+
 
 /**
  * Sound effects synthesized at runtime with the Web Audio API.
@@ -753,12 +755,12 @@ const notes = (audio: BaseAudioContext, out: AudioNode, start: number, freqs: nu
  *  shared first — the win figure without the final lift. Volume / mute settings apply as usual.
  */
 export type ResultSet = "classic" | "fanfare" | "marimba" | "chime";
-export const RESULT_SETS: readonly { id: ResultSet; label: string; note: string }[] = [
+export const RESULT_SETS: readonly { id: ResultSet; label: string; note: string }[] = live(() => ([
   { id: "fanfare", label: tr("밝은 팡파르 (기본)"), note: tr("승리 상승 아르페지오 + 화음, 패배는 부드러운 해결 화음") },
   { id: "marimba", label: tr("마림바"), note: tr("짧은 나무 타악 느낌, 패배는 낮은 두 음") },
   { id: "chime", label: tr("종소리"), note: tr("배음이 있는 맑은 종, 무승부는 열린 5도") },
   { id: "classic", label: tr("이전 소리"), note: tr("2026-11-24까지의 승리·패배·무승부") },
-];
+]));
 const RESULT_KEY = "yachtlab.sound.result";
 let resultSet: ResultSet = (() => {
   try {
