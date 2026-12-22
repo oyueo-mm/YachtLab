@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 274,
-  "active": 161,
+  "tasks": 275,
+  "active": 162,
   "byStage": {
    "done": 101,
-   "verify": 81,
+   "verify": 82,
    "deploy": 9,
    "dev": 56,
    "merge": 8,
@@ -4225,6 +4225,57 @@
    "milestone": null,
    "targetDate": null,
    "decisions": []
+  },
+  {
+   "id": "DESIGN-REVIEW-1",
+   "goal": "전 화면 디자인·UI/UX 점검, 주요 변경은 연구실에서 현재/후보 비교 후 화면별 채택 (OWNER 12-22)",
+   "cycle": "OWNER-12-22",
+   "track": "UI",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": "medium",
+   "thread": "Audit and improve overall design",
+   "branch": "claude/project-thread-d3lase",
+   "prs": [
+    824
+   ],
+   "head": null,
+   "updatedAt": "2026-12-22T17:35:00Z",
+   "lastStep": "비교 장치·후보 7묶음(대기실·복기 추가)·결함 5건, 꾸미기 연구실 관련 시험 통과",
+   "nextStep": "새 head 독립 검증",
+   "remaining": 5,
+   "remainingFirst": [
+    "독립 검증·병합·배포",
+    "A·B·C 세 안 비교, C안(과감한 재설계) 제작",
+    "B안 보완(홈 배너 크기·킵 슬롯·점수판·결과 팀전·상점 등급 색 유지)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "low",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "새 연구실 경로 대신 꾸미기 미리보기 안에 비교 화면(D-1680)",
+    "비교 화면은 저장소 분리·네트워크 차단",
+    "홈·게임·결과는 B안 방향 채택, 상점은 배너만 채택하고 등급 색 유지. 운영 적용은 OWNER가 연구실에서 화면별로 정한 뒤"
+   ]
   },
   {
    "id": "DEV-DASHBOARD-1",
@@ -15940,8 +15991,14 @@
   ]
  },
  "decisions": {
-  "total": 713,
+  "total": 714,
   "latest": [
+   {
+    "n": 1680,
+    "id": "D-1680",
+    "title": "주요 디자인 변경은 연구실의 실제 화면 비교를 거쳐 화면별로 채택한다 (DESIGN-REVIEW-1, OWNER 12-22)",
+    "file": "docs/context/decisions/D-1680.md"
+   },
    {
     "n": 1620,
     "id": "D-1620",
@@ -16175,12 +16232,6 @@
     "id": "D-1503",
     "title": "REFERRAL-1: 친구 추천 보상(양쪽 500코인)을 기본 꺼짐으로 구현한다",
     "file": "docs/context/decisions/D-1503.md"
-   },
-   {
-    "n": 1502,
-    "id": "D-1502",
-    "title": "재화 공급은 현행 보상·가격을 유지하고, 친구 추천 보상을 초대한 사람·초대받은 사람 각각 500코인으로 하되 서버 검증 정상 완료·평생 한도·다계정 방지 조건으로 구현하며, 신규 미션은 260코인·10보석(전체 완료 90)을 유지한다.",
-    "file": "docs/context/decisions/D-1502.md"
    }
   ],
   "legacyCount": 431
