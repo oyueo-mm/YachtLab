@@ -118,3 +118,12 @@
   [data-design~="result"] :is(.a3-review-metric dt, .a3-review-metric dd) { font-size: 12.5px; letter-spacing: -.03em; white-space: nowrap; }
 }
 @media (max-width: 380px) { [data-design~="result"] .a3-standings.multi li { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 0 6px; padding-inline: 8px 10px; } [data-design~="result"] .a3-standings.multi .a3-score { font-size: 29px; } }
+
+/* Four players and their graph are taller than everything beside them: the graph moves over, so neither column ends half empty. */
+@media (min-width: 900px) and (min-height: 521px) {
+  [data-design~="result"] .a3-result:has(.a3-standings.multi > li:nth-child(4)) > .a3-scores { display: contents; }
+  [data-design~="result"] .a3-result .a3-standings.multi:has(> li:nth-child(4)) { grid-column: 1; grid-row: 1 / span 9; align-self: stretch; }
+  [data-design~="result"] .a3-result:has(.a3-standings.multi > li:nth-child(4)) .lead-chart { grid-column: 2 / -1; order: 1; }
+  [data-design~="result"] .a3-standings.multi:has(> li:nth-child(4)) .a3-score { font-size: 34px; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) { [data-design~="result"] .a3-standings.multi:has(> li:nth-child(4)) li { padding-block: 1px; } }

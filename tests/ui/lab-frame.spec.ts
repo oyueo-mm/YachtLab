@@ -168,8 +168,8 @@ for (const [name, width, height] of [["phone", 390, 844], ["landscape", 844, 390
   });
 }
 
-test("final B: the lead graph of a result reads any round, for two players, more players and teams", async ({ page }) => {
-  for (const [scene, last] of [["comeback", "+33"], ["four", "-19"], ["team", "+163"]] as const) {
+test("final B: the lead graph of a result reads any round, for two players and for teams", async ({ page }) => {
+  for (const [scene, last] of [["comeback", "+33"], ["team", "+163"]] as const) {
     await page.goto(`?design=${FINAL}${OFFLINE}&scene=${scene}#home`);
     const chart = page.locator(".lead-chart");
     await expect(chart.locator("output")).toHaveText(`12라운드 ${last}`);
@@ -180,6 +180,38 @@ test("final B: the lead graph of a result reads any round, for two players, more
   await page.goto(`?design=${FINAL}${OFFLINE}&scene=solo#home`);
   await expect(page.locator(".a3-score").first()).toBeVisible();
   await expect(page.locator(".lead-chart")).toHaveCount(0);
+});
+
+test("final B: with three or four players everybody has a line that ends at their own name and gap", async ({ page }) => {
+  for (const [scene, end] of [["three", { Marina: "1위", Captain: "-31", Skipper: "-113" }], ["four", { Harbor: "1위", Captain: "-19", Marina: "-50", Skipper: "-132" }]] as const) {
+    await page.goto(`?design=${FINAL}${OFFLINE}&scene=${scene}#home`);
+    const chart = page.locator(".lead-chart"), names = chart.locator(".gap-names span");
+    await expect(names).toHaveText(Object.entries(end).map(([name, gap]) => name + gap));
+    await expect(chart.locator("polyline")).toHaveCount(Object.keys(end).length);
+    const boxes = await names.evaluateAll((all) => all.map((n) => { const b = n.getBoundingClientRect(); return [b.top, b.bottom]; }));
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i][0], `${scene}: names ${i - 1} and ${i}`).toBeGreaterThanOrEqual(boxes[i - 1][1] - 1);
+    expect(new Set(await names.evaluateAll((all) => all.map((n) => getComputedStyle(n, "::before").backgroundColor))).size).toBe(boxes.length);
+    const plot = chart.locator(".lead-plot"), box = (await plot.boundingBox())!;
+    await plot.dispatchEvent("pointerdown", { clientX: box.x + 1, clientY: box.y + 5 });
+    await expect(chart.locator("output")).toHaveText("1라운드");
+  }
+});
+
+test("final B: a phone shows every shop category at once, each one a finger wide", async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto(`?design=${FINAL}${OFFLINE}#shop`);
+    const tabs = page.locator(".shop-side .cat-nav [role=tab]");
+    await expect(tabs).toHaveCount(10);
+    for (const b of await tabs.evaluateAll((all) => all.map((n) => { const r = n.getBoundingClientRect(); return { left: r.left, right: r.right, w: r.width, h: r.height, cut: n.scrollWidth > n.clientWidth + 1 }; }))) {
+      expect(b.left).toBeGreaterThanOrEqual(0);
+      expect(b.right).toBeLessThanOrEqual(width);
+      expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(44);
+      expect(b.cut).toBe(false);
+    }
+    const pill = (await page.locator(".items-head .hub-tabs").boundingBox())!, last = (await page.locator(".items-head .hub-tabs button").last().boundingBox())!;
+    expect(last.x + last.width).toBeLessThanOrEqual(pill.x + pill.width);
+  }
 });
 
 test("final B: choosing a language in the settings changes the page in place", async ({ page }) => {
