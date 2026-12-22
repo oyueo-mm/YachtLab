@@ -48,6 +48,8 @@ import "./shop/mobile-shop.css";
 import { session, signInAvailable, startSignIn } from "../identity/account-client";
 import { clearResume, peekResume, saveResume, type ShopResume } from "./login-resume";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * Phase 5/6 pages: 상점 (shop), 인벤토리 (inventory / equip / upgrade), 퀘스트, 업적. Separate pages,
@@ -223,7 +225,7 @@ export function LoginPrompt({ server, action, resume, onClose, go }: { server: s
 
 const ownedMap = (snap: Snapshot | null) => new Map((snap?.inventory ?? []).map((i) => [i.id, i.level]));
 const fmt = (n: number) => n.toLocaleString();
-const saleDate = new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
+const saleDate = live(() => (new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" })));
 type Owned = ReadonlyMap<string, number>;
 const isOwned = (i: ItemDef, owned: Owned) => i.acquisition === "default" || owned.has(i.id);
 const listKey = (c: ItemCategory) => (c === "emote" ? "emotes" : "chats") as "emotes" | "chats";
@@ -440,7 +442,7 @@ const DRAW_STEPS = (member: boolean): CoachStep[] => [
   { target: member ? ".draw-panel .stage-board" : ".draw-odds", title: tr("결과 확인"), body: tr("공개가 끝나면 받은 상품이 새 상품인지 중복인지 표시되고, 돌려받은 코인과 함께 ‘기록’ 버튼의 최근 뽑기 기록에 남아요.") },
 ];
 
-const HUB_TITLE = { shop: tr("상점"), draw: tr("뽑기"), inventory: tr("인벤토리") } as const;
+const HUB_TITLE = live(() => ({ shop: tr("상점"), draw: tr("뽑기"), inventory: tr("인벤토리") } as const));
 
 export function ItemsPage({ server, go, route }: { server: string | null; go: Go; route: "shop" | "inventory" | "draw" }) {
   const economyState = useEconomy(server);
@@ -981,7 +983,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
 
 type InvSort = "recent" | "tier-desc" | "name" | "level";
 type InvView = "all" | "equipped" | "unequipped" | "upgradable" | "favorite";
-const SLOT_LABEL: Record<(typeof SINGLE_SLOTS)[number], string> = { dice: tr("주사위"), board: tr("보드판"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임 효과"), fx: tr("특수 연출"), title: tr("칭호") };
+const SLOT_LABEL: Record<(typeof SINGLE_SLOTS)[number], string> = live(() => ({ dice: tr("주사위"), board: tr("보드판"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임 효과"), fx: tr("특수 연출"), title: tr("칭호") }));
 
 function InventoryPage({ server, go, economyState, active, intent, clearIntent, onIntent }: EconomyProps) {
   const { snap, error, busy, act, load, begin, commit } = economyState;

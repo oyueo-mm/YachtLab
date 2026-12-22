@@ -8,6 +8,8 @@
 import { bonus, categories, names, total, upper, type Card, type Category } from "../engine";
 import type { MatchReceipt } from "../economy/live/receipt";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 export type ForfeitReason = "resign" | "timeout" | "left";
 export type ResultMode = "online" | "friend" | "server-ai" | "ai" | "local" | "solo";
@@ -294,12 +296,12 @@ function roundOf(steps: readonly ScoreStep[] | null | undefined, timeline: Timel
   return null;
 }
 
-const DRAMA_TEXT: Record<Exclude<Drama, null>, string> = {
+const DRAMA_TEXT: Record<Exclude<Drama, null>, string> = live(() => ({
   "grand-comeback": tr("대역전승"),
   comeback: tr("역전승"),
   "final-turn": tr("마지막 차례 역전"),
   close: tr("접전 승리"),
-};
+}));
 
 /**
  * 연출의 주인공: 이 화면의 "나". 1인은 그 좌석, 관찰자 화면(로컬 다인전)은 단독 승자(기권 없는 경기).

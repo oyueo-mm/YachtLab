@@ -26,14 +26,14 @@ export type LocalOrder = "input" | "random";
 export type LocalSetup = { ruleset: RulesetId; count: number; names: string[]; order: LocalOrder; /** 2:2 팀전(4명일 때만 유효, D-1580) */ team: boolean; /** 13칸 규칙(yahtzee-13) 선택 — 레지스트리의 ruleset과 별개로 보관(플래그 ?rule13=1) */ rule13: boolean };
 
 export const MAX_LOCAL_PLAYERS = 50;
-export const DEFAULT_HUMAN_NAME = tr("나");
+export const defaultHumanName = () => tr("나");
 export const defaultLocalName = (index: number) => tr("플레이어 {p0}", { p0: index + 1 });
 export const aiSpeedScale: Record<AiSpeed, number> = { slow: 1.5, normal: 1, fast: 0.5 };
 
 export const defaultAiSetup: AiSetup = {
   ruleset: DEFAULT_RULESET,
   difficulty: "Greedy",
-  name: DEFAULT_HUMAN_NAME,
+  name: defaultHumanName(),
   first: "me",
   research: false,
   researchAlgorithm: "DP Expert",
@@ -145,7 +145,7 @@ const randomInt = (n: number) => crypto.getRandomValues(new Uint32Array(1))[0] %
 export type AiMatchConfig = { algorithm: ModelId; humanName: string; first: FirstPlayer; speed: AiSpeed };
 export const aiMatchConfig = (setup: AiSetup): AiMatchConfig => ({
   algorithm: setup.research ? setup.researchAlgorithm : setup.difficulty,
-  humanName: cleanName(setup.name) || DEFAULT_HUMAN_NAME,
+  humanName: cleanName(setup.name) || defaultHumanName(),
   first: setup.first,
   speed: setup.speed,
 });

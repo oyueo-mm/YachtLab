@@ -6,6 +6,8 @@ import type { Card, Category } from "../engine";
 import type { MatchReceipt } from "../economy/live/receipt";
 import type { ResultInput, ResultSeat, ScoreStep } from "./model";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 type Seq = [Category, number][];
 
@@ -83,7 +85,7 @@ const solo = playedGame([{ id: "me", name: tr("주사위장인"), you: true,
 
 export type Scenario = { id: string; label: string; input: ResultInput; friend?: boolean };
 
-export const SCENARIOS: Scenario[] = [
+export const SCENARIOS: Scenario[] = live(() => ([
   { id: "grand", label: tr("대역전승 · 보상 지급"), friend: true, input: { mode: "online", ...grand, winners: ["me"], startedAt: T0, endedAt: T0 + 14 * 60_000 + 32_000,
     personal: { bestBefore: 160, source: "account" }, streak: { current: 3, best: 5 },
     rewards: { status: "settled", receipt: receipt(13, 0, [{ id: "d.win1", previous: 0, progress: 1, done: true }, { id: "d.play3", previous: 1, progress: 2, done: false }], [{ kind: "achievement", label: tr("첫 요트"), coins: 70, gems: 10 }]) } } },
@@ -100,4 +102,4 @@ export const SCENARIOS: Scenario[] = [
   { id: "field", label: tr("다인전 · 공동 2위"), input: { mode: "friend", ...field, winners: ["a"], startedAt: T0, endedAt: T0 + 22 * 60_000 } },
   { id: "solo", label: tr("1인 플레이 · 최고 기록"), input: { mode: "solo", ...solo, winners: ["me"], steps: null, startedAt: T0, endedAt: T0 + 6 * 60_000, personal: { bestBefore: 241, source: "device" } } },
   { id: "solo-first", label: tr("1인 플레이 · 첫 기록"), input: { mode: "solo", ...solo, winners: ["me"], steps: null, personal: { bestBefore: null, source: "device" } } },
-];
+]));

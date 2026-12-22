@@ -2,8 +2,10 @@ import { useId, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { familyLabels, modelInfo, modelRegistry, type ModelFamily, type ModelId, type ModelStatus } from "../model-catalog";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
 
-const statusLabel: Record<ModelStatus, string> = { playable: tr("대전 가능"), conditional: tr("조건부"), research: tr("연구 전용") };
+
+const statusLabel: Record<ModelStatus, string> = live(() => ({ playable: tr("대전 가능"), conditional: tr("조건부"), research: tr("연구 전용") }));
 const families = Object.keys(familyLabels) as ModelFamily[];
 
 /**

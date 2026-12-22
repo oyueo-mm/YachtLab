@@ -6,7 +6,7 @@ import { gameDifficulties } from "../GameDifficulty";
 import { rulesets } from "../rulesets";
 import {
   MAX_LOCAL_PLAYERS,
-  DEFAULT_HUMAN_NAME,
+  defaultHumanName,
   defaultLocalName,
   duplicateNames,
   updateAiSetup,
@@ -112,7 +112,7 @@ export function AiSetupScreen({ onBack, onStart }: { onBack: () => void; onStart
       </fieldset>
       <label className="setup-field setup-text">
         <span className="setup-label">{tr("내 이름")}</span>
-        <input aria-label={tr("내 이름")} value={setup.name} placeholder={DEFAULT_HUMAN_NAME} maxLength={24} autoComplete="nickname" onChange={(e) => updateAiSetup({ name: e.target.value })} />
+        <input aria-label={tr("내 이름")} value={setup.name} placeholder={defaultHumanName()} maxLength={24} autoComplete="nickname" onChange={(e) => updateAiSetup({ name: e.target.value })} />
       </label>
       <Segmented<FirstPlayer>
         label={tr("선공")}

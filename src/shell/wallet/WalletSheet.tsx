@@ -7,6 +7,8 @@ import { LEDGER_HISTORY, economy, economyHistory, type Snapshot } from "../../id
 import type { Route } from "../../routes";
 import "./wallet.css";
 import { tr } from "../../i18n/tm";
+import { live } from "../../i18n/live";
+
 
 /**
  * QUEST-WALLET (NEXT-1 §6, D-273~274): the header balance opens this wallet sheet — balances, the recent coin and gem
@@ -24,11 +26,11 @@ export function filterLedger(rows: readonly LedgerRow[], filter: LedgerFilter) {
   return filter === "all" ? [...rows] : rows.filter((row) => (filter === "spend" ? isSpend(row) : !isSpend(row) && (row.coins > 0 || row.gems > 0)));
 }
 const signed = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toLocaleString(localeTag());
-const stamp = new Intl.DateTimeFormat(localeTag(), { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+const stamp = live(() => (new Intl.DateTimeFormat(localeTag(), { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })));
 /** "11. 29. 17:05" in Korean time (the economy day is KST). */
 export const ledgerTime = (at: number) => (at > 1e11 ? stamp.format(at) : "");
 
-const FILTERS: [LedgerFilter, string][] = [["all", tr("전체")], ["earn", tr("획득")], ["spend", tr("사용")]];
+const FILTERS: [LedgerFilter, string][] = live(() => ([["all", tr("전체")], ["earn", tr("획득")], ["spend", tr("사용")]]));
 
 export function WalletSheet({ open, onClose, server, snapshot, guest, navigate }: {
   open: boolean; onClose: () => void; server: string | null; snapshot: Snapshot | null; guest: boolean; navigate: (route: Route) => void;

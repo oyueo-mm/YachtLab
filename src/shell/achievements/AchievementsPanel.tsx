@@ -18,6 +18,8 @@ import { useSocialV2 } from "../entries";
 import { MAX_PINS, usePinnedAchievements } from "../ProfileSections";
 import "./achievements.css";
 import { tr } from "../../i18n/tm";
+import { live } from "../../i18n/live";
+
 
 /**
  * ACHIEVE (D-277~D-279): 업적 탭. Collection view over the existing achievements: icons, overall progress,
@@ -25,11 +27,11 @@ import { tr } from "../../i18n/tm";
  * profile: the account copy `GET|PUT /api/me/profile/pins` when SOCIAL_V2 is on, this device otherwise).
  * Read-only towards the economy: nothing here grants, changes or re-counts an achievement.
  */
-const STATUS: readonly { id: StatusFilter; label: string }[] = [
+const STATUS: readonly { id: StatusFilter; label: string }[] = live(() => ([
   { id: "all", label: tr("전체") },
   { id: "progress", label: tr("진행 중") },
   { id: "done", label: tr("달성") },
-];
+]));
 
 const num = (n: number) => n.toLocaleString(localeTag());
 const stageLabel = (u: Unit, i: number) => {
