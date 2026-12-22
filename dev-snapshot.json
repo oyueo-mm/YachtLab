@@ -540,12 +540,12 @@
     792
    ],
    "head": "d87de9a",
-   "updatedAt": "2026-12-21T23:05:00Z",
-   "lastStep": "구현·vitest 전체·관리자 Playwright 통과, ui.generated.ts 재생성",
+   "updatedAt": "2026-12-22T10:35:00Z",
+   "lastStep": "#792 병합(1단계+개요 이용 행동 카드). 2단계-b 유입·마케팅 탭+외부 링크 PR 준비",
    "nextStep": "PR 병합 후 연구실 스레드에 알림",
    "remaining": 1,
    "remainingFirst": [
-    "2단계: 웹 통계+검색 노출을 유입·마케팅으로 통합, 대시보드 핵심 지표·기간 필터·외부 도구 링크, 운영 액션 센터(분석 스레드 지표 재사용)"
+    "PR(유입·마케팅 메뉴) 병합 뒤: 핵심 대시보드 기간·변화량 보강, 운영 액션 센터"
    ],
    "dependsOn": [],
    "wait": null,
