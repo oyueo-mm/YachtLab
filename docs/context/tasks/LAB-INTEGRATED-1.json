@@ -1,0 +1,80 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "LAB-INTEGRATED-1",
+  "goal": "관리자 콘솔 안에서 연구실을 바로 실행(전체화면·새 창 포함), 운영과 분리된 안전한 테스트 환경 유지 (OWNER 12-22 §10)",
+  "cycle": "OWNER-12-22",
+  "track": "ADMIN",
+  "status": "review",
+  "thread": "Run test labs inside admin console",
+  "branch": "claude/project-thread-8ehypo",
+  "prs": [
+    791
+  ],
+  "last_success_step": "구현·로컬 시험 통과(vitest 전체, admin-labs·lab-frame·test-lab·tutorial-lab UI)",
+  "tests": [
+    {
+      "name": "npx vitest run (전체 3248)",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui/admin-labs.spec.ts, lab-frame.spec.ts, test-lab.spec.ts, tutorial-lab.spec.ts (desktop+mobile, LEGAL_PREVIEW 빌드)",
+      "result": "pass"
+    },
+    {
+      "name": "npm run build:admin-ui (ui.generated.ts 재생성)",
+      "result": "pass"
+    },
+    {
+      "name": "운영 반영 후 실서비스 확인(콘솔 CSP frame-src, 사이트 frame-ancestors, 콘솔 안 실행)",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 보안 검증(YACHTLAB-VERIFY)",
+    "병합 뒤 Worker(관리자 UI·CSP) 배포 경로 확인과 사이트 배포",
+    "배포 뒤 기술 확인"
+  ],
+  "decisions": [
+    {
+      "what": "관리자 내부 라우트 대신 다른 출처 격리 iframe(D-1620)",
+      "why": "연구실 코드를 관리자 출처(D-451)에 넣지 않음, 관리자 CSP·Worker 크기 유지, 기존 티켓 흐름 재사용"
+    },
+    {
+      "what": "게임 사이트는 다른 출처에 품기면 회원 세션·게스트 지갑·통계를 끄고 연구실·오프라인 화면만 연다",
+      "why": "실제 계정·재화·전적·매칭 변경 금지 요구를 브라우저 기본 동작(저장소 분리·SameSite=Lax)에 기대지 않고 명시"
+    },
+    {
+      "what": "X-Frame-Options SAMEORIGIN 유지",
+      "why": "frame-ancestors를 모르는 옛 브라우저는 계속 막고 새 창으로 쓰게 함"
+    },
+    {
+      "what": "아트 제작 센터는 꾸미기 미리보기(cosmetics-lab)로 연다",
+      "why": "아트 팩 연구실이 그 안에 있음, Worker 허용 경로 추가 불필요"
+    },
+    {
+      "what": "메뉴 파일(src/admin/shell/nav.ts) 미변경",
+      "why": "§9 메뉴 개편 스레드가 먼저 병합, 충돌 회피"
+    }
+  ],
+  "approvals": [],
+  "model_assignment": {
+    "tier": "deep",
+    "model": "claude-opus-5-5",
+    "effort": "low",
+    "risk": "high",
+    "rationale": "관리자 인증 경계·CSP 변경(코디네이터 배정), 실행 모델은 세션 기본값",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-21T22:30:00Z",
+  "next_steps": [
+    "PR CI 확인",
+    "보안·경제 검증 스레드에 독립 검증 요청",
+    "병합·배포 뒤 콘솔에서 실제 실행 확인"
+  ],
+  "head": "ac4fe37f"
+}
