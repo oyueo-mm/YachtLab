@@ -6,6 +6,8 @@ import { t } from "../i18n";
 import { ActivityVisible } from "../shell/activity-visible";
 import { Sheet, toast } from "./kit";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * Keyboard shortcuts (PC). One window listener; screens register their own keys with a hook and the
@@ -211,12 +213,12 @@ export function useReviewShortcuts(r: { prev: () => void; next: () => void; firs
   }, enabled, true);
 }
 
-const GROUPS: { title: string; keys: [string, string][] }[] = [
+const GROUPS: { title: string; keys: [string, string][] }[] = live(() => ([
   { title: tr("게임"), keys: [["Space", tr("주사위 굴리기")], ["1–5", tr("주사위 고정·해제 (주사위 번호)")], ["A", tr("모두 고정")], ["D", tr("모두 해제")], ["↑ ↓", tr("기록할 족보 고르기")], ["Enter", tr("고른 족보 기록")], ["Esc", tr("선택 취소·창 닫기")]] },
   { title: t("quick.help.title"), keys: [["Shift+1~6", t("quick.help.slot")]] },
   { title: tr("게임 리뷰"), keys: [["← →", tr("이전·다음 행동")], ["Space", tr("자동 재생·일시 정지")], ["Home", tr("첫 행동")], ["End", tr("마지막 행동")]] },
   { title: tr("공통"), keys: [["M", tr("전체 음소거")], ["B", tr("배경 음악 켜기·끄기")], ["F", tr("전체 화면")], ["?", tr("단축키 안내")]] },
-];
+]));
 
 /** The "?" help sheet (rendered once by the app shell). */
 export function ShortcutHelpHost() {

@@ -33,6 +33,7 @@ import * as m32 from "../review/summary/breakdown";
 import * as m33 from "../shell/entries";
 import * as m34 from "../social/catalog";
 import { tr } from "./tm";
+import { getLocale } from "./locale";
 import { ko as koMessages, t } from "./messages";
 import type { MessageKey } from "./messages";
 
@@ -55,6 +56,9 @@ function localized(v: string): string {
   return key ? t(key) : v;
 }
 
+/** Korean source of every string localizeData() replaced, so a later language change starts from the source again. */
+const originals: { target: Record<string, unknown>; key: string; text: string }[] = [];
+
 function walk(value: unknown, seen: WeakSet<object>): void {
   if (!value || typeof value !== "object" || seen.has(value)) return;
   const proto = Object.getPrototypeOf(value);
@@ -67,7 +71,10 @@ function walk(value: unknown, seen: WeakSet<object>): void {
     if (typeof v === "string") {
       if (!HANGUL.test(v) || !d.writable) continue;
       const next = localized(v);
-      if (next !== v) (value as Record<string, unknown>)[key] = next;
+      if (next !== v) {
+        originals.push({ target: value as Record<string, unknown>, key, text: v });
+        (value as Record<string, unknown>)[key] = next;
+      }
     } else walk(v, seen);
   }
 }
@@ -75,6 +82,13 @@ function walk(value: unknown, seen: WeakSet<object>): void {
 export function localizeData(): void {
   const seen = new WeakSet<object>();
   for (const m of MODULES) for (const key of Object.keys(m)) walk(m[key], seen);
+}
+
+/** Language change in a running app: back to the Korean source, then translate again for the current language. */
+export function relocalizeData(): void {
+  for (const o of originals) o.target[o.key] = o.text;
+  originals.length = 0;
+  if (getLocale() !== "ko") localizeData();
 }
 
 /** Hangul strings still left in the data after localizeData(), for the language QA check. */

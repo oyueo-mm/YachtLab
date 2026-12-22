@@ -33,6 +33,8 @@ import { ROUND_LIMITS, TURN_LIMITS } from "../online/wire";
 import type { RoomSettings } from "../online/room";
 import "./online-entry.css";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /** The nickname this screen will use (edited on the profile page only). */
 function NickLine({ name }: { name: string }) {
@@ -369,7 +371,7 @@ function FriendPanel({ server, name, enter, onEnter, createSettings, dynamicRoom
   );
 }
 
-const STATE_LABEL: Record<SeatState, string> = { lobby: tr("대기 중"), playing: tr("경기 중"), finished: tr("경기 종료"), unknown: tr("확인하지 못함") };
+const STATE_LABEL: Record<SeatState, string> = live(() => ({ lobby: tr("대기 중"), playing: tr("경기 중"), finished: tr("경기 종료"), unknown: tr("확인하지 못함") }));
 
 /**
  * BUG-ROOM (D-320, D-323): rooms this browser sits in, checked against the server each time the panel opens. Rooms

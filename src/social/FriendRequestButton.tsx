@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Check, Clock, UserPlus, Ban, LoaderCircle, KeyRound } from "lucide-react";
 import { session } from "../identity/account-client";
-import { accountKey, liveApi, loadRelation, peekRelation, sendFriendRequest, subscribeRelations, MANUAL_ADD_MESSAGE, type Resolved } from "./friend-relations";
+import { accountKey, liveApi, loadRelation, peekRelation, sendFriendRequest, subscribeRelations, manualAddMessage, type Resolved } from "./friend-relations";
 import "./friend-request.css";
 import { tr } from "../i18n/tm";
 
@@ -47,7 +47,7 @@ export function FriendRequestButton({ server, userId, nickname, compact = false,
   if (relation === "unresolved" || !rel)
     return (
       <p className={cls + " note manual"} data-friend-manual>
-        <KeyRound size={14} aria-hidden="true" /> {message || MANUAL_ADD_MESSAGE} <a href="#friends">{tr("친구 화면 열기")}</a>
+        <KeyRound size={14} aria-hidden="true" /> {message || manualAddMessage()} <a href="#friends">{tr("친구 화면 열기")}</a>
       </p>
     );
   const send = async () => {
