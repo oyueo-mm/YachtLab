@@ -3091,9 +3091,9 @@
     664
    ],
    "head": null,
-   "updatedAt": "2026-12-16T16:12:58Z",
+   "updatedAt": "2026-12-21T23:02:50Z",
    "lastStep": "#671 병합. 운영 CORS 장애 확인, 핫픽스 작성",
-   "nextStep": "개인정보위 추가 질의 Q5(+문체부 Q2) OWNER 전송(docs/legal/INQUIRY-DRAFTS.md)",
+   "nextStep": "OWNER: 운영자 값(이름·시행일)과 Cloudflare 로그인 → LEGAL_* 변수 등록(Chrome)",
    "remaining": 2,
    "remainingFirst": [
     "D-1485·D-1486 독립 검증·병합",
@@ -15596,7 +15596,7 @@
     "task": "COMMERCIALIZATION-1-C",
     "item": "운영자 실명·공식 개인정보 문의 주소·시행일=공개일",
     "ref": "OWNER 12-14 (총괄 전달)",
-    "at": "2026-12-16T16:12:58Z"
+    "at": "2026-12-21T23:02:50Z"
    },
    {
     "task": "QUEST-ACHIEVE-EXPAND-1",
@@ -15667,7 +15667,7 @@
   ]
  },
  "decisions": {
-  "total": 707,
+  "total": 708,
   "latest": [
    {
     "n": 1610,
