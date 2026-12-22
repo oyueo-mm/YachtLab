@@ -109,3 +109,13 @@ describe("GET /api/admin/report", () => {
     expect(r.previousPeriod).toBeNull();
   });
 });
+
+describe("behavior: onboarding and referral payout counters", () => {
+  it("reports server payout counters per mission and the inviter payout, zero when none, null-safe without hub data", () => {
+    const r = buildReport(base({ sections: ["behavior"], hub: [{ day: "2026-12-01", basis: "kst", "onboarding.mission.tutorial": 6, "referral.inviter.paid": 2 }] }));
+    expect(find(r, "behavior.mission.tutorial")).toMatchObject({ value: 6, basis: "server-counter" });
+    expect(find(r, "behavior.mission.equip").value).toBe(0);
+    expect(find(r, "behavior.referral.paid").value).toBe(2);
+    expect(JSON.stringify(r)).not.toMatch(/u_[A-Za-z0-9]{22}/);
+  });
+});

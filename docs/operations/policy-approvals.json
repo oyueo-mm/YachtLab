@@ -349,6 +349,15 @@
         "by": "claude",
         "ref": "Proposed by Claude: owner confirmed friend referral 500 coins each side (REF-1), invitee reward follows the inviter's paying slot (limits 500x10, then 100x20, 3 per day) (owner messages cmsg_012b5mPN1bhJJ1JNbsYDmRxeYM2DUFdQJ2D1dhisqSrm9o 2026-12-21T08:58Z and cmsg_012b5mPN1bhJJ1JNbsYDmRxe8vVvNjeZ3TgBZ5c6b2bMiB 2026-12-21T09:49Z; D-1501/D-1503). Activation after the independent verification of mission/referral duplicate payout, re-join cooldown, partial two-account payout, limits and ledger integrity. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this value"
       }
+    ],
+    "PLAY_STATS": [
+      {
+        "value": "on",
+        "status": "proposed",
+        "date": "2026-12-22",
+        "by": "claude",
+        "ref": "Proposed by Claude: owner approved enabling PLAY_STATS in production within the existing minimal scope (opt-in consent and withdrawal kept, 14+ confirmation kept, no collection from users who do not consent, no new identifiers) (owner message cmsg_012b5mPN1bhJJ1JNbsYDmRxe3EDnS71k43sykkExHG4ytn; D-1478). Collection starts only after the privacy policy is public. Counts as approved only once the owner approves a manual release whose review shows this entry, or a Policy approval run for this value"
+      }
     ]
   }
 }
