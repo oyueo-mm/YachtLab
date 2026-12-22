@@ -112,7 +112,7 @@ export const AUTO_VARS = {
   ROOM_MAX_AGE_MS: limit(3_600_000, 345_600_000),
 };
 /** Payout/policy switches whose `=== "on"` meaning the policy gate relies on (policy-gate.mjs POLICY_VARS). */
-export const POLICY_SWITCHES = ["ECONOMY", "DICE_DRAW", "RETENTION", "MAILBOX", "ADMIN_WRITES", "ADMIN_REWARD_POLICY", "FEEDBACK_BOARD", "NOTICES", "GUEST_WALLET", "OFFLINE_REWARDS", "ONBOARDING", "REFERRAL"];
+export const POLICY_SWITCHES = ["ECONOMY", "DICE_DRAW", "RETENTION", "MAILBOX", "ADMIN_WRITES", "ADMIN_REWARD_POLICY", "FEEDBACK_BOARD", "NOTICES", "GUEST_WALLET", "OFFLINE_REWARDS", "ONBOARDING", "REFERRAL", "PLAY_STATS"];
 /**
  * RA-SO-4: guarded LINES of otherwise automatic Worker code. The manual path protects the VALUE of security variables,
  * data-deleting switches and payout switches, and the payout engine files; but the code that reads those values (e.g.
