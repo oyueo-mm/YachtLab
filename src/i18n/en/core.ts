@@ -143,7 +143,7 @@ export const enCore: Messages = {
   "rm.point": "pts",
   "rm.unassessed": "Not assessed",
   "rm.decisions": "Decisions assessed: ",
-  "rm.times": "",
+  "rm.times": "\u200b",
   "rm.loss": "Total decision loss: ",
   "rm.auto": "Auto-recorded: ",
   "rm.autoNote": " (not assessed)",
