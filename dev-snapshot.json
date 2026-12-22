@@ -5,9 +5,9 @@
   "active": 162,
   "byStage": {
    "done": 101,
-   "verify": 82,
+   "verify": 81,
    "deploy": 9,
-   "dev": 56,
+   "dev": 57,
    "merge": 8,
    "research": 13,
    "plan": 1,
@@ -4231,25 +4231,27 @@
    "goal": "전 화면 디자인·UI/UX 점검, 주요 변경은 연구실에서 현재/후보 비교 후 화면별 채택 (OWNER 12-22)",
    "cycle": "OWNER-12-22",
    "track": "UI",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": "medium",
    "thread": "Audit and improve overall design",
    "branch": "claude/project-thread-d3lase",
    "prs": [
-    824
+    824,
+    828,
+    829
    ],
    "head": null,
-   "updatedAt": "2026-12-22T17:35:00Z",
-   "lastStep": "비교 장치·후보 7묶음(대기실·복기 추가)·결함 5건, 꾸미기 연구실 관련 시험 통과",
+   "updatedAt": "2026-12-22T20:25:49Z",
+   "lastStep": "#824·#828 병합, C안·설정·알림·튜토리얼 연결을 담은 #829 열림",
    "nextStep": "새 head 독립 검증",
-   "remaining": 5,
+   "remaining": 4,
    "remainingFirst": [
-    "독립 검증·병합·배포",
-    "A·B·C 세 안 비교, C안(과감한 재설계) 제작",
-    "B안 보완(홈 배너 크기·킵 슬롯·점수판·결과 팀전·상점 등급 색 유지)"
+    "#829 독립 검증·병합·배포",
+    "테마 추천 표시(PR #825 병합 뒤)",
+    "OWNER 화면별 선택 뒤 채택 PR(실기기·복합 장착 성능 측정 포함)"
    ],
    "dependsOn": [],
    "wait": null,
@@ -4274,7 +4276,8 @@
    "decisions": [
     "새 연구실 경로 대신 꾸미기 미리보기 안에 비교 화면(D-1680)",
     "비교 화면은 저장소 분리·네트워크 차단",
-    "홈·게임·결과는 B안 방향 채택, 상점은 배너만 채택하고 등급 색 유지. 운영 적용은 OWNER가 연구실에서 화면별로 정한 뒤"
+    "홈·게임·결과는 B안 방향 채택, 상점은 배너만 채택하고 등급 색 유지. 운영 적용은 OWNER가 연구실에서 화면별로 정한 뒤",
+    "C안은 국제 신호기를 화면 언어로 쓰고 홈·게임·결과·상점·인벤토리·기록·대기실·복기는 구조부터 다시 짬(D-1681)"
    ]
   },
   {
@@ -15991,8 +15994,14 @@
   ]
  },
  "decisions": {
-  "total": 714,
+  "total": 715,
   "latest": [
+   {
+    "n": 1681,
+    "id": "D-1681",
+    "title": "디자인은 A(운영)·B(개선)·C(재설계) 세 안을 연구실에서 체험한 뒤 화면별로 정한다 (DESIGN-REVIEW-1, OWNER 12-22)",
+    "file": "docs/context/decisions/D-1681.md"
+   },
    {
     "n": 1680,
     "id": "D-1680",
@@ -16226,12 +16235,6 @@
     "id": "D-1504",
     "title": "온보딩·추천 활성화 준비: 초대받은 사람 지급을 초대자 슬롯에 묶고 ONBOARDING·REFERRAL 정책 기록을 올린다",
     "file": "docs/context/decisions/D-1504.md"
-   },
-   {
-    "n": 1503,
-    "id": "D-1503",
-    "title": "REFERRAL-1: 친구 추천 보상(양쪽 500코인)을 기본 꺼짐으로 구현한다",
-    "file": "docs/context/decisions/D-1503.md"
    }
   ],
   "legacyCount": 431
