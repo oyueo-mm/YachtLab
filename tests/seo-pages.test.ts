@@ -41,7 +41,7 @@ describe("static search pages (D-062)", () => {
     expect(html).toContain('<meta name="google-site-verification" content="VWfBHxYBfZX7SXbbRJgkQUde530KF0-T7AaHnE31nGw" />');
     expect(html).toContain('<meta name="naver-site-verification" content="ae35124cb4d9bc25965e0c15233854e368808034" />');
     expect(html).toContain(`<link rel="canonical" href="${SITE}">`);
-    expect(html).toContain("<title>요트다이스랩 | 무료 온라인 요트다이스(야추) AI·친구 대전 · YachtDiceLab</title>");
+    expect(html).toContain("<title>야추 온라인 | 요트다이스랩 – 설치 없이 무료 야추 다이스 · YachtDiceLab</title>");
     expect(html).toContain('"@type":"VideoGame"');
     expect(html).toContain('%BASE_URL%guide/"');
     expect(html).toContain('%BASE_URL%faq/"');
