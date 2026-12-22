@@ -11,7 +11,7 @@ import { labOpen } from "../lab/lab-gate";
 
 /** `tutorial` and `c-tutorial` belong to the rules lesson (src/play/lesson-design.ts); the others have a sheet in this folder. */
 export const DESIGN_SCREENS = ["home", "table", "result", "shop", "pages", "room", "review", "tutorial"] as const;
-export const DESIGN_C = ["c-home", "c-table", "c-result", "c-shop", "c-tutorial"] as const;
+export const DESIGN_C = ["c-home", "c-table", "c-result", "c-shop", "c-inventory", "c-pages", "c-room", "c-review", "c-tutorial"] as const;
 export type DesignScreen = (typeof DESIGN_SCREENS)[number] | (typeof DESIGN_C)[number];
 
 export function parseDesign(search: string, open: boolean): { frame: boolean; on: DesignScreen[] } {

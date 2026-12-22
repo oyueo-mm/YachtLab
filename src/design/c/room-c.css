@@ -1,0 +1,61 @@
+/* Waiting room, candidate C: a round table seen from above, one side each. */
+[data-design~="c-room"] .room-c { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); height: 100dvh; background: var(--sig-blue); color: #fff; text-align: center; }
+[data-design~="c-room"] .room-c button, [data-design~="c-room"] .room-c select { border: 0; border-radius: 0; box-shadow: none; cursor: pointer; }
+[data-design~="c-room"] .room-c :is(button, select):focus-visible { outline: 4px solid var(--sig-yellow); outline-offset: -4px; }
+[data-design~="c-room"] .room-c header { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; }
+[data-design~="c-room"] .room-c header h1 { margin: 0; color: #fff; font-size: 20px; font-weight: 850; letter-spacing: -.03em; }
+[data-design~="c-room"] .room-c header button { display: grid; place-items: center; width: 48px; height: 48px; background: none; color: #fff; }
+[data-design~="c-room"] .rm-table { position: relative; display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 3px; min-height: 0; margin: 0 auto; padding: 0; width: 100%; max-width: 1100px; list-style: none; }
+[data-design~="c-room"] .rm-table[data-seats="2"] { grid-template: 1fr / 1fr 1fr; }
+[data-design~="c-room"] .rm-table[data-seats="3"] .rm-seat[data-seat="2"] { grid-column: 1 / -1; }
+[data-design~="c-room"] .rm-seat { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 0; background: var(--sig-navy); overflow: hidden; }
+[data-design~="c-room"] .rm-flag { position: absolute; top: 0; left: 0; width: 56px; height: 56px; }
+[data-design~="c-room"] .rm-seat:is([data-seat="1"], [data-seat="3"]) .rm-flag { left: auto; right: 0; }
+[data-design~="c-room"] .rm-seat > b { font-size: clamp(20px, 2.6vw, 32px); font-weight: 900; letter-spacing: -.045em; }
+[data-design~="c-room"] .rm-seat > small { position: absolute; top: 17px; left: 68px; color: var(--sig-yellow); font-size: 14px; font-weight: 800; }
+[data-design~="c-room"] .rm-seat[data-team="A"] { background: var(--sig-red-deep); }
+[data-design~="c-room"] .rm-seat[data-team="B"] { background: #164a97; }
+[data-design~="c-room"] .rm-seat[data-team]::after { content: attr(data-team); position: absolute; left: 50%; bottom: 14px; font-size: 40px; font-weight: 900; line-height: 1; color: #ffffff59; }
+[data-design~="c-room"] .rm-seat.empty { background: #ffffff1f; }
+[data-design~="c-room"] .rm-seat.empty button { display: grid; place-items: center; width: 100%; height: 100%; background: none; color: #fff; }
+[data-design~="c-room"] .rm-seat.empty button:hover { background: #ffffff26; }
+[data-design~="c-room"] .rm-code { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+[data-design~="c-room"] .rm-code button { display: grid; place-content: center; gap: 4px; width: clamp(196px, 24vw, 280px); aspect-ratio: 1; border-radius: 50%; background: var(--sig-yellow); color: var(--sig-deep); outline: 12px solid var(--sig-blue); transition: transform .15s ease; }
+[data-design~="c-room"] .rm-code button:hover { transform: scale(1.03); }
+[data-design~="c-room"] .rm-code button:active { transform: scale(.98); }
+[data-design~="c-room"] .rm-code button:focus-visible { outline: 12px solid #fff; }
+[data-design~="c-room"] .rm-code b { font-size: clamp(42px, 5.4vw, 64px); font-weight: 900; line-height: 1; letter-spacing: -.03em; }
+[data-design~="c-room"] .rm-code span { display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 14.5px; font-weight: 750; }
+[data-design~="c-room"] .rm-rules { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; max-width: 1100px; margin: 0 auto; }
+[data-design~="c-room"] .rm-rules > * { display: grid; align-content: center; gap: 1px; min-width: 0; min-height: 76px; padding: 8px 14px; background: none; color: #fff; text-align: left; font: inherit; }
+[data-design~="c-room"] .rm-rules > :disabled { opacity: .5; }
+[data-design~="c-room"] .rm-rules > button:hover:enabled { background: #ffffff1f; }
+[data-design~="c-room"] .rm-rules span { font-size: 13.5px; font-weight: 650; }
+[data-design~="c-room"] .rm-rules :is(b, select) { min-height: 28px; padding: 0; background: none; color: #fff; font-size: 21px; font-weight: 850; letter-spacing: -.04em; }
+[data-design~="c-room"] .rm-rules select { width: 100%; }
+[data-design~="c-room"] .rm-rules option { color: var(--sig-ink); }
+[data-design~="c-room"] .rm-start { display: flex; align-items: center; justify-content: space-between; min-height: 88px; padding: 0 max(24px, calc(50vw - 526px)); background: var(--sig-red); color: #fff; }
+[data-design~="c-room"] .rm-start:hover { background: var(--sig-red-deep); }
+[data-design~="c-room"] .rm-start b { font-size: 34px; font-weight: 900; letter-spacing: -.05em; }
+@media (max-width: 560px) {
+  [data-design~="c-room"] .rm-rules { grid-template-columns: 1fr 1fr; }
+  [data-design~="c-room"] .rm-rules > * { min-height: 62px; }
+  [data-design~="c-room"] .rm-seat { padding: 34px 0; }
+  [data-design~="c-room"] .rm-seat:not(.empty):is([data-seat="0"], [data-seat="1"]) { justify-content: flex-start; }
+  [data-design~="c-room"] .rm-seat:not(.empty):is([data-seat="2"], [data-seat="3"]) { justify-content: flex-end; }
+  [data-design~="c-room"] .rm-seat > small { position: static; }
+  [data-design~="c-room"] .rm-start { min-height: 80px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-design~="c-room"] .room-c { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 250px; }
+  [data-design~="c-room"] .room-c header { grid-column: 2; }
+  [data-design~="c-room"] .rm-table { grid-area: 1 / 1 / 4 / 2; }
+  [data-design~="c-room"] .rm-table .rm-code button { width: 150px; outline-width: 8px; }
+  [data-design~="c-room"] .rm-code b { font-size: 33px; }
+  [data-design~="c-room"] .rm-code span { font-size: 12.5px; }
+  [data-design~="c-room"] .rm-rules { grid-area: 2 / 2; grid-template-columns: 1fr 1fr; align-content: center; }
+  [data-design~="c-room"] .rm-rules > * { min-height: 70px; }
+  [data-design~="c-room"] .rm-rules :is(b, select) { font-size: 18px; }
+  [data-design~="c-room"] .rm-start { grid-area: 3 / 2; min-height: 76px; padding: 0 18px; }
+  [data-design~="c-room"] .rm-start b { font-size: 27px; }
+}

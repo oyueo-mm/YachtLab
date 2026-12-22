@@ -19,11 +19,11 @@ export const VIEWS: readonly DesignView[] = [
   result("result-team", "팀전", "team"),
   result("result-solo", "1인", "solo"),
   { id: "tutorial", name: "튜토리얼", group: "다른 화면", hash: "learn", b: "tutorial", c: "c-tutorial" },
-  { id: "room", name: "대기실", group: "다른 화면", hash: "home", query: "scene=room", b: "room" },
-  { id: "review", name: "복기", group: "다른 화면", hash: "home", query: "scene=review", b: "review" },
-  { id: "inventory", name: "인벤토리", group: "다른 화면", hash: "inventory", b: "shop" },
-  { id: "records", name: "기록", group: "다른 화면", hash: "records", b: "pages" },
-  { id: "profile", name: "프로필", group: "다른 화면", hash: "profile", b: "pages" },
+  { id: "room", name: "대기실", group: "다른 화면", hash: "home", query: "scene=room", b: "room", c: "c-room" },
+  { id: "review", name: "복기", group: "다른 화면", hash: "home", query: "scene=review", b: "review", c: "c-review" },
+  { id: "inventory", name: "인벤토리", group: "다른 화면", hash: "inventory", b: "shop", c: "c-inventory" },
+  { id: "records", name: "기록", group: "다른 화면", hash: "records", b: "pages", c: "c-pages" },
+  { id: "profile", name: "프로필", group: "다른 화면", hash: "profile", b: "pages", c: "c-pages" },
 ];
 
 /** Address of one side. The server address is a closed local port: the frame answers every request itself (src/design/frame.ts).

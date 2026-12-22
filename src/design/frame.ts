@@ -8,6 +8,7 @@
  *  - data: an example member (`?as=guest` for none). It fails closed: main.tsx does not start the app when this returns a reason.
  */
 import { installLabIsolation } from "../testlab/isolation";
+import { exampleRecords } from "./example-records";
 import { labPrefix } from "../testlab/mode";
 import { DEFAULT_LOADOUT, itemById, publicLook, type ItemDef } from "../economy/live/catalog";
 import type { Snapshot } from "../identity/economy-client";
@@ -45,6 +46,7 @@ const worn = () => {
 export function exampleAnswer(path: string): unknown {
   if (path === "/api/features") return { signIn: true, economy: true, quickMatch: true, publicSpectate: true };
   if (path === "/api/me") return { profile: { userId: USER, provider: "google", nickname: "Captain", createdAt: Date.UTC(2026, 10, 1) } };
+  if (path === "/api/me/records") return { records: exampleRecords() };
   if (path === "/api/me/shop/draw") return { snapshot: worn(), draw: { now: Date.now(), history: [] } };
   if (path === "/api/me/economy" || path === "/api/me/loadout") return { snapshot: worn() };
   return null;

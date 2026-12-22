@@ -36,7 +36,7 @@ import { seatsOf, teamOf } from "../rules/team-mode";
 import type { TeamId } from "../rules/team-mode";
 
 type ViewPlayer = PlayerView["players"][number];
-const secs = (ms: number | null) => (ms === null ? tr("없음") : tr("{p0}초", { p0: ms / 1000 }));
+export const secs = (ms: number | null) => (ms === null ? tr("없음") : tr("{p0}초", { p0: ms / 1000 }));
 
 /**
  * Lobby of a friend room (2–20 players): who is in, who is ready, the host's settings (turn-by-turn
