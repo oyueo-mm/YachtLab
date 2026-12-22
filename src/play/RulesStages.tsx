@@ -4,6 +4,7 @@ import { DiceArea } from "../DiceArea";
 import { available, createGame, names, score, transition, type Category, type Game } from "../engine";
 import { useDiceBusy } from "../useDiceBusy";
 import { tr } from "../i18n/tm";
+import { lessonDesign } from "./lesson-design";
 import { TutorialRules } from "./TutorialRules";
 import { BonusDemo, DiceStrip, ExampleLine, ScoreRows, allRows, highlighted, upperRows } from "./RulesParts";
 import {
@@ -12,7 +13,36 @@ import {
 } from "./rules-lesson";
 
 /** Stage 1: the goal and the turn, short and visual. A free roll is offered, never required. */
+/** Lab comparison (admin 연구실): designs B and C show the table-scene stage 1; A (production) the current one. */
+function goalVariant() { return lessonDesign() === "a" ? "classic" : "table"; }
+
 export function StageGoal() {
+  return goalVariant() === "table" ? <StageGoalTable /> : <StageGoalClassic />;
+}
+
+/** Same four ideas and the same words, shown as one table: five big dice, two of them kept on the shelf below, the three rolls, the 12 cells. */
+function StageGoalTable() {
+  const [free, setFree] = useState(false);
+  return (
+    <section className="onboarding-page rl-stage rl-goal-table" aria-labelledby="rl-goal">
+      <h3 id="rl-goal">{tr("12칸을 채워 총점이 높은 쪽이 이겨요")}</h3>
+      <div className="rl-felt">
+        <p className="rl-felt-cap"><strong>{tr("주사위 5개")}</strong><span className="rl-roll-dots" aria-hidden="true"><i data-on /><i data-on /><i /></span></p>
+        <div className="rl-felt-row"><DiceStrip values={[3, 5, 1, 6, 6]} picked={[3, 4]} label={tr("킵한 주사위 6, 6")} /></div>
+        <div className="rl-felt-shelf" aria-hidden="true"><span /><span /></div>
+        <p className="rl-felt-note"><strong>{tr("킵한 주사위는 그대로")}</strong> <small>{tr("나머지만 다시 굴러가요. 풀면 다시 굴러요.")}</small></p>
+      </div>
+      <ul className="rl-goal-facts">
+        <li><strong>{tr("굴림은 최대 3번")}</strong><small>{tr("원하는 족보가 나오면 일찍 멈춰도 돼요.")}</small></li>
+        <li><span className="rl-cells" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} data-on={i < 3 || undefined} />)}</span><strong>{tr("12칸에 한 번씩 기록")}</strong><small>{tr("칸이 모두 차면 총점으로 승패를 가려요.")}</small></li>
+      </ul>
+      <button type="button" className="secondary rl-free-toggle" aria-expanded={free} onClick={() => setFree((v) => !v)}><Dices size={18} aria-hidden="true" /> {tr("직접 굴려 보기 (선택)")}</button>
+      {free && <FreeRoll />}
+    </section>
+  );
+}
+
+function StageGoalClassic() {
   return (
     <section className="onboarding-page rl-stage" aria-labelledby="rl-goal">
       <h3 id="rl-goal">{tr("12칸을 채워 총점이 높은 쪽이 이겨요")}</h3>
