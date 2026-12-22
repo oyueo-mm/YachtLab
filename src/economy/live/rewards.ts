@@ -62,6 +62,8 @@ export type RewardInput = {
   /** EA-2: the other seats of a 3–20 player match (see MatchRecord.field.co); drives the same-opponent and guest caps. */
   co?: { users: string[]; guests: string[]; anon: number; completed?: { users: string[]; guests: string[]; anon: number } };
   endedAt: number;
+  /** Rule set of the record (`MatchRecord.rules`). Only the 12-category rules ("yacht12@1", or absent) are rewarded; other rule sets (13-category) never pay or count. */
+  rules?: string;
 };
 /** `aux`: state of set / run quests (mode or special-hand bitmask, current win run); absent for counting quests. */
 export type QuestSlot = { id: string; progress: number; done: boolean; aux?: number };
@@ -513,6 +515,7 @@ export function applyMatch(prev: EconState, input: RewardInput, account: { userI
   if (!countable) return { state, grants, countable: false, rewarded: false, position: null, reason: ownForfeit ? "own-forfeit" : "too-short" };
 
   // EA-1: self-play against this account's own linked guest key grants and counts nothing (the record is kept)
+  if (input.rules !== undefined && input.rules !== "yacht12@1") return { state, grants, countable: false, rewarded: false, position: null, reason: "other-rules" };
   if (ECONOMY.abuse.selfPlay && input.selfPlay && input.kind !== "ai") return { state, grants, countable: true, rewarded: false, position: null, reason: "self-play" };
   // EA-1: an opponent forfeit is a played match, not a win, for quests / achievements / the streak
   const win = input.outcome === "win" && (completed || !ECONOMY.abuse.forfeitNoWin);

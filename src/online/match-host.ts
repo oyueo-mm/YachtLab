@@ -25,7 +25,7 @@ export class OnlineMatchHost {
 
   /** `playerId` must come from the authenticated connection, not from the message body. */
   handle(raw: unknown, playerId: string): CommandResult {
-    const parsed = parseCommand(raw, playerId);
+    const parsed = parseCommand(raw, playerId, this.current.rules);
     if (!parsed.ok) return parsed;
     const result = applyCommand(this.current, parsed.command, { now: this.clock(), dice: this.dice });
     if (result.ok) this.current = result.state;
