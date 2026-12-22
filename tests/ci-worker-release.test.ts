@@ -404,6 +404,22 @@ describe("policy gate (D-143)", () => {
     expect(plan('const on = env.PLAY_STATS === "on";')).toMatchObject({ kind: "manual" });
     expect(plan("const unrelated = 1;")).toMatchObject({ kind: "auto" });
   });
+  it("D-1478: the shipped wrangler PLAY_STATS value never rides the automatic path without owner approval evidence", async () => {
+    const { tomlVars } = await import("../scripts/ci/worker-release-plan.mjs");
+    const shipped = tomlVars(readFileSync(join(ROOT, "worker/wrangler.toml"), "utf8"));
+    const real = JSON.parse(readFileSync(join(ROOT, LEDGER), "utf8"));
+    expect(ledgerProblems(real)).toEqual([]);
+    const snapshot = await policySnapshot();
+    const claudeOnly = (_k: string, _n: string, e: unknown) => (e as Entry).by === "owner";
+    const res = checkPolicy(snapshot, shipped ?? new Map(), real, claudeOnly);
+    if (shipped?.get("PLAY_STATS") === "on") {
+      // switched on: a Claude-written entry is not evidence, so the release is held for the manual Worker approval
+      expect(res.problems).toContain('PLAY_STATS="on" is in the ledger without owner approval evidence');
+      expect((real.vars.PLAY_STATS ?? []).map((e: Entry) => e.value)).toContain("on");
+    } else {
+      expect(res.problems.filter((p: string) => p.startsWith("PLAY_STATS"))).toEqual([]);
+    }
+  });
   it("D-219: an entry counts only with owner approval evidence; Claude may only propose", () => {
     const l = ledgerA();
     l.groups.rewards = [entry({ fingerprint: fp("a"), status: "proposed", by: "claude" })];
