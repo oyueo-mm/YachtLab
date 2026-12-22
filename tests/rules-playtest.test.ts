@@ -126,3 +126,37 @@ describe("13칸 로컬 설정", () => {
     expect(sanitizeLocalSetup({ count: 2, ruleset: "yahtzee-13" }).ruleset).toBe("yacht-12");
   });
 });
+
+import { teamRecordOf } from "../src/online/room";
+import { computeStats, shownOutcome, type MatchRecord } from "../src/identity/records";
+import { sanitizeLocalMatchRecord } from "../src/local-records/records";
+describe("팀전 전적", () => {
+  const state = (status: string[]) => ({ seats: 4, players: [0, 1, 2, 3].map((seat) => ({ seat, playerId: "p" + seat, status: status[seat] || "active" })) }) as never;
+  const totals = { p0: 100, p1: 150, p2: 80, p3: 20 };
+  it("팀 합산으로 승패를 정하고 같으면 무승부", () => {
+    expect(teamRecordOf(state([]), 0, true, totals)).toEqual({ side: "A", outcome: "win", points: 180, rival: 170 });
+    expect(teamRecordOf(state([]), 3, true, totals)?.outcome).toBe("loss");
+    expect(teamRecordOf(state([]), 0, true, { p0: 10, p1: 5, p2: 5, p3: 10 })?.outcome).toBe("draw");
+    expect(teamRecordOf(state([]), 0, false, totals)).toBeNull();
+  });
+  it("기권자가 한 팀에만 있으면 그 팀이 패배", () => {
+    expect(teamRecordOf(state(["", "", "forfeited", ""]), 1, true, totals)?.outcome).toBe("win");
+    expect(teamRecordOf(state(["", "", "forfeited", ""]), 0, true, totals)?.outcome).toBe("loss");
+    expect(teamRecordOf(state(["", "forfeited", "forfeited", ""]), 0, true, totals)?.outcome).toBe("win");
+  });
+  it("shownOutcome·통계는 팀 결과, 개인 outcome은 그대로", () => {
+    const rec = { recordId: "r1_aaaa", mode: "online", rules: "yacht12@1", source: "server", verification: "server-verified", startedAt: 1, endedAt: 2, name: "a", score: 100, card: {}, outcome: "win", endReason: "completed", opponent: { name: "b", kind: "member", score: 90 }, team: { side: "B", outcome: "loss", points: 1, rival: 2 } } as unknown as MatchRecord;
+    expect(shownOutcome(rec)).toBe("loss");
+    expect(rec.outcome).toBe("win");
+    const s = computeStats([rec]);
+    expect([s.wins, s.losses]).toEqual([0, 1]);
+  });
+  it("로컬 팀전 기록은 팀 합산 승자를 기록한다", () => {
+    const base = { recordId: "d_team1234", rules: "yacht12@1", source: "device", verification: "client-reported", startedAt: 1_700_000_000_000, endedAt: 1_700_000_100_000 };
+    const players = [{ name: "a", score: 100 }, { name: "b", score: 150 }, { name: "c", score: 80 }, { name: "d", score: 20 }];
+    expect(sanitizeLocalMatchRecord({ ...base, players, team: true, winners: [0, 2] })?.team).toBe(true);
+    expect(sanitizeLocalMatchRecord({ ...base, players, team: true, winners: [1] })).toBeNull();
+    expect(sanitizeLocalMatchRecord({ ...base, players, winners: [1] })).not.toBeNull();
+    expect(sanitizeLocalMatchRecord({ ...base, players: players.slice(0, 3), team: true, winners: [1] })).toBeNull();
+  });
+});
