@@ -1,11 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { scoreCategory, withMotion, dicePortrait } from "./helpers";
 
-/** ONBOARDING-2: a new browser answers "처음이에요" on its first screen; the lesson's third page is the guided turn. */
+/** ONBOARDING-2: a new browser answers "처음이에요" on its first screen; the lesson opens on the goal page, then the guided turn. */
 async function startFirstLesson(page: Page) {
   await page.goto("#play-setup");
   const dialog = page.locator("dialog.onboarding-dialog");
   await dialog.getByRole("button", { name: /처음이에요/ }).click();
+  await dialog.getByRole("button", { name: "직접 해 볼게요" }).click();
   return { dialog, guide: dialog.getByRole("region", { name: "조작 연습" }) };
 }
 
