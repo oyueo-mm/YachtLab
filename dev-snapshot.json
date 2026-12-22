@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 270,
+  "tasks": 271,
   "active": 159,
   "byStage": {
-   "done": 99,
-   "verify": 79,
+   "done": 100,
    "deploy": 9,
    "dev": 56,
+   "verify": 79,
    "merge": 8,
    "research": 13,
    "plan": 1,
@@ -127,9 +127,9 @@
    "goal": "온보딩·친구 추천 활성화 준비: 초대받은 사람 지급을 초대자 슬롯에 묶고 ONBOARDING·REFERRAL 정책 기록·변수 제안",
    "cycle": "OWNER-12-21",
    "track": "F 경제",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Build rewarded new-player onboarding missions",
@@ -141,11 +141,8 @@
    "updatedAt": "2026-12-21T08:59:01Z",
    "lastStep": "구현·시험 완료, PR 대기",
    "nextStep": "PR 생성",
-   "remaining": 2,
-   "remainingFirst": [
-    "독립 검증(high: wrangler 변수·정책 승인 기록·지급 구현)",
-    "수동 Worker 승인(정책 기록 승인 = 활성화)"
-   ],
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [
     "ONBOARDING-1",
     "REFERRAL-1"
@@ -157,8 +154,8 @@
    "deploy": null,
    "approvals": [
     {
-     "item": "ONBOARDING·REFERRAL=on 정책 기록 수동 승인",
-     "state": "pending"
+     "item": "ONBOARDING·REFERRAL=on 활성화 배포",
+     "state": "approved"
     }
    ],
    "tests": {
@@ -11448,6 +11445,52 @@
    ]
   },
   {
+   "id": "REFERRAL-UI-1",
+   "goal": "지시서 §5: 새 친구 초대를 친구 화면으로 이전하고 출석 페이지 정리",
+   "cycle": "OWNER-12-21",
+   "track": "F 경제",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "Build rewarded new-player onboarding missions",
+   "branch": "claude/project-thread-m9001t",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-21T08:59:01Z",
+   "lastStep": "구현·시험 완료, PR 대기",
+   "nextStep": "PR 생성",
+   "remaining": 2,
+   "remainingFirst": [
+    "CI",
+    "독립 검증(일반 위험)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "친구 화면 상단 한 줄 카드, 출석 페이지는 바로가기만"
+   ]
+  },
+  {
    "id": "RESULT-LATENCY-1",
    "goal": "경기 종료 결과 팝업 지연 개선: 최종 상태 수신 후 300ms 이내 표시, 후속 데이터(정산·분석)는 팝업을 막지 않음",
    "cycle": "NEXT-UX",
@@ -15091,19 +15134,6 @@
    {
     "state": "prep",
     "category": "decision",
-    "action": "ONBOARDING·REFERRAL=on 정책 기록 수동 승인",
-    "detail": null,
-    "tasks": [
-     "ACTIVATE-ONB-REF-1"
-    ],
-    "sources": [
-     "tasks/ACTIVATE-ONB-REF-1.json approvals"
-    ],
-    "since": null
-   },
-   {
-    "state": "prep",
-    "category": "decision",
     "action": "PLAY_STATS 활성화(수집 시작)",
     "detail": "D-614, LEGAL-1 PR #267 §9",
     "tasks": [
@@ -15764,7 +15794,7 @@
   ]
  },
  "decisions": {
-  "total": 709,
+  "total": 710,
   "latest": [
    {
     "n": 1610,
@@ -15971,6 +16001,12 @@
     "file": "docs/context/decisions/D-1510.md"
    },
    {
+    "n": 1505,
+    "id": "D-1505",
+    "title": "새 친구 초대(추천 링크)를 출석·보상 페이지에서 친구 화면으로 옮긴다",
+    "file": "docs/context/decisions/D-1505.md"
+   },
+   {
     "n": 1504,
     "id": "D-1504",
     "title": "온보딩·추천 활성화 준비: 초대받은 사람 지급을 초대자 슬롯에 묶고 ONBOARDING·REFERRAL 정책 기록을 올린다",
@@ -15999,12 +16035,6 @@
     "id": "D-1500",
     "title": "주간 퀘스트 풀을 28종으로 늘리고 월간 도전 11종(3칸, ×0.5·코인만)과 신규 업적 34종을 신설하되, 보상 단가는 올리지 않고 플레이 이력 기반으로 배정하며 폐기된 서버 AI를 조건에서 뺀다.",
     "file": "docs/context/decisions/D-1500.md"
-   },
-   {
-    "n": 1490,
-    "id": "D-1490",
-    "title": "SEO·GEO 성장은 메타데이터 점검을 넘어 콘텐츠 보강·유입 분석·사용자 확보 실험으로 운영한다(COMMERCIALIZATION-1 트랙 E).",
-    "file": "docs/context/decisions/D-1490.md"
    }
   ],
   "legacyCount": 431
