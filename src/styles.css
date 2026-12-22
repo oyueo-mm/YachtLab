@@ -3047,3 +3047,8 @@ input[type="range"],
 .g13-guide{margin:6px 12px;font-size:.88rem}
 .g13-guide summary{cursor:pointer;font-weight:600}
 .g13-guide ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
+.replays13{margin:14px 0}
+.replays13-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.replays13-list li{display:flex;gap:6px;align-items:stretch}
+.replays13-list li > .secondary{flex:1;display:grid;text-align:left;gap:2px;min-width:0}
+.replays13-list li > .secondary span{font-size:.85rem;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -402,3 +402,30 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* 13칸 로컬 화면(yahtzee-13@1): 가로 휴대폰은 왼쪽 주사위·굴리기, 오른쪽 점수표(자체 스크롤). 점수표가 접힌 아래에 있어 차례를 알 수 없던 문제를 막는다. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root:root .app-shell.shell-game .g13 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: auto auto auto 1fr;
+    gap: 6px 10px;
+    align-items: start;
+  }
+  :root:root .app-shell.shell-game .g13 > .g13-board { grid-column: 1; grid-row: 1; min-height: 0; margin: 0; }
+  :root:root .app-shell.shell-game .g13 > .g13-board > .board-top { display: flex; }
+  :root:root .app-shell.shell-game .g13 > .g13-scores {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    position: sticky;
+    top: calc(var(--shell-top-space) + 6px);
+    max-height: calc(var(--content-height) - var(--safe-bottom) - 16px);
+    overflow: auto;
+  }
+  :root:root .app-shell.shell-game .g13 > .multi-game-tools { grid-column: 1; grid-row: 2; margin: 0; }
+  :root:root .app-shell.shell-game .g13 > .g13-guide { grid-column: 1; grid-row: 3; margin: 0; }
+  :root:root .app-shell.shell-game .g13 > :is(.error, .small-note) { grid-column: 1; }
+  :root:root .app-shell.shell-game .g13-table { font-size: 0.8rem; }
+  :root:root .app-shell.shell-game .g13-table :is(th, td) { padding: 3px 5px; }
+  :root:root .app-shell.shell-game .g13-pick { min-height: 30px; }
+}
