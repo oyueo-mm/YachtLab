@@ -4,8 +4,8 @@
     "lastmod": "2026-12-22"
   },
   "guide/": {
-    "fingerprint": "0c8f1bef439fe212",
-    "lastmod": "2026-12-17"
+    "fingerprint": "065108a6c314bc60",
+    "lastmod": "2026-12-22"
   },
   "research/": {
     "fingerprint": "df424321da0e7bb6",
@@ -32,8 +32,8 @@
     "lastmod": "2026-12-06"
   },
   "faq/": {
-    "fingerprint": "17a25379f9c6fb39",
-    "lastmod": "2026-12-17"
+    "fingerprint": "e21727648117f67e",
+    "lastmod": "2026-12-22"
   },
   "solo/": {
     "fingerprint": "a05d6df21c7d048e",
@@ -58,5 +58,13 @@
   "probability/": {
     "fingerprint": "bd1a5f60f6de1cf5",
     "lastmod": "2026-12-17"
+  },
+  "en/guide/": {
+    "fingerprint": "35bcceb47e33b834",
+    "lastmod": "2026-12-22"
+  },
+  "en/faq/": {
+    "fingerprint": "1919af821ea6e353",
+    "lastmod": "2026-12-22"
   }
 }
