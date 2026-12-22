@@ -21,7 +21,10 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g
 
 /** Relative target: from /go/<id>/<k>/ three levels up is the site root on both the official domain and the legacy /YachtLab/ base. */
 export function pageHtml(c, content) {
-  const q = new URLSearchParams({ utm_source: c.source, utm_medium: c.medium, utm_campaign: c.campaign, utm_content: content }).toString();
+  const params = { utm_source: c.source, utm_medium: c.medium, utm_campaign: c.campaign, utm_content: content };
+  // A channel written for another language (c.lang) opens the game in that language: `?lang=` is the only first-visit switch while auto-detect is off.
+  if (c.lang) params.lang = c.lang;
+  const q = new URLSearchParams(params).toString();
   const to = `../../../?${q}#quick`;
   return `<!doctype html>
 <html lang="ko">
