@@ -224,7 +224,7 @@ export function LoginPrompt({ server, action, resume, onClose, go }: { server: s
 }
 
 const ownedMap = (snap: Snapshot | null) => new Map((snap?.inventory ?? []).map((i) => [i.id, i.level]));
-const fmt = (n: number) => n.toLocaleString();
+const fmt = (n: number) => n.toLocaleString(localeTag());
 const saleDate = live(() => (new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" })));
 type Owned = ReadonlyMap<string, number>;
 const isOwned = (i: ItemDef, owned: Owned) => i.acquisition === "default" || owned.has(i.id);
@@ -1156,7 +1156,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
     .filter((i) => view === "all" || (view === "equipped" ? isEquipped(i) : view === "unequipped" ? !isEquipped(i) : view === "favorite" ? favSet.has(i.id) : upgradeInfo(i).cost !== null))
     .sort((a, b) => sort === "recent" ? (acquired.get(b.id) ?? 0) - (acquired.get(a.id) ?? 0) || tierRank(b) - tierRank(a)
       : sort === "tier-desc" ? tierRank(b) - tierRank(a) : sort === "level" ? (owned.get(b.id) ?? 1) - (owned.get(a.id) ?? 1) || tierRank(b) - tierRank(a)
-      : a.name.localeCompare(b.name, "ko"));
+      : a.name.localeCompare(b.name, localeTag()));
   // 즐겨찾기 first (stable), on top of whichever order was picked
   const shownList = favoritesFirst(shown, favSet);
   const groupTally = groupCounts(mine, cat);
