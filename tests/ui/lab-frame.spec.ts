@@ -35,3 +35,60 @@ test("not framed: the same screens open as before", async ({ page }) => {
   await page.goto("#shop");
   await expect.poll(() => page.evaluate(() => location.hash)).toBe("#shop");
 });
+
+/**
+ * DESIGN-REVIEW-1: the comparison pages of the design lab. Each side is the real screen with its own storage and no server, and
+ * the same address does nothing on a page whose labs are closed (unit test: parseDesign).
+ */
+test("design comparison: both sides open, isolated from this browser's data and from the network", async ({ page }) => {
+  const outside: string[] = [];
+  page.on("request", (r) => { if (!r.url().startsWith("http://127.0.0.1:5173/") && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
+  await page.goto("#cosmetics-lab");
+  await page.evaluate(() => localStorage.setItem("yachtlab.probe", "mine"));
+  await page.getByRole("button", { name: "비교 화면 열기" }).click();
+  const next = page.frameLocator('iframe[title="홈 새 후보"]');
+  await expect(page.frameLocator('iframe[title="홈 현재"]').locator(".lobby-e")).toBeVisible();
+  await expect(next.locator(".home-next")).toBeVisible();
+  const frame = page.frames().find((f) => f.url().includes("design=home"))!;
+  expect(await frame.evaluate(async () => {
+    let socket = "opened";
+    try { new WebSocket("ws://127.0.0.1:9"); } catch { socket = "refused"; }
+    const other = await fetch("https://example.com/api/match", { method: "POST" });
+    return { probe: localStorage.getItem("yachtlab.probe"), socket, status: other.status };
+  })).toEqual({ probe: null, socket: "refused", status: 404 });
+  await next.getByRole("button", { name: "AI 대전" }).click();
+  await expect.poll(() => frame.evaluate(() => location.hash)).toBe("#play-setup");
+  // Nothing of the comparison leaks into the page around it.
+  expect(await page.evaluate(() => [document.documentElement.dataset.design ?? null, localStorage.getItem("yachtlab.probe"), localStorage.getItem("yachtlab.session.v1")])).toEqual([null, "mine", null]);
+  expect(outside).toEqual([]);
+});
+
+for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 568], ["landscape", 844, 390], ["pc", 1366, 768]] as const) {
+  test(`design candidates fit the screen: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const [design, query, hash, ready] of [["home", "", "home", ".hn-mode"], ["result", "&scene=comeback", "home", ".a3-main-actions .primary"], ["shop", "", "shop", ".item-card"], ["pages", "", "records", ".record-stats"], ["table", "", "play", ".roll-button"], ["room", "&scene=room", "home", ".online-start"], ["review", "&scene=review", "home", ".review-player"]] as const) {
+      await page.goto(`?design=${design}&online-server=http%3A%2F%2F127.0.0.1%3A9${query}#${hash}`);
+      await expect(page.locator(ready).first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), design).toBeLessThanOrEqual(0);
+      // the waiting room places its parts on a grid by name: no part may lie on another (the start button floats over the page on an upright phone)
+      if (design === "room") expect(await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll(".online-room-code, .online-players, .lobby-settings, .lobby-intent, .online-start, .online-leave")]
+          .filter((e) => getComputedStyle(e).position !== "sticky").map((e) => [e.className, e.getBoundingClientRect()] as const);
+        return boxes.flatMap(([a, x], i) => boxes.slice(i + 1).filter(([, y]) => Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1).map(([b]) => `${a} / ${b}`));
+      })).toEqual([]);
+    }
+  });
+}
+
+test("reduced motion: a speech bubble sample in the shop stays visible, and the account area draws no focus box", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("?design=current&online-server=http%3A%2F%2F127.0.0.1%3A9#shop");
+  const bubble = page.locator('.item-card[data-cat="bubble"] .feed-msg').first();
+  await expect(bubble).toBeAttached();
+  expect(await bubble.evaluate((e) => [getComputedStyle(e).animationName, getComputedStyle(e).opacity])).toEqual(["none", "1"]);
+  await page.goto("?design=current&online-server=http%3A%2F%2F127.0.0.1%3A9#account");
+  const account = page.locator("#profile-account-settings");
+  await expect(account).toBeVisible();
+  await account.focus();
+  expect(await account.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("none");
+});
