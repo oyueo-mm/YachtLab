@@ -735,10 +735,10 @@
   :root:root .app-shell .multi-local-game { --local-board-h: clamp(430px, calc(100dvh - 240px), 960px); }
   :root:root .app-shell.shell-game .multi-local-game .multi-game-grid.multi-small .game-board { min-height: var(--local-board-h); }
   :root:root .app-shell .multi-local-game .multi-game-grid.multi-small > .multi-scores .scoreboard tbody tr:not(.section-row):not(.bonus-row):not(.total-row) > :is(th, td) {
-    height: clamp(29px, calc((var(--local-board-h) - 86px) / 12), 62px);
+    height: clamp(29px, calc((var(--local-board-h) - 86px) / 12), 74px);
   }
   :root:root .app-shell .multi-local-game .multi-game-grid.multi-small > .multi-scores .scoreboard:not([data-players="2"]) tbody tr:not(.section-row):not(.bonus-row):not(.total-row) > :is(th, td) {
-    height: clamp(29px, calc((var(--local-board-h) - 151px) / 12), 62px);
+    height: clamp(29px, calc((var(--local-board-h) - 151px) / 12), 74px);
   }
 }
 
@@ -746,7 +746,7 @@
    The sheet is ≈12 rows + 152px. */
 @media (min-width: 1000px) and (min-height: 701px) {
   :root:root .app-shell .online-multi.game-grid > .multi-scores .scoreboard tbody tr:not(.section-row):not(.bonus-row):not(.total-row) > :is(th, td) {
-    height: clamp(29px, calc((max(574px, 100dvh - 240px) - 152px) / 12), 62px);
+    height: clamp(29px, calc((max(574px, 100dvh - 240px) - 152px) / 12), 74px);
   }
 }
 
