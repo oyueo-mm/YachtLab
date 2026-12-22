@@ -46,8 +46,15 @@ test("design comparison: both sides open, isolated from this browser's data and 
   await page.goto("#cosmetics-lab");
   await page.evaluate(() => localStorage.setItem("yachtlab.probe", "mine"));
   await page.getByRole("button", { name: "비교 화면 열기" }).click();
-  const next = page.frameLocator('iframe[title="홈 새 후보"]');
-  await expect(page.frameLocator('iframe[title="홈 현재"]').locator(".lobby-e")).toBeVisible();
+  // a phone shows one design at its true size and changes it with the buttons; a wide screen shows all three side by side
+  const phone = page.viewportSize()!.width <= 760;
+  const show = async (name: string) => { if (phone) await page.getByRole("button", { name, exact: true }).click(); };
+  await show("A 운영");
+  await expect(page.frameLocator('iframe[title="홈 A 운영"]').locator(".lobby-e")).toBeVisible();
+  await show("C 재설계");
+  await expect(page.frameLocator('iframe[title="홈 C 재설계"]').locator(".home-c")).toBeVisible();
+  await show("B 개선");
+  const next = page.frameLocator('iframe[title="홈 B 개선"]');
   await expect(next.locator(".home-next")).toBeVisible();
   const frame = page.frames().find((f) => f.url().includes("design=home"))!;
   expect(await frame.evaluate(async () => {
@@ -66,12 +73,12 @@ test("design comparison: both sides open, isolated from this browser's data and 
 for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 568], ["landscape", 844, 390], ["pc", 1366, 768]] as const) {
   test(`design candidates fit the screen: ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    for (const [design, query, hash, ready] of [["home", "", "home", ".hn-mode"], ["result", "&scene=comeback", "home", ".a3-main-actions .primary"], ["shop", "", "shop", ".item-card"], ["pages", "", "records", ".record-stats"], ["table", "", "play", ".roll-button"], ["room", "&scene=room", "home", ".online-start"], ["review", "&scene=review", "home", ".review-player"]] as const) {
+    for (const [design, query, hash, ready] of [["home", "", "home", ".hn-mode"], ["result", "&scene=comeback", "home", ".a3-main-actions .primary"], ["shop", "", "shop", ".item-card"], ["pages", "", "records", ".record-stats"], ["table", "", "play", ".roll-button"], ["room", "&scene=room", "home", ".online-start"], ["room", "", "online", ".online-start"], ["review", "&scene=review", "home", ".review-player"]] as const) {
       await page.goto(`?design=${design}&online-server=http%3A%2F%2F127.0.0.1%3A9${query}#${hash}`);
       await expect(page.locator(ready).first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), design).toBeLessThanOrEqual(0);
       // the waiting room places its parts on a grid by name: no part may lie on another (the start button floats over the page on an upright phone)
-      if (design === "room") expect(await page.evaluate(() => {
+      if (design === "room" && query) expect(await page.evaluate(() => {
         const boxes = [...document.querySelectorAll(".online-room-code, .online-players, .lobby-settings, .lobby-intent, .online-start, .online-leave")]
           .filter((e) => getComputedStyle(e).position !== "sticky").map((e) => [e.className, e.getBoundingClientRect()] as const);
         return boxes.flatMap(([a, x], i) => boxes.slice(i + 1).filter(([, y]) => Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1).map(([b]) => `${a} / ${b}`));
@@ -79,6 +86,49 @@ for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 5
     }
   });
 }
+
+for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 568], ["landscape", 844, 390], ["pc", 1366, 768]] as const) {
+  test(`the redesign fits the screen and its main act can be pressed: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const [design, query, hash, act] of [["c-home", "", "home", ".hc-mode"], ["c-table", "", "play", ".roll-button"], ["c-shop", "", "shop", ".sp-buy button"], ["c-inventory", "", "inventory", ".lk-rack button"], ["c-room", "&scene=room", "home", ".rm-start"], ["c-room", "", "online", ".online-start"], ["c-pages", "", "records", ".lg-mast button"], ["c-pages", "", "quests", ".quest-tabs button"], ["c-pages", "", "friends", ".friend-code"], ["c-pages", "", "play-setup", ".setup-start"], ["c-pages", "", "draw", ".draw-go"]] as const) {
+      await page.goto(`?design=${design}&online-server=http%3A%2F%2F127.0.0.1%3A9${query}#${hash}`);
+      const button = page.locator(act).first();
+      await expect(button).toBeVisible();
+      await button.click({ trial: true });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${design} ${hash}`).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 568], ["landscape", 844, 390], ["pc", 1366, 768]] as const) {
+  test(`every notice lies inside the screen and can be answered, in all three designs: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const design of ["current", "home,table,notices", "c-home,c-table,c-notices"]) {
+      await page.goto(`?design=${design}&online-server=http%3A%2F%2F127.0.0.1%3A9&scene=notices#home`);
+      const picker = page.getByRole("navigation", { name: "보여 줄 알림" });
+      for (const [notice, root, act] of [["새 버전", ".update-notice", "새로고침"], ["상대 찾음", ".ui1-match-popup, .mm-match-bar", "지금 입장"], ["친구 초대", ".invite-toast", "수락"], ["경기 보상", ".match-rewards", "보상 알림 닫기"], ["공지", ".ui1-notice", "공지 닫기"], ["통계 동의", ".stats-consent", "보내기"]] as const) {
+        await picker.getByRole("button", { name: notice, exact: true }).click();
+        const shown = page.locator(root).first();
+        await expect(shown).toBeVisible();
+        await shown.getByRole("button", { name: act, exact: true }).click({ trial: true });
+        const box = (await shown.boundingBox())!;
+        expect([box.x >= -0.5, box.y >= -0.5, box.x + box.width <= width + 0.5, box.y + box.height <= height + 0.5], `${design} ${notice} ${JSON.stringify(box)}`).toEqual([true, true, true, true]);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), design).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+test("the redesigned review: moving along the match shows the move under the finger", async ({ page }) => {
+  await page.goto("?design=c-review&online-server=http%3A%2F%2F127.0.0.1%3A9&scene=review#home");
+  const tide = page.getByRole("slider", { name: "경기 흐름" });
+  await expect(tide).toBeVisible({ timeout: 40_000 });
+  await tide.fill("20");
+  await expect(page.locator(".rc-rounds [aria-pressed=true]")).toHaveCount(1);
+  await page.locator(".rc-rounds button").nth(11).click();
+  await expect(page.locator(".rc-rounds [aria-pressed=true]")).toHaveText("12");
+  await expect(page.locator(".rc-dice svg")).toHaveCount(5);
+});
 
 test("reduced motion: a speech bubble sample in the shop stays visible, and the account area draws no focus box", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -91,4 +141,23 @@ test("reduced motion: a speech bubble sample in the shop stays visible, and the 
   await expect(account).toBeVisible();
   await account.focus();
   expect(await account.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("none");
+});
+
+for (const [name, width, height] of [["small phone", 320, 568], ["phone", 390, 844], ["phone on its side", 844, 390], ["PC", 1366, 768]] as const) for (const design of ["home,settings", "c-home,c-settings"]) test(`settings show one group at a time and fit: ${design}, ${name}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await page.goto(`?design=${design}&online-server=${encodeURIComponent("http://127.0.0.1:9")}&scene=settings#home`);
+  const dialog = page.getByRole("dialog", { name: "설정" });
+  const tabs = dialog.locator(".st-tab");
+  await expect(tabs).toHaveCount(6);
+  for (let i = 0; i < 6; i++) {
+    await tabs.nth(i).click();
+    await expect(dialog.locator(".st-panel")).toHaveCount(1);
+    const out = await dialog.evaluate((d) => [...d.querySelectorAll("button, input, strong")].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || r.width < 1; }).length);
+    expect(out).toBe(0);
+  }
+  await tabs.nth(0).click();
+  await dialog.getByRole("switch", { name: "배경 음악" }).click();
+  await expect(dialog.getByRole("slider", { name: "배경 음악" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 });

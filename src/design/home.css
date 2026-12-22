@@ -53,24 +53,29 @@
   .hn-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
-  .page-home.main:has(.home-next) { padding: 12px 14px 28px; }
+  .page-home.main:has(.home-next) { padding: 10px 14px 28px; }
   .home-next { gap: 12px; }
-  .hn-table { display: block; min-height: 0; border-radius: 24px; background: radial-gradient(90% 60% at 55% 30%, #4a4346 0%, #4a434600 75%), linear-gradient(170deg, #312d30, #1a1819); }
-  .hn-dice { position: relative; right: auto; top: auto; display: block; width: 104%; margin: 6px -2% -6px; transform: none; }
-  .hn-lead { width: auto; padding: 0 20px 20px; }
-  .hn-lead h1 { font-size: 29px; }
-  .hn-lead p { margin-top: 6px; font-size: 14px; }
-  .home-next .lobby-quick-button { width: 100%; min-height: 56px; margin-top: 18px; }
-  .hn-mode { min-height: 72px; padding: 10px 8px 10px 14px; gap: 12px; }
+  /* The banner takes about a quarter of an upright phone: words left, dice in the upper right corner, one button across. */
+  .hn-table { display: block; min-height: 0; border-radius: 22px; background: radial-gradient(70% 80% at 78% 26%, #4a4346 0%, #4a434600 78%), linear-gradient(170deg, #312d30, #1a1819); }
+  .hn-dice { right: -14px; top: 2px; width: 58%; transform: none; }
+  .hn-lead { width: auto; padding: 22px 18px 18px; }
+  .hn-lead h1 { max-width: 5em; font-size: 28px; }
+  .hn-lead p { max-width: 11em; margin-top: 6px; font-size: 13.5px; line-height: 1.4; }
+  .home-next .lobby-quick-button { width: 100%; min-height: 56px; margin-top: 16px; }
+  /* Each mode is a full plate with a press target of 88px, close to the thumb. */
+  .hn-modes { gap: 8px; padding: 0; background: none; }
+  .hn-mode { min-height: 88px; padding: 12px 10px 12px 16px; gap: 13px; border-radius: 20px; background: #f6f4f2; }
+  .hn-mode:active { background: #ece7e3; }
+  .hn-mode-icon svg { width: 30px; height: 30px; }
   .hn-mode > svg { display: none; }
-  .hn-mode-text strong { font-size: 16px; }
-  .hn-mode-text > span { font-size: 12px; }
+  .hn-mode-text strong { font-size: 17px; }
+  .hn-mode-text > span { font-size: 12.5px; }
   .home-next .home-activity-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-next .home-activity-list:is(.n3, .n5) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .home-next .home-activity-list > li:last-child:last-child { grid-column: auto; }
   .home-next .home-tile { min-height: 52px; padding: 8px 6px 8px 12px; gap: 7px; }
 }
-@media (max-width: 379px) { .hn-mode { padding-left: 10px; gap: 9px; } .hn-mode-icon svg { width: 22px; height: 22px; } }
+@media (max-width: 379px) { .hn-mode { padding-left: 12px; gap: 9px; } .hn-mode-icon svg { width: 25px; height: 25px; } .hn-mode-text strong { font-size: 16px; } .hn-mode-text > span { font-size: 12px; } }
 
 @media (orientation: landscape) and (max-height: 520px) {
   .page-home.main:has(.home-next) { max-width: none; padding: 10px var(--gutter-right, 16px) 20px var(--gutter-left, 16px); }
