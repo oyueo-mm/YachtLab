@@ -676,3 +676,30 @@ test("SHOP-FILTER-3: 상세 필터 드롭다운 목록이 모든 항목을 보�
     }
   }
 });
+
+test("상점: 다른 상품군으로 넘어가면 화면에서 사라진 주사위 카드의 미리보기 렌더는 대기열에서 빠진다", async ({ page }) => {
+  // Live dice stills (a build without build-time stills) render one at a time, each a long task. A card that left the screen while it waited
+  // must not be rendered: it only delayed the cards that are on screen (a click took seconds on a busy CI shard).
+  await page.addInitScript(() => {
+    const w = window as unknown as { __webp: number };
+    w.__webp = 0;
+    const toDataURL = HTMLCanvasElement.prototype.toDataURL;
+    HTMLCanvasElement.prototype.toDataURL = function (type?: string, quality?: number) {
+      if (type === "image/webp") w.__webp++;
+      return toDataURL.call(this, type, quality);
+    };
+  });
+  await open(page, "shop", account([{ id: "dice.mint", level: 1 }], { dice: "dice.mint" }));
+  const nav = page.getByRole("tablist", { name: "상품군" });
+  await nav.getByRole("tab", { name: /^주사위/ }).click();
+  await expect(page.getByRole("list", { name: "주사위 상품" }).locator(".item-card").first()).toBeVisible();
+  const cards = await page.locator(".shop-grid-full .item-card, .item-card").count();
+  await nav.getByRole("tab", { name: /^보드판/ }).click();
+  await expect(page.getByRole("list", { name: "보드판 상품" }).locator(".item-card").first()).toBeVisible();
+  const count = () => page.evaluate(() => (window as unknown as { __webp: number }).__webp);
+  // the queue settles: the same number twice in a row (events, not a fixed wait)
+  let last = -1;
+  await expect.poll(async () => { const c = await count(); const same = c === last; last = c; return same; }, { timeout: 30_000, intervals: [600] }).toBe(true);
+  expect(cards).toBeGreaterThan(12);
+  expect(last, `주사위 카드 ${cards}장 중 화면을 떠난 카드까지 렌더하지 않아야 한다`).toBeLessThan(Math.ceil(cards / 2));
+});
