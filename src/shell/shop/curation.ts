@@ -14,6 +14,7 @@ import { tr } from "../../i18n/tm";
 import { live } from "../../i18n/live";
 
 
+import { localeTag } from "../../i18n/locale";
 /** Editor's picks across product families — existing items only (on sale: SOCIAL-CATALOG-3 swapped two off-sale social picks), a mix of price ranges. Order = display order. */
 export const EDITOR_PICKS: readonly string[] = [
   "dice.hologram", "board.deep_sea", "fx.fireworks", "bubble.aurora", "nameFx.neon", "profile.crystal",
@@ -144,7 +145,7 @@ export function sortItems(items: readonly ItemDef[], sort: SortKey): ItemDef[] {
     "tier-asc": (a, b) => tierRank(a.tier) - tierRank(b.tier) || base(a, b),
     "price-asc": (a, b) => sortPrice(a) - sortPrice(b) || base(a, b),
     "price-desc": (a, b) => (sortPrice(b) === Infinity ? -1 : sortPrice(a) === Infinity ? 1 : sortPrice(b) - sortPrice(a)) || base(a, b),
-    name: (a, b) => a.name.localeCompare(b.name, "ko") || base(a, b),
+    name: (a, b) => a.name.localeCompare(b.name, localeTag()) || base(a, b),
   };
   return [...items].sort((a, b) => {
     const r = cmp[sort](a, b);

@@ -53,7 +53,7 @@ export function oddsView(pool: DrawPool, previousPool: boolean | "pool1" | "pool
         items: items.map((id) => {
           const item = itemById(id);
           return { id, name: item?.name ?? id, category: item?.category ?? "", chance: items.length ? chance / items.length : 0 };
-        }).sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name, "ko")),
+        }).sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name, localeTag())),
       };
     }),
     hands: HAND_PRIORITY.map((hand) => ({ hand, title: HANDS[hand].title, tier: HANDS[hand].tier, combos: counts[hand], chance: counts[hand] / table.combinations })),

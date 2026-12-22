@@ -11,6 +11,7 @@ import { playSfx } from "../../sound";
 import { ItemThumb, tierLabel } from "../ItemViews";
 import { batchSummary, flipDelay, flipCues, hapticPattern, handTier } from "./draw-show";
 
+import { localeTag } from "../../i18n/locale";
 export function DrawBatch({ receipts, still, canRepeat, repeatLabel, onRepeat, onClose }: {
   receipts: DrawReceipt[]; still: boolean; canRepeat: boolean; repeatLabel: string; onRepeat: () => void; onClose: () => void;
 }) {
@@ -71,7 +72,7 @@ export function DrawBatch({ receipts, still, canRepeat, repeatLabel, onRepeat, o
             {DRAW_TIERS.map((tier, rank) => summary.byTier[rank] > 0 && <span key={tier} className={"tier-chip tier-" + tier}>{tierLabel(tier)} {summary.byTier[rank]}</span>)}
           </p>
           <p className="draw-batch-line"><Sparkles size={14} aria-hidden="true" /> {t("draw.batch.counts", { fresh: summary.fresh, dup: summary.duplicates })}</p>
-          <p className="draw-batch-line"><Coins size={14} aria-hidden="true" /> {t("draw.batch.spent", { spent: spent.toLocaleString("ko-KR") })} · <span className="draw-batch-refund">{t("draw.batch.refund", { coins: summary.refund.toLocaleString("ko-KR") })}{summary.refund > 0 && <span className="drs-coins" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}</span>}</span></p>
+          <p className="draw-batch-line"><Coins size={14} aria-hidden="true" /> {t("draw.batch.spent", { spent: spent.toLocaleString(localeTag()) })} · <span className="draw-batch-refund">{t("draw.batch.refund", { coins: summary.refund.toLocaleString(localeTag()) })}{summary.refund > 0 && <span className="drs-coins" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}</span>}</span></p>
           {bestItem && <p className="draw-batch-best">{t("draw.batch.best")} <span className={"tier-chip tier-" + bestTier}>{tierLabel(bestTier)}</span> {bestItem.name} · {HANDS[receipts[summary.bestIndex].hand].title}</p>}
           <details className="draw-batch-detail">
             <summary>{t("draw.batch.detail")}</summary>
