@@ -52,7 +52,7 @@ import { useUpdateAvailable } from "./version";
 import { LEGAL_VISIBLE, POLICY_ROUTES, type PolicyRoute } from "./legal/release";
 import { UpdateNotice } from "./shell/UpdateNotice";
 import { preloadScreensWhenIdle } from "./screen-preload";
-import { ScreenBoundary, ScreenFailure, loadScreen, loadWithRetry, reloadOnceWhenOnline } from "./screen-recovery";
+import { ScreenBoundary, ScreenFailure, holdReload, loadScreen, loadWithRetry, reloadOnceWhenOnline } from "./screen-recovery";
 import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
 import { rule13Enabled, teamModeEnabled } from "./rules/team-flag";
@@ -297,6 +297,7 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const inProgress = useRef(false);
+  const [, redraw] = useState(0);
   const [leaveTo, setLeaveTo] = useState<Route | null>(null);
   // Browser history: every in-app move pushes an entry tagged with an index, so back/forward can be
   // told apart and undone exactly (no duplicate entries) when the player cancels leaving a game.
@@ -607,8 +608,13 @@ export default function App() {
   const updateAvailable = useUpdateAvailable(page);
   // NEXT-1 1-H: a floating notice, held back while a game runs or a quick match waits (a reload drops it).
   const matchBusy = match.state.phase !== "idle" && match.state.phase !== "error" && match.state.phase !== "elsewhere";
-  const updateNoticeVisible = updateAvailable && !matchBusy && !(page === "online-room" && inProgress.current) && (page === "online" || page === "online-room" || page === "spectate" || page === "home");
+  // A game set aside for a quick match lives only in this page's memory, so a reload anywhere would throw it away.
+  const gameHeld = inProgress.current || !!suspended?.inProgress;
+  useEffect(() => holdReload(gameHeld), [gameHeld]);
+  const updateNoticeVisible = updateAvailable && !matchBusy && !gameHeld && (page === "online" || page === "online-room" || page === "spectate" || page === "home");
   const progress = (value: boolean) => {
+    // A game that starts or ends redraws the shell, so the new-version notice leaves (or returns) at once.
+    if (inProgress.current !== value) redraw((n) => n + 1);
     inProgress.current = value;
   };
   return (

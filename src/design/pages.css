@@ -1,0 +1,19 @@
+/* DESIGN-REVIEW-1 candidate for profile and records: one soft surface per group, no outlined box inside another, empty groups stay short. */
+[data-design~="pages"] :is(.page-records, .page-profile) :is(.profile-head, .profile-card, .solo-stats, .record-stats) { border: 0; border-radius: 20px; background: #f6f4f2; }
+[data-design~="pages"] .page-profile .profile { width: 100%; max-width: 1000px; padding-inline: 0; }
+[data-design~="pages"] .page-profile .profile .profile-grid > :is(.profile-card, .solo-stats) { min-height: 0; padding: 18px 20px; }
+[data-design~="pages"] .page-profile .profile-grid > * :is(.profile-empty, .solo-empty, .econ-note):only-of-type { display: block; flex: none; min-height: 0; padding: 0; text-align: left; }
+[data-design~="pages"] .page-profile .profile-card h2 { font-size: 17px; }
+[data-design~="pages"] .page-profile .profile-card h2 svg { display: none; }
+[data-design~="pages"] .page-profile .profile-slots > * { background: #fff; border: 0; border-radius: 12px; }
+/* Records: the four numbers read as one line of figures. */
+[data-design~="pages"] .page-records .solo-stats { padding: 18px 20px; }
+[data-design~="pages"] .page-records .record-stats { gap: 0; margin-top: 12px; padding: 18px 0; }
+[data-design~="pages"] .page-records .record-stats > div { padding: 2px 20px; border: 0; border-left: 1px solid #e2dcd7; border-radius: 0; }
+[data-design~="pages"] .page-records .record-stats > div:first-child { border-left: 0; }
+[data-design~="pages"] .page-records .record-stats span { margin-bottom: 4px; font-size: 13px; }
+[data-design~="pages"] .page-records .record-stats strong { font-weight: 800; }
+@media (max-width: 760px) {
+  [data-design~="pages"] .page-records .record-stats { row-gap: 18px; }
+  [data-design~="pages"] .page-records .record-stats > div:nth-child(odd) { border-left: 0; }
+}

@@ -456,7 +456,6 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
               {tr("접속 상태 숨기기")} <small>{tr("(친구에게 항상 오프라인으로 보여요)")}</small>
             </label>
           )}
-          <p className="econ-note">친구 대전 대기실에서 &lsquo;친구 초대&rsquo;로 접속 중인 친구를 바로 부를 수 있어요.</p>
         </>
       )}
       {profile && (

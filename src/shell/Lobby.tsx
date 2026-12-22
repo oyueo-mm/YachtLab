@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { AdSlot } from "../ads/AdSlot";
 import { adManager } from "../ads/runtime";
 import { ArrowRight, BookOpen, Bot, Smartphone, Trophy, UsersRound, Users } from "lucide-react";
@@ -13,7 +13,14 @@ import { useServerFeatures, visibleEntries } from "./entries";
 import { HomeActivity } from "./HomeActivity";
 import { tr } from "../i18n/tm";
 
+import { designOn } from "../design/variant";
+
 type Go = (route: Route) => void;
+
+/** DESIGN-REVIEW-1: the home candidate, only on a comparison page of the admin lab. */
+const HomeNext = designOn("home") ? lazy(() => import("../design/HomeNext")) : null;
+
+export type Mode = { id: string; title: string; sub: string; icon: ReactNode; go: () => void };
 
 /**
  * Home, design E "minimal game launcher" (OWNER 2026-11-29, D-243; replaces D-176). Order:
@@ -34,7 +41,6 @@ export function Lobby({ navigate, server = null, signedIn = false, match, snapsh
     rememberOnlineTab(tab);
     navigate("online");
   };
-  type Mode = { id: string; title: string; sub: string; icon: ReactNode; go: () => void };
   const modes: Mode[] = [
     // Friend rooms need the online server; a build without one (local preview) has no friend play.
     ...(server ? [{ id: "friend", title: tr("친구 대전"), sub: tr("초대 코드로 함께"), icon: <UsersRound size={22} />, go: () => online("friend") }] : []),
@@ -42,6 +48,8 @@ export function Lobby({ navigate, server = null, signedIn = false, match, snapsh
     { id: "solo", title: tr("1인 플레이"), sub: tr("최고 점수 도전"), icon: <Trophy size={22} />, go: () => (startSolo ? startSolo() : navigate("solo")) },
     { id: "local", title: tr("함께 플레이"), sub: tr("한 기기에서 함께"), icon: <Users size={22} />, go: () => navigate("pvp-setup") },
   ];
+  const activity = <HomeActivity server={server} features={features} entries={entries} snapshot={snapshot} navigate={navigate} watch={features?.publicSpectate ? () => online("watch") : null} />;
+  if (HomeNext) return <Suspense fallback={null}><HomeNext modes={modes} match={quick ? match : undefined} activity={activity} /></Suspense>;
   return (
     <section className="lobby lobby-v3 lobby-e" aria-labelledby="lobby-title">
       {/* Two column wrappers keep the DOM order (title, quick, modes, activity, help); they are layout-free
@@ -65,7 +73,7 @@ export function Lobby({ navigate, server = null, signedIn = false, match, snapsh
           </button>
         ))}
       </nav>
-      <HomeActivity server={server} features={features} entries={entries} snapshot={snapshot} navigate={navigate} watch={features?.publicSpectate ? () => online("watch") : null} />
+      {activity}
       <AdSlot slot="home_banner" route="home" manager={adManager} server={server} />
       </div>
       {/* The static entry and hydrated lobby link to the same help pages. */}
@@ -82,11 +90,23 @@ export function Lobby({ navigate, server = null, signedIn = false, match, snapsh
  * The quick-match card. Starting does not leave home: the match popup (PC) or bottom bar (phones) shows the
  * wait. While a wait or a pairing runs, the same button shows it instead of starting another (NEXT-1 1-F).
  */
-function QuickCard({ match }: { match: MatchController }) {
+export function useQuickMatchButton(match: MatchController) {
   const name = useNickname();
   const phase = match.state.phase;
   // A network drop keeps the ticket (the popup offers "매칭 다시 확인"), same as the online screen.
   const running = phase !== "idle" && !(match.state.phase === "error" && match.state.code !== "NETWORK");
+  return running ? (
+    <button type="button" className="lobby-quick-button active" onClick={() => match.setDisplay("expanded")}>
+      {tr("매칭 중 · 상태 보기")} <ArrowRight size={18} aria-hidden="true" />
+    </button>
+  ) : (
+    <button type="button" className="lobby-quick-button" onClick={() => match.start(name)}>
+      {tr("빠른 대전 시작")} <ArrowRight size={18} aria-hidden="true" />
+    </button>
+  );
+}
+function QuickCard({ match }: { match: MatchController }) {
+  const button = useQuickMatchButton(match);
   return (
     <section className="home-quick" aria-labelledby="home-quick-title">
       <div className="home-quick-text">
@@ -96,15 +116,7 @@ function QuickCard({ match }: { match: MatchController }) {
       <span className="home-quick-dice" aria-hidden="true">
         {[5, 6, 5].map((v, i) => <DieIcon key={i} value={v} role="presentation" aria-label={undefined} />)}
       </span>
-      {running ? (
-        <button type="button" className="lobby-quick-button active" onClick={() => match.setDisplay("expanded")}>
-          {tr("매칭 중 · 상태 보기")} <ArrowRight size={18} aria-hidden="true" />
-        </button>
-      ) : (
-        <button type="button" className="lobby-quick-button" onClick={() => match.start(name)}>
-          {tr("빠른 대전 시작")} <ArrowRight size={18} aria-hidden="true" />
-        </button>
-      )}
+      {button}
     </section>
   );
 }

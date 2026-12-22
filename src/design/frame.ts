@@ -1,0 +1,81 @@
+/**
+ * DESIGN-REVIEW-1: isolation and example data of a comparison page (`?design=`). Loaded only by boot.ts, never on a normal page.
+ *
+ *  - storage: the same prefixed storage a test-lab seat uses (src/testlab/isolation.ts), emptied on every load. The account
+ *    session, lab token, wallet key and saved games of this browser are not visible to the page.
+ *  - network: every request except this site's own static files is answered here or refused. Sockets, event streams and beacons
+ *    are refused too, so a comparison page cannot start a match, buy anything or be counted as a visit.
+ *  - data: an example member (`?as=guest` for none). It fails closed: main.tsx does not start the app when this returns a reason.
+ */
+import { installLabIsolation } from "../testlab/isolation";
+import { labPrefix } from "../testlab/mode";
+import { DEFAULT_LOADOUT, publicLook } from "../economy/live/catalog";
+import type { Snapshot } from "../identity/economy-client";
+
+const LAB = "design";
+const USER = "u_" + "d".repeat(22);
+
+export function exampleSnapshot(): Snapshot {
+  const inventory = ["dice.mint", "dice.sunset", "dice.royal", "board.felt", "board.navy"].map((id, n) => ({ id, level: 1, via: "coins", at: n + 1 }));
+  const loadout = { ...DEFAULT_LOADOUT };
+  return {
+    config: "M3i-W30@4",
+    wallet: { coins: 5230, gems: 86 },
+    inventory,
+    slots: { emote: 4, chat: 6 },
+    loadout,
+    look: publicLook(loadout, new Map(inventory.map((i) => [i.id, 1]))),
+    state: { day: 1, week: 1, daily: [], weekly: [], dailyAll: false, weeklyAll: false, rerolls: 0, rewarded: 0, streak: 3, counters: { match: 12, win: 7, yacht: 2, best: 231 }, achievements: [] },
+    ledger: [],
+  } as Snapshot;
+}
+
+/** The example server's answer for one API path (null: not part of the example). */
+export function exampleAnswer(path: string): unknown {
+  if (path === "/api/features") return { signIn: true, economy: true, quickMatch: true, publicSpectate: true };
+  if (path === "/api/me") return { profile: { userId: USER, provider: "google", nickname: "Captain", createdAt: Date.UTC(2026, 10, 1) } };
+  if (path === "/api/me/shop/draw") return { snapshot: exampleSnapshot(), draw: { now: Date.now(), history: [] } };
+  if (path === "/api/me/economy" || path === "/api/me/loadout") return { snapshot: exampleSnapshot() };
+  return null;
+}
+
+function installNetwork() {
+  const real = window.fetch.bind(window);
+  const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  const offline: typeof fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+    const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+    if (url.protocol === "data:" || url.protocol === "blob:") return real(input, init);
+    if (url.origin === location.origin && !url.pathname.startsWith("/api/") && method === "GET") return real(input, init);
+    const answer = exampleAnswer(url.pathname);
+    return answer ? json(200, answer) : json(404, { error: { code: "NOT_FOUND", message: "-" } });
+  };
+  class Refused {
+    constructor() {
+      throw new DOMException("design comparison page", "SecurityError");
+    }
+  }
+  const set = (target: object, name: string, value: unknown) => {
+    Object.defineProperty(target, name, { configurable: true, writable: true, value });
+    return (target as Record<string, unknown>)[name] === value;
+  };
+  return set(window, "fetch", offline) && set(window, "WebSocket", Refused) && set(window, "EventSource", Refused) && set(window, "XMLHttpRequest", Refused) && set(navigator, "sendBeacon", () => false);
+}
+
+/** Returns null when the page is isolated and seeded, else why it must not start. `candidate`: the two sides keep separate storage. */
+export function startDesignFrame(candidate: boolean): string | null {
+  const slot = { lab: LAB, slot: candidate ? 2 : 1 };
+  try {
+    for (const store of [localStorage, sessionStorage]) Object.keys(store).filter((k) => k.startsWith(labPrefix(slot.lab, slot.slot))).forEach((k) => store.removeItem(k));
+    const failed = installLabIsolation(slot);
+    if (failed) return failed;
+    if (!installNetwork()) return "network";
+    localStorage.setItem("yachtlab.visited.v1", "1");
+    localStorage.setItem("yachtlab.coach.v1", JSON.stringify(Object.fromEntries(["shop", "draw", "inventory", "quests", "achievements", "daily", "rewards"].map((id) => [id, 1]))));
+    localStorage.setItem("yachtlab.review-tour.v1", JSON.stringify({ solo: "done", match: "done" }));
+    if (new URLSearchParams(location.search).get("as") !== "guest") localStorage.setItem("yachtlab.session.v1", `s1.${USER}.${"d".repeat(43)}`);
+  } catch {
+    return "storage";
+  }
+  return null;
+}

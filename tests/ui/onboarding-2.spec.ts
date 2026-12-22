@@ -472,3 +472,35 @@ test("기존 사용자는 초대 링크와 홈에서 환영을 보지 않는다"
   await page.goto("#home");
   await expect(welcome(page)).toHaveCount(0);
 });
+
+test.describe("레슨 디자인 비교(연구실 선택)", () => {
+  test("기본은 A안이고, B·C안은 모든 단계가 화면 안에 들어온다", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("#learn");
+    await expect(page.locator(".onboarding")).toHaveAttribute("data-design", "a");
+    await expect(page.locator(".rl-felt")).toHaveCount(0);
+    for (const design of ["b", "c"]) {
+      await page.evaluate((d) => localStorage.setItem("yachtlab.lesson-design.v1", d), design);
+      for (const [w, h] of [[390, 844], [844, 390], [1366, 650]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.goto("#home");
+        await page.goto("#learn");
+        await expect(page.locator(".onboarding")).toHaveAttribute("data-design", design);
+        const steps = page.locator(".onboarding-steps button");
+        for (let stage = 0; stage < 6; stage++) {
+          await steps.nth(stage).click();
+          const tabs = page.locator(".onboarding-body [role=tab]");
+          const count = await tabs.count();
+          for (let tab = 0; tab < Math.max(count, 1); tab++) {
+            if (count) await tabs.nth(tab).click();
+            await page.waitForTimeout(60);
+            const [v, hz] = await page.locator(".onboarding-body").evaluate((n) => [n.scrollHeight - n.clientHeight, n.scrollWidth - n.clientWidth]);
+            expect.soft(hz, `${design} ${w}x${h} stage ${stage + 1} tab ${tab} horizontal`).toBeLessThanOrEqual(1);
+            // vertical scroll is allowed on tall-content stages in portrait; landscape and laptop must fit
+            if (w > h) expect.soft(v, `${design} ${w}x${h} stage ${stage + 1} tab ${tab} vertical`).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+    }
+  });
+});
