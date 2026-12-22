@@ -36,8 +36,8 @@ test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 
       ]));
     }
     const expected = await read(raw);
-    expect(expected.description).toContain("PC와 모바일");
-    expect(expected.description).toContain("야추 다이스");
+    expect(expected.description).toContain("설치·가입 없이");
+    expect(expected.description).toContain("온라인 야추(요트다이스)");
     expect(expected.intro).toContain("친구와 함께");
     const shown = await read(rendered);
     expect(shown).toEqual(expected);
