@@ -7,7 +7,9 @@
   "status": "review",
   "thread": "Audit and improve overall design",
   "branch": "claude/project-thread-d3lase",
-  "prs": [],
+  "prs": [
+    824
+  ],
   "last_success_step": "비교 장치·후보 5묶음·결함 3건 구현, 로컬 시험 통과",
   "tests": [
     {
