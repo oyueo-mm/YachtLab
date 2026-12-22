@@ -36,7 +36,7 @@ export type PreviewProvider = {
    * memory + sessionStorage cache). Called only for cards on screen; the 2D thumbnail stays until it
    * resolves and remains when it resolves to null (no WebGL). `px` = bitmap size (2 × CSS size).
    */
-  thumbnailAsync?: (item: ItemDef, level: number, px: number) => Promise<string | null>;
+  thumbnailAsync?: (item: ItemDef, level: number, px: number, cancelled?: () => boolean) => Promise<string | null>;
   sound?: (item: ItemDef, level: number, cue: SoundCue) => void;
 };
 
