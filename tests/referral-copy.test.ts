@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { invitedNote, inviteHeadline, inviteeTiming } from "../src/rewards/referral-copy";
+import { invitedNote, inviteHeadline, inviteeTiming, slotsLeft } from "../src/social/referral-copy";
 
 const stats = (o: Partial<{ paidCount: number; paidCoins: number; todayCount: number; nextAmount: number }>) => ({ paidCount: 0, paidCoins: 0, todayCount: 0, nextAmount: 500, ...o });
 
@@ -30,5 +30,11 @@ describe("referral card wording", () => {
     expect(invitedNote({ state: "pending" }, 500)).toContain("초대한 친구에게 보상이 확정되면");
     expect(invitedNote({ state: "paid" }, 500)).toContain("받았어요");
     expect(invitedNote({ state: "void" }, 500)).toBeNull();
+  });
+  it("counts the slots I can still be paid for (30 in total, 3 a day)", () => {
+    expect(slotsLeft(stats({ paidCount: 2, todayCount: 1 }))).toEqual({ today: 2, total: 28 });
+    expect(slotsLeft(stats({ paidCount: 29, todayCount: 0 }))).toEqual({ today: 1, total: 1 });
+    expect(slotsLeft(stats({ paidCount: 30, todayCount: 0 }))).toEqual({ today: 0, total: 0 });
+    expect(slotsLeft(stats({ paidCount: 5, todayCount: 3 })).today).toBe(0);
   });
 });
