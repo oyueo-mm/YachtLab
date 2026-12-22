@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { ProfileAvatar } from "../play/Looks";
 import type { PublicLook } from "../economy/live/catalog";
 import "./friend-invite.css";
+import { keepNoticeSpace } from "../ui/notice-space";
 import { RecentOpponents } from "../social/RecentOpponents";
 import { Ban, Check, Copy, Link2, LoaderCircle, Mail, Search, Swords, UserMinus, UserPlus, UserRound, X } from "lucide-react";
 import { session } from "../identity/account-client";
@@ -97,7 +98,7 @@ export function InviteToasts({ server, onJoined }: { server: string | null; onJo
     }
   };
   return (
-    <div className="invite-toasts" role="region" aria-label={tr("친구 초대")}>
+    <div ref={keepNoticeSpace} className="invite-toasts" role="region" aria-label={tr("친구 초대")}>
       {live.slice(0, 3).map((inv) => (
         <div key={inv.id} className="invite-toast" role="alert">
           <Mail size={16} aria-hidden="true" />

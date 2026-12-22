@@ -468,6 +468,14 @@ for (const kind of ["node", "workers"] as const) {
         await expect(
           a.getByText("연결이 끊어졌어요. 다시 연결하는 중이에요"),
         ).toBeVisible({ timeout: 15000 });
+        // On a wide screen the notice sits in the header, off the dice and off every button.
+        expect(await a.locator(".board-banner").evaluate((banner) => {
+          const n = banner.getBoundingClientRect();
+          return [...document.querySelectorAll("button, a")].filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.width > 0 && Math.min(r.right, n.right) - Math.max(r.left, n.left) > 1 && Math.min(r.bottom, n.bottom) - Math.max(r.top, n.top) > 1;
+          }).map((e) => e.getAttribute("aria-label") ?? e.textContent);
+        })).toEqual([]);
         await restarted;
         await expect(b.locator(".roll-button")).toBeEnabled({ timeout: 20000 });
         await b.locator(".roll-button").click();

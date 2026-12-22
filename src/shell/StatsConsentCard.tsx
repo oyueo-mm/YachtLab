@@ -5,6 +5,7 @@ import { SERVER_STATS_EVENT, resumePlayStats, serverStatsOn, setServerEnabled } 
 import { updateSettings } from "../settings";
 import { t } from "../i18n";
 import { LEGAL_VISIBLE } from "../legal/release";
+import { keepNoticeSpace } from "../ui/notice-space";
 import "./stats-consent.css";
 
 /** The one place a consent answer is applied (the home card and the welcome dialog both call it). Declining clears everything, as before. */
@@ -44,7 +45,7 @@ export default function StatsConsentCard({ active }: { active: boolean }) {
     decideStatsConsent(granted);
   };
   return (
-    <div className="stats-consent" role="dialog" aria-label={t("stats.consent.title")}>
+    <div ref={keepNoticeSpace} className="stats-consent" role="dialog" aria-label={t("stats.consent.title")}>
       <strong>{t("stats.consent.title")}</strong>
       <p>{t("stats.consent.body")}{LEGAL_VISIBLE && <> <a href="#privacy">{t("stats.consent.more")}</a></>}</p>
       <div className="stats-consent-actions">
