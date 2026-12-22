@@ -1,14 +1,14 @@
 {
-  "checkedAt": "2026-12-22T05:47:31.506Z",
+  "checkedAt": "2026-12-22T06:16:50.755Z",
   "base": "https://yachtdicelab.app/",
   "entries": [
     {
       "loc": "https://yachtdicelab.app/",
-      "lastmod": "2026-12-14"
+      "lastmod": "2026-12-22"
     },
     {
       "loc": "https://yachtdicelab.app/guide/",
-      "lastmod": "2026-12-17"
+      "lastmod": "2026-12-22"
     },
     {
       "loc": "https://yachtdicelab.app/research/",
@@ -36,11 +36,11 @@
     },
     {
       "loc": "https://yachtdicelab.app/faq/",
-      "lastmod": "2026-12-17"
+      "lastmod": "2026-12-22"
     },
     {
       "loc": "https://yachtdicelab.app/solo/",
-      "lastmod": "2026-12-06"
+      "lastmod": "2026-12-22"
     },
     {
       "loc": "https://yachtdicelab.app/ai/",
@@ -61,23 +61,31 @@
     {
       "loc": "https://yachtdicelab.app/probability/",
       "lastmod": "2026-12-17"
+    },
+    {
+      "loc": "https://yachtdicelab.app/en/guide/",
+      "lastmod": "2026-12-22"
+    },
+    {
+      "loc": "https://yachtdicelab.app/en/faq/",
+      "lastmod": "2026-12-22"
     }
   ],
   "pages": [
     {
       "loc": "https://yachtdicelab.app/",
-      "lastmod": "2026-12-14",
-      "fingerprint": "ae5d5d031b77ba4a",
+      "lastmod": "2026-12-22",
+      "fingerprint": "fe859e6a5997bb0d",
       "status": 200,
-      "title": "요트다이스랩 | 무료 온라인 요트다이스(야추) AI·친구 대전 · YachtDiceLab",
+      "title": "야추 온라인 | 요트다이스랩 – 설치 없이 무료 야추 다이스 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/",
       "robots": "",
       "problems": []
     },
     {
       "loc": "https://yachtdicelab.app/guide/",
-      "lastmod": "2026-12-17",
-      "fingerprint": "0c8f1bef439fe212",
+      "lastmod": "2026-12-22",
+      "fingerprint": "065108a6c314bc60",
       "status": 200,
       "title": "요트다이스 규칙·하는 법 | 12칸 족보와 점수 계산 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/guide/",
@@ -146,8 +154,8 @@
     },
     {
       "loc": "https://yachtdicelab.app/faq/",
-      "lastmod": "2026-12-17",
-      "fingerprint": "17a25379f9c6fb39",
+      "lastmod": "2026-12-22",
+      "fingerprint": "e21727648117f67e",
       "status": 200,
       "title": "요트다이스 FAQ | 야추와 Yahtzee 규칙 차이 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/faq/",
@@ -156,10 +164,10 @@
     },
     {
       "loc": "https://yachtdicelab.app/solo/",
-      "lastmod": "2026-12-06",
-      "fingerprint": "8a0f61fcde2868b0",
+      "lastmod": "2026-12-22",
+      "fingerprint": "a05d6df21c7d048e",
       "status": 200,
-      "title": "요트다이스 혼자 하기 | 모바일 무료 웹게임 · YachtDiceLab",
+      "title": "야추 혼자 하기 | 온라인 야추·요트다이스 모바일 무료 웹게임 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/solo/",
       "robots": "",
       "problems": []
@@ -213,6 +221,26 @@
       "canonical": "https://yachtdicelab.app/probability/",
       "robots": "",
       "problems": []
+    },
+    {
+      "loc": "https://yachtdicelab.app/en/guide/",
+      "lastmod": "2026-12-22",
+      "fingerprint": "35bcceb47e33b834",
+      "status": 200,
+      "title": "Yacht Dice Rules: 12 Categories, Scoring and the 63-Point Bonus | YachtDiceLab",
+      "canonical": "https://yachtdicelab.app/en/guide/",
+      "robots": "",
+      "problems": []
+    },
+    {
+      "loc": "https://yachtdicelab.app/en/faq/",
+      "lastmod": "2026-12-22",
+      "fingerprint": "1919af821ea6e353",
+      "status": 200,
+      "title": "Yacht Dice FAQ: Yahtzee Differences, Scoring and Free Play | YachtDiceLab",
+      "canonical": "https://yachtdicelab.app/en/faq/",
+      "robots": "",
+      "problems": []
     }
   ],
   "keys": {
@@ -239,8 +267,8 @@
     "https://yachtdicelab.app/assets/createLucideIcon-DtajPdMD.js": 200,
     "https://yachtdicelab.app/assets/Dice-BANXT6TK.js": 200,
     "https://yachtdicelab.app/assets/volcano-bake-BYQj9ChX.js": 200,
-    "https://yachtdicelab.app/assets/version-BGGhokGq.js": 200,
-    "https://yachtdicelab.app/assets/bake-CltAGG7J.js": 200,
+    "https://yachtdicelab.app/assets/version-DZdp7p88.js": 200,
+    "https://yachtdicelab.app/assets/bake-DRQbENL8.js": 200,
     "https://yachtdicelab.app/assets/BrandLoading-CLzPeXjJ.js": 200,
     "https://yachtdicelab.app/assets/account-client-CyoFpLHN.js": 200,
     "https://yachtdicelab.app/assets/client-Dt70PS6c.js": 200,
@@ -339,7 +367,7 @@
     "https://yachtdicelab.app/assets/settings-open-DLfiWpn_.css": 200,
     "https://yachtdicelab.app/assets/Coach-1zKyD8ih.css": 200,
     "https://yachtdicelab.app/assets/index-B3cYwaR0.css": 200,
-    "https://yachtdicelab.app/assets/index-Cs-Mw-AK.js": 200,
+    "https://yachtdicelab.app/assets/index-BBijOpTC.js": 200,
     "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
     "https://yachtdicelab.app/site/page.css": 200,
     "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,
