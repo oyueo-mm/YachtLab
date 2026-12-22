@@ -78,6 +78,7 @@ async function mock(page: Page, opts: { reauthFirst?: boolean } = {}) {
     if (p === "/api/admin/suggestions") return json(200, { total: 0, page: 0, pageSize: 50, items: [] });
     if (p === "/api/admin/audit") return json(200, { entries: [], next: null });
     if (p === "/api/admin/overview") return json(200, { activity: { timezone: "Asia/Seoul", since: "2026-11-29", indexedMembers: 3, days: [] }, live: null, usage: null, flags: {}, concurrentVisitors: null });
+    if (p === "/api/admin/stats/play") return json(200, { status: "off", trust: "client-reported" });
     if (p === "/api/me") return json(200, { profile: { userId: "u_AAAAAAAAAAAAAAAAAAAAAA", provider: "google", nickname: "운영자", createdAt: Date.UTC(2026, 10, 1) } });
     return json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
   });
