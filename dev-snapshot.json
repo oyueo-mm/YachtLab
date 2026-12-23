@@ -5,11 +5,11 @@
   "active": 167,
   "byStage": {
    "done": 103,
-   "verify": 83,
+   "verify": 84,
    "deploy": 9,
    "dev": 59,
    "merge": 8,
-   "research": 14,
+   "research": 13,
    "plan": 1,
    "live": 4,
    "abandoned": 1
@@ -8157,21 +8157,24 @@
    "goal": "연구실(꾸미기 미리보기) 화면 간단 개편과 '나란히 비교' 경계 조작 결함 수정 (OWNER 12-23 14:40 KST)",
    "cycle": "OWNER-12-23",
    "track": "UI",
-   "status": "in_progress",
-   "stage": "research",
-   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
    "priority": null,
    "risk": "low",
    "thread": "연구실 화면 간단하게 개편하기",
    "branch": "claude/project-thread-art4nj",
-   "prs": [],
-   "head": "814d153",
-   "updatedAt": "2026-12-23T05:45:21Z",
-   "lastStep": "나란히 비교 경계를 어디서나 잡아 끌 수 있는 손잡이로 교체, PC·폰 화면 확인",
+   "prs": [
+    850,
+    855,
+    860
+   ],
+   "head": "f5852fd",
+   "updatedAt": "2026-12-23T11:38:51Z",
+   "lastStep": "#855 병합(671b0c64). 메뉴에서 고른 화면 하나만 보여 주는 구조와 나란히 비교 수정을 후속 PR로 제출",
    "nextStep": "PR CI 확인",
-   "remaining": 3,
+   "remaining": 2,
    "remainingFirst": [
-    "연구실 UI/UX 개편(분류·검색, 접이식 기술 선택지)",
     "독립 검증",
     "병합"
    ],
@@ -8183,20 +8186,22 @@
    "deploy": null,
    "approvals": [],
    "tests": {
-    "pass": 0,
+    "pass": 3,
     "fail": 0,
-    "total": 1
+    "total": 3
    },
    "agent": {
     "tier": "standard",
-    "model": "claude-sonnet-5-5",
+    "model": "claude-opus-5-6",
     "effort": "medium",
     "verified": "unverifiable"
    },
    "milestone": null,
    "targetDate": null,
    "decisions": [
-    "나란히 비교 결함 수정을 개편과 별도 PR로 먼저 낸다"
+    "나란히 비교 결함 수정을 개편과 별도 PR로 먼저 낸다",
+    "꾸미기 미리보기는 한 번에 한 화면만 마운트하고 메뉴는 src/lab/lab-items.ts 한 곳에 등록한다(?labitem=<id>)",
+    "나란히 비교의 왼쪽을 옛 Canvas2D에서 운영 WebGL2 그림으로 바꾼다. Canvas2D 비교는 그래픽 설정 안에 남긴다"
    ]
   },
   {
