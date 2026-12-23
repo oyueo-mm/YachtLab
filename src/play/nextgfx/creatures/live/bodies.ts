@@ -161,19 +161,59 @@ function kelp(): Mesh {
   return m;
 }
 
-/** Birds: body, tail fan and two wings of an arm and a hand; the shape of the hand and the tail tells the species. */
-function bird(o: { fat: number; span: number; hand: number; chord: number; tail: number; fork: number; bill: number }): Mesh {
-  const m = mesh(), f = o.fat;
-  loft(m, [[0.42, 0.03 * f, -0.026 * f, 0.026 * f], [0.38, 0.055 * f, -0.045 * f, 0.048 * f], [0.31, 0.062 * f, -0.056 * f, 0.054 * f], [0.24, 0.058 * f, -0.07 * f, 0.058 * f], [0.1, 0.068 * f, -0.088 * f, 0.08 * f], [-0.05, 0.058 * f, -0.076 * f, 0.07 * f], [-0.18, 0.034 * f, -0.04 * f, 0.042 * f], [-0.26, 0.014, -0.014, 0.02]], 16, 12);
-  loft(m, [[0.42 + o.bill, 0.001, -0.003, 0.002], [0.42 + o.bill * 0.5, 0.01, -0.008, 0.009], [0.4, 0.017, -0.014, 0.016]], 3, 6, { part: PART.leg, at: [0, 0, 0.004] });
-  for (const q of S) ball(m, [0.37, q * 0.044 * f, 0.016 * f], [0.011, 0.007, 0.011], 5, PART.eye, q);
-  sheet(m, 5, 8, (s, c) => { const v = c * 2 - 1; return [-0.2 - o.tail * s * (1 - o.fork * (1 - Math.abs(v))), v * (0.026 + 0.055 * s * (1 + o.fork)), 0.012 - 0.01 * Math.abs(v)]; }, PART.tail);
-  for (const q of S) sheet(m, 14, 6, (s, c) => {
-    // arm goes slightly forward to the wrist (s≈.42), the hand sweeps back
-    const lead = 0.17 + (s < 0.42 ? 0.1 * Math.sin((s / 0.42) * Math.PI * 0.5) : 0.1 - o.hand * ((s - 0.42) / 0.58) ** 1.7);
-    const ch = o.chord * (s < 0.42 ? 1 - 0.08 * s : (0.966) * (1 - ((s - 0.42) / 0.58) ** 2.3)) + 0.006;
-    return [lead - c * ch, q * (0.045 + o.span * s), 0.03 + 0.022 * Math.sin(Math.PI * Math.min(1, c * 1.4)) * (1 - s)];
-  }, PART.wing, q);
+/** Wing plans; the vertex shader folds a wing at the wrist, so it is told the arm's length. */
+export const WINGS: Record<string, { arm: number; hand: number; sweep: number; chord: number; point: number }> = {
+  swallow: { arm: 0.23, hand: 0.6, sweep: 0.6, chord: 0.19, point: 1 }, songbird: { arm: 0.22, hand: 0.38, sweep: 0.24, chord: 0.235, point: 0.72 }, dove: { arm: 0.29, hand: 0.47, sweep: 0.36, chord: 0.26, point: 0.84 },
+};
+type Bird = {
+  /** Fullness of the breast, and head size. */
+  fat: number; head: number;
+  /** Arm from shoulder to wrist, longest primary, how far back the outermost primary points (radians), and depth of the secondaries. */
+  arm: number; hand: number; sweep: number; chord: number;
+  /** Which primary is the longest, 0 the innermost .. 1 the outermost: a pointed or a rounded wing. */
+  point: number;
+  tail: number; fork: number; bill: number;
+};
+/**
+ * Birds. The body is head, neck, full breast and rump under a coat of feathers; every flight feather of the wings and the tail is a blade of its own, rooted
+ * on the arm, the hand or the rump, so that a wing can open, close and fold as feathers sliding over each other.
+ */
+function bird(o: Bird): Mesh {
+  const m = mesh(), f = o.fat, h = o.head, SX = 0.135, SY = 0.05, Z = 0.045;
+  loft(m, [[0.445, 0.016 * h, -0.022 * h, 0.018 * h], [0.432, 0.046 * h, -0.038 * h, 0.042 * h], [0.395, 0.076 * h, -0.052 * h, 0.068 * h], [0.345, 0.078 * h, -0.058 * h, 0.072 * h], [0.285, 0.056 * f, -0.07 * f, 0.058 * f], [0.24, 0.058 * f, -0.09 * f, 0.074 * f], [0.17, 0.068 * f, -0.105 * f, 0.093 * f], [0.05, 0.066 * f, -0.1 * f, 0.096 * f], [-0.07, 0.05 * f, -0.068 * f, 0.07 * f], [-0.17, 0.028 * f, -0.034 * f, 0.04 * f], [-0.24, 0.01, -0.012, 0.018]], 20, 14);
+  loft(m, [[0.44 + o.bill, 0.001, -0.004, 0.002], [0.44 + o.bill * 0.5, 0.011, -0.011, 0.012], [0.425, 0.02, -0.018, 0.021]], 3, 6, { part: PART.leg, at: [0, 0, 0.002] });
+  for (const q of S) ball(m, [0.4, q * 0.06 * h, 0.028 * h], [0.015, 0.01, 0.015], 5, PART.eye, q);
+  /** A feather: a slightly arched blade with a rounded end, from `root` along `ang` (0 = straight out to the side, π/2 = to the rear). */
+  const blade = (root: [number, number, number], ang: number, len: number, wide: number, part: number, q: number, s: number, id: number, n = 5) => {
+    const dx = -Math.sin(ang), dy = Math.cos(ang) * q, nx = -dy, ny = dx;
+    surface(m, n, 2, (a, b) => {
+      const v = b * 2 - 1, w = wide * Math.min(1, 0.45 + a * 2.2) * Math.sqrt(Math.max(0, 1 - Math.max(0, (a - 0.72) / 0.28) ** 2.4)), t = a * len;
+      return [root[0] + dx * t + nx * v * w, root[1] + dy * t + ny * v * w, root[2] + 0.05 * len * Math.sin(a * 2.4) - 0.006 * v * v - (part === PART.wing ? 0.004 * v * q : 0)];
+    }, (a, b) => [a, b * 2 - 1], () => [part, q, s, id]);
+  };
+  const T = 5;
+  for (let i = -T; i <= T; i++) {
+    const v = i / T, av = Math.abs(v);
+    blade([-0.17, v * 0.022, 0.012 - 0.012 * av], Math.PI / 2 - v * (0.2 + 0.16 * o.fork), o.tail * (1 - o.fork * (1 - av ** 2.2)) * (1 - 0.06 * av * (1 - o.fork)), 0.019 * (1 - 0.75 * o.fork * av), PART.tail, i < 0 ? -1 : 1, av, 1 + i + T);
+  }
+  const NS = 7, NP = 9;
+  for (const q of S) {
+    // secondaries along the arm, the innermost covering the next; then the primaries fanned from the hand
+    for (let i = 0; i < NS; i++) {
+      const s = (i + 0.5) / NS;
+      blade([SX - 0.03 + 0.065 * Math.sin(s * 1.57), q * (SY - 0.012 + o.arm * s), Z + 0.012 - 0.0012 * i], 1.62 - 0.12 * s, o.chord * (1 - 0.06 * Math.sin(s * 3)), (o.arm / NS) * 0.95, PART.wing, q, s * 0.5, 1 + i);
+    }
+    for (let i = 0; i < NP; i++) {
+      const g = i / (NP - 1), k = (g - o.point) / (g > o.point ? 1.6 : 1), len = o.hand + (o.chord - o.hand) * Math.min(1, Math.abs(k / (g > o.point ? 1 : o.point))) ** 1.35;
+      blade([SX + 0.035 - 0.012 * g, q * (SY + o.arm + 0.075 * g), Z + 0.004 - 0.0012 * i], 1.5 + (o.sweep - 1.5) * g ** 0.85, len, 0.03 * (1 - 0.35 * g) * (0.5 + o.chord * 2), PART.wing, q, 0.5 + 0.5 * g, 1 + NS + i, 6);
+    }
+    // the feathered arm: a soft wedge over the roots, rounded at the front, that runs out along the hand
+    surface(m, 14, 6, (s, c) => {
+      const hand = Math.max(0, (s - 0.5) / 0.5), y = s < 0.5 ? o.arm * s * 2 : o.arm + 0.5 * o.hand * hand;
+      const lead = SX + 0.07 * Math.sin(Math.min(1, s * 2) * 1.57) - 0.5 * o.hand * Math.tan(o.sweep) * hand ** 1.25 + 0.016 * (1 - hand), ch = o.chord * 0.62 * (1 - 0.1 * Math.min(1, s * 2)) * (1 - hand) ** 0.8 + 0.01;
+      return [lead - c * ch, q * (SY - 0.02 + y + 0.02 * Math.min(1, s * 4)), Z + 0.016 - 0.004 * hand + 0.017 * Math.sin(Math.PI * Math.min(1, c * 1.1 + 0.12)) * (1 - 0.75 * s) - 0.02 * (1 - c) ** 6];
+    }, (s, c) => [s, c], (s) => [PART.wing, q, s, 0]);
+  }
   return m;
 }
 
@@ -233,7 +273,8 @@ export const BODIES: Record<string, () => Mesh> = {
   silver: () => slim(1.15, 1.1, { rings: 11, segs: 8, lite: true }), lantern: () => slim(1.25, 1.25, { eye: { x: 0.42, z: 0.018, r: 0.03 }, rings: 12, segs: 8, lite: true }),
   tuna, shark, dolphin, whale, manta, turtle, kelp,
   jelly: () => jelly(5, 16, 0.8), jelly2: () => jelly(4, 13, 1),
-  swallow: () => bird({ fat: 0.82, span: 0.62, hand: 0.44, chord: 0.19, tail: 0.25, fork: 0.62, bill: 0.03 }), songbird: () => bird({ fat: 1.16, span: 0.42, hand: 0.15, chord: 0.24, tail: 0.27, fork: 0.12, bill: 0.05 }),
-  dove: () => bird({ fat: 1, span: 0.58, hand: 0.26, chord: 0.24, tail: 0.24, fork: 0.0, bill: 0.05 }),
+  swallow: () => bird({ ...WINGS.swallow, fat: 0.84, head: 0.98, tail: 0.36, fork: 0.62, bill: 0.025 }),
+  songbird: () => bird({ ...WINGS.songbird, fat: 1.08, head: 1.2, tail: 0.27, fork: 0.1, bill: 0.055 }),
+  dove: () => bird({ ...WINGS.dove, fat: 1, head: 0.88, tail: 0.27, fork: 0, bill: 0.05 }),
   butterfly, bee, ladybird, grasshopper,
 };

@@ -1,7 +1,7 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "NATURE-WORLD-3",
-  "goal": "오로라·우주·수묵 산수·황금 보물창고·디저트 카페·크리스마스·폭풍 배경을 실시간 3D 공간으로 만들어 연구실에서 비교(운영 유지)",
+  "goal": "오로라·우주·수묵 산수·황금 보물창고·디저트 카페·크리스마스·폭풍 배경을 실시간 3D 공간으로 만들어 연구실에서 비교(운영 유지), 초원·숲·꽃밭의 새 다듬기",
   "cycle": "NEXT-UX",
   "track": "ART",
   "status": "review",
@@ -22,6 +22,14 @@
     {
       "name": "연구실 브라우저 시험(환경 보드 16종, desktop)",
       "result": "pass"
+    },
+    {
+      "name": "Vitest 전체",
+      "result": "pass"
+    },
+    {
+      "name": "npm run build",
+      "result": "pass"
     }
   ],
   "depends_on": [
@@ -38,6 +46,11 @@
       "what": "일곱 보드를 한 PR로 묶음(이전 계획은 둘)",
       "why": "같은 셰이더 파일을 고치고 병합이 직렬이라 연구실에 빨리 올리려면 PR 수를 줄이는 편이 낫다",
       "ref": "D-1703·D-1704·D-1730"
+    },
+    {
+      "what": "새 다듬기를 같은 PR에 넣음",
+      "why": "연구실 전용이고 PR을 따로 열면 병합 큐만 늘어난다. OWNER가 새만 지적해 다른 생물은 바꾸지 않았다",
+      "ref": "docs/design/NATURE-CREATURES-3.md"
     }
   ],
   "approvals": [
@@ -83,5 +96,5 @@
     "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-23T05:50:00Z"
+  "updated_at": "2026-12-23T06:05:00Z"
 }
