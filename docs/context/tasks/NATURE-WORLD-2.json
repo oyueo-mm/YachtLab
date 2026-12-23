@@ -28,7 +28,6 @@
     "NATURE-WORLD-1"
   ],
   "remaining": [
-    "NATURE-WORLD-1 병합 뒤 PR 생성",
     "ci-result",
     "독립 검증(medium)",
     "OWNER 연구실 비교·선택",
@@ -48,8 +47,8 @@
     }
   ],
   "next_steps": [
-    "PR 생성",
     "독립 검증 요청",
+    "병합 뒤 오로라·우주 PR",
     "OWNER 선택 반영"
   ],
   "delivery": {
@@ -61,7 +60,7 @@
     },
     "merge": {
       "state": "waiting",
-      "blocked_by": "NATURE-WORLD-1 병합"
+      "blocked_by": "ci-result·독립 검증(medium)"
     },
     "deploy": {
       "path": "pages",
