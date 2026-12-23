@@ -8,8 +8,8 @@
    "verify": 84,
    "deploy": 9,
    "dev": 60,
-   "merge": 8,
-   "research": 13,
+   "merge": 9,
+   "research": 12,
    "plan": 1,
    "live": 4,
    "abandoned": 1
@@ -2521,22 +2521,24 @@
    "cycle": "NEXT-UX",
    "track": "BOARD-DIRECT",
    "status": "in_progress",
-   "stage": "research",
-   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "stage": "merge",
+   "stageBasis": "delivery.merge.state=waiting",
    "priority": "P2",
    "risk": "medium",
    "thread": "Prototype heaven and hell themes",
    "branch": "claude/project-thread-06m3av",
-   "prs": [],
+   "prs": [
+    862
+   ],
    "head": null,
-   "updatedAt": "2026-12-23T12:35:00Z",
-   "lastStep": "D-1692: 정식 평가 종료(지옥 PC 통과, 나머지 셋 미통과), 연구실 비교 화면 완성",
+   "updatedAt": "2026-12-23T15:38:42Z",
+   "lastStep": "#862 병합·사이트 반영(12-23 15:32Z). 천국 후보 2(누운 문) 최종판: PC 독립 평가 통과, 휴대전화 미통과로 반복 중단",
    "nextStep": "후속 PR 독립 검증·병합",
-   "remaining": 4,
+   "remaining": 5,
    "remainingFirst": [
-    "후속 PR 독립 검증·병합·Pages 배포(연구실 전용)",
-    "OWNER가 후보 선택",
-    "선택 뒤: 정지 그림·Canvas2D 폴백·실기기 GPU 성능"
+    "후속 PR(누운 문 최종판) 독립 검증·병합·Pages 배포(연구실 전용)",
+    "휴대전화용 날개 없는 안(문·빛·구름) 시도, 윤곽부터",
+    "OWNER가 연구실에서 후보 선택"
    ],
    "dependsOn": [],
    "wait": {
@@ -2552,7 +2554,7 @@
    },
    "merge": {
     "state": "waiting",
-    "blockedBy": "독립 검증 대기(PR 열기 전)"
+    "blockedBy": "독립 검증 대기"
    },
    "deploy": {
     "path": "pages",
