@@ -1,10 +1,10 @@
 {
-  "checkedAt": "2026-12-23T11:56:47.378Z",
+  "checkedAt": "2026-12-23T12:19:44.431Z",
   "base": "https://yachtdicelab.app/",
   "entries": [
     {
       "loc": "https://yachtdicelab.app/",
-      "lastmod": "2026-12-22"
+      "lastmod": "2026-12-23"
     },
     {
       "loc": "https://yachtdicelab.app/guide/",
@@ -74,8 +74,8 @@
   "pages": [
     {
       "loc": "https://yachtdicelab.app/",
-      "lastmod": "2026-12-22",
-      "fingerprint": "fe859e6a5997bb0d",
+      "lastmod": "2026-12-23",
+      "fingerprint": "ec43e902a2123c32",
       "status": 200,
       "title": "야추 온라인 | 요트다이스랩 – 설치 없이 무료 야추 다이스 · YachtDiceLab",
       "canonical": "https://yachtdicelab.app/",
@@ -275,8 +275,8 @@
     "https://yachtdicelab.app/assets/createLucideIcon-DtajPdMD.js": 200,
     "https://yachtdicelab.app/assets/Dice-DLCGaOO8.js": 200,
     "https://yachtdicelab.app/assets/volcano-bake-BYQj9ChX.js": 200,
-    "https://yachtdicelab.app/assets/version-BP_FdoW-.js": 200,
-    "https://yachtdicelab.app/assets/bake-CLHsMKSS.js": 200,
+    "https://yachtdicelab.app/assets/version-P9tGKxv9.js": 200,
+    "https://yachtdicelab.app/assets/bake-z7ZcJZOh.js": 200,
     "https://yachtdicelab.app/assets/BrandLoading-GVLOOrDR.js": 200,
     "https://yachtdicelab.app/assets/account-client-Be8Q6O5T.js": 200,
     "https://yachtdicelab.app/assets/local-Bd2PcHIC.js": 200,
@@ -377,7 +377,7 @@
     "https://yachtdicelab.app/assets/dice3d-loader-CA30Daw2.js": 200,
     "https://yachtdicelab.app/assets/offline-GvKZBVyD.js": 200,
     "https://yachtdicelab.app/assets/rewards-BlhS6fxh.js": 200,
-    "https://yachtdicelab.app/assets/App-XSTAmjSl.js": 200,
+    "https://yachtdicelab.app/assets/App-jEJ2RShW.js": 200,
     "https://yachtdicelab.app/assets/replay13-D--6rKvj.js": 200,
     "https://yachtdicelab.app/assets/Dice-7-QJp4Og.css": 200,
     "https://yachtdicelab.app/assets/resume-DliCDCuR.css": 200,
@@ -392,7 +392,7 @@
     "https://yachtdicelab.app/assets/online-DymKr6kv.css": 200,
     "https://yachtdicelab.app/assets/onboarding-Cn4yacie.css": 200,
     "https://yachtdicelab.app/assets/board-split-C6KDTpaN.css": 200,
-    "https://yachtdicelab.app/assets/index-CHBvBmZu.js": 200,
+    "https://yachtdicelab.app/assets/index-Du8Bl0O-.js": 200,
     "https://yachtdicelab.app/icons/yachtdicelab.svg": 200,
     "https://yachtdicelab.app/site/page.css": 200,
     "https://yachtdicelab.app/icons/yachtdicelab-wordmark.svg": 200,
