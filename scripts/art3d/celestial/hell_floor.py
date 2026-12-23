@@ -17,6 +17,12 @@ sc = bpy.context.scene
 
 def stream_x(y): return SK * (1.5 * math.sin(y * .33 + .4) + .7 * math.sin(y * .81 + 2.))   # the lava stream's centre line, wanders left and right
 
+YEND = 3.3                                              # the stream wells up beside the plinth at the castle gate
+def cor_hw(y):
+    """Half width of the rift the lava runs in: wide in front, narrowing with distance, closing under the rubble at the gate."""
+    t = min(1., max(0., (y + 9.) / 12.)); tp = min(1., max(0., (YEND - .4 - y) / 1.6)) ** .7
+    return SK * (1.1 - .6 * t) * (1. + .08 * math.sin(y * 1.7)) * tp
+
 def mat_stone():
     m = bpy.data.materials.new("stone"); m.use_nodes = True
     nt = m.node_tree; nt.nodes.clear()
@@ -90,17 +96,16 @@ bpy.ops.mesh.primitive_plane_add(size=2 * HW + 40, location=(0, (Y0 + Y1) / 2, -
 
 # the stream itself: a flat strip of lava a little below the slab tops, following the rift's centre line
 bm = bmesh.new(); row = []
-YEND = 3.3                                              # the stream wells up beside the plinth at the castle gate
 ys = [Y0 - 2 + k * .2 for k in range(int((YEND - Y0 + 2) / .2) + 1)]
 for yy in ys:
-    cxs = stream_x(yy); wd = SK * (1.15 + .1 * math.sin(yy * 1.7)) * (1. - .4 * math.exp(-((yy + 3.5) / 1.3) ** 2)) * min(1., max(.0, (YEND - yy) / .9) ** .6)
+    cxs = stream_x(yy); wd = cor_hw(yy) + .55 * SK * min(1., max(0., (YEND - .4 - yy) / 1.6))     # wider than the rift: the stone edges, not the strip, shape the lava's outline
     row.append((bm.verts.new((cxs - wd, yy, 0)), bm.verts.new((cxs + wd, yy, 0))))
 uvl = bm.loops.layers.uv.new("UVMap")
 for k, (a_, b_) in enumerate(zip(row[:-1], row[1:])):
     f_ = bm.faces.new((a_[0], a_[1], b_[1], b_[0]))
     for lp_, (u_, v_) in zip(f_.loops, ((0, ys[k]), (1, ys[k]), (1, ys[k + 1]), (0, ys[k + 1]))): lp_[uvl].uv = (u_, v_)
 me = bpy.data.meshes.new("stream"); bm.to_mesh(me); bm.free()
-stm = bpy.data.objects.new("stream", me); sc.collection.objects.link(stm); stm.location = (0, 0, -.5); stm.data.materials.append(lava)
+stm = bpy.data.objects.new("stream", me); sc.collection.objects.link(stm); stm.location = (0, 0, -.3); stm.data.materials.append(lava)
 
 # the gate's plinth: a low base with four steps facing the viewer, left of the stream's source
 def box(cx, cy, w, d_, z0, z1, name):
@@ -115,8 +120,10 @@ def box(cx, cy, w, d_, z0, z1, name):
 PX = -.9 * SK
 PLW = max(SK, .85)                                         # the plinth is as wide as the gate needs, whatever the slab scale
 for k in range(3):
-    box(PX, 1.7 + k * .6, (5.0 - k * .9) * PLW, .62, -1.0, -.20 + k * .17, "slab_step%d" % k)   # the lowest step is flush with the slabs and half buried
-box(PX, 3.55, 2.8 * PLW, 1.2, -1.0, .5, "slab_plinth")
+    box(PX, 1.7 + k * .6, (5.0 - k * .9) * PLW, .62, -1.0, -.12 + k * .2, "slab_step%d" % k)   # the lowest step is flush with the slabs and half buried
+box(PX, 3.55, 2.8 * PLW, 1.2, -1.0, .3, "slab_plinth")
+for k, (ox, oy, w_, d_) in enumerate(((-.55, 3.0, 1.0, .8), (.35, 3.15, .8, .7), (1.15, 2.85, .7, .6), (.0, 2.55, .55, .5))):    # broken rubble where the stream comes out from under the gate
+    box(stream_x(oy) + ox * SK, oy, w_ * max(SK, .8), d_, -1.0, .15 + .06 * k, "slab_rubble%d" % k)
 
 # sites: mixed big slabs, medium pieces and rubble; mirrored pairs along the stream so that the rift opens exactly on its centre line
 pts = []
@@ -150,7 +157,7 @@ def clip(poly, nx_, ny_, c):
     return out_
 
 def pair_gap(mx, my, a, b):
-    if tuple(sorted((a, b))) in pairset or abs(mx - stream_x(my)) < .55 * SC: return rng.uniform(.95, 1.2) * SK       # the stream's rift
+    if tuple(sorted((a, b))) in pairset or abs(mx - stream_x(my)) < .55 * SC: return rng.uniform(.3, .45) * SK       # the stream's rift: the clamp below shapes its real edge
     r_ = random.Random(min(a, b) * 977 + max(a, b)); return r_.choice([.04, .05, .07, .09, .13])        # deep dark joints
 
 nslab = 0
@@ -166,6 +173,7 @@ for i, (px, py) in enumerate(pts):
     if len(poly) < 3: continue
     # slabs on the left and right edges are cut off by the render, keep them as they are
     r = random.Random(i * 31 + 7); h = r.uniform(.28, .6)
+    nearflag = False
     bm = bmesh.new(); vs = [bm.verts.new((x, y, 0)) for (x, y) in poly]; f = bm.faces.new(vs)
     ext = bmesh.ops.extrude_face_region(bm, geom=[f])
     bmesh.ops.translate(bm, vec=(0, 0, -h), verts=[e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)])
@@ -173,9 +181,20 @@ for i, (px, py) in enumerate(pts):
     area = abs(sum(poly[k][0] * poly[(k + 1) % len(poly)][1] - poly[(k + 1) % len(poly)][0] * poly[k][1] for k in range(len(poly)))) / 2
     cuts = max(6, min(26, int(10 * math.sqrt(area) * cutk)))
     bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
+    # the rift's edge: every slab beside the stream is pushed back to a wavy, chipped line that follows the stream's S curve
+    cx_m = sum(p_[0] for p_ in poly) / len(poly); cy_m = sum(p_[1] for p_ in poly) / len(poly)
+    near = cy_m < YEND + .5 and any(abs(v.co.x - stream_x(v.co.y)) < cor_hw(v.co.y) * 1.3 + .05 for v in bm.verts)
+    if near:
+        side = 1 if cx_m > stream_x(cy_m) else -1; ph = r.uniform(0, 6.28); chip = r.uniform(.1, .3)
+        for v in bm.verts:
+            hw_ = cor_hw(v.co.y)
+            if hw_ <= .02: continue
+            e = max(.06, hw_ * (1. + .3 * math.sin(v.co.y * 2.1 + ph)) + chip * math.sin(v.co.y * 5.3 + ph * 1.7) * SK)
+            if side * (v.co.x - stream_x(v.co.y)) < e: v.co.x = stream_x(v.co.y) + side * e
+    nearflag = near
     me = bpy.data.meshes.new("s"); bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new("slab", me); sc.collection.objects.link(ob); ob.data.materials.append(stone)
-    ob.location = (0, 0, r.uniform(-.28, .16) - .25); ob.rotation_euler = (r.uniform(-.07, .07), r.uniform(-.07, .07), 0)
+    ob.location = (0, 0, r.uniform(-.1, .02) if nearflag else r.uniform(-.28, .16) - .25); ob.rotation_euler = (0, 0, 0) if nearflag else (r.uniform(-.07, .07), r.uniform(-.07, .07), 0)
     bev = ob.modifiers.new("bev", "BEVEL"); bev.width = r.uniform(.07, .2); bev.segments = 3; bev.limit_method = "ANGLE"
     tex = bpy.data.textures.new("t", "CLOUDS"); tex.noise_scale = r.uniform(.6, 1.3); tex.noise_depth = 4
     dis = ob.modifiers.new("dis", "DISPLACE"); dis.texture = tex; dis.strength = r.uniform(.25, .45); dis.mid_level = .5; dis.direction = "Z"
