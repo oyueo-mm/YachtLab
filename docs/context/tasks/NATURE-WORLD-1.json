@@ -28,7 +28,6 @@
     "NATURE-CREATURES-3"
   ],
   "remaining": [
-    "PR #835 병합 뒤 PR 생성",
     "ci-result",
     "독립 검증(medium)",
     "OWNER 연구실 비교·선택",
@@ -61,7 +60,7 @@
     },
     "merge": {
       "state": "waiting",
-      "blocked_by": "PR #835 병합"
+      "blocked_by": "ci-result·독립 검증(medium)"
     },
     "deploy": {
       "path": "pages",
@@ -84,5 +83,5 @@
     "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-23T02:12:01Z"
+  "updated_at": "2026-12-23T04:05:00Z"
 }
