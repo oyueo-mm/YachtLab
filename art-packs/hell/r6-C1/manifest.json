@@ -2,10 +2,10 @@
  "format": "yachtlab-art-pack/1",
  "id": "hell.r6-C1",
  "theme": "hell",
- "name": "지옥 C 흑요석 다리 도시 (AI 장면)",
+ "name": "지옥 D 흑요석 다리 도시 (AI 장면)",
  "license": "AI 생성 시안(Cloudflare Workers AI · FLUX.2 klein 4B, 2026-12-23). FLUX.2 klein 4B: Apache-2.0 model licence (Black Forest Labs). OWNER 선택 전 후보이며 운영 보드판에는 연결하지 않음",
  "credit": "CELESTIAL-INFERNAL-7 (D-1690)",
- "aspect": 2.0,
+ "aspect": 2.909,
  "images": {
   "base": "base.webp",
   "depth": "depth.png",

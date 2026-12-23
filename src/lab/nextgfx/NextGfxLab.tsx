@@ -253,7 +253,7 @@ function NextGfxStage() {
       {!caps.ok && <p className="ngx-note" role="status" data-testid="ngx-fallback">이 기기에서는 차세대 그래픽을 켤 수 없어 기존 Canvas2D 보드판만 보여요 — {caps.reason}</p>}
       {error && <p className="ngx-note" role="alert" data-testid="ngx-error">차세대 그래픽을 멈추고 기존 보드판으로 돌아왔어요 — {error} <button type="button" onClick={() => { setError(""); }}>다시 시도</button></p>}
 
-      <div className="ngx-stage" ref={wrap} data-mode={nextOn ? mode : "legacy"} data-testid="ngx-stage">
+      <div className="ngx-stage" ref={wrap} data-mode={nextOn ? mode : "legacy"} data-board={boardId} data-testid="ngx-stage">
         <FxPreview ref={preview} legacyBoard diceLook={proto && protoDice >= 0 ? { ...PROTO_DICE[protoDice].look, fxLevel: level } : null} board={boardId} boardLevel={legacyLevel} autoRoll={false} className="ngx-board" label={`${board.name} 보드판`} />
         {nextOn && mode === "split" && (
           <div className="ngx-wipe" style={{ left: `${split}%` }} data-testid="ngx-wipe">
