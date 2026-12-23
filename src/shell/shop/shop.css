@@ -446,3 +446,6 @@ dialog.modal.shop-filter-sheet::backdrop { background: #251c1c88; }
 .items-hub .item-card[data-cat="board"] .item-card-art .board-sample .die-icon { width: 22%; height: auto; max-width: 30px; }
 /* DESIGN-REVIEW-1: a bubble sample is a chat message, whose own fade-out ran in the shop and the inventory with reduced motion on, so the card went blank. */
 @media (prefers-reduced-motion: reduce) { .item-thumb .feed-msg { animation: none !important; } }
+
+/* 320px phones: the three page tabs stay inside their pill. */
+@media (max-width: 359px) { .items-hub .hub-tabs button { gap: 4px; padding-inline: 8px; } .items-hub .hub-tabs button svg { width: 14px; } }

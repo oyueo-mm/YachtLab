@@ -4,14 +4,15 @@ import { ITEMS, isOnSale } from "../economy/live/catalog";
 import { VIEWS, sideUrl, type DesignView, type Side } from "./design-views";
 import { THEMES } from "./nextgfx/artpack-diag";
 import { committedPacks } from "./nextgfx/artpack-loader";
+import RECOMMENDED from "../../art-pipeline/recommendations.json";
 import "./design-lab.css";
 
 /**
- * DESIGN-REVIEW-1: one page to compare and play the live design (A), the improved design (B) and the redesign (C) of every screen, and the
+ * DESIGN-REVIEW-1: one page to compare and play the live design (A) and the final B of every screen, with the dropped redesign (C) for reference, and the
  * art candidates of every board theme. Each side is the real screen in an isolated same-origin frame (src/design/frame.ts: own storage, no
  * server). Choosing here changes nothing for players.
  */
-const SIDES: { id: Side; name: string }[] = [{ id: "a", name: "A 운영" }, { id: "b", name: "B 개선" }, { id: "c", name: "C 재설계" }];
+const SIDES: { id: Side; name: string }[] = [{ id: "a", name: "A 운영" }, { id: "b", name: "최종 B안" }, { id: "c", name: "C안 (참고)" }];
 const SIZES = [
   { id: "phone", name: "세로 휴대폰", w: 390, h: 844 },
   { id: "land", name: "가로 휴대폰", w: 844, h: 390 },
@@ -26,13 +27,16 @@ const boards = ITEMS.filter((i) => i.category === "board" && isOnSale(i));
 const dice = ITEMS.filter((i) => i.category === "dice" && isOnSale(i));
 const GROUPS = [...new Set(VIEWS.map((v) => v.group))];
 const themes = THEMES.map((t) => ({ ...t, packs: committedPacks(t.key).sort((a, b) => a.id.localeCompare(b.id)) })).filter((t) => t.packs.length > 0);
+/** The art review's pick for a theme (art-pipeline/recommendations.json). An opinion shown next to the candidates, not a choice. */
+const adviceOf = (key: string | null) => RECOMMENDED.themes.find((t) => t.theme === key);
+const short = (label: string) => label.replace(/^r\d+-/, "");
 const isPhone = () => matchMedia("(max-width: 760px), (max-height: 520px)").matches;
 
 export default function DesignLab() {
   const [open, setOpen] = useState(false);
   return (
     <section aria-label="디자인 비교" className="design-lab">
-      <h2>디자인 비교 <small>(A 운영 · B 개선 · C 재설계, 11개 보드판 테마 후보)</small></h2>
+      <h2>디자인 비교 <small>(현재 운영 · 최종 B안, 11개 보드판 테마 후보)</small></h2>
       <button type="button" className="primary" onClick={() => setOpen(true)}>비교 화면 열기</button>
       {open && <Compare onClose={() => setOpen(false)} />}
     </section>
@@ -45,7 +49,7 @@ function Compare({ onClose }: { onClose: () => void }) {
   const [theme, setTheme] = useState<string | null>(null);
   const [look, setLook] = useState<Side>("a");
   const [size, setSize] = useState<Size>(() => SIZES[isPhone() ? 3 : 0]);
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set(["c"]));
   const [one, setOne] = useState("b");
   const [board, setBoard] = useState("");
   const [die, setDie] = useState("");
@@ -58,7 +62,7 @@ function Compare({ onClose }: { onClose: () => void }) {
       const wear = { board: at.board, dice: die };
       return [
         { id: "now", name: "운영 보드판", url: sideUrl(location.pathname, table, look, { ...wear, slot: "1" })! },
-        ...at.packs.map((p, n) => ({ id: p.id, name: `후보 ${p.label.replace(/^r\d+-/, "")}`, url: sideUrl(location.pathname, table, look, { ...wear, pack: p.id, slot: String(n + 2) })! })),
+        ...at.packs.map((p, n) => ({ id: p.id, name: `후보 ${short(p.label)}${p.label === adviceOf(at.key)?.pick ? " · 추천" : ""}`, url: sideUrl(location.pathname, table, look, { ...wear, pack: p.id, slot: String(n + 2) })! })),
       ];
     }
     const wear = view.id === "table" ? { board, dice: die } : {};
@@ -67,6 +71,7 @@ function Compare({ onClose }: { onClose: () => void }) {
   const single = size.id === "fit";
   const shown = single ? [frames.find((f) => f.id === one) ?? frames[0]] : frames.filter((f) => !hidden.has(f.id));
   const title = theme ? themes.find((t) => t.key === theme)!.name : view.name;
+  const advice = adviceOf(theme);
   const toggle = (id: string) => setHidden((h) => { const n = new Set(h); if (!n.delete(id) && frames.filter((f) => !h.has(f.id)).length > 1) n.add(id); return n; });
 
   return (
@@ -92,6 +97,7 @@ function Compare({ onClose }: { onClose: () => void }) {
         </div>}
         <button type="button" className="dc-again" aria-label="처음부터 다시" title="처음부터 다시" onClick={() => setRun((n) => n + 1)}><RotateCcw size={18} aria-hidden="true" /></button>
         <button type="button" className="dc-close" aria-label="비교 닫기" onClick={onClose}><X size={22} aria-hidden="true" /></button>
+        {advice && <p className="dc-advice"><b>{advice.pick ? `추천 후보 ${short(advice.pick)}${advice.level === "조건부" ? " (보완 필요)" : ""}` : "추천 후보 없음"}</b> {advice.reason}</p>}
       </header>
       <div className="dc-stage" data-size={size.id} data-many={shown.length > 1 || undefined} style={{ "--w": size.w, "--h": size.h, "--n": shown.length } as CSSProperties}>
         {shown.map((f) => (
