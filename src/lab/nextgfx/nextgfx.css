@@ -69,3 +69,11 @@
 .apc-card[data-status="pruned"] { opacity: .55; }
 .apc-fail { color: #7a4b00; font-size: 12px; }
 .apc-history ul { margin: 4px 0 0; padding-left: 18px; font-size: 12px; }
+
+/* CELESTIAL-INFERNAL-7 (r6): the frame, the keep area and the keep slots wear the board's own colours (the lab boards have no catalogue look to borrow them from) */
+.ngx-stage[data-board="board.heaven.r6"] > .fx-preview { background: linear-gradient(165deg, #f7edd3, #dcc590 55%, #f2e4bd) !important; box-shadow: inset 0 0 0 1px #b8923f, inset 0 3px 4px #fffa, inset 0 -5px 10px #6a4e1a55; }
+.ngx-stage[data-board="board.heaven.r6"] .dice-hold-area { background: linear-gradient(180deg, #0000000d, #ffffff66), #e6d3a2 !important; border-color: #b8923f !important; }
+.ngx-stage[data-board="board.heaven.r6"] .hold-slot { background: linear-gradient(180deg, #fff9e8, #efe0b8) !important; border: 1px solid #c9a85a !important; box-shadow: inset 0 2px 5px #8a6a2a40; }
+.ngx-stage[data-board="board.hell.r6"] > .fx-preview { background: linear-gradient(165deg, #231010, #120707 60%, #1d0c0b) !important; box-shadow: inset 0 0 0 1px #7a2a16, inset 0 1px 0 #ff6a1a40, inset 0 -6px 12px #000a; }
+.ngx-stage[data-board="board.hell.r6"] .dice-hold-area { background: linear-gradient(180deg, #0009, #0003 45%, #0006), #1a0a09 !important; border-color: #7a2a16 !important; box-shadow: inset 0 1px 0 #ff6a1a40, inset 0 -8px 18px #0008; }
+.ngx-stage[data-board="board.hell.r6"] .hold-slot { background: radial-gradient(ellipse 90% 60% at 50% 115%, #ff6a1a2e, transparent 70%), linear-gradient(180deg, #060303, #0f0707) !important; border: 1px solid #8a3d1c !important; box-shadow: inset 0 3px 8px #000d, inset 0 -1px 0 #ff6a1a50, 0 0 9px #ff6a1a1c; }

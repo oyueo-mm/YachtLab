@@ -11,6 +11,7 @@ export const LAB_GROUPS: { id: LabGroup; name: string }[] = [
 ];
 export const LAB_ITEMS = [
   { id: "board", name: "보드판", group: "new" },
+  { id: "hell-space", name: "지옥 3D 공간", group: "new" },
   { id: "graphics", name: "주사위·이모티콘·장식", group: "new" },
   { id: "crane", name: "뽑기 기계", group: "new" },
   { id: "design", name: "화면 디자인", group: "new" },

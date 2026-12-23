@@ -20,6 +20,7 @@ import CraneBoundary from "./crane/CraneBoundary";
 const CraneLab = lazy(() => import("./crane/CraneLab"));
 const GraphicsLab = lazy(() => import("./graphics/GraphicsLab"));
 const NextGfxLab = lazy(() => import("./nextgfx/NextGfxLab"));
+const HellSpaceLab = lazy(() => import("./space3d/HellSpaceLab"));
 const DesignLab = lazy(() => import("./DesignLab"));
 const ArtPackLab = lazy(() => import("./nextgfx/ArtPackLab"));
 import { itemFromUrl, type LabItemId } from "./lab-items";
@@ -146,6 +147,7 @@ export default function CosmeticsLab() {
       <div className="cosm-item" data-testid="lab-item" data-item={item}>
       {item === "board" && <CraneBoundary><Suspense fallback={null}><NextGfxLab key="board" start={picked} /></Suspense></CraneBoundary>}
       {item === "board-past" && <CraneBoundary><Suspense fallback={null}><NextGfxLab key="board-past" start={picked} group="past" /></Suspense></CraneBoundary>}
+      {item === "hell-space" && <CraneBoundary><Suspense fallback={null}><HellSpaceLab /></Suspense></CraneBoundary>}
       {item === "graphics" && <CraneBoundary><Suspense fallback={null}><GraphicsLab /></Suspense></CraneBoundary>}
       {item === "crane" && <CraneBoundary><Suspense fallback={null}><CraneLab /></Suspense></CraneBoundary>}
       {item === "design" && <Suspense fallback={null}><DesignLab /></Suspense>}
