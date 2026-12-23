@@ -56,13 +56,28 @@ const FRIENDS = {
   incoming: [{ code: "YDL2001", nickname: "Compass", at: Date.UTC(2026, 11, 21) }], outgoing: [], blocked: [], presence: "v2",
 };
 
+/** The switches the live server reports for what a player sees (2026-12-23); a screen without one of them would hide an entry the live one has. */
+const FEATURES = { signIn: true, economy: true, quickMatch: true, publicSpectate: true, createSettings: true, dynamicRooms: true, daily: true, retention: true, guestWallet: true, feedback: true, mailbox: true, notices: true, socialV2: true, ads: false };
+
+/** The example member's attendance: two days claimed, today still open. */
+const rewards = () => ({
+  status: {
+    enabled: true, policy: "C5-CORE@1", serverTime: Date.now(), day: 3, week: 1,
+    attendance: { claimedToday: false, claimed: 2, cycle: 0, total: 2, rewards: [10, 10, 15, 15, 20, 20, 30].map((coins) => ({ coins, gems: 0 })), nextResetAt: Date.now() + 6 * 3600_000 },
+    activity: { current: 3, best: 5, activeToday: false, broken: false, restPerWeek: 1, restLeft: 1, milestones: [] },
+    weeklyStreak: { current: 1, best: 2, tiers: [], paidCoins: 0, nextResetAt: Date.now() + 4 * 86_400_000 },
+  },
+  inbox: [], history: [], redeem: true, wallet: { coins: 5230, gems: 86 },
+});
+
 /** The example server's answer for one API path (null: not part of the example). */
 export function exampleAnswer(path: string): unknown {
-  if (path === "/api/features") return { signIn: true, economy: true, quickMatch: true, publicSpectate: true, createSettings: true, dynamicRooms: true };
+  if (path === "/api/features") return FEATURES;
   if (path === "/api/spectate/rooms") return { rooms: [[["Marina", 148], ["Harbor", 131], 9], [["Skipper", 76], ["Beacon", 92], 5], [["Compass", 24], ["Pilot", 31], 2]].map(([a, b, round], n) => ({ code: `EXAMPLE${n}`, kind: "random", round, rounds: 12, spectators: 3 - n, max: 20, players: [a, b].map((p) => ({ name: (p as [string, number])[0], score: (p as [string, number])[1], look: publicLook(DEFAULT_LOADOUT, new Map()) })) })) };
   if (path === "/api/me") return { profile: { userId: USER, provider: "google", nickname: "Captain", createdAt: Date.UTC(2026, 10, 1) } };
   if (path === "/api/me/friends") return FRIENDS;
   if (path === "/api/me/inbox") return { requests: 1, invites: [] };
+  if (path === "/api/me/rewards") return rewards();
   if (path === "/api/me/records") return { records: exampleRecords() };
   if (path === "/api/me/shop/draw") return { snapshot: worn(), draw: { now: Date.now(), history: [] } };
   if (path === "/api/me/economy" || path === "/api/me/loadout") return { snapshot: worn() };

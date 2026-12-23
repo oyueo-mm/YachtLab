@@ -1,4 +1,3 @@
-import { designOn } from "../design/variant";
 import { FxCanvas } from "./fx-canvas";
 import { diceFx, type DiceFxProfile } from "./dice-fx";
 import { emitFx } from "../fx-bus";
@@ -99,13 +98,8 @@ export function softwareGL(renderer: THREE.WebGLRenderer): boolean {
   }
 }
 export type { Quat, SimResult };
-/**
- * The table's light. LIVE is what every game uses. NEXT is a DESIGN-REVIEW-1 candidate (comparison pages of the admin lab only): a
- * warmer, stronger key over a darker ground, so a white die reads white on its top face and shaded on its sides, not evenly grey.
- */
-const LIVE_LIGHT = { fill: 1.45, ground: 0xa8a8a8, key: 0.95, keyColor: 0xffffff, rim: 0.32, shadow: 0.9, spread: 1.08 };
-const NEXT_LIGHT = { fill: 1.2, ground: 0x7a747c, key: 1.75, keyColor: 0xfff3e2, rim: 0.4, shadow: 1, spread: 1.2 };
-const LIGHT = designOn("table") ? NEXT_LIGHT : LIVE_LIGHT;
+/** The table's light: a warm, strong key over a darker ground, so a white die reads white on its top face and shaded on its sides, not evenly grey (DESIGN-REVIEW-1). */
+const LIGHT = { fill: 1.2, ground: 0x7a747c, key: 1.75, keyColor: 0xfff3e2, rim: 0.4, shadow: 1, spread: 1.2 };
 export type Pose = { x: number; y: number; z: number; quat: Quat };
 const QUARTER = new Set([1, 4, 5]);
 
@@ -256,7 +250,7 @@ export class DiceTable {
   private contextLost = false;
   private lostTimer = 0;
 
-  constructor(private host: HTMLElement, readonly quality: Quality, private readonly options: { adaptive?: boolean } = {}) {
+  constructor(private host: HTMLElement, readonly quality: Quality, private readonly options: { adaptive?: boolean; /** false: the board draws the dice's shadows itself (a 3D space with a sky, where nothing may fall on the sky) */ floorShadow?: boolean } = {}) {
     this.canvas = document.createElement("canvas");
     this.canvas.className = "dice-table-canvas";
     this.canvas.setAttribute("aria-hidden", "true");
@@ -436,7 +430,7 @@ export class DiceTable {
   private setVisible(id: number, m: THREE.Mesh, v: boolean) {
     m.visible = v;
     const b = this.blobs.get(id);
-    if (b) b.visible = v;
+    if (b) b.visible = v && this.options.floorShadow !== false;
   }
 
   private apply(id: number, p: Pose, scale = 1) {

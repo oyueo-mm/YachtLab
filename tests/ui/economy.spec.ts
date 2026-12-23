@@ -391,7 +391,7 @@ test("퀘스트: 진행도·보상·초기화 시각·하루 1회 교체·탭 �
   await expect(card.getByRole("progressbar", { name: "경기 3회 완료 진행도" })).toHaveAttribute("aria-valuenow", "2");
   await expect(panel.locator(".quest-card.done", { hasText: "1승" }).getByText("완료")).toBeVisible();
   await expect(panel.getByText(/뒤 초기화$/)).toBeVisible();
-  await expect(panel.getByText("매일 00:00(한국 시간)에 새 퀘스트로 바뀌어요.")).toBeVisible();
+  await expect(panel.locator(".quest-chip")).toHaveAttribute("title", "매일 00:00(한국 시간) 초기화");
   await expect(panel.locator(".quest-progress")).toContainText("1 / 3 완료");
   await expect(panel.locator(".quest-bonus")).toContainText("모두 완료 보너스");
   await expect(panel.locator(".quest-bonus")).toContainText("2개 남음");
@@ -410,7 +410,7 @@ test("퀘스트: 진행도·보상·초기화 시각·하루 1회 교체·탭 �
   await tabs.getByRole("tab", { name: /일일/ }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tabpanel", { name: "주간" })).toBeVisible();
-  await expect(page.getByRole("tabpanel", { name: "주간" }).getByText("매주 월요일 00:00(한국 시간)에 새 퀘스트로 바뀌어요.")).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "주간" }).locator(".quest-chip")).toHaveAttribute("title", "매주 월요일 00:00(한국 시간) 초기화");
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#achievements`);
   await expect(page.getByText("달성 3 /")).toBeVisible();
   await expect(page.getByText("???").first()).toBeVisible();

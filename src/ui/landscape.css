@@ -33,6 +33,8 @@
     width: var(--touch-min);
     height: var(--touch-min);
   }
+  /* a wide but low window (a laptop with little height) still shows the words: such a button is as wide as its word */
+  @media (min-width: 1024px) { :root:root .app-shell .shell-top .header-shop { width: auto; } }
   :root:root .app-shell.shell-game .main {
     padding: 6px var(--gutter-right) calc(10px + var(--safe-bottom) + var(--bottom-overlay-space)) var(--gutter-left);
   }

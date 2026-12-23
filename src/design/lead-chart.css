@@ -26,7 +26,7 @@
 .lead-chart [data-tone="1"] { --tone: #2f5fc0; --dash: 9 4; }
 .lead-chart [data-tone="2"] { --tone: #c08a00; --dash: 2 4; }
 .lead-chart [data-tone="3"] { --tone: #0a8f9d; --dash: 11 4 2 4; }
-.gap-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(104px, 34%, 168px); gap: 12px; margin-top: 8px; }
+.gap-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(116px, 38%, 168px); gap: 10px; margin-top: 8px; }
 .gaps .lead-plot { height: 128px; margin: 0; }
 .gaps .lead-plot polyline { stroke: var(--tone, #6d6661); stroke-width: 2; stroke-dasharray: var(--dash, none); }
 .gaps .lead-plot polyline[data-tone="0"] { stroke-width: 3.5; }
