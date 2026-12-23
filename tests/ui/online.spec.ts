@@ -15,7 +15,7 @@ import {
   type RunningOnlineServer,
 } from "../../server/online/server";
 import { startLocalWorker } from "../helpers/wrangler";
-import { scoreCategory, pickOption, nick, quickSend, quickFirstEmote } from "./helpers";
+import { scoreCategory, openSettings, nick, quickSend, quickFirstEmote } from "./helpers";
 
 /**
  * Online play with two separate browser contexts (= two devices with their own storage), against both
@@ -174,8 +174,8 @@ for (const kind of ["node", "workers"] as const) {
         a.on("websocket", () => newSockets++);
         await a.evaluate(() => { (window as unknown as { __board: Element | null }).__board = document.querySelector(".game-board"); });
 
-        await a.getByRole("banner").getByRole("button", { name: "설정", exact: true }).click();
-        await pickOption(a, "언어", "English");
+        await openSettings(a, "언어");
+        await a.getByRole("radio", { name: "English", exact: true }).click();
         await expect(a.locator("html")).toHaveAttribute("lang", "en");
         await a.keyboard.press("Escape");
 

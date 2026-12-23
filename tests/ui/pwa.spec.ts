@@ -114,8 +114,8 @@ test("설정과 메뉴의 앱 설치 버튼은 브라우저 설치 창을 연다
     Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" });
   });
   await page.goto("#home");
-  await openSettings(page);
-  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("heading", { name: "앱" })).toHaveCount(0);
+  await openSettings(page, "도움말");
+  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("button", { name: /설치/ })).toHaveCount(0);
   await page.getByRole("dialog", { name: "설정" }).getByRole("button", { name: "설정 닫기" }).click();
 
   await offerInstall(page, "dismissed");
@@ -126,11 +126,11 @@ test("설정과 메뉴의 앱 설치 버튼은 브라우저 설치 창을 연다
   await expect(page.getByRole("complementary", { name: "앱 설치" })).toHaveCount(0);
 
   await offerInstall(page, "accepted");
-  await openSettings(page);
+  await openSettings(page, "도움말");
   await page.getByRole("dialog", { name: "설정" }).getByRole("button", { name: /설치/ }).click();
   expect(await prompts(page)).toBe(1);
-  await openSettings(page);
-  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("heading", { name: "앱" })).toHaveCount(0);
+  await openSettings(page, "도움말");
+  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("button", { name: /설치/ })).toHaveCount(0);
 });
 
 test("홈 설치 배너는 거절하면 다시 권하지 않는다", async ({ page }) => {
@@ -144,8 +144,8 @@ test("홈 설치 배너는 거절하면 다시 권하지 않는다", async ({ pa
   await offerInstall(page, "dismissed");
   await expect(banner).toHaveCount(0);
   // The settings entry stays available: the player can still choose to install.
-  await openSettings(page);
-  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("heading", { name: "앱" })).toBeVisible();
+  await openSettings(page, "도움말");
+  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("button", { name: /설치/ })).toBeVisible();
 });
 
 test("카카오톡 인앱 브라우저는 외부 브라우저로 여는 방법을 안내한다", async ({ page }) => {
@@ -195,7 +195,7 @@ test("iOS Safari는 설정에서 홈 화면 추가 방법을 보여 준다", asy
     Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1" });
   });
   await page.goto("#home");
-  await openSettings(page);
+  await openSettings(page, "도움말");
   await page.getByRole("dialog", { name: "설정" }).getByRole("button", { name: /설치/ }).click();
   const guide = page.getByRole("dialog", { name: "앱 설치" });
   await expect(guide).toContainText("홈 화면에 추가");
@@ -212,8 +212,8 @@ test("전체 화면 버튼으로 들어가도 설치 버튼은 남는다", async
     Object.defineProperty(document, "fullscreenElement", { get: () => document.documentElement });
   });
   await page.goto("#home");
-  await openSettings(page);
-  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("heading", { name: "앱" })).toBeVisible();
+  await openSettings(page, "도움말");
+  await expect(page.getByRole("dialog", { name: "설정" }).getByRole("button", { name: /설치/ })).toBeVisible();
   const style = await page.evaluate(() => {
     const ol = document.createElement("ol");
     ol.className = "install-steps";

@@ -27,7 +27,6 @@ const date = (t: number) => new Date(t).toLocaleDateString(localeTag(), { year: 
 const outcomeText = live(() => ({ win: tr("승"), loss: tr("패"), draw: tr("무") } as const));
 
 export function VersusSummary({ stats, records, server, pending = 0 }: { stats: Stats; records: MatchRecord[]; server: boolean; pending?: number }) {
-  const verified = records.filter((r) => r.verification === "server-verified").length;
   const distribution = useMemo(() => SOLO_BUCKETS.map((b) => ({ label: b.label, count: records.filter((r) => r.score >= b.from && r.score <= b.to).length })), [records]);
   return (
     <section className="profile-card profile-versus" aria-label={tr("대전 전적")}>
@@ -55,7 +54,7 @@ export function VersusSummary({ stats, records, server, pending = 0 }: { stats: 
             <div><dt>{tr("요트 달성")}</dt><dd>{stats.yachts}<small>{tr("경기")}</small></dd></div>
             <div><dt>{tr("상단 보너스")}</dt><dd>{pct(stats.games ? stats.bonuses / stats.games : null)}<small>%</small></dd></div>
           </dl>
-          <p className="profile-fine">{tr("승률은 무승부를 0.5승으로 계산해요.")} {server ? tr("서버가 기록한 온라인 경기 {verified}개와 기기에서 기록한 경기 {p1}개를 합친 값이에요.{p2}", { verified, p1: stats.games - verified, p2: pending ? tr(" 이 중 {pending}개는 이 기기에만 있고 계정에 곧 저장돼요.", { pending }) : "" }) : tr("이 기기에서 기록한 경기예요.")}</p>
+          {pending > 0 && server && <p className="profile-fine">{tr("{pending}경기는 이 기기에만 있고 계정에 곧 저장돼요.", { pending })}</p>}
           <div className="profile-split">
             <div>
               <h3>{tr("최근 점수")}</h3>

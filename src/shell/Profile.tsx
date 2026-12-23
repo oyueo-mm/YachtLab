@@ -187,7 +187,6 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
           )}
           {titleText && <p className={"profile-title-line player-title" + (titleCss ? " " + titleCss : "")}>{titleText}</p>}
           <p className="profile-meta">
-            <span className="profile-nick-note">{signedIn ? tr("계정 닉네임 · 모든 대전에 쓰여요") : tr("이 기기 닉네임 · 모든 대전에 쓰여요")}</span>
             {Number.isFinite(firstPlay) && <span>{signedIn ? tr("가입") : tr("처음 플레이")} {date(firstPlay)}</span>}
           </p>
           {!accountSettings && <PinnedAchievements pins={pins} compact />}

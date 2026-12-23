@@ -20,36 +20,9 @@
   align-items: center;
   padding-top: 24px;
 }
-.lobby {
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: 22px;
-  align-items: stretch;
-}
-.lobby-menu {
-  display: flex;
-  flex-direction: column;
-}
-.lobby-menu .lobby-modes {
-  flex: 1;
-  grid-template-rows: 1.6fr 1fr;
-}
 .mode-primary {
   border-color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--ink);
-}
-.mode-cta {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 14px;
-  border-radius: 999px;
-  background: var(--red);
-  color: #fff;
-  font-weight: 700;
-  font-size: 14px;
 }
 
 /* ---------- setup screens ---------- */
@@ -648,9 +621,6 @@
 
 /* ---------- responsive ---------- */
 @media (max-width: 1000px) {
-  .lobby {
-    grid-template-columns: 1fr;
-  }
   .dice-lab-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -660,15 +630,6 @@
     padding-top: 18px;
     min-height: 0;
     display: block;
-  }
-  .lobby-menu .lobby-modes {
-    grid-template-rows: none;
-  }
-  .lobby {
-    gap: 16px;
-  }
-  .mode-cta {
-    display: none;
   }
   .level-options {
     grid-template-columns: 1fr;

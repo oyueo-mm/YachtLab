@@ -241,7 +241,7 @@ test("인벤토리 장착 프리셋: 기기에만 저장, 불러올 때 소유 �
   const acc = account([{ id: "dice.thunder", level: 1 }, { id: "board.storm", level: 1 }], { dice: "dice.thunder", board: "board.storm" });
   await open(page, "inventory", acc);
   const presets = page.getByRole("region", { name: /장착 프리셋/ });
-  await expect(presets).toContainText("계정 동기화 없음");
+  await expect(presets).toContainText("이 기기에 저장돼요");
   await presets.getByRole("textbox", { name: "새 프리셋 이름" }).fill("번개 세트");
   await presets.getByRole("button", { name: "프리셋으로 저장" }).click();
   await expect(presets.getByText("번개 세트", { exact: true })).toBeVisible();

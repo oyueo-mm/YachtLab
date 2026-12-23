@@ -30,7 +30,6 @@
 .solo-dist-count { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
 .solo-empty, .solo-trust, .solo-sync-note { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); word-break: keep-all; }
 .solo-stats.compact .solo-trust { display: none; }
-.mode-card.mode-solo .mode-icon { color: var(--red); }
 @media (max-width: 760px) {
   .solo-grid .solo-scores .solo-stats.compact { display: none; }
 }
