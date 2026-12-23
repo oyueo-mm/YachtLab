@@ -215,7 +215,7 @@ void main(){
   vL = (1. - life) * smoothstep(0., .06, life);
   vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = uPx * (.5 + aSeed.z) * (1. - life * .6) / max(-mv.z, 1.) * 90.;
+  gl_PointSize = uPx * (.5 + aSeed.z) * (1. - life * .6) * length(modelMatrix[0].xyz) / max(-mv.z, length(modelMatrix[0].xyz)) * 90.;
 }`;
 const EMBER_FS = /* glsl */ `
 precision highp float; varying float vL;
