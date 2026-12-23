@@ -126,7 +126,7 @@ void main(){
   vec3 p = vW;
   float slope = 1. - n.y;
   float lava = vA;                                                       // 1 inside the river bed
-  float plaza = smoothstep(-175., -110., p.z) * (1. - smoothstep(60., 120., abs(p.x)));
+  float plaza = smoothstep(-175., -110., p.z) * (1. - smoothstep(62., 120., abs(p.x)));
   // obsidian: dark glass with big flow-banding, scratched in fine grain; the cliffs are rough dark basalt
   float band = fbm(p.xz * .05 + 3.);
   float fine = vn(p.xz * 5.);
@@ -152,7 +152,7 @@ void main(){
   for (int i = 0; i < 4; i++) { vec4 I = uImp[i]; float d = length(p.xz - I.xy); imp += exp(-pow((d - I.z * 38.) / (3.5 + I.z * 5.), 2.)) * exp(-I.z * 1.6) * I.w; }
   float heat = smoothstep(.0, 1., .35 + (1. - smoothstep(0., 90., abs(p.z + 20.))) * .35 + slope * .5);
   float tile = sb.a * plaza * (1. - smoothstep(.2, .5, slope));
-  float seamI = seam * (.17 + .3 * heat) * pulse * (1. - plaza) + tile * (.12 + .3 * heat) * pulse + tile * imp * 2.4;
+  float seamI = seam * (.17 + .3 * heat) * pulse * (1. - plaza) + tile * (.22 + .35 * heat) * pulse + tile * imp * 2.4;
   vec3 col = shade(alb, nn, vW, rough, vB * (1. - lava) + lava, max(p.y, 0.) * 1.4 + 6.);
   col += vec3(1., .26, .05) * seamI * (1. - lava) * 1.3;
   // lava river: crust plates drifting on a glowing flow
