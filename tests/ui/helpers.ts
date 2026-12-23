@@ -133,11 +133,20 @@ export async function pickDetail(page: Page, label: string, option: string) {
  * UI-3 (D-381): settings open from the profile menu (the header gear stays only during a game, where it is
  * the quickest way to sound and screen settings).
  */
-export async function openSettings(page: Page) {
+export async function openSettings(page: Page, group?: SettingsGroup) {
   const gear = page.getByRole("banner").getByRole("button", { name: "설정", exact: true });
-  if (await gear.count()) return gear.click();
-  await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await page.locator(".top-profile-panel").getByRole("button", { name: "설정", exact: true }).click();
+  if (await gear.count()) await gear.click();
+  else {
+    await page.getByRole("button", { name: "프로필 메뉴" }).click();
+    await page.locator(".top-profile-panel").getByRole("button", { name: "설정", exact: true }).click();
+  }
+  if (group) await settingsGroup(page, group);
+}
+
+type SettingsGroup = "사운드" | "게임" | "화면" | "언어" | "개인정보" | "도움말";
+/** The settings show one group at a time (DESIGN-REVIEW-1); the sound group is open first. */
+export async function settingsGroup(page: Page, group: SettingsGroup) {
+  await page.locator(".settings-next .st-tab").filter({ hasText: group }).click();
 }
 
 /**

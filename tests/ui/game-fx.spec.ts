@@ -351,7 +351,7 @@ test("게임판은 무광: 그라데이션·글로우 없음, 그림자는 약�
     return { boardBg: board.backgroundImage, boardColor: board.backgroundColor, boardShadow: board.boxShadow, trayBg: tray.backgroundImage, shelfBg: shelf.backgroundImage, slotBorder: slot.borderTopWidth, slotBg: slot.backgroundColor };
   });
   expect(css.boardBg).not.toContain("gradient");
-  expect(css.trayBg).not.toContain("gradient");
+  expect(css.trayBg.match(/gradient/g) ?? []).toHaveLength(1); // D-1684: one soft light on the tray, nothing glossy
   expect(css.shelfBg).not.toContain("gradient");
   expect(css.boardColor).toBe("rgb(42, 42, 42)");
   const blur = Number(/(\d+)px \d+px (\d+)px/.exec(css.boardShadow)?.[2] ?? 0);
@@ -365,8 +365,8 @@ test("게임판은 무광: 그라데이션·글로우 없음, 그림자는 약�
 test("버튼은 둥근 직사각형 체계: 알약형이 아니고 주요·보조 버튼이 구분된다", async ({ page }) => {
   const radius = async (selector: string) => Number.parseFloat(await page.locator(selector).first().evaluate((n) => getComputedStyle(n).borderTopLeftRadius));
   await page.goto("");
-  // design E home (D-243): the mode cards are rounded rectangles, not pills
-  expect(await radius(".home-mode")).toBeLessThanOrEqual(16);
+  // the mode cards of the home are rounded rectangles, not pills
+  expect(await radius(".hn-mode")).toBeLessThanOrEqual(24);
   expect(await radius(".shell-top .shell-icon")).toBeLessThanOrEqual(12);
   await page.goto("?lab=1#play-setup");
   expect(await radius(".setup-start")).toBeLessThanOrEqual(16);

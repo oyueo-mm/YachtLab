@@ -51,6 +51,17 @@ import "./ui/touch-targets.css";
 import "./ui/notice-space.css";
 // UI-UX-1 P2: two-column waiting room from 1000px wide.
 import "./ui/lobby-wide.css";
+// DESIGN-REVIEW-1 final B (adopted by the OWNER 2026-12-23): the look of each player screen, one sheet per screen; last so it wins over the older layers.
+import "./design/table.css";
+import "./design/result.css";
+import "./design/shop.css";
+import "./design/pages.css";
+import "./design/room.css";
+import "./design/review.css";
+import "./design/notices.css";
+import "./design/settings.css";
+import "./design/long-names.css";
+import { startNoticeDock } from "./design/notice-dock";
 import { captureAttribution, parseTouch } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";
 import { watchInstall } from "./pwa/install";
@@ -61,6 +72,8 @@ import { getSettings } from "./settings";
 import { onlineServerUrl, serverFeatures } from "./online/client";
 import { preboot } from "./move/preboot";
 import { DESIGN_FRAME, DESIGN_ON } from "./design/variant";
+
+startNoticeDock();
 
 // LANG-EN-1: shared catalogue data (item names, achievements, ...) is translated once for non-Korean languages.
 if (getLocale() !== "ko") (await import("./i18n/localize-data")).localizeData();
