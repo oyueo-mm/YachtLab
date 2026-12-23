@@ -192,7 +192,7 @@ test("새 그래픽 비교: 종류마다 현재·후보가 나란히 뜨고 넘�
   expect(errors).toEqual([]);
   await expect(lab.getByRole("button", { name: "이모티콘" })).toHaveCount(0); // emotes keep their hand-drawn style (OWNER, 2026-12-23)
   await tap(lab.getByRole("button", { name: "프로필 장식" }));
-  await expect(lab.getByTestId("gfxm-medals").locator("figure")).toHaveCount(16);
+  await expect(lab.getByTestId("gfxm-medals").locator("figure")).toHaveCount(27);
   await lab.locator('[data-gfxm="bubble"]').evaluate((e: HTMLElement) => e.click());
   const bubbles = lab.getByTestId("gfxm-bubbles"); await expect(bubbles.locator("figure")).toHaveCount(15);
   await expect(bubbles.locator(".bubnext")).toHaveCount(45);

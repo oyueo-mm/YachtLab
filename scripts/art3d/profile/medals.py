@@ -484,7 +484,280 @@ def alien():
     blush("#ff7fd6", 0.37, -0.12, 0.44)
 
 
-ALL = dict(cat=cat, dog=dog, panda=panda, fox=fox, blossom=blossom, clover=clover, moon=moon, alien=alien, star=star, crown=crown, planet=planet, wave=wave, flame=flame, snowflake=snowflake, crystal=crystal, golden_die=golden_die)
+def penguin(santa=False):
+    if santa:
+        base(gold("rim", "#ffae33"), "#d8323c", "#5c0a18", "laurel")
+    else:
+        base(silver(), "#8fdcff", "#1a6fb0")
+    n, w, o = felt("navy", "#1d2a52"), principled("belly", "#ffffff", 0.62, sss=0.12, sheen=0.35, emit="#fffaf4", emit_strength=0.14), principled("beak", "#ff9a1f", 0.3, coat=0.8)
+    dy = -0.10 if santa else 0.0
+    ball(0.5, (0, dy, 0.18), n, (1.06, 1.08, 0.72), 96)
+    for s in (-1, 1):  # 얼굴은 하트 모양으로 하얗다
+        ball(0.5, (s * 0.165, dy + 0.02, 0.40), w, (0.46, 0.52, 0.30), 64)
+    ball(0.5, (0, dy - 0.21, 0.40), w, (0.72, 0.52, 0.32), 64)
+    eyes(0.19, dy + 0.05, 0.545, 0.07)
+    puff(spline([(-0.15, dy - 0.07), (0, dy - 0.01), (0.15, dy - 0.07), (0, dy - 0.23, 1)]), o, 0.16, 0.10, 0.50)
+    blush("#ff9a94", 0.345, dy - 0.12, 0.50)
+    if santa:
+        r, f = felt("hat", "#e02a36"), principled("fluff", "#ffffff", 0.8, sheen=0.5, emit="#ffffff", emit_strength=0.12)
+        puff(spline([(-0.42, 0.26), (-0.34, 0.52), (-0.10, 0.74), (0.20, 0.76), (0.46, 0.60), (0.64, 0.32), (0.60, 0.14), (0.50, 0.16), (0.44, 0.36), (0.40, 0.28)]), r, 0.26, 0.17, 0.32)
+        for k in range(9):  # 털 테두리는 머리 폭만큼만
+            a = -1 + k / 4
+            ball(0.095, (0.41 * a, 0.27 + 0.10 * (1 - a * a), 0.52 - 0.12 * a * a), f, seg=32)
+        ball(0.120, (0.57, 0.08, 0.46), f, seg=32)  # 접혀 처진 끝의 방울
+
+
+def santa_penguin():
+    penguin(True)
+
+
+def dyed(name, c, ink, polys):
+    """털에 물든 무늬: 앞에서 비춘 그림을 색으로만 입힌다. 조각을 얹지 않으므로 얼굴 윤곽 밖으로 나오지 않는다"""
+    from PIL import Image, ImageDraw, ImageFilter
+    n, m = 1024, Image.new("L", (1024, 1024))
+    d = ImageDraw.Draw(m)
+    for p in polys:
+        d.polygon([((x + 1) / 2 * n, (1 - y) / 2 * n) for x, y in p], fill=255)
+    k = np.asarray(m.filter(ImageFilter.GaussianBlur(7)).point(lambda v: max(0, min(255, (v - 96) * 4))).filter(ImageFilter.GaussianBlur(2)), np.float32)[::-1, :, None] / 255
+    im = bpy.data.images.new(name, n, n, float_buffer=True)
+    im.colorspace_settings.name = "Non-Color"
+    im.pixels.foreach_set(np.concatenate([np.repeat(k, 3, 2), np.ones_like(k)], 2).ravel())
+    mat = felt(name, c)
+    t = mat.node_tree
+    b = t.nodes["Principled BSDF"]
+    geo, sep, com, tex, mix = (t.nodes.new("ShaderNode" + q) for q in ("NewGeometry", "SeparateXYZ", "CombineXYZ", "TexImage", "MixRGB"))
+    tex.image, tex.extension = im, "CLIP"
+    up = "XYZ"[max(range(3), key=lambda a: abs(V(0, 1, 0)[a]))]
+    t.links.new(geo.outputs["Position"], sep.inputs[0])
+    for a, q in ((0, "X"), (1, up)):
+        h = t.nodes.new("ShaderNodeMath")
+        h.operation, h.inputs[1].default_value, h.inputs[2].default_value = "MULTIPLY_ADD", 0.5, 0.5
+        t.links.new(sep.outputs[q], h.inputs[0]); t.links.new(h.outputs[0], com.inputs[a])
+    t.links.new(com.outputs[0], tex.inputs[0]); t.links.new(tex.outputs[0], mix.inputs[0])
+    mix.inputs[1].default_value, mix.inputs[2].default_value = srgb(c), srgb(ink)
+    t.links.new(mix.outputs[0], b.inputs["Base Color"])
+    return mat
+
+
+def tiger():
+    base(gold("rim", "#ffb040"), "#3f8f5a", "#0f3a2a")
+    f, w, k = felt("fur", "#f58a1f"), felt("white", "#fff4e4"), felt("stripe", "#3a1a12")
+    for s in (-1, 1):
+        ball(0.17, (s * 0.40, 0.37, 0.14), f, (1, 1, 0.7), 48)
+        ball(0.10, (s * 0.40, 0.37, 0.25), felt("in", "#ffd9b8"), (1, 1, 0.5), 32)
+    side = [[(x, y + h), (0.31 + 0.02 * n, y - 0.03 - 0.02 * n), (x, y - h)] for n, (x, y, h) in enumerate(((0.60, 0.13, 0.055), (0.62, -0.06, 0.06), (0.60, -0.25, 0.055)))]
+    brow = [[(-l, y + 0.05), (-l * 0.5, y + 0.03), (0, y + 0.055), (l * 0.5, y + 0.03), (l, y + 0.05), (l * 0.5, y - 0.03), (0, y - 0.05), (-l * 0.5, y - 0.03)] for y, l in ((0.33, 0.20), (0.215, 0.15))]
+    head(dyed("fur2", "#f58a1f", "#3a1a12", [[(s * x, y) for x, y in p] for p in side for s in (-1, 1)] + brow + [[(-0.045, 0.45), (0.045, 0.45), (0.03, 0.16), (0, 0.09), (-0.03, 0.16)]]), 0.55, 0.47)
+    for s in (-1, 1):
+        ball(0.5, (s * 0.20, 0.10, 0.44), w, (0.24, 0.17, 0.12), 32)  # 눈 위의 흰 털
+    eyes(0.205, -0.01, 0.53, 0.074)
+    muzzle(w, -0.22, 0.24, 0.15, 0.46, 0.15)
+    nose(-0.13, "#e8606a", 0.62, 0.055)
+    smile(-0.2, 0.615, 0.1)
+
+
+def dragon():
+    base(gold("rim", "#ffae33"), "#8a1f3a", "#2c0614", "stud", principled("ruby", "#ff4a1c", 0.08, coat=1, emit="#ff3a08", emit_strength=0.4))
+    f, b, h = principled("scale", "#2fae62", 0.34, coat=0.7, sss=0.1), principled("bel", "#d8f08a", 0.45, coat=0.4), gold("horn", "#ffcf6a")
+    for s in (-1, 1):
+        puff([(s * x, y) for x, y in spline([(0.12, 0.30), (0.16, 0.52), (0.36, 0.72, 1), (0.34, 0.50), (0.30, 0.26)])][:: s], h, 0.17, 0.1, 0.22)  # 뿔
+        puff([(s * x, y) for x, y in spline([(0.40, 0.14), (0.72, 0.30, 1), (0.60, 0.08), (0.70, -0.06, 1), (0.46, -0.10)])][:: s], principled("fin", "#ff8a2a", 0.4, coat=0.5), 0.12, 0.1, 0.18)  # 귀 지느러미
+    head(f, 0.48, 0.43, 0.02)
+    for y, q in ((0.38, 0.10), (0.27, 0.085), (0.17, 0.07)):  # 이마의 볏
+        puff(spline([(-q * 0.8, y - q, 1), (0, y + q * 1.1, 1), (q * 0.8, y - q, 1)]), h, 0.11, 0.06, 0.48 - (0.38 - y) * -0.1)
+    ball(0.5, (0, -0.24, 0.40), f, (0.62, 0.44, 0.46), 64)  # 넓은 주둥이
+    ball(0.5, (0, -0.35, 0.42), b, (0.50, 0.26, 0.38), 64)
+    for s in (-1, 1):
+        ball(0.035, (s * 0.11, -0.15, 0.625), principled("nos", "#0f4a28", 0.4), (1, 0.8, 0.5), 16)
+        ball(0.5, (s * 0.215, 0.06, 0.47), principled("ew", "#fff3b0", 0.12, coat=1), (0.23, 0.26, 0.14), 48)
+        ball(0.5, (s * 0.20, 0.055, 0.53), principled("ep", "#2a0f08", 0.06, coat=1), (0.10, 0.20, 0.06), 32)
+        ball(0.022, (s * 0.20 - 0.025, 0.11, 0.565), emissive("sp", "#ffffff", 1.4), seg=12)
+        puff(spline([(s * 0.13 - 0.035, -0.31, 1), (s * 0.13 + 0.035, -0.31, 1), (s * 0.13, -0.40, 1)][:: s]), principled("fang", "#ffffff", 0.2, coat=1), 0.05, 0.03, 0.58)
+
+
+def lock(p, w, mat, z):
+    """털 다발 하나: 곡선을 따라가며 가운데가 굵고 끝이 뾰족하다. 결 두 줄이 털로 읽히게 한다"""
+    n, L, Q = 22, [], []
+    for i in range(n + 1):
+        k = i / n
+        (x, y), (u, v) = bez2(p, k), bez2(p, min(1, k + 0.01)) if k < 1 else bez2(p, 1)
+        if k == 1:
+            u, v = 2 * x - bez2(p, 0.99)[0], 2 * y - bez2(p, 0.99)[1]
+        d = math.hypot(u - x, v - y) or 1
+        q = w * (math.sin(math.pi * (0.16 + 0.84 * k)) ** 0.75 if k < 1 else 0)
+        L.append((x - (v - y) / d * q, y + (u - x) / d * q)); Q.append((x + (v - y) / d * q, y - (u - x) / d * q))
+    puff(L + Q[::-1][1:], mat, w * 1.15, w * 0.9, z)
+
+
+def unicorn():
+    base(principled("rim", "#ffc2de", 0.2, 1.0, wear=0.04), "#a98bff", "#3c2a9a", "bead", principled("pearl", "#ffffff", 0.2, coat=1))
+    f = principled("coat", "#ffffff", 0.55, sss=0.15, sheen=0.3, emit="#fff4fb", emit_strength=0.14)
+    mane = [principled("m" + c, c, 0.4, coat=0.7, sss=0.1) for c in ("#ff7fb8", "#ffc65c", "#5fd6c8", "#7fa8ff")]
+    # 정수리에서 한쪽 어깨로 넘어가는 털 다발. 뒤쪽 다발부터 겹쳐 쌓는다
+    for p, w, c, z in ((((0.10, 0.44), (0.62, 0.62), (0.78, 0.10), (0.62, -0.16)), 0.135, 0, 0.12), (((0.16, 0.36), (0.66, 0.42), (0.70, -0.12), (0.60, -0.40)), 0.135, 3, 0.17),
+                       (((0.22, 0.30), (0.58, 0.26), (0.56, -0.26), (0.46, -0.58)), 0.125, 2, 0.22), (((0.24, 0.32), (0.48, 0.20), (0.46, -0.16), (0.38, -0.40)), 0.085, 1, 0.28)):
+        lock(p, w, mane[c], z)
+    for s in (-1, 1):
+        ear([(0.16, 0.26), (0.36, 0.64, 1), (0.44, 0.20)], f, principled("in", "#ffb3d0", 0.6), s)
+    ball(0.5, (0, 0.04, 0.2), f, (0.88, 0.84, 0.70), 96)
+    ball(0.5, (0, -0.26, 0.36), f, (0.62, 0.50, 0.54), 64)
+    ball(0.5, (0, -0.33, 0.44), principled("snout", "#ffd3e2", 0.55, sss=0.15), (0.50, 0.32, 0.42), 64)
+    for s in (-1, 1):
+        ball(0.026, (s * 0.10, -0.29, 0.645), principled("nos", "#c4688e", 0.5), (0.8, 1.1, 0.5), 16)
+    eyes(0.23, 0.02, 0.50, 0.074)
+    blush("#ff9ac0", 0.35, -0.13, 0.44)
+    for p, w, c, z in ((((0.06, 0.42), (-0.12, 0.44), (-0.30, 0.30), (-0.30, 0.10)), 0.085, 3, 0.40), (((0.04, 0.42), (0.10, 0.38), (0.02, 0.24), (-0.12, 0.20)), 0.085, 0, 0.45), (((0.06, 0.42), (0.26, 0.42), (0.34, 0.28), (0.26, 0.16)), 0.080, 1, 0.43)):
+        lock(p, w, mane[c], z)  # 앞머리
+    g = gold("horn", "#ffd45c")
+    rod((0.02, 0.36, 0.52), (0.02, 0.86, 0.50), 0.092, g, 0.006)
+    n = 90  # 곧은 뿔에 가는 홈이 나선으로 감긴다
+    for i in range(n):
+        k = i / (n - 1) * 0.90
+        a, q = TAU * 4.5 * k, 0.092 * (1 - k) + 0.006 * k
+        ball(0.020 * (1 - 0.6 * k), (0.02 + q * math.cos(a), 0.38 + 0.48 * k + 0.03 * math.cos(a), 0.52 - 0.02 * k + q * math.sin(a)), g, seg=12)
+
+
+def tophat():
+    """신사: 살짝 기울인 실크해트, 외알 안경, 말아 올린 콧수염. 얼굴은 비워 두어도 사람이 보인다"""
+    base(gold("rim", "#ffae33"), "#8fe6cc", "#2a8a7a", "bead")
+    k, r, g = principled("silk", "#2b2540", 0.28, coat=0.8, sheen=0.5), principled("band", "#e8304e", 0.35, coat=0.6), gold("frame", "#ffcf55")
+    e = bpy.data.objects.new("e", None)
+    S().collection.objects.link(e)
+    prof = round_profile([(0.0, 0.0), (0.60, 0.02), (0.66, 0.09), (0.63, 0.11), (0.42, 0.075), (0.375, 0.10), (0.36, 0.34), (0.42, 0.62), (0.40, 0.655), (0.0, 0.665)], 0.018, 5)
+    for o in (lathe(prof, (0, 0, 0), k), lathe(round_profile([(0.36, 0.10), (0.395, 0.10), (0.388, 0.25), (0.36, 0.25), (0.36, 0.10)], 0.008), (0, 0, 0), r)):
+        o.parent = e
+    e.location, e.rotation_euler = V(-0.02, 0.02, 0.42), (math.radians(9), math.radians(-7), 0)
+    # 외알 안경과 사슬
+    mx, my = 0.23, -0.17
+    ring = [(mx + 0.165 * math.sin(a), my + 0.165 * math.cos(a)) for a in (TAU * i / 40 for i in range(40))]
+    for p, q in zip(ring, ring[1:] + ring[:1]):
+        rod((*p, 0.36), (*q, 0.36), 0.026, g)
+    ball(0.5, (mx, my, 0.33), principled("lens", "#c9fbff", 0.03, coat=1, emit="#8fe8f0", emit_strength=0.25), (0.31, 0.31, 0.05), 48)
+    puff([(mx - 0.09, my + 0.02), (mx - 0.02, my + 0.10), (mx + 0.01, my + 0.08), (mx - 0.06, my - 0.01)], emissive("shine", "#ffffff", 0.9), 0.01, 0.02, 0.36)
+    for i in range(13):
+        a = i / 12
+        ball(0.018, (mx + 0.165 + 0.13 * math.sin(a * 2.4), my - 0.02 - 0.40 * a, 0.33), g, seg=12)
+    ball(0.088, (-0.23, -0.16, 0.36), principled("eye", "#1a1012", 0.08, coat=1), (0.9, 1.1, 0.5), 32)
+    ball(0.024, (-0.25, -0.13, 0.40), emissive("spark", "#ffffff", 1.4), seg=12)
+    ball(0.055, (mx, my, 0.37), principled("eye2", "#1a1012", 0.08, coat=1), (0.9, 1.1, 0.4), 32)
+    for s in (-1, 1):  # 콧수염
+        lock(tuple((s * x, y) for x, y in ((0.0, -0.40), (0.24, -0.34), (0.36, -0.62), (0.54, -0.36))), 0.10, principled("must", "#5a3320", 0.4, coat=0.6), 0.36)
+
+
+def puzzle():
+    base(silver(), "#4a5ac8", "#161c56")
+    def piece(tabs, c, x, y, turn, z, s=0.250):
+        """네 변의 돌기(+1)·홈(-1)·없음(0)"""
+        out = []
+        for i, t in enumerate(tabs):
+            a = math.pi / 2 * i
+            side = [(-1, 1)]
+            if t:
+                side += [(-0.22, 1)] + [((0.33 if t > 0 else 0.375) * math.cos(q), 1 + t * (0.30 + (0.33 if t > 0 else 0.375) * math.sin(q))) for q in (math.radians(d) for d in range(215, -40, -12))] + [(0.22, 1)]
+            out += [(px * math.cos(a) + py * math.sin(a), -px * math.sin(a) + py * math.cos(a)) for px, py in side]
+        shape([(px * s, py * s) for px, py in out], principled("pz" + c, c, 0.28, coat=0.8), 0.10, 0.022, z, seg=4, pos=(x, y)).rotation_euler.rotate_axis("Z", turn)
+    # 세 조각은 맞물려 있고 마지막 한 조각이 막 들어간다
+    q = 0.258
+    piece((0, 1, -1, 0), "#ff5f6d", -q - 0.08, q - 0.13, 0, 0.12)
+    piece((1, -1, 0, 0), "#ffc23a", -q - 0.08, -q - 0.13, 0, 0.12)
+    piece((-1, 0, 0, 1), "#38b6ff", q - 0.08, -q - 0.13, 0, 0.12)
+    piece((0, 0, 1, -1), "#8ee05a", q + 0.08, q + 0.07, math.radians(-14), 0.34)
+
+
+def gamepad():
+    base(principled("rim", "#7fd0ff", 0.2, 1.0, wear=0.05), "#5a3fd8", "#150a48", "stud", principled("neon", "#ff7fd6", 0.1, emit="#ff4ac4", emit_strength=1.0))
+    b, d = principled("body", "#f4f6ff", 0.3, coat=0.9), principled("dark", "#2a2f4a", 0.35, coat=0.6)
+    half = [(0, 0.30), (0.26, 0.30), (0.42, 0.34), (0.60, 0.22), (0.70, -0.10), (0.66, -0.40), (0.52, -0.46), (0.36, -0.26), (0.22, -0.16), (0, -0.16)]
+    puff(spline(half + [(-x, y) for x, y in reversed(half[1:-1])]), b, 0.30, 0.20, 0.14)
+    for s in (-1, 1):
+        puff([(s * x, y) for x, y in spline([(0.24, 0.30), (0.42, 0.36), (0.55, 0.27), (0.54, 0.38), (0.42, 0.46), (0.26, 0.42)])][:: s], d, 0.14, 0.08, 0.12)
+    for w, h in ((0.25, 0.09), (0.09, 0.25)):
+        box((w, h, 0.10), (-0.36, 0.08, 0.45), d, 0.025)
+    for x, y, c in ((0.36, 0.18, "#ffc83a"), (0.46, 0.08, "#ff4f6a"), (0.26, 0.08, "#3fa8ff"), (0.36, -0.02, "#3fd88a")):
+        ball(0.056, (x, y, 0.455), principled("btn" + c, c, 0.12, coat=1, emit=c, emit_strength=0.35), (1, 1, 0.7), 32)
+    for s in (-1, 1):
+        ball(0.10, (s * 0.15, -0.07, 0.42), d, (1, 1, 0.6), 48)
+        ball(0.068, (s * 0.15, -0.07, 0.485), principled("cap", "#565e86", 0.4, coat=0.5), (1, 1, 0.45), 32)
+    ball(0.045, (0, 0.17, 0.45), principled("home", "#7dfff0", 0.1, coat=1, emit="#3ff5e0", emit_strength=1.0), (1, 1, 0.5), 32)
+
+
+def whale():
+    base(silver(), "#ffe08e", "#f08a3c")
+    rim = set(S().collection.objects)
+    b, w = principled("skin", "#2f74d8", 0.3, coat=0.9, sss=0.1), principled("belly", "#f2faff", 0.4, coat=0.5, sss=0.1)
+    puff(spline([(-0.62, -0.10), (-0.52, 0.14), (-0.22, 0.27), (0.10, 0.20), (0.34, 0.00), (0.48, 0.12), (0.54, 0.26), (0.62, 0.14), (0.58, -0.10), (0.42, -0.34), (0.10, -0.48), (-0.28, -0.48), (-0.54, -0.34)]), b, 0.40, 0.34, 0.12)
+    for p in ([(0.52, 0.18), (0.36, 0.30), (0.32, 0.46), (0.50, 0.42), (0.58, 0.28)], [(0.54, 0.18), (0.58, 0.40), (0.72, 0.46), (0.78, 0.30), (0.66, 0.18)]):  # 꼬리
+        puff(spline(p), b, 0.15, 0.10, 0.24)
+    puff(spline([(-0.58, -0.22), (-0.30, -0.17), (0.02, -0.22), (0.30, -0.34), (0.08, -0.455), (-0.28, -0.455), (-0.50, -0.34)]), w, 0.20, 0.16, 0.36)
+    for i in range(4):  # 배의 주름
+        rod((-0.46 + 0.11 * i, -0.27 - 0.012 * i, 0.545), (-0.38 + 0.13 * i, -0.41, 0.52), 0.010, principled("fold", "#9cc4e8", 0.5), 0.007)
+    puff(spline([(-0.04, -0.14), (0.14, -0.20), (0.10, -0.40), (0.00, -0.46), (-0.06, -0.30)]), enamel("fin", "#1f55b0"), 0.13, 0.09, 0.50)
+    ball(0.066, (-0.36, -0.03, 0.50), principled("eye", "#1a1012", 0.08, coat=1), (0.9, 1.1, 0.5), 32)
+    ball(0.021, (-0.38, 0.0, 0.535), emissive("spark", "#ffffff", 1.4), seg=12)
+    ball(0.055, (-0.25, -0.13, 0.50), principled("blush", "#ff9ab8", 0.7, alpha=0.8), (1.2, 0.7, 0.4), 24)
+    s_ = principled("spout", "#e8fbff", 0.08, coat=1, sss=0.4, emit="#a8ecff", emit_strength=0.35)
+    for s in (-1, 1):  # 양쪽으로 갈라지는 물줄기
+        for i in range(12):
+            k = i / 11
+            ball(0.036 + 0.050 * k, (-0.20 + s * (0.02 + 0.21 * k), 0.28 + 0.62 * k - 0.42 * k * k, 0.32), s_, seg=24)
+    for o in S().collection.objects:  # 꼬리가 테두리에 걸리지 않게 조금 왼쪽으로
+        if o not in rim:
+            o.location.x -= 0.05
+
+
+def rudolph():
+    base(gold("rim", "#ffae33"), "#2f8f5a", "#0a3a24", "bead", principled("berry", "#ff3a3a", 0.12, coat=1, emit="#ff1a1a", emit_strength=0.3))
+    f, w, h = felt("fur", "#a8683a"), felt("cream", "#ffe6c8"), principled("antler", "#f0cf9a", 0.45, coat=0.4, sss=0.1)
+    for s in (-1, 1):
+        for a, b, r0, r1 in (((0.17, 0.26), (0.32, 0.50), 0.080, 0.070), ((0.32, 0.50), (0.27, 0.72), 0.070, 0.048), ((0.27, 0.42), (0.54, 0.46), 0.064, 0.056), ((0.54, 0.46), (0.60, 0.62), 0.056, 0.042)):
+            rod((s * a[0], a[1], 0.24), (s * b[0], b[1], 0.28), r0, h, r1)
+            ball(r1, (s * b[0], b[1], 0.28), h, seg=20)
+        puff([(s * x, y) for x, y in spline([(0.32, 0.16), (0.50, 0.26), (0.68, 0.18), (0.56, 0.04), (0.36, 0.02)])][:: s], f, 0.13, 0.1, 0.16)
+    ball(0.5, (0, 0.02, 0.2), f, (0.88, 0.78, 0.70), 96)
+    ball(0.5, (0, -0.25, 0.36), w, (0.68, 0.48, 0.52), 64)
+    for s in (-1, 1):
+        ball(0.5, (s * 0.19, 0.06, 0.45), w, (0.23, 0.28, 0.14), 32)
+    eyes(0.185, 0.04, 0.53, 0.07)
+    ball(0.135, (0, -0.17, 0.66), principled("red", "#ff1f2a", 0.06, coat=1, emit="#ff1020", emit_strength=0.55), seg=64)
+    ball(0.030, (-0.045, -0.115, 0.78), emissive("spark", "#ffffff", 1.4), (1.3, 0.8, 0.4), 16)
+    smile(-0.35, 0.615, 0.09)
+    blush("#ff8a78", 0.345, -0.10, 0.44)
+
+
+def snowman():
+    base(principled("rim", "#cfe6f6", 0.18, 1.0, wear=0.05), "#4f8fe8", "#12306e")
+    w = principled("snow", "#ffffff", 0.7, sss=0.3, emit="#eef6ff", emit_strength=0.16)
+    k, r, o = principled("coal", "#1c1a22", 0.35, coat=0.6), felt("scarf", "#e23440"), principled("carrot", "#ff8a1f", 0.45, coat=0.4)
+    ball(0.5, (0, -0.44, 0.10), w, (0.98, 0.62, 0.62), 64)
+    ball(0.5, (0, 0.03, 0.22), w, (0.80, 0.74, 0.68), 96)
+    for i in range(13):  # 목도리
+        a = -1 + i / 6
+        ball(0.095, (0.37 * a, -0.30 - 0.07 * (1 - a * a), 0.50 - 0.18 * a * a), r, (1, 0.95, 0.9), 32)
+    puff(spline([(0.14, -0.34), (0.32, -0.34), (0.36, -0.62), (0.18, -0.64)]), r, 0.12, 0.08, 0.50)
+    for i in range(3):
+        rod((0.21 + 0.055 * i, -0.60, 0.585), (0.215 + 0.055 * i, -0.68, 0.56), 0.017, felt("fringe", "#ffd9d2"), 0.014)
+    for s in (-1, 1):
+        ball(0.062, (s * 0.165, 0.09, 0.53), k, (1, 1.1, 0.5), 32)
+        ball(0.019, (s * 0.165 - 0.018, 0.115, 0.56), emissive("spark", "#ffffff", 1.4), seg=12)
+    rod((0, 0.0, 0.52), (0.07, -0.05, 0.86), 0.062, o, 0.010)
+    for i in range(5):
+        a = math.radians(-150 + 30 * i)
+        ball(0.022, (0.17 * math.cos(a), -0.05 + 0.13 * math.sin(a), 0.545), k, seg=16)
+    blush("#ffb0b8", 0.27, -0.04, 0.47)
+    # 비스듬히 쓴 모자
+    t = math.radians(-12)
+    rot = lambda p: [(x * math.cos(t) - (y - 0.4) * math.sin(t), 0.4 + x * math.sin(t) + (y - 0.4) * math.cos(t)) for x, y in p]
+    shape(rot(rrect_at(0.0, 0.56, 0.52, 0.36)), k, 0.16, 0.04, 0.30)
+    shape(rot(rrect_at(0.0, 0.455, 0.545, 0.09)), r, 0.17, 0.03, 0.32)
+    shape(rot(rrect_at(0.0, 0.37, 0.84, 0.085)), k, 0.20, 0.035, 0.32)
+
+
+def rrect_at(cx, cy, w, h):
+    return [(cx - w / 2, cy - h / 2), (cx + w / 2, cy - h / 2), (cx + w / 2, cy + h / 2), (cx - w / 2, cy + h / 2)]
+
+
+ALL = dict(cat=cat, dog=dog, panda=panda, fox=fox, blossom=blossom, clover=clover, moon=moon, alien=alien, star=star, crown=crown, planet=planet, wave=wave, flame=flame, snowflake=snowflake, crystal=crystal, golden_die=golden_die, penguin=penguin, tiger=tiger, dragon=dragon, unicorn=unicorn,
+           tophat=tophat, puzzle=puzzle, gamepad=gamepad, whale=whale, santa_penguin=santa_penguin, rudolph=rudolph, snowman=snowman)
 
 
 def shoot(name, out, samples, res):

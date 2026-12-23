@@ -7,7 +7,7 @@ const FILES = import.meta.glob<string>("./assets/profile/*.webp", { query: "?url
 /** Lv.2 and Lv.3 add a wreath of the medal's own material behind it (scripts/art3d/profile/crests.py), so a level reads in a still picture at seat size. */
 const CRESTS = import.meta.glob<string>("./assets/crest/*.webp", { query: "?url", import: "default", eager: true });
 /** Profile decorations as rendered medals (scripts/art3d/profile/medals.py) next to the emoji the game shows today. */
-export const PROFILE_NEXT = ["star", "crown", "planet", "wave", "flame", "snowflake", "crystal", "golden_die", "cat", "dog", "panda", "fox", "blossom", "clover", "moon", "alien"];
+export const PROFILE_NEXT = ["star", "crown", "planet", "wave", "flame", "snowflake", "crystal", "golden_die", "cat", "dog", "panda", "fox", "blossom", "clover", "moon", "alien", "penguin", "tiger", "dragon", "unicorn", "tophat", "puzzle", "gamepad", "whale", "santa_penguin", "rudolph", "snowman"];
 const SIZES = [96, 40, 26];
 
 export default function ProfileLab() {
