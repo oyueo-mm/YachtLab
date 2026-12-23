@@ -1,0 +1,76 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NATURE-CREATURES-3",
+  "goal": "자연 보드 5종 생물을 장면의 빛을 받는 3D 몸으로 다시 제작(연구실 전용, 운영은 2차 유지)",
+  "cycle": "NEXT-UX",
+  "track": "ART",
+  "status": "done",
+  "thread": "보드판 생물 품질 올리기",
+  "branch": "claude/project-thread-7nn5gy",
+  "prs": [
+    835
+  ],
+  "head": null,
+  "last_success_step": "PR #835 병합(9f4f31e), 연구실 전용",
+  "tests": [
+    {
+      "name": "vitest 전체(3364 통과·3 건너뜀)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc -b",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "실시간 3D 메시 선택",
+      "why": "AI 그림·사전 렌더링은 방향과 빛이 고정됨",
+      "ref": "D-1700"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 인프라·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "OWNER 연구실 선택 반영"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "5개 장면 렌더·폴백·성능 회귀·시뮬레이션 측정",
+      "status": "passed",
+      "sha": "d1746915339752fed9631707f787930e13186351"
+    },
+    "merge": {
+      "state": "merged"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR #835 갱신"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "unverifiable",
+    "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-23T04:05:00Z"
+}

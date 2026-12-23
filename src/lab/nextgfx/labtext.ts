@@ -56,3 +56,10 @@ export const MOMENT_VARIANT_TEXT: Record<string, { name: string; note: string }[
     { name: "B 광택 반사·반짝임", note: "돌 표면이 반사하는 가는 빛줄기와 금맥의 반짝임. 스트레이트는 가는 반사선이 지나가고, 풀하우스는 금맥이 반짝이고, 요트·승리는 반사선 세 줄과 전체 반짝임" },
   ],
 };
+/** NATURE-WORLD-1: the real-time 3D twin of each nature board (by the id of the board in use). */
+export const WORLD_TEXT: Record<string, string> = {
+  "board.meadow": "풀잎과 꽃을 하나씩 세운 3D 초원. 바람이 풀밭을 지나가고, 주사위가 닿은 풀이 눕고 다시 일어나요",
+  "board.flower_field": "양귀비·코스모스·라벤더·데이지가 꽃잎까지 입체로 피어요. 주사위가 떨어진 곳의 꽃봉오리가 열려요",
+  "board.forest": "이끼·고사리·버섯·낙엽이 쌓인 숲 바닥. 나뭇잎 사이로 든 햇빛이 흔들리고 반딧불이가 날아요",
+  "board.deep_sea": "산호와 말미잘이 자란 바다 밑. 물결 빛이 모래를 지나가고, 주사위가 떨어진 곳의 산호가 빛나요",
+};
