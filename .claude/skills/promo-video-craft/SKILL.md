@@ -7,7 +7,7 @@ description: 홍보 영상·숏폼·마케팅 소재(기획·스토리보드·�
 
 목표는 "잘 만든 영상"이 아니라 **처음 보는 사람이 서비스를 써 보러 오는 것**이다. 이 파일과 [references/patterns.md](references/patterns.md)는 특정 서비스에 묶이지 않는다. 서비스 고유 정보는 서비스 파일 하나에만 둔다.
 
-- YachtDiceLab: [references/yachtdicelab.md](references/yachtdicelab.md) (내세울 문장 후보, 사실 확인, 도구, 금지 사항)
+- YachtDiceLab: [references/yachtdicelab.md](references/yachtdicelab.md) (첫 문장 후보, 사실 확인, 도구, 금지 사항)
 - 다른 서비스: 맨 아래 양식으로 `references/<서비스>.md`를 새로 만든다. 공통 부분은 복사하지 않는다.
 
 ## 순서
