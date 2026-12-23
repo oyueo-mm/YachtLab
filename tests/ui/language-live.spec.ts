@@ -75,7 +75,9 @@ test.describe("첫 방문 자동 감지", () => {
     await ctx.addInitScript(([s]) => { Object.defineProperty(navigator, "webdriver", { get: () => false }); if (s) localStorage.setItem("yachtlab.locale", s); }, [stored ?? ""]);
     const p = await ctx.newPage();
     await p.goto("http://127.0.0.1:5173/YachtLab/");
-    await expect(p.locator("#root")).not.toBeEmpty(); // the language is settled before the app renders
+    // #root already holds the static loading shell (<main class="initial-shell">, lang="ko"); the language is settled once the app replaces it.
+    await expect(p.locator("#root .initial-shell")).toHaveCount(0);
+    await expect(p.locator("#root")).not.toBeEmpty();
     const lang = await p.locator("html").getAttribute("lang");
     await ctx.close();
     return lang;
