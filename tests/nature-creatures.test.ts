@@ -54,10 +54,15 @@ describe("nature board creatures", () => {
     for (const id of Object.keys(SPECIES)) expect([SPECIES1[id].w, SPECIES1[id].h, SPECIES1[id].frames], id).toEqual([SPECIES[id].w, SPECIES[id].h, SPECIES[id].frames]);
   });
 
-  it("the third painted set keeps every species, cell size and frame count of the second (NATURE-CREATURES-3 redraws figures, not the sheet layout)", () => {
+  it("the third painted set keeps every species, aspect and frame count of the second; small ones are painted at a whole multiple of the pixels (NATURE-CREATURES-3)", () => {
     expect(Object.keys(SPECIES3).sort()).toEqual(Object.keys(SPECIES).sort());
-    for (const id of Object.keys(SPECIES)) expect([SPECIES3[id].w, SPECIES3[id].h, SPECIES3[id].frames], id).toEqual([SPECIES[id].w, SPECIES[id].h, SPECIES[id].frames]);
-    for (const id of ["whale", "shark", "dolphin", "turtle", "bird_robin", "butterfly_monarch", "ladybird", "grasshopper"]) expect(SPECIES3[id].paint, id).not.toBe(SPECIES[id].paint);
+    for (const id of Object.keys(SPECIES)) {
+      const k = SPECIES3[id].w / SPECIES[id].w;
+      expect([SPECIES3[id].h / SPECIES[id].h, SPECIES3[id].frames], id).toEqual([k, SPECIES[id].frames]);
+      expect(Number.isInteger(k) && k >= 1 && k <= 3, id).toBe(true);
+      expect(SPECIES3[id].w * SPECIES3[id].frames, `${id} sheet width fits a mobile texture`).toBeLessThanOrEqual(4096);
+    }
+    for (const id of Object.keys(SPECIES).filter((k) => !k.startsWith("kelp"))) expect(SPECIES3[id].paint, id).not.toBe(SPECIES[id].paint);
   });
 
   it("Lv.1 is a still picture that already has creatures in it, on a wide tray and on a phone", () => {

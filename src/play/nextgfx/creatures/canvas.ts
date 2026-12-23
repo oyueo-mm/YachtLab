@@ -55,7 +55,7 @@ export class CanvasCreatures {
       g.save();
       g.translate(p.x * w, (1 - p.y) * h);
       g.transform(1, 0, sway * 2.2, 1, 0, 0);
-      g.drawImage(cv, 0, 0, sp.w, sp.h, -pw / 2, -ph, pw, ph);
+      g.drawImage(cv, 0, 0, cv.width, cv.height, -pw / 2, -ph, pw, ph);
       g.restore();
     }
     for (const a of sim.draw(this.env())) {
@@ -68,7 +68,8 @@ export class CanvasCreatures {
       g.translate(cx, cy);
       g.rotate(-a.rot);
       g.scale(a.flip, 1);
-      g.drawImage(cv, a.frame * sp.w, 0, sp.w, sp.h, -dw / 2, -dh / 2, dw, dh);
+      const fw = cv.width / sp.frames;
+      g.drawImage(cv, a.frame * fw, 0, fw, cv.height, -dw / 2, -dh / 2, dw, dh);
       g.restore();
     }
     g.globalAlpha = 1;
