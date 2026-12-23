@@ -1,5 +1,6 @@
 import { GLSL_COMMON } from "../../gl";
 import { SPLAT_UNIFORMS } from "../../kit";
+import { GROUNDS, LAVA } from "./grounds";
 
 /** How the leaning blades and stems remember the dice: xy = lean, zw = its speed (a damped spring per cell, coupled to its neighbours). */
 export const LEAN_FS = `#version 300 es
@@ -71,15 +72,16 @@ in vec2 vUv; out vec4 o; uniform sampler2D uS; uniform vec2 uD;
 void main(){ float s = 0., w = 0.; for (int i = -6; i <= 6; i++) { float k = exp(-float(i * i) / 14.); s += texture(uS, vUv + uD * float(i)).r * k; w += k; } o = vec4(vec3(s / w), 1.); }`;
 
 const VEIL = `
-uniform highp int uWorld; uniform float uStill;        // 0 open field, 1 under trees, 2 under water; 1 = leave the moving light out
+uniform float uStill;                                  // 1 = leave the moving light out
 // what stands between the sun and the ground: leaves overhead that sway, or the moving surface of the sea
 float veil(vec2 g){
   if (uStill > .5) return .85;
   if (uWorld == 1) return mix(.14, 1.5, smoothstep(.44, .62, fbm3(g * 3.1 + vec2(sin(uT * .31), cos(uT * .23)) * .10 + .08 * vnoise(g * 9. + uT * .5))));
-  if (uWorld == 2) {                                   // a net of light: two cell patterns whose edges meet
+  if (uWorld == 7) return mix(.42, 1.25, smoothstep(.36, .60, fbm3(g * 2.6 + vec2(sin(uT * .27), cos(uT * .21)) * .12 + .07 * vnoise(g * 8. + uT * .4))));
+  if (uWorld == 2 || uWorld == 3) {                    // a net of light: two cell patterns whose edges meet
     vec2 q = g * 7. + vec2(vnoise(g * 5. + uT * .22), vnoise(g * 5. + 7. - uT * .19)) * 1.3; float a = 9., b = 9.;
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = floor(q) + vec2(i, j), h = hash22(c); float d = length(c + .5 + .42 * sin(uT * .55 + 6.28 * h) - q); if (d < a) { b = a; a = d; } else b = min(b, d); }
-    return .62 + 1.25 * exp(-(b - a) * 11.);
+    return uWorld == 3 ? .80 + (.16 + .62 * smoothstep(.34, .66, fbm3(g * 1.7 + uT * .03))) * exp(-(b - a) * 6.5) : .62 + 1.25 * exp(-(b - a) * 11.);
   }
   return 1.;
 }
@@ -98,6 +100,7 @@ float sunlit(vec3 p){
 }
 float skylit(vec3 p){ float h = texture(uSky, (p.xy - uBox.xy) / uBox.zw).r * uTopZ; return clamp(1. - (h * 1.5 - p.z) * 7.5, .10, 1.); }
 vec3 shade(vec3 alb, vec3 n, vec3 p, float thin, float gloss, float sun, float ao){
+  if (uWorld == 7) sun = mix(.20, 1., sun);              // blossom lets light through: its shade is never black
   float d = dot(n, uL), wrap = max(0., (d + .18) / 1.18);
   vec3 c = alb * uSunC * sun * wrap * (1. - thin * .35);
   c += alb * vec3(1.15, 1.2, .5) * uSunC * sun * thin * (max(0., -d) * .85 + .16);
@@ -108,9 +111,12 @@ vec3 shade(vec3 alb, vec3 n, vec3 p, float thin, float gloss, float sun, float a
 }
 uniform vec3 uGrow;                                   // what settles on stone
 ${VEIL}
+${LAVA}
 vec3 film(vec3 c, vec3 p){
   vec2 v = vec2(p.x / uA - .5, p.y * uCt - .5); float far = dot(v, v);
   if (uWorld == 2) { float deep = smoothstep(.02, .30, far); c = mix(c * mix(vec3(.80, .95, 1.05), vec3(.10, .26, .50), deep), vec3(.002, .022, .062), clamp(.08 + deep * .62 - p.z * .3, 0., .72)); }   // light reaches the middle; the rim sinks into the blue
+  else if (uWorld == 3) { float deep = smoothstep(.05, .48, far); c = mix(c * mix(vec3(.83, 1., .92), vec3(.32, .86, 1.), deep), vec3(.008, .27, .36), clamp(.05 + .40 * deep - p.z * .8, 0., .45)); }   // clear water over pale sand, bluer to the rim
+  else if (uWorld == 5) c = mix(c, vec3(.05, .13, .24), .45 * smoothstep(.12, .5, far));
   else if (uWorld == 1) c *= 1. - .75 * smoothstep(.10, .48, far);
   else c *= 1. - .30 * smoothstep(.15, .5, far); c = mix(c, vec3(dot(c, vec3(.3, .59, .11))), uCalm); c *= uExp; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
 `;
@@ -153,11 +159,16 @@ void main(){
   float sun = sunlit(vRest) * uCloud, ao = skylit(vRest), thin = vC.a; if (sun > .001) sun *= veil(vRest.xy - uSun * vRest.z);
   if (vU.w < .01) {                                   // bark and stone: grain, and growth on what faces up
     vec2 g = vRest.xy + vRest.z * vec2(.7, -.6); float a = fbm3(g * 34.), b = fbm3(g * 95. + 4.);
+    if (uWorld == 6 && vC.r > .3) {                     // sandstone: beds of unequal thickness, a few dark partings, cracks across them
+      float z = vRest.z + .05 * fbm3(vRest.xy * 5.) + .25 * vRest.x * .3, bed = vnoise(vec2(z * 62., 3.)), part = smoothstep(.06, .0, abs(vnoise(vec2(z * 40., 9.)) - .5)), crack = smoothstep(.022, .0, abs(vnoise(g * 9. + 3.) - .5)) * step(.5, vnoise(g * 5.));
+      alb *= mix(vec3(.62, .50, .46), vec3(1.22, 1.18, 1.10), bed) * (1. - .5 * part * (1. - n.z * .7)) * (1. - .55 * crack); a = mix(a, .5, .45);
+    }
     n = normalize(n + vec3(a - .5, b - .5, 0.) * .9); alb *= .55 + a * .9 * (.6 + b * .8);
     alb = mix(alb, uGrow * (.6 + b), smoothstep(.62, .8, n.z * .75 + a * .45) * .9);
   }
   vec3 glow = vec3(0.);
   if (uWorld == 2) { glow = alb * thin * (.10 + 1.7 * vStir) * smoothstep(.45, 1., vU.x); thin = 0.; }
+  if (uWorld == 4) glow = alb * ember(vRest, n) * ao;
   o = vec4(film(shade(alb, n, vRest, thin, vU.w, sun, ao) + glow, vRest), 1.);
 }`;
 export const GROUND_FS = `#version 300 es
@@ -171,11 +182,13 @@ void main(){
   float m = fbm(p.xy * 26.), f = fbm3(p.xy * 90.);
   vec3 alb = mix(mix(uG0, uG1, smoothstep(.3, .6, m)), uG2, smoothstep(.55, .85, f) * .7);
   vec3 n = normalize(vec3((fbm3(p.xy * 60. + 3.) - .5) * 1.4, (fbm3(p.xy * 60. + 9.) - .5) * 1.4, 1.));
+  float gloss = .05; vec3 glow = vec3(0.);
   if (uWorld == 2) {                                   // sand in ripples
     vec2 q = p.xy + vec2(vnoise(p.xy * 5.), vnoise(p.xy * 5. + 9.)) * .035; float w = q.x * 58. + q.y * 8.;
     n = normalize(vec3(-cos(w) * .62, 0., 1.) + vec3(n.xy * .35, 0.)); alb *= .80 + .20 * sin(w);
   }
-  o = vec4(film(shade(alb, n, p, 0., .05, sunlit(p) * uCloud * veil(p.xy), skylit(p)), p), 1.);
+  ${GROUNDS}
+  o = vec4(film(shade(alb, n, p, 0., gloss, sunlit(p) * uCloud * veil(p.xy), skylit(p)) + glow, p), 1.);
 }`;
 
 /** The light tier (weak devices): the plants are drawn once, with how far each point moves per unit of lean beside the picture, and every frame bends that instead of the geometry. */
@@ -187,13 +200,24 @@ precision highp float;
 ${GLSL_COMMON}
 ${WIND}
 ${VEIL}
+${LAVA}
 in vec2 vUv; out vec4 o; uniform sampler2D uPic, uReach; uniform float uCloud, uRefCloud;
 void main(){
   vec2 p = vUv * vec2(uA, 1.), D = (leanAt(p, vnoise(p * 3.) * .3) * vec2(1., uCt) - vec2(.07 * uWind, 0.)) * .7, q = p;
   vec2 e = min(vUv, 1. - vUv); D *= smoothstep(0., .05, min(e.x * uA, e.y));      // nothing to pull in from outside the picture
   for (int i = 0; i < 3; i++) q = p - D * texture(uReach, q / vec2(uA, 1.)).r * .25;
   vec3 c = texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).rgb;
-  if (uWorld > 0) c *= mix(1., veil(vec2(p.x, p.y / uCt)) / .85, uWorld == 2 ? .45 : .6);
+#if uWorld == 4
+  { // the melt goes on flowing in the picture: two copies slide along the stream and take turns, each fading out before it jumps back
+    vec2 g = vec2(p.x, p.y / uCt); float in_ = smoothstep(1.15, .45, course(g)) * smoothstep(.10, .45, c.r - c.b);
+    if (in_ > .01) {
+      float a = fract(uT * .11), b = fract(uT * .11 + .5), e = .02; vec2 t = vec2(course(g + vec2(0., e)) - course(g - vec2(0., e)), course(g - vec2(e, 0.)) - course(g + vec2(e, 0.))); t = normalize(vec2(abs(t.x) + 1e-3, t.y * sign(t.x)));
+      vec2 d = t * vec2(1. / uA, uCt) * .16; vec3 x = texture(uPic, clamp(vUv - d * (a - .5), .001, .999)).rgb, y = texture(uPic, clamp(vUv - d * (b - .5), .001, .999)).rgb;
+      vec3 f = mix(x, y, abs(a * 2. - 1.)); c = mix(c, f * (.94 + .10 * sin(uT * 1.1 + p.x * 5.)), in_ * smoothstep(.05, .35, f.r - f.b));
+    }
+  }
+#endif
+  if ((uWorld > 0 && uWorld < 4) || uWorld == 7) c *= mix(1., veil(vec2(p.x, p.y / uCt)) / .85, uWorld == 1 ? .6 : .45);
   o = vec4(c * (1. + (uCloud - uRefCloud) * .5), 1.);
 }`;
 
@@ -201,23 +225,34 @@ void main(){
 export const MOTE_VS = `#version 300 es
 precision highp float;
 ${GLSL_COMMON}
-uniform float uA, uT, uPx; uniform highp int uWorld; uniform vec2 uRes; uniform sampler2D uLean; out vec2 vQ; out float vK;
+uniform float uA, uT, uPx; uniform vec2 uRes; uniform sampler2D uLean; out vec2 vQ; out float vK;
 void main(){
   float id = float(gl_InstanceID); vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.;
   float a = hash11(id * 1.7 + 1.), b = hash11(id * 3.1 + 5.), c = hash11(id * 5.3 + 2.);
-  vec2 go = uWorld == 2 ? vec2(.012, -.010) : uWorld == 1 ? vec2(.006, .004) : vec2(.05, .008);
+  vec2 go = uWorld == 4 ? vec2(.02, .10) : uWorld == 5 ? vec2(.03, -.05) : uWorld == 6 ? vec2(.16, .02) : uWorld == 2 || uWorld == 3 ? vec2(.012, -.010) : uWorld == 1 ? vec2(.006, .004) : vec2(.05, .008);
   vec2 p = fract(vec2(a, b) + go * uT * (.5 + c) + vec2(sin(uT * (.3 + c * .4) + a * 30.), cos(uT * (.25 + a * .4) + b * 30.)) * .02);
   vec4 l = textureLod(uLean, p, 0.); p += l.xy * vec2(1. / uA, 1.) * .05;
   float stir = min(1., length(l.zw) * .12 + length(l.xy) * .4);
-  float blink = uWorld == 1 ? smoothstep(.35, 1., .5 + .5 * sin(uT * (.7 + c) + id * 2.4)) : .6 + .4 * sin(uT * (.5 + c) + id);
-  vK = blink * (uWorld == 2 ? .30 + .5 * c * c + stir : uWorld == 1 ? 1. : .55);
-  float s = (uWorld == 1 ? 15. : uWorld == 2 ? 2.2 + 5. * c * c * c : 2.6 + 2. * c) * uPx;
+  float blink = uWorld == 1 || uWorld == 4 ? smoothstep(.35, 1., .5 + .5 * sin(uT * (.7 + c) + id * 2.4)) : .6 + .4 * sin(uT * (.5 + c) + id);
+  vK = blink * (uWorld == 4 ? .5 + stir : uWorld == 2 ? .30 + .5 * c * c + stir : uWorld == 1 ? 1. : .55);
+  float s = (uWorld == 4 ? 7. + 5. * c : uWorld == 1 ? 15. : uWorld == 2 ? 2.2 + 5. * c * c * c : 2.6 + 2. * c) * uPx;
+#if uWorld == 7
+  // a petal: it slides from side to side as it falls and turns its face to and away from the light
+  p = fract(vec2(a, b) + vec2(.030, -.022) * uT * (.6 + c) + vec2(sin(uT * (.5 + c * .5) + a * 30.), .4 * cos(uT * (.6 + a * .5) + b * 30.)) * .035) * 1.12 - .06; l = textureLod(uLean, p, 0.); p += l.xy * vec2(1. / uA, 1.) * .16;
+  float turn = uT * (.5 + c) + a * 40. + l.x * 3., face = cos(uT * (1.1 + b) + c * 30.); q = q * (6. + 3.5 * c); q.y *= .25 + .75 * abs(face); q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q;
+  vK = .72 + .28 * face; vQ = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; gl_Position = vec4(p * 2. - 1. + q * uPx * 2. / uRes, 0., 1.); return;
+#endif
   vQ = q; gl_Position = vec4(p * 2. - 1. + q * s * 2. / uRes, 0., 1.);
 }`;
 export const MOTE_FS = `#version 300 es
 precision highp float;
-in vec2 vQ; in float vK; out vec4 o; uniform vec3 uMote; uniform highp int uWorld;
-void main(){ float r = length(vQ); if (r > 1.) discard; float a = uWorld == 1 ? exp(-r * r * 90.) * 1.4 + pow(1. - r, 3.) * .28 : (1. - r) * (1. - r); o = vec4(uMote * a * vK, 0.); }`;
+in vec2 vQ; in float vK; out vec4 o; uniform vec3 uMote;
+void main(){
+#if uWorld == 7
+  float w = .72 * sqrt(max(0., 1. - pow(abs(vQ.x * .98 - .08), 2.4))) * (.72 + .28 * vQ.x), k = smoothstep(w, w - .14, abs(vQ.y)) * smoothstep(.96, .82, vQ.x + .38 * (1. - min(1., abs(vQ.y) * 5.)));
+  o = vec4(uMote * vK * mix(.82, 1.05, vQ.x * .5 + .5), 1.) * k; return;
+#endif
+  float r = length(vQ); if (r > 1.) discard; float a = uWorld == 1 || uWorld == 4 ? exp(-r * r * 90.) * 1.4 + pow(1. - r, 3.) * .28 : (1. - r) * (1. - r); o = vec4(uMote * a * vK, 0.); }`;
 
 /** Where a die stands it takes the light: a dark seat under it and a soft shadow away from the sun, laid over the plants. Multiplied into the picture. */
 export const SEAT_VS = `#version 300 es
@@ -226,12 +261,15 @@ uniform vec3 uDie[8]; uniform float uA, uR; out vec2 vP; out float vK;
 void main(){ vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; vec3 d = uDie[gl_InstanceID]; vP = q * 2.6; vK = d.z; vec2 p = d.xy + vP * uR; gl_Position = vec4(p.x / uA * 2. - 1., p.y * 2. - 1., 0., 1.); }`;
 export const SEAT_FS = `#version 300 es
 precision highp float;
-in vec2 vP; in float vK; out vec4 o;
+uniform float uFall; uniform vec3 uDark; in vec2 vP; in float vK; out vec4 o;
 float box(vec2 p, float r){ vec2 q = abs(p) - r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.); }
 void main(){
-  // lengths in half dice: the seat hugs the die, the shadow falls to the lower right and softens as it goes
-  float seat = smoothstep(.55, -.15, box(vP, .92)), fall = 0.;
-  for (int i = 0; i < 4; i++) { float k = float(i) / 3.; fall = max(fall, smoothstep(.22 + .34 * k, -.16, box(vP - vec2(.26, -.38) * (.5 + 1.5 * k), .84)) * (1. - .35 * k)); }
-  float s = max(seat * .74, fall * .70) * vK * smoothstep(2.6, 2., max(abs(vP.x), abs(vP.y)));
-  o = vec4(mix(vec3(1.), vec3(.10, .14, .20), s), 1.);
+  // lengths in half dice: the seat hugs the die (rounded, since a die may lie at any angle), the shadow falls to the lower right and softens as it goes
+  float seat = smoothstep(.20, -.12, box(vP - vec2(.10, -.14), .46) - .46), fall = 0.;
+  for (int i = 0; i < 4; i++) { float k = float(i) / 3.; fall = max(fall, smoothstep(.16 + .34 * k, -.16, box(vP - vec2(.26, -.38) * (.8 + 1.5 * k), .40) - .46) * (1. - .35 * k)); }
+  float s = max(seat * .66, fall * uFall) * vK * smoothstep(2.6, 2., max(abs(vP.x), abs(vP.y)));
+  o = vec4(mix(vec3(1.), uDark, s), 1.);
 }`;
+
+/** The board's place as a constant of the program: only its own ground, light and air are compiled. */
+export const at = (place: number, src: string) => src.replace("#version 300 es\n", `#version 300 es\n#define uWorld ${place}\n`);
