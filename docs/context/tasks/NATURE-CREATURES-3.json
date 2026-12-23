@@ -1,0 +1,83 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NATURE-CREATURES-3",
+  "goal": "자연 보드 5종 생물을 장면의 빛을 받는 3D 몸으로 다시 제작(연구실 전용, 운영은 2차 유지)",
+  "cycle": "NEXT-UX",
+  "track": "ART",
+  "status": "review",
+  "thread": "보드판 생물 품질 올리기",
+  "branch": "claude/project-thread-7nn5gy",
+  "prs": [
+    835
+  ],
+  "head": null,
+  "last_success_step": "구현, tests/nature-creatures 16건, tsc -b, 연구실 PC·폰 캡처 확인(에뮬레이션)",
+  "tests": [
+    {
+      "name": "vitest 전체(3364 통과·3 건너뜀)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc -b",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "ci-result",
+    "독립 검증(medium)",
+    "OWNER 연구실 비교·선택",
+    "채택 시 운영 등록·폴백·실기기 측정"
+  ],
+  "decisions": [
+    {
+      "what": "실시간 3D 메시 선택",
+      "why": "AI 그림·사전 렌더링은 방향과 빛이 고정됨",
+      "ref": "D-1700"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 인프라·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "CI 확인",
+    "독립 검증 요청",
+    "OWNER 선택 반영"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "5개 장면 렌더·폴백·성능 회귀·시뮬레이션 측정",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "ci-result·독립 검증(medium)"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "PR #835 갱신"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "unverifiable",
+    "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-23T00:42:21Z"
+}
