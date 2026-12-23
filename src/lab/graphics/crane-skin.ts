@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { DIM, DECK_TILT, deckY, type Cabinet, type CapsuleKit, type Claw, type Controls, type Gantry } from "../crane/parts";
 import type { CraneSkin, CraneSkinParts } from "../crane/engine";
 import type { Mats } from "../crane/materials";
+import { revealSkin } from "./reveal-skin";
 import { applyBakedLight, clearShell, loadGlb, loadMap, loadPanorama, specularOnlyEnv } from "./baked";
 import bodyUrl from "./assets/crane/body.glb?url";
 import partsUrl from "./assets/crane/parts.glb?url";
@@ -94,7 +95,7 @@ function build(_r: THREE.WebGLRenderer, pm: THREE.PMREMGenerator, low: boolean, 
 
   return {
     env: envIn, mats: { buttonCap: (cap as unknown as THREE.Mesh).material, steel: cache.get("chromei")!, dispose: () => {} } as unknown as Mats,
-    cabinet, gantry, claw, controls, kit: capsuleKit(f.pile, envIn, low, false, keep), hero: capsuleKit(f.hero, envOut, low, true, keep), still, background: f.backdrop, lights: [front], exposure: 1, fit: 6.95,
+    cabinet, gantry, claw, controls, kit: capsuleKit(f.pile, envIn, low, false, keep), hero: capsuleKit(f.hero, envOut, low, true, keep), reveal: revealSkin, still, background: f.backdrop, lights: [front], exposure: 1, fit: 6.95,
     update: (dt, phase, aspect) => {
       bulbs.step(dt, phase === "caught" ? 2 : phase === "idle" || phase === "intro" ? 0 : 1);
       // the backdrop is one wide picture: keep its proportions and crop, like CSS "cover"
