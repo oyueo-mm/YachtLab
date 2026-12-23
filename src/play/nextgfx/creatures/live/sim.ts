@@ -23,6 +23,8 @@ export type Kind = {
   rest?: [number, number];
   /** Dice within this distance send it away (Lv.3). */
   shy?: number;
+  /** How strongly it keeps to the rim of the tray: the middle is where the dice rest and would cover it. */
+  rim?: number;
 };
 export type Body = {
   k: Kind; x: number; y: number; h: number; w: number; size: number; depth: number; z: number; zt: number; seed: number;
@@ -62,13 +64,18 @@ export class LiveSim {
     g.way = [];
     // passing points lie toward the rim more often than the middle, where the dice come to rest
     for (let i = 0; i < n; i++) { const ring = r() < 0.72, t = r() * 6.283; g.way.push(ring ? { x: A * (0.5 + 0.4 * Math.cos(t)), y: 0.5 + 0.37 * Math.sin(t) } : { x: A * this.range(0.2, 0.8), y: this.range(0.2, 0.8) }); }
+    if ((k.rim ?? 0) > 1) {   // a large one goes round, by neighbouring points of the rim, instead of across
+      const t0 = Math.atan2(a.y - 0.5, a.x / A - 0.5), dir = r() < 0.5 ? 1 : -1;
+      g.way = []; for (let i = 0; i < 4; i++) { const t = t0 + dir * (0.5 + i * 0.75); g.way.push({ x: A * (0.5 + 0.42 * Math.cos(t)), y: 0.5 + 0.4 * Math.sin(t) }); }
+    }
     g.way.push(edge(k.gait === "drift" ? 3 : (side + 1 + Math.floor(r() * 3)) % 4));
     g.at = 0; g.scare = 0; g.done = false; g.born = this.time;
     const count = k.n ? Math.max(1, Math.round(this.range(k.n[0], k.n[1]) * (0.45 + 0.55 * this.share))) : 1;
     // the first ones are spread over the board (a low-discrepancy walk), later ones come in from an edge
     const q = this.placed++, start = first ? { x: A * (0.1 + 0.8 * ((0.31 + q * 0.6180339) % 1)), y: 0.12 + 0.76 * ((0.17 + q * 0.7548777) % 1) } : a;
     if (ground && first) { const t = r() * 6.283; start.x = A * (0.5 + 0.4 * Math.cos(t)); start.y = 0.5 + 0.38 * Math.sin(t); }
-    const h0 = Math.atan2(g.way[0].y - start.y, g.way[0].x - start.x), depth = this.range(...(k.depth ?? [0, 0]));
+    if ((k.rim ?? 0) > 1 && first) { start.x = g.way[0].x; start.y = g.way[0].y; g.at = 1; }
+    const h0 = Math.atan2(g.way[g.at].y - start.y, g.way[g.at].x - start.x), depth = this.range(...(k.depth ?? [0, 0]));
     g.b = [];
     for (let i = 0; i < count; i++) {
       const ring = i === 0 ? 0 : Math.sqrt(i) * (k.gap ?? 1) * k.size * 0.62, th = i * 2.4 + r() * 0.7, size = k.size * (1 + (r() - 0.5) * 2 * (k.vary ?? 0.12));
@@ -76,6 +83,11 @@ export class LiveSim {
       const c = Math.cos(h0), s = Math.sin(h0), z = this.range(k.height[0], k.height[1]);
       g.b.push({ k, x: start.x + c * sx - s * sy, y: start.y + s * sx + c * sy, h: h0 + (r() - 0.5) * 0.2, w: 0, size, depth: clamp(depth + (r() - 0.5) * (count > 1 ? 0.12 : 0), 0, 1), z, zt: z, seed: r() * 100, phase: r() * 6.283, amp: 1, bend: 0, bank: 0, pitch: 0, open: 0.4, glide: 0, fade: 1, sx, sy, v: k.speed * size, clock: r() * 3, mode: 0, ang: 0 });
     }
+  }
+
+  /** Room to settle: no die over it and no other butterfly beside it. */
+  private free(g: Group, b: Body, dice: Dice) {
+    return !dice.some((d) => Math.hypot(d.x - b.x, d.y - b.y) < 0.2) && !this.groups.some((q) => q !== g && !q.done && q.k.gait === "flutter" && Math.hypot(q.b[0].x - b.x, q.b[0].y - b.y) < 0.24);
   }
 
   /** Turns `b` toward `want` as its body allows: the turn rate eases in and out, so there is no snap and no sliding. */
@@ -124,7 +136,11 @@ export class LiveSim {
       // groups give each other room, so that the board does not gather everything in one corner
       const dx = b.x - q.b[0].x, dy = b.y - q.b[0].y, d = Math.hypot(dx, dy) + 1e-4, R = 0.3 + (k.size + q.k.size) * 0.4;
       if (d < R) { const f = (1 - d / R) * 1.3; gx += (dx / d) * f; gy += (dy / d) * f; }
+      // two butterflies never fly through each other
+      const near = (k.size + q.k.size) * 0.95;
+      if (k.gait === "flutter" && q.k.gait === "flutter" && d < near) { const f = (1 - d / near) * 7; gx += (dx / d) * f; gy += (dy / d) * f; }
     }
+    if (k.rim) { const ux = (b.x / this.A - 0.5) / 0.38, uy = (b.y - 0.5) / 0.34, e = Math.hypot(ux, uy) + 1e-4; if (e < 1) { const f = (1 - e) * k.rim; gx += (ux / e) * f; gy += (uy / e) * f; } }
     let flee = 0;
     if (this.level >= 3 && k.shy) for (const d of dice) {
       const dx = b.x - d.x - d.vx * 0.15, dy = b.y - d.y - d.vy * 0.15, q = Math.hypot(dx, dy) + 1e-4, R = (k.shy + k.size * 0.25) * (d.resting ? 0.8 : 1.15);
@@ -168,7 +184,7 @@ export class LiveSim {
       }
       case "flutter": {
         // fly in loops, then settle for a while with the wings slowly opening and closing
-        if (b.mode === 0 && b.clock <= 0) { b.clock = this.range(4, 9); if (this.r() < 0.6 && b.x > 0.08 && b.x < this.A - 0.08 && b.y > 0.1 && b.y < 0.92) { b.mode = 1; b.clock = this.range(3.5, 7); } }
+        if (b.mode === 0 && b.clock <= 0) { b.clock = this.range(4, 9); if (this.r() < 0.6 && b.x > 0.08 && b.x < this.A - 0.08 && b.y > 0.1 && b.y < 0.92 && this.free(g, b, dice)) { b.mode = 1; b.clock = this.range(3.5, 7); } }
         else if (b.mode === 1 && (b.clock <= 0 || fear > 0.15)) { b.mode = 0; b.clock = this.range(5, 9); }
         const sit = b.mode === 1, near = clamp(b.z / 0.05, 0, 1);
         b.z += ((sit ? 0.006 : b.zt * (0.8 + 0.4 * Math.sin(t * 1.1 + b.seed))) - b.z) * Math.min(1, dt * (sit ? 1.5 : 2.2));

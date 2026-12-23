@@ -233,7 +233,7 @@ export const BODIES: Record<string, () => Mesh> = {
   silver: () => slim(1.15, 1.1, { rings: 11, segs: 8, lite: true }), lantern: () => slim(1.25, 1.25, { eye: { x: 0.42, z: 0.018, r: 0.03 }, rings: 12, segs: 8, lite: true }),
   tuna, shark, dolphin, whale, manta, turtle, kelp,
   jelly: () => jelly(5, 16, 0.8), jelly2: () => jelly(4, 13, 1),
-  swallow: () => bird({ fat: 0.82, span: 0.62, hand: 0.44, chord: 0.19, tail: 0.25, fork: 0.62, bill: 0.03 }), songbird: () => bird({ fat: 1.12, span: 0.44, hand: 0.18, chord: 0.25, tail: 0.24, fork: 0.1, bill: 0.06 }),
+  swallow: () => bird({ fat: 0.82, span: 0.62, hand: 0.44, chord: 0.19, tail: 0.25, fork: 0.62, bill: 0.03 }), songbird: () => bird({ fat: 1.16, span: 0.42, hand: 0.15, chord: 0.24, tail: 0.27, fork: 0.12, bill: 0.05 }),
   dove: () => bird({ fat: 1, span: 0.58, hand: 0.26, chord: 0.24, tail: 0.24, fork: 0.0, bill: 0.05 }),
   butterfly, bee, ladybird, grasshopper,
 };

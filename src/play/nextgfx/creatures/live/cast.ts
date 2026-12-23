@@ -24,8 +24,9 @@ export const LOOKS: Record<string, Look> = {
   jellyp: look("jelly2", MOT.jelly, SKIN.jelly, [[0.78, 0.46, 0.6], [0.92, 0.66, 0.74], [1, 0.86, 0.9], [0.98, 0.7, 0.72]]),
   kelp: look("kelp", MOT.kelp, SKIN.kelp, [[0.05, 0.075, 0.035], [0.13, 0.17, 0.08], [0.2, 0.2, 0.1], [0.2, 0.2, 0.1]]),
   swallow: look("swallow", MOT.bird, SKIN.bird, [[0.07, 0.12, 0.26], [0.45, 0.15, 0.07], [0.78, 0.72, 0.62], [0.12, 0.125, 0.15]], 2),
-  robin: look("songbird", MOT.bird, SKIN.bird, [[0.36, 0.32, 0.23], [0.74, 0.29, 0.09], [0.76, 0.73, 0.64], [0.3, 0.26, 0.18]], 1),
-  sparrow: look("songbird", MOT.bird, SKIN.bird, [[0.47, 0.34, 0.2], [0.16, 0.11, 0.07], [0.74, 0.69, 0.6], [0.37, 0.27, 0.17]], 0),
+  redstart: look("songbird", MOT.bird, SKIN.bird, [[0.075, 0.066, 0.062], [0.66, 0.25, 0.06], [0.7, 0.3, 0.09], [0.1, 0.085, 0.078]], 5),
+  tit: look("songbird", MOT.bird, SKIN.bird, [[0.34, 0.39, 0.15], [0.3, 0.36, 0.42], [0.8, 0.74, 0.34], [0.25, 0.31, 0.38]], 4),
+  sparrow: look("songbird", MOT.bird, SKIN.bird, [[0.4, 0.25, 0.13], [0.12, 0.075, 0.045], [0.76, 0.7, 0.6], [0.27, 0.17, 0.1]], 0),
   dove: look("dove", MOT.bird, SKIN.bird, [[0.4, 0.42, 0.46], [0.48, 0.5, 0.53], [0.6, 0.6, 0.62], [0.36, 0.38, 0.42]], 3),
   monarch: look("butterfly", MOT.butterfly, SKIN.butterfly, [[0.74, 0.28, 0.04], [0.62, 0.22, 0.04], [0.035, 0.022, 0.018], [0.86, 0.83, 0.76]], 0),
   blue: look("butterfly", MOT.butterfly, SKIN.butterfly, [[0.17, 0.32, 0.68], [0.28, 0.4, 0.62], [0.05, 0.05, 0.08], [0.3, 0.45, 0.9]], 1),
@@ -43,7 +44,7 @@ const glide = (id: string, body: string, o: Partial<Kind> & Pick<Kind, "size" | 
 const air = (id: string, body: string, gait: Kind["gait"], o: Partial<Kind> & Pick<Kind, "size" | "groups" | "speed" | "turn" | "height">): Kind => ({ id, body, gait, shy: 0.24, ...o });
 
 const bird = (id: string, body: string, size: number, groups: [number, number], n?: [number, number]) => air(id, body, "bird", { size, groups, speed: 1.55, turn: 0.95, height: [0.2, 0.3], n, gap: 1.7, rest: [5, 13] });
-const fly = (body: string, size: number, groups: [number, number]) => air(body, body, "flutter", { size, groups, speed: 1.15, turn: 3.4, height: [0.05, 0.1] });
+const fly = (body: string, size: number, groups: [number, number]) => air(body, body, "flutter", { size, groups, speed: 1.15, turn: 3.4, height: [0.05, 0.1], rim: 0.9 });
 const beeK = (groups: [number, number]) => air("bee", "bee", "buzz", { size: 0.052, groups, speed: 3, turn: 5, height: [0.04, 0.07] });
 const lady = air("ladybird", "ladybird", "crawl", { size: 0.044, groups: [1, 2], speed: 0.6, turn: 1.3, height: [0, 0], shy: 0.14 });
 const hop = (body: string, groups: [number, number]) => air(body, body, "hop", { size: 0.105, groups, speed: 3.1, turn: 2.6, height: [0, 0.085], shy: 0.2 });
@@ -51,7 +52,7 @@ const hop = (body: string, groups: [number, number]) => air(body, body, "hop", {
 export type Cast = { world: number; kinds: Kind[]; shadow: { tint: RGB; k: number; soft: number; wob: number }; kelp?: { x: number; y: number; h: number; lean: number }[] };
 export const CASTS: Record<string, Cast> = {
   ocean: { world: 0, shadow: { tint: [0.03, 0.15, 0.17], k: 0.8, soft: 1, wob: 1 }, kinds: [
-    glide("manta", "manta", { size: 0.36, groups: [1, 1], turn: 0.35, height: [0.2, 0.24] }),
+    glide("manta", "manta", { size: 0.36, groups: [1, 1], turn: 0.5, height: [0.2, 0.24], rim: 2.4 }),
     glide("turtle", "turtle", { size: 0.25, groups: [1, 1], speed: 0.26 }),
     swim("sergeant", "sergeant", { size: 0.125, groups: [1, 1], n: [5, 8], gap: 1.15 }),
     swim("tang", "tang", { size: 0.135, groups: [1, 1], n: [2, 4], gap: 1.7, speed: 0.7 }),
@@ -62,16 +63,16 @@ export const CASTS: Record<string, Cast> = {
   ] },
   deep: { world: 1, shadow: { tint: [0, 0.02, 0.03], k: 0.5, soft: 2, wob: 0.5 }, kinds: [
     glide("whale", "whale", { size: 0.86, groups: [0, 1], speed: 0.11, turn: 0.14, depth: [0.5, 0.62], height: [0.3, 0.3], shy: 0, rest: [10, 24] }),
-    glide("manta", "manta", { size: 0.4, groups: [1, 1], turn: 0.35, depth: [0.15, 0.4] }),
+    glide("manta", "manta", { size: 0.38, groups: [1, 1], turn: 0.5, depth: [0.08, 0.25], rim: 2.4 }),
     glide("turtle", "turtle", { size: 0.25, groups: [1, 1], speed: 0.24, depth: [0.1, 0.3] }),
-    swim("shark", "shark", { size: 0.46, groups: [0, 1], speed: 0.42, turn: 0.55, depth: [0.2, 0.4], height: [0.2, 0.25], rest: [8, 18] }),
+    swim("shark", "shark", { size: 0.46, groups: [0, 1], speed: 0.42, turn: 0.7, depth: [0.08, 0.25], rim: 2.4, height: [0.2, 0.25], rest: [8, 18] }),
     { id: "jellyc", body: "jellyc", gait: "drift", size: 0.27, vary: 0.25, speed: 0.13, turn: 0.35, groups: [2, 3], depth: [0, 0.45], height: [0.2, 0.3], shy: 0.24 },
     { id: "jellyp", body: "jellyp", gait: "drift", size: 0.2, vary: 0.25, speed: 0.14, turn: 0.35, groups: [1, 2], depth: [0.1, 0.55], height: [0.2, 0.3], shy: 0.24 },
     swim("silver", "silver", { size: 0.08, groups: [1, 2], n: [14, 24], gap: 0.95, speed: 1.15, turn: 1.8, depth: [0.15, 0.6], shy: 0.34 }),
     swim("lantern", "lantern", { size: 0.085, groups: [1, 1], n: [6, 10], gap: 1.3, speed: 0.75, depth: [0.2, 0.6] }),
   ], kelp: [{ x: 0.035, y: -0.05, h: 0.5, lean: -0.12 }, { x: 0.085, y: -0.07, h: 0.36, lean: 0.06 }, { x: 0.955, y: -0.05, h: 0.46, lean: 0.12 }, { x: 0.905, y: -0.07, h: 0.3, lean: -0.05 }] },
   forest: { world: 2, shadow: { tint: [0.015, 0.03, 0.01], k: 0.55, soft: 1.1, wob: 0 }, kinds: [
-    bird("robin", "robin", 0.2, [1, 1], [1, 2]), bird("sparrow", "sparrow", 0.17, [0, 1], [2, 4]),
+    bird("redstart", "redstart", 0.2, [1, 1], [1, 2]), bird("tit", "tit", 0.18, [0, 1], [2, 4]),
     fly("monarch", 0.115, [1, 2]), fly("blue", 0.095, [1, 2]), fly("tiger", 0.13, [1, 1]), hop("cricket", [1, 2]), lady,
   ] },
   meadow: { world: 3, shadow: { tint: [0.02, 0.05, 0.01], k: 0.5, soft: 1.1, wob: 0 }, kinds: [

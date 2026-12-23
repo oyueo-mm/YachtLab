@@ -238,6 +238,11 @@ void main(){
       if (uPat == 1) c = mix(c, uC1, smoothstep(.22, .12, u) * smoothstep(.12, .3, av));
       if (uPat == 0) { c = mix(c, uC3, smoothstep(.2, .1, u) * smoothstep(.5, .1, av)); c = mix(c, uC1, band(u, .15, .07, .03) * smoothstep(.3, .5, av) * .8); c *= 1. - .45 * smoothstep(.55, .7, sin(v * 26.) * .5 + .5) * smoothstep(.25, .35, u) * smoothstep(.5, .3, av); }
       if (uPat == 3) c = mix(c, uC3, band(u, .27, .05, .04) * smoothstep(.1, .35, av) * .55);
+      if (uPat == 4) { c = mix(c, vec3(.018, .022, .03), smoothstep(.235, .2, u)); c = mix(c, vec3(.86, .86, .8), smoothstep(.07, .035, length(vec2(u - .165, (av - .47) * .34)))); c = mix(c, vec3(.74, .76, .62), band(u, .25, .014, .014) * smoothstep(.34, .2, av)); }
+      if (uPat == 5) { c = mix(c, uC1, smoothstep(.62, .7, u)); c = mix(c, vec3(.5, .52, .54), smoothstep(.26, .2, u) * smoothstep(.36, .26, av)); c = mix(c, vec3(.022, .02, .022), smoothstep(.27, .23, u) * smoothstep(.3, .4, av)); }
+      // small body feathers lie over each other in rows, and the wings shade the back where they join it
+      float sf = scales(vec2(u * 30., v * 15.), tilt); tilt *= .3 * smoothstep(.12, .3, u); c *= 1. - .07 * sf * smoothstep(.12, .3, u);
+      c *= 1. - .3 * band(av, .4, .07, .1) * smoothstep(.22, .3, u) * smoothstep(.62, .5, u);
       c *= .84 + .3 * n; gloss = .05; if (uPat == 2) { gloss = .3; pw = 16.; }
     } else if (part > 3.5 && part < 4.5) { c = vec3(.012); gloss = 1.2; pw = 50.; }
     else if (part > 5.5 && part < 6.5) { c = uPat == 0 ? vec3(.32, .26, .2) : vec3(.2, .16, .12); gloss = .3; }
@@ -252,6 +257,16 @@ void main(){
       if (uPat == 3) { c = mix(c, uC0 * .45, tl ? 0. : (band(ch, .55, .05, .02) + band(ch, .8, .06, .03)) * smoothstep(.75, .5, s)); if (tl) c = mix(c, uC2, smoothstep(.75, .85, ch)); }
       if (uPat == 2 && tl) c = mix(c, uC2, band(ch, .6, .07, .03) * .6);
       c = mix(c, c * 1.12, cov2);
+      if (!tl) {
+        c *= mix(1., .5, smoothstep(.3, .95, s) * (1. - covert)); c *= 1. - .38 * band(ch, .44, .03, .05) * (1. - covert);   // dark primaries, and the step where the coverts end
+        if (uPat == 0) { c = mix(c, uC2, max(band(ch, .25, .022, .02), band(ch, .42, .02, .02)) * smoothstep(.8, .5, s) * .85); c = mix(c, uC1 * 1.1, covert * (1. - edge) * .7); }
+        if (uPat == 4) c = mix(c, vec3(.84, .86, .82), band(ch, .4, .035, .02) * smoothstep(.75, .55, s));
+        if (uPat == 5) c = mix(c, vec3(.9, .89, .84), smoothstep(.13, .1, length(vec2((s - .24) * .8, ch - .6))));
+      } else {
+        if (uPat == 4) c = mix(c, vec3(.84, .86, .84), smoothstep(.7, .82, abs(v * 2. - 1.)));
+        if (uPat == 5) c = mix(uC1 * (.8 + .3 * edge), vec3(.05, .035, .03), smoothstep(.17, .1, abs(v - .5)));
+        if (uPat == 0) c *= .8;
+      }
       float tip = tl ? .96 - .06 * abs(f - .5) * 2. : .965 - .1 * abs(f - .5) * 2. * smoothstep(.2, .9, s); a = smoothstep(tip + .02, tip - .02, ch); gloss = uPat == 2 ? .22 : .04; sss = .25;
     }
   } else if (uSkin == 9) {
@@ -326,6 +341,10 @@ void main(){
     float shaft = .75 + .4 * sin((vW.x + vW.y * .45) * 9. + uT * .12) * sin((vW.x + vW.y * .45) * 4.1 - uT * .07);
     col = c * (amb * 2. + key * (.85 + 1.1 * net) * mix(dif, wrap, .3) * shaft * 1.15) + metal * key * (.05 + .5 * pow(dif, 3.)) * shaft;
     col += sp * key * .45 + vec3(.05, .24, .28) * fre * .55;
+    if (uSkin == 1 || uSkin == 3 || uSkin == 4) {   // the large dark ones: light from the surface along the back and round the outline, so that the shape reads against the dark
+      float edge = uSkin == 4 && vPart == 5 ? smoothstep(.09, .0, min(abs(v - .5), min(v, 1. - v))) : pow(1. - max(N.z, 0.), 1.6);
+      col += vec3(.1, .34, .4) * edge * (.5 + .7 * clamp(up, 0., 1.)) + vec3(.05, .15, .18) * pow(dif, 2.) * (.7 + .5 * net);
+    }
     if (uSkin == 6) col = c * (.55 + .4 * wrap + .7 * fre) + sp * key * .3;
     if (uSkin == 0 && uPat == 7) col += vec3(.2, .75, .85) * sss * .5;
     vec3 water = mix(vec3(.015, .12, .19), vec3(.035, .28, .4), clamp(vW.y, 0., 1.));

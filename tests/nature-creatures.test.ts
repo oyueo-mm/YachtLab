@@ -193,4 +193,23 @@ describe("live creatures (set 3)", () => {
     const run = () => { const s = new LiveSim(CASTS.meadow.kinds, 2, 3, "x"); for (let i = 0; i < 300; i++) s.step(1 / 30); return s.bodies().map((b) => [b.x, b.y, b.h]); };
     expect(run()).toEqual(run());
   });
+
+  it("large bodies keep to the rim instead of lying under the resting dice, and butterflies do not fly through each other", () => {
+    for (const A of [1, 2.57]) {
+      const dice = [-2, -1, 0, 1, 2].map((i) => ({ x: A / 2 + i * (A < 2 ? 0.168 : 0.243), y: i % 2 ? 0.43 : 0.55, vx: 0, vy: 0, resting: true }));
+      let big = 0, covered = 0, pairs = 0, overlaps = 0;
+      for (const board of ["deep", "ocean", "meadow", "flowers"]) for (let q = 0; q < 3; q++) {
+        const sim = new LiveSim(CASTS[board].kinds, A, 3, "rim" + q);
+        for (let t = 0; t < 90 * 30; t++) {
+          sim.step(1 / 30, dice);
+          if (t % 15) continue;
+          const all = sim.bodies(), f = all.filter((b) => b.k.gait === "flutter");
+          for (const b of all) if ((b.k.rim ?? 0) > 1) { big++; if (dice.some((d) => Math.abs(d.x - b.x) < 0.1 && Math.abs(d.y - b.y) < 0.1)) covered++; }
+          for (let i = 0; i < f.length; i++) for (let j = 0; j < i; j++) { pairs++; if (Math.hypot(f[i].x - f[j].x, f[i].y - f[j].y) < (f[i].size + f[j].size) * 0.55) overlaps++; }
+        }
+      }
+      expect(big).toBeGreaterThan(300); expect(covered / big, `A${A} centre of a large body under a die`).toBeLessThan(0.045);
+      expect(pairs).toBeGreaterThan(1000); expect(overlaps / pairs, `A${A} overlapping butterflies`).toBeLessThan(0.013);
+    }
+  });
 });
