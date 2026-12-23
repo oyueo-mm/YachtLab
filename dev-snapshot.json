@@ -4339,17 +4339,18 @@
     829,
     832,
     834,
-    837
+    837,
+    856,
+    861
    ],
    "head": null,
-   "updatedAt": "2026-12-23T10:00:00Z",
-   "lastStep": "최종 B안을 이용자 화면 전체에 적용(D-1684), 후보 코드와 뺀 문구 삭제",
+   "updatedAt": "2026-12-23T14:10:00Z",
+   "lastStep": "홈 활동 줄·점수표 정렬 수정(D-1685), 관련 Playwright 125건 로컬 통과",
    "nextStep": "독립 검증 요청",
-   "remaining": 3,
+   "remaining": 2,
    "remainingFirst": [
-    "채택 PR 독립 검증·병합·배포",
-    "배포 뒤 기술 확인",
-    "실기기 프레임·복합 장착 성능(에뮬레이션만 측정)"
+    "실기기 프레임·복합 장착 성능(에뮬레이션만 측정)",
+    "테마 추천 표시(#825)"
    ],
    "dependsOn": [],
    "wait": null,
@@ -16419,7 +16420,7 @@
   ]
  },
  "decisions": {
-  "total": 727,
+  "total": 728,
   "latest": [
    {
     "n": 1720,
@@ -16474,6 +16475,12 @@
     "id": "D-1690",
     "title": "CELESTIAL-INFERNAL-7: 천국·지옥을 보정이 아니라 장면 자체를 새로 그린 연구실 후보(.r5)로 추가한다",
     "file": "docs/context/decisions/D-1690.md"
+   },
+   {
+    "n": 1685,
+    "id": "D-1685",
+    "title": "홈의 활동 다섯 항목은 상자 없는 한 줄, 휴대전화 점수표는 위아래 반쪽을 한 표로 맞춘다",
+    "file": "docs/context/decisions/D-1685.md"
    },
    {
     "n": 1684,
@@ -16654,12 +16661,6 @@
     "id": "D-1536",
     "title": "작업 유형별 도구·실행 환경 선택 원칙(environment-selection)을 기존 하네스에 통합하고 대체 경로 사다리에 로컬 장치 단계를 더한다",
     "file": "docs/context/decisions/D-1536.md"
-   },
-   {
-    "n": 1535,
-    "id": "D-1535",
-    "title": "마케팅 위임 분류 보완: 명시적 위반 문구는 금지, 막힌 마케팅 행위는 대체 경로 사다리, 정기 조사를 제품 개선·이용자 확보로 연결",
-    "file": "docs/context/decisions/D-1535.md"
    }
   ],
   "legacyCount": 431
