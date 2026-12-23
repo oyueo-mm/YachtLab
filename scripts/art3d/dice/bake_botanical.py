@@ -148,29 +148,6 @@ def clear(x, y, gap):
     return all((x - a) ** 2 + (y - b) ** 2 > gap * gap for a, b in HOLES)
 
 
-def butterfly(name, a, b, dark, L=0.13):
-    """날개를 편 나비: 앞날개와 뒷날개 한 쌍씩, 짙은 테 위에 밝은 바탕"""
-    parts = []
-    for side in (1, -1):
-        for ang, l, w in ((0.55, L, L * 0.80), (-0.62, L * 0.74, L * 0.66)):
-            for k, m in ((1.0, 1), (0.80, 0)):
-                vs, fs = leaf_mesh("w", l * k, w * k, 0.0, 0.05, 0.1, base=0.2)
-                parts.append((vs, fs, (math.pi / 2 - side * (math.pi / 2 - ang), -0.30), (0.004 * side, 0, 0.004 if m == 0 else 0), m))
-    vs, fs = dome(0.013, 0.014, 10, 4)
-    parts.append(([(x * 0.8, y * 4.0, z + 0.006) for x, y, z in vs], fs, (0, 0), (0, -0.005, 0), 1))
-    return merge(name, parts, [tissue(name + "w", b, a, 0.35, 0.1, L * 0.8), principled(name + "d", dark, 0.5)])
-
-
-def rooms(n, gap):
-    """눈에서 가장 먼 자리부터 n곳"""
-    e = 0.27 * 0.8
-    out = []
-    for q in sorted(((x * e / 4, y * e / 4) for x in range(-4, 5) for y in range(-4, 5)), key=lambda q: -min(math.hypot(q[0] - a, q[1] - b) for a, b in HOLES)):
-        if all(math.hypot(q[0] - x, q[1] - y) > gap for x, y in out):
-            out.append(q)
-    return [(x, y, min(math.hypot(x - a, y - b) for a, b in HOLES)) for x, y in out[:n]]
-
-
 def ground(color, color2, rough=0.9):
     m = principled("ground", color, rough)
     t = m.node_tree
@@ -207,10 +184,11 @@ def meadow(r):
         for i, (x, y) in enumerate(spread(r, 26, 0.125, 0.42)):
             if max(abs(x), abs(y)) > 0.235 and clear(x, y, 0.135):
                 put(big[i % 3 == 0], x, y, -r.uniform(0.05, 0.09), r.uniform(0.85, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.3), r.uniform(0, 6.28))
-    if LV > 2:  # 푸른 나비가 앉는다
-        fly = butterfly("fly", "#4fc3ff", "#0f58d8", "#0b1230")
-        for x, y, gap in rooms(2, 0.26):
-            put(fly, x, y, -0.05, min(1.05, (gap - 0.05) / 0.115), r.uniform(-0.7, 0.7), 0.12, r.uniform(0, 6.28))
+    if LV > 2:  # 해바라기와 푸른 수레국화가 풀밭을 빙 둘러 활짝 핀다. 가운데는 풀로 비워 눈이 쉰다
+        rich = [flower("sunb", 18, 0.112, 0.028, "#f28c00", "#ffdc2a", "#4a220a", 0.42, 2, 0.12), flower("corn", 14, 0.074, 0.028, "#1f49e0", "#6fb0ff", "#1a1a5a", 0.24, 2, 0.30, notch=0.25)]
+        for i, (x, y) in enumerate(spread(r, 60, 0.105, 0.42)):
+            if max(abs(x), abs(y)) > 0.262 and clear(x, y, 0.135):
+                put(rich[i % 2], x, y, -r.uniform(0.02, 0.05), r.uniform(0.95, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.2), r.uniform(0, 6.28))
 
 
 def bloom(r):
@@ -230,18 +208,17 @@ def bloom(r):
     for x, y in spread(r, 34, 0.10, 0.34):
         if clear(x, y, 0.115):
             put(lila, x, y, -r.uniform(0.12, 0.18), r.uniform(0.75, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.4), r.uniform(0, 6.28))
-    if LV > 1:  # 화환 사이로 커다란 흰 백합과 푸른 수레국화가 피어오른다
-        lily = flower("lily", 6, 0.105, 0.052, "#ffd9e6", "#ffffff", "#f0a818", 0.12, 1, 0.30, cup=0.25, tip=0.8)
+    if LV > 1:  # 화환 사이로 금빛 백합과 푸른 수레국화가 피어오른다. 흰 꽃은 흰 눈과 헷갈려 쓰지 않는다
+        lily = flower("lily", 6, 0.105, 0.052, "#ff9a1e", "#ffe27a", "#a8480c", 0.12, 1, 0.30, cup=0.25, tip=0.8)
         corn = flower("corn", 14, 0.066, 0.024, "#1f3fd0", "#5f9bff", "#1a1a5a", 0.24, 2, 0.30, notch=0.25)
-        at = []
-        for x, y in spread(r, 40, 0.13, 0.36):
+        for i, (x, y) in enumerate(spread(r, 40, 0.13, 0.36)):
             if max(abs(x), abs(y)) > 0.26 and clear(x, y, 0.135):
-                put(lily if len(at) % 2 else corn, x, y, -r.uniform(0.02, 0.05), r.uniform(0.95, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.25), r.uniform(0, 6.28))
-                at.append((x, y))
-    if LV > 2:  # 꽃을 찾아온 호랑나비
-        fly = butterfly("fly", "#ffe14a", "#ff9a1a", "#2a1206")
-        for x, y, gap in rooms(2, 0.28):
-            put(fly, x, y, -0.03, min(1.1, (gap - 0.05) / 0.115), r.uniform(-0.7, 0.7), 0.12, r.uniform(0, 6.28))
+                put(lily if i % 2 else corn, x, y, -r.uniform(0.02, 0.05), r.uniform(0.95, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.25), r.uniform(0, 6.28))
+    if LV > 2:  # 겹꽃잎 작약이 화환을 가득 채운다
+        peony = [flower(f"peo{i}", 11, 0.112, 0.070, a, b, "#ffd24a", 0.16, 4, 0.55, notch=0.15, cup=0.5) for i, (a, b) in enumerate((("#d01668", "#ff7fb8"), ("#8a2be0", "#d79bff")))]
+        for i, (x, y) in enumerate(spread(r, 60, 0.150, 0.40)):
+            if max(abs(x), abs(y)) > 0.27 and clear(x, y, 0.150):
+                put(peony[i % 3 == 2], x, y, -r.uniform(0.0, 0.03), r.uniform(0.95, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.2), r.uniform(0, 6.28))
 
 
 def sakura(r):
@@ -299,7 +276,7 @@ def sakura(r):
 
 
 WORLDS = dict(meadow=meadow, flower=bloom, sakura=sakura)
-SKY = dict(meadow=("#e6eeff", 1.25, 46), flower=("#e6eeff", 1.3, 44), sakura=("#fff4f0", 2.3, 34))
+SKY = dict(meadow=("#e6eeff", 1.25, 46), flower=("#f2f4ff", 1.75, 58), sakura=("#fff4f0", 2.3, 34))
 ZOOM = dict(meadow=0.72, flower=0.80, sakura=0.80)  # 손톱만 한 주사위에서도 꽃 하나하나가 읽히는 크기
 
 

@@ -3,11 +3,11 @@
  * and a coin its edge; fire, lightning, the rainbow and the galaxy are drawn as light. One canvas, no DOM particles. Every position is a formula of the clock:
  * a moment can be frozen at any time, and a slow device drops frames without changing the picture.
  */
-export type FxMoment = "win" | "yacht" | "large" | "bonus";
-export const FX_SECONDS: Record<FxMoment, number> = { win: 3.4, yacht: 2.1, large: 1.8, bonus: 2.0 };
+import { ACTS } from "./fx-acts";
+import { clamp, ease, FX_SECONDS, glint, glowOf, random, STEPS, TAU, type Draw, type FxMoment } from "./fx-draw";
+export { FX_SECONDS, type FxMoment };
 
 const FILES = import.meta.glob<string>("./assets/fx-bits/*.webp", { query: "?url", import: "default", eager: true });
-const STEPS = 12, TAU = Math.PI * 2;
 type Way = "fall" | "rise" | "float" | "drop";
 /** size = share of the short side; g = pull in screen heights per s²; sway in widths; spin = turns per second */
 type Bits = { art: string; rows: number; way: Way; size: number; sway: number; spin: number; n: number; glint?: string; glow: string };
@@ -34,24 +34,6 @@ const sheet = (name: string) => {
   if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = FILES[`./assets/fx-bits/${name}.webp`]; }); sheets.set(name, p); }
   return p;
 };
-const random = (seed: string) => { let s = 7; for (const c of seed) s = (s * 31 + c.charCodeAt(0)) >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
-const clamp = (x: number) => Math.max(0, Math.min(1, x)), ease = (x: number) => 1 - (1 - clamp(x)) ** 3;
-
-/** Soft round light, painted once per colour. */
-const glows = new Map<string, HTMLCanvasElement>();
-function glowOf(color: string) {
-  let c = glows.get(color);
-  if (!c) { c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d")!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, color); g.addColorStop(0.25, color + "88"); g.addColorStop(0.6, color + "22"); g.addColorStop(1, color + "00"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); glows.set(color, c); }
-  return c;
-}
-/** Four-point glint: two crossed slivers of light. */
-function glint(x: CanvasRenderingContext2D, px: number, py: number, r: number, color: string, a: number) {
-  if (a <= 0.01) return; x.globalAlpha = a; x.fillStyle = color; x.beginPath();
-  for (let i = 0; i < 8; i++) { const q = (i * Math.PI) / 4, k = i % 2 ? r * 0.13 : r; x.lineTo(px + Math.sin(q) * k, py - Math.cos(q) * k); }
-  x.closePath(); x.fill(); x.drawImage(glowOf(color), px - r * 0.6, py - r * 0.6, r * 1.2, r * 1.2);
-}
-
-type Draw = (x: CanvasRenderingContext2D, w: number, h: number, t: number) => void;
 
 function bits(b: Bits, img: HTMLImageElement, kind: FxMoment, r: () => number, share: number, light: boolean): Draw {
   const n = Math.max(8, Math.round((kind === "win" ? b.n : b.n * 0.95) * share)), tile = img.width / STEPS;
@@ -99,7 +81,7 @@ function fireworks(kind: FxMoment, r: () => number, share: number, light: boolea
   // on a pale card light cannot add anything, so the sparks are painted in full colour instead
   const pairs = light ? [["#e8203a", "#ff9a2e"], ["#f08a00", "#ffc21f"], ["#1f7be8", "#38c3ff"], ["#12a150", "#8fd61f"], ["#8a35e0", "#ff5fc4"]] : [["#ff5b5b", "#ffd08a"], ["#ffd23f", "#fff6cf"], ["#4db1ff", "#d6f0ff"], ["#5fe08a", "#eaffd0"], ["#c07bff", "#ffd3f4"]];
   const at = kind === "win" ? [[0.26, 0.34, 0.25, 1], [0.74, 0.26, 0.65, 1.1], [0.50, 0.44, 1.05, 1.25], [0.18, 0.24, 1.5, 0.8], [0.84, 0.48, 1.7, 0.85]] : kind === "yacht" ? [[0.5, 0.42, 0, 1.35], [0.27, 0.34, 0.28, 0.75], [0.73, 0.34, 0.42, 0.75]] : kind === "large" ? [0.1, 0.3, 0.5, 0.7, 0.9].map((x, i) => [x, 0.46, 0.05 + i * 0.15, 0.55]) : [[0.5, 0.42, 0.18, 1.1], [0.3, 0.5, 0.42, 0.6], [0.7, 0.5, 0.5, 0.6]];
-  const shells = at.map(([x, y, t0, k], i) => ({ x, y, t0, k, c: pairs[(i + ((r() * 5) | 0)) % 5], rise: kind === "win" || kind === "bonus" ? 0.34 : 0, sparks: Array.from({ length: Math.round((kind === "large" ? 22 : 64) * Math.max(0.5, share)) }, (_, j) => { const q = r() * 2 - 1, a = r() * TAU, c = Math.sqrt(1 - q * q), sp = j % 4 === 0 ? 0.48 : 0.90 + 0.14 * r(); return { x: c * Math.cos(a) * sp, y: q * sp, in: j % 4 === 0, tw: r() * TAU, l: 0.85 + 0.35 * r() }; }) }));
+  const shells = at.map(([x, y, t0, k], i) => ({ x, y, t0, k, c: pairs[(i + ((r() * 5) | 0)) % 5], rise: kind === "win" || kind === "bonus" ? 0.34 : 0, sparks: Array.from({ length: Math.round((kind === "large" ? 40 : 120) * Math.max(0.5, share)) }, (_, j) => { const q = r() * 2 - 1, a = r() * TAU, c = Math.sqrt(1 - q * q), sp = j % 4 === 0 ? 0.48 : 0.90 + 0.14 * r(); return { x: c * Math.cos(a) * sp, y: q * sp, in: j % 4 === 0, tw: r() * TAU, l: 0.85 + 0.35 * r() }; }) }));
   return (x, w, h, t) => {
     const m = Math.min(w, h); x.globalCompositeOperation = light ? "source-over" : "lighter"; x.lineCap = "round";
     for (const s of shells) {
@@ -107,10 +89,13 @@ function fireworks(kind: FxMoment, r: () => number, share: number, light: boolea
       if (q < 0 && s.rise && q > -s.rise) { const k = 1 + q / s.rise, y0 = h * 1.02, yy = y0 + (cy - y0) * (1 - (1 - k) ** 2), k2 = Math.max(0, k - 0.14), y2 = y0 + (cy - y0) * (1 - (1 - k2) ** 2); const g = x.createLinearGradient(cx, yy, cx, y2); g.addColorStop(0, light ? "#ff8a1f" : "#fff3d0"); g.addColorStop(1, "#ffb04000"); x.globalAlpha = 0.9; x.strokeStyle = g; x.lineWidth = Math.max(1.2, m * 0.007); x.beginPath(); x.moveTo(cx, y2); x.lineTo(cx, yy); x.stroke(); }
       if (q < 0 || q > 1.5) continue;
       if (q < 0.28) { const k = 1 - q / 0.28; x.globalAlpha = k * k; x.drawImage(glowOf(light ? s.c[1] : "#fff4dc"), cx - R * 0.9, cy - R * 0.9, R * 1.8, R * 1.8); }
-      x.globalAlpha = 0.30 * clamp(1 - q); x.drawImage(glowOf(s.c[0]), cx - R * 1.25, cy - R * 1.25, R * 2.5, R * 2.5);
-      const pos = (p: { x: number; y: number }, u: number) => { const e = (1 - Math.exp(-4.2 * Math.max(0, u))); return [cx + p.x * R * e, cy + p.y * R * e + 0.20 * R * u * u] as const; };
+      x.globalAlpha = (light ? 0.42 : 0.30) * clamp(1 - q); x.drawImage(glowOf(s.c[0]), cx - R * 1.25, cy - R * 1.25, R * 2.5, R * 2.5);
+      const pos = (p: { x: number; y: number }, u: number) => { const v = Math.max(0, u), e = 1 - Math.exp(-4.2 * v); return [cx + p.x * R * e, cy + p.y * R * e + 0.34 * R * v * v] as const; };
       for (const p of s.sparks) { const life = p.l * (p.in ? 0.8 : 1.15), k = q / life; if (k >= 1) continue; const [ax, ay] = pos(p, q), [bx, by] = pos(p, q - 0.05 - 0.13 * k); let a = k < 0.55 ? 1 : (1 - k) / 0.45; if (k > 0.55) a *= 0.45 + 0.55 * Math.sin(p.tw + q * 42); if (a <= 0) continue;
-        x.globalAlpha = a; x.strokeStyle = p.in ? s.c[1] : s.c[0]; x.lineWidth = Math.max(1, m * (light ? 0.013 : 0.0085) * s.k ** 0.5 * (1 - 0.5 * k)); x.beginPath(); x.moveTo(bx, by); x.lineTo(ax, ay); x.stroke(); x.fillStyle = light ? x.strokeStyle : "#fffdf2"; const d = Math.max(0.8, m * (light ? 0.009 : 0.0052) * (1 - 0.5 * k)); x.beginPath(); x.arc(ax, ay, d, 0, TAU); x.fill(); }
+        // a streak is a wedge: broad and hot at the head, thin and coloured where it was a moment ago
+        const [mx, my] = pos(p, q - (0.05 + 0.13 * k) * 0.8), [ex, ey] = pos(p, q - 0.12 - 0.30 * k), wide = Math.max(0.8, m * (light ? 0.0080 : 0.0062) * s.k ** 0.5 * (1 - 0.45 * k)), L = Math.hypot(ax - bx, ay - by) || 1, nx = (-(ay - by) / L) * wide, ny = ((ax - bx) / L) * wide;
+        x.globalAlpha = a; x.fillStyle = p.in ? s.c[1] : s.c[0]; x.beginPath(); x.moveTo(ax + nx, ay + ny); x.quadraticCurveTo(mx + nx * 0.6, my + ny * 0.6, ex, ey); x.quadraticCurveTo(mx - nx * 0.6, my - ny * 0.6, ax - nx, ay - ny); x.arc(ax, ay, wide, Math.atan2(-ny, -nx), Math.atan2(ny, nx), true); x.fill();
+        x.fillStyle = light ? s.c[1] : "#fffdf2"; x.beginPath(); x.arc(ax, ay, wide * 0.72, 0, TAU); x.fill(); }
     }
     x.globalCompositeOperation = "source-over";
   };
@@ -120,14 +105,14 @@ function fireworks(kind: FxMoment, r: () => number, share: number, light: boolea
 function lightning(kind: FxMoment, r: () => number, light: boolean): Draw {
   type P = [number, number]; const jag = (a: P, b: P, rough: number): P[] => { let l: P[] = [a, b]; for (let k = 0, q = rough; k < 6; k++, q *= 0.56) { const o: P[] = [l[0]]; for (let i = 1; i < l.length; i++) { const [x0, y0] = l[i - 1], [x1, y1] = l[i], dx = x1 - x0, dy = y1 - y0, n = Math.hypot(dx, dy) || 1, d = (r() - 0.5) * q; o.push([(x0 + x1) / 2 - (dy / n) * d, (y0 + y1) / 2 + (dx / n) * d], l[i]); } l = o; } return l; };
   const bolt = (a: P, b: P, t0: number, k: number) => { const main = jag(a, b, 0.32 * k), arms = [0.2, 0.36, 0.52, 0.68].map((q) => { const i = Math.round(q * (main.length - 1)), s = main[i], an = Math.atan2(b[1] - a[1], b[0] - a[0]) + (r() < 0.5 ? -1 : 1) * (0.45 + 0.4 * r()), L = (0.16 + 0.18 * r()) * k; return jag(s, [s[0] + Math.cos(an) * L, s[1] + Math.sin(an) * L], 0.09 * k); }); return { main, arms, t0, k, sparks: Array.from({ length: 14 }, () => ({ a: -Math.PI * r(), v: 0.25 + 0.55 * r() })) }; };
-  const DARK = [[0.075, "#3d6bff", 0.10], [0.034, "#5d8dff", 0.28], [0.014, "#a9cdff", 0.8], [0.0062, "#ffffff", 1]] as const, LIT = [[0.075, "#7c5cff", 0.10], [0.040, "#4f6bff", 0.30], [0.020, "#2f57f5", 1], [0.0085, "#fffbe0", 1]] as const;
+  const DARK = [[0.075, "#3d6bff", 0.10], [0.034, "#5d8dff", 0.28], [0.014, "#a9cdff", 0.8], [0.0062, "#ffffff", 1]] as const, LIT = [[0.075, "#7c5cff", 0.10], [0.040, "#4f6bff", 0.30], [0.020, "#2f57f5", 1], [0.0095, "#fffbe0", 1]] as const;
   const list = kind === "win" ? [bolt([0.30, -0.05], [0.22, 0.92], 0.1, 1), bolt([0.72, -0.05], [0.80, 0.90], 0.75, 1.05), bolt([0.46, -0.05], [0.52, 0.96], 1.5, 1.25)] : kind === "yacht" ? [0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * TAU + 0.4 + r() * 0.4, L = 0.50 + 0.16 * r(); return bolt([0.5, 0.42], [0.5 + Math.cos(a) * L, 0.42 + Math.sin(a) * L * 0.8], 0.05 + (i % 3) * 0.12, 0.62); }) : kind === "large" ? [0, 1, 2, 3].map((i) => bolt([0.1 + i * 0.2, 0.62], [0.3 + i * 0.2, 0.62], 0.05 + i * 0.16, 0.62)) : [bolt([0.5, -0.05], [0.5, 0.64], 0.05, 1), bolt([0.5, 0.64], [0.16, 0.36], 0.35, 0.5), bolt([0.5, 0.64], [0.84, 0.36], 0.42, 0.5)];
   return (x, w, h, t) => {
     const m = Math.min(w, h); x.globalCompositeOperation = light ? "source-over" : "lighter"; x.lineJoin = x.lineCap = "round";
     for (const b of list) {
       const q = t - b.t0; if (q < 0 || q > 0.95) continue; const strike = q < 0.07 ? 1 : q < 0.13 ? 0.25 : q < 0.22 ? 0.95 : q < 0.27 ? 0.35 : q < 0.34 ? 0.8 : 0.8 * (1 - (q - 0.34) / 0.45), grow = clamp(q / 0.05), end = b.main[b.main.length - 1];
       if (strike > 0) { const path = (l: P[], upTo = 1) => { x.beginPath(); const n = Math.max(2, Math.round(l.length * upTo)); for (let i = 0; i < n; i++) x.lineTo(l[i][0] * w, l[i][1] * h); x.stroke(); };
-        if (q < 0.30 && kind === "win") { x.globalAlpha = (light ? 0.30 : 0.16) * strike; x.fillStyle = light ? "#2b3f8f" : "#9cc4ff"; x.fillRect(0, 0, w, h); }
+        if (q < 0.30 && kind === "win") { x.globalAlpha = (light ? 0.42 : 0.16) * (1 - q / 0.30); /* the sky dims once per bolt and recovers; it never flickers */ x.fillStyle = light ? "#1a1f5c" : "#9cc4ff"; x.fillRect(0, 0, w, h); }
         for (const [lw, col, a] of light ? LIT : DARK) { x.strokeStyle = col; x.globalAlpha = a * strike; x.lineWidth = Math.max(0.8, lw * m * b.k); path(b.main, grow); if (grow === 1) { x.lineWidth *= 0.5; x.globalAlpha = a * strike * 0.8; for (const l of b.arms) path(l); } }
         const R = m * 0.28 * b.k; x.globalAlpha = strike * 0.9; x.drawImage(glowOf(light ? "#5d7dff" : "#a9cdff"), end[0] * w - R, end[1] * h - R, R * 2, R * 2); }
       if (q > 0.05) for (const s of b.sparks) { const u = q - 0.05, px = end[0] * w + Math.cos(s.a) * s.v * m * u, py = end[1] * h + Math.sin(s.a) * s.v * m * u + 0.9 * m * u * u; x.globalAlpha = clamp(1 - u / 0.8); x.strokeStyle = light ? "#ff9a1f" : "#ffe9a0"; x.lineWidth = Math.max(1, m * 0.006); x.beginPath(); x.moveTo(px, py); x.lineTo(px - Math.cos(s.a) * s.v * m * 0.03, py - (Math.sin(s.a) * s.v + 1.8 * u) * m * 0.03); x.stroke(); }
@@ -137,17 +122,17 @@ function lightning(kind: FxMoment, r: () => number, light: boolean): Draw {
 }
 
 /** A tilted spiral of a few hundred stars winds up, holds and scatters. */
-function galaxy(kind: FxMoment, r: () => number, share: number): Draw {
-  const hue = ["#ffe3b8", "#ffd0ea", "#c9b0ff", "#8fb0ff", "#6fd6ff"], wide = kind === "large";
+function galaxy(kind: FxMoment, r: () => number, share: number, light: boolean): Draw {
+  const hue = light ? ["#f08a1f", "#e0409a", "#8a35e0", "#4a45e8", "#1f86e8"] : ["#ffe3b8", "#ffd0ea", "#c9b0ff", "#8fb0ff", "#6fd6ff"], wide = kind === "large";
   const stars = Array.from({ length: Math.round((kind === "win" ? 420 : 260) * Math.max(0.45, share)) }, (_, i) => { const d = Math.pow(r(), 0.72), arm = i % 2; return { d, a: arm * Math.PI + 4.6 * Math.log(d + 0.10) + (r() - 0.5) * (0.35 + 0.5 * (1 - d)), y: (r() - 0.5) * 0.10 * (1 - d), s: Math.pow(r(), 4), c: hue[Math.min(4, Math.floor(d * 4.2 + r()))], tw: r() * TAU }; });
   const gas = Array.from({ length: 22 }, (_, i) => { const d = 0.16 + 0.75 * (i / 22); return { d, a: (i % 2) * Math.PI + 4.6 * Math.log(d + 0.10) + (r() - 0.5) * 0.3, c: i % 3 === 0 ? "#ff6fc0" : i % 3 === 1 ? "#7a5cff" : "#2f7bff" }; });
   return (x, w, h, t) => {
     const m = Math.min(w, h), end = FX_SECONDS[kind], open = ease(t / 0.8), out = clamp((end - t) / 0.7), burst = 1 + 0.7 * (1 - out) ** 2, R = (wide ? w * 0.5 : Math.min(w * 0.52, m * 0.78)) * (0.25 + 0.75 * open) * burst, cx = w / 2, cy = h * (wide ? 0.6 : 0.46), flat = wide ? 0.22 : 0.42, roll = wide ? 0 : -0.32, turn = t * 0.55 + (1 - open) * 2.6;
     const at = (d: number, a: number, y = 0) => { const u = Math.cos(a - turn) * d * R, v = Math.sin(a - turn) * d * R * flat + y * R; return [cx + u * Math.cos(roll) - v * Math.sin(roll), cy + u * Math.sin(roll) + v * Math.cos(roll)] as const; };
-    x.globalAlpha = 0.55 * open * out; x.save(); x.translate(cx, cy); x.rotate(roll); x.scale(1, flat * 1.35); const D = R * 1.35; const g = x.createRadialGradient(0, 0, 0, 0, 0, D); g.addColorStop(0, "#1a0f4acc"); g.addColorStop(0.65, "#120a3888"); g.addColorStop(1, "#120a3800"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, D, 0, TAU); x.fill(); x.restore(); // a patch of night, so the stars also show on a light card
-    x.globalCompositeOperation = "lighter";
-    for (const s of gas) { const [px, py] = at(s.d, s.a), q = R * 0.26; x.globalAlpha = 0.34 * open * out; x.drawImage(glowOf(s.c), px - q, py - q * 0.7, q * 2, q * 1.4); }
-    { const q = R * 0.34; x.globalAlpha = 0.95 * open * out; x.drawImage(glowOf("#ffdca8"), cx - q, cy - q * 0.72, q * 2, q * 1.44); }
+    if (!light) { x.globalAlpha = 0.55 * open * out; x.save(); x.translate(cx, cy); x.rotate(roll); x.scale(1, flat * 1.35); const D = R * 1.35, g = x.createRadialGradient(0, 0, 0, 0, 0, D); g.addColorStop(0, "#1a0f4acc"); g.addColorStop(0.65, "#120a3888"); g.addColorStop(1, "#120a3800"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, D, 0, TAU); x.fill(); x.restore(); } // a patch of night
+    x.globalCompositeOperation = light ? "source-over" : "lighter"; // on a pale card the arms are painted like watercolour, so the scores below stay readable
+    for (const s of gas) { const [px, py] = at(s.d, s.a), q = R * 0.26; x.globalAlpha = (light ? 0.62 : 0.34) * open * out; x.drawImage(glowOf(s.c), px - q, py - q * 0.7, q * 2, q * 1.4); }
+    { const q = R * 0.34; x.globalAlpha = 0.95 * open * out; x.drawImage(glowOf(light ? "#ffb03a" : "#ffdca8"), cx - q, cy - q * 0.72, q * 2, q * 1.44); }
     for (const s of stars) { const [px, py] = at(s.d, s.a, s.y), a = out * open * (0.65 + 0.35 * Math.sin(s.tw + t * 6)), d = m * (0.0030 + 0.0075 * s.s); if (s.s > 0.72) glint(x, px, py, d * 5.5, s.c, a); else { x.globalAlpha = a; x.fillStyle = s.c; x.beginPath(); x.arc(px, py, Math.max(0.6, d), 0, TAU); x.fill(); } }
     for (let i = 0; i < 3; i++) { const q = t - 0.7 - i * 0.55; if (q < 0 || q > 0.55 || wide) continue; const k = q / 0.55, sx = w * (0.15 + 0.3 * i + 0.35 * k), sy = h * (0.06 + 0.10 * i + 0.34 * k), L = m * 0.22, gg = x.createLinearGradient(sx, sy, sx - L * 0.72, sy - L * 0.62); gg.addColorStop(0, "#ffffff"); gg.addColorStop(1, "#8fb0ff00"); x.globalAlpha = Math.sin(k * Math.PI); x.strokeStyle = gg; x.lineWidth = Math.max(1.2, m * 0.007); x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx - L * 0.72, sy - L * 0.62); x.stroke(); glint(x, sx, sy, m * 0.035, "#ffffff", Math.sin(k * Math.PI)); }
     x.globalCompositeOperation = "source-over";
@@ -174,7 +159,8 @@ function rainbow(kind: FxMoment, r: () => number, img: HTMLImageElement): Draw {
 /** Loads what the item needs and returns a painter: draw(t) shows the moment at t seconds. `share` = effect budget 0..1, `light` = plays over a pale card. */
 export async function fxPainter(id: string, kind: FxMoment, seed: string, share = 1, light = false): Promise<(canvas: HTMLCanvasElement, t: number) => void> {
   const r = random(id + kind + seed), b = BITS[id];
-  const draw = b ? bits(b, await sheet(b.art), kind, r, share, light) : id === "fireworks" ? fireworks(kind, r, share, light) : id === "lightning" ? lightning(kind, r, light) : id === "galaxy" ? galaxy(kind, r, share) : rainbow(kind, r, await sheet("star"));
+  const act = ACTS[id]?.[kind];
+  const draw = act && b ? act({ img: await sheet(b.art), r, share, light, end: FX_SECONDS[kind] }) : b ? bits(b, await sheet(b.art), kind, r, share, light) : id === "fireworks" ? fireworks(kind, r, share, light) : id === "lightning" ? lightning(kind, r, light) : id === "galaxy" ? galaxy(kind, r, share, light) : rainbow(kind, r, await sheet("star"));
   return (canvas, t) => {
     const x = canvas.getContext("2d")!; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, canvas.width, canvas.height);
     if (t >= 0 && t < FX_SECONDS[kind]) draw(x, canvas.width, canvas.height, t);

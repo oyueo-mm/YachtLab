@@ -89,12 +89,17 @@ def note(c):
 
 
 def coin(c):
+    """좁은 테 안에 큰 별을 높게 돋을새긴 금화. 옆면에는 톱니가 있어 섰을 때도 동전으로 읽힌다"""
     g = gold("c", c)
     for f in (1, -1):
-        o = lathe([(0, 0.055), (0.62, 0.055), (0.66, 0.11), (0.80, 0.11), (0.84, 0.06), (0.84, 0)], (0, 0, 0), g, steps=72, angle=40)
+        o = lathe([(0, 0.075), (0.76, 0.075), (0.79, 0.15), (0.87, 0.15), (0.91, 0.12), (0.91, 0)], (0, 0, 0), g, steps=72, angle=40)
         o.rotation_euler = (f * math.pi / 2, 0, 0)
-        e = puff(ring_pts(5, 0.44, 0.21), g, 0.09, 0.16, 0.05)
+        e = puff(ring_pts(5, 0.68, 0.30), g, 0.17, 0.30, 0.06)
         e.scale = (1, f, 1)
+    for k in range(40):
+        a = TAU * k / 40
+        x, y = 0.905 * math.cos(a), 0.905 * math.sin(a)
+        rod((x, y, -0.10), (x, y, 0.10), 0.022, g, 0.022)
 
 
 def ribbon(c):
@@ -165,6 +170,23 @@ def vivid(im, sat=1.45, lift=0.80):
     return Image.fromarray((np.dstack([np.clip(g[..., None] + (c - g[..., None]) * sat, 0, 1), a[..., 3]]) * 255 + 0.5).astype(np.uint8), "RGBA")
 
 
+GILD = {"#ffc83a": ("#8a3f00", "#f0980c", "#ffcf33", "#fff0a8"), "#ffe9a0": ("#a86a10", "#f5bf3a", "#ffe680", "#fffbe2"), "#ffc12e": ("#7a3600", "#ea8f08", "#ffc928", "#fff0a0"),
+        "#ffcf4a": ("#8a4300", "#f0a010", "#ffd640", "#fff6c4"), "#fff0b8": ("#b07a1c", "#f7cf5a", "#fff0a0", "#ffffff"), "#ff9a3a": ("#7a1c0a", "#e8541c", "#ff9440", "#ffe0b0")}
+
+
+def gild(im, tones):
+    """금속은 흐린 하늘이 비치면 겨자색이 된다. 밝기만 남기고 짙은 호박색에서 흰빛까지의 금빛 계조로 다시 입힌다"""
+    a = np.asarray(im, np.float32) / 255
+    g = a[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32)
+    on = a[..., 3] > 0.5
+    lo, hi = np.percentile(g[on], (4, 97)) if on.any() else (0, 1)
+    lo, hi = min(lo, 0.30), max(hi, 0.75)  # 칸마다 밝기가 널뛰지 않게
+    k = np.clip((g - lo) / (hi - lo), 0, 1)
+    ramp = np.array([[int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)] for h in tones])
+    c = np.dstack([np.interp(k, (0, 0.40, 0.72, 1), ramp[:, i]) for i in range(3)])
+    return Image.fromarray((np.dstack([c, a[..., 3]]) * 255 + 0.5).astype(np.uint8), "RGBA")
+
+
 def save(name, out, rows, tile):
     im = Image.new("RGBA", (STEPS * tile, len(rows) * tile))
     for j, cells in enumerate(rows):
@@ -197,7 +219,8 @@ def shoot(name, out, samples, tile):
             root.rotation_euler = (0.25 + a * spin[0], 0.15 * math.sin(a) + a * spin[2], a * spin[1])
             p = f"{out}/_{name}-{row}-{k}.png"
             render(p)
-            cells.append(vivid(Image.open(p).convert("RGBA").resize((tile, tile), Image.LANCZOS)))
+            im = Image.open(p).convert("RGBA").resize((tile, tile), Image.LANCZOS)
+            cells.append(gild(im, GILD[c]) if c in GILD else vivid(im))
             os.remove(p)
         rows.append(cells)
     save(name, out, rows, tile)

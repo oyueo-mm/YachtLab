@@ -65,17 +65,17 @@ const GOLD = 0xffc65a, SILVER = 0xe6ecf5, ROSE = 0xffa98c, BRASS = 0xe0a94c, COP
 const TRIM: Record<string, Trim> = {
   mint: { metal: SILVER, fit: 1 }, pastel_pink: { metal: ROSE, fit: 2 }, pastel_sky: { metal: SILVER, fit: 1 }, pastel_lemon: { metal: GOLD, fit: 2 }, pastel_lavender: { metal: SILVER, fit: 2 }, pastel_peach: { metal: ROSE, fit: 1 },
   ink: { metal: GOLD, fit: 1, rail: true }, sunset: { metal: GOLD, fit: 1 }, royal: { metal: GOLD, fit: 1, rail: true }, wood_oak: { metal: 0x9c4a1c, fit: -2, rough: 0.34 }, wood_walnut: { metal: BRASS, fit: -2, rough: 0.3 },
-  marble_white: { metal: GOLD, fit: -1 }, marble_black: { metal: GOLD, fit: -1 }, carbon: { metal: COPPER, fit: 0, rail: true }, gold: { metal: SILVER, fit: 0, bold: true }, silver: { metal: GOLD, fit: 0, bold: true }, bronze: { metal: SILVER, fit: 0, bold: true },
+  marble_white: { metal: GOLD, fit: -1 }, marble_black: { metal: GOLD, fit: -1 }, carbon: { metal: COPPER, fit: 0, rail: true }, bronze: { metal: SILVER, fit: 0, bold: true },
   ruby: { metal: GOLD, fit: 0 }, sapphire: { metal: SILVER, fit: 0 }, emerald: { metal: GOLD, fit: 0 }, glass_blue: { metal: SILVER, fit: 1 }, glass_amber: { metal: SILVER, fit: 2 }, frost: { metal: 0x5b84cc, fit: 1 }, galaxy: { metal: 0xcfc4ff, fit: 1 }, 
   heaven_wing: { metal: GOLD, fit: 2, rail: true }, hell_ember: { metal: 0xe0a850, fit: 0, rail: true }, neon_pink: { metal: STEEL, fit: 0, rail: true }, neon_green: { metal: STEEL, fit: 0, rail: true }, neon_cyan: { metal: STEEL, fit: 0, rail: true }, hologram: { metal: 0x4c5270, fit: 0 }, thunder: { metal: STEEL, fit: 0 },
   cookie: { metal: 0xfff0dd, fit: 2, rough: 0.42 }, pebble: { metal: BRASS, fit: 1, rough: 0.36 }, pixel_cube: { metal: SILVER, fit: 4, rail: true }, brass_parchment: { metal: BRASS, fit: 1, rail: true }, ink_hanji: { metal: 0xc8433a, fit: 0, rough: 0.4 }, gold_ruby: { metal: SILVER, fit: 1, rail: true }, sea_pearl: { metal: GOLD, fit: 2 },
   meadow: { metal: GOLD, fit: 2 }, flower: { metal: ROSE, fit: 2 }, abyss: { metal: 0x9fe6e0, fit: 1 }, christmas: { metal: SILVER, fit: 2, rail: true },
 };
 /** Dice whose own material grows with the level instead of being trimmed with metal: lava splits open, a cherry branch reaches along the edges, the aurora deepens. */
-const GROWS = new Set(["lava", "sakura", "meadow", "flower", "aurora", "galaxy", "abyss", "frost", "thunder", "neon_pink", "neon_green", "neon_cyan", "hell_ember", "heaven_wing", "cookie", "pebble", "ink_hanji", "sea_pearl"]);
+const GROWS = new Set(["lava", "sakura", "meadow", "flower", "aurora", "galaxy", "abyss", "frost", "thunder", "neon_pink", "neon_green", "neon_cyan", "hell_ember", "heaven_wing", "cookie", "pebble", "ink_hanji", "sea_pearl", "gold", "silver"]);
 /** Second light of the grown sheets, painted where their mask has blue. */
 const SECOND: Record<string, number> = { neon_pink: 0x08b4ff, neon_green: 0xffb020, neon_cyan: 0xff1fae, thunder: 0xb43cff };
-/** Stone and wood keep their one inlaid line; at Lv.3 their own veins fill with metal around it (fit -1), or the grain takes its place (fit -2). */
+/** Stone and wood keep their one inlaid line; at Lv.3 their own veins fill with metal around it (fit -1), or a band of marquetry baked into the sheet takes its place (fit -2). */
 const TRIM_GLSL = `
 uniform vec3 uTrim;
 /** x = how much of the pixel is metal, y = 1 in the seam around it, zw = tilt of the domed surface along the middle and the small axis */
