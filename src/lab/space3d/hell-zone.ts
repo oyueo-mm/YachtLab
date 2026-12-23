@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { NOISE } from "./glsl";
 import slabUrl from "./assets/hell-slab.webp";
+import wallUrl from "./assets/hell-wall.webp";
 
 /**
  * SPACE-3D-1 (lab prototype): the "지옥 A" zone as a real-time 3D space instead of a picture: a gothic fortress on an obsidian crag under a blood-red eclipse,
@@ -81,6 +82,7 @@ vec3 shade(vec3 alb, vec3 n, vec3 wp, float rough, float lavaNear, float lavaY){
 }`;
 
 const STONE_FS = /* glsl */ `${COMMON_FS}
+uniform sampler2D uWall;
 void main(){
   vec3 n = normalize(vN);
   vec3 p = vW;
@@ -93,8 +95,11 @@ void main(){
   float stain = fbm3(p * .09);
   float chip = fbm3(p * .6);
   float grain = vn3(p * 3.1);
-  vec3 alb = mix(vec3(.030, .029, .033), vec3(.085, .075, .075), stain) * (.75 + .5 * chip) * (.9 + .2 * grain);
-  alb *= mix(.55, 1., mortar);
+  // baked ashlar (Blender): real block relief and joints; faces use their own horizontal coordinate, roofs and ledges the plan
+  vec2 tuv = mix(vec2(dot(p.xz, vec2(-n.z, n.x)), p.y), p.xz, smoothstep(.55, .85, abs(n.y))) / 14.;
+  vec3 wt = texture2D(uWall, tuv).rgb;
+  vec3 alb = wt * mix(.55, 1.05, stain) * (.85 + .3 * chip) * (.9 + .2 * grain);
+  mortar = 1.;
   vec3 nn = perturb(n, p, .55, 1.6 * mortar + .4);
   vec3 col = shade(alb, nn, vW, .55 + .3 * chip, vA, vW.y - vB);
   // a faint, hot seam where the keep rests on the crag
@@ -337,6 +342,9 @@ export function createHellZone(): HellZone {
   const slabUniform = { value: slabTex as THREE.Texture };
   new THREE.TextureLoader().load(slabUrl, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; slabUniform.value = t; disposables.push(t); });
   const terrain = new THREE.Mesh(own(tg), mat(TERRAIN_FS, { uSlab: slabUniform }));
+  const wallTex = own(new THREE.DataTexture(new Uint8Array([40, 40, 44, 255]), 1, 1)); wallTex.needsUpdate = true;
+  const wallUniform = { value: wallTex as THREE.Texture };
+  new THREE.TextureLoader().load(wallUrl, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; wallUniform.value = t; disposables.push(t); });
   scene.add(terrain);
 
   // --- the fortress (one merged mesh: keep, cathedral, towers, buttresses, battlements)
@@ -386,7 +394,7 @@ export function createHellZone(): HellZone {
     for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; add(place(box(.5, h * .8, 1.1), x + Math.cos(a) * r * 1.02, gy + h * .42, z + Math.sin(a) * r * 1.02, -a)); }
     for (let k = 0; k < 4; k++) wins.push({ x: x + Math.sin((k - 1.5) * .45) * r * 1.0, y: gy + h * (.3 + k * .15), z: z + Math.cos((k - 1.5) * .45) * r * 1.0, ry: (k - 1.5) * .45, s: r / 4.5 });
   }
-  const stone = new THREE.Mesh(own(setAndMerge(parts, 0.55, gy)), mat(STONE_FS)); scene.add(stone);
+  const stone = new THREE.Mesh(own(setAndMerge(parts, 0.55, gy)), mat(STONE_FS, { uWall: wallUniform })); scene.add(stone);
   function setAndMerge(ps: G[], a: number, b: number) { const g = mergeGeometries(ps)!; setAttrs(g, a, b); return g; }
 
   // --- emissive windows, rose window, great door (instanced pointed arches)
