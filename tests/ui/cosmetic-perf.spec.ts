@@ -47,7 +47,7 @@ test("게임을 나가면 장식 캔버스·프레임 시계 구독·층 수가 
     await expect(page.locator(".roll-button")).toBeEnabled({ timeout: 15000 });
     await page.goBack();
     await page.getByRole("button", { name: "나가기" }).click(); // 진행 중인 경기를 나갈지 묻는 확인
-    await expect(page.locator(".lobby")).toBeVisible();
+    await expect(page.locator(".home-screen")).toBeVisible();
     await expect(page.locator(".game-board")).toHaveCount(0);
     await expect.poll(() => probe(page), { timeout: 5000 }).toMatchObject({ layers: 0, canvases: 0, subs: 0 });
   }

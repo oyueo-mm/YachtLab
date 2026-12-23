@@ -147,3 +147,12 @@ test("admin9: 이용 행동 summary is on the overview and opens the screen", as
   await card.getByRole("button", { name: "이용 행동 열기" }).click();
   await expect(page).toHaveURL(/#\/behavior$/);
 });
+
+test("admin9: overview shows 재화 발행·소비 for the period; 소비 before its counter began is 집계 전, not 0", async ({ page }) => {
+  await open(page);
+  const card = page.locator("section", { has: page.getByRole("heading", { name: "재화 발행·소비" }) });
+  await expect(card.locator(".ui-stat", { hasText: "코인 발행" })).toBeVisible();
+  await expect(card.locator(".ui-stat", { hasText: "코인 소비" })).toBeVisible();
+  await card.getByRole("button", { name: "경제 통계 열기" }).first().click();
+  await expect(page).toHaveURL(/#\/economy$/);
+});

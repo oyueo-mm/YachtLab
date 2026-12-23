@@ -3,10 +3,28 @@
 .ngx-lab h2 small { font-weight: 500; color: var(--muted); font-size: 12px; }
 .ngx-hint { margin: 0; color: var(--muted); font-size: 12.5px; }
 .ngx-controls { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.ngx-picker { display: grid; gap: 8px; }
+.ngx-picker-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.ngx-tabs button small { color: var(--muted); font-size: 11px; }
+.ngx-tabs button[aria-pressed="true"] small { color: inherit; opacity: .75; }
+.ngx-search { min-height: 38px; flex: 1 1 160px; max-width: 260px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; font-size: 14px; }
+.ngx-boards { max-height: 132px; overflow-y: auto; align-content: flex-start; }
+.ngx-boards button.ngx-folded { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; margin: -1px; border: 0; }
+.ngx-main { align-items: center; }
+.ngx-rollbar { align-items: center; }
+.ngx-note-line { margin-top: -4px; }
+.ngx-board-select { display: none; }
+/* a phone, upright or on its side: one picker instead of rows of buttons, so the stage starts on the first screen */
+@media (max-width: 640px), (max-height: 520px) {
+  .ngx-board-select { display: block; width: 100%; min-height: 44px; font-size: 16px; }
+  .ngx-picker-top { display: none; }
+  .ngx-boards { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 .ngx-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: #fff4e0; color: #5b3b00; font-size: 13px; }
 .ngx-stage { position: relative; width: 100%; height: clamp(300px, 58vh, 540px); border-radius: 14px; overflow: hidden; background: #05121b; --ngx-split: 0%; }
 .ngx-stage > .fx-preview { height: 100%; min-height: 0 !important; width: 100%; }
 .ngx-stage .nextgfx-canvas { clip-path: inset(0 0 0 var(--ngx-split, 0%)); }
+.ngx-stage .nextgfx-canvas[data-side="now"] { clip-path: inset(0 calc(100% - var(--ngx-split, 50%)) 0 0); }
 .ngx-stage[data-mode="next"] .board-fx-canvas:not(.nextgfx-canvas) { display: none; }
 .ngx-stage[data-mode="split"] .board-fx-canvas:not(.nextgfx-canvas) { clip-path: inset(0 calc(100% - var(--ngx-split, 50%)) 0 0); }
 .ngx-wipe { position: absolute; top: 0; bottom: 0; width: 0; z-index: 5; pointer-events: none; }

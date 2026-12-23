@@ -21,7 +21,6 @@ import { completeSignIn, session, upgradeSessionToCookie } from "./identity/acco
 import { probeCookieSupport } from "./identity/session-mode";
 import { captureInvite, claimStoredInvite } from "./economy/referral/invite";
 import { linkGuestWallet } from "./identity/guest-link";
-import { designOn } from "./design/variant";
 import { startRecordSync } from "./records-sync/sync";
 import { peekResume } from "./shell/login-resume";
 import { syncAccountNickname } from "./identity/display-name";
@@ -34,7 +33,8 @@ import { exchangeTicket, pendingTicket } from "./lab/lab-gate";
 import { FRAME_BLOCKED_TEXT, frameAllows } from "./lab/lab-frame";
 import LabGuard from "./lab/LabGuard";
 import { useProfileEconomy } from "./shell/profile-economy";
-import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
+import { LabNav, TopBar } from "./shell/Chrome";
+import { SettingsDialog } from "./shell/SettingsDialog";
 import { OPEN_SETTINGS_EVENT } from "./shell/settings-open";
 import InstallBanner from "./shell/InstallBanner";
 import InAppNotice from "./shell/InAppNotice";
@@ -124,8 +124,6 @@ const LicensesPage = lazy(() => import("./legal/LicensesPage"));
 const LegalPage = LEGAL_VISIBLE ? lazy(() => import("./legal/LegalPage")) : null;
 const isPolicy = (page: Route): page is PolicyRoute => (POLICY_ROUTES as readonly string[]).includes(page);
 /** DESIGN-REVIEW-1: profile and records of candidate C, only on a comparison page of the admin lab. */
-const LogC = designOn("c-pages") ? lazy(() => import("./design/c/LogC")) : null;
-const SettingsNext = designOn("settings") || designOn("c-settings") ? lazy(() => import("./design/SettingsNext")) : null;
 const LabScreen = lazy(() => import("./lab/LabScreen"));
 const ItemsPage = lazy(() => import("./shell/EconomyPages").then((module) => ({ default: module.ItemsPage })));
 // D-451: the admin console is NOT part of this site (shared github.io origin); it lives on the Worker's own /admin/.
@@ -707,7 +705,7 @@ export default function App() {
             }}
           />
         )}
-        {activity("profile", LogC ? <Suspense fallback={null}><LogC server={onlineServer} snapshot={profile.snapshot} /></Suspense> : <Profile key={JSON.stringify([session(), profileNotice])} server={onlineServer} notice={profileNotice} snapshot={profile.snapshot} accountSettings={false} />)}
+        {activity("profile", <Profile key={JSON.stringify([session(), profileNotice])} server={onlineServer} notice={profileNotice} snapshot={profile.snapshot} accountSettings={false} />)}
         {page === "account" && <Profile key={JSON.stringify([session(), profileNotice])} server={onlineServer} notice={profileNotice} snapshot={profile.snapshot} accountSettings />}
         <Suspense fallback={["shop", "inventory", "draw", "quests", "achievements"].includes(page) ? <LoadingNote /> : null}>
           {activity(["shop", "inventory", "draw"], <ItemsPage key={session() ?? "guest"} server={onlineServer} go={navigate}
@@ -744,7 +742,7 @@ export default function App() {
         {activity("play", <HumanGame key={gameKey} suspended={page !== "play"} config={aiConfig} onBranch={branch} onAnalyze={analyze} onChangeSetup={() => go("play-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "play") progress(value); }} />)}
         {activity("pvp", local.rule13 ? <LocalGame13 key={gameKey} players={local.players} onChangeSetup={() => go("pvp-setup")} onLeave={() => returnHome(inGameFlow)} /> : <LocalGame key={gameKey} players={local.players} order={local.order} team={local.team} onChangeSetup={() => go("pvp-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "pvp") progress(value); }} />)}
         {activity("solo", <SoloGame key={gameKey} name={nickname || getAiSetup().name || tr("나")} server={onlineServer} onLeave={() => returnHome(inGameFlow)} onRecords={() => go("records")} onProgress={(value) => { if (pageRef.current === "solo") progress(value); }} />)}
-        {activity("records", LogC ? <Suspense fallback={null}><LogC server={onlineServer} snapshot={profile.snapshot} /></Suspense> : <MyGames server={onlineServer} onBranch={branch} onAnalyze={analyze} />)}
+        {activity("records", <MyGames server={onlineServer} onBranch={branch} onAnalyze={analyze} />)}
         {shell === "lab" && (
           <Suspense
             fallback={
@@ -777,7 +775,7 @@ export default function App() {
       <ShortcutHelpHost />
       <ToastHost />
       <InstallGuide />
-      {SettingsNext ? <Suspense fallback={null}><SettingsNext open={settingsOpen} onClose={() => setSettingsOpen(false)} inGame={shell === "game"} /></Suspense> : <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} inGame={shell === "game"} />}
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} inGame={shell === "game"} />
       <ConfirmDialog
         open={leaveTo !== null}
         title={tr("게임을 나갈까요?")}

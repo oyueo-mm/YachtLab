@@ -10,7 +10,7 @@ import { tr } from "../i18n/tm";
 type Go = (route: Route) => void;
 
 /**
- * Home activity row (D-244, design E): attendance, quests, achievements and spectating, one short status
+ * Home activity row (D-244, design E): attendance, 오늘의 요트, quests, achievements and spectating, one short status
  * each. Every number is the server's:
  *  - 출석: GET /api/me/rewards, only when the 출석·보상 entry is visible (RETENTION on + signed in). A
  *    server that answers RETENTION_OFF / NOT_FOUND / ECONOMY_OFF hides the tile (no "준비 중" on home).
@@ -35,6 +35,7 @@ export function HomeActivity({ server, features, entries, snapshot, navigate, wa
     const parts = [!attendance ? tr("확인하기") : attendance.claimedToday ? tr("출석 완료") : tr("출석 전"), waiting ? tr("보상 {waiting}개", { waiting }) : ""].filter(Boolean);
     tiles.push({ id: "attendance", go: () => navigate("rewards"), icon: <CalendarCheck size={18} />, title: tr("출석"), status: parts.join(" · "), due: (!!attendance && !attendance.claimedToday) || waiting > 0 });
   }
+  if (dailyOn) tiles.push({ id: "daily", go: () => navigate("daily"), icon: <Puzzle size={18} />, title: tr("오늘의 요트"), status: tr("오늘의 퍼즐") });
   if (economyOn) {
     const daily = snapshot.state.daily ?? [];
     const done = daily.filter((q) => q.done).length;
@@ -47,7 +48,6 @@ export function HomeActivity({ server, features, entries, snapshot, navigate, wa
     tiles.push({ id: "achievements", go: () => navigate("achievements"), icon: <Award size={18} />, title: tr("업적"), status: `${got}/${ACHIEVEMENTS.length}` });
   }
   if (server && watch) tiles.push({ id: "watch", go: watch, icon: <Eye size={18} />, title: tr("관전방"), status: tr("공개 경기") });
-  if (dailyOn) tiles.push({ id: "daily", go: () => navigate("daily"), icon: <Puzzle size={18} />, title: tr("오늘의 요트"), status: tr("오늘의 퍼즐") });
   if (tiles.length === 0) return null;
   return (
     <nav className="lobby-today home-activity" aria-label={tr("오늘")}>

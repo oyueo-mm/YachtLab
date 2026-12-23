@@ -310,32 +310,6 @@
 }
 
 
-/* ---------- home menu ---------- */
-.lobby-menu {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-  width: 100%;
-  max-width: 560px;
-  margin: 16px auto 0;
-}
-.lobby-menu-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-height: 58px;
-  padding: 8px 2px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
-  color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 650;
-}
-.lobby-menu-item:hover {
-  background: var(--soft);
-}
 
 /* ---------- shop / inventory / quests / achievements ---------- */
 .econ-page {
@@ -675,12 +649,6 @@
   color: var(--red-deep);
 }
 @media (max-width: 760px) {
-  .lobby-menu {
-    gap: 4px;
-  }
-  .lobby-menu-item {
-    font-size: 11.5px;
-  }
   .shop-grid,
   .inv-items {
     grid-template-columns: minmax(0, 1fr);

@@ -432,8 +432,7 @@
 }
 
 /* ======================================================== preview page (연구실 > 꾸미기 미리보기) ======================================================== */
-.cosm-lab { display: grid; gap: 16px; max-width: 960px; }
-.cosm-lab > section { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.cosm-lab { display: grid; }
 .cosm-lab h2 { margin: 0; font-size: 15px; }
 .cosm-lab .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cosm-lab .chips button { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--soft); font-size: 13px; }

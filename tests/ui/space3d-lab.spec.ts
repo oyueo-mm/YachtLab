@@ -17,7 +17,7 @@ for (const [variant, label] of [["curved", "휘는 바닥"], ["r15", "원안 15�
       page.on("console", (c) => { if (c.type() === "error" && /shader|webgl|glsl/i.test(c.text())) errors.push(c.text()); });
       await page.route(/workers\.dev|\/api\//, (route) => route.abort());
       await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
-      await page.goto("?lab=1#cosmetics-lab");
+      await page.goto("?lab=1&labitem=hell-space#cosmetics-lab");
       await tap(page.getByTestId("s3d-toggle"));
       const host = page.getByTestId("s3d-host");
       await expect(host.locator("canvas").first()).toBeVisible({ timeout: 60000 });

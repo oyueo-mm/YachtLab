@@ -30,7 +30,6 @@
 .quest-bonus.paid > svg { color: #1d6b3b; }
 .quest-bonus-state { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 12px; }
 .quest-bonus.paid .quest-bonus-state { color: #1d6b3b; }
-.quest-reset { margin: 0; color: var(--muted); font-size: 12px; }
 
 /* reward chips (coins / gems) */
 .quest-reward { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; }

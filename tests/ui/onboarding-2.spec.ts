@@ -304,7 +304,7 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
   test("설정과 규칙 페이지에서 튜토리얼을 다시 실행할 수 있다", async ({ page }) => {
     await page.goto("#home");
     await welcome(page).getByRole("button", { name: /규칙을 알아요/ }).click();
-    await openSettings(page);
+    await openSettings(page, "도움말");
     await page.getByRole("button", { name: "규칙 배우기 다시 보기" }).click();
     await expect(page).toHaveURL(/#learn$/);
     const lesson = page.locator(".onboarding-route");
@@ -368,6 +368,9 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
       const card = page.getByRole("dialog", { name: "이용 통계 보내기" });
       await expect(card).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      // both answers look alike: neither is pushed on the player
+      const looks = await card.locator(".stats-consent-actions button").evaluateAll((list) => list.map((b) => { const c = getComputedStyle(b); return [c.backgroundColor, c.color, c.fontWeight, c.fontSize].join(); }));
+      expect(new Set(looks).size).toBe(1);
       const lowest = await page.locator("main.page-home").evaluate((main) => Math.max(...[...main.querySelectorAll("a, button")].filter((e) => !e.closest(".stats-consent")).map((e) => e.getBoundingClientRect().bottom)));
       expect(lowest).toBeLessThanOrEqual((await card.boundingBox())!.y);
       await card.getByRole("button", { name: "동의 안 함" }).click();

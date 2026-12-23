@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openSettings, pickOption } from "./helpers";
+import { openSettings } from "./helpers";
 
 /**
  * LANG-LIVE-1: the language changes in place. The game in progress, the open screen and what is being typed stay
@@ -30,8 +30,8 @@ test("게임 중 언어를 바꿔도 주사위·굴림·점수·화면이 그대
   const before = await snapshot(page);
   expect(await page.locator("html").getAttribute("lang")).toBe("ko");
 
-  await openSettings(page);
-  await pickOption(page, "언어", "English");
+  await openSettings(page, "언어");
+  await page.getByRole("radio", { name: "English", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.keyboard.press("Escape");
 
@@ -51,8 +51,8 @@ test("입력 중인 내용과 열린 화면이 언어를 바꿔도 남는다", a
   await page.goto("#play-setup");
   const name = page.locator('input[autocomplete="nickname"]');
   await name.fill("Tester");
-  await openSettings(page);
-  await pickOption(page, "언어", "日本語");
+  await openSettings(page, "언어");
+  await page.getByRole("radio", { name: "日本語", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await page.keyboard.press("Escape");
   await expect(name).toHaveValue("Tester");
@@ -61,8 +61,8 @@ test("입력 중인 내용과 열린 화면이 언어를 바꿔도 남는다", a
 
 test("한 번 고른 언어는 새로고침해도 유지되고 ?lang= 미리보기보다 우선하지 않는다", async ({ page }) => {
   await page.goto("#shop");
-  await openSettings(page);
-  await pickOption(page, "언어", "Español");
+  await openSettings(page, "언어");
+  await page.getByRole("radio", { name: "Español", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");

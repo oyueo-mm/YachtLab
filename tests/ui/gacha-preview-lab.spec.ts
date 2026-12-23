@@ -5,7 +5,7 @@ test("뽑기 연출: 희귀도·중복을 골라 재생하고 서버 요청은 �
   const calls: string[] = [];
   await page.route(/workers\.dev|\/api\//, (route) => { calls.push(route.request().url()); return route.abort(); });
   await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
-  await page.goto("?lab=1#cosmetics-lab");
+  await page.goto("?lab=1&labitem=gacha#cosmetics-lab");
   const lab = page.getByTestId("gacha-preview");
   await expect(lab).toBeVisible();
   for (const tier of ["일반", "고급", "영웅", "전설", "신화"]) {

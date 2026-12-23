@@ -18,11 +18,11 @@ test("설정은 PC에서 화면 가운데, 휴대폰에서 아래 시트로 열�
     expect(Math.abs(box.y + box.height / 2 - vp.height / 2)).toBeLessThan(2);
   }
   // independent music / effects controls
-  await expect(dialog.getByRole("slider", { name: "배경 음악 음량" })).toHaveValue("30");
-  await expect(dialog.getByRole("slider", { name: "효과음 음량" })).toHaveValue("70");
+  await expect(dialog.getByRole("slider", { name: "배경 음악" })).toHaveValue("30");
+  await expect(dialog.getByRole("slider", { name: "효과음" })).toHaveValue("70");
   await dialog.getByRole("switch", { name: "배경 음악" }).click();
-  await expect(dialog.getByRole("slider", { name: "배경 음악 음량" })).toBeDisabled();
-  await expect(dialog.getByRole("slider", { name: "효과음 음량" })).toBeEnabled();
+  await expect(dialog.getByRole("slider", { name: "배경 음악" })).toBeDisabled();
+  await expect(dialog.getByRole("slider", { name: "효과음" })).toBeEnabled();
   await dialog.getByRole("switch", { name: "전체 음소거" }).click();
   await expect(dialog.getByRole("switch", { name: "효과음" })).toBeDisabled();
   await page.keyboard.press("Escape");
