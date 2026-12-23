@@ -182,7 +182,7 @@ const LOWER_TOPICS: HelpTopic[] = categories.slice(6);
  * and never touches the scoring controls. Opening or closing it changes no game state.
  */
 export function CategoryGuide() {
-  const bDesign = designOn("table");
+  const bDesign = designOn("guide");
   const [tab, setTab] = useState<"upper" | "lower">("upper");
   const [jump, setJump] = useState<HelpTopic | null>(null);
   const [needsJump, setNeedsJump] = useState(false);

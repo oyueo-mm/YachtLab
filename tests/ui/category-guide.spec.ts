@@ -31,11 +31,11 @@ for (const vp of sizes)
     }
   });
 
-/** B candidate (admin lab, ?design=table): the same guide with the lesson's pictures; every size keeps it on screen and the game untouched. */
+/** B candidate (admin lab, ?design=guide): the same guide with the lesson's pictures; every size keeps it on screen and the game untouched. */
 for (const [name, w, h] of [["phone", 390, 844], ["small phone", 320, 568], ["landscape", 844, 390], ["pc", 1366, 768]] as const)
   test(`족보 도움말 B안 후보 ${name}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.goto("?design=table&online-server=http%3A%2F%2F127.0.0.1%3A9#play");
+    await page.goto("?design=guide&online-server=http%3A%2F%2F127.0.0.1%3A9#play");
     await expect(page.locator(".roll-button").first()).toBeVisible();
     const btn = page.locator(".category-guide-btn").first();
     // the visible pill stays small; the touch target (its ::after) reaches 44px

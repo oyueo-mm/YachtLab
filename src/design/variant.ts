@@ -9,8 +9,8 @@
  */
 import { labOpen } from "../lab/lab-gate";
 
-/** `tutorial` and `c-tutorial` belong to the rules lesson (src/play/lesson-design.ts); the others have a sheet in this folder. */
-export const DESIGN_SCREENS = ["home", "table", "result", "shop", "pages", "room", "review", "notices", "settings", "tutorial"] as const;
+/** `tutorial` and `c-tutorial` belong to the rules lesson (src/play/lesson-design.ts), `guide` to the in-game rules help (src/CategoryHelp.tsx); the others have a sheet in this folder. */
+export const DESIGN_SCREENS = ["home", "table", "result", "shop", "pages", "room", "review", "notices", "settings", "tutorial", "guide"] as const;
 export const DESIGN_C = ["c-home", "c-table", "c-result", "c-shop", "c-inventory", "c-pages", "c-room", "c-review", "c-notices", "c-settings", "c-tutorial"] as const;
 export type DesignScreen = (typeof DESIGN_SCREENS)[number] | (typeof DESIGN_C)[number];
 
