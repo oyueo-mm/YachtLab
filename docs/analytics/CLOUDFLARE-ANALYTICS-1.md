@@ -23,7 +23,7 @@
 ## 2. 구조 (Search Console 비공개 수집 패턴 재사용)
 
 1. `.github/workflows/cloudflare-analytics.yml` — 3시간마다(D-1521, 이전 매일 04:47 KST), main 한정(`schedule`·`workflow_dispatch`), PR·workflow_run에서는 실행되지 않는다. 토큰은 수집 단계에만 환경 변수로 전달된다. 설정이 없으면 알림만 남기고 끝난다.
-2. `scripts/analytics/cloudflare-analytics.mjs` — GraphQL 수집. 항목별로 독립 실패하고 오류는 분류(`no-access`·`unsupported-field`·`range`·`rate-limit`…)만 남긴다. 긴 기간이 거절되면 28→7→1일로 줄여 실제 기간을 기록한다. 경로의 식별자처럼 보이는 부분은 `:id`로 가리고 쿼리 문자열은 저장하지 않는다. 완료된 UTC 날짜만 모은다.
+2. `scripts/analytics/cloudflare-analytics.mjs` — GraphQL 수집. 항목별로 독립 실패하고 오류는 분류(`no-access`·`unsupported-field`·`range`·`rate-limit`…)만 남긴다. 긴 기간이 거절되면 28→7→1일로 줄여 실제 기간을 기록한다. 경로의 식별자처럼 보이는 부분은 `:id`로 가리고 쿼리 문자열은 저장하지 않는다. 완료된 UTC 날짜만 모은다. `http.notFoundPaths`는 404로 끝난 경로별 합계다(취약점 훑기 확인용, 12-23): IP·브라우저·국가를 조회하지 않고, 일반 파일·폴더 이름이 아닌 부분은 `:other`로 가리며, 20건 미만 경로는 버린다. 관리자 화면에는 아직 나오지 않는다.
 3. `scripts/analytics/publish-cloudflare-analytics.mjs` — 기존 비공개 데이터 저장소(`SEO_DATA_REPOSITORY`)의 `seo-state/cloudflare-analytics.json`에 저장. 저장소가 Private인지 확인하고, 토큰 모양 문자열이 있으면 거부하며, 일별 이력을 최대 400일까지 누적한다(API는 한정된 기간만 주기 때문). 공개 Actions 로그에는 고정 문구만 출력한다.
 4. `worker/src/admin/web-analytics.ts` — `GET /api/admin/web-analytics`(`stats.read`, 읽기 전용, 15분 캐시). Worker는 Cloudflare 자격 증명이 없고 기존 읽기 전용 토큰으로 비공개 저장소만 읽는다. **새 Worker 시크릿·변수가 없어** 수동 Worker 승인 대상이 늘지 않는다.
 5. 관리자 "웹 통계"(사용자 분석 그룹) — 방문·유입, HTTP 요청, 웹 성능, 집계 기준 4탭. 일별 추이, KST 요일·시간대 히트맵(최근 14일), 참조 도메인, 경로, 국가·기기·브라우저·OS, 응답 코드·캐시·5xx 경로, LCP·INP·CLS.

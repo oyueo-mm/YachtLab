@@ -42,7 +42,6 @@ export function HomeActivity({ server, features, entries, snapshot, navigate, wa
     tiles.push({
       id: "quests", go: () => navigate("quests"), icon: <ListChecks size={18} />, title: tr("퀘스트"),
       status: daily.length === 0 ? tr("확인하기") : done === daily.length ? tr("모두 완료") : tr("일일 {done}/{p1}", { done, p1: daily.length }),
-      progress: daily.length ? done / daily.length : undefined,
     });
     const got = new Set(snapshot.state.achievements ?? []).size;
     tiles.push({ id: "achievements", go: () => navigate("achievements"), icon: <Award size={18} />, title: tr("업적"), status: `${got}/${ACHIEVEMENTS.length}` });
@@ -51,7 +50,7 @@ export function HomeActivity({ server, features, entries, snapshot, navigate, wa
   if (tiles.length === 0) return null;
   return (
     <nav className="lobby-today home-activity" aria-label={tr("오늘")}>
-      <ul className={"home-activity-list n" + tiles.length}>
+      <ul className="home-activity-list">
         {tiles.map((t) => (
           <li key={t.id}>
             <button type="button" className={"home-tile home-tile-" + t.id + (t.due ? " due" : "")} onClick={t.go}>
@@ -59,9 +58,6 @@ export function HomeActivity({ server, features, entries, snapshot, navigate, wa
               <span className="home-tile-text">
                 <strong>{t.title}</strong>
                 <span>{t.status}</span>
-                {t.progress !== undefined && (
-                  <span className="home-tile-bar" aria-hidden="true"><i style={{ width: `${Math.round(t.progress * 100)}%` }} /></span>
-                )}
               </span>
             </button>
           </li>
@@ -71,7 +67,7 @@ export function HomeActivity({ server, features, entries, snapshot, navigate, wa
   );
 }
 
-type Tile = { id: string; go: () => void; icon: ReactNode; title: string; status: string; due?: boolean; progress?: number };
+type Tile = { id: string; go: () => void; icon: ReactNode; title: string; status: string; due?: boolean };
 
 /** null while loading, "off" when the server says the feature is off, "error" for any other failure. */
 function useRewardsSummary(server: string | null, on: boolean) {

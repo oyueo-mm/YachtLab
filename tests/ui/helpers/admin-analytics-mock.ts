@@ -32,6 +32,7 @@ export async function mockAdmin(page: Page, routes: Record<string, unknown>) {
     if (p === "/api/admin/session") return json(200, { token: ADMIN, role: "owner", method: "passkey", permissions: ["stats.read"] });
     if (p in routes) return json(200, routes[p]);
     if (p === "/api/admin/overview") return json(200, { activity: { timezone: "Asia/Seoul", since: "2026-11-29", indexedMembers: 3, days: [] }, live: null, usage: null, flags: {}, concurrentVisitors: null });
+    if (p === "/api/admin/stats") return json(200, { days: 30, economy: { issued: { coins: 0, gems: 0 }, spent: null, spentSince: null, daily: [] } });
     if (p === "/api/admin/stats/play") return json(200, { status: "off", trust: "client-reported" });
     if (p === "/api/me") return json(200, { profile: { userId: "u_AAAAAAAAAAAAAAAAAAAAAA", provider: "google", nickname: "운영자", createdAt: Date.UTC(2026, 10, 1) } });
     return json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });

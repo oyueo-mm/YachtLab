@@ -205,6 +205,17 @@ describe("cloudflare analytics collector", () => {
     expect(cf.normalizePath("/")).toBe("/");
   });
 
+  it("keeps 404 answers as path totals only: no address, no query string, masked free text, rare paths dropped", async () => {
+    const row = (key: string, count: number) => ({ count, sum: { visits: 0, edgeResponseBytes: 10 }, avg: { sampleInterval: 1 }, dimensions: { clientRequestPath: key } });
+    const a = api((q) => (q.includes("edgeResponseStatus: 404") || q.includes("edgeResponseStatus:404") ? ok({ viewer: { zones: [{ rows: [row("/wp-login.php?user=me", 40), row("/wp-login.php", 5), row("/.env", 25), row("/hong%40example.com/x", 30), row("/홍길동", 21), row("/once.php", 19)] }] } }) : undefined));
+    const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });
+    expect(out.http.notFoundPaths.map((p: { key: string; count: number }) => [p.key, p.count])).toEqual([["/wp-login.php", 45], ["/:id/x", 30], ["/.env", 25], ["/:other", 21]]);
+    const asked = a.queries.filter((c) => /edgeResponseStatus: ?404/.test(c.q));
+    expect(asked).toHaveLength(1);
+    expect(asked[0].q).not.toMatch(/clientIP|userAgent|clientRequestQuery|clientCountry|clientASN/i);
+    expect(JSON.stringify(out.http.notFoundPaths)).not.toMatch(/user=me|example|홍길동/);
+  });
+
   it("fails sections independently and records a class, not the response body", async () => {
     const a = api((q) => (q.includes("rumPageloadEventsAdaptiveGroups") && q.includes("datetimeHour") ? gqlErr(`zone ${ZONE} does not have access to the path`) : q.includes("referer") ? gqlErr("unknown field refererHost") : undefined));
     const out = await cf.collect({ fetchFn: a.f, token: TOKEN, cfg: CFG, now: NOW });

@@ -104,6 +104,11 @@ export function normalizePath(p) {
   return "/" + out.join("/");
 }
 
+/** Paths of 404 answers are typed by anyone (mostly scanners), so a segment that is not a plain file or folder name is masked too. */
+export const notFoundPath = (p) => normalizePath(p).split("/").map((s) => (s === "" || s === ":id" || /^[A-Za-z0-9._-]+$/.test(s) ? s : ":other")).join("/");
+/** Fewer estimated requests than this are not kept: a path seen once or twice says nothing about a scan. */
+export const NOT_FOUND_MIN = 20;
+
 const unwrap = (t) => (t?.name ? t.name : t?.ofType ? unwrap(t.ofType) : null);
 const TYPE_Q = (n) => `{ __type(name: ${lit(n)}) { fields { name type { name kind ofType { name kind ofType { name kind ofType { name kind } } } } } } }`;
 
@@ -349,10 +354,11 @@ export async function collectHttp(fetchFn, token, cfg, now, errors) {
   const dailyRun = await withWindow(now, (w) => grouped(fetchFn, token, "http.daily", ctx, { node: HTTP, filter: httpScope(cfg, w), dims: ["date"], order: "date_ASC", limit: 100, metrics }));
   const w = dailyRun.w;
   const dim = (field, n, norm = (k) => k, more = []) => guard(field, async () => top(mergeBy((await grouped(fetchFn, token, `http.${field}`, ctx, { node: HTTP, filter: httpScope(cfg, w, ...more), dims: [field], order: "count_DESC", limit: 500, metrics })).map((r) => metricRow(r, field)), (r) => norm(r.key)), n));
-  const [status, cache, source, hosts, paths, countries, devices, errorPaths] = await Promise.all([
+  const [status, cache, source, hosts, paths, countries, devices, errorPaths, notFound] = await Promise.all([
     dim("edgeResponseStatus", 30), dim("cacheStatus", 12), dim("requestSource", 8), dim("clientRequestHTTPHost", 10),
     dim("clientRequestPath", 25, normalizePath), dim("clientCountryName", 30), dim("clientDeviceType", 8),
     dim("clientRequestPath", 15, normalizePath, [{ edgeResponseStatus_geq: 500 }]),
+    dim("clientRequestPath", 30, notFoundPath, [{ edgeResponseStatus: 404 }]),
   ]);
   const daily = dailyRun.value.map((r) => { const m = metricRow(r, "date"); return { date: m.key.slice(0, 10), requests: m.count, bytes: m.bytes, sampleInterval: m.sampleInterval }; });
   const total = daily.reduce((a, d) => a + d.requests, 0);
@@ -367,7 +373,7 @@ export async function collectHttp(fetchFn, token, cfg, now, errors) {
       status2xx: status ? cls(2)(status) : null, status3xx: status ? cls(3)(status) : null, status4xx: status ? cls(4)(status) : null, status5xx: status ? cls(5)(status) : null,
       cacheHitRatio: cacheTotal ? round(hit / cacheTotal) : null,
     },
-    daily, status, cache, source, hosts, paths, countries, devices, errorPaths,
+    daily, status, cache, source, hosts, paths, countries, devices, errorPaths, notFoundPaths: notFound?.filter((r) => r.count >= NOT_FOUND_MIN) ?? null,
     bots: await guard("bots", () => probeBots(fetchFn, token, cfg, w, ctx, metrics)),
     campaigns: await guard("campaigns", () => collectCampaigns(fetchFn, token, ctx, w, metrics)),
     ...(await (async () => { const g = await guard("goLinks", () => collectGoLinksByDay(fetchFn, token, ctx, w, metrics, registryChannelIds())); return { goLinks: g?.total ?? null, goLinksDaily: g?.daily ?? null, challengeLinks: g?.challenge ?? null }; })()),

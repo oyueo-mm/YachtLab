@@ -69,7 +69,7 @@
 :root:root:root .match-reward-wallet { grid-area: 2 / 1; margin: 0 0 6px; }
 :root:root:root :is(.match-reward-quests, .match-reward-grants) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 20px; margin: 0; padding-right: 8px; }
 @media (min-width: 560px) {
-  :root:root:root .stats-consent { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; padding: 10px 12px 10px 16px; }
+  :root:root:root .stats-consent { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 20px; max-width: min(820px, calc(100vw - 24px)); padding: 14px 14px 14px 18px; }
   :root:root:root .stats-consent p { margin: 0; }
   :root:root:root .stats-consent-actions { grid-area: 1 / 2 / span 2; }
 }
