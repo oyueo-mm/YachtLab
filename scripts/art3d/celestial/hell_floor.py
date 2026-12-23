@@ -93,14 +93,14 @@ bm = bmesh.new(); row = []
 YEND = 3.3                                              # the stream wells up beside the plinth at the castle gate
 ys = [Y0 - 2 + k * .2 for k in range(int((YEND - Y0 + 2) / .2) + 1)]
 for yy in ys:
-    cxs = stream_x(yy); wd = SK * (.98 + .1 * math.sin(yy * 1.7)) * (1. - .4 * math.exp(-((yy + 3.5) / 1.3) ** 2)) * min(1., max(.0, (YEND - yy) / .9) ** .6)
+    cxs = stream_x(yy); wd = SK * (1.15 + .1 * math.sin(yy * 1.7)) * (1. - .4 * math.exp(-((yy + 3.5) / 1.3) ** 2)) * min(1., max(.0, (YEND - yy) / .9) ** .6)
     row.append((bm.verts.new((cxs - wd, yy, 0)), bm.verts.new((cxs + wd, yy, 0))))
 uvl = bm.loops.layers.uv.new("UVMap")
 for k, (a_, b_) in enumerate(zip(row[:-1], row[1:])):
     f_ = bm.faces.new((a_[0], a_[1], b_[1], b_[0]))
     for lp_, (u_, v_) in zip(f_.loops, ((0, ys[k]), (1, ys[k]), (1, ys[k + 1]), (0, ys[k + 1]))): lp_[uvl].uv = (u_, v_)
 me = bpy.data.meshes.new("stream"); bm.to_mesh(me); bm.free()
-stm = bpy.data.objects.new("stream", me); sc.collection.objects.link(stm); stm.location = (0, 0, -.62); stm.data.materials.append(lava)
+stm = bpy.data.objects.new("stream", me); sc.collection.objects.link(stm); stm.location = (0, 0, -.5); stm.data.materials.append(lava)
 
 # the gate's plinth: a low base with four steps facing the viewer, left of the stream's source
 def box(cx, cy, w, d_, z0, z1, name):
@@ -113,9 +113,10 @@ def box(cx, cy, w, d_, z0, z1, name):
     tx_ = bpy.data.textures.new("t", "CLOUDS"); tx_.noise_scale = .5; ds_ = ob_.modifiers.new("dis", "DISPLACE"); ds_.texture = tx_; ds_.strength = .05; ds_.mid_level = .5
     return ob_
 PX = -.9 * SK
-for k in range(4):
-    box(PX, 1.4 + k * .55, (3.6 - k * .6) * SK, .6, -1.0, -.12 + k * .16, "slab_step%d" % k)
-box(PX, 3.55, 2.2 * SK, 1.2, -1.0, .55, "slab_plinth")
+PLW = max(SK, .85)                                         # the plinth is as wide as the gate needs, whatever the slab scale
+for k in range(3):
+    box(PX, 1.7 + k * .6, (5.0 - k * .9) * PLW, .62, -1.0, -.20 + k * .17, "slab_step%d" % k)   # the lowest step is flush with the slabs and half buried
+box(PX, 3.55, 2.8 * PLW, 1.2, -1.0, .5, "slab_plinth")
 
 # sites: mixed big slabs, medium pieces and rubble; mirrored pairs along the stream so that the rift opens exactly on its centre line
 pts = []
@@ -149,7 +150,7 @@ def clip(poly, nx_, ny_, c):
     return out_
 
 def pair_gap(mx, my, a, b):
-    if tuple(sorted((a, b))) in pairset or abs(mx - stream_x(my)) < .55 * SC: return rng.uniform(1.25, 1.55) * SK       # the stream's rift
+    if tuple(sorted((a, b))) in pairset or abs(mx - stream_x(my)) < .55 * SC: return rng.uniform(.95, 1.2) * SK       # the stream's rift
     r_ = random.Random(min(a, b) * 977 + max(a, b)); return r_.choice([.04, .05, .07, .09, .13])        # deep dark joints
 
 nslab = 0
