@@ -352,3 +352,26 @@ test.describe("아트 팩 연구실", () => {
   });
 
 });
+
+test("보드판은 분류와 검색으로 고르고, 기술 설정은 접혀 있다", async ({ page }) => {
+  await page.goto("?lab=1#cosmetics-lab");
+  await tap(page.getByTestId("ngx-start"));
+  const lab = page.getByTestId("ngx-lab");
+  const boards = lab.getByRole("group", { name: "보드판", exact: true });
+  // the first group is nature; the older drafts sit in their own group and are not shown until it is picked
+  const seen = (name: string) => boards.getByRole("button", { name, exact: true }).evaluate((el) => el.getBoundingClientRect().width > 4);
+  expect(await seen("심해")).toBe(true);
+  expect(await seen("가산수 정원 (1차 시안)")).toBe(false);
+  await tap(lab.getByRole("button", { name: /^지난 시안/ }));
+  expect(await seen("가산수 정원 (1차 시안)")).toBe(true);
+  expect(await seen("심해")).toBe(false);
+  // search spans every group
+  await lab.getByRole("searchbox", { name: "보드판 검색" }).fill("천국");
+  expect(await seen("천국")).toBe(true);
+  expect(await seen("심해")).toBe(false);
+  // technical settings are folded until opened
+  const fold = page.getByTestId("ngx-fold-advanced");
+  await expect(fold).toHaveAttribute("data-open", "false");
+  await tap(fold.getByRole("button", { name: /그래픽 설정·성능/ }));
+  await expect(fold).toHaveAttribute("data-open", "true");
+});

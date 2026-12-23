@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FxPreview, type FxPreviewHandle } from "../../fx-preview/FxPreview";
 import { attachToTray } from "../../play/tray-attach";
 import { unlockAudio } from "../../sound";
@@ -27,6 +27,7 @@ const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...(BOARD_TEXT[b.id] ?? CELESTIAL
 const WORLDS = new Map(LAB_WORLD_BOARDS.map((b) => [b.id.replace(/\.r3$/, ""), b]));
 const TIER_LABEL = { "": "자동", full: "고품질", light: "가벼움" } as const;
 const PROTOTYPE_IDS = new Set([...LAB_PROTOTYPE_BOARDS.map((b) => b.id), ...LAB_PROPOSAL_BOARDS.map((b) => b.id), "board.heaven", "board.hell"]);
+import { boardGroup, GROUP_LABEL, GROUP_ORDER, matchesQuery, type BoardGroup } from "./board-groups";
 import "./nextgfx.css";
 
 /**
@@ -78,9 +79,9 @@ export default function NextGfxLab() {
   const [open, setOpen] = useState(false);
   return open ? <NextGfxStage /> : (
     <section className="ngx-lab" aria-labelledby="ngx-title" data-testid="ngx-lab-idle">
-      <h2 id="ngx-title">차세대 보드판 연구실 <small>(WebGL2 · 연구용 · 운영 보드판은 그대로예요)</small></h2>
-      <p className="ngx-hint">심해·가산수 정원·벚꽃길·초원·수묵 산수를 GPU로 그려 보고, 기존 보드판과 같은 주사위로 비교하며 성능을 재 볼 수 있어요.</p>
-      <div className="row"><button type="button" className="primary" data-testid="ngx-start" onClick={() => setOpen(true)}>차세대 보드판 켜기</button></div>
+      <h2 id="ngx-title">보드판 비교 <small>(연구용 · 운영 보드판은 그대로예요)</small></h2>
+      <p className="ngx-hint">현재 보드판과 새 후보를 같은 주사위로 굴려 보며 비교해요.</p>
+      <div className="row"><button type="button" className="primary" data-testid="ngx-start" onClick={() => setOpen(true)}>보드판 비교 켜기</button></div>
     </section>
   );
 }
@@ -240,47 +241,44 @@ function NextGfxStage() {
     void navigator.clipboard?.writeText(JSON.stringify(out, null, 2)).catch(() => undefined);
   };
 
+  const [group, setGroup] = useState<BoardGroup>(boardGroup(boardId));
+  const [query, setQuery] = useState("");
+  useEffect(() => { setGroup(boardGroup(boardId)); }, [boardId]);
+  const groups = GROUP_ORDER.map((g) => ({ g, boards: NEXT_BOARDS.filter((b) => boardGroup(b.id) === g) })).filter((x) => x.boards.length);
+  const searching = query.trim() !== "";
+  const shown = (b: (typeof NEXT_BOARDS)[number]) => (searching ? matchesQuery(b.name, query) : boardGroup(b.id) === group);
+  const hasVariants = !!(twin || proto || (variantIds && variantText));
+
   return (
     <section className="ngx-lab" aria-labelledby="ngx-title" data-testid="ngx-lab">
-      <h2 id="ngx-title">차세대 보드판 연구실 <small>(WebGL2 · 연구용 · 운영 보드판은 그대로예요)</small></h2>
-      <p className="ngx-hint">기존 보드판의 그림 위에 GPU가 계산하는 물·바람·잉크·모래를 얹은 시제품이에요. 실제 주사위를 굴려 보면 보드판이 반응해요(Lv.3).</p>
+      <h2 id="ngx-title">보드판 비교 <small>(연구용 · 운영 보드판은 그대로예요)</small></h2>
 
-      <div className="row chips" role="group" aria-label="보드판">
-        {NEXT_BOARDS.map((b) => <button key={b.id} type="button" aria-pressed={b.id === boardId} onClick={() => setBoardId(b.id)}>{b.name}</button>)}
+      <div className="ngx-picker">
+        <div className="ngx-picker-top">
+          <div className="row chips ngx-tabs" role="group" aria-label="보드판 분류">
+            {groups.map(({ g, boards }) => <button key={g} type="button" aria-pressed={!searching && group === g} onClick={() => { setQuery(""); setGroup(g); }}>{GROUP_LABEL[g]} <small>{boards.length}</small></button>)}
+          </div>
+          <input type="search" className="ngx-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="보드판 이름 찾기" aria-label="보드판 검색" />
+        </div>
+        {/* every board stays in the page (the browser tests and other lab threads address them by name); the groups not shown are only folded away */}
+        <div className="row chips ngx-boards" role="group" aria-label="보드판">
+          {NEXT_BOARDS.map((b) => <button key={b.id} type="button" className={shown(b) ? undefined : "ngx-folded"} tabIndex={shown(b) ? undefined : -1} aria-pressed={b.id === boardId} onClick={() => setBoardId(b.id)}>{b.name}</button>)}
+          {searching && !NEXT_BOARDS.some(shown) && <span className="ngx-hint">찾는 보드판이 없어요</span>}
+        </div>
       </div>
-      {twin && (
-        <div className="ngx-controls" data-testid="ngx-world">
-          <div className="row chips" role="group" aria-label="배경 비교">
+
+      <div className="ngx-controls ngx-main">
+        {twin && (
+          <div className="row chips" role="group" aria-label="배경 비교" data-testid="ngx-world">
             <button type="button" aria-pressed={!world} data-testid="ngx-world-now" onClick={() => setWorld(false)}>현재 배경</button>
             <button type="button" aria-pressed={world} data-testid="ngx-world-new" onClick={() => { setWorld(true); setCreatureVariant(3); setCv(3); }}>새 3D 배경</button>
           </div>
-          {world && (
-            <div className="row chips" role="group" aria-label="그리기 방식">
-              {(Object.keys(TIER_LABEL) as (keyof typeof TIER_LABEL)[]).map((k) => <button key={k} type="button" aria-pressed={tier === k} data-testid={`ngx-tier-${k || "auto"}`} onClick={() => { worldStats.force = k; setTier(k); }}>{TIER_LABEL[k]}</button>)}
-            </div>
-          )}
-          {world && (
-            <div className="row chips" role="group" aria-label="큰 순간 재생(Lv.3에서 보여요)">
-              {([["straight", "라지 스트레이트"], ["full", "풀 하우스"], ["yacht", "요트"]] as const).map(([k, label]) => <button key={k} type="button" data-testid={`ngx-world-${k}`} onClick={() => { unlockAudio(); setLevel(3); emitFx({ type: k, strength: 1 }); }}>{label}</button>)}
-            </div>
-          )}
-        </div>
-      )}
-      <div className="ngx-controls">
+        )}
         <div className="row chips" role="group" aria-label="보기">
           {(Object.keys(MODE_LABEL) as Mode[]).map((m) => <button key={m} type="button" aria-pressed={mode === m} disabled={m !== "legacy" && !caps.ok} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>)}
         </div>
         <div className="row chips" role="group" aria-label="단계">
           {([1, 2, 3] as const).map((l) => <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)}>Lv.{l}</button>)}
-        </div>
-        <div className="row chips" role="group" aria-label="생물 시안">
-          {([1, 2, 3] as const).map((v) => <button key={v} type="button" aria-pressed={cv === v} onClick={() => { setCreatureVariant(v); setCv(v); }}>생물 {v}차 시안</button>)}
-        </div>
-        <div className="row chips" role="group" aria-label="그래픽 품질">
-          {(Object.keys(QUALITY) as QualityName[]).map((q) => <button key={q} type="button" aria-pressed={quality === q} onClick={() => setQuality(q)}>품질 {QUALITY_LABEL[q]}</button>)}
-        </div>
-        <div className="row chips" role="group" aria-label="해상도">
-          {SCALES.map((s) => <button key={s} type="button" aria-pressed={scale === s} onClick={() => setScale(s)}>해상도 ×{s}</button>)}
         </div>
       </div>
 
@@ -301,6 +299,28 @@ function NextGfxStage() {
           </div>
         )}
       </div>
+      <div className="row ngx-rollbar">
+        <button type="button" className="primary" onClick={roll} data-testid="ngx-roll">주사위 굴리기</button>
+        <button type="button" onClick={() => { unlockAudio(); preview.current?.reset(); }}>되돌리기</button>
+      </div>
+      <p className="ngx-hint ngx-note-line">{board.note}</p>
+
+      <Fold title="시안·연출" hint="3D 방식, 큰 순간, 주사위 조합, 생물" defaultOpen={hasVariants} testid="ngx-fold-variants">
+        <div className="ngx-controls">
+          {twin && world && (
+            <>
+              <div className="row chips" role="group" aria-label="그리기 방식">
+                {(Object.keys(TIER_LABEL) as (keyof typeof TIER_LABEL)[]).map((k) => <button key={k} type="button" aria-pressed={tier === k} data-testid={`ngx-tier-${k || "auto"}`} onClick={() => { worldStats.force = k; setTier(k); }}>{TIER_LABEL[k]}</button>)}
+              </div>
+              <div className="row chips" role="group" aria-label="큰 순간 재생(Lv.3에서 보여요)">
+                {([["straight", "라지 스트레이트"], ["full", "풀 하우스"], ["yacht", "요트"]] as const).map(([k, label]) => <button key={k} type="button" data-testid={`ngx-world-${k}`} onClick={() => { unlockAudio(); setLevel(3); emitFx({ type: k, strength: 1 }); }}>{label}</button>)}
+              </div>
+            </>
+          )}
+          <div className="row chips" role="group" aria-label="생물 시안">
+            {([1, 2, 3] as const).map((v) => <button key={v} type="button" aria-pressed={cv === v} onClick={() => { setCreatureVariant(v); setCv(v); }}>생물 {v}차 시안</button>)}
+          </div>
+        </div>
       {proto && (
         <div className="ngx-variants" data-testid="ngx-affinity">
           <div className="row chips" role="group" aria-label="주사위 조합(시너지 시연)">
@@ -324,12 +344,17 @@ function NextGfxStage() {
           <span className="ngx-hint">{variantText[variant]?.note}</span>
         </div>
       )}
-      <div className="row">
-        <button type="button" className="primary" onClick={roll} data-testid="ngx-roll">주사위 굴리기</button>
-        <button type="button" onClick={() => { unlockAudio(); preview.current?.reset(); }}>되돌리기</button>
-        <span className="ngx-hint">{board.note}</span>
-      </div>
+      </Fold>
 
+      <Fold title="그래픽 설정·성능" hint="품질, 해상도, 측정 지표" testid="ngx-fold-advanced">
+        <div className="ngx-controls">
+          <div className="row chips" role="group" aria-label="그래픽 품질">
+            {(Object.keys(QUALITY) as QualityName[]).map((q) => <button key={q} type="button" aria-pressed={quality === q} onClick={() => setQuality(q)}>품질 {QUALITY_LABEL[q]}</button>)}
+          </div>
+          <div className="row chips" role="group" aria-label="해상도">
+            {SCALES.map((s) => <button key={s} type="button" aria-pressed={scale === s} onClick={() => setScale(s)}>해상도 ×{s}</button>)}
+          </div>
+        </div>
       <div className="ngx-metrics" data-testid="ngx-metrics" role="group" aria-label="성능 지표(연구실 전용)">
         <strong>성능 지표 <small>(이 연구실에서만 보여요)</small></strong>
         <dl>
@@ -359,6 +384,20 @@ function NextGfxStage() {
           </table>
         )}
       </div>
+      </Fold>
     </section>
+  );
+}
+
+/** A section the lab folds away by default. The body stays in the page (only folded visually and made inert), so its controls keep their state and the lab's browser tests still reach them. */
+function Fold({ title, hint, defaultOpen = false, testid, children }: { title: string; hint?: string; defaultOpen?: boolean; testid: string; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="ngx-fold" data-open={open} data-testid={testid}>
+      <button type="button" className="ngx-fold-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span>{title}</span>{hint && <small>{hint}</small>}<i aria-hidden="true">{open ? "▴" : "▾"}</i>
+      </button>
+      <div className="ngx-fold-body" {...(open ? {} : { inert: true })}>{children}</div>
+    </div>
   );
 }
