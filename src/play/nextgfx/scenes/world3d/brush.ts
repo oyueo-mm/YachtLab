@@ -47,6 +47,7 @@ export const INK_WORLD: World = {
     const r = rand(53), out: Plant[] = [], add = (sp: Species, x: number, y: number, s: number, e: Partial<Plant> = {}) => out.push({ sp, x, y, s, turn: 0, seed: r(), tint: [1, 1, 1], stiff: 1, ...e });
     add(PINE, -0.35, h * 0.8, w > 1.6 * h ? 1.1 : 0.85, { turn: -0.12, stiff: 0.55 });
     add(SKIFF, w * 0.66, h * 0.13, 0.62);
+    for (const [x, y, k] of [[0.36, 0.36, 0.2], [0.385, 0.27, 0.13], [0.345, 0.24, 0.09]] as const) add(STONE, w * x, y, k); // three stones in the shallows, off the dice's resting place
     for (const [cx, n] of [[0.1, 7], [0.93, 9]] as const) for (let i = 0; i < n; i++) { const x = w * cx + (r() - 0.5) * 1.5, y = 0.25 + r() * 0.55; if (r() < 0.45) add(STONE, x, y, 0.14 + 0.26 * r()); add(REED, x + 0.2, y - 0.1, 0.55 + 0.4 * r(), { stiff: 0 }); }
     return out;
   },
