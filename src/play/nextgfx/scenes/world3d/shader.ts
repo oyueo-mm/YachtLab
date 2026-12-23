@@ -1,0 +1,237 @@
+import { GLSL_COMMON } from "../../gl";
+import { SPLAT_UNIFORMS } from "../../kit";
+
+/** How the leaning blades and stems remember the dice: xy = lean, zw = its speed (a damped spring per cell, coupled to its neighbours). */
+export const LEAN_FS = `#version 300 es
+precision highp float;
+${SPLAT_UNIFORMS}
+in vec2 vUv; out vec4 o;
+uniform sampler2D uS; uniform vec2 uTexel; uniform float uA;
+void main(){
+  vec4 c = texture(uS, vUv);
+  vec2 x = c.rg, v = c.ba;
+  vec2 avg = (texture(uS, vUv - vec2(uTexel.x, 0.)).rg + texture(uS, vUv + vec2(uTexel.x, 0.)).rg + texture(uS, vUv - vec2(0., uTexel.y)).rg + texture(uS, vUv + vec2(0., uTexel.y)).rg) * .25;
+  vec2 p = vUv * vec2(uA, 1.), target = vec2(0.), kick = vec2(0.);
+  for (int i = 0; i < MAXS; i++) {
+    if (i >= uN) break;
+    vec4 sa = uSplatA[i], sb = uSplatB[i];
+    vec2 q = p - sa.xy; float rr = length(q) / sa.z; vec2 dir = q / (length(q) + 1e-4);
+    if (sb.x < .5) target += dir * sa.w * smoothstep(1.5, .3, rr);
+    else if (sb.x < 1.5) kick += dir * sa.w * exp(-rr * rr * 1.6);
+    else kick += sb.yz * exp(-rr * rr * 1.2);
+  }
+  const float dt = 1. / 60.;
+  v += (-120. * (x - target) - 5.2 * v + 50. * (avg - x) + kick * 60.) * dt;
+  x += v * dt;
+  o = vec4(clamp(x, vec2(-1.3), vec2(1.3)), clamp(v, vec2(-30.), vec2(30.)));
+}`;
+
+const MOVE = `
+layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; layout(location=3) in vec4 aU;
+layout(location=4) in vec4 iA;   // where it stands (x, y on the ground, z) and its size
+layout(location=5) in vec4 iB;   // turn, open 0..1, seed, how stiff
+layout(location=6) in vec3 iC;   // tint
+uniform float uHead, uTall;
+vec3 turn(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
+// The plant with the lean D (in ground directions) applied: returns its place, turns the normal along.
+vec3 stand(vec2 D, float open, out vec3 n){
+  float S = iA.w, seed = iB.z, t = aU.z, H = (aN.w > .25 ? uHead : aP.z) * S;
+  float top = uTall * S; vec3 off = vec3(D * t * t * top * .62, -dot(D, D) * .30 * t * top);
+  if (aN.w > .25) {
+    vec3 q = aP, m = aN.xyz;
+    if (aN.w < .75) {                        // a petal folds up round the middle while the flower is closed
+      float a = (1. - open) * 1.12, r = length(q.xy) + 1e-5; vec2 d = q.xy / r; float c = cos(a), s = sin(a);
+      q = vec3(d * (r * c - q.z * s + .02 * a), r * s + q.z * c);
+      float mr = dot(m.xy, d); m = vec3(m.xy - d * mr + d * (mr * c - m.z * s), mr * s + m.z * c);
+    }
+    // every head looks up at the light, each a little its own way
+    vec3 up = normalize(vec3(-.12, -.38, .85) + vec3(fract(seed * 7.13) - .5, fract(seed * 3.77) - .5, 0.) * .75 + vec3(D * .9, 0.));
+    vec3 X = normalize(cross(vec3(0., 1., 0.), up)), Y = cross(up, X);
+    q = turn(q, iB.x); m = turn(m, iB.x);
+    n = X * m.x + Y * m.y + up * m.z;
+    return iA.xyz + vec3(0., 0., H) + off + (X * q.x + Y * q.y + up * q.z) * S;
+  }
+  n = turn(aN.xyz, iB.x); n.xy += D * t * .5 * n.z;
+  return iA.xyz + turn(aP, iB.x) * S + off;
+}`;
+
+/** Heights along a direction, seen from the sun (or from straight above): both are laid out on the ground plane. */
+export const DEPTH_VS = `#version 300 es
+precision highp float;
+${MOVE}
+uniform vec4 uBox; uniform vec2 uSun; uniform float uTopZ;
+out float vZ;
+void main(){ vec3 n, p = stand(vec2(0.), iB.y, n); vec2 g = (p.xy - uSun * p.z - uBox.xy) / uBox.zw; vZ = clamp(p.z / uTopZ, 0., 1.); gl_Position = vec4(g * 2. - 1., 1. - 2. * vZ, 1.); }`;
+export const DEPTH_FS = `#version 300 es
+precision mediump float;
+in float vZ; out vec4 o; void main(){ o = vec4(vZ, vZ, vZ, 1.); }`;
+export const BLUR_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o; uniform sampler2D uS; uniform vec2 uD;
+void main(){ float s = 0., w = 0.; for (int i = -6; i <= 6; i++) { float k = exp(-float(i * i) / 14.); s += texture(uS, vUv + uD * float(i)).r * k; w += k; } o = vec4(vec3(s / w), 1.); }`;
+
+const VEIL = `
+uniform highp int uWorld; uniform float uStill;        // 0 open field, 1 under trees, 2 under water; 1 = leave the moving light out
+// what stands between the sun and the ground: leaves overhead that sway, or the moving surface of the sea
+float veil(vec2 g){
+  if (uStill > .5) return .85;
+  if (uWorld == 1) return mix(.14, 1.5, smoothstep(.44, .62, fbm3(g * 3.1 + vec2(sin(uT * .31), cos(uT * .23)) * .10 + .08 * vnoise(g * 9. + uT * .5))));
+  if (uWorld == 2) {                                   // a net of light: two cell patterns whose edges meet
+    vec2 q = g * 7. + vec2(vnoise(g * 5. + uT * .22), vnoise(g * 5. + 7. - uT * .19)) * 1.3; float a = 9., b = 9.;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = floor(q) + vec2(i, j), h = hash22(c); float d = length(c + .5 + .42 * sin(uT * .55 + 6.28 * h) - q); if (d < a) { b = a; a = d; } else b = min(b, d); }
+    return .62 + 1.25 * exp(-(b - a) * 11.);
+  }
+  return 1.;
+}
+`;
+
+/** Light every surface of a nature board shares: a warm sun with its shadows, the sky, light through leaves, and how deep in the growth a point sits. */
+const LIT = `
+uniform highp sampler2DShadow uShadow; uniform sampler2D uSky;
+uniform vec3 uL, uV, uSunC, uSkyC, uGndC, uFogC; uniform vec4 uBox; uniform vec2 uSun; uniform float uTopZ, uSoft, uExp, uCalm, uT, uA, uCt, uCloud;
+float sunlit(vec3 p){
+  vec2 g = (p.xy - uSun * p.z - uBox.xy) / uBox.zw; float z = 1. - p.z / uTopZ - .012, s = 0.;
+  if (uSoft < .5) return texture(uShadow, vec3(g, z));
+  vec2 e = vec2(1.1) / vec2(textureSize(uShadow, 0));
+  s = texture(uShadow, vec3(g + e * vec2(-.6, .9), z)) + texture(uShadow, vec3(g + e * vec2(.9, .6), z)) + texture(uShadow, vec3(g + e * vec2(.6, -.9), z)) + texture(uShadow, vec3(g + e * vec2(-.9, -.6), z));
+  return s * .25;
+}
+float skylit(vec3 p){ float h = texture(uSky, (p.xy - uBox.xy) / uBox.zw).r * uTopZ; return clamp(1. - (h * 1.5 - p.z) * 7.5, .10, 1.); }
+vec3 shade(vec3 alb, vec3 n, vec3 p, float thin, float gloss, float sun, float ao){
+  float d = dot(n, uL), wrap = max(0., (d + .18) / 1.18);
+  vec3 c = alb * uSunC * sun * wrap * (1. - thin * .35);
+  c += alb * vec3(1.15, 1.2, .5) * uSunC * sun * thin * (max(0., -d) * .85 + .16);
+  c += alb * mix(uGndC, uSkyC, n.z * .5 + .5) * ao;
+  float h = max(0., dot(n, normalize(uL + uV)));
+  c += uSunC * sun * gloss * (.16 * pow(h, 22.) + .10 * pow(h, 90.)) + uSkyC * gloss * .10 * pow(1. - max(0., dot(n, uV)), 4.) * ao;
+  return c;
+}
+uniform vec3 uGrow;                                   // what settles on stone
+${VEIL}
+vec3 film(vec3 c, vec3 p){
+  vec2 v = vec2(p.x / uA - .5, p.y * uCt - .5); float far = dot(v, v);
+  if (uWorld == 2) { float deep = smoothstep(.02, .30, far); c = mix(c * mix(vec3(.80, .95, 1.05), vec3(.10, .26, .50), deep), vec3(.002, .022, .062), clamp(.08 + deep * .62 - p.z * .3, 0., .72)); }   // light reaches the middle; the rim sinks into the blue
+  else if (uWorld == 1) c *= 1. - .75 * smoothstep(.10, .48, far);
+  else c *= 1. - .30 * smoothstep(.15, .5, far); c = mix(c, vec3(dot(c, vec3(.3, .59, .11))), uCalm); c *= uExp; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
+`;
+
+/** Lean of a plant standing at b on the tray (0..A, 0..1): gusts that travel over the field from the left, a tremble of its own, the big moment's gust, and what the dice did. */
+const WIND = `
+uniform float uT, uA, uCt, uWind, uGx, uGs; uniform sampler2D uLean;
+vec2 leanAt(vec2 b, float seed){
+  float gust = smoothstep(.38, .78, fbm3(vec2(b.x * 1.1 - uT * .30, b.y * 1.5 + uT * .06)));
+  vec2 D = vec2(.07 + .42 * gust, .05 * sin(uT * .8 + b.x * 4.)) * uWind;
+  D += vec2(sin(uT * 2.1 + seed * 40.), cos(uT * 1.7 + seed * 27.)) * (.025 + .05 * gust) * uWind;
+  D.x += .8 * uGs * exp(-pow((b.x - uGx) / .22, 2.));
+  D += textureLod(uLean, vec2(b.x / uA, b.y), 0.).rg * vec2(1., 1. / uCt);
+  return D * min(1., 1.25 / max(length(D), 1e-3));
+}`;
+
+export const PLANT_VS = `#version 300 es
+precision highp float;
+${GLSL_COMMON}
+${MOVE}
+${WIND}
+uniform float uSt;
+out vec3 vN; out vec3 vRest; out vec4 vC; out vec4 vU; out vec3 vTint; out float vMove; out float vStir;
+void main(){
+  vec4 lt = textureLod(uLean, vec2(iA.x / uA, iA.y * uCt), 0.); vStir = min(1., length(lt.xy) * .7 + length(lt.zw) * .12);
+  float loose = 1. - .45 * iB.w;
+  vec2 D = leanAt(vec2(iA.x, iA.y * uCt), iB.z) * loose;
+  vec3 n0, n; vRest = stand(vec2(0.), iB.y, n0); vec3 p = stand(D, iB.y, n);
+  vN = n; vC = vec4(aC.rgb * aC.rgb, aC.a); vU = aU; vTint = iC; vMove = aU.z * aU.z * uTall * iA.w * .62 * loose;
+  gl_Position = vec4(p.x / uA * 2. - 1., (p.y * uCt + p.z * uSt) * 2. - 1., clamp(p.y * uSt - p.z * uCt, -1., 2.) * .5 - .25, 1.);
+}`;
+export const PLANT_FS = `#version 300 es
+precision highp float;
+${GLSL_COMMON}
+${LIT}
+in vec3 vN; in vec3 vRest; in vec4 vC; in vec4 vU; in vec3 vTint; in float vStir; out vec4 o;
+void main(){
+  vec3 n = normalize(vN); if (dot(n, uV) < 0.) n = -n;
+  vec3 alb = vC.rgb * vTint;
+  float sun = sunlit(vRest) * uCloud, ao = skylit(vRest), thin = vC.a; if (sun > .001) sun *= veil(vRest.xy - uSun * vRest.z);
+  if (vU.w < .01) {                                   // bark and stone: grain, and growth on what faces up
+    vec2 g = vRest.xy + vRest.z * vec2(.7, -.6); float a = fbm3(g * 34.), b = fbm3(g * 95. + 4.);
+    n = normalize(n + vec3(a - .5, b - .5, 0.) * .9); alb *= .55 + a * .9 * (.6 + b * .8);
+    alb = mix(alb, uGrow * (.6 + b), smoothstep(.62, .8, n.z * .75 + a * .45) * .9);
+  }
+  vec3 glow = vec3(0.);
+  if (uWorld == 2) { glow = alb * thin * (.10 + 1.7 * vStir) * smoothstep(.45, 1., vU.x); thin = 0.; }
+  o = vec4(film(shade(alb, n, vRest, thin, vU.w, sun, ao) + glow, vRest), 1.);
+}`;
+export const GROUND_FS = `#version 300 es
+precision highp float;
+${GLSL_COMMON}
+${LIT}
+in vec2 vUv; out vec4 o;
+uniform vec3 uG0, uG1, uG2;
+void main(){
+  vec3 p = vec3(vUv.x * uA, vUv.y / uCt, 0.);
+  float m = fbm(p.xy * 26.), f = fbm3(p.xy * 90.);
+  vec3 alb = mix(mix(uG0, uG1, smoothstep(.3, .6, m)), uG2, smoothstep(.55, .85, f) * .7);
+  vec3 n = normalize(vec3((fbm3(p.xy * 60. + 3.) - .5) * 1.4, (fbm3(p.xy * 60. + 9.) - .5) * 1.4, 1.));
+  if (uWorld == 2) {                                   // sand in ripples
+    vec2 q = p.xy + vec2(vnoise(p.xy * 5.), vnoise(p.xy * 5. + 9.)) * .035; float w = q.x * 58. + q.y * 8.;
+    n = normalize(vec3(-cos(w) * .62, 0., 1.) + vec3(n.xy * .35, 0.)); alb *= .80 + .20 * sin(w);
+  }
+  o = vec4(film(shade(alb, n, p, 0., .05, sunlit(p) * uCloud * veil(p.xy), skylit(p)), p), 1.);
+}`;
+
+/** The light tier (weak devices): the plants are drawn once, with how far each point moves per unit of lean beside the picture, and every frame bends that instead of the geometry. */
+export const REACH_FS = `#version 300 es
+precision highp float;
+in float vMove; out vec4 o; void main(){ o = vec4(vMove * 4., 0., 0., 1.); }`;
+export const BEND_FS = `#version 300 es
+precision highp float;
+${GLSL_COMMON}
+${WIND}
+${VEIL}
+in vec2 vUv; out vec4 o; uniform sampler2D uPic, uReach; uniform float uCloud, uRefCloud;
+void main(){
+  vec2 p = vUv * vec2(uA, 1.), D = (leanAt(p, vnoise(p * 3.) * .3) * vec2(1., uCt) - vec2(.07 * uWind, 0.)) * .7, q = p;
+  vec2 e = min(vUv, 1. - vUv); D *= smoothstep(0., .05, min(e.x * uA, e.y));      // nothing to pull in from outside the picture
+  for (int i = 0; i < 3; i++) q = p - D * texture(uReach, q / vec2(uA, 1.)).r * .25;
+  vec3 c = texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).rgb;
+  if (uWorld > 0) c *= mix(1., veil(vec2(p.x, p.y / uCt)) / .85, uWorld == 2 ? .45 : .6);
+  o = vec4(c * (1. + (uCloud - uRefCloud) * .5), 1.);
+}`;
+
+/** What drifts in the air or the water: pollen and seeds, fireflies, marine snow. The dice stir it. */
+export const MOTE_VS = `#version 300 es
+precision highp float;
+${GLSL_COMMON}
+uniform float uA, uT, uPx; uniform highp int uWorld; uniform vec2 uRes; uniform sampler2D uLean; out vec2 vQ; out float vK;
+void main(){
+  float id = float(gl_InstanceID); vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.;
+  float a = hash11(id * 1.7 + 1.), b = hash11(id * 3.1 + 5.), c = hash11(id * 5.3 + 2.);
+  vec2 go = uWorld == 2 ? vec2(.012, -.010) : uWorld == 1 ? vec2(.006, .004) : vec2(.05, .008);
+  vec2 p = fract(vec2(a, b) + go * uT * (.5 + c) + vec2(sin(uT * (.3 + c * .4) + a * 30.), cos(uT * (.25 + a * .4) + b * 30.)) * .02);
+  vec4 l = textureLod(uLean, p, 0.); p += l.xy * vec2(1. / uA, 1.) * .05;
+  float stir = min(1., length(l.zw) * .12 + length(l.xy) * .4);
+  float blink = uWorld == 1 ? smoothstep(.35, 1., .5 + .5 * sin(uT * (.7 + c) + id * 2.4)) : .6 + .4 * sin(uT * (.5 + c) + id);
+  vK = blink * (uWorld == 2 ? .30 + .5 * c * c + stir : uWorld == 1 ? 1. : .55);
+  float s = (uWorld == 1 ? 15. : uWorld == 2 ? 2.2 + 5. * c * c * c : 2.6 + 2. * c) * uPx;
+  vQ = q; gl_Position = vec4(p * 2. - 1. + q * s * 2. / uRes, 0., 1.);
+}`;
+export const MOTE_FS = `#version 300 es
+precision highp float;
+in vec2 vQ; in float vK; out vec4 o; uniform vec3 uMote; uniform highp int uWorld;
+void main(){ float r = length(vQ); if (r > 1.) discard; float a = uWorld == 1 ? exp(-r * r * 90.) * 1.4 + pow(1. - r, 3.) * .28 : (1. - r) * (1. - r); o = vec4(uMote * a * vK, 0.); }`;
+
+/** Where a die stands it takes the light: a dark seat under it and a soft shadow away from the sun, laid over the plants. Multiplied into the picture. */
+export const SEAT_VS = `#version 300 es
+precision highp float;
+uniform vec3 uDie[8]; uniform float uA, uR; out vec2 vP; out float vK;
+void main(){ vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; vec3 d = uDie[gl_InstanceID]; vP = q * 2.6; vK = d.z; vec2 p = d.xy + vP * uR; gl_Position = vec4(p.x / uA * 2. - 1., p.y * 2. - 1., 0., 1.); }`;
+export const SEAT_FS = `#version 300 es
+precision highp float;
+in vec2 vP; in float vK; out vec4 o;
+float box(vec2 p, float r){ vec2 q = abs(p) - r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.); }
+void main(){
+  // lengths in half dice: the seat hugs the die, the shadow falls to the lower right and softens as it goes
+  float seat = smoothstep(.55, -.15, box(vP, .92)), fall = 0.;
+  for (int i = 0; i < 4; i++) { float k = float(i) / 3.; fall = max(fall, smoothstep(.22 + .34 * k, -.16, box(vP - vec2(.26, -.38) * (.5 + 1.5 * k), .84)) * (1. - .35 * k)); }
+  float s = max(seat * .74, fall * .70) * vK * smoothstep(2.6, 2., max(abs(vP.x), abs(vP.y)));
+  o = vec4(mix(vec3(1.), vec3(.10, .14, .20), s), 1.);
+}`;

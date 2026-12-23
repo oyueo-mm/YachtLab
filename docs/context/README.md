@@ -177,6 +177,7 @@
 - AI 모델·Effort 배정·사용량 정책(DEVOPS-4): [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md)
 - 전략 퍼즐 화면·정답 연출·결과 화면 개편(PUZZLE-UX-2): [PUZZLE-UX-2](../operations/PUZZLE-UX-2.md)
 - 자연 보드 생물 3차(NATURE-CREATURES-3): [NATURE-CREATURES-3](../design/NATURE-CREATURES-3.md)
+- 자연 보드 실시간 3D 배경(NATURE-WORLD-1): [NATURE-WORLD-1](../design/NATURE-WORLD-1.md)
 - 전 화면 디자인 점검·연구실 비교 후보(DESIGN-REVIEW-1): [DESIGN-REVIEW-1](../design/DESIGN-REVIEW-1.md)
 - UI 품질 영구 정책·레이아웃 자동 검증(VISUAL-QA-1): [UI-QUALITY-POLICY](../operations/UI-QUALITY-POLICY.md)
 
