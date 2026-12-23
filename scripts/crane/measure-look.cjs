@@ -20,6 +20,7 @@ async function one(b, look) {
   await page.addStyleTag({ content: "nav,header,.tabs{position:static !important}" });
   if (Q !== "high") await lab.locator("button[aria-pressed]", { hasText: Q === "low" ? /낮음/ : /표준/ }).first().click();
   await page.evaluate(() => { window.__e0 = window.__crane; });
+  if (look === "next") await page.waitForTimeout(+(process.env.PRELOAD_WAIT || 6000)); // the candidate files are fetched when the browser is idle
   const t0 = Date.now();
   await lab.locator(`button[data-look=${look}]`).click();
   if (look === "next") await page.waitForFunction(() => window.__crane && window.__crane !== window.__e0, null, { timeout: 120000 });

@@ -61,7 +61,7 @@ fs.mkdirSync(outDir, { recursive: true });
       const r = await bb();
       if (v === "A") { await page.mouse.click(r.x + r.width / 2, r.y + r.height * 0.42); await run(4.5); }
       if (v === "B") { await page.getByRole("button", { name: "뽑기 시작" }).click(); await run(6.5); await page.getByRole("button", { name: "모두 열기" }).click(); await run(4.5); }
-      if (v === "C") { await page.mouse.click(r.x + r.width * 0.5, r.y + r.height * 0.55); await run(1.4); await page.getByRole("button", { name: "모두 열기" }).click(); await run(4.5); }
+      if (v === "C") { await run(1.4); await page.getByRole("button", { name: "모두 열기" }).click(); await run(4.5); }
     }
   }
   const log = await page.evaluate(() => window.__craneAudio?.log ?? []);
