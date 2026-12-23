@@ -13,8 +13,8 @@ import { HELL_FLOOR_BODY } from "./hell-floor";
  */
 type Preset = "pc" | "phone";
 const PRESETS: Record<Preset, { w: number; h: number; k: number; z: number; y: number; ly: number; fov: number }> = {
-  pc: { w: 960, h: 300, k: 0.14, z: 11, y: -2.6, ly: 4.2, fov: 46 },
-  phone: { w: 360, h: 380, k: 0.14, z: 11, y: -2.6, ly: 4.4, fov: 60 },
+  pc: { w: 960, h: 300, k: 0.14, z: 11, y: -2.9, ly: 8.4, fov: 54 },
+  phone: { w: 360, h: 380, k: 0.14, z: 11, y: -2.9, ly: 8, fov: 64 },
 };
 const DICE = [0, 1, 2, 3, 4];
 const REST: [number, number][] = [[0.2, 0.3], [0.4, 0.62], [0.62, 0.36], [0.8, 0.7], [0.3, 0.8]];
@@ -46,7 +46,7 @@ export default function HellSpaceLab() {
     const cam = new THREE.PerspectiveCamera(P.fov, w / h, 0.1, 400);
     cam.position.set(W / 2, 2.4, H + 7); cam.lookAt(W / 2, P.ly, -12); cam.updateProjectionMatrix();
     const comp = new Composite(DICE_GLSL + HELL_FLOOR_BODY, true, 4);
-    comp.resize(w * dpr, h * dpr, W, H); comp.u.uExp.value = 0.4;
+    comp.resize(w * dpr, h * dpr, W, H); comp.u.uExp.value = 0.45; comp.u.uBloomK.value = 0.6;
     const camLocal = new THREE.Vector3();
     let t = 3.2, last = performance.now(), frames = 0, acc = 0, worst = 0, tick0 = last;
 
