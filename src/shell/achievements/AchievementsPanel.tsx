@@ -191,7 +191,6 @@ export function AchievementsPanel({ snap, server }: { snap: Snapshot; server: st
             })}
           </ol>
           {error && <p className="error-message" role="alert">{error}</p>}
-          {summary.earned > 0 && pins.length === 0 && <p className="ach-fine">{tr("달성한 업적의 별을 누르면 프로필에 대표로 보여요.")}</p>}
         </div>
       </section>
 

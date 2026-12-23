@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { DESIGN_C, DESIGN_SCREENS, designSlot, parseDesign } from "../src/design/variant";
+import { DESIGN_SCREENS, designSlot, parseDesign } from "../src/design/variant";
 import { VIEWS, sideUrl } from "../src/lab/design-views";
 import { EXAMPLES } from "../src/design/examples";
 import { summarize } from "../src/match-result/model";
@@ -19,33 +19,24 @@ describe("DESIGN-REVIEW-1 comparison pages", () => {
     expect(themes.map((t) => t.theme).sort()).toEqual(readdirSync("art-packs", { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort());
     for (const t of themes) { expect(t.reason).not.toBe(""); if (t.pick) expect(existsSync(`art-packs/${t.theme}/${t.pick}`), `${t.theme}/${t.pick}`).toBe(true); }
   });
-  it("turns on only known screens; `current` is an isolated page with the live design", () => {
+  it("turns on only known candidates; `current` is an isolated page with the live design", () => {
     expect(parseDesign("", true)).toEqual({ frame: false, on: [] });
     expect(parseDesign("?design=current", true)).toEqual({ frame: true, on: [] });
-    expect(parseDesign("?design=table,home,nope", true)).toEqual({ frame: true, on: ["home", "table"] });
+    expect(parseDesign("?design=guide,tutorial,home,nope", true)).toEqual({ frame: true, on: ["tutorial", "guide"] });
   });
-  it("every rule of a candidate sheet is scoped to its own screen, so a loaded sheet cannot change another one", () => {
-    // the rules lesson keeps its own candidate sheets (src/play)
-    for (const screen of DESIGN_SCREENS.filter((s) => s !== "tutorial")) {
-      const css = readFileSync(`src/design/${screen}.css`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]*\{/g, "").replace(/\{[^{}]*\}/g, "\n");
-      const scope = screen === "home" ? /home-next|\.hn-/ : new RegExp(`data-design~="${screen}"`);
-      for (const line of css.split("\n").map((l) => l.trim()).filter((l) => l && l !== "}")) expect(line, screen).toMatch(scope);
-    }
-  });
-  it("every rule of the redesign is scoped to a word of the redesign", () => {
-    for (const file of readdirSync("src/design/c").filter((f) => f.endsWith(".css") && f !== "index.css")) {
-      const css = readFileSync(`src/design/c/${file}`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@(media|container)[^{]*\{/g, "").replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "").replace(/\{[^{}]*\}/g, "\n");
-      for (const line of css.split("\n").map((l) => l.trim()).filter((l) => l && l !== "}")) expect(line, file).toMatch(/data-design(~|\*)="c-/);
-    }
+  it("the adopted sheets no longer depend on the comparison attribute", () => {
+    for (const file of readdirSync("src/design").filter((f) => f.endsWith(".css") && f !== "guide.css")) expect(readFileSync(`src/design/${file}`, "utf8"), file).not.toContain("data-design");
   });
   it("the comparison list: every side names a known screen, and the frames open together never share storage", () => {
-    const words: string[] = [...DESIGN_SCREENS, ...DESIGN_C];
+    const words: string[] = [...DESIGN_SCREENS];
     expect(new Set(VIEWS.map((v) => v.id)).size).toBe(VIEWS.length);
-    for (const v of VIEWS) for (const word of [v.b, v.c].flatMap((w) => w?.split(",") ?? [])) expect(words).toContain(word);
-    const url = (side: "a" | "b" | "c", slot: string) => new URL(sideUrl("/", VIEWS[0], side, { slot })!, "http://x");
+    for (const v of VIEWS) for (const word of v.b?.split(",") ?? []) expect(words).toContain(word);
+    const lesson = VIEWS.find((v) => v.id === "tutorial")!;
+    const url = (side: "a" | "b", slot: string) => new URL(sideUrl("/", lesson, side, { slot })!, "http://x");
     expect(url("a", "1").searchParams.get("design")).toBe("current");
-    expect(parseDesign(url("c", "3").search, true).on).toEqual(["c-home"]);
-    expect([designSlot("?slot=4", []), designSlot("?slot=99", []), designSlot("", ["home"]), designSlot("", ["c-home"])]).toEqual([4, 1, 2, 3]);
+    expect(parseDesign(url("b", "2").search, true).on).toEqual(["tutorial"]);
+    expect(sideUrl("/", VIEWS[0], "b")).toBeNull();
+    expect([designSlot("?slot=4", []), designSlot("?slot=99", []), designSlot("", ["tutorial"]), designSlot("", ["c-tutorial"])]).toEqual([4, 1, 2, 3]);
   });
   it("the example records are real ones: every card adds up to its score", () => {
     const list = exampleRecords(Date.UTC(2026, 11, 22));
@@ -66,6 +57,10 @@ describe("DESIGN-REVIEW-1 comparison pages", () => {
     expect(readdirSync("src/design/art")).toEqual(["home-dice.webp"]);
     expect(existsSync("src/design/candidates.ts")).toBe(true);
     expect(readFileSync("src/main.tsx", "utf8")).toContain('await import("./design/candidates")');
+  });
+  it("the example server reports every switch the home needs, so no entry of the live home is missing from the lab", () => {
+    expect(exampleAnswer("/api/features")).toMatchObject({ quickMatch: true, economy: true, retention: true, daily: true, publicSpectate: true });
+    expect(exampleAnswer("/api/me/rewards")).toMatchObject({ status: { attendance: { claimedToday: false } } });
   });
   it("the example member uses real catalogue items and knows no purchase or match route", () => {
     const ids = new Set(ITEMS.map((i) => i.id));

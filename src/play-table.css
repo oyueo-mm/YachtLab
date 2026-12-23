@@ -12,105 +12,6 @@
   padding-top: 24px;
   padding-bottom: 48px;
 }
-.lobby.lobby-v3 {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  width: 100%;
-}
-.lobby-hero {
-  text-align: center;
-}
-.lobby-dice {
-  display: inline-flex;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-.lobby-dice svg {
-  width: 40px;
-  height: 40px;
-  color: var(--ink);
-}
-.lobby-dice svg:first-child {
-  transform: rotate(-10deg);
-}
-.lobby-dice svg:last-child {
-  transform: rotate(8deg) translateY(4px);
-}
-.lobby-hero h1 {
-  margin: 0;
-  font-size: clamp(26px, 4.6vw, 40px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-.lobby-hero p {
-  margin: 10px 0 0;
-  font-size: 16px;
-  color: var(--muted);
-}
-.lobby-v3 .lobby-modes {
-  display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: none;
-  gap: 12px;
-}
-.lobby-v3 .mode-card {
-  min-height: 0;
-}
-.lobby-v3 .mode-main {
-  min-height: 132px;
-  padding: 26px 24px;
-  background: var(--tray);
-  border-color: var(--tray);
-  color: #fff;
-  box-shadow: none;
-}
-.lobby-v3 .mode-main .mode-icon {
-  background: var(--red);
-  color: #fff;
-}
-.lobby-v3 .mode-main .mode-text strong {
-  font-size: 26px;
-}
-.lobby-v3 .mode-main .mode-text span {
-  color: #c9c9c9;
-}
-.lobby-v3 .mode-main .mode-cta {
-  display: inline-flex;
-}
-.lobby-v3 .mode-sub {
-  min-height: 76px;
-  padding: 16px 20px;
-  align-items: center;
-  background: #fff;
-  border: 1px solid var(--line);
-  color: var(--ink);
-}
-.lobby-v3 .mode-sub .mode-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--soft);
-  color: var(--ink);
-}
-.lobby-v3 .mode-sub .mode-arrow {
-  margin-left: auto;
-}
-.lobby-v3 .mode-sub .mode-text strong {
-  font-size: 17px;
-  color: var(--ink);
-}
-.lobby-v3 .mode-sub .mode-text span {
-  font-size: 13px;
-}
-.lobby-v3 .mode-sub .mode-badge {
-  position: static;
-  flex: none;
-  background: var(--soft);
-  border-color: var(--line);
-  color: var(--muted);
-}
 
 /* ---------- physical dice table ---------- */
 .game-board > .physical-dice,
@@ -343,42 +244,8 @@
     min-height: calc(100dvh - 54px);
     padding: 16px 16px 40px;
   }
-  .lobby.lobby-v3 {
-    gap: 22px;
-  }
-  .lobby-v3 .mode-main {
-    min-height: 116px;
-    padding: 20px 18px;
-  }
-  .lobby-v3 .mode-main .mode-text strong {
-    font-size: 22px;
-  }
   /* The main call to action stays visible on phones too (same priority as desktop). */
-  .lobby-v3 .mode-main {
-    flex-wrap: wrap;
-  }
-  .lobby-v3 .mode-main .mode-cta {
-    display: inline-flex;
-    width: 100%;
-    justify-content: center;
-    min-height: 46px;
-  }
   .physical-dice {
     min-height: 290px;
   }
 }
-/* Online (main) card: content centred like the other cards. */
-.lobby-v3 .mode-main {
-  align-items: center;
-}
-/* NEXT-1 1-F: quick match straight from home (the online card still opens the full online menu). */
-.lobby-v3 .lobby-quick { display: flex; margin-top: -4px; }
-.lobby-v3 .lobby-quick-button {
-  display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px;
-  min-height: 52px; padding: 12px 18px; border-radius: 14px;
-  /* Outlined so it does not read as a second copy of the online card's red call to action. */
-  background: #fff; color: var(--red-deep, #b3261e); border: 1.5px solid var(--red, #d7352f); font-size: 16px; font-weight: 700;
-}
-.lobby-v3 .lobby-quick-button:hover:enabled { background: #fff5f3; }
-.lobby-v3 .lobby-quick-button.active { background: #fff5f3; border-color: var(--line, #e6e1df); }
-.lobby-v3 .lobby-quick-button:focus-visible { outline: 3px solid var(--ink, #1d1a19); outline-offset: 2px; }

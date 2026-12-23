@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain ESM module
 import * as lib from "../scripts/seo/seo-lib.mjs";
 // @ts-expect-error plain ESM module
-import { assetsOf, pruneHistory } from "../scripts/seo/retain-assets.mjs";
+import { assetsOf, pruneHistory, retain } from "../scripts/seo/retain-assets.mjs";
 // @ts-expect-error plain ESM build script
 import { LEDGER_FILE, sitemapSources } from "../scripts/seo/build-pages.mjs";
 
@@ -256,6 +256,60 @@ describe("asset retention", () => {
     const g = (build: string, at: string) => ({ build, at, files: [] });
     const history = [g("e", "2026-12-30T00:00:00Z"), g("d", "2026-12-01T00:00:00Z"), g("d", "2026-12-01T00:00:00Z"), g("c", "2026-11-30T00:00:00Z"), g("b", "2026-11-01T00:00:00Z")];
     expect(pruneHistory(history, now).map((x: { build: string }) => x.build)).toEqual(["e", "d", "c"]);
+  });
+
+  /** A new build, an earlier build on disk and a live site whose history also names `extra`. Returns the asset requests the site received. */
+  const setup = (extra: string[] = []) => {
+    const root = mkdtempSync(join(tmpdir(), "retain-"));
+    const [dist, from] = [join(root, "dist"), join(root, "from")];
+    for (const d of [dist, from]) mkdirSync(join(d, "assets"), { recursive: true });
+    writeFileSync(join(root, "secret.txt"), "outside");
+    writeFileSync(join(dist, "version.json"), '{"build":"new"}');
+    writeFileSync(join(dist, "sw.js"), 'const ASSETS = ["assets/same-1.js","assets/new-1.js"];\n');
+    writeFileSync(join(dist, "index.html"), "");
+    for (const f of ["same-1.js", "new-1.js"]) writeFileSync(join(dist, "assets", f), "new build");
+    writeFileSync(join(from, "assets/old-1.js"), "from disk");
+    writeFileSync(join(from, "assets/old-2.wasm"), Buffer.from([0, 255, 128]));
+    const old = ["assets/same-1.js", "assets/old-1.js", "assets/old-2.wasm", "assets/old-3.js"];
+    const asked: string[] = [];
+    const fetchImpl = async (input: string) => {
+      const path = String(input).slice(SITE.length).split("?")[0];
+      if (path === "version.json") return new Response('{"build":"live"}');
+      if (path === "sw.js") return new Response(`const ASSETS = ${JSON.stringify(old)};\n`);
+      if (path === "asset-history.json") return new Response(JSON.stringify({ generations: [{ build: "live", at: "2026-12-22T00:00:00Z", files: [...old, ...extra] }] }));
+      if (path === "") return new Response("<html></html>");
+      asked.push(path);
+      return path === "assets/gone-1.js" ? new Response("", { status: 404 }) : new Response("from site");
+    };
+    const run = (opts = {}) => retain(dist, { site: SITE, now: new Date("2026-12-23T00:00:00Z"), fetchImpl, log: () => {}, ...opts });
+    return { root, dist, from, asked, run };
+  };
+  it("takes the earlier files from the last verified build and asks the site only for the rest", async () => {
+    const s = setup();
+    expect(await s.run({ from: s.from })).toMatchObject({ kept: 1, copied: 3, local: 2, missing: [] });
+    expect(s.asked).toEqual(["assets/old-3.js"]);
+    expect(readFileSync(join(s.dist, "assets/old-1.js"), "utf8")).toBe("from disk");
+    expect([...readFileSync(join(s.dist, "assets/old-2.wasm"))]).toEqual([0, 255, 128]);
+    expect(readFileSync(join(s.dist, "assets/same-1.js"), "utf8")).toBe("new build");
+    const history = JSON.parse(readFileSync(join(s.dist, "asset-history.json"), "utf8"));
+    expect(history.generations.map((g: { build: string }) => g.build)).toEqual(["new", "live"]);
+    expect(history.generations[1].files).toHaveLength(4);
+  });
+  it("still works without the earlier build, or when its folder does not exist", async () => {
+    for (const from of [undefined, "/nonexistent/site"]) {
+      const s = setup();
+      expect(await s.run({ from })).toMatchObject({ copied: 3, local: 0, missing: [] });
+      expect(s.asked).toEqual(["assets/old-1.js", "assets/old-2.wasm", "assets/old-3.js"]);
+    }
+  });
+  it("never reads or writes outside assets/, whatever the live history says", async () => {
+    const s = setup(["assets/../../secret.txt", "../secret.txt", "assets/sub/x.js", "assets/.hidden", "assets/gone-1.js"]);
+    const out = await s.run({ from: s.from });
+    expect(out.copied).toBe(3);
+    expect(out.missing).toEqual(["assets/../../secret.txt", "../secret.txt", "assets/sub/x.js", "assets/.hidden", "assets/gone-1.js"]);
+    expect(s.asked).toEqual(["assets/old-3.js", "assets/gone-1.js"]);
+    expect(readFileSync(join(s.root, "secret.txt"), "utf8")).toBe("outside");
+    expect(existsSync(join(s.dist, "assets/sub"))).toBe(false);
   });
 });
 
