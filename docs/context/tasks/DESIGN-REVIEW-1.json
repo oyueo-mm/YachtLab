@@ -12,21 +12,21 @@
     828,
     829,
     832,
-    834
+    834,
+    837
   ],
-  "last_success_step": "#832 병합, 관리자 콘솔 B안 #834 검증 중, 최종 B안 보완(폰 상점 카테고리, 3~4인 그래프) 완료",
+  "last_success_step": "최종 B안을 이용자 화면 전체에 적용(D-1684), 후보 코드와 뺀 문구 삭제",
   "tests": [
     {
-      "name": "tests/ui/lab-frame.spec.ts desktop 32 + mobile 32",
+      "name": "vitest 전체, 영향 Playwright(desktop·mobile) 로컬",
       "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "#834 병합 뒤 수동 Worker 승인과 운영 확인",
-    "최종 B안 PR 독립 검증·병합·배포",
-    "OWNER의 최종 B안 확인과 피드백",
-    "이용자 화면 채택 PR(실기기·복합 장착 성능 측정 포함, 나머지 후보와 숨긴 문구 삭제)"
+    "채택 PR 독립 검증·병합·배포",
+    "배포 뒤 기술 확인",
+    "실기기 프레임·복합 장착 성능(에뮬레이션만 측정)"
   ],
   "decisions": [
     {
@@ -64,6 +64,10 @@
     {
       "what": "관리자 콘솔은 B안 채택·운영 적용(D-1683), 이용자 화면은 연구실 확인 뒤 결정. 폰 상점 카테고리는 두 줄에 모두 보이고 3명 이상 결과 그래프는 참가자별 선(최대 네 개)",
       "why": "OWNER 12-22 22:18Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe4M4gCBS6c2HuaujXNattrE"
+    },
+    {
+      "what": "이용자 화면 전체에 최종 B안 채택·운영 적용, 홈에 출석·오늘의 요트·업적을 첫 화면에 배치(D-1684)",
+      "why": "OWNER 12-23 09:13Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeJKqufm3t5KAZj9Rpi9Tfib"
     }
   ],
   "approvals": [],
@@ -79,10 +83,10 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-22T23:50:00Z",
+  "updated_at": "2026-12-23T10:20:00Z",
   "next_steps": [
     "독립 검증 요청",
-    "OWNER에게 화면별 달라진 점 안내"
+    "병합·배포 뒤 라이브 빌드 확인"
   ],
   "head": null
 }

@@ -6,8 +6,7 @@ import ShopRail from "./ShopRail";
 import DrawPanel from "./DrawPanel";
 import { DrawOddsCard } from "./draw/DrawOddsViews";
 import { COLLECTIONS, collectionProgress, collectionsOf, synergyOf } from "../economy/live/collections";
-import { designOn } from "../design/variant";
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Award, Backpack, Check, CircleHelp, Coins, Compass, Dices, Gem, Grid2x2, MessageCircle, MessageSquareText, Signature, Smile, UserRound, RotateCcw, Star, Search, SlidersHorizontal, Sparkles, Store, Trash2, X } from "lucide-react";
 import { Coach, useCoach, type CoachStep } from "../ui/Coach";
 import { INVENTORY_STEPS } from "../ui/feature-guides";
@@ -58,8 +57,6 @@ import { live } from "../i18n/live";
 type Go = (r: Route) => void;
 
 /** DESIGN-REVIEW-1: shop of candidate C, only on a comparison page of the admin lab. */
-const ShopC = designOn("c-shop") ? lazy(() => import("../design/c/ShopC")) : null;
-const LockerC = designOn("c-inventory") ? lazy(() => import("../design/c/LockerC")) : null;
 
 export function useEconomy(server: string | null) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
@@ -459,8 +456,6 @@ export function ItemsPage({ server, go, route }: { server: string | null; go: Go
     go(to);
   };
   const clearIntent = () => setIntent(null);
-  if (ShopC && route === "shop") return economyState.snap ? <Suspense fallback={null}><ShopC snapshot={economyState.snap} navigate={go} /></Suspense> : null;
-  if (LockerC && route === "inventory") return economyState.snap ? <Suspense fallback={null}><LockerC snapshot={economyState.snap} navigate={go} /></Suspense> : null;
   return <section className={"econ-page items-hub hub-" + route} data-preview-motion={motion === "full" ? "full" : "static"} aria-labelledby="items-title">
     <div className="items-head">
       <h1 id="items-title">{HUB_TITLE[route]}</h1>
@@ -1318,8 +1313,8 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
             </div>
             <div className="inv-panels">
               <section className="inv-presets" aria-labelledby="inv-presets-title">
-                <h2 id="inv-presets-title">{tr("장착 프리셋")} <small>{tr("이 기기에만 저장 · 계정 동기화 없음")}</small></h2>
-                {presets.length === 0 ? <p className="econ-note">{tr("지금 장착 조합을 이름을 붙여 저장해 두고 한 번에 불러올 수 있어요.")}</p> : (
+                <h2 id="inv-presets-title">{tr("장착 프리셋")}</h2>
+                {presets.length > 0 && (
                   <ul className="preset-list">
                     {presets.map((p) => {
                       const pd = itemById(p.loadout.dice), pb = itemById(p.loadout.board);

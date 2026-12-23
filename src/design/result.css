@@ -1,129 +1,129 @@
 /* DESIGN-REVIEW-1 result candidate: the score is the picture. Same content; one shared stage instead of a card per player. */
-[data-design~="result"] .a3-result-dialog { border: 0; border-radius: 26px; }
-[data-design~="result"] .a3-result { gap: 14px; }
-[data-design~="result"] .a3-result-head h2 { font-size: clamp(30px, 8vw, 40px); font-weight: 850; letter-spacing: -.035em; }
-[data-design~="result"] .a3-result-dialog[data-tone="win"] { background: radial-gradient(120% 260px at 50% 0, #ffe9b8 0%, #ffe9b800 100%), #fff; }
+:root .a3-result-dialog { border: 0; border-radius: 26px; }
+:root .a3-result { gap: 14px; }
+:root .a3-result-head h2 { font-size: clamp(30px, 8vw, 40px); font-weight: 850; letter-spacing: -.035em; }
+:root .a3-result-dialog[data-tone="win"] { background: radial-gradient(120% 260px at 50% 0, #ffe9b8 0%, #ffe9b800 100%), #fff; }
 
-[data-design~="result"] .a3-standings { gap: 0; border-radius: 20px; background: #f6f4f2; overflow: hidden auto; }
-[data-design~="result"] .a3-standings li { position: relative; padding: 18px 12px 16px; border: 0; border-radius: 0; background: none; gap: 2px; grid-template-rows: none; align-content: start; }
-[data-design~="result"] .a3-standings li.you { box-shadow: none; }
-[data-design~="result"] .a3-card-head { gap: 0; margin-bottom: 6px; }
-[data-design~="result"] .a3-avatar { width: 44px; height: 44px; background: #fff; font-size: 17px; box-shadow: 0 1px 3px #17101026; }
-[data-design~="result"] li.you .a3-avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--a3-accent); }
-[data-design~="result"] .a3-rank { order: 2; width: 22px; height: 22px; margin: 24px 0 0 -14px; z-index: 1; background: #8c847f; color: #fff; font-size: 12px; box-shadow: 0 0 0 2px #f6f4f2; }
-[data-design~="result"] .a3-name b { font-size: 14px; font-weight: 650; }
-[data-design~="result"] .a3-score { margin-top: 2px; font-size: 46px; font-weight: 850; line-height: 1.05; letter-spacing: -.045em; color: #7b736e; }
-[data-design~="result"] .a3-score small { font-size: 14px; letter-spacing: 0; }
-[data-design~="result"] li.winner .a3-score { color: var(--ink); }
-[data-design~="result"] .a3-standings.duel li.winner { background: #fff3d3; }
-[data-design~="result"] .a3-standings.multi .a3-score { font-size: 34px; }
-[data-design~="result"] .a3-standings.solo { max-width: none; }
-[data-design~="result"] .a3-standings.solo .a3-score { font-size: 60px; }
+:root .a3-standings { gap: 0; border-radius: 20px; background: #f6f4f2; overflow: hidden auto; }
+:root .a3-standings li { position: relative; padding: 18px 12px 16px; border: 0; border-radius: 0; background: none; gap: 2px; grid-template-rows: none; align-content: start; }
+:root .a3-standings li.you { box-shadow: none; }
+:root .a3-card-head { gap: 0; margin-bottom: 6px; }
+:root .a3-avatar { width: 44px; height: 44px; background: #fff; font-size: 17px; box-shadow: 0 1px 3px #17101026; }
+:root li.you .a3-avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--a3-accent); }
+:root .a3-rank { order: 2; width: 22px; height: 22px; margin: 24px 0 0 -14px; z-index: 1; background: #8c847f; color: #fff; font-size: 12px; box-shadow: 0 0 0 2px #f6f4f2; }
+:root .a3-name b { font-size: 14px; font-weight: 650; }
+:root .a3-score { margin-top: 2px; font-size: 46px; font-weight: 850; line-height: 1.05; letter-spacing: -.045em; color: #7b736e; }
+:root .a3-score small { font-size: 14px; letter-spacing: 0; }
+:root li.winner .a3-score { color: var(--ink); }
+:root .a3-standings.duel li.winner { background: #fff3d3; }
+:root .a3-standings.multi .a3-score { font-size: 34px; }
+:root .a3-standings.solo { max-width: none; }
+:root .a3-standings.solo .a3-score { font-size: 60px; }
 
-[data-design~="result"] .a3-review-metrics { margin-top: 10px; padding: 0; border: 0; gap: 2px; width: auto; min-width: 118px; }
-[data-design~="result"] .a3-review-metric { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
-[data-design~="result"] .a3-review-metric dt { font-size: 13px; }
-[data-design~="result"] .a3-review-metric dd { min-height: 0; font-size: 15px; font-weight: 750; }
+:root .a3-review-metrics { margin-top: 10px; padding: 0; border: 0; gap: 2px; width: auto; min-width: 118px; }
+:root .a3-review-metric { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+:root .a3-review-metric dt { font-size: 13px; }
+:root .a3-review-metric dd { min-height: 0; font-size: 15px; font-weight: 750; }
 /* While the analysis runs there is nothing to show, so there is no hollow half of a card either. */
-[data-design~="result"] .a3-review-metrics[data-state="pending"] { display: none; }
+:root .a3-review-metrics[data-state="pending"] { display: none; }
 
-[data-design~="result"] .a3-rewards { padding: 14px 16px; border-radius: 16px; background: #f6f4f2; }
-[data-design~="result"] .a3-highlights li { padding: 6px 12px; font-size: 13.5px; }
+:root .a3-rewards { padding: 14px 16px; border-radius: 16px; background: #f6f4f2; }
+:root .a3-highlights li { padding: 6px 12px; font-size: 13.5px; }
 
 /* One main action across the full width; then leaving and the review side by side; sharing is quiet text. */
-[data-design~="result"] .a3-result { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-[data-design~="result"] .a3-result > :not(.a3-actions) { grid-column: 1 / -1; }
-[data-design~="result"] .a3-meta { justify-self: center; }
-[data-design~="result"] .a3-actions { display: contents; }
-[data-design~="result"] .a3-actions button { justify-content: center; width: 100%; min-height: 50px; margin: 0; }
-[data-design~="result"] .a3-main-actions :is(.primary, .rematch) { grid-column: 1 / -1; order: 1; }
-[data-design~="result"] .a3-main-actions .primary { min-height: 58px; border-radius: 16px; font-size: 17px; font-weight: 800; }
-[data-design~="result"] .a3-main-actions .secondary { order: 2; }
-[data-design~="result"] .a3-review-actions > * { order: 3; }
-[data-design~="result"] .a3-review-actions > :first-child { order: 2; }
-[data-design~="result"] .a3-more-actions > * { order: 4; }
-[data-design~="result"] .a3-actions .secondary { border-color: transparent; border-radius: 14px; background: #f1eeeb; font-weight: 700; }
-[data-design~="result"] :is(.a3-more-actions .secondary, .a3-review-actions > .secondary:not(:first-child), .a3-review-actions > :not(:first-child) .secondary) { min-height: 44px; margin-top: -6px; background: none; color: #6d6661; }
+:root .a3-result { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:root .a3-result > :not(.a3-actions) { grid-column: 1 / -1; }
+:root .a3-meta { justify-self: center; }
+:root .a3-actions { display: contents; }
+:root .a3-actions button { justify-content: center; width: 100%; min-height: 50px; margin: 0; }
+:root .a3-main-actions :is(.primary, .rematch) { grid-column: 1 / -1; order: 1; }
+:root .a3-main-actions .primary { min-height: 58px; border-radius: 16px; font-size: 17px; font-weight: 800; }
+:root .a3-main-actions .secondary { order: 2; }
+:root .a3-review-actions > * { order: 3; }
+:root .a3-review-actions > :first-child { order: 2; }
+:root .a3-more-actions > * { order: 4; }
+:root .a3-actions .secondary { border-color: transparent; border-radius: 14px; background: #f1eeeb; font-weight: 700; }
+:root :is(.a3-more-actions .secondary, .a3-review-actions > .secondary:not(:first-child), .a3-review-actions > :not(:first-child) .secondary) { min-height: 44px; margin-top: -6px; background: none; color: #6d6661; }
 
 /* Scores and how they came about are one block. */
-[data-design~="result"] .a3-scores { display: grid; gap: 10px; min-width: 0; align-content: start; }
-[data-design~="result"] .a3-scores > .a3-standings { max-height: none; }
+:root .a3-scores { display: grid; gap: 10px; min-width: 0; align-content: start; }
+:root .a3-scores > .a3-standings { max-height: none; }
 
 /* Wide screens and a phone on its side: the scores and the match on the left, everything else beside them, so nothing is behind an inner scroll. */
 @media (min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
-  [data-design~="result"] .a3-result-dialog { width: min(920px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 12px); }
-  [data-design~="result"] .a3-result { grid-template-columns: minmax(0, 1.05fr) minmax(0, .5fr) minmax(0, .5fr); grid-auto-rows: auto; gap: 8px 10px; padding: 14px 16px; align-content: start; }
-  [data-design~="result"] .a3-result > :not(.a3-actions) { grid-column: 2 / -1; }
-  [data-design~="result"] .a3-result > .a3-scores { grid-column: 1; grid-row: 1 / span 9; align-self: stretch; grid-template-rows: 1fr auto; align-content: stretch; }
-  [data-design~="result"] .a3-result-head h2 { margin-top: 0; font-size: 28px; }
-  [data-design~="result"] .a3-result-icon { display: none; }
-  [data-design~="result"] .a3-standings li { padding: 14px 8px; align-content: center; }
+  :root .a3-result-dialog { width: min(920px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 12px); }
+  :root .a3-result { grid-template-columns: minmax(0, 1.05fr) minmax(0, .5fr) minmax(0, .5fr); grid-auto-rows: auto; gap: 8px 10px; padding: 14px 16px; align-content: start; }
+  :root .a3-result > :not(.a3-actions) { grid-column: 2 / -1; }
+  :root .a3-result > .a3-scores { grid-column: 1; grid-row: 1 / span 9; align-self: stretch; grid-template-rows: 1fr auto; align-content: stretch; }
+  :root .a3-result-head h2 { margin-top: 0; font-size: 28px; }
+  :root .a3-result-icon { display: none; }
+  :root .a3-standings li { padding: 14px 8px; align-content: center; }
 
-  [data-design~="result"] .a3-standings.multi .a3-avatar { width: 34px; height: 34px; }
-  [data-design~="result"] .a3-standings.multi .a3-score { font-size: 28px; }
+  :root .a3-standings.multi .a3-avatar { width: 34px; height: 34px; }
+  :root .a3-standings.multi .a3-score { font-size: 28px; }
 
-  [data-design~="result"] .a3-main-actions :is(.primary, .rematch) { grid-column: 2 / -1; }
-  [data-design~="result"] .a3-actions button { min-height: 44px; }
-  [data-design~="result"] .a3-main-actions .primary { min-height: 48px; }
-  [data-design~="result"] .a3-actions .secondary { padding-inline: 6px; font-size: 14px; }
-  [data-design~="result"] .a3-result-close { right: 2px; top: 2px; }
+  :root .a3-main-actions :is(.primary, .rematch) { grid-column: 2 / -1; }
+  :root .a3-actions button { min-height: 44px; }
+  :root .a3-main-actions .primary { min-height: 48px; }
+  :root .a3-actions .secondary { padding-inline: 6px; font-size: 14px; }
+  :root .a3-result-close { right: 2px; top: 2px; }
 }
 
 /* Loss and draw have their own light, as the win has: a cool one, and an even one with both scores in full ink. */
-[data-design~="result"] .a3-result-dialog[data-tone="lose"] { background: radial-gradient(120% 260px at 50% 0, #dfe5ec 0%, #dfe5ec00 100%), #fff; }
-[data-design~="result"] .a3-result-dialog[data-tone="lose"] .a3-result-head h2 { color: #2b3440; }
-[data-design~="result"] .a3-result-dialog[data-tone="lose"] .a3-standings li.you .a3-score { color: var(--ink); }
-[data-design~="result"] .a3-result-dialog[data-kind="draw"] { background: radial-gradient(120% 260px at 50% 0, #d9e8fb 0%, #d9e8fb00 100%), #fff; }
-[data-design~="result"] .a3-result-dialog[data-kind="draw"] .a3-standings.duel li.winner { background: none; }
+:root .a3-result-dialog[data-tone="lose"] { background: radial-gradient(120% 260px at 50% 0, #dfe5ec 0%, #dfe5ec00 100%), #fff; }
+:root .a3-result-dialog[data-tone="lose"] .a3-result-head h2 { color: #2b3440; }
+:root .a3-result-dialog[data-tone="lose"] .a3-standings li.you .a3-score { color: var(--ink); }
+:root .a3-result-dialog[data-kind="draw"] { background: radial-gradient(120% 260px at 50% 0, #d9e8fb 0%, #d9e8fb00 100%), #fff; }
+:root .a3-result-dialog[data-kind="draw"] .a3-standings.duel li.winner { background: none; }
 
 /* Three and more: one row per player in order of rank, so names stay whole and the scores stand in one column. */
-[data-design~="result"] .a3-standings.multi { grid-template-columns: minmax(0, 1fr); }
-[data-design~="result"] .a3-standings.multi li { display: grid; grid-template: "head name score" auto "head stats score" auto / 58px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 0 10px; padding: 11px 16px 11px 12px; text-align: left; }
-[data-design~="result"] .a3-standings.multi li + li { box-shadow: inset 0 1px 0 #e7e2de; }
-[data-design~="result"] .a3-standings.multi li.winner { background: #fff3d3; }
-[data-design~="result"] .a3-standings.multi li.you:not(.winner) { background: #fff; }
-[data-design~="result"] .a3-standings.multi .a3-card-head { grid-area: head; margin: 0; justify-self: center; }
-[data-design~="result"] .a3-standings.multi .a3-name { grid-area: name; display: flex; align-items: baseline; gap: 6px; max-width: 100%; text-align: left; }
-[data-design~="result"] .a3-standings.multi .a3-name b { font-size: 16px; font-weight: 750; }
-[data-design~="result"] .a3-standings.multi .a3-score { grid-area: score; margin: 0; }
-[data-design~="result"] .a3-standings.multi .a3-review-metrics { grid-area: stats; display: flex; gap: 14px; margin: 1px 0 0; min-width: 0; width: auto; }
-[data-design~="result"] .a3-standings.multi .a3-review-metric { gap: 5px; }
-[data-design~="result"] .a3-standings.multi :is(.a3-review-metric dt, .a3-review-metric dd) { font-size: 12.5px; }
+:root .a3-standings.multi { grid-template-columns: minmax(0, 1fr); }
+:root .a3-standings.multi li { display: grid; grid-template: "head name score" auto "head stats score" auto / 58px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 0 10px; padding: 11px 16px 11px 12px; text-align: left; }
+:root .a3-standings.multi li + li { box-shadow: inset 0 1px 0 #e7e2de; }
+:root .a3-standings.multi li.winner { background: #fff3d3; }
+:root .a3-standings.multi li.you:not(.winner) { background: #fff; }
+:root .a3-standings.multi .a3-card-head { grid-area: head; margin: 0; justify-self: center; }
+:root .a3-standings.multi .a3-name { grid-area: name; display: flex; align-items: baseline; gap: 6px; max-width: 100%; text-align: left; }
+:root .a3-standings.multi .a3-name b { font-size: 16px; font-weight: 750; }
+:root .a3-standings.multi .a3-score { grid-area: score; margin: 0; }
+:root .a3-standings.multi .a3-review-metrics { grid-area: stats; display: flex; gap: 14px; margin: 1px 0 0; min-width: 0; width: auto; }
+:root .a3-standings.multi .a3-review-metric { gap: 5px; }
+:root .a3-standings.multi :is(.a3-review-metric dt, .a3-review-metric dd) { font-size: 12.5px; }
 
 /* Two against two */
-[data-design~="result"] .a3-standings.team { grid-template-columns: 1fr 1fr; max-height: none; }
-[data-design~="result"] .a3-standings.team li { display: flex; flex-direction: column; gap: 0; padding: 16px 14px; text-align: left; align-items: stretch; }
-[data-design~="result"] .a3-standings.team li.winner { background: #fff3d3; }
-[data-design~="result"] .a3-standings.team .tr-name { font-size: 15px; text-align: center; }
-[data-design~="result"] .a3-standings.team li > .a3-score { margin-bottom: 12px; text-align: center; justify-content: center; }
-[data-design~="result"] .tr-player { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 9px 0; border-top: 1px solid #17101017; }
-[data-design~="result"] .tr-player b { overflow: hidden; font-size: 14.5px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-[data-design~="result"] .tr-player.me b { color: var(--red); font-weight: 800; }
-[data-design~="result"] .tr-player strong { font-size: 16px; font-weight: 800; }
-[data-design~="result"] .tr-player small { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+:root .a3-standings.team { grid-template-columns: 1fr 1fr; max-height: none; }
+:root .a3-standings.team li { display: flex; flex-direction: column; gap: 0; padding: 16px 14px; text-align: left; align-items: stretch; }
+:root .a3-standings.team li.winner { background: #fff3d3; }
+:root .a3-standings.team .tr-name { font-size: 15px; text-align: center; }
+:root .a3-standings.team li > .a3-score { margin-bottom: 12px; text-align: center; justify-content: center; }
+:root .tr-player { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 9px 0; border-top: 1px solid #17101017; }
+:root .tr-player b { overflow: hidden; font-size: 14.5px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+:root .tr-player.me b { color: var(--red); font-weight: 800; }
+:root .tr-player strong { font-size: 16px; font-weight: 800; }
+:root .tr-player small { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
-  [data-design~="result"] .a3-standings.multi li { padding: 5px 12px 5px 8px; }
-  [data-design~="result"] .a3-standings.team li { padding: 10px 12px; }
-  [data-design~="result"] .a3-standings.team li > .a3-score { margin-bottom: 5px; font-size: 36px; }
-  [data-design~="result"] .tr-player { padding: 6px 0; }
+  :root .a3-standings.multi li { padding: 5px 12px 5px 8px; }
+  :root .a3-standings.team li { padding: 10px 12px; }
+  :root .a3-standings.team li > .a3-score { margin-bottom: 5px; font-size: 36px; }
+  :root .tr-player { padding: 6px 0; }
 }
 /* The two review numbers keep whole words: under each other, close to the name. */
-[data-design~="result"] .a3-standings.multi .a3-review-metrics { flex-direction: column; gap: 0; }
-[data-design~="result"] .a3-standings.multi .a3-review-metric { justify-content: flex-start; }
-[data-design~="result"] .a3-standings.multi :is(.a3-review-metric dt, .a3-review-metric dd) { white-space: nowrap; line-height: 1.4; }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 800px) { [data-design~="result"] .a3-standings.multi .a3-review-metrics { flex-direction: row; gap: 12px; } }
+:root .a3-standings.multi .a3-review-metrics { flex-direction: column; gap: 0; }
+:root .a3-standings.multi .a3-review-metric { justify-content: flex-start; }
+:root .a3-standings.multi :is(.a3-review-metric dt, .a3-review-metric dd) { white-space: nowrap; line-height: 1.4; }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 800px) { :root .a3-standings.multi .a3-review-metrics { flex-direction: row; gap: 12px; } }
 @media (max-width: 380px) {
-  [data-design~="result"] .a3-standings.duel li { padding-inline: 8px; }
-  [data-design~="result"] .a3-review-metric { gap: 4px; }
-  [data-design~="result"] :is(.a3-review-metric dt, .a3-review-metric dd) { font-size: 12.5px; letter-spacing: -.03em; white-space: nowrap; }
+  :root .a3-standings.duel li { padding-inline: 8px; }
+  :root .a3-review-metric { gap: 4px; }
+  :root :is(.a3-review-metric dt, .a3-review-metric dd) { font-size: 12.5px; letter-spacing: -.03em; white-space: nowrap; }
 }
-@media (max-width: 380px) { [data-design~="result"] .a3-standings.multi li { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 0 6px; padding-inline: 8px 10px; } [data-design~="result"] .a3-standings.multi .a3-score { font-size: 29px; } }
+@media (max-width: 380px) { :root .a3-standings.multi li { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 0 6px; padding-inline: 8px 10px; } :root .a3-standings.multi .a3-score { font-size: 29px; } }
 
 /* Four players and their graph are taller than everything beside them: the graph moves over, so neither column ends half empty. */
 @media (min-width: 900px) and (min-height: 521px) {
-  [data-design~="result"] .a3-result:has(.a3-standings.multi > li:nth-child(4)) > .a3-scores { display: contents; }
-  [data-design~="result"] .a3-result .a3-standings.multi:has(> li:nth-child(4)) { grid-column: 1; grid-row: 1 / span 9; align-self: stretch; }
-  [data-design~="result"] .a3-result:has(.a3-standings.multi > li:nth-child(4)) .lead-chart { grid-column: 2 / -1; order: 1; }
-  [data-design~="result"] .a3-standings.multi:has(> li:nth-child(4)) .a3-score { font-size: 34px; }
+  :root .a3-result:has(.a3-standings.multi > li:nth-child(4)) > .a3-scores { display: contents; }
+  :root .a3-result .a3-standings.multi:has(> li:nth-child(4)) { grid-column: 1; grid-row: 1 / span 9; align-self: stretch; }
+  :root .a3-result:has(.a3-standings.multi > li:nth-child(4)) .lead-chart { grid-column: 2 / -1; order: 1; }
+  :root .a3-standings.multi:has(> li:nth-child(4)) .a3-score { font-size: 34px; }
 }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) { [data-design~="result"] .a3-standings.multi:has(> li:nth-child(4)) li { padding-block: 1px; } }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) { :root .a3-standings.multi:has(> li:nth-child(4)) li { padding-block: 1px; } }

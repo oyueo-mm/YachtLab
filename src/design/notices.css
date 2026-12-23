@@ -1,101 +1,99 @@
 /*
- * DESIGN-REVIEW-1 notices candidate (B): every notice is the same thing, one flat ink surface of the table with white words. It stands out from
+ * Notices (DESIGN-REVIEW-1 final B): every notice is the same thing, one flat ink surface of the table with white words. It stands out from
  * a page by its colour, so it needs no border and no shadow; red is only the act, and the ones that need no answer are smaller, not different.
  */
-[data-design~="notices"]:root:root { --nt-ink: #26211f; --nt-soft: #c9c1bc; --nt-fill: #ffffff1f; }
-[data-design~="notices"]:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .ui1-match-popup, .mm-match-bar, .mm-match-sheet, .ui-toast, .a3-zero-toast, .ui1-notice, .online-banner) {
+:root:root:root { --nt-ink: #26211f; --nt-soft: #c9c1bc; --nt-fill: #ffffff1f; }
+:root:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .mm-match-bar, .mm-match-sheet, .ui-toast, .a3-zero-toast, .ui1-notice, .online-banner) {
   border: 0; border-radius: 10px; background: var(--nt-ink); color: #fff; box-shadow: 0 0 0 1px #ffffff2b; /* unseen on a page, an edge on the dark table */
 }
-[data-design~="notices"]:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .ui1-match-popup, .mm-match) :is(strong, h2, .mm-match-label, .mm-match-lead) { color: #fff; font-weight: 700; }
-[data-design~="notices"]:root:root :is(.invite-toast small, .match-reward-wallet small, .match-reward-quests small, .install-banner p, .stats-consent p, .ui1-match-note, .a3-zero-toast small) { color: var(--nt-soft); opacity: 1; }
+:root:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .mm-match) :is(strong, h2, .mm-match-label, .mm-match-lead) { color: #fff; font-weight: 700; }
+:root:root:root :is(.invite-toast small, .match-reward-wallet small, .match-reward-quests small, .install-banner p, .stats-consent p, .ui1-match-note, .a3-zero-toast small) { color: var(--nt-soft); opacity: 1; }
 
 /* Buttons: one shape, one height; red is the act */
-[data-design~="notices"]:root:root :is(.update-notice, .invite-toast, .install-banner, .stats-consent, .ui1-match-popup, .mm-match) button:not(.icon-button, .update-notice-close, .ui1-match-pill) { min-height: 40px; border: 0; border-radius: 8px; background: var(--nt-fill); color: #fff; font-size: 14px; font-weight: 700; box-shadow: none; }
-[data-design~="notices"]:root:root :is(.update-notice .update-notice-reload, .invite-toast .primary, .install-banner .secondary, .stats-consent .secondary:last-child, .ui1-match-popup .primary, .mm-match .primary):not(.x) { background: var(--red); }
-[data-design~="notices"]:root:root :is(.update-notice, .match-rewards, .install-banner, .ui1-notice, .ui1-match-popup, .mm-match) :is(.icon-button, .update-notice-close) { border: 0; border-radius: 8px; background: none; color: var(--nt-soft); box-shadow: none; }
-[data-design~="notices"]:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .ui1-match-popup, .mm-match, .ui1-notice) button:hover { filter: brightness(1.12); }
-[data-design~="notices"]:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .ui1-match-popup, .mm-match, .ui1-notice) button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+:root:root:root :is(.update-notice, .invite-toast, .install-banner, .stats-consent, .mm-match) button:not(.icon-button, .update-notice-close) { min-height: 44px; border: 0; border-radius: 8px; background: var(--nt-fill); color: #fff; font-size: 14px; font-weight: 700; box-shadow: none; }
+:root:root:root :is(.update-notice .update-notice-reload, .invite-toast .primary, .install-banner .secondary, .stats-consent .secondary:last-child, .mm-match .primary):not(.x) { background: var(--red); }
+:root:root:root :is(.update-notice, .match-rewards, .install-banner, .ui1-notice, .mm-match) :is(.icon-button, .update-notice-close) { border: 0; border-radius: 8px; background: none; color: var(--nt-soft); box-shadow: none; }
+:root:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .mm-match, .ui1-notice) button:hover { filter: brightness(1.12); }
+:root:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .mm-match, .ui1-notice) button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-[data-design~="notices"]:root:root .update-notice { gap: 6px; padding: 6px 4px 6px 16px; font-size: 14px; }
-[data-design~="notices"]:root:root .update-notice .update-notice-reload { margin-left: 10px; padding: 0 14px; }
-[data-design~="notices"]:root:root .update-notice .update-notice-close { width: 40px; min-height: 40px; }
-[data-design~="notices"]:root:root .invite-toast { flex-wrap: wrap; padding: 14px; font-size: 14px; }
-[data-design~="notices"]:root:root .invite-toast > svg { display: none; }
-[data-design~="notices"]:root:root .invite-toast > span { display: block; min-width: 180px; line-height: 1.4; }
-[data-design~="notices"]:root:root .invite-toast small { display: block; }
-[data-design~="notices"]:root:root .match-rewards { padding: 14px 14px 16px 16px; }
-[data-design~="notices"]:root:root .match-rewards h2 > svg { display: none; }
-[data-design~="notices"]:root:root .match-reward-wallet { margin: 0 0 14px; color: #ffc62b; font-size: 22px; }
-[data-design~="notices"]:root:root .match-reward-wallet small { font-size: 13px; font-weight: 500; }
-[data-design~="notices"]:root:root .match-reward-progress { background: var(--nt-fill); }
-[data-design~="notices"]:root:root .match-reward-done { color: #7ed89a; }
-[data-design~="notices"]:root:root .install-banner { padding: 8px 4px 8px 10px; font-size: 13px; }
-[data-design~="notices"]:root:root .stats-consent { padding: 16px; }
-[data-design~="notices"]:root:root .stats-consent p { color: var(--nt-soft); }
-[data-design~="notices"]:root:root .stats-consent-actions > button { flex: 1; }
-[data-design~="notices"]:root:root .ui1-notice { padding: 4px 4px 4px 16px; }
-[data-design~="notices"]:root:root .ui1-notice strong { color: #ffc62b; }
-[data-design~="notices"]:root:root .ui1-notice .ui1-notice-title { color: #fff; }
+:root:root:root .update-notice { gap: 6px; padding: 6px 4px 6px 16px; font-size: 14px; }
+:root:root:root .update-notice .update-notice-reload { margin-left: 10px; padding: 0 14px; }
+:root:root:root .update-notice .update-notice-close { width: 40px; min-height: 40px; }
+:root:root:root .invite-toast { flex-wrap: wrap; padding: 14px; font-size: 14px; }
+:root:root:root .invite-toast > svg { display: none; }
+:root:root:root .invite-toast > span { display: block; min-width: 180px; line-height: 1.4; }
+:root:root:root .invite-toast small { display: block; }
+:root:root:root .match-rewards { padding: 14px 14px 16px 16px; }
+:root:root:root .match-rewards h2 > svg { display: none; }
+:root:root:root .match-reward-wallet { margin: 0 0 14px; color: #ffc62b; font-size: 22px; }
+:root:root:root .match-reward-wallet small { font-size: 13px; font-weight: 500; }
+:root:root:root .match-reward-progress { background: var(--nt-fill); }
+:root:root:root .match-reward-done { color: #7ed89a; }
+:root:root:root .install-banner { padding: 8px 4px 8px 10px; font-size: 13px; }
+:root:root:root .stats-consent { padding: 16px; }
+:root:root:root .stats-consent p { color: var(--nt-soft); }
+:root:root:root .stats-consent-actions > button { flex: 1; }
+:root:root:root .ui1-notice { padding: 4px 4px 4px 16px; }
+:root:root:root .ui1-notice strong { color: #ffc62b; }
+:root:root:root .ui1-notice .ui1-notice-title { color: #fff; }
 
 /* Quick match: the time is the message */
-[data-design~="notices"]:root:root :is(.ui1-match-icon, .ui1-match-grip) { background: none; color: var(--nt-soft); }
-[data-design~="notices"]:root:root :is(.ui1-match-time, .mm-match-time, .ui1-match-pill-time) { color: #fff; font-size: 22px; font-weight: 750; }
-[data-design~="notices"]:root:root .ui1-match-pill { border-radius: 10px; background: var(--nt-ink); color: #fff; }
-[data-design~="notices"]:root:root .mm-match { gap: 2px; }
-[data-design~="notices"]:root:root .mm-match-badge { box-shadow: none; }
+:root:root:root .mm-match-time { color: #fff; font-size: 22px; font-weight: 750; }
+:root:root:root .mm-match { gap: 2px; }
+:root:root:root .mm-match-badge { box-shadow: none; }
 
 /* No answer needed: the same surface, only smaller */
-[data-design~="notices"]:root:root .ui-toast { padding: 10px 16px; font-size: 14px; font-weight: 600; }
-[data-design~="notices"]:root:root .app-shell .board-banner .online-banner { padding: 8px 14px; border-radius: 10px; background: var(--nt-ink); color: #fff; box-shadow: none; }
-[data-design~="notices"]:root:root .online-banner svg { color: #ffc62b; }
-[data-design~="notices"]:root:root .a3-zero-toast { padding: 10px 16px; }
-[data-design~="notices"]:root:root .a3-zero-toast[data-tone] { border: 0; }
-[data-design~="notices"]:root:root .a3-zero-toast svg { color: var(--zero-tone); filter: brightness(1.5); }
+:root:root:root .ui-toast { padding: 10px 16px; font-size: 14px; font-weight: 600; }
+:root:root:root .app-shell .board-banner .online-banner { padding: 8px 14px; border-radius: 10px; background: var(--nt-ink); color: #fff; box-shadow: none; }
+:root:root:root .online-banner svg { color: #ffc62b; }
+:root:root:root .a3-zero-toast { padding: 10px 16px; }
+:root:root:root .a3-zero-toast[data-tone] { border: 0; }
+:root:root:root .a3-zero-toast svg { color: var(--zero-tone); filter: brightness(1.5); }
 
 /*
  * Place (final B): nothing is covered. Outside a game every notice is in one dock at the bottom edge, the same width everywhere, and the page
  * ends above it (notice-dock.ts). The home gives the dock its room, so all of it stays in view; a long page scrolls clear of it.
  */
-[data-design~="notices"]:root:root body > :is(.update-notice, .install-banner, .stats-consent, .invite-toasts, .match-rewards, .mm-match), [data-design~="notices"]:root:root .ui-toasts {
+:root:root:root body > :is(.update-notice, .install-banner, .stats-consent, .invite-toasts, .match-rewards, .mm-match), :root:root:root .ui-toasts {
   inset: auto auto calc(var(--dock, 8px) + env(safe-area-inset-bottom, 0px)) 50%; box-sizing: border-box; width: min(560px, calc(100vw - 16px)); max-width: none; margin: 0; transform: translateX(-50%); animation: none;
 }
-[data-design~="notices"]:root:root .ui-toasts { width: max-content; max-width: calc(100vw - 16px); }
-[data-notice-dock][data-design~="notices"]:root:root .app-shell { box-sizing: border-box; padding-bottom: var(--dock-space); }
-[data-design~="notices"]:root:root .update-notice p { flex: 1; }
+:root:root:root .ui-toasts { width: max-content; max-width: calc(100vw - 16px); }
+[data-notice-dock]:root:root:root .app-shell { box-sizing: border-box; padding-bottom: var(--dock-space); }
+:root:root:root .update-notice p { flex: 1; }
 
 /* Low: one or two lines of words with the answer beside them. */
-[data-design~="notices"]:root:root .match-rewards { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; max-height: none; padding: 8px 6px 12px 14px; }
-[data-design~="notices"]:root:root .match-rewards header { display: contents; }
-[data-design~="notices"]:root:root .match-rewards h2 { grid-area: 1 / 1; margin: 0; color: var(--nt-soft); font-size: 13px; font-weight: 600; }
-[data-design~="notices"]:root:root .match-rewards header .icon-button { grid-area: 1 / 2 / span 2; }
-[data-design~="notices"]:root:root .match-reward-wallet { grid-area: 2 / 1; margin: 0 0 6px; }
-[data-design~="notices"]:root:root :is(.match-reward-quests, .match-reward-grants) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 20px; margin: 0; padding-right: 8px; }
+:root:root:root .match-rewards { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; max-height: none; padding: 8px 6px 12px 14px; }
+:root:root:root .match-rewards header { display: contents; }
+:root:root:root .match-rewards h2 { grid-area: 1 / 1; margin: 0; color: var(--nt-soft); font-size: 13px; font-weight: 600; }
+:root:root:root .match-rewards header .icon-button { grid-area: 1 / 2 / span 2; }
+:root:root:root .match-reward-wallet { grid-area: 2 / 1; margin: 0 0 6px; }
+:root:root:root :is(.match-reward-quests, .match-reward-grants) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 20px; margin: 0; padding-right: 8px; }
 @media (min-width: 560px) {
-  [data-design~="notices"]:root:root .stats-consent { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; padding: 10px 12px 10px 16px; }
-  [data-design~="notices"]:root:root .stats-consent p { margin: 0; }
-  [data-design~="notices"]:root:root .stats-consent-actions { grid-area: 1 / 2 / span 2; }
+  :root:root:root .stats-consent { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; padding: 10px 12px 10px 16px; }
+  :root:root:root .stats-consent p { margin: 0; }
+  :root:root:root .stats-consent-actions { grid-area: 1 / 2 / span 2; }
 }
-@media (max-width: 380px) { [data-design~="notices"]:root:root .match-reward-quests { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 380px) { :root:root:root .match-reward-quests { grid-template-columns: minmax(0, 1fr); } }
 
 /* In a game the table and the sheet need every pixel, so short notices are read in the header, between the logo and the settings. */
-[data-design~="notices"]:root:root .app-shell.shell-game .board-banner.board-banner, [data-design~="notices"]:root:root .shell-game .a3-zero-toast, [data-design~="notices"]:root:root .shell-game .ui-toasts {
+:root:root:root .app-shell.shell-game .board-banner.board-banner, :root:root:root .shell-game .a3-zero-toast, :root:root:root .shell-game .ui-toasts {
   position: fixed; z-index: 45; inset: calc(var(--shell-top-space) / 2) auto auto calc(max(clamp(12px, 2.2vw, 28px), var(--safe-left, 0px)) + 230px); width: max-content; max-width: calc(100vw - 812px); margin: 0; transform: translateY(-50%); animation: none;
 }
-[data-design~="notices"]:root:root .shell-game :is(.board-banner .online-banner, .a3-zero-toast, .ui-toast) { margin: 0; padding: 5px 12px; font-size: 13px; line-height: 1.3; text-wrap: balance; }
-[data-design~="notices"]:root:root .shell-game .a3-zero-toast span { display: inline-flex; gap: 8px; align-items: baseline; }
+:root:root:root .shell-game :is(.board-banner .online-banner, .a3-zero-toast, .ui-toast) { margin: 0; padding: 5px 12px; font-size: 13px; line-height: 1.3; text-wrap: balance; }
+:root:root:root .shell-game .a3-zero-toast span { display: inline-flex; gap: 8px; align-items: baseline; }
 /* Without free room in the header its shortcuts step aside while the notice is up; the menu keeps every one of them. */
 @media (max-width: 1180px) {
-  [data-design~="notices"]:root:root .app-shell.shell-game:has(.online-banner, .a3-zero-toast, .ui-toast) .shell-top-right > :not(.header-settings, :last-child) { visibility: hidden; }
-  [data-design~="notices"]:root:root .app-shell.shell-game .board-banner.board-banner, [data-design~="notices"]:root:root .shell-game .a3-zero-toast, [data-design~="notices"]:root:root .shell-game .ui-toasts { max-width: calc(100vw - 350px); }
+  :root:root:root .app-shell.shell-game:has(.online-banner, .a3-zero-toast, .ui-toast) .shell-top-right > :not(.header-settings, :last-child) { visibility: hidden; }
+  :root:root:root .app-shell.shell-game .board-banner.board-banner, :root:root:root .shell-game .a3-zero-toast, :root:root:root .shell-game .ui-toasts { max-width: calc(100vw - 350px); }
 }
 @media (max-width: 760px) {
-  [data-design~="notices"]:root:root .app-shell.shell-game .board-banner.board-banner, [data-design~="notices"]:root:root .shell-game .a3-zero-toast, [data-design~="notices"]:root:root .shell-game .ui-toasts { left: 92px; max-width: calc(100vw - 194px); }
-  [data-design~="notices"]:root:root .shell-game .board-banner .online-banner { padding: 4px 10px; font-size: 11.5px; line-height: 1.25; }
+  :root:root:root .app-shell.shell-game .board-banner.board-banner, :root:root:root .shell-game .a3-zero-toast, :root:root:root .shell-game .ui-toasts { left: 92px; max-width: calc(100vw - 194px); }
+  :root:root:root .shell-game .board-banner .online-banner { padding: 4px 10px; font-size: 11.5px; line-height: 1.25; }
 }
 @media (max-width: 380px) {
-  [data-design~="notices"]:root:root .app-shell.shell-game:has(.online-banner) :is(.wordmark, .shell-top-right > :last-child) { display: none; }
-  [data-design~="notices"]:root:root .app-shell.shell-game .board-banner.board-banner { left: 50px; max-width: calc(100vw - 100px); }
-  [data-design~="notices"]:root:root .shell-game .board-banner .online-banner { padding: 4px 8px; font-size: 11.5px; line-height: 1.25; }
+  :root:root:root .app-shell.shell-game:has(.online-banner) :is(.wordmark, .shell-top-right > :last-child) { display: none; }
+  :root:root:root .app-shell.shell-game .board-banner.board-banner { left: 50px; max-width: calc(100vw - 100px); }
+  :root:root:root .shell-game .board-banner .online-banner { padding: 4px 8px; font-size: 11.5px; line-height: 1.25; }
 }
 /* The home closes up a little under a tall notice instead of losing its last rows. */
-@media (max-width: 860px) and (orientation: portrait) { [data-notice-dock="tall"][data-design~="notices"]:root .hn-mode { gap: 4px; padding-block: 9px; } }
+@media (max-width: 860px) and (orientation: portrait) { [data-notice-dock="tall"]:root:root .hn-mode { gap: 4px; padding-block: 9px; } }

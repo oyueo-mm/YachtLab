@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { settingsGroup } from "./helpers";
 
 test("작은 화면과 주소창 높이 변화에서 헤더와 주요 화면 첫 콘텐츠가 겹치지 않는다", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "휴대폰 터치 뷰포트에서 확인");
@@ -18,33 +19,29 @@ test("작은 화면과 주소창 높이 변화에서 헤더와 주요 화면 첫
   }
 });
 
-test("설정의 제목과 닫기는 스크롤 바깥에 있고 토글과 선택 상자를 키보드로 조작할 수 있다", async ({ page }, info) => {
+test("설정의 제목과 닫기는 스크롤 바깥에 있고 토글과 선택지를 키보드로 조작할 수 있다", async ({ page }, info) => {
   await page.setViewportSize(info.project.name === "mobile" ? { width: 360, height: 460 } : { width: 1000, height: 460 });
   await page.goto("./#play");
   const opener = page.getByRole("button", { name: "설정", exact: true });
   await opener.click();
   const dialog = page.getByRole("dialog", { name: "설정" });
   const close = dialog.getByRole("button", { name: "설정 닫기" });
-  const content = dialog.getByRole("region", { name: "설정 항목" });
+  const content = dialog.locator(".st-panel");
   await expect(close).toBeFocused();
+  await settingsGroup(page, "도움말");
   const before = await close.boundingBox();
   await content.evaluate((el) => { el.scrollTop = el.scrollHeight; });
   expect(await content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect(await close.boundingBox()).toEqual(before);
-  await expect(dialog.getByRole("heading", { name: "도움말" })).toBeInViewport();
+  await expect(dialog.getByRole("region", { name: "도움말", exact: true }).getByRole("button").last()).toBeInViewport();
 
-  const selector = dialog.getByRole("combobox", { name: "주사위 애니메이션 품질" });
-  await selector.scrollIntoViewIfNeeded();
-  await selector.focus();
-  await page.keyboard.press("Enter");
-  const list = dialog.getByRole("listbox", { name: "주사위 애니메이션 품질" });
-  await expect(list).toBeVisible();
-  const [visible, options] = await Promise.all([content.boundingBox(), list.boundingBox()]);
-  expect(options!.y).toBeGreaterThanOrEqual(visible!.y - 1);
-  expect(options!.y + options!.height).toBeLessThanOrEqual(visible!.y + visible!.height + 1);
-  await page.keyboard.press("End");
-  await page.keyboard.press("Enter");
-  await expect(selector).toContainText("2.5D");
+  await settingsGroup(page, "화면");
+  const quality = dialog.getByRole("radiogroup", { name: "주사위 애니메이션 품질" });
+  const simple = quality.getByRole("radio", { name: /2\.5D/ });
+  await quality.getByRole("radio", { checked: true }).focus();
+  await page.keyboard.press("ArrowLeft"); // from the first choice to the last
+  await expect(simple).toBeFocused();
+  await expect(simple).toBeChecked();
 
   const motion = dialog.getByRole("switch", { name: "모션 간단히" });
   const previous = await motion.getAttribute("aria-checked");
@@ -56,7 +53,8 @@ test("설정의 제목과 닫기는 스크롤 바깥에 있고 토글과 선택 
   await expect(opener).toBeFocused();
   await page.reload();
   await opener.click();
-  await expect(selector).toContainText("2.5D");
+  await settingsGroup(page, "화면");
+  await expect(simple).toBeChecked();
 });
 
 test("AI 행동 속도 '빠르게'는 PC 클릭과 휴대폰 터치로 선택되고 저장된다", async ({ page }, info) => {

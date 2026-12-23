@@ -1,219 +1,143 @@
-/* ==========================================================================
-   Home, design E "minimal game launcher" (2026-11-29, D-243; landscape D-245).
-   Loaded after every earlier lobby pass (play-table.css, mobile-2026-11.css, ui1-common.css), so rules
-   here are scoped to .lobby-e. Nothing is clipped to fit: blocks shrink, wrap or move to a second column.
-   One card system: radius 16 (20 for the quick card), 1px var(--line) borders, 10px gaps, 40px icon tiles.
-   ========================================================================== */
-
-.page-home.main:has(.lobby-e) { max-width: 760px; align-items: flex-start; padding-top: 32px; }
-.lobby.lobby-e { gap: 14px; }
-
-/* Column wrappers only matter on low landscape screens. */
-.home-col { display: contents; }
-
-/* ---------- 1. title: the intro stays for search but reads as a caption ---------- */
-.lobby-e .lobby-hero h1 { font-size: clamp(24px, 3.6vw, 32px); }
-.lobby-e .lobby-hero p { max-width: 38em; margin: 4px auto 0; font-size: 14px; line-height: 1.4; }
-
-/* ---------- 2. quick match ---------- */
-.home-quick {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "text dice" "go dice";
-  align-items: center;
-  gap: 14px 18px;
-  margin-top: 4px;
-  padding: 22px 24px;
-  border-radius: 20px;
-  background: var(--tray);
-  color: #fff;
+/*
+ * Home (DESIGN-REVIEW-1 final B, adopted by the OWNER 12-23): every way to play is in the first view of every screen, and the first view is used up.
+ * The page is as tall as the room under the header, less an open notice; the table and the four modes share what is left. Scoped to .home-screen.
+ */
+.page-home.main:has(.home-screen) { max-width: 1360px; padding: 16px 24px 12px; display: block; }
+.home-screen {
+  --room: calc(var(--app-height) - var(--shell-top-space) - max(var(--dock-space, 0px), var(--notice-space, 0px), var(--match-bar-space, 0px)));
+  display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); grid-template-rows: minmax(300px, 560px) auto auto; align-content: start; gap: 14px 16px; min-height: calc(var(--room) - 28px); text-align: left;
 }
-.home-quick-text { grid-area: text; min-width: 0; }
-.home-quick h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
-.home-quick p { margin: 4px 0 0; font-size: 14px; color: #c9c9c9; }
-.home-quick-dice { grid-area: dice; display: inline-flex; align-items: center; gap: 6px; color: var(--tray); }
-.home-quick-dice svg { width: 46px; height: 46px; }
-.home-quick-dice svg:nth-child(1) { transform: rotate(-12deg) translateY(4px); }
-.home-quick-dice svg:nth-child(2) { transform: translateY(-6px); }
-.home-quick-dice svg:nth-child(3) { transform: rotate(10deg) translateY(4px); }
-.lobby-e .home-quick .lobby-quick-button {
-  grid-area: go;
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 200px;
-  min-height: 52px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: var(--radius-btn, 12px);
-  background: var(--red);
-  color: #fff;
-  font-size: 17px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.lobby-e .home-quick .lobby-quick-button:hover { background: var(--red-deep); }
-.lobby-e .home-quick .lobby-quick-button.active { background: #fff; color: var(--red-deep); }
-.lobby-e .home-quick .lobby-quick-button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (min-width: 861px) { .home-screen { grid-template-rows: minmax(300px, min(700px, calc(var(--room) - 188px))) auto 1fr; } }
 
-/* ---------- 3. game modes: four equal cards ---------- */
-.home-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.home-modes.n3 > :last-child { grid-column: 1 / -1; }
-.lobby-e .home-mode {
-  min-height: 84px;
-  height: 100%;
-  padding: 16px 18px;
-  gap: 14px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: none;
-  cursor: pointer;
+/* The table: a dark felt lit from the upper left, with the dice lying on it. */
+.hn-table {
+  position: relative; overflow: hidden; display: flex; align-items: flex-end; border-radius: 26px; color: #fff;
+  background:
+    radial-gradient(70% 70% at 62% 30%, #4a4346 0%, #4a434600 74%),
+    linear-gradient(160deg, #312d30 0%, #211e20 58%, #181617 100%);
 }
-.lobby-e .home-mode:hover { transform: none; box-shadow: none; border-color: var(--ink); }
-.lobby-e .home-mode:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-.lobby-e .home-mode .mode-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--soft); color: var(--ink); }
-.lobby-e .home-mode .mode-text { gap: 3px; }
-.lobby-e .home-mode .mode-text strong { font-size: 18px; font-weight: 800; color: var(--ink); }
-.lobby-e .home-mode .mode-text span { font-size: 13px; color: var(--muted); }
+.hn-dice { position: absolute; right: -10px; top: 0; width: auto; height: 72%; max-width: 86%; object-fit: contain; object-position: right top; pointer-events: none; }
+.hn-lead { position: relative; width: 100%; padding: 0 28px 28px; }
+.hn-lead h1 { margin: 0; color: #fff; font-size: clamp(28px, 2.7vw, 38px); font-weight: 800; line-height: 1.14; letter-spacing: -.035em; word-break: keep-all; text-wrap: balance; }
+.home-screen .lobby-quick-button {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 62px; margin-top: 16px; padding: 0 24px;
+  border: 0; border-radius: 16px; background: #d3302c; color: #fff; font-size: 19px; font-weight: 800; letter-spacing: -.01em; cursor: pointer; transition: background .12s ease;
+}
+.home-screen .lobby-quick-button:hover { background: #bd2724; }
+.home-screen .lobby-quick-button.active { background: #fff; color: var(--red-deep); }
+.home-screen .lobby-quick-button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-/* ---------- 4. activity: one compact row ---------- */
-.lobby-e .home-activity { display: block; }
-.home-activity-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.home-tile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 100%;
-  min-height: 56px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-}
-.home-tile:hover { background: var(--soft); }
+/* The other modes: four plates that fill the other half, each one a single large press target. */
+.hn-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 12px; min-height: 0; }
+.hn-mode { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 10px; min-height: 0; padding: 20px; border: 0; border-radius: 22px; background: #f4f1ee; color: var(--ink); text-align: left; cursor: pointer; transition: background .12s ease; }
+.hn-mode:hover { background: #ebe6e2; }
+.hn-mode:active { background: #e3ddd8; }
+.hn-mode:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.hn-mode-icon { flex: none; display: grid; color: var(--red); }
+.hn-mode-icon svg { width: 34px; height: 34px; }
+.hn-mode-text { min-width: 0; max-width: 100%; display: grid; gap: 3px; }
+.hn-mode-text strong { font-size: 20px; font-weight: 780; line-height: 1.25; letter-spacing: -.02em; }
+.hn-mode-text, .home-tile-text { hyphens: auto; overflow-wrap: anywhere; } /* a long German word breaks inside its plate */
+.hn-mode-text > span { color: #6d6663; font-size: 14px; line-height: 1.35; }
+
+/* Today: attendance, 오늘의 요트, quests, achievements, spectating. Plates of the same family as the modes, one step smaller. */
+.home-screen .home-activity { display: block; grid-column: 1 / -1; min-width: 0; }
+.home-activity-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.home-tile { display: flex; align-items: center; gap: 12px; width: 100%; height: 100%; min-height: 72px; padding: 10px 16px; border: 0; border-radius: 20px; background: #f4f1ee; color: var(--ink); text-align: left; cursor: pointer; transition: background .12s ease; }
+.home-tile:hover { background: #ebe6e2; }
+.home-tile:active { background: #e3ddd8; }
 .home-tile:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-.home-tile-icon {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--soft);
-  color: var(--ink);
-}
-.home-tile-dot {
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  width: 10px;
-  height: 10px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: var(--red);
-}
-.home-tile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.home-tile-text strong { font-size: 14px; font-weight: 750; }
-.home-tile-text > span { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
+.home-tile-icon { position: relative; flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #fff; color: #312d30; }
+.home-tile-icon svg { width: 21px; height: 21px; }
+.home-tile-dot { position: absolute; top: 0; right: 0; width: 11px; height: 11px; border: 2px solid #f4f1ee; border-radius: 50%; background: var(--red); }
+.home-tile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.home-tile-text strong { font-size: 16px; font-weight: 750; line-height: 1.25; letter-spacing: -.015em; word-break: keep-all; overflow-wrap: anywhere; }
+.home-tile-text > span { color: #6d6663; font-size: 13px; line-height: 1.3; }
 .home-tile.due .home-tile-text > span { color: var(--red-deep); font-weight: 650; }
-.home-tile-bar { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: var(--line); }
+.home-tile-bar { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: #e2dcd7; }
 .home-tile-bar i { display: block; height: 100%; border-radius: inherit; background: var(--red); }
+.home-screen > aside { grid-column: 1 / -1; }
 
-.lobby-e .lobby-links { margin-top: 2px; }
+.hn-foot { grid-column: 1 / -1; align-self: end; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; }
+.hn-foot > nav:first-child { display: flex; gap: 4px; margin-left: -10px; }
+.hn-foot > nav:first-child a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+.hn-foot .lobby-legal { margin: 0; }
 
-/* ---------- phones (portrait) ---------- */
-@media (max-width: 560px) {
-  .page-home.main { padding-top: 12px; padding-bottom: 28px; }
-  .lobby.lobby-e { gap: 12px; }
-  .lobby-e .lobby-hero h1 { font-size: 22px; }
-  .lobby-e .lobby-hero p { margin-top: 4px; font-size: 12.5px; }
-  .home-quick { grid-template-areas: "text dice" "go go"; gap: 14px 12px; padding: 18px; }
-  .home-quick h2 { font-size: 23px; }
-  .home-quick p { font-size: 13px; }
-  .home-quick-dice svg { width: 34px; height: 34px; }
-  .lobby-e .home-quick .lobby-quick-button { justify-self: stretch; min-width: 0; }
-  .lobby-e .home-mode { min-height: 72px; padding: 12px; gap: 10px; }
-  .lobby-e .home-mode .mode-icon { width: 38px; height: 38px; }
-  .lobby-e .home-mode .mode-text strong { font-size: 16px; }
-  .lobby-e .home-mode .mode-text span { font-size: 12px; }
-  .home-activity-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home-activity-list.n1 > li, .home-activity-list.n3 > li:last-child, .home-activity-list.n5 > li:last-child { grid-column: 1 / -1; }
+/* Upright phone and tablet: the table on top, the modes under it, close to the thumb. Both grow with the screen. */
+@media (max-width: 860px) {
+  .home-screen { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(158px, 1fr) minmax(min-content, max(168px, calc(var(--room) * .31))) auto auto; gap: 10px; min-height: calc(var(--room) - 18px); }
+  .page-home.main:has(.home-screen) { padding: 8px 12px 10px; }
+  .hn-table { max-height: 420px; border-radius: 22px; background: radial-gradient(70% 80% at 74% 30%, #4a4346 0%, #4a434600 78%), linear-gradient(170deg, #312d30, #1a1819); }
+  .hn-dice { height: calc(100% - 78px); max-width: 78%; }
+  .hn-lead { padding: 0 14px 14px; }
+  .hn-lead h1 { max-width: 5.4em; font-size: 27px; }
+  .home-screen .lobby-quick-button { min-height: 56px; margin-top: 12px; font-size: 18px; }
+  .hn-modes { gap: 8px; max-height: 340px; }
+  .hn-mode { padding: 14px 14px 13px; border-radius: 19px; }
+  .hn-mode-icon svg { width: 30px; height: 30px; }
+  .hn-mode-text strong { font-size: 18px; }
+  .hn-mode-text > span { font-size: 13px; }
+  /* two wide plates, then three: with four or fewer, two in a row */
+  .home-activity-list { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .home-activity-list > li { grid-column: span 3; }
+  .home-activity-list.n5 > li:nth-child(n + 3), .home-activity-list.n3 > li { grid-column: span 2; }
+  .home-activity-list.n1 > li { grid-column: 1 / -1; }
+  .home-tile { min-height: 58px; padding: 8px 12px; gap: 10px; border-radius: 17px; }
+  .home-tile-icon { width: 36px; height: 36px; }
+  .home-tile-text strong { font-size: 15px; }
+  .home-tile-text > span { font-size: 12px; }
+  .home-activity-list:is(.n3, .n5) > li:nth-last-child(-n + 3) .home-tile { gap: 8px; padding: 8px; }
+  .home-activity-list:is(.n3, .n5) > li:nth-last-child(-n + 3) .home-tile-icon { width: 30px; height: 30px; }
+  .home-activity-list:is(.n3, .n5) > li:nth-last-child(-n + 3) .home-tile-icon svg { width: 17px; height: 17px; }
+  .home-activity-list:is(.n3, .n5) > li:nth-last-child(-n + 3) .home-tile-text strong { font-size: 14px; }
+  .hn-foot { justify-content: center; }
+  .hn-foot > nav:first-child { margin: 0; }
 }
-/* Narrowest phones: the mode cards stack icon over text so labels do not break inside words. */
+@media (max-width: 860px) and (max-height: 700px) {
+  .hn-lead h1 { font-size: 22px; }
+  .home-screen .lobby-quick-button { min-height: 50px; margin-top: 8px; }
+  .hn-dice { height: calc(100% - 62px); }
+  .hn-mode { flex-direction: row; align-items: center; justify-content: flex-start; padding: 8px 12px; }
+  .hn-mode-icon svg { width: 25px; height: 25px; }
+  .hn-mode-text strong { font-size: 16px; }
+  .hn-mode-text > span { font-size: 12px; }
+}
+
+/* Phone on its side: the table left, the modes and today right, all in one view. */
+/* Narrowest phones: the three small plates give their width to the words. */
 @media (max-width: 379px) {
-  .lobby-e .home-mode { flex-direction: column; align-items: flex-start; }
-  .home-tile-icon { width: 28px; height: 28px; }
-  .home-tile { gap: 8px; padding: 8px 10px; }
+  .home-activity-list:is(.n3, .n5) > li:nth-last-child(-n + 3) .home-tile { gap: 6px; padding: 8px 6px; }
+  .home-activity-list:is(.n3, .n5) > li:nth-last-child(-n + 3) .home-tile-icon { width: 19px; height: 24px; background: none; }
 }
 
-/* ---------- phones in landscape: two columns ---------- */
 @media (orientation: landscape) and (max-height: 520px) {
-  .page-home.main,
-  .page-home.main:has(.lobby-e) {
-    display: block;
-    max-width: 1000px;
-    min-height: 0;
-    padding: 12px var(--gutter-right, max(16px, env(safe-area-inset-right))) 20px var(--gutter-left, max(16px, env(safe-area-inset-left)));
-  }
-  .lobby.lobby-e {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "start play" "links play";
-    grid-template-rows: auto 1fr;
-    gap: 10px 18px;
-    align-items: start;
-  }
-  .lobby-e .home-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-  .lobby-e .home-col-start { grid-area: start; }
-  .lobby-e .home-col-play { grid-area: play; }
-  .lobby-e .lobby-hero { text-align: left; }
-  .lobby-e .lobby-hero h1 { font-size: 21px; }
-  .lobby-e .lobby-hero p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; }
-  .lobby-e .home-quick { margin: 0; grid-template-areas: "text dice" "go go"; padding: 14px 16px; gap: 10px 12px; }
-  .home-quick h2 { font-size: 21px; }
-  .home-quick p { font-size: 13px; }
-  .home-quick-dice svg { width: 30px; height: 30px; }
-  .lobby-e .home-quick .lobby-quick-button { justify-self: stretch; min-width: 0; min-height: 46px; font-size: 16px; }
-  .lobby-e .home-modes { gap: 8px; }
-  .lobby-e .home-mode { min-height: 60px; padding: 10px 12px; gap: 10px; }
-  .lobby-e .home-mode .mode-icon { width: 34px; height: 34px; }
-  .lobby-e .home-mode .mode-text strong { font-size: 15px; }
-  .lobby-e .home-mode .mode-text span { font-size: 12px; }
-  .lobby-e .lobby-links { grid-area: links; justify-content: flex-start; margin: 0; }
-  .home-activity-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .home-activity-list.n1 > li, .home-activity-list.n3 > li:last-child, .home-activity-list.n5 > li:last-child { grid-column: 1 / -1; }
-  .home-tile { min-height: 48px; padding: 6px 10px; gap: 8px; }
-  .home-tile-icon { width: 28px; height: 28px; }
+  .page-home.main:has(.home-screen) { max-width: none; padding: 8px var(--gutter-right, 16px) 6px var(--gutter-left, 16px); }
+  .home-screen { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); grid-template-rows: minmax(116px, 1fr) auto auto; gap: 8px 12px; min-height: calc(var(--room) - 14px); }
+  .hn-table { grid-row: 1 / span 2; border-radius: 20px; }
+  .hn-dice { height: calc(100% - 50px); }
+  .hn-lead { padding: 0 14px 14px; }
+  .hn-lead h1 { max-width: 5.4em; font-size: 23px; }
+  .home-screen .lobby-quick-button { min-height: 48px; margin-top: 8px; font-size: 17px; }
+  .hn-modes { gap: 8px; }
+  .hn-mode { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 8px 14px; border-radius: 16px; }
+  .hn-mode-icon svg { width: 27px; height: 27px; }
+  .hn-mode-text strong { font-size: 16px; }
+  .hn-mode-text > span { font-size: 12.5px; }
+  .home-screen .home-activity { grid-column: 2; }
+  /* one short row: icon over name */
+  .home-activity-list[class] > li:nth-child(n) { grid-column: auto; }
+  .home-activity-list { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+  .home-activity-list[class][class] > li:nth-child(n) .home-tile { flex-direction: column; justify-content: center; gap: 3px; min-height: 62px; padding: 6px 4px; border-radius: 14px; text-align: center; }
+  .home-activity-list[class][class] > li:nth-child(n) .home-tile-icon { width: 24px; height: 24px; background: none; }
+  .home-activity-list[class][class] > li:nth-child(n) .home-tile-icon svg { width: 20px; height: 20px; }
+  .home-activity-list[class][class] > li:nth-child(n) .home-tile-text { flex: none; width: 100%; }
+  .home-activity-list[class][class] > li:nth-child(n) .home-tile-text strong { font-size: 12.5px; }
+  .home-activity-list .home-tile-text > span { display: none; }
+  :root:not(:lang(ko, ja, zh)) .home-activity-list[class][class] > li:nth-child(n) .home-tile-text strong { font-size: 11px; letter-spacing: -.02em; }
+  .hn-foot { justify-content: space-between; }
 }
-/* Small phones in landscape (568×320): mode cards stack icon over text inside a ~125 px card. */
-@media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
-  .lobby-e .home-mode .mode-icon { display: none; }
-  .home-tile-icon { display: none; }
-  /* 320 px tall: title, caption and the quick card must fit above the fold in the left column. */
-  .page-home.main, .page-home.main:has(.lobby-e) { padding-top: 8px; }
-  .lobby-e .lobby-hero h1 { font-size: 19px; }
-  .lobby-e .lobby-hero p { font-size: 11.5px; line-height: 1.35; }
-  .lobby-e .home-quick { padding: 12px 14px; gap: 8px 10px; }
-  .home-quick h2 { font-size: 19px; }
-  .home-quick p { font-size: 12px; }
-  .lobby-e .home-quick .lobby-quick-button { min-height: 44px; }
-}
-@media (max-width: 379px), (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
-  .home-quick-dice svg { width: 26px; height: 26px; }
-  .home-quick-dice { gap: 3px; }
+/* Narrow plates: the icon stands closer and the longer names of other languages are a step smaller. */
+@media (max-width: 379px), (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
+  .hn-mode { gap: 9px; padding-inline: 11px; }
+  :root:not(:lang(ko, ja, zh)) .hn-mode-text strong { font-size: 14px; }
 }

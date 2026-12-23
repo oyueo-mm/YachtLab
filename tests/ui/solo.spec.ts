@@ -18,7 +18,7 @@ async function playWithKeys(page: Page) {
 test("옛 #offline 링크는 홈을 열고, 홈의 모드 카드가 1인 플레이·AI 대전·함께 플레이를 바로 연다(D-316)", async ({ page }) => {
   await page.goto("#offline");
   await expect(page).toHaveURL(/#home$/);
-  await expect(page.locator(".lobby")).toBeVisible();
+  await expect(page.locator(".home-screen")).toBeVisible();
   const modes = page.getByRole("navigation", { name: "게임 모드" });
   for (const name of [/1인 플레이/, /AI 대전/, /함께 플레이/]) await expect(modes.getByRole("button", { name })).toBeVisible();
   await expect(page.getByRole("button", { name: "한 차례 연습하기" })).toHaveCount(0);

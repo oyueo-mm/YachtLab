@@ -9,7 +9,7 @@ const diag = (page: Page) => page.evaluate(() => (window as unknown as { __yacht
 const state = async (page: Page) => (await diag(page)).state;
 const home = async (page: Page) => {
   await page.goto("./");
-  await expect(page.locator(".lobby .mode-card").first()).toBeVisible();
+  await expect(page.locator(".hn-mode").first()).toBeVisible();
 };
 
 test("첫 탭 한 번에 오디오가 켜지고 미디어 세션으로 설정된다", async ({ page }) => {

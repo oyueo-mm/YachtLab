@@ -20,7 +20,7 @@ test("저장 기록이 없는 첫 방문에서 JS 실행 여부와 관계없이 
     });
     for (const page of [raw, rendered]) {
       await page.goto("./");
-      if (page === rendered) await expect(page.locator(".lobby")).toBeVisible();
+      if (page === rendered) await expect(page.locator(".home-screen")).toBeVisible();
       await expect(page.getByRole("heading", { name: "온라인 요트다이스", exact: true })).toBeVisible();
       await expect(page.getByRole("region", { name: "튜토리얼" })).toHaveCount(0);
       await expect(page).toHaveTitle(HOME_TITLE);

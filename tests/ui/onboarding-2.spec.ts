@@ -304,7 +304,7 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
   test("설정과 규칙 페이지에서 튜토리얼을 다시 실행할 수 있다", async ({ page }) => {
     await page.goto("#home");
     await welcome(page).getByRole("button", { name: /규칙을 알아요/ }).click();
-    await openSettings(page);
+    await openSettings(page, "도움말");
     await page.getByRole("button", { name: "규칙 배우기 다시 보기" }).click();
     await expect(page).toHaveURL(/#learn$/);
     const lesson = page.locator(".onboarding-route");
