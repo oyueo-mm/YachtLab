@@ -215,6 +215,8 @@ export interface Env extends ConfigVars {
   PLAY_STATS?: string;
   /** COMMERCIALIZATION-1 (D-1454): "on" reports `ads: true` in /api/features. Unset = off. The client shows no ad unless the server says so, so setting it to "off" (or removing it) stops ads at once. */
   ADS_DISPLAY?: string;
+  /** "on" opens the 13-category rules for friend rooms (rule13Online in /api/features). Unset = off. */
+  RULE13_ONLINE?: string;
 }
 
 const MAX_BODY = 1024;
@@ -264,6 +266,7 @@ export class YachtRoom extends DurableObject<Env> {
             : null,
       releaseMatch: async (code, matchNo) => env.DIRECTORY.get(env.DIRECTORY.idFromName("directory")).releaseMatch(code, matchNo),
       registerSpectate: async (code, sid) => env.DIRECTORY.get(env.DIRECTORY.idFromName("directory")).registerSpectate(code, sid),
+      rule13: () => env.RULE13_ONLINE === "on",
       allowMatch: async (code, weight, matchNo, users) => {
         const verdict = await env.DIRECTORY.get(env.DIRECTORY.idFromName("directory")).allocateMatch(code, matchNo, weight, users);
         return verdict.ok ? null : verdict.message;
@@ -2582,6 +2585,8 @@ export default {
           playStats: env.PLAY_STATS === "on" && !!env.STATS,
           // COMMERCIALIZATION-1 (D-1454): server-side ad kill switch; the client never shows an ad on anything but an explicit true.
           ads: env.ADS_DISPLAY === "on",
+          // 13-category rules for friend rooms (RULE13_ONLINE); off unless set.
+          rule13Online: env.RULE13_ONLINE === "on",
           // INT-1 entry flags (src/shell/entries.ts): every member feature is hidden unless its own variable is "on".
           retention: !!auth && env.ECONOMY === "on" && env.RETENTION === "on", guestWallet: !!auth && env.ECONOMY === "on" && env.GUEST_WALLET === "on", offlineRewards: !!auth && env.ECONOMY === "on" && env.OFFLINE_REWARDS === "on", feedback: !!auth && env.FEEDBACK_BOARD === "on", mailbox: !!auth && env.MAILBOX === "on", notices: env.NOTICES === "on" }, allowed, "public, max-age=60");
       // OPS-ALERTS-1: anomaly codes derived from the existing counters (codes and severities only, no counts, no identifiers).
@@ -2881,6 +2886,7 @@ export default {
         const body = await readBody(request);
         const settings = body.settings === undefined ? undefined : parseRoomSettings(body.settings);
         if (settings === null) return fail(400, "BAD_REQUEST", "경기 방식과 제한 시간을 확인해 주세요.", allowed);
+        if (settings?.rules && env.RULE13_ONLINE !== "on") return fail(400, "BAD_REQUEST", "The 13-category rules are not open yet.", allowed);
         const slot = await directory.allocate(await clientKey(request));
         if (!slot.ok) return fail(slot.status, slot.code, slot.message, allowed);
         const identity = await seatIdentity();
