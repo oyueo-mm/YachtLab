@@ -39,3 +39,5 @@
   /* "Kombinationen" and its like do not fit beside the names: the sign stays, the word is still read out. */
   :root:root:root:not(:lang(ko), :lang(ja), :lang(zh))[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid .scoreboard.scoreboard thead th:first-child:first-child .category-guide-btn { font-size: 0; }
 }
+/* Every width: the total row's name sits on a white cell, so it is written in ink (styles.css paints it white for the dark row of the two-player sheet). */
+:root .scoreboard.multi-scoreboard.ui1-sheet.ui1-sheet.ui1-sheet.ui1-sheet .total-row th { color: var(--ink); }

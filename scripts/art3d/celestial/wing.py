@@ -37,8 +37,8 @@ def plume(bm, uvl, fel, p0, d, length, width, y, droop, bend, roll, r_, lead, go
             for lp, v in zip(f.loops, q): lp[uvl].uv = (v[1], v[2])
     for row in rows:
         for v in row: v[0][fel] = (length, gold, tone)
-def wing(side, root, joints, fan, reach, mat, seed, y=0., lift=.55, tuft=46):
-    """root: where it grows from (x, z) with x measured outward; joints: elbow, wrist, fingertip relative to the root; fan: directions of the innermost and the outermost flight feather in degrees from +z toward the outside; reach: length of the innermost and of the longest flight feather."""
+def wing(side, root, joints, fan, reach, mat, seed, y=0., lift=.55, tuft=46, n2=13, coverts=6, spread=0.):
+    """root: where it grows from (x, z) with x measured outward; joints: elbow, wrist, fingertip relative to the root; fan: directions of the innermost and the outermost flight feather in degrees from +z toward the outside; reach: length of the innermost and of the longest flight feather; spread: 1 = the last feathers of the hand are longer, narrower and stand apart, so the sky shows between them."""
     r_ = random.Random(seed); J = [Vector((0, 0))] + [Vector(p) for p in joints]; L_ = [0.]
     for a, b in zip(J[:-1], J[1:]): L_.append(L_[-1] + (b - a).length)
     T = L_[-1]
@@ -57,12 +57,12 @@ def wing(side, root, joints, fan, reach, mat, seed, y=0., lift=.55, tuft=46):
         plume(bm, uvl, fel, (side * p.x, p.y), (side * d.x, d.y), length, width, hy(u) + h, droop, (r_.uniform(-.05, .05) if bend is None else bend) * side, roll * side, r_, side, gold, tone, blunt)
     zs = min(1., reach[1] / 2.3)                                                          # a small wing has small feathers, not few
     J_ = lambda k: r_.uniform(1 - k, 1 + k)
-    n2, n1 = 13, 10                                                                      # secondaries and tertials on the forearm, then the primaries of the hand
+    n1 = round(10 - 3 * spread)                                                                      # secondaries and tertials on the forearm, then the primaries of the hand
     for i in range(n2):
-        u = W * (.04 + .96 * i / n2); q = i / n2; put(u, .05, (reach[0] + (reach[1] * .74 - reach[0]) * q ** .8) * J_(.05) , .46 * zs * J_(.08), (-.16 - .012 * i) * zs, .10, .55, math.radians(r_.uniform(-2.5, 2.5)), -.16, .74)
+        u = W * (.04 + .96 * i / n2); q = i / n2; put(u, .05, (reach[0] + (reach[1] * .74 - reach[0]) * q ** (.8 + .35 * spread)) * J_(.05) , .46 * zs * J_(.08), (-.16 - .012 * i) * zs, .10, .55, math.radians(r_.uniform(-2.5, 2.5)), -.16, .74)
     for i in range(n1):
-        q = i / (n1 - 1); u = W + (1 - W) * (.02 + .98 * q); lg = reach[1] * (.76 + .24 * math.sin(min(1., q * 1.35) * math.pi / 2) - .16 * max(0., q - .74) / .26); put(u, .02, lg * J_(.035), (.44 - .10 * q) * zs * J_(.06), (-.30 - .016 * i) * zs, .05 + .05 * q, .8, math.radians(r_.uniform(-1.5, 1.5)), -.14, .62 + .1 * q, -.05 - .06 * q)
-    for (n, share, wd, h, gold, jl, ja, back) in ((24, .50, .34, -.05, .40, .12, 4, .02), (30, .30, .25, .02, .22, .16, 6, .0), (40, .21, .18, .070, .10, .2, 8, -.02), (48, .155, .14, .105, .05, .25, 10, -.06), (54, .12, .115, .12, .0, .25, 12, -.13), (58, .10, .10, .09, .0, .25, 14, -.19)):
+        q = i / (n1 - 1); u = W + (1 - W) * (.02 + .98 * q); lg = reach[1] * (.76 + .24 * math.sin(min(1., q * 1.35) * math.pi / 2) - .16 * max(0., q - .74) / .26); lg *= 1. + spread * (.20 * q - .10); put(u, .02, lg * J_(.035 + .03 * spread), (.44 - .10 * q) * (1. - .36 * spread) * zs * J_(.06), (-.30 - .016 * i) * zs, .05 + .05 * q, .8, math.radians(r_.uniform(-1.5, 1.5)), -.14, .62 + .1 * q, -.05 - .06 * q)
+    for (n, share, wd, h, gold, jl, ja, back) in ((24, .50, .34, -.05, .40, .12, 4, .02), (30, .30, .25, .02, .22, .16, 6, .0), (40, .21, .18, .070, .10, .2, 8, -.02), (48, .155, .14, .105, .05, .25, 10, -.06), (54, .12, .115, .12, .0, .25, 12, -.13), (58, .10, .10, .09, .0, .25, 14, -.19))[:coverts]:
         for i in range(n):
             u = (i + .5 + r_.uniform(-.3, .3)) / n; full = reach[0] + (reach[1] - reach[0]) * min(1., u / W * .8); taper = 1. if u < .8 else 1. - .45 * (u - .8) / .2
             put(u, zs * back * (1.4 if u < W else 1.) + zs * r_.uniform(-.03, .03), full * share * taper * J_(jl), zs * wd * (1. if u < .85 else .8) * J_(.14), zs * (h - .001 * i + r_.uniform(-.008, .008)), .14 + .1 * r_.random(), gold, math.radians(r_.uniform(-ja, ja)), r_.uniform(-.14, .02), .55 + .2 * r_.random())
