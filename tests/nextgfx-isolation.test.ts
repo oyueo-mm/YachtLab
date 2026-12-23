@@ -24,7 +24,9 @@ describe("nextgfx isolation", () => {
     // CELESTIAL-INFERNAL-3: the Canvas2D living layer of heaven and hell is one dynamic import too (celestial-overlay.ts)
     // DESIGN-REVIEW-1: a board art candidate on the game of a comparison page (labs only) is one dynamic import of main.tsx; DesignLab only lists the committed packs
     // GRAPHICS-METHOD-1 (D-1711): the 3D space candidate runs on the board runtime; tests/graphics-method.test.ts checks that only the lab reaches src/lab/graphics
-    expect(users).toEqual(["src/design/pack.ts", "src/lab/CosmeticsLab.tsx", "src/lab/DesignLab.tsx", "src/lab/graphics/SpaceLab.tsx", "src/lab/graphics/SpaceProbe.tsx", "src/lab/graphics/space/quality.ts", "src/lab/graphics/space/space-scene.ts", "src/play/celestial-overlay.ts", "src/play/creature-scene.ts", "src/play/next-board-mount.ts"]);
+    // SPACE-3D-1 (D-1692): the 3D space lab shows the board in use beside the candidate, through dynamic imports only
+    expect(users).toEqual(["src/design/pack.ts", "src/lab/CosmeticsLab.tsx", "src/lab/DesignLab.tsx", "src/lab/graphics/SpaceLab.tsx", "src/lab/graphics/SpaceProbe.tsx", "src/lab/graphics/space/quality.ts", "src/lab/graphics/space/space-scene.ts", "src/lab/space3d/HellSpaceLab.tsx", "src/play/celestial-overlay.ts", "src/play/creature-scene.ts", "src/play/next-board-mount.ts"]);
+    expect(readFileSync(join(__dirname, "../src/lab/space3d/HellSpaceLab.tsx"), "utf8").match(/^import (?!type).*nextgfx\//gm) ?? []).toEqual([]);
     const main = readFileSync(join(__dirname, "../src/main.tsx"), "utf8");
     expect(main).toMatch(/import\("\.\/design\/pack"\)/);
     expect(main).not.toMatch(/from "\.\/design\/pack"/);

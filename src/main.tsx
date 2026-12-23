@@ -53,6 +53,7 @@ import "./ui/notice-space.css";
 import "./ui/lobby-wide.css";
 // DESIGN-REVIEW-1 final B (adopted by the OWNER 2026-12-23): the look of each player screen, one sheet per screen; last so it wins over the older layers.
 import "./design/table.css";
+import "./design/score-sheet.css";
 import "./design/result.css";
 import "./design/shop.css";
 import "./design/pages.css";

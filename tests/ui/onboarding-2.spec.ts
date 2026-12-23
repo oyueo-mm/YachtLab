@@ -376,6 +376,18 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
       await card.getByRole("button", { name: "동의 안 함" }).click();
       await expect(page.locator("html[data-notice-space]")).toHaveCount(0);
     });
+    test("넓은 화면의 질문 카드는 글이 좁은 칸에 몰리지 않는다", async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
+      for (const size of [{ width: 1440, height: 900 }, { width: 844, height: 390 }]) {
+        await page.setViewportSize(size);
+        await page.goto("about:blank");
+        await page.goto(entry() + "#home");
+        const card = page.getByRole("dialog", { name: "이용 통계 보내기" });
+        await expect(card).toBeVisible();
+        expect((await card.locator("p").boundingBox())!.width).toBeGreaterThan(360);
+        expect((await card.boundingBox())!.height).toBeLessThan(160);
+      }
+    });
     test("규칙을 안다고 답해도 떠나기 전에 한 번 묻는다", async ({ page }) => {
       await page.goto(entry() + "#home");
       const dialog = welcome(page);
