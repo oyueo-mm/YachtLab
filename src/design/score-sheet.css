@@ -1,0 +1,41 @@
+/*
+ * DESIGN-REVIEW-1: the two halves of the upright phone score sheet read as one table. Layout inside the sheet and the solo summary line only:
+ * row heights, the board and the dice keep the places portrait.css gives them.
+ */
+@media (max-width: 760px) and (orientation: portrait) {
+  :root:root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid:is(:has(> .scoreboard:not(.multi-scoreboard)), :has(> .multi-scores > .scoreboard:is([data-players="1"], [data-players="2"]))) :is(.scoreboard, .multi-scores > .scoreboard).scoreboard.scoreboard.scoreboard {
+    /* Header: "상단 · 족보" on one line, level with "하단" and the names of both halves. */
+    & :is(thead th, .score-half-head td) { justify-content: center !important; padding-bottom: 0; }
+    & :is(thead th, .score-half-head td):first-child { flex-direction: row; align-items: center; justify-content: flex-start !important; gap: 4px; padding-left: 6px; }
+    & thead th:first-child .category-guide-btn { padding: 0 2px; }
+    & :is(thead th, .score-half-head td):not(:first-child) :is(.score-col-name, .col-name) { text-align: right; font-weight: 650; color: var(--ink); }
+    /* The last row fills the sheet in both halves: the total is as tall as the bonus beside it. */
+    & tbody.score-lower { align-self: stretch; grid-template-rows: repeat(7, auto) minmax(0, 1fr); }
+    & .total-row :is(th, td) { height: auto; }
+    & .total-row th { background: none; color: var(--ink); }
+    & .total-row td { margin: 3px 0 3px 1px; border-radius: 9px; }
+    & .bonus-row :is(th, td) { border-bottom: 0; }
+    /* A choice worth points and a zero are plates of one size. */
+    & tbody .score-option { align-items: center; border-width: 1px; line-height: 1; background-clip: padding-box; box-shadow: none; }
+    & tbody .score-option.is-zero { box-shadow: inset 0 0 0 1px #e9e4e0; }
+  }
+  /* One seat: the name has the free part of the header line to itself, so it stays on one line. */
+  :root:root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.game-grid.game-grid > .multi-scores > .scoreboard[data-players="1"].scoreboard.scoreboard.scoreboard :is(thead th, .score-half-head td):not(:first-child) {
+    z-index: 4; overflow: visible;
+    & .col-name { display: block; flex: none; max-width: 92px; white-space: nowrap; text-overflow: ellipsis; }
+  }
+  /* 1인 플레이: score and personal best stand on one line, level with the tools. */
+  :root:root:root[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid.solo-grid.solo-grid.solo-grid.solo-grid.solo-grid.solo-grid.solo-grid > .game-left > .solo-summary {
+    flex-wrap: nowrap; padding-bottom: 0;
+    & > .solo-tools { margin: 0; }
+    & > div:not(.solo-tools) { flex: 0 1 auto; align-self: center; align-items: baseline; }
+    & > .solo-best { margin-left: auto; padding-right: 8px; }
+    & > div:not(.solo-tools) > span { display: block; overflow: visible; margin: 0; line-height: 20px; }
+    & > .tone-me > span { font-size: 12px; }
+    & > .solo-best:not(.solo-tools) > span { line-height: 0; }
+    & > .solo-best:not(.solo-tools) > span::after { font-size: 12px; line-height: 20px; }
+    & > div:not(.solo-tools) > strong { font-size: 18px; line-height: 20px; white-space: nowrap; }
+  }
+  /* "Kombinationen" and its like do not fit beside the names: the sign stays, the word is still read out. */
+  :root:root:root:not(:lang(ko), :lang(ja), :lang(zh))[data-portrait-layout="sheet"] .app-shell.shell-game .game-grid .scoreboard.scoreboard thead th:first-child:first-child .category-guide-btn { font-size: 0; }
+}

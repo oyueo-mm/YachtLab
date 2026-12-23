@@ -113,3 +113,34 @@ for (const [w, h] of [[390, 844], [320, 568]] as const)
       await ctx.close();
     }
   });
+
+for (const [w, h] of [[411, 757], [320, 568]] as const)
+  test(`폰 ${w}×${h}: 1인 플레이 점수 줄과 점수표 위아래 줄이 서로 맞는다`, async ({ browser }, info) => {
+    test.skip(info.project.name !== "mobile", "모바일 프로젝트");
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, baseURL: "http://127.0.0.1:5173/YachtLab/", storageState: returningVisitorState() });
+    const page = await ctx.newPage();
+    try {
+      await page.route(/workers\.dev|\/api\//, (r) => r.abort());
+      await page.goto("#solo");
+      await expect(page.locator(".game-grid .scoreboard .total-row td")).toBeVisible();
+      const m = await page.evaluate(() => {
+        for (const n of document.querySelectorAll(".scoreboard .col-name")) n.textContent = "harbor-mm"; // a name that used to break in two at the hyphen
+        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect();
+        const mid = (q: string) => { const b = box(q); return (b.top + b.bottom) / 2; };
+        const name = document.querySelector<HTMLElement>(".scoreboard thead .col-name")!;
+        return {
+          scores: box(".solo-summary .tone-me strong").bottom - box(".solo-summary .solo-best strong").bottom,
+          heads: mid(".scoreboard .score-head-half") - mid(".scoreboard thead .category-guide-btn"),
+          names: mid(".scoreboard thead .col-name") - mid(".scoreboard .score-half-head .col-name"),
+          nameLines: name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight),
+          cut: name.scrollWidth - name.clientWidth,
+          last: box(".scoreboard .total-row th").bottom - box(".scoreboard .bonus-row th").bottom,
+        };
+      });
+      for (const k of ["scores", "heads", "names", "last"] as const) expect(Math.abs(m[k]), k).toBeLessThanOrEqual(1);
+      expect(m.nameLines).toBeLessThan(1.5);
+      expect(m.cut).toBeLessThanOrEqual(1);
+    } finally {
+      await ctx.close();
+    }
+  });
