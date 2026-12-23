@@ -70,7 +70,7 @@
 }
 @media (max-width: 760px) and (orientation: portrait) {
   :root:root:root .items-hub.hub-shop .shop-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  :root:root:root .items-hub.hub-shop .shop-toolbar .shop-search { flex: 1 1 100px; min-width: 0; }
+  :root:root:root .items-hub.hub-shop .shop-toolbar .shop-search { flex: 1 1 100%; min-width: 0; } /* its own row: the category bar that slides in while scrolling must not lie on the filters */
   :root:root:root .items-hub.hub-shop .shop-toolbar .econ-filters { flex: none; display: flex; gap: 6px; margin: 0; }
   :root:root:root .items-hub.hub-shop .shop-toolbar .econ-filters > * { flex: none; }
   :root:root:root .items-hub.hub-shop .shop-toolbar .econ-filters select { width: 82px; padding-inline: 8px 18px; text-overflow: ellipsis; }
@@ -102,7 +102,7 @@
   :root:root:root:not(:lang(ko), :lang(ja), :lang(zh)) .items-hub .promo-actions button { max-width: 100%; padding: 0 12px; font-size: 12.5px; line-height: 1.2; white-space: normal; }
 }
 @media (max-width: 380px) {
-  :root:root:root .items-hub .promo-controls .promo-count { display: none; }
+  :root:root:root:not(:lang(ko), :lang(ja), :lang(zh)) .items-hub .promo-controls .promo-count { display: none; }
   :root:root:root:not(:lang(ko), :lang(ja), :lang(zh)) .items-hub .hub-tabs svg { display: none; }
 }
 @media (max-height: 520px) and (orientation: landscape) { :root .items-hub .item-card[data-cat="board"] .item-card-art { aspect-ratio: 16 / 10; } }
