@@ -145,7 +145,7 @@ void main(){
   vec2 sl = p.xz / vec2(9., 5.5); vec2 sid = floor(sl + vec2(.5 * mod(floor(sl.y), 2.), 0.)); vec2 sf = fract(sl + vec2(.5 * mod(floor(sl.y), 2.), 0.)) - .5;
   float sj = 1. - smoothstep(.0, .035, min(.5 - abs(sf.x), .5 - abs(sf.y)));
   obs *= (.75 + .6 * h21(sid)) * mix(1., .18, sj * plaza);
-  vec4 sb = texture2D(uSlab, p.xz / 30.);
+  vec4 sb = texture2D(uSlab, p.xz / (uRing.z > 0. ? 52. : 30.));
   obs = mix(obs, sb.rgb * 1.9, plaza);
   vec3 alb = mix(obs, rock, smoothstep(.3, .75, slope + (1. - plaza) * .25));
   vec3 nn = perturb(n, p, mix(1.3, .45, smoothstep(.1, .5, slope)), mix(.12, .75, smoothstep(.1, .5, slope)));
@@ -176,18 +176,38 @@ void main(){
   vec3 col = shade(alb, nn, vW, rough, vB * (1. - lava) + lava, max(p.y, 0.) * 1.4 + 6.);
   col += vec3(1., .26, .05) * seamI * (1. - lava) * 1.3;
   if (uRing.z > 0.) {
-    // the courtyard ring: the eclipse's ring cut into the floor and filled with molten lava; the stone inside is calm and dark
-    vec2 rq2 = (p.xz - uRing.xy) / uRing.zw; float rd = length(rq2);
-    float band = exp(-pow((rd - 1.) / .065, 2.));
-    float flow = .65 + .35 * fbm(vec2(atan(rq2.y, rq2.x) * 3.2 + uT * .12 * uMove, rd * 9.));
-    col = mix(col, col * mix(1., .55, smoothstep(.95, .55, rd)), 1.);
-    col += lavaRamp(clamp(flow * band * 1.15, 0., 1.)) * band * 1.4;
-    col += vec3(.9, .13, .05) * exp(-pow((rd - 1.) / .3, 2.)) * .22 * (.6 + .4 * flow);
+    // the courtyard ring: a wide groove cut into the stone, molten lava with cooled crust drifting in it, glowing walls, collapsed in places, cracks running outward
+    vec2 rq2 = (p.xz - uRing.xy) / uRing.zw; float rd = length(rq2); float an = atan(rq2.y, rq2.x);
+    float wv = .055 + .05 * vn(vec2(an * 2.3, 1.7)) + .03 * vn(vec2(an * 7.1, 4.3));       // groove width varies around the ring
+    float gd = abs(rd - 1.) - wv;                                                          // <0 inside the groove
+    float inG = 1. - smoothstep(-.012, .012, gd);
+    float wall = exp(-pow(max(gd, 0.) / .035, 2.)) * (1. - inG);                           // glowing inner wall and lip
+    float cave = smoothstep(.55, .8, vn(vec2(an * 3.1 + 5., 2.)));                         // collapsed stretches: rubble covers the groove
+    vec2 fl2 = vec2(an * 5., rd * 22.) + vec2(uT * .35 * uMove, 0.);
+    float wp = fbm(fl2 + fbm(fl2 * 1.9 + uT * .1 * uMove) * 1.2);
+    float crust2 = smoothstep(.5, .66, wp);
+    float lv2 = (1. - crust2) * (.7 + .3 * fbm(fl2 * 3.));
+    vec3 lcol = lavaRamp(clamp(lv2 * 1.1, 0., 1.)); lcol = mix(lcol, vec3(.02, .01, .01), crust2 * .93);
+    col = mix(col, col * mix(1., .5, smoothstep(.97, .5, rd)), 1.);
+    // shallow relief inside the ring: concentric rune bands and a spoked seal, kept low in contrast
+    float runes = step(.5, fract(an * 3.8197 + rd * 2.)) * smoothstep(.1, .14, abs(fract(rd * 6.) - .5)) * (smoothstep(.34, .4, rd) * (1. - smoothstep(.8, .86, rd)));
+    col *= 1. - .22 * runes;
+    col = mix(col, lcol * (1. - cave * .9), inG * (1. - cave * .85));
+    col += vec3(1.1, .26, .06) * wall * (.45 + .55 * lv2) * (1. - cave * .8) * .9;
+    col += vec3(.9, .13, .05) * exp(-pow(max(abs(rd - 1.) - wv, 0.) / .22, 2.)) * .18 * (.6 + .4 * lv2) * (1. - cave * .6);
+    // lava cracks leave the ring in three directions and fade into the stone
+    float rays = 0.;
+    for (int k = 0; k < 3; k++) { float a0 = float(k) * 2.1 + .6; float da = abs(mod(an - a0 + 3.14159, 6.28318) - 3.14159);
+      float cr3 = cracks(rq2 * 3.2 + float(k) * 7.); float onR = (1. - smoothstep(0., .035, cr3));
+      rays = max(rays, onR * (1. - smoothstep(.12, .42, da)) * smoothstep(1.05, 1.12, rd) * (1. - smoothstep(1.2, 1.9, rd))); }
+    col += lavaRamp(.55 + .3 * wp) * rays * .75;
+    // lit around the ring, dark in the corners
+    col *= mix(.55, 1.12, exp(-pow(max(rd - 1., 0.) / .75, 2.)));
     // the moonlight comes in low from behind the castle: every tower throws a long shadow down the courtyard
     float shd = 0.;
-    for (int i = 0; i < 12; i++) { vec4 T = uTow[i]; float dz = p.z - T.y; float len = T.w * 1.3; float w = T.z * (1. - .55 * clamp(dz / len, 0., 1.));
-      shd = max(shd, (1. - smoothstep(w * .8, w * 1.25, abs(p.x - T.x - dz * (T.x * .0045)))) * smoothstep(-2., 4., dz) * (1. - smoothstep(len * .55, len, dz))); }
-    col *= 1. - .62 * shd;
+    for (int i = 0; i < 12; i++) { vec4 T = uTow[i]; float dz = p.z - T.y; float len = T.w * 1.3; float w = T.z * (1. - clamp(dz / len, 0., 1.)) + .05;
+      shd = max(shd, (1. - smoothstep(w * .8, w * 1.25, abs(p.x - T.x - dz * (T.x * .012 + .14 * sign(T.x + .01))))) * smoothstep(-2., 4., dz) * (1. - smoothstep(len * .85, len, dz))); }
+    col *= 1. - .55 * shd;
   }
   // lava river: crust plates drifting on a glowing flow
   vec2 fl = p.xz * vec2(.11, .08) + vec2(0., -uT * .05 * uMove);
