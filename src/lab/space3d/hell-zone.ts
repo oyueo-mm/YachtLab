@@ -122,7 +122,7 @@ void main(){
 }`;
 
 const TERRAIN_FS = /* glsl */ `${COMMON_FS}
-uniform vec3 uRiver; uniform sampler2D uSlab; uniform float uPlazaX;                                                   // x centre amplitude, z: wavelength, w unused
+uniform vec3 uRiver; uniform sampler2D uSlab; uniform float uPlazaX; uniform vec4 uRing;                                                   // x centre amplitude, z: wavelength, w unused
 float riverX(float z){ return 9. * sin(z * .021) + 4. * sin(z * .053 + 1.7); }
 vec3 lavaRamp(float t){
   vec3 c = mix(vec3(.02, .004, .003), vec3(.55, .05, .01), smoothstep(0., .35, t));
@@ -170,10 +170,20 @@ void main(){
   float nearLava = (1. - smoothstep(3., 20., abs(p.x - riverX(p.z)) + wob * .5)) * (1. - smoothstep(-30., 20., p.z));
   float branches = max(1. - smoothstep(2., 16., dB1), 1. - smoothstep(2., 16., dB2)) * along * (1. - smoothstep(-5., 45., p.z));
   float lavaMask = clamp(max(nearLava * smoothstep(-135., -112., p.z), branches), 0., 1.);
+  if (uRing.z > 0.) lavaMask = 0.;
   float tile = sb.a * plaza * (1. - smoothstep(.2, .5, slope)) * lavaMask;
   float seamI = seam * (.17 + .3 * heat) * pulse * (1. - plaza) + tile * (.9 + .5 * heat) * pulse + sb.a * plaza * imp * 2.4;
   vec3 col = shade(alb, nn, vW, rough, vB * (1. - lava) + lava, max(p.y, 0.) * 1.4 + 6.);
   col += vec3(1., .26, .05) * seamI * (1. - lava) * 1.3;
+  if (uRing.z > 0.) {
+    // the courtyard ring: the eclipse's ring cut into the floor and filled with molten lava; the stone inside is calm and dark
+    vec2 rq2 = (p.xz - uRing.xy) / uRing.zw; float rd = length(rq2);
+    float band = exp(-pow((rd - 1.) / .065, 2.));
+    float flow = .65 + .35 * fbm(vec2(atan(rq2.y, rq2.x) * 3.2 + uT * .12 * uMove, rd * 9.));
+    col = mix(col, col * mix(1., .55, smoothstep(.95, .55, rd)), 1.);
+    col += lavaRamp(clamp(flow * band * 1.15, 0., 1.)) * band * 1.4;
+    col += vec3(.9, .13, .05) * exp(-pow((rd - 1.) / .3, 2.)) * .22 * (.6 + .4 * flow);
+  }
   // lava river: crust plates drifting on a glowing flow
   vec2 fl = p.xz * vec2(.11, .08) + vec2(0., -uT * .05 * uMove);
   float warp = fbm(fl * 2. + fbm(fl * 3.7 - uT * .03 * uMove) * 1.4);
@@ -316,15 +326,15 @@ function heightAt(x: number, z: number): { h: number; lava: number } {
   const cx = riverX(z);
   const w = 2.6 + 2.2 * sstep(-100, -50, z);
   const inRiver = (1 - sstep(w * 0.7, w * 1.3, Math.abs(x - cx))) * sstep(-118, -104, z) * (1 - sstep(-62, -50, z));
-  h -= inRiver * 2.6;
+  h -= inRiver * (WIDE_X > 100 ? 0 : 2.6);
   h += (1 - inRiver) * 0;
-  return { h, lava: inRiver > 0.35 ? sstep(0.35, 0.65, inRiver) : 0 };
+  return { h, lava: WIDE_X > 100 ? 0 : inRiver > 0.35 ? sstep(0.35, 0.65, inRiver) : 0 };
 }
 
 // ---------------------------------------------------------------- the zone
 let WIDE_X = 58;
 /** `wide` lays the slab plaza out to both sides (the looking-down composition); the default keeps the original valley between two ridges. */
-export function createHellZone(opts: { wide?: boolean } = {}): HellZone {
+export function createHellZone(opts: { wide?: boolean; ring?: [number, number, number, number] } = {}): HellZone {
   WIDE_X = opts.wide ? 220 : 58;
   const scene = new THREE.Scene();
   const disposables: { dispose(): void }[] = [];
@@ -358,7 +368,7 @@ export function createHellZone(opts: { wide?: boolean } = {}): HellZone {
   const slabTex = own(new THREE.DataTexture(new Uint8Array([40, 38, 46, 0]), 1, 1)); slabTex.needsUpdate = true;
   const slabUniform = { value: slabTex as THREE.Texture };
   new THREE.TextureLoader().load(slabUrl, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; slabUniform.value = t; disposables.push(t); });
-  const terrain = new THREE.Mesh(own(tg), mat(TERRAIN_FS, { uSlab: slabUniform, uPlazaX: { value: opts.wide ? 200 : 62 } }));
+  const terrain = new THREE.Mesh(own(tg), mat(TERRAIN_FS, { uSlab: slabUniform, uPlazaX: { value: opts.wide ? 200 : 62 }, uRing: { value: opts.ring ? new THREE.Vector4(opts.ring[0], opts.ring[1], opts.ring[2], opts.ring[3]) : new THREE.Vector4(0, 0, 0, 0) } }));
   const wallTex = own(new THREE.DataTexture(new Uint8Array([40, 40, 44, 255]), 1, 1)); wallTex.needsUpdate = true;
   const wallUniform = { value: wallTex as THREE.Texture };
   new THREE.TextureLoader().load(wallUrl, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; wallUniform.value = t; disposables.push(t); });
