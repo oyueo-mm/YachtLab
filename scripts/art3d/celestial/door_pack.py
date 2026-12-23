@@ -2,13 +2,15 @@
 
 python door_pack.py <prefix> <kind> <outdir>        reads <prefix>_lit.png, _data.png, _gate.png, _angel.png; kind: pc, mid or ph
 """
+import os
 import sys
 from PIL import Image, ImageChops, ImageFilter
 
 src, kind, outdir = sys.argv[1:4]
 save = lambda im, name, **k: im.save(f"{outdir}/door_{kind}_{name}.webp", **k)
 flat = lambda c, size: Image.new("RGB", size, c)
-lit, wings = (Image.open(f"{src}_{n}.png").convert("RGBA") for n in ("lit", "angel"))
+lit = Image.open(f"{src}_lit.png").convert("RGBA")
+wings = Image.open(f"{src}_angel.png").convert("RGBA") if os.path.exists(f"{src}_angel.png") else None          # heaven_gate.py has none
 glow = Image.open(f"{src}_data.png").convert("RGB").split()[0]
 gate = Image.open(f"{src}_gate.png").convert("RGB").convert("L")
 w, h = lit.size
@@ -22,12 +24,12 @@ stone = Image.composite(flat((150, 96, 44), lit.size), lit.convert("RGB"), hair)
 stone = ImageChops.lighter(stone, Image.composite(flat((168, 104, 38), lit.size), flat((0, 0, 0), lit.size), near))
 stone.putalpha(alpha)
 
-feathers = wings.getchannel("A")
-x, y = (wings.width - w) // 2, (wings.height - h) // 2                                          # the layer of the wings may reach past the picture
+feathers = wings.getchannel("A") if wings else Image.new("L", lit.size)
+x, y = (feathers.width - w) // 2, (feathers.height - h) // 2                                          # the layer of the wings may reach past the picture
 feathers = feathers.crop((x, y, x + w, y + h))
 shade = ImageChops.lighter(alpha, feathers).resize((w // 8, h // 8), Image.BOX).filter(ImageFilter.GaussianBlur(h / 8 * .035))
 contact = ImageChops.offset(feathers, int(h * .006), int(h * .016)).filter(ImageFilter.GaussianBlur(h * .022))
 save(stone, "lit", quality=91, method=4, exact=True, alpha_quality=100)
 save(Image.merge("RGB", (gate, light, contact)), "aux", quality=90, method=4)
 save(shade.convert("RGB"), "shade", quality=92, method=6)
-save(wings, "angel", quality=91, method=4, alpha_quality=95)
+if wings: save(wings, "angel", quality=91, method=4, alpha_quality=95)

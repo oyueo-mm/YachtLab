@@ -21,9 +21,9 @@ const SIDES: Record<Theme, [Side, string][]> = {
 };
 /** What the context-free evaluator said about each picture (formal rounds, 12-23). The choice stays with the OWNER. */
 const VERDICT: Record<Theme | "door", Record<Preset, string>> = {
-  hell: { pc: "독립 평가 통과", phone: "독립 평가 미통과: 성벽 띠의 형태와 공간", big: "따로 평가하지 않음" },
+  hell: { pc: "독립 평가 통과", phone: "독립 평가 미통과: 용암 재질 (이후 수정, 재평가 안 함)", big: "따로 평가하지 않음" },
   heaven: { pc: "독립 평가 미통과: 구름 재질 (이후 구름 수정, 재평가 안 함)", phone: "독립 평가 미통과: 천사 재질, 시점, 움직임 (이후 구름 수정, 재평가 안 함)", big: "따로 평가하지 않음" },
-  door: { pc: "독립 평가 통과", phone: "독립 평가 미통과: 날개 형태, 움직임", big: "따로 평가하지 않음" },
+  door: { pc: "독립 평가 통과", phone: "독립 평가 통과", big: "따로 평가하지 않음" },
 };
 const PRESETS: Record<Preset, { w: number; h: number; name: string }> = { pc: { w: 960, h: 300, name: "PC 가로" }, big: { w: 879, h: 650, name: "PC 큰 창" }, phone: { w: 360, h: 380, name: "폰 세로" } };
 const DICE = [0, 1, 2, 3, 4];
