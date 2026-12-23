@@ -34,7 +34,7 @@ const BLANK: Form = { title: "", message: "", coins: "0", gems: "0", target: "us
 type Preview = { recipients: number; coinsEach: number; gemsEach: number; totalCoins: number; totalGems: number; scheduledAt: number; expiresAt: number | null; note?: string };
 
 export const CAMPAIGN_STATUS: StatusMap = { scheduled: ["예약", "info"], sending: ["전달 중", "accent"], sent: ["전달 완료", "ok"], cancelled: ["중단", "neutral"] };
-const DELIVERY: [key: string, label: string][] = [["done", "전달"], ["pending", "대기"], ["failed", "실패"], ["cancelled", "취소"], ["expired", "만료"]];
+const DELIVERY: [key: string, label: string, color: string][] = [["done", "전달", "var(--ok)"], ["pending", "대기", "var(--info)"], ["failed", "실패", "var(--danger)"], ["cancelled", "취소", "var(--neutral)"], ["expired", "만료", "var(--warn)"]];
 const TARGET_LABEL: Record<string, string> = { users: "개별 회원", segment: "조건(세그먼트)", all: "전체(색인된 회원)" };
 type Campaign = { id: string; actionId: string; status: string; scheduledAt: number; createdAt: number; title: string; coins: number; gems: number; expiresAt: number | null; target: string; deliveries: Record<string, number> };
 
@@ -368,7 +368,7 @@ function CampaignDetail({ ctx, c, reload }: { ctx: Ctx; c: Campaign; reload: () 
         ["지급 누계(전달 완료 기준)", total ? amount(delivered(c) * c.coins, delivered(c) * c.gems) : "—"],
       ]} />
       {total ? (
-        <RatioBar title="전달 현황" unit="건" parts={DELIVERY.filter(([k]) => c.deliveries[k]).map(([k, label]) => ({ label, value: c.deliveries[k] ?? 0 }))} csvName={`reward-${c.id}`} />
+        <RatioBar title="전달 현황" unit="건" parts={DELIVERY.filter(([k]) => c.deliveries[k]).map(([k, label, color]) => ({ label, color, value: c.deliveries[k] ?? 0 }))} csvName={`reward-${c.id}`} />
       ) : <EmptyState compact icon="clock" title={c.status === "scheduled" ? "지급 시각이 되면 전달이 시작돼요" : "전달 기록이 없어요"} />}
       <p className="ui-hint">‘전달’은 알림함에 넣은 건수예요(수령 여부는 회원별 알림함에서 확인). 같은 회원에게는 캠페인당 한 번만 전달돼요.</p>
       {(c.deliveries.failed || cancellable) && (
