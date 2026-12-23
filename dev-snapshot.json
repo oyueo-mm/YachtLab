@@ -1,15 +1,15 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 280,
-  "active": 165,
+  "tasks": 281,
+  "active": 166,
   "byStage": {
    "done": 103,
    "verify": 82,
    "deploy": 9,
    "dev": 59,
    "merge": 8,
-   "research": 13,
+   "research": 14,
    "plan": 1,
    "live": 4,
    "abandoned": 1
@@ -8106,6 +8106,53 @@
     "게임 사이트는 다른 출처에 품기면 회원 세션·게스트 지갑·통계를 끄고 연구실·오프라인 화면만 연다",
     "X-Frame-Options SAMEORIGIN 유지",
     "아트 제작 센터는 꾸미기 미리보기(cosmetics-lab)로 연다"
+   ]
+  },
+  {
+   "id": "LAB-UX-1",
+   "goal": "연구실(꾸미기 미리보기) 화면 간단 개편과 '나란히 비교' 경계 조작 결함 수정 (OWNER 12-23 14:40 KST)",
+   "cycle": "OWNER-12-23",
+   "track": "UI",
+   "status": "in_progress",
+   "stage": "research",
+   "stageBasis": "PR 없음 + 목표 문구(추정)",
+   "priority": null,
+   "risk": "low",
+   "thread": "연구실 화면 간단하게 개편하기",
+   "branch": "claude/project-thread-art4nj",
+   "prs": [],
+   "head": "814d153",
+   "updatedAt": "2026-12-23T05:45:21Z",
+   "lastStep": "나란히 비교 경계를 어디서나 잡아 끌 수 있는 손잡이로 교체, PC·폰 화면 확인",
+   "nextStep": "PR CI 확인",
+   "remaining": 3,
+   "remainingFirst": [
+    "연구실 UI/UX 개편(분류·검색, 접이식 기술 선택지)",
+    "독립 검증",
+    "병합"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 0,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "standard",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "나란히 비교 결함 수정을 개편과 별도 PR로 먼저 낸다"
    ]
   },
   {
