@@ -64,14 +64,14 @@ vec3 shade(vec3 alb, vec3 n, vec3 wp, float rough, float lavaNear, float lavaY){
   vec3 L = normalize(vec3(-.35, .55, -.75));
   float key = max(dot(n, L), 0.);
   float wrap = max(dot(n, normalize(vec3(.25, .45, .85))), 0.);          // a faint front fill so silhouettes keep some form
-  vec3 col = alb * (vec3(.62, .13, .10) * key * 1.1 + vec3(.20, .12, .15) * wrap * .30);
+  vec3 col = alb * (vec3(.62, .13, .10) * key * 1.1 + vec3(.30, .14, .13) * wrap * .75);
   col += alb * vec3(.10, .03, .035) * (n.y * .5 + .5) * .5;             // sky hemisphere
   float up = clamp(1. - lavaY / 38., 0., 1.);                           // lava light climbs the walls and fades with height
   col += alb * vec3(1.0, .34, .08) * lavaNear * up * (.55 + .45 * max(n.y, 0.)) * 2.2;
   vec3 R = reflect(-V, n); float fr = pow(1. - max(dot(n, V), 0.), 4.) * (1. - rough) + .02 * (1. - rough);
   col += skyCol(vec3(R.x, abs(R.y) * .6 + .02, R.z)) * fr * 1.0;
   float rim = pow(1. - max(dot(n, V), 0.), 3.) * max(dot(n, normalize(vec3(0., .2, -1.))) * .5 + .5, 0.);
-  col += vec3(.75, .10, .07) * rim * .55 * (1. - rough * .5);           // the eclipse's rim light on the edges that face away from us
+  col += vec3(1.1, .16, .10) * rim * 1.5 * (1. - rough * .5);           // the eclipse's rim light on the edges that face away from us
   return col;
 }`;
 
@@ -88,7 +88,7 @@ void main(){
   float stain = fbm3(p * .09);
   float chip = fbm3(p * .6);
   float grain = vn3(p * 3.1);
-  vec3 alb = mix(vec3(.030, .029, .034), vec3(.085, .072, .072), stain) * (.75 + .5 * chip) * (.9 + .2 * grain);
+  vec3 alb = mix(vec3(.050, .045, .050), vec3(.14, .115, .112), stain) * (.75 + .5 * chip) * (.9 + .2 * grain);
   alb *= mix(.55, 1., mortar);
   vec3 nn = perturb(n, p, .55, 1.6 * mortar + .4);
   vec3 col = shade(alb, nn, vW, .55 + .3 * chip, vA, vW.y - vB);

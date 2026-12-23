@@ -13,7 +13,7 @@ vec3 shadeFloor(vec2 p){
   float sh = diceShadow(p);
   // dark glass: mostly clear so the space reads through it, with a cool sheen toward the player and a faint depth tint
   float near = smoothstep(.2, 1., p.y / uSize.y);
-  vec3 col = s * mix(.82, .55, near) * mix(1., sh, .75) + vec3(.055, .022, .020) * (.55 + m) * mix(.5, 1., near) * sh;
+  vec3 col = s * mix(.82, .55, near) * mix(1., sh, .75) + vec3(.07, .028, .024) * (.55 + m) * mix(.6, 1., near) * sh;
   col += vec3(.10, .035, .03) * smoothstep(.45, .8, n) * .25 * near;
   col += vec3(1.5, .34, .06) * crack * (.04 + 1.3 * hot) * mix(1., .4, 1. - sh) * uFloor;
   col += diceGlow(p, vec3(1.4, .45, .12)) + rp.z * vec3(1.6, .6, .2);
