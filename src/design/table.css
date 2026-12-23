@@ -61,7 +61,7 @@
 [data-design~="table"] .category-guide[data-b] .category-guide-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 12px; background: #f4f1ee; }
 [data-design~="table"] .category-guide[data-b] .category-guide-tabs button { min-height: 40px; border-radius: 10px; color: #5b524b; font-size: 14px; font-weight: 700; }
 [data-design~="table"] .category-guide[data-b] .category-guide-tabs button[aria-selected="true"] { background: #fff; color: #171010; }
-[data-design~="table"] .category-guide[data-b] .category-guide-jump { display: flex; flex-wrap: wrap; gap: 6px; }
+[data-design~="table"] .category-guide[data-b] .category-guide-jump:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; }
 [data-design~="table"] .category-guide[data-b] .category-guide-jump button { min-height: 32px; padding: 0 10px; border-radius: 16px; background: #f4f1ee; color: #171010; font-size: 12px; font-weight: 700; }
 [data-design~="table"] .category-guide[data-b] .category-guide-jump button[aria-pressed="true"] { background: #171010; color: #fff; }
 [data-design~="table"] .category-guide[data-b] li[data-jump] > div:first-child strong { color: #a3231c; }
@@ -80,6 +80,22 @@
   [data-design~="table"] .category-guide[data-b] li[data-upper] .category-guide-calc { font-size: 13px; }
 }
 @media (min-width: 380px) {
-  [data-design~="table"] .category-guide[data-b] li:not([data-upper]) .category-guide-die svg { width: 33px; }
+  [data-design~="table"] .category-guide[data-b] li:not([data-upper]) .category-guide-die svg { width: 28px; }
   [data-design~="table"] .category-guide[data-b] li:not([data-upper]) .category-guide-calc { font-size: 13px; }
+}
+
+/* Guide B, round 3: one fixed row for the upper section (name · dice · sum), tighter lower rows. */
+[data-design~="table"] .category-guide[data-b] .category-guide-head { padding: 6px 14px 2px; }
+[data-design~="table"] .category-guide[data-b] .category-guide-close { min-height: 40px; }
+[data-design~="table"] .category-guide[data-b] .category-guide-nav { top: 34px; padding-bottom: 6px; }
+[data-design~="table"] .category-guide[data-b] li:not([data-upper]) { padding: 7px 0; }
+[data-design~="table"] .category-guide[data-b] li:not([data-upper]) p { margin: 0 0 4px; font-size: 12px; line-height: 1.3; }
+[data-design~="table"] .category-guide[data-b] li:not([data-upper]) strong { font-size: 14px; }
+@media (min-width: 380px) {
+  [data-design~="table"] .category-guide[data-b] li[data-upper] { grid-template-columns: 78px auto 1fr; gap: 0 6px; }
+  [data-design~="table"] .category-guide[data-b] li[data-upper] .category-guide-lined { display: contents; }
+  [data-design~="table"] .category-guide[data-b] li[data-upper] .category-guide-die svg { width: 25px; }
+  [data-design~="table"] .category-guide[data-b] li[data-upper] .category-tooltip-dice { gap: 3px; }
+  [data-design~="table"] .category-guide[data-b] li[data-upper] .category-guide-calc { justify-self: end; white-space: nowrap; font-size: 12.5px; }
+  [data-design~="table"] .category-guide[data-b] li[data-upper] > div:first-child strong { font-size: 14px; white-space: nowrap; }
 }

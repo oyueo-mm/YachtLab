@@ -185,6 +185,7 @@ export function CategoryGuide() {
   const bDesign = designOn("table");
   const [tab, setTab] = useState<"upper" | "lower">("upper");
   const [jump, setJump] = useState<HelpTopic | null>(null);
+  const [needsJump, setNeedsJump] = useState(false);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -227,6 +228,16 @@ export function CategoryGuide() {
     p.querySelector<HTMLElement>("button, [tabindex]")?.focus({ preventScroll: true });
   }, [open]);
 
+  // B: the jump chips only appear when the list is longer than the panel (otherwise they would just repeat the visible names).
+  useLayoutEffect(() => {
+    const p = panel.current;
+    if (!open || !bDesign || !p) return;
+    const chips = p.querySelector<HTMLElement>(".category-guide-jump");
+    const chipsH = chips && chips.offsetParent !== null ? chips.offsetHeight + 6 : 0;
+    const available = parseInt(p.style.maxHeight || "0", 10) || p.clientHeight;
+    setNeedsJump(p.scrollHeight - chipsH > available + 1);
+  }, [open, bDesign, tab]);
+
   const container = open ? (button.current?.closest("dialog") ?? document.body) : null;
   return (
     <>
@@ -261,7 +272,7 @@ export function CategoryGuide() {
                     <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setJump(null); panel.current?.scrollTo({ top: 0 }); }}>{t === "upper" ? tr("상단") : tr("하단")}</button>
                   ))}
                 </div>
-                <div className="category-guide-jump">
+                <div className="category-guide-jump" hidden={!needsJump}>
                   {(tab === "upper" ? UPPER_TOPICS : LOWER_TOPICS).map((topic) => (
                     <button key={topic} type="button" aria-pressed={jump === topic} aria-label={topic === "bonus" ? tr("상단 보너스") : undefined} onClick={() => { setJump(topic); document.getElementById(`${id}-${topic}`)?.scrollIntoView({ block: "start", behavior: "auto" }); }}>{topic === "bonus" ? "63" : names[topic as Category]}</button>
                   ))}

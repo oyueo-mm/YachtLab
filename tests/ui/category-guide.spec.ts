@@ -50,10 +50,16 @@ for (const [name, w, h] of [["phone", 390, 844], ["small phone", 320, 568], ["la
     await expect(panel.locator(".category-guide-calc").first()).toContainText("=");
     await panel.getByRole("tab", { name: "하단" }).click();
     await expect(panel.locator("li")).toHaveCount(6);
-    await panel.locator(".category-guide-jump button").last().click();
-    await expect(panel.locator("li[data-jump]")).toHaveCount(1);
-    const last = (await panel.locator("li[data-jump]").boundingBox())!;
-    expect(last.y).toBeGreaterThanOrEqual((await panel.boundingBox())!.y - 1);
+    // The jump chips show only when the list is longer than the panel; then a chip brings its row into view.
+    const chips = panel.locator(".category-guide-jump");
+    const scrolls = await panel.evaluate((e) => e.scrollHeight > e.clientHeight + 1);
+    if (scrolls) {
+      await expect(chips).toBeVisible();
+      await chips.locator("button").last().click();
+      await expect(panel.locator("li[data-jump]")).toHaveCount(1);
+      const last = (await panel.locator("li[data-jump]").boundingBox())!;
+      expect(last.y).toBeGreaterThanOrEqual((await panel.boundingBox())!.y - 1);
+    } else await expect(chips).toBeHidden();
     const box = (await panel.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(w + 1);
