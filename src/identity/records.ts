@@ -54,6 +54,12 @@ export type MatchRecord = {
     co?: { users: string[]; guests: string[]; anon: number;
       /** The subset of the seats above that finished all 12 rounds (for per-seat bonuses; early leavers stay in the lists for the caps). */
       completed?: { users: string[]; guests: string[]; anon: number } } };
+  /**
+   * 2:2 team match (server records only; an upload can never carry it): the side, the result of the TEAM (sum of both members)
+   * and both team totals. `outcome`/`field.rank`/`score` stay individual, so rewards and personal statistics do not change;
+   * 승패·전적 shown to people use `shownOutcome`.
+   */
+  team?: { side: "A" | "B"; outcome: Outcome; points: number; rival: number };
   /** Private presentation data attached by the server at settlement. */
   reward?: MatchReceipt;
   /** Two-seat analysis trace, captured only when the authoritative server finishes the match. */
@@ -63,6 +69,9 @@ export type MatchRecord = {
   /** This device only (REC-SYNC): saved while signed out (a guest game). Untagged older records have neither. */
   guest?: true;
 };
+
+/** The result people see in 전적: the team result of a 2:2 match, else the personal one. Rewards keep using `outcome`. */
+export const shownOutcome = (r: Pick<MatchRecord, "outcome" | "team">): Outcome => r.team?.outcome ?? r.outcome;
 
 /** Domain event emitted when a match result is final — the hook for quests/coins/achievements later. */
 export type MatchFinishedEvent = { eventId: string; type: "match.finished"; userId: string; record: MatchRecord };
@@ -162,7 +171,8 @@ export function computeStats(records: MatchRecord[]): Stats {
   const cats = new Map<Category, { filled: number; sum: number; hits: number }>(categories.map((c) => [c, { filled: 0, sum: 0, hits: 0 }]));
   let sum = 0;
   for (const r of sorted) {
-    s[r.outcome === "win" ? "wins" : r.outcome === "loss" ? "losses" : "draws"]++;
+    const shown = shownOutcome(r);
+    s[shown === "win" ? "wins" : shown === "loss" ? "losses" : "draws"]++;
     s.byMode[r.mode]++;
     sum += r.score;
     s.best = Math.max(s.best ?? 0, r.score);
@@ -179,7 +189,7 @@ export function computeStats(records: MatchRecord[]): Stats {
     }
     const tally = <T extends { games: number; wins: number; losses: number; draws: number }>(t: T) => {
       t.games++;
-      t[r.outcome === "win" ? "wins" : r.outcome === "loss" ? "losses" : "draws"]++;
+      t[shown === "win" ? "wins" : shown === "loss" ? "losses" : "draws"]++;
     };
     if (r.mode === "ai") {
       const level = r.aiLevel ?? r.opponent.aiLevel ?? "AI";

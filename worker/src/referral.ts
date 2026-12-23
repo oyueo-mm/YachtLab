@@ -14,13 +14,19 @@ import type { RewardGrants } from "./grants";
  * paid is closed (`void`) after the retry window. Paid grants are never edited or revoked (existing ledger rule).
  * Tables are additive (rollback-safe).
  */
-export type LinkRow = { invitee_id: string; inviter_id: string; linked_at: number; qualified_at: number | null; inviter_state: "linked" | "pending" | "paid" | "void"; inviter_amount: number | null };
+export type LinkRow = { invitee_id: string; inviter_id: string; linked_at: number; qualified_at: number | null; inviter_state: "linked" | "pending" | "paid" | "void"; inviter_amount: number | null; wait_code?: string | null };
 
 export class ReferralStore {
   constructor(private readonly sql: EconSql, private readonly grants: RewardGrants) {}
 
   init() {
     this.sql.exec("CREATE TABLE IF NOT EXISTS referral_in (invitee_id TEXT PRIMARY KEY, inviter_id TEXT NOT NULL, linked_at INTEGER NOT NULL, qualified_at INTEGER, inviter_state TEXT NOT NULL, inviter_amount INTEGER)");
+    // REFERRAL-2: why a pending link has not paid yet (the inviter's last refusal), shown to both sides. Older tables get the column once.
+    try {
+      this.sql.exec("ALTER TABLE referral_in ADD COLUMN wait_code TEXT");
+    } catch {
+      /* column already there */
+    }
     this.sql.exec("CREATE TABLE IF NOT EXISTS referral_out (invitee_id TEXT PRIMARY KEY, amount INTEGER NOT NULL, at INTEGER NOT NULL)");
   }
   get enabled() {
@@ -100,8 +106,12 @@ export class ReferralStore {
         // every precondition is checked before any write, so a refusal means a corrupt store: roll the whole step back
         if (!g.ok) throw Error(`referral invitee grant refused: ${g.code}`);
       } else return; // switched off: stays pending, retried when it is back on (or closed at the window end)
-      this.sql.exec("UPDATE referral_in SET inviter_state = 'paid', inviter_amount = ? WHERE invitee_id = ? AND inviter_state = 'pending'", amount, inviteeId);
+      this.sql.exec("UPDATE referral_in SET inviter_state = 'paid', wait_code = NULL, inviter_amount = ? WHERE invitee_id = ? AND inviter_state = 'pending'", amount, inviteeId);
     });
+  }
+  /** Remember why the inviter's side refused this time (INVITER_INELIGIBLE, DAILY_LIMIT, ...); a later success or close clears it. */
+  note(inviteeId: string, code: string | null) {
+    this.sql.exec("UPDATE referral_in SET wait_code = ? WHERE invitee_id = ? AND inviter_state = 'pending'", code, inviteeId);
   }
   /** Close a link whose inviter can never be paid (the invitee keeps theirs). */
   close(inviteeId: string) {
@@ -141,9 +151,11 @@ export async function driveReferral(store: ReferralStore, inviteeId: string, now
   try {
     r = await rpc(link.inviter_id);
   } catch {
+    store.note(inviteeId, "UNAVAILABLE");
     return "pending";
   }
   if (r.ok) store.settle(inviteeId, r.amount, now);
   else if (PERMANENT_INVITER_FAILURES.has(r.code)) store.close(inviteeId);
+  else store.note(inviteeId, r.code);
   return store.link(inviteeId)?.inviter_state ?? null;
 }

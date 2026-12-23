@@ -7,12 +7,14 @@ import { categoryGuideText as gt } from "./i18n/category-guide";
 import { trackFeature } from "./analytics/play-stats";
 import { STAT_FEATURES } from "./analytics/play-stats-contract";
 import { tr } from "./i18n/tm";
+import { live } from "./i18n/live";
+
 
 export type HelpTopic = Category | "bonus";
 
 type Entry = { title: string; text: string; example?: number[]; note?: string };
 /** Short rule explanations. Example points are computed by the real engine (`score`), never typed by hand. */
-export const helpEntries: Record<HelpTopic, Entry> = {
+export const helpEntries: Record<HelpTopic, Entry> = live(() => ({
   aces: { title: names.aces, text: tr("1이 나온 주사위의 눈을 모두 더해요."), example: [1, 1, 3, 1, 5] },
   deuces: { title: names.deuces, text: tr("2가 나온 주사위의 눈을 모두 더해요."), example: [2, 2, 2, 5, 6] },
   threes: { title: names.threes, text: tr("3이 나온 주사위의 눈을 모두 더해요."), example: [3, 3, 1, 3, 6] },
@@ -30,7 +32,7 @@ export const helpEntries: Record<HelpTopic, Entry> = {
     text: tr("에이스~헥사(상단 6칸) 합계가 63점 이상이면 35점을 더 받아요."),
     note: tr("예: 각 눈을 3개씩 기록하면 3+6+9+12+15+18 = 63점으로 딱 달성해요."),
   },
-};
+}));
 
 const HOVER_DELAY = 500;
 

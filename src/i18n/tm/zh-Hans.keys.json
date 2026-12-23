@@ -455,7 +455,6 @@
  "settings.aiReactions.note": "AI 对手会在对局中显示简短的表情和问候。不影响骰子、AI 的走法和结果",
  "settings.aiReactions.off": "关闭",
  "settings.aiReactions.title": "AI 反应",
- "settings.language.note": "更改显示语言。更改后会重新加载画面",
  "settings.language.title": "语言",
  "sgroup.all": "全部",
  "sgroup.cheer": "鼓励·夸奖",

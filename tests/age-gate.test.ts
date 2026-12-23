@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGE14_PROMPT, confirmAge14 } from "../src/identity/account-client";
+import { age14Prompt, confirmAge14 } from "../src/identity/account-client";
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -10,7 +10,7 @@ describe("AGE-GATE-1 (만 14세 이상 확인)", () => {
   it("asks once and remembers only a flag", () => {
     const st = memory();
     let asked = 0;
-    expect(confirmAge14((msg) => { asked++; expect(msg).toBe(AGE14_PROMPT); return true; }, st)).toBe(true);
+    expect(confirmAge14((msg) => { asked++; expect(msg).toBe(age14Prompt()); return true; }, st)).toBe(true);
     expect(confirmAge14(() => { asked++; return false; }, st)).toBe(true);
     expect(asked).toBe(1);
     expect([...st.m.values()]).toEqual(["1"]);

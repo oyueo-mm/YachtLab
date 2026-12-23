@@ -1,37 +1,44 @@
 import { describe, expect, it } from "vitest";
 import { score } from "../src/engine";
-import { TRIAL, acceptedAnswers, isOpen, upperSoFar } from "../src/play/rules-lesson";
+import { JUDGE, KEEP_DEMO, LOWER_LESSONS, MULTI_DEMO, SHEET, UPPER_DEMO, acceptedAnswers, calc, fitting, highlighted, isOpen, keepAnswer, upperSoFar } from "../src/play/rules-lesson";
 
-describe("RULES-TUTORIAL-1 trial", () => {
-  it("every question has a valid roll, open answers and an engine-consistent expectation", () => {
-    for (const q of TRIAL) {
-      expect(q.dice).toHaveLength(5);
-      expect(q.dice.every((v) => v >= 1 && v <= 6)).toBe(true);
-      const answers = acceptedAnswers(q);
-      expect(answers.length).toBeGreaterThan(0);
-      for (const a of answers) expect(isOpen(q, a)).toBe(true);
-      // a question that teaches "one write per category" really offers a locked option
-      if (q.id === "once") expect(q.options.some((o) => !isOpen(q, o))).toBe(true);
+describe("RULES-TUTORIAL-2 content matches the engine", () => {
+  it("lower-section examples: fits score > 0, fails score 0, the OWNER table values", () => {
+    for (const lesson of LOWER_LESSONS) {
+      for (const e of lesson.fits) expect(score(e.dice, lesson.category), `${lesson.category} ${e.dice}`).toBeGreaterThan(0);
+      for (const e of lesson.fails) expect(score(e.dice, lesson.category), `${lesson.category} ${e.dice}`).toBe(0);
     }
+    const first = (c: string) => LOWER_LESSONS.find((l) => l.category === c)!.fits[0].dice;
+    expect(score(first("choice"), "choice")).toBe(19);
+    expect(score(first("four"), "four")).toBe(22);
+    expect(score(first("full"), "full")).toBe(21);
+    expect(score(first("small"), "small")).toBe(15);
+    expect(score(first("large"), "large")).toBe(30);
+    expect(score(first("yacht"), "yacht")).toBe(50);
+    expect(calc(first("choice"), "choice")).toBe("1+3+4+5+6 = 19점");
   });
-  it("matches the facts the tips state", () => {
-    const by = Object.fromEntries(TRIAL.map((q) => [q.id, q]));
-    expect(score(by.straight.dice, "large")).toBe(30);
-    expect(score(by.straight.dice, "small")).toBe(15);
-    expect(acceptedAnswers(by.straight)).toEqual(["large"]);
-    expect(score(by.full.dice, "full")).toBe(21);
-    expect(score(by.full.dice, "four")).toBe(0);
-    expect(acceptedAnswers(by.full)).toEqual(["full"]);
+  it("highlights the dice that make each fitting example", () => {
+    for (const lesson of LOWER_LESSONS) for (const e of lesson.fits) expect(highlighted(e.dice, lesson.category).length).toBeGreaterThan(0);
+    expect(highlighted(UPPER_DEMO, "sixes")).toEqual([0, 2, 4]);
+    expect(score(UPPER_DEMO, "sixes")).toBe(18);
+  });
+  it("judge questions: several categories can fit and the answer is the engine's", () => {
+    expect(fitting(JUDGE[0]).sort()).toEqual(["choice", "large", "small"]);
+    expect(fitting(JUDGE[2]).sort()).toEqual(["choice", "four", "yacht"]);
+    expect(fitting(JUDGE[4])).toEqual(["choice"]);
+    for (const q of JUDGE) expect(fitting(q).length).toBeGreaterThan(0);
+  });
+  it("practice situations", () => {
+    expect(keepAnswer()).toEqual([0, 1, 3]);
+    expect(KEEP_DEMO.dice.filter((v) => v === 5)).toHaveLength(3);
+    expect(score(MULTI_DEMO, "four")).toBe(18);
+    expect(score(MULTI_DEMO, "fours")).toBe(16);
+    const by = Object.fromEntries(SHEET.map((q) => [q.id, q]));
     expect(isOpen(by.once, "yacht")).toBe(false);
-    expect(acceptedAnswers(by.once).sort()).toEqual(["four", "sixes"]);
-    expect(score(by.once.dice, "sixes")).toBe(30);
-    expect(score(by.once.dice, "four")).toBe(30);
+    expect(acceptedAnswers(by.once).sort()).toEqual(["choice", "four", "sixes"]);
     expect(by.zero.options.map((o) => score(by.zero.dice, o))).toEqual([0, 0, 0]);
     expect(acceptedAnswers(by.zero)).toEqual(["yacht"]);
-    // bonus: 30 so far, +15 fives, +18 sixes = 63
-    expect(upperSoFar(by.bonus)).toBe(30);
-    expect(score(by.bonus.dice, "fives")).toBe(15);
-    expect(score(by.bonus.dice, "choice")).toBe(20);
     expect(upperSoFar(by.bonus) + 15 + 18).toBe(63);
+    expect(score(by.bonus.dice, "choice")).toBe(20);
   });
 });

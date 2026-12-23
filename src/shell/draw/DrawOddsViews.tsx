@@ -10,9 +10,11 @@ import { Segmented, Sheet, Tabs } from "../../ui/kit";
 import { categoryLabel, tierLabel } from "../ItemViews";
 import { formatChance, oddsView } from "./odds-view";
 import { tr } from "../../i18n/tm";
+import { live } from "../../i18n/live";
+
 
 const poolName = (pool: DrawPool) => pool === "standard" ? tr("일반 뽑기") : SEASONS[pool as SeasonId].name;
-const when = new Intl.DateTimeFormat(localeTag(), { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" });
+const when = live(() => (new Intl.DateTimeFormat(localeTag(), { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" })));
 
 /**
  * The draw's main facts: cost, duplicate rule and a bar chart of the chance of each tier. The bar

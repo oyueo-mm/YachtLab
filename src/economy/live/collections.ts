@@ -6,6 +6,8 @@ import { COLLECTION6_KO as C6 } from "../../i18n/collection6-ko";
 import { COLLECTION5_KO as C5 } from "../../i18n/collection5-ko";
 import { COLLECTION7_KO as C7 } from "../../i18n/collection7-ko";
 import { tr } from "../../i18n/tm";
+import { live } from "../../i18n/live";
+
 
 /**
  * Theme collections (2026-11-27). A collection links items that share one theme — at least a die and a
@@ -33,7 +35,7 @@ export type Collection = {
   color: string;
 };
 
-export const COLLECTIONS: readonly Collection[] = [
+export const COLLECTIONS: readonly Collection[] = live(() => ([
   { id: "lightning", name: tr("번개"), kind: "lightning", color: "#8fb4ff", dice: ["dice.thunder"], boards: ["board.storm"], extras: ["emote.bolt"],
     synergy: tr("구르는 길이 전선처럼 지지직 빛나고, 멈춘 주사위 사이로 연쇄 번개가 튀어요") },
   { id: "meadow", name: tr("초원"), kind: "meadow", color: "#8cc152", dice: ["dice.meadow"], boards: ["board.meadow"], extras: ["emote.clover", "profile.clover"],
@@ -88,7 +90,7 @@ export const COLLECTIONS: readonly Collection[] = [
     synergy: C7.collection.heaven.synergy },
   { id: "hell", name: C7.collection.hell.name, kind: "hell", color: "#ff6a2a", dice: ["dice.hell_ember"], boards: ["board.hell"], extras: [],
     synergy: C7.collection.hell.synergy },
-];
+]));
 
 export const collectionById = (id: string) => COLLECTIONS.find((c) => c.id === id) ?? null;
 /** Every collection an item belongs to (an item may belong to more than one theme). */

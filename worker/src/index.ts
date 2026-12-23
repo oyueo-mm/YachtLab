@@ -14,7 +14,7 @@ import { APPROVED_SOURCES, RewardGrants, type GrantRecord, type GrantSource } fr
 import { RetentionStore, type DailyContentActivity } from "./retention";
 import { OnboardingStore } from "./onboarding";
 import { ReferralStore, driveReferral } from "./referral";
-import { REFERRAL, qualifyingMatch } from "../../src/economy/referral/policy";
+import { REFERRAL, inviterProgress, qualifyingMatch } from "../../src/economy/referral/policy";
 import { isMissionId, missionDef, ONBOARDING_EQUIP_SLOTS, type MissionId } from "../../src/economy/onboarding/policy";
 import { guestTag, type DailyEvent, type RewardInput } from "../../src/economy/live/rewards";
 import { ECONOMY } from "../../src/economy/live/config";
@@ -1252,7 +1252,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     if (!p) return { ok: false, code: "NO_ACCOUNT" };
     const now = Date.now();
     this.welcome(now);
-    const eligible = !this.member.standing(now).suspended && !((this.rejoinBlockedUntil() ?? 0) > now) && now - p.createdAt >= REFERRAL.inviterMinAgeMs && completed >= REFERRAL.inviterMinMatches;
+    const eligible = !this.member.standing(now).suspended && !((this.rejoinBlockedUntil() ?? 0) > now) && inviterProgress(p.createdAt, completed, now).eligible;
     const r = this.referral.payInviter(p.userId, inviteeId, { eligible }, now);
     if (r.ok && !r.duplicate && r.amount > 0) await this.hub().count("referral.inviter.paid", 1).catch(() => undefined);
     return r.ok ? { ok: true, amount: r.amount } : r;
@@ -1271,9 +1271,13 @@ export class UserStore extends DurableObject<Env> implements UserApi {
   async referralStatus() {
     const gate = this.retentionGate();
     if (gate) return gate;
-    const p = this.store.profile()!;
-    const l = this.referral.link(p.userId);
-    return { ok: true as const, enabled: this.referral.enabled, inviteeCoins: REFERRAL.inviteeCoins, stats: this.referral.stats(Date.now()), link: l ? { state: l.inviter_state } : null };
+    const { p, completed } = this.referralFacts();
+    const now = Date.now();
+    const l = this.referral.link(p!.userId);
+    // REFERRAL-2: what the screen needs to say when a reward is waiting: my own progress as an inviter, and why my invitee link waits
+    const progress = inviterProgress(p!.createdAt, completed, now);
+    const wait = l && l.inviter_state === "pending" && l.wait_code ? (l.wait_code === "INVITER_INELIGIBLE" ? "inviter-eligibility" : l.wait_code === "DAILY_LIMIT" ? "inviter-daily-limit" : "retrying") : null;
+    return { ok: true as const, enabled: this.referral.enabled, inviteeCoins: REFERRAL.inviteeCoins, stats: this.referral.stats(now), eligibility: progress, link: l ? { state: l.inviter_state, ...(wait ? { wait } : {}) } : null };
   }
   private retentionGate(): { ok: false; code: string; message: string } | null {
     if (!this.retentionOn) return { ok: false, code: "RETENTION_OFF", message: "출석·연속 활동 보상은 아직 준비 중이에요." };
@@ -1709,7 +1713,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       const own = this.ownGuestTags();
       const co = record.field?.co;
       const selfPlay = (!!tag && own.includes(tag)) || record.opponent.userId === p.userId || !!co?.guests.some((g) => own.includes(g)) || !!co?.users.includes(p.userId); // the second: a linked guest's own match forwarded to this account
-      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, ...(tag ? { opponentGuest: tag } : {}), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), ...(selfPlay ? { selfPlay } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank, mode: record.field.mode }, ...(co ? { co } : {}) } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
+      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, ...(tag ? { opponentGuest: tag } : {}), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), ...(selfPlay ? { selfPlay } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank, mode: record.field.mode }, ...(co ? { co } : {}) } : { opponentScore: record.opponent.score }), endedAt: record.endedAt, ...(record.rules ? { rules: record.rules } : {}) };
       settlement.current = this.econ.applyMatch(p.userId, p.createdAt, input, now);
       const receipt = settlement.current.receipt;
       // C5-CORE: activity streak + weekly best streak, same transaction (server-verified records only)

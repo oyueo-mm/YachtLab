@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { ScoreTotal } from "./ui/GameMoments";
 import { useJustAchieved } from "./use-just-achieved";
 import "./bonus-moment.css";
@@ -19,6 +20,10 @@ import { CategoryGuide, CategoryHelp } from "./CategoryHelp";
 import type { PlayerTone } from "./play/Looks";
 import { Tooltip } from "./ui/Tooltip";
 import { tr } from "./i18n/tm";
+import { designOn } from "./design/variant";
+
+/** DESIGN-REVIEW-1: score chart of candidate C, only on a comparison page of the admin lab. */
+const ScoreChart = designOn("c-table") ? lazy(() => import("./design/c/ScoreChart")) : null;
 export function BonusProgress({ card }: { card: Card }) {
   const points = upper(card), remaining = Math.max(0, 63 - points), achieved = bonus(card) > 0, finished = categories.slice(0, 6).every((c) => card[c] !== undefined);
   // The cell and its bar light up for a moment when this card earns the bonus while the sheet is open.
@@ -108,6 +113,7 @@ export function Scoreboard({
       cols={cols}
     />
   );
+  if (ScoreChart) return <Suspense fallback={null}><ScoreChart {...{ state, labels, select, selected, onConfirm, onClear, previewCategory, selectPlayer, round, cols }} /></Suspense>;
   return (
     <section className={"scoreboard panel" + (tones ? " toned" : "")} aria-label={tr("점수판")}>
       <div className="score-title">
@@ -242,7 +248,7 @@ function Rows({
             <td key={i} className={(state.player===i&&!state.done?"current-score-cell":"")+tone(i)}>
               {can ? (
                 <button
-                  className="score-option"
+                  className={"score-option" + (score(state.dice.map((d) => d.value), c) === 0 ? " is-zero" : "")}
                   aria-pressed={selected === c}
                   onClick={() => select?.(c)}
                   aria-label={tr("{p0} {p1}점 {p2}", { p0: names[c], p1: score(

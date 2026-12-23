@@ -152,7 +152,6 @@ export const enGuide: Messages = {
   "stats.consent.decline": "No thanks",
   "stats.consent.more": "Privacy policy",
   "settings.language.title": "Language",
-  "settings.language.note": "Changes the display language. The page reloads when you switch.",
   "settings.aiReactions.title": "AI reactions",
   "settings.aiReactions.note": "AI opponents show short emotes and greetings during a game. They don't affect dice, AI moves or results.",
   "settings.aiReactions.off": "Off",

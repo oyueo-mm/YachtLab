@@ -30,13 +30,24 @@ export function inviteHeadline(stats: ReferralView["stats"]): { chip: string; no
 }
 
 /** When the friend's coins arrive: together with the inviter's reward, not at the friend's first match. */
-export const inviteeTiming = (inviteeCoins: number) => tr("친구의 {p0}코인은 내 보상이 확정될 때 함께 지급돼요. 길어지면 최대 14일 걸려요.", { p0: inviteeCoins });
+export const inviteeTiming = (inviteeCoins: number) => tr("친구의 {p0}코인은 내 보상이 확정될 때 함께 지급돼요. 초대 후 {p1}일 안에 확정되지 않으면 지급되지 않아요.", { p0: inviteeCoins, p1: REFERRAL.retryWindowMs / 86_400_000 });
+
+/** My own progress as an inviter: what is still missing before my invites pay (null = nothing missing or unknown). */
+export function eligibilityNote(e: ReferralView["eligibility"]): string | null {
+  if (!e || e.eligible) return null;
+  const parts = [e.daysLeft > 0 ? tr("{p0}일", { p0: e.daysLeft }) : "", e.matchesLeft > 0 ? tr("정상 경기 {p0}회", { p0: e.matchesLeft }) : ""].filter(Boolean);
+  return tr("초대 보상은 가입 {p0}일 이상, 정상 경기 {p1}회 이상부터 확정돼요. 남은 조건: {p2}", { p0: REFERRAL.inviterMinAgeMs / 86_400_000, p1: REFERRAL.inviterMinMatches, p2: parts.join(" · ") });
+}
 
 /** My own state when I was invited. */
 export function invitedNote(link: ReferralView["link"], inviteeCoins: number): string | null {
   if (!link) return null;
   if (link.state === "linked") return tr("초대받았어요. 정상 경기를 마치면 보상 확정을 기다려요.");
-  if (link.state === "pending") return tr("초대한 친구에게 보상이 확정되면 {p0}코인이 지급돼요.", { p0: inviteeCoins });
+  if (link.state === "pending") {
+    if (link.wait === "inviter-eligibility") return tr("초대한 친구의 보상 자격이 갖춰지면 {p0}코인이 지급돼요.", { p0: inviteeCoins });
+    if (link.wait === "inviter-daily-limit") return tr("초대한 친구의 오늘 보상 한도가 차서 내일 {p0}코인이 지급돼요.", { p0: inviteeCoins });
+    return tr("초대한 친구에게 보상이 확정되면 {p0}코인이 지급돼요.", { p0: inviteeCoins });
+  }
   if (link.state === "paid") return tr("초대 보상 {p0}코인을 받았어요.", { p0: inviteeCoins });
   return null;
 }

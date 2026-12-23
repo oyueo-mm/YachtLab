@@ -6,7 +6,7 @@ import { gameDifficulties } from "../GameDifficulty";
 import { rulesets } from "../rulesets";
 import {
   MAX_LOCAL_PLAYERS,
-  DEFAULT_HUMAN_NAME,
+  defaultHumanName,
   defaultLocalName,
   duplicateNames,
   updateAiSetup,
@@ -112,7 +112,7 @@ export function AiSetupScreen({ onBack, onStart }: { onBack: () => void; onStart
       </fieldset>
       <label className="setup-field setup-text">
         <span className="setup-label">{tr("내 이름")}</span>
-        <input aria-label={tr("내 이름")} value={setup.name} placeholder={DEFAULT_HUMAN_NAME} maxLength={24} autoComplete="nickname" onChange={(e) => updateAiSetup({ name: e.target.value })} />
+        <input aria-label={tr("내 이름")} value={setup.name} placeholder={defaultHumanName()} maxLength={24} autoComplete="nickname" onChange={(e) => updateAiSetup({ name: e.target.value })} />
       </label>
       <Segmented<FirstPlayer>
         label={tr("선공")}
@@ -142,7 +142,7 @@ export function AiSetupScreen({ onBack, onStart }: { onBack: () => void; onStart
             <input type="checkbox" checked={setup.research} onChange={(e) => updateAiSetup({ research: e.target.checked })} />
             <span>
               <strong>{tr("연구용 알고리즘 직접 선택")}</strong>
-              <small>{tr("난이도 대신 지금까지 개발한 AI·연구 모델 중 하나를 상대로 지정해요. 끄면 위의 5단계 난이도로 돌아가요.")}</small>
+              <small>{tr("난이도 대신 AI 모델을 직접 골라요.")}</small>
             </span>
           </label>
           {setup.research && <ModelPicker value={setup.researchAlgorithm} onChange={(researchAlgorithm) => updateAiSetup({ researchAlgorithm })} />}

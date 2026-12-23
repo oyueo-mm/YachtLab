@@ -147,8 +147,8 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
               options={[{ value: "sheet", label: t("shell.portrait.sheet") }, { value: "dice", label: t("shell.portrait.dice") }]} />
           </Row>
           {(LANGUAGE_PICKER_PUBLIC || getLocale() !== "ko") && (
-            <Row title={t("settings.language.title")} note={t("settings.language.note")}>
-              <Select label={t("settings.language.title")} value={getLocale()} onChange={(v) => chooseLocale(v as Locale)}
+            <Row title={t("settings.language.title")}>
+              <Select label={t("settings.language.title")} value={getLocale()} onChange={(v) => void chooseLocale(v as Locale)}
                 options={SELECTABLE_LOCALES.map((l) => ({ value: l, label: LOCALE_NAMES[l] }))} />
             </Row>
           )}
@@ -398,11 +398,11 @@ function ProfileMenu({ route, server, profile, navigate, openSettings }: { route
 function BalanceChip({ kind, label, value, Icon, compact }: { kind: "coin" | "gem"; label: string; value: number | undefined; Icon: typeof Coins; compact: Intl.NumberFormat }) {
   const { shown, gain, key } = useCountUp(value);
   return (
-    <span className={kind + (gain ? " fb-balance-up" : "")} title={`${label} ${value?.toLocaleString() ?? "–"}`}>
+    <span className={kind + (gain ? " fb-balance-up" : "")} title={`${label} ${value?.toLocaleString(localeTag()) ?? "–"}`}>
       <Icon size={15} aria-hidden="true" />
-      <b aria-hidden="true" className="balance-full" data-testid={kind === "coin" ? "coins" : "gems"} data-value={value}>{shown?.toLocaleString() ?? "–"}</b>
+      <b aria-hidden="true" className="balance-full" data-testid={kind === "coin" ? "coins" : "gems"} data-value={value}>{shown?.toLocaleString(localeTag()) ?? "–"}</b>
       <b aria-hidden="true" className="balance-compact">{shown === undefined ? "–" : compact.format(shown)}</b>
-      {gain > 0 && <i key={key} className="fb-gain" aria-hidden="true">+{gain.toLocaleString()}</i>}
+      {gain > 0 && <i key={key} className="fb-gain" aria-hidden="true">+{gain.toLocaleString(localeTag())}</i>}
     </span>
   );
 }

@@ -20,6 +20,8 @@ import { session } from "../identity/account-client";
 import { count, who } from "../analytics/play-stats";
 import { statKey } from "../analytics/play-stats-contract";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * Preset chat and emotes (C, 2026-11-25). Root causes of "sent but nobody saw it" that this fixes:
@@ -35,7 +37,7 @@ import { tr } from "../i18n/tm";
 export { ECHO_TIMEOUT_MS, FEED_MAX, FEED_MS, SLOW_ECHO_MS, useTableChat, type FeedEntry, type ResolveItem, type Sent, type TableChat } from "../social/table-chat";
 
 const TIER_ORDER = ["basic", "common", "rare", "epic", "legendary", "mythic"] as const;
-export const TIER_NAME: Record<string, string> = { basic: tr("기본"), common: tr("일반"), rare: tr("고급"), epic: tr("영웅"), legendary: tr("전설"), mythic: tr("신화") };
+export const TIER_NAME: Record<string, string> = live(() => ({ basic: tr("기본"), common: tr("일반"), rare: tr("고급"), epic: tr("영웅"), legendary: tr("전설"), mythic: tr("신화") }));
 /** Lines grouped by tier in a fixed order (free first), keeping the equipped order inside a group. */
 export function groupByTier<T extends { tier: string }>(items: readonly T[]): [string, T[]][] {
   return TIER_ORDER.map((t) => [t, items.filter((i) => i.tier === t)] as [string, T[]]).filter(([, g]) => g.length > 0);

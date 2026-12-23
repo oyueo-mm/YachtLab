@@ -1,0 +1,48 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "REFERRAL-2",
+  "goal": "친구 추천 지급 대기 사유·초대자 자격 진행 표시(정책 불변)",
+  "cycle": "OWNER-12-21",
+  "track": "F 경제",
+  "status": "review",
+  "thread": "Build rewarded new-player onboarding missions",
+  "branch": "claude/project-thread-m9001t",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·시험 완료, PR 대기",
+  "tests": [
+    {
+      "name": "vitest referral-copy, playwright referral-invite·rewards(desktop)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "CI",
+    "독립 검증(high, 수동 Worker 승인)"
+  ],
+  "decisions": [
+    {
+      "what": "대기 사유(wait_code)를 저장·표시하고 초대자 자격 진행을 노출, 금액·한도·자격 규칙은 불변",
+      "why": "지시서 §5 지급 대기 단축 검토: 정책 변경은 별도 OWNER 승인",
+      "ref": "D-1506"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR 생성",
+    "수동 Worker 승인 뒤 운영 확인"
+  ],
+  "model_assignment": {
+    "tier": "sonnet-medium",
+    "effort": "medium",
+    "model": "claude-sonnet-5-5",
+    "verified": "unverifiable",
+    "rationale": "일반 개발(경제 시뮬레이션·Worker 구현)"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-21T08:59:01Z"
+}

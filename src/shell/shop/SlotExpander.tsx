@@ -3,10 +3,13 @@ import { Coins, Gem } from "lucide-react";
 import { ConfirmDialog, ConfirmSummary } from "../../ui/ConfirmDialog";
 import { shopSlotPrice, shopSlotRange } from "../../economy/live/price-sheet";
 import { tr } from "../../i18n/tm";
+import { live } from "../../i18n/live";
 
+
+import { localeTag } from "../../i18n/locale";
 export type SlotKind = "emote" | "chat";
-const NAME: Record<SlotKind, string> = { emote: tr("이모티콘"), chat: tr("채팅") };
-const fmt = (n: number) => n.toLocaleString();
+const NAME: Record<SlotKind, string> = live(() => ({ emote: tr("이모티콘"), chat: tr("채팅") }));
+const fmt = (n: number) => n.toLocaleString(localeTag());
 
 /**
  * INVENTORY-SLOT-1: the one slot-expansion control, used by the shop and by the inventory's 이모티콘·채팅 tabs.

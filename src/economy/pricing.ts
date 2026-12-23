@@ -4,13 +4,15 @@
  */
 import { mulberry32, type Rng } from "./rng";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 export const RARITIES = ["common", "advanced", "hero", "legendary", "mythic"] as const; // 일반..신화 (기본=무료, 특수=업적 전용)
 export type Rarity = (typeof RARITIES)[number];
-export const RARITY_LABEL: Record<Rarity | "basic" | "special", string> = { basic: tr("기본"), common: tr("일반"), advanced: tr("고급"), hero: tr("영웅"), legendary: tr("전설"), mythic: tr("신화"), special: tr("특수(업적 전용)") };
+export const RARITY_LABEL: Record<Rarity | "basic" | "special", string> = live(() => ({ basic: tr("기본"), common: tr("일반"), advanced: tr("고급"), hero: tr("영웅"), legendary: tr("전설"), mythic: tr("신화"), special: tr("특수(업적 전용)") }));
 /** Product families (user list 2026-11-24). Titles are mostly achievement-only; shop titles are optional. */
 export type ItemType = "dice" | "board" | "emote" | "chat" | "bubble" | "profile" | "nickname_fx" | "effect" | "title";
-export const ITEM_TYPE_LABEL: Record<ItemType, string> = { dice: tr("주사위"), board: tr("보드판"), emote: tr("이모티콘"), chat: tr("채팅 프리셋"), bubble: tr("말풍선"), profile: tr("프로필"), nickname_fx: tr("닉네임 효과"), effect: tr("특수 연출"), title: tr("칭호") };
+export const ITEM_TYPE_LABEL: Record<ItemType, string> = live(() => ({ dice: tr("주사위"), board: tr("보드판"), emote: tr("이모티콘"), chat: tr("채팅 프리셋"), bubble: tr("말풍선"), profile: tr("프로필"), nickname_fx: tr("닉네임 효과"), effect: tr("특수 연출"), title: tr("칭호") }));
 export type Currency = "coin" | "gem" | "either";
 export type CatalogItem = { id: number; rarity: number; type: ItemType; currency: Currency; coinPrice: number; gemPrice: number; releaseDay: number };
 
@@ -78,7 +80,7 @@ export function buildCatalog(cfg: CatalogConfig, prices: PriceTable, days: numbe
 export type CurveKind = "linear" | "exponential" | "power" | "piecewise";
 /** `steps` (optional) overrides the curve: cost of step k = price × steps[k] (e.g. 1:0.5:1.5 → [0.5, 1.5]). */
 export type UpgradeConfig = { curve: CurveKind; baseFraction: number; maxLevel: number; param: number; steps?: number[] };
-export const CURVE_LABEL: Record<CurveKind, string> = { linear: tr("선형"), exponential: tr("기하급수"), power: tr("멱함수"), piecewise: tr("구간별") };
+export const CURVE_LABEL: Record<CurveKind, string> = live(() => ({ linear: tr("선형"), exponential: tr("기하급수"), power: tr("멱함수"), piecewise: tr("구간별") }));
 /** Multiplier of the base cost for the step Lv k → Lv k+1 (k ≥ 1). */
 export function curveMultiplier(curve: CurveKind, k: number, param: number): number {
   switch (curve) {

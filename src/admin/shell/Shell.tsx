@@ -46,7 +46,7 @@ export function Shell({ admin, menu, onNavigate, counts, onReauth, reauthBusy, o
   const [profile, setProfile] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const now = useNow();
-  const items = useMemo(() => visibleMenus(admin.permissions), [admin.permissions]);
+  const items = useMemo(() => visibleMenus(admin.permissions).filter((m) => !m.hidden), [admin.permissions]); // hidden = reachable by route/tab, not listed
   const current = menuById(menu);
   const rail = prefs.collapsed && !narrow;
   const q = query.trim().toLowerCase();

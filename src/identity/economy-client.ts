@@ -7,6 +7,7 @@ import type { QuestSlot } from "../economy/live/rewards";
 import type { MissionId } from "../economy/onboarding/policy";
 import { adoptPriceSheet } from "../economy/live/price-sheet";
 import { tr } from "../i18n/tm";
+import { ADMIN_FRAMED } from "../lab/lab-frame";
 
 /**
  * Browser side of coins, gems, quests, achievements, inventory and the shop (Phase 5/6).
@@ -52,7 +53,8 @@ const guestServers = new Set<string>();
 export const GUEST_OWNER = "guest";
 /** Called with the server's `features.guestWallet` answer. */
 export function setGuestWallet(server: string, on: boolean) {
-  if (on) guestServers.add(server);
+  // LAB-INTEGRATED-1: a lab inside the admin console never opens a guest wallet on the production server.
+  if (on && !ADMIN_FRAMED) guestServers.add(server);
   else guestServers.delete(server);
 }
 /** Signed out, on a server that keeps a guest wallet for this browser. */
@@ -167,7 +169,9 @@ export type ReferralView = {
   code: string;
   stats: { paidCount: number; paidCoins: number; todayCount: number; nextAmount: number };
   /** My own link as an invitee (null = I was not invited). `pending` = qualified, waiting for the inviter's reward to be confirmed. */
-  link: { state: "linked" | "pending" | "paid" | "void" } | null;
+  link: { state: "linked" | "pending" | "paid" | "void"; /** Why a `pending` link waits (REFERRAL-2); absent = nothing known yet. */ wait?: "inviter-eligibility" | "inviter-daily-limit" | "retrying" } | null;
+  /** What I still need before my own invites pay (age and rewarded matches). */
+  eligibility?: { eligible: boolean; daysLeft: number; matchesLeft: number };
 };
 /** REFERRAL-1: my invite code and numbers. `RETENTION_OFF` / `NOT_FOUND` when the Worker has no referral. */
 export const referral = (server: string) => call<ReferralView & { ok?: boolean }>(server, "/api/me/referral");

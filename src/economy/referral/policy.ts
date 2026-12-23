@@ -42,3 +42,10 @@ export function qualifyingMatch(m: { source: string; verification: string; kind?
 
 /** Ledger label (display text goes through tr(); the Worker runs in Korean). */
 export const referralLabel = (): string => tr("친구 추천 보상");
+
+/** What an inviter still needs before their invites can pay (age and rewarded matches). One rule for the payout and for the screen. */
+export function inviterProgress(createdAt: number, completedMatches: number, now: number, cfg = REFERRAL): { eligible: boolean; daysLeft: number; matchesLeft: number } {
+  const daysLeft = Math.max(0, Math.ceil((cfg.inviterMinAgeMs - (now - createdAt)) / 86_400_000));
+  const matchesLeft = Math.max(0, cfg.inviterMinMatches - completedMatches);
+  return { eligible: daysLeft === 0 && matchesLeft === 0, daysLeft, matchesLeft };
+}
