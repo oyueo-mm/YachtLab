@@ -14,9 +14,10 @@
     832,
     834,
     837,
-    856
+    856,
+    861
   ],
-  "last_success_step": "최종 B안 이용자 화면 적용 PR #856 병합·배포(04c881d1), 라이브 빌드·화면 확인",
+  "last_success_step": "홈 활동 줄·점수표 정렬 수정(D-1685), 관련 Playwright 125건 로컬 통과",
   "tests": [
     {
       "name": "vitest 전체, 영향 Playwright(desktop·mobile) 로컬",
@@ -68,6 +69,10 @@
     {
       "what": "이용자 화면 전체에 최종 B안 채택·운영 적용, 홈에 출석·오늘의 요트·업적을 첫 화면에 배치(D-1684)",
       "why": "OWNER 12-23 09:13Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeJKqufm3t5KAZj9Rpi9Tfib"
+    },
+    {
+      "what": "홈 활동 다섯 항목은 상자 없는 한 줄, 휴대전화 점수표 위아래 반쪽 정렬(D-1685)",
+      "why": "OWNER 12-23 13:23Z 지적, 13:45Z 승인 cmsg_012b5mPN1bhJJ1JNbsYDmRxe9RXycRtFmhczui3oeKgr3A"
     }
   ],
   "approvals": [],
@@ -83,7 +88,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-23T12:46:23Z",
+  "updated_at": "2026-12-23T14:10:00Z",
   "next_steps": [
     "독립 검증 요청",
     "병합·배포 뒤 라이브 빌드 확인"
