@@ -225,3 +225,38 @@ test("천국·지옥 새 그림(.r5)은 Lv.1~3·주사위 조합에서 오류 �
     }
   }
 });
+
+test("천국·지옥 새 그림(.r6)은 그림마다 오류 없이 그려지고 Lv.1~3에서 그림이 보인다", async ({ page }) => {
+  await page.goto("?lab=1#cosmetics-lab");
+  await tap(page.getByTestId("ngx-start"));
+  const lab = page.getByTestId("ngx-lab");
+  await expect(lab).toBeVisible({ timeout: 40000 });
+  await tap(lab.getByRole("button", { name: "품질 낮음" }));
+  await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
+  const canvas = page.locator(".ngx-stage canvas.nextgfx-canvas");
+  // mean brightness of the canvas as the user sees it
+  const lit = async () => {
+    const b64 = (await canvas.screenshot()).toString("base64");
+    return page.evaluate(async (x) => {
+      const bm = await createImageBitmap(await (await fetch(`data:image/png;base64,${x}`)).blob());
+      const c = new OffscreenCanvas(64, 32); const g = c.getContext("2d")!; g.drawImage(bm, 0, 0, 64, 32);
+      const d = g.getImageData(0, 0, 64, 32).data; let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+      return sum / (d.length / 4) / 3;
+    }, b64);
+  };
+  for (const [name, count] of [["천국 새 그림 (그린 장면)", 3], ["지옥 새 그림 (그린 장면)", 4]] as const) {
+    await tap(lab.getByRole("button", { name, exact: true }));
+    await expect(page.locator("[data-testid^=ngx-variant-]")).toHaveCount(count);
+    for (let v = 0; v < count; v++) {
+      await tap(page.getByTestId(`ngx-variant-${v}`));
+      for (const level of ["Lv.1", "Lv.2", "Lv.3"]) {
+        await tap(lab.getByRole("button", { name: level, exact: true }));
+        await expect(canvas).toBeVisible({ timeout: 60000 });
+        await expect(page.getByTestId("ngx-error")).toHaveCount(0);
+      }
+      // the picture is on the canvas (not black) once its files have loaded
+      await expect.poll(lit, { timeout: 60000 }).toBeGreaterThan(12);
+    }
+  }
+});

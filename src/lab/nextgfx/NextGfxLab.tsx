@@ -15,10 +15,11 @@ import { mountCelestialFallback, type CelestialCanvas } from "../../play/nextgfx
 import { captureStill } from "../../play/nextgfx/scenes/celestial2/still";
 import { PROTO_DICE } from "./celestial-dice";
 import { MOMENT_VARIANT_IDS, setMomentVariant } from "../../play/nextgfx/variants";
+import { CELESTIAL_PACK_BOARDS, CELESTIAL_PACK_VARIANTS } from "./celestial-packs";
 import { creatureVariant, setCreatureVariant, type CreatureVariant } from "../../play/nextgfx/creatures/variant";
 import { paintStats } from "../../play/nextgfx/creatures/layer";
 
-const SCENES = [...NEXT_SCENES, ...LAB_COMPARE_BOARDS, ...LAB_PROTOTYPE_BOARDS, ...LAB_PROPOSAL_BOARDS];
+const SCENES = [...NEXT_SCENES, ...LAB_COMPARE_BOARDS, ...LAB_PROTOTYPE_BOARDS, ...LAB_PROPOSAL_BOARDS, ...CELESTIAL_PACK_BOARDS];
 const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...(BOARD_TEXT[b.id] ?? CELESTIAL_TEXT[b.id]) }));
 // the heaven and hell boards (product and first-pass drafts) get the lab dice chips, the collection chips and the Canvas2D twin
 const PROTOTYPE_IDS = new Set([...LAB_PROTOTYPE_BOARDS.map((b) => b.id), ...LAB_PROPOSAL_BOARDS.map((b) => b.id), "board.heaven", "board.hell"]);
@@ -151,7 +152,7 @@ function NextGfxStage() {
   }, []);
 
   const [variant, setVariant] = useState(0);
-  const variantIds = MOMENT_VARIANT_IDS[boardId];
+  const variantIds = MOMENT_VARIANT_IDS[boardId] ?? CELESTIAL_PACK_VARIANTS[boardId];
   const variantText = MOMENT_VARIANT_TEXT[boardId] ?? CELESTIAL_VARIANT_TEXT[boardId];
   const proto = PROTOTYPE_IDS.has(boardId);
   // a proposal is a lab-only choice: it resets with the board and is cleared when the lab closes (production boards never read it)

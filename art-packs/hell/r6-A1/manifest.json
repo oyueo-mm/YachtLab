@@ -1,0 +1,152 @@
+{
+ "format": "yachtlab-art-pack/1",
+ "id": "hell.r6-A1",
+ "theme": "hell",
+ "name": "지옥 A 블러드문 성채 (AI 장면)",
+ "license": "AI 생성 시안(Cloudflare Workers AI · FLUX.2 klein 4B, 2026-12-23). FLUX.2 klein 4B: Apache-2.0 model licence (Black Forest Labs). OWNER 선택 전 후보이며 운영 보드판에는 연결하지 않음",
+ "credit": "CELESTIAL-INFERNAL-7 (D-1690)",
+ "aspect": 2.0,
+ "images": {
+  "base": "base.webp",
+  "depth": "depth.png",
+  "roughness": "roughness.png",
+  "emissive": "emissive.png",
+  "interact": "interact.png",
+  "flow": "flow.png",
+  "smoke": "smoke.png",
+  "heat": "heat.png",
+  "ember": "ember.png",
+  "ash": "ash.png"
+ },
+ "base": "base",
+ "maps": {
+  "depth": "depth",
+  "roughness": "roughness",
+  "emissive": "emissive",
+  "interact": "interact",
+  "interactDefault": 0,
+  "flow": "flow"
+ },
+ "lighting": {
+  "strength": 0.35,
+  "ambient": 0.6,
+  "specular": 0.2,
+  "emissive": 1.35,
+  "key": {
+   "angle": 135,
+   "height": 0.6,
+   "intensity": 0.25,
+   "color": [
+    1,
+    0.6,
+    0.4
+   ],
+   "drift": 0.08
+  },
+  "points": [
+   {
+    "x": 0.5,
+    "y": 0.52,
+    "radius": 0.35,
+    "color": [
+     1,
+     0.45,
+     0.15
+    ],
+    "intensity": 0.35,
+    "flicker": 0.25
+   }
+  ]
+ },
+ "flow": {
+  "strength": 0.02,
+  "cycle": 5,
+  "minLevel": 2
+ },
+ "reactions": {
+  "ripple": {
+   "amplitude": 0.004,
+   "speed": 0.4,
+   "wavelength": 0.08,
+   "decay": 2
+  },
+  "glow": 1.2
+ },
+ "overlays": [
+  {
+   "id": "smoke",
+   "image": "smoke",
+   "blend": "normal",
+   "opacity": 0.1,
+   "scroll": [
+    0.004,
+    -0.008
+   ],
+   "scale": 1.6,
+   "tile": true,
+   "minLevel": 2
+  },
+  {
+   "id": "heat",
+   "image": "heat",
+   "blend": "add",
+   "opacity": 0.05,
+   "scroll": [
+    0,
+    -0.02
+   ],
+   "scale": 1.4,
+   "tile": true,
+   "minLevel": 2
+  }
+ ],
+ "emitters": [
+  {
+   "id": "ember",
+   "image": "ember",
+   "kind": "rise",
+   "count": 28,
+   "size": 0.007,
+   "speed": 0.06,
+   "area": [
+    0,
+    0.25,
+    1,
+    1
+   ],
+   "sway": 0.02,
+   "opacity": 0.85,
+   "minLevel": 2,
+   "blend": "add"
+  },
+  {
+   "id": "ash",
+   "image": "ash",
+   "kind": "fall",
+   "count": 14,
+   "size": 0.009,
+   "speed": 0.035,
+   "area": [
+    0,
+    0,
+    1,
+    0.7
+   ],
+   "sway": 0.02,
+   "opacity": 0.4,
+   "minLevel": 2
+  }
+ ],
+ "moments": {
+  "yacht": {
+   "duration": 4,
+   "glow": 1.6,
+   "flow": 2.2
+  },
+  "win": {
+   "duration": 5,
+   "glow": 1.5,
+   "flow": 1.8
+  }
+ }
+}
