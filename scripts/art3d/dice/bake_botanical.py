@@ -166,7 +166,7 @@ def meadow(r):
     ground("#16240c", "#2c4416")
     g = [blades(f"g{i}", a, b, 10, 0.17, i) for i, (a, b) in enumerate((("#2f5a18", "#8fc046"), ("#3f6d1c", "#b4d860"), ("#24501c", "#6da83c")))]
     c = [clover("cl3", "#2f7a2c", "#5fae48"), clover("cl4", "#358530", "#74bd52", 0.032, 4)]
-    daisy = flower("daisy", 15, 0.050, 0.013, "#fffdf4", "#ffffff", "#f3b61f", 0.34, 1, 0.12)
+    daisy = flower("daisy", 15, 0.050, 0.013, "#e0609c", "#ffa6cd", "#f3b61f", 0.34, 1, 0.12)
     butter = flower("butter", 5, 0.036, 0.034, "#e0a400", "#ffd92e", "#c88a00", 0.26, 1, 0.45, cup=0.35)
     blue = flower("speed", 4, 0.026, 0.024, "#e8f0ff", "#5a86f0", "#ffffff", 0.18, 1, 0.2)
     for i, (x, y) in enumerate(spread(r, 210, 0.052)):
@@ -176,7 +176,7 @@ def meadow(r):
     for x, y in spread(r, 26, 0.12):
         if not clear(x, y, 0.125):
             continue
-        # 흰 데이지는 눈과 헷갈리지 않게 가장자리에만 작게 핀다
+        # 데이지는 흰 눈과 헷갈리지 않게 분홍으로, 가장자리에만 작게 핀다
         rim = max(abs(x), abs(y)) > 0.27
         put(r.choice((daisy, butter, butter, blue) if rim else (butter, blue)), x, y, -r.uniform(0.07, 0.14), r.uniform(0.75, 1.0), r.uniform(0, 6.28), r.uniform(0, 0.4), r.uniform(0, 6.28))
     if LV > 1:  # 양귀비와 해바라기가 풀밭을 뒤덮는다

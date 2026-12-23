@@ -4,6 +4,7 @@
 import os, sys
 import numpy as np
 from PIL import Image
+from scipy.ndimage import gaussian_filter
 from solid import *
 
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../src/lab/graphics/assets/dice"))
@@ -363,7 +364,7 @@ def heaven(s):
         ray = step(0.20, 0.11, saw * (1 + 0.9 * rr)) * step(0.13, 0.17, rr) * (1 - np.clip(wing * 3, 0, 1)) * inside * far
         ring = step(0.0075, 0.0045, np.abs(rr - 0.150)) * (1 - np.clip(wing * 3, 0, 1)) * inside * far
         if LV == 3:
-            c = mix(c, hexc("#ffd987"), 0.75 * step(0.55, 0.05, rr) * (1 - np.clip(wing * 3, 0, 1)) * inside)
+            c = mix(c, hexc("#ffd987"), 0.75 * quiet(s, 0.11) * step(0.55, 0.05, rr) * (1 - np.clip(wing * 3, 0, 1)) * inside)
             c = mix(c, hexc("#ffffff"), 0.75 * np.clip(wing, 0, 1) * (1 - line))
         halo = np.maximum(ray * (0.75 if LV == 2 else 1), ring)
         c, line = mix(c, hexc("#cf9327"), halo), np.maximum(line, halo)
@@ -376,7 +377,7 @@ def heaven(s):
     scroll = step(0.30, 0.18, sp) * step(0.036, 0.033, r)
     au = np.clip(rail + scroll, 0, 1)
     o = base(s, mix(c, hexc("#e9b84e"), au), mix(0.17 + 0.1 * line, 0.2, au), h=0.012 * wing * (1 - au) + 0.004 * au, metal=np.maximum(au * 0.55, 0.45 * line))
-    return inlay(s, o, "#e3ac3c", 0.2, 0.5, ring="#f7dc95")
+    return inlay(s, o, "#e3ac3c" if LV < 3 else "#c07c12", 0.2, 0.5, ring="#f7dc95" if LV < 3 else "#7a4a0c")
 
 
 def hell(s):
@@ -628,7 +629,7 @@ def thunder(s):
     p = s.p
     cl = fbm(p * 2.4 + 0.7 * np.stack([fbm(p * 2 + k * 5, 4) for k in range(3)], -1), 5)
     c = ramp(step(-0.6, 0.6, cl), [(0, "#060817"), (0.5, "#18204a"), (1, "#3f4e88")])
-    far = quiet(s, 0.10)  # 번개는 눈 뒤를 지나지 않는다
+    far = quiet(s, 0.17)  # 번개는 눈 뒤를 지나지 않고, 흰 눈 둘레에는 어두운 하늘이 남는다
     q = p * 1.25 + 3.0 + 0.42 * np.stack([fbm(p * 2.6 + 3 + k * 9, 5, 0.60) for k in range(3)], -1)
     d1 = np.abs(noise(q)) / 0.034
     q2 = p * 2.6 + 17.0 + 0.40 * np.stack([fbm(p * 5 + 17 + k * 9, 4, 0.6) for k in range(3)], -1)
@@ -637,7 +638,9 @@ def thunder(s):
     if LV > 1:  # 가지가 온 하늘로 뻗는다
         d1, d2, gate = d1 / 1.5, d2 / 1.35, far
     core = np.clip(step(1.0, 0.25, d1) * gate + (0.55 if LV == 1 else 0.9) * step(1.0, 0.2, d2) * gate * step((5.0, 11.0, 40.0)[LV - 1], 1.0, d1), 0, 1)
-    halo = np.exp(-d1 / 3.0) * gate
+    clot = step(0.52, 0.26, gaussian_filter(core, core.shape[0] * 0.045))  # 줄기가 뭉쳐 하얀 덩어리(눈만 한 크기)가 되는 자리는 가늘게 식힌다
+    core = core * clot
+    halo = np.exp(-d1 / 3.0) * gate * (0.4 + 0.6 * clot)
     alt = np.zeros_like(halo)
     if LV == 2:  # 구름 속까지 번쩍여 하늘이 파랗게 밝아진다
         c = mix(c, ramp(step(-0.6, 0.6, cl), [(0, "#0b1c5c"), (0.5, "#1f55b8"), (1, "#5fa8f0")]), 0.85)
@@ -645,7 +648,7 @@ def thunder(s):
         c = mix(c, ramp(step(-0.6, 0.6, cl), [(0, "#12041f"), (0.5, "#4a1a6e"), (1, "#8f4bb5")]), 0.85)
         alt = np.clip(step(1.0, 0.2, d2) * step(1.0, 3.0, d1) + step(2.0, 9.0, d1), 0, 1)
         halo = np.maximum(halo, 0.55 * np.exp(-d2 / 2.6) * far)
-    c = c * (0.60 + 0.40 * far)[..., None]
+    c = c * (0.42 + 0.58 * far)[..., None]
     c = mix(c, hexc("#8fb4ff"), np.clip(0.55 * halo + core, 0, 1))
     o = base(s, c, 0.16 + 0.12 * step(-0.4, 0.6, cl), h=0.0035 * cl, glow=np.clip(core + 0.24 * halo, 0, 1))
     o["b"] = alt
@@ -708,14 +711,14 @@ def cookie(s):
 
 def pebble(s):
     """조약돌: 강물에 닳은 짙은 청회색 돌. 석영 줄 하나가 지나가고 모서리 홈에 이끼가 앉았다"""
-    p, far = s.p, quiet(s, 0.055)
+    p, far = s.p, quiet(s, 0.12 if LV == 1 else 0.055)
     f1, _, idx = worley(p * 24)
     c = mix(hexc("#3c4146"), hexc("#585e62"), step(-0.5, 0.6, cell_noise(s, 2.4, 5)))
     c = mix(c, ramp(idx, [(0, "#24272a"), (0.5, "#4c5155"), (0.85, "#7f8584"), (1, "#a9aca6")]), 0.45 * step(0.5, 0.2, f1))
     d = np.abs(p[..., 0] * 0.55 + p[..., 1] * 0.7 - p[..., 2] * 0.35 + 0.05 + 0.05 * cell_noise(s, 3, 4))
     wide = (0.046, 0.075, 0.105)[LV - 1]
     band = np.clip(step(wide, wide * 0.6, d) + 0.6 * step(0.008, 0.003, np.abs(d - wide - 0.026)), 0, 1) * far
-    c = mix(c, hexc("#cfcdbf"), 0.80 * band)
+    c = mix(c, hexc("#a98f62" if LV == 1 else "#cfcdbf"), 0.80 * band)  # 1단계 줄은 흰 눈과 섞이지 않는 누런 돌
     geode = np.zeros_like(s.u)
     if LV > 1:  # 돌이 갈라져 속의 수정이 드러난다: 2단계 물빛 수정, 3단계 자수정
         geode = step(wide, wide - 0.012, d) * step(PIP + 0.030, PIP + 0.040, s.rho)
