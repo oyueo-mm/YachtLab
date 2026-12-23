@@ -15,3 +15,10 @@
   .gfxm-dice { height: 620px; } .gfxm-dice .gfxm-over { width: 100%; height: 50%; bottom: auto; } .gfxm-tag-b { left: 12px; top: calc(50% + 10px); }
   .gfxm-emotes { gap: 6px; }
 }
+.gfxm-gap { width: 1px; height: 22px; margin: 0 4px; background: var(--line); }
+.gfxm-dice:not([data-only="both"]) .gfxm-over { width: 100%; height: 100%; } .gfxm-dice[data-only="next"] .gfxm-over { display: none; }
+.gfxm-dice[data-only="next"] .gfxm-tag-b { left: 12px; top: 10px; }
+@media (max-width: 540px) { .gfxm-dice:not([data-only="both"]) { height: 380px; } }
+.gfxm-space.ngx-stage { height: clamp(300px, 52vh, 460px); margin: 10px 0; background: #b9acb8; }
+.gfxm-probe { margin-top: 12px; overflow-x: auto; } .gfxm-probe .row { align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.gfxm-probe table { border-collapse: collapse; margin: 8px 0; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; } .gfxm-probe :is(th, td) { padding: 4px 10px 4px 0; text-align: left; font-weight: 400; } .gfxm-probe tbody th { font-weight: 600; }

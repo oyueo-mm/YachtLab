@@ -189,3 +189,24 @@ test("새 그래픽 비교: 주사위와 이모티콘의 현재·후보가 나�
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|shop/.test(u))).toEqual([]);
 });
+
+test("입체 공간: 실제 주사위 아래에 그려지고 품질·단계·현재 보드판을 오가도 오류가 없다", async ({ page }) => {
+  const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e)));
+  const lab = page.getByTestId("gfxm-lab"), state = () => page.evaluate(() => { const s = (window as unknown as { __yachtlabSpace?: { state: { frames: number; calls: number; loadMs: number } } }).__yachtlabSpace?.state; return s ? { ...s } : null; });
+  await tap(lab.getByRole("button", { name: "입체 공간" }));
+  await expect(lab.getByTestId("space-stage").locator(".nextgfx-canvas")).toBeVisible({ timeout: 60000 });
+  await tap(lab.locator('[data-tier="low"]')); // software rendering: the cheapest step is enough to prove the path
+  await expect.poll(async () => (await state())?.calls ?? 0, { timeout: 60000 }).toBeGreaterThan(5);
+  await tap(lab.locator('[data-level="1"]'));
+  await page.waitForTimeout(600);
+  const a = (await state())!.frames; await page.waitForTimeout(700);
+  expect((await state())!.frames).toBe(a); // Lv.1 is a still space: no frame is drawn
+  await tap(lab.locator('[data-level="3"]'));
+  await expect.poll(async () => (await state())!.frames, { timeout: 20000 }).toBeGreaterThan(a);
+  await tap(lab.locator('[data-roll]'));
+  await tap(lab.locator('[data-testid="space-lab"] [data-look="current"]'));
+  await tap(lab.locator('[data-testid="space-lab"] [data-look="next"]'));
+  await expect(lab.getByTestId("space-stage").locator(".nextgfx-canvas")).toBeVisible({ timeout: 60000 });
+  expect(errors).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
