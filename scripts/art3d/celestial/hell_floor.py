@@ -107,7 +107,7 @@ for k, (a_, b_) in enumerate(zip(row[:-1], row[1:])):
 me = bpy.data.meshes.new("stream"); bm.to_mesh(me); bm.free()
 stm = bpy.data.objects.new("stream", me); sc.collection.objects.link(stm); stm.location = (0, 0, -.3); stm.data.materials.append(lava)
 
-# the gate's plinth: a low base with four steps facing the viewer, left of the stream's source
+# helper for the rubble where the stream comes out from under the gate (no stairs: the bedrock runs on up to the castle)
 def box(cx, cy, w, d_, z0, z1, name):
     bm_ = bmesh.new(); bmesh.ops.create_cube(bm_, size=1.0)
     for v in bm_.verts: v.co.x = v.co.x * w + cx; v.co.y = v.co.y * d_ + cy; v.co.z = (v.co.z + .5) * (z1 - z0) + z0
@@ -118,10 +118,6 @@ def box(cx, cy, w, d_, z0, z1, name):
     tx_ = bpy.data.textures.new("t", "CLOUDS"); tx_.noise_scale = .5; ds_ = ob_.modifiers.new("dis", "DISPLACE"); ds_.texture = tx_; ds_.strength = .05; ds_.mid_level = .5
     return ob_
 PX = -.9 * SK
-PLW = max(SK, .85)                                         # the plinth is as wide as the gate needs, whatever the slab scale
-for k in range(3):
-    box(PX, 1.7 + k * .6, (5.0 - k * .9) * PLW, .62, -1.0, -.12 + k * .2, "slab_step%d" % k)   # the lowest step is flush with the slabs and half buried
-box(PX, 3.55, 2.8 * PLW, 1.2, -1.0, .3, "slab_plinth")
 for k, (ox, oy, w_, d_) in enumerate(((-.55, 3.0, 1.0, .8), (.35, 3.15, .8, .7), (1.15, 2.85, .7, .6), (.0, 2.55, .55, .5))):    # broken rubble where the stream comes out from under the gate
     box(stream_x(oy) + ox * SK, oy, w_ * max(SK, .8), d_, -1.0, .15 + .06 * k, "slab_rubble%d" % k)
 
@@ -131,7 +127,7 @@ nx = int((2 * HW) / (3.2 * SC)) + 1; ny = int((Y1 - Y0) / (3.2 * SC)) + 1
 for i in range(nx):
     for j in range(ny):
         cx_ = -HW + (i + .5) * 2 * HW / nx; cy_ = Y0 + (j + .5) * (Y1 - Y0) / ny; roll = rng.random()
-        if (cy_ < 3.2 and abs(cx_ - stream_x(cy_)) < 2.6 * SC) or (cy_ > 0.5 and abs(cx_ - PX) < 3.2 * SK): continue
+        if (cy_ < 3.2 and abs(cx_ - stream_x(cy_)) < 2.6 * SC): continue
         if roll < .45: pts.append((cx_ + rng.uniform(-.7, .7) * SC, cy_ + rng.uniform(-.7, .7) * SC))
         else:
             for _ in range(rng.randint(2, 3) if roll < .8 else rng.randint(4, 6)):
