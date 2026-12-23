@@ -189,19 +189,24 @@ def passes(out, lights, under, near=-.3, far=-6.):
         if m.name.startswith("feather"): u = N(nt, "ShaderNodeUVMap"); us = N(nt, "ShaderNodeSeparateXYZ"); nt.links.new(u.outputs["UV"], us.inputs[0]); k = N(nt, "ShaderNodeMapRange", To_Min=.12, To_Max=1.); nt.links.new(us.outputs[0], k.inputs["Value"]); nt.links.new(k.outputs["Result"], cb.inputs[1])
         em = N(nt, "ShaderNodeEmission"); nt.links.new(cb.outputs[0], em.inputs["Color"]); nt.links.new(em.outputs[0], o_.inputs["Surface"])
     sc.cycles.samples = 8; sc.cycles.use_denoising = False; sc.view_settings.view_transform = "Raw"; sc.cycles.max_bounces = 0; render(out + "_data.png")
-def figure(path, objs):
-    """Some objects alone on a transparent ground, in the light and shade of the whole scene, so the board can move them over what they hide. Afterwards they only cast shadows. Call before passes()."""
+def figure(path, objs, over=1.):
+    """Some objects alone on a transparent ground, cut where something stands before them, in the light and shade of the whole scene, so the board can move them over what they hide. over: how much wider than the picture this layer reaches, so what moves in from beyond the edge is there. Afterwards they only cast shadows. Call before passes()."""
     lamps = [l for l in bpy.data.lights if l.type != "SUN"]; e = [l.energy for l in lamps]; seen = [o for o in sc.objects if o.type == "MESH" and o not in objs and o.visible_camera]; sc.render.film_transparent = True
     for l in lamps: l.energy = 0.
-    for o in seen: o.visible_camera = False
-    render(path)
+    for o in seen: o.is_holdout = True
+    r, c = sc.render, sc.camera.data; size, fov = (r.resolution_x, r.resolution_y), c.angle_y
+    if over != 1.: r.resolution_x, r.resolution_y = (round(v * over) for v in size); c.angle_y = 2 * math.atan(math.tan(fov / 2) * over)
+    render(path); r.resolution_x, r.resolution_y = size; c.angle_y = fov
     for l, q in zip(lamps, e): l.energy = q
-    for o in seen: o.visible_camera = True
+    for o in seen: o.is_holdout = False
     for o in objs: o.visible_camera = False
-def draft(edge, how):
+def draft(edge, how, under=()):
     """For choosing shapes before materials. how = clay: everything in one grey; shape: only the things at the edge, black on white."""
-    if how == "clay": sc.view_layers[0].material_override = plain("draft", (.55, .55, .55)); return
-    black, white = emit("draft_b", (0, 0, 0), 0.), emit("draft_w", (1, 1, 1), 1.)
+    if how == "clay":
+        for o in under: o.hide_render = True
+        sc.view_layers[0].material_override = plain("draft", (.55, .55, .55)); return
+    g = .28 if how == "both" else 1.; black, white = emit("draft_b", (0, 0, 0), 0.), emit("draft_w", (g, g, g), 1.)                                                # both: the rest in grey, without what lies far below
+    for o in under if how == "both" else (): o.hide_render = True
     w = sc.world.node_tree.nodes["Background"].inputs; w["Color"].default_value = (1, 1, 1, 1); w["Strength"].default_value = 1.
     for o in sc.objects:                                                                  # the rest stays in the way as white, so only what the game shows is black
         if o.type in ("MESH", "CURVE"):

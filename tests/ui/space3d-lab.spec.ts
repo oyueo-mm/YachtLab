@@ -8,7 +8,7 @@ const tap = (l: Locator) => l.evaluate((el) => (el as HTMLElement).click());
  * without a shader or script error, and the page reports a frame time. How it looks is the OWNER's call.
  */
 /** One test per theme and layout, so each stays well inside the time limit on a slow runner and a failure names the combination. */
-for (const [theme, label] of [["hell", "지옥"], ["heaven", "천국"]] as const) {
+for (const [theme, label, side] of [["hell", "지옥", "candidate"], ["heaven", "천국", "candidate"], ["heaven", "천국 누운 문", "second"]] as const) {
   for (const [preset, name] of [["PC 가로", "PC"], ["폰 세로", "폰"]] as const) {
     test(`실시간 3D 공간(${label}, ${name})은 Lv.1~3과 실제 굴림에서 오류 없이 그려지고 화면에 그림이 있다`, async ({ page }) => {
       test.setTimeout(240000);
@@ -22,6 +22,7 @@ for (const [theme, label] of [["hell", "지옥"], ["heaven", "천국"]] as const
       const host = page.getByTestId("s3d-host");
       await expect(host.locator("canvas").first()).toBeVisible({ timeout: 60000 });
       await tap(page.getByTestId(`s3d-theme-${theme}`));
+      await tap(page.getByTestId(`s3d-side-${side}`));
       await tap(page.getByTestId("space3d-lab").getByRole("button", { name: preset }));
       await expect(host.locator("canvas").first()).toBeVisible({ timeout: 60000 });
       for (const lv of [1, 2, 3]) { await tap(page.getByTestId(`s3d-lv-${lv}`)); await page.waitForTimeout(600); }
