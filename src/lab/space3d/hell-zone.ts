@@ -67,7 +67,7 @@ vec3 shade(vec3 alb, vec3 n, vec3 wp, float rough, float lavaNear, float lavaY){
   vec3 L = normalize(vec3(-.35, .55, -.75));
   float key = max(dot(n, L), 0.);
   float wrap = max(dot(n, normalize(vec3(.25, .45, .85))), 0.);          // a faint front fill so silhouettes keep some form
-  vec3 col = alb * (vec3(.40, .43, .56) * key * 1.9 + vec3(.20, .20, .23) * wrap * .9);
+  vec3 col = alb * (vec3(.40, .43, .56) * key * 1.9 + vec3(.22, .21, .25) * wrap * 1.5);
   col += alb * vec3(.07, .075, .095) * (n.y * .5 + .5) * .8;             // sky hemisphere
   float up = clamp(1. - lavaY / 38., 0., 1.);                           // lava light climbs the walls and fades with height
   col += alb * vec3(1.0, .34, .08) * lavaNear * up * (.55 + .45 * max(n.y, 0.)) * 1.25;
@@ -96,7 +96,7 @@ void main(){
   vec3 nn = perturb(n, p, .55, 1.6 * mortar + .4);
   vec3 col = shade(alb, nn, vW, .55 + .3 * chip, vA, vW.y - vB);
   // a faint, hot seam where the keep rests on the crag
-  col += vec3(1., .3, .06) * exp(-max(vW.y - vB, 0.) * .5) * smoothstep(-1.5, 0., vW.y - vB) * vA * .35;
+  col += vec3(1., .3, .06) * exp(-max(vW.y - vB, 0.) * .16) * smoothstep(-1.5, 0., vW.y - vB) * vA * .9 * (.5 + .5 * max(n.z, 0.));
   col = applyFog(col, vW, uCam);
   gl_FragColor = vec4(col, 1.);
 }`;
@@ -174,7 +174,7 @@ void main(){
   float r = length(m2); float R = .50;
   float disc = 1. - smoothstep(R - .004, R + .004, r);
   float mott = fbm(m2 * 7. + 4.) * .6 + fbm(m2 * 19.) * .4;
-  c = mix(c, vec3(.50, .040, .032) * (.5 + 1.0 * mott), disc);
+  c = mix(c, mix(vec3(1.25, .13, .08), vec3(.30, .03, .025), smoothstep(-.55, .5, m2.y / R)) * (.55 + .8 * mott), disc);
   float ring = exp(-pow((r - R) / .0085, 2.)) * 9. + exp(-pow((r - R) / .035, 2.)) * 1.6;
   ring += exp(-pow((r - R) / .0025, 2.)) * 7. * vec3(1.).x;
   float outer = 1. - smoothstep(0., 1., (r - R) / .55);
@@ -276,7 +276,7 @@ function heightAt(x: number, z: number): { h: number; lava: number } {
   // high ridges left, right and behind: a natural bowl around the plaza
   const side = sstep(58, 150, Math.abs(x));
   h += side * (38 + 70 * ridgedN(x * 0.018 + 2, z * 0.018)) * sstep(-40, -150, -Math.abs(z + 20) * .5 - 40) * 0 + side * (20 + 64 * ridgedN(x * 0.014 + 2, z * 0.016));
-  h += sstep(-230, -330, z) * (60 + 40 * ridgedN(x * 0.02, z * 0.02));
+  h += sstep(-230, -330, z) * (18 + 14 * ridgedN(x * 0.02, z * 0.02));
   // plateau of the fortress
   const dx = Math.abs(x - PLATEAU.x) / PLATEAU.hx, dz = Math.abs(z - PLATEAU.z) / PLATEAU.hz;
   const pm = 1 - sstep(0.75, 1.08, Math.max(dx, dz) + 0.12 * fbmN(x * 0.07, z * 0.07));
