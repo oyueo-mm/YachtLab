@@ -5,12 +5,15 @@ import fire from "./assets/fx/fire.webp?url";
 import frost from "./assets/fx/frost.webp?url";
 import light from "./assets/fx/light.webp?url";
 import nova from "./assets/fx/nova.webp?url";
+import petal from "./assets/fx/petal.webp?url";
+import volt from "./assets/fx/volt.webp?url";
+import water from "./assets/fx/water.webp?url";
 
-const URLS = { fire, frost, light, nova };
+const URLS = { fire, frost, light, nova, petal, volt, water };
 export type FlipId = keyof typeof URLS;
 export const FLIP_SECONDS = 1.15;
 /** Which simulated effect belongs to which die. */
-export const LANDING: Record<string, FlipId> = { lava: "fire", hell_ember: "fire", frost: "frost", heaven_wing: "light", gold: "light", galaxy: "nova", ruby: "light" };
+export const LANDING: Record<string, FlipId> = { lava: "fire", hell_ember: "fire", frost: "frost", heaven_wing: "light", gold: "light", galaxy: "nova", space: "nova", ruby: "light", sakura: "petal", flower: "petal", thunder: "volt", abyss: "water", sea_pearl: "water" };
 
 export async function loadFlipbook(id: FlipId) {
   const map = await loadMap(URLS[id], false); map.generateMipmaps = false; map.minFilter = THREE.LinearFilter;
