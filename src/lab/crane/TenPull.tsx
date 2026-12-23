@@ -37,7 +37,6 @@ export default function TenPull({ skin, variant, low, pixelCap = 2, reduced, aud
   const [lookReady, setLookReady] = useState(false);
   const [wide, setWide] = useState(false);
   const [narrow, setNarrow] = useState(false);
-  const reveal = useRef<CraneSkinParts["reveal"]>(undefined);
   const api = useRef<{ stage: TenStage | null; rs: RevealStage | null; renderer: THREE.WebGLRenderer | null; kit: ReturnType<typeof makeCapsuleKit> | null; env: THREE.Texture | null; canvas: HTMLCanvasElement | null; tick: (dt: number) => void }>({ stage: null, rs: null, renderer: null, kit: null, env: null, canvas: null, tick: () => undefined });
   const insp = useRef<number | null>(null); insp.current = inspect;
   const pickRef = useRef<(i: number) => void>(() => undefined);
@@ -55,7 +54,6 @@ export default function TenPull({ skin, variant, low, pixelCap = 2, reduced, aud
     let env: THREE.Texture; let parts: CraneSkinParts | null = null;
     if (lent) env = lent.env; else { pm = new THREE.PMREMGenerator(renderer); if (skin) { parts = skin(renderer, pm, low); env = parts.env; } else { const room = arcadeEnvScene(); env = pm.fromScene(room.scene, 0.03).texture; room.dispose(); } }
     // the tray and the close-up show a capsule big and still, so the skin's smoother "hero" capsule is the one to use
-    reveal.current = parts?.reveal;
     const kit = lent?.kit ?? parts?.hero ?? makeCapsuleKit(env, 0.5, low);
     const stage = new TenStage({ renderer, env, canvas: el, kit, variant, results, audio, low, reduced, onPick: (i) => pickRef.current(i), onOpened: (i) => { if (i < 0) setOpened(results.map(() => true)); else setOpened((o) => o.map((v, k) => (k === i ? true : v))); }, onPhase: setPhase });
     mark("ten:constructed"); let first = true;
@@ -77,7 +75,7 @@ export default function TenPull({ skin, variant, low, pixelCap = 2, reduced, aud
   const look = (i: number, fresh = false) => {
     const a = api.current; if (!a.renderer || !a.kit || !a.env || !a.canvas) return; const r = results[i];
     a.rs?.dispose(); if (a.stage) a.stage.frozen = true; setLookReady(false);
-    a.rs = new RevealStage({ skin: reveal.current, renderer: a.renderer, env: a.env, canvas: a.canvas, kit: a.kit, colorIndex: r.colorIndex, item: r.item, rank: r.rank, duplicate: r.dup, refund: r.refund, audio, low, reduced, seed: i + 3, instant: !fresh, onState: (st) => { if (st === "shown") setLookReady(true); } });
+    a.rs = new RevealStage({ renderer: a.renderer, env: a.env, canvas: a.canvas, kit: a.kit, colorIndex: r.colorIndex, item: r.item, rank: r.rank, duplicate: r.dup, refund: r.refund, audio, low, reduced, seed: i + 3, instant: !fresh, onState: (st) => { if (st === "shown") setLookReady(true); } });
     a.rs.layout(); if (fresh) a.rs.open(); setInspect(i);
   };
   pickRef.current = (i) => look(i, true);

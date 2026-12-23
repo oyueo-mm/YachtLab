@@ -21,15 +21,7 @@ const eio = (u: number) => { const x = clamp(u); return x < 0.5 ? 2 * x * x : 1 
 const damp = (cur: number, target: number, k: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-k * dt));
 
 export type RevealState = "sealed" | "opening" | "shown";
-/** GRAPHICS-METHOD-1 (admin lab): a candidate look for the same reveal. Staging, timing and input are untouched; without a skin nothing changes. */
-export type RevealSkin = {
-  /** A lit pedestal, light pools and the like, added to the scene once. `tint` is the item's colour. */
-  decorate?: (scene: THREE.Scene, tint: THREE.Color, rank: number) => { tick: (t: number, show: number) => void; dispose: () => void };
-  /** A replacement die (geometry + one material) for this item id, or null to keep the current one. */
-  die?: (itemId: string, env: THREE.Texture) => Promise<{ geometry: THREE.BufferGeometry; material: THREE.Material; tick: (t: number) => void; dispose: () => void } | null>;
-};
 export type RevealOpts = {
-  skin?: RevealSkin;
   renderer: THREE.WebGLRenderer; env: THREE.Texture; canvas: HTMLCanvasElement; kit: CapsuleKit; colorIndex: number;
   item: ItemDef; level?: number; rank: number; duplicate: boolean; refund: number;
   audio: CraneAudio | null; low: boolean; reduced: boolean; seed: number;
@@ -91,7 +83,6 @@ export class RevealStage {
   progress = 0;
   rendered = 0;
   private capsule: THREE.Group; private top: THREE.Object3D; private bottom: THREE.Object3D;
-  private deco: { tick: (t: number, show: number) => void; dispose: () => void } | null = null; private dieTick: ((t: number) => void) | null = null;
   private hero: THREE.Object3D | null = null; private heroDispose: { dispose: () => void }[] = [];
   private own: { dispose: () => void }[] = [];
   private key = new THREE.SpotLight(0xfff1dc, 260, 40, 0.5, 0.8, 1.2); private rim = new THREE.DirectionalLight(0xbcd0ff, 1.2);
@@ -136,7 +127,6 @@ export class RevealStage {
     const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     this.dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: rank >= 4 ? this.envInfo.color : TINT[rank], size: this.envInfo.kind === "fall" && rank >= 4 ? 0.16 : 0.09, map: gt, transparent: true, opacity: 0, depthWrite: false, blending: this.envInfo.kind === "fall" && rank >= 4 ? THREE.NormalBlending : THREE.AdditiveBlending, fog: false })); this.dust.frustumCulled = false; this.scene.add(this.dust);
     this.own.push(dg, this.dust.material as THREE.Material);
-    const deco = o.skin?.decorate?.(this.scene, new THREE.Color(this.envInfo.color), rank); if (deco) { this.deco = deco; this.own.push(deco); }
     this.buildHero(); this.layout();
     const c = o.canvas;
     c.addEventListener("pointerdown", this.onDown); c.addEventListener("pointermove", this.onMove); c.addEventListener("pointerup", this.onUp); c.addEventListener("pointercancel", this.onCancel); c.addEventListener("keydown", this.onKey);
@@ -161,21 +151,6 @@ export class RevealStage {
         slab.visible = false; this.hero = slab; this.heroDispose.push(slabGeo, faceGeo, topM, frameM, tex); this.scene.add(slab); this.boardReady = true;
       })();
     } else {
-      if (this.o.skin?.die) {
-        this.boardReady = false;
-        void this.o.skin.die(item.id, this.o.env).then((d) => {
-          if (this.disposed) { d?.dispose(); return; }
-          if (d) { const die = new THREE.Mesh(d.geometry, d.material); die.castShadow = die.receiveShadow = true; die.visible = false; this.hero = die; this.dieTick = d.tick; this.heroDispose.push(d, d.geometry); this.scene.add(die); this.boardReady = true; }
-          else { this.buildCurrentDie(); this.boardReady = true; }
-        });
-        return;
-      }
-      this.buildCurrentDie();
-    }
-  }
-  private buildCurrentDie() {
-    const { item } = this.o; const level = this.o.level ?? 1;
-    {
       const look = lookAt(item, level).dice ?? CLASSIC_DICE; const spec = diceMaterialSpec(look, item.id);
       const phys = !this.o.low && (spec.clearcoat > 0 || spec.iridescence > 0 || spec.sheen > 0);
       const built = buildDieMaterials(look, spec, { physical: phys, anisotropy: this.o.low ? 2 : 8, env: () => this.o.env, flat: false });
@@ -323,7 +298,6 @@ export class RevealStage {
     const dist = this.dist * (1 - camPush); const az = orbit * (rank === 4 ? 1.1 : 0.4) + (this.state === "shown" ? 0 : 0);
     const camAz = rank >= 3 ? az : 0; const cy = this.state === "sealed" ? 2.15 : 2.15 - (rank >= 3 ? 0.9 * eo(clamp(to / 1.2)) * (1 - 0.7 * this.progress) : 0);
     this.camera.position.set(Math.sin(camAz) * dist, cy, Math.cos(camAz) * dist); this.camLook.set(0, 1.35, 0); this.camera.lookAt(this.camLook);
-    this.deco?.tick(this.t, heroShow); this.dieTick?.(this.t);
     this.o.renderer.render(this.scene, this.camera); this.rendered++;
   }
 
