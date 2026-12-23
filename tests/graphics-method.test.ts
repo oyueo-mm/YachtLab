@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { itemById } from "../src/economy/live/catalog";
+import { CEILING, Governor, STEPS } from "../src/lab/graphics/space/quality";
 
 /** GRAPHICS-METHOD-1: the new artwork is a lab comparison only, and its files stay inside the budget of docs/art/GRAPHICS-METHOD-1.md. */
 const src = join(__dirname, "../src"), dir = join(src, "lab/graphics"), assets = join(dir, "assets");
@@ -15,7 +16,13 @@ describe("GRAPHICS-METHOD-1 candidates", () => {
     for (const f of users) expect(readFileSync(join(src, f), "utf8")).not.toMatch(/^import (?!type).*graphics\//m);
   });
   it("send nothing and store nothing", () => {
-    for (const f of walk(dir).filter((x) => /\.tsx?$/.test(x))) expect(readFileSync(f, "utf8"), f).not.toMatch(/XMLHttpRequest|WebSocket|localStorage|sessionStorage/);
+    for (const f of walk(dir).filter((x) => /\.tsx?$/.test(x))) expect(readFileSync(f, "utf8"), f).not.toMatch(/XMLHttpRequest|WebSocket|sendBeacon|sessionStorage/);
+    // the device measurement keeps its last result on the device, nothing else is stored
+    for (const f of walk(dir).filter((x) => /\.tsx?$/.test(x) && !x.endsWith("/SpaceProbe.tsx"))) expect(readFileSync(f, "utf8"), f).not.toMatch(/localStorage/);
+  });
+  it("space: the whole download of a board stays under 1 MB", () => {
+    const all = walk(join(assets, "space"));
+    expect(kb(all.filter((f) => !f.includes("/smoke.")))).toBeLessThan(1024);
   });
   it("keep every file inside its budget", () => {
     const of = (d: string) => walk(join(assets, d));
@@ -24,6 +31,33 @@ describe("GRAPHICS-METHOD-1 candidates", () => {
     for (const f of of("emote")) expect(kb([f]), f).toBeLessThan(400);
     const dice = new Set(of("dice").map((f) => f.split("/").pop()!.split(".")[0]));
     for (const d of dice) { expect(kb(of("dice").filter((f) => f.includes(`/${d}.`))), d).toBeLessThan(230); expect(itemById(`dice.${d}`), d).toBeTruthy(); }
+    for (const f of of("profile")) { expect(kb([f]), f).toBeLessThan(20); expect(itemById(`profile.${f.split("/").pop()!.replace(".webp", "")}`), f).toBeTruthy(); }
     for (const f of of("emote")) expect(itemById(`emote.${f.split("/").pop()!.replace(".webp", "")}`), f).toBeTruthy();
   });
+});
+
+describe("board space quality governor", () => {
+  const feed = (g: Governor, ms: number, n: number) => { let changes = 0; for (let i = 0; i < n; i++) if (g.push(ms)) changes++; return changes; };
+  it("stays at the ceiling while frames are on time", () => {
+    const g = new Governor(CEILING.high);
+    expect(feed(g, 16.7, 2000)).toBe(0);
+    expect(g.step).toBe(0);
+  });
+  it("steps down under slow frames and never past the last step", () => {
+    const g = new Governor(CEILING.high);
+    feed(g, 25, 70); expect(g.step).toBe(1);
+    feed(g, 60, 2000); expect(g.step).toBe(STEPS.length - 1);
+  });
+  it("climbs back at most twice, so a warm phone does not hunt between steps", () => {
+    const g = new Governor(CEILING.high);
+    let downs = 0;
+    for (let i = 0; i < 12; i++) { const before = g.step; feed(g, 25, 70); if (g.step > before) downs++; feed(g, 16.7, 1000); }
+    const settled = g.step; expect(downs).toBeGreaterThan(2); expect(feed(g, 16.7, 5000)).toBe(0); expect(g.step).toBe(settled);
+  });
+  it("ignores a hidden tab's gap, and never goes above the player's setting", () => {
+    const g = new Governor(CEILING.mid);
+    expect(feed(g, 5000, 200)).toBe(0);
+    feed(g, 16.7, 5000); expect(g.step).toBe(CEILING.mid);
+  });
+  it("does nothing when a fixed step was chosen", () => expect(feed(new Governor(0, false), 90, 500)).toBe(0));
 });
