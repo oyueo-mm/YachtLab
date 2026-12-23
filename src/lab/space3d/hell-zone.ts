@@ -122,7 +122,7 @@ void main(){
 }`;
 
 const TERRAIN_FS = /* glsl */ `${COMMON_FS}
-uniform vec3 uRiver; uniform sampler2D uSlab;                                                   // x centre amplitude, z: wavelength, w unused
+uniform vec3 uRiver; uniform sampler2D uSlab; uniform float uPlazaX;                                                   // x centre amplitude, z: wavelength, w unused
 float riverX(float z){ return 9. * sin(z * .021) + 4. * sin(z * .053 + 1.7); }
 vec3 lavaRamp(float t){
   vec3 c = mix(vec3(.02, .004, .003), vec3(.55, .05, .01), smoothstep(0., .35, t));
@@ -135,7 +135,7 @@ void main(){
   vec3 p = vW;
   float slope = 1. - n.y;
   float lava = vA;                                                       // 1 inside the river bed
-  float plaza = smoothstep(-175., -110., p.z) * (1. - smoothstep(62., 120., abs(p.x)));
+  float plaza = smoothstep(-175., -110., p.z) * (1. - smoothstep(uPlazaX, uPlazaX + 58., abs(p.x)));
   // obsidian: dark glass with big flow-banding, scratched in fine grain; the cliffs are rough dark basalt
   float band = fbm(p.xz * .05 + 3.);
   float fine = vn(p.xz * 5.);
@@ -302,7 +302,7 @@ const PLATEAU = { x: 0, z: -138, hx: 66, hz: 58, h: 6 };
 function heightAt(x: number, z: number): { h: number; lava: number } {
   let h = 0;
   // high ridges left, right and behind: a natural bowl around the plaza
-  const side = sstep(58, 150, Math.abs(x));
+  const side = sstep(WIDE_X, WIDE_X + 92, Math.abs(x));
   h += side * (38 + 70 * ridgedN(x * 0.018 + 2, z * 0.018)) * sstep(-40, -150, -Math.abs(z + 20) * .5 - 40) * 0 + side * (20 + 64 * ridgedN(x * 0.014 + 2, z * 0.016));
   h += sstep(-230, -330, z) * (18 + 14 * ridgedN(x * 0.02, z * 0.02));
   // plateau of the fortress
@@ -322,7 +322,10 @@ function heightAt(x: number, z: number): { h: number; lava: number } {
 }
 
 // ---------------------------------------------------------------- the zone
-export function createHellZone(): HellZone {
+let WIDE_X = 58;
+/** `wide` lays the slab plaza out to both sides (the looking-down composition); the default keeps the original valley between two ridges. */
+export function createHellZone(opts: { wide?: boolean } = {}): HellZone {
+  WIDE_X = opts.wide ? 220 : 58;
   const scene = new THREE.Scene();
   const disposables: { dispose(): void }[] = [];
   const own = <T extends { dispose(): void }>(o: T): T => { disposables.push(o); return o; };
@@ -355,7 +358,7 @@ export function createHellZone(): HellZone {
   const slabTex = own(new THREE.DataTexture(new Uint8Array([40, 38, 46, 0]), 1, 1)); slabTex.needsUpdate = true;
   const slabUniform = { value: slabTex as THREE.Texture };
   new THREE.TextureLoader().load(slabUrl, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; slabUniform.value = t; disposables.push(t); });
-  const terrain = new THREE.Mesh(own(tg), mat(TERRAIN_FS, { uSlab: slabUniform }));
+  const terrain = new THREE.Mesh(own(tg), mat(TERRAIN_FS, { uSlab: slabUniform, uPlazaX: { value: opts.wide ? 200 : 62 } }));
   const wallTex = own(new THREE.DataTexture(new Uint8Array([40, 40, 44, 255]), 1, 1)); wallTex.needsUpdate = true;
   const wallUniform = { value: wallTex as THREE.Texture };
   new THREE.TextureLoader().load(wallUrl, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; wallUniform.value = t; disposables.push(t); });
