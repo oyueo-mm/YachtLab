@@ -194,6 +194,12 @@ test("새 그래픽 비교: 주사위와 이모티콘의 현재·후보가 나�
   await expect(lab.getByTestId("gfxm-emotes").locator("figure")).toHaveCount(2);
   await tap(lab.getByRole("button", { name: "프로필 장식" }));
   await expect(lab.getByTestId("gfxm-medals").locator("figure")).toHaveCount(16);
+  await lab.locator('[data-gfxm="bubble"]').evaluate((e: HTMLElement) => e.click());
+  const bubbles = lab.getByTestId("gfxm-bubbles"); await expect(bubbles.locator("figure")).toHaveCount(15);
+  await expect(bubbles.locator(".bubnext")).toHaveCount(45);
+  // the text stays inside its bubble, and the pale neon text keeps its dark surface under the special lines
+  expect(await bubbles.locator(".feed-msg").evaluateAll((all) => all.filter((m) => { const a = m.getBoundingClientRect(), b = m.querySelector(".feed-text")!.getBoundingClientRect(); return b.left < a.left - 1 || b.right > a.right + 1 || b.bottom > a.bottom + 1; }).length)).toBe(0);
+  expect(await bubbles.locator(".bubble-neon").evaluateAll((all) => [...new Set(all.map((m) => getComputedStyle(m).backgroundColor))])).toEqual(["rgb(16, 19, 31)"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|shop/.test(u))).toEqual([]);
 });

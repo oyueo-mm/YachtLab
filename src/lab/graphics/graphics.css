@@ -35,3 +35,42 @@
 @keyframes gfxm-glint { 0%, 62% { transform: translateX(-140%) skewX(-14deg); } 100% { transform: translateX(320%) skewX(-14deg); } }
 @media (prefers-reduced-motion: reduce) { .gfxm-medal > i { animation: none; } }
 :root[data-fx-reduced] .gfxm-medal > i, :root[data-tab-hidden] .gfxm-medal > i { animation: none; }
+
+/* speech bubbles: a rendered frame cut into nine; the corners keep their size and the plain band follows the text */
+.gfxm-bubbles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+.gfxm-bubbles figure { margin: 0; padding: 10px 12px 14px; border-radius: 10px; background: #1f4a40; color: #fff; min-width: 0; }
+.gfxm-bubbles figcaption { font-weight: 700; }
+.gfxm-bubbles figure > div { display: flex; gap: 10px; min-height: 58px; align-items: center; }
+.gfxm-bubbles figure small { opacity: .8; flex: none; }
+.gfxm-bubbles figure > div > span { display: flex; flex-wrap: wrap; gap: 14px 22px; padding: 10px 8px; min-width: 0; }
+.gfxm-bubbles .feed-msg { opacity: 1; max-width: 100%; }
+.feed-msg.bubnext { position: relative; z-index: 0; height: auto; min-height: 38px; box-sizing: border-box; padding: 0 3px; border: solid transparent; border-width: 9px 15px; border-radius: 13px; background: var(--bub-paper, #fff) border-box; box-shadow: none; color: #27303a; white-space: normal; border-image: var(--bub) 96 fill / 24px / 9px var(--bub-fit); transform-origin: 20% 100%; animation: bub-in .34s cubic-bezier(.2, 1.35, .4, 1), feed-out .35s ease-in 3.8s forwards; }
+.feed-msg.bubnext .feed-text { overflow: visible; word-break: keep-all; }
+.feed-msg:is(.bubnext-neon, .bubnext-aurora) { color: #eafaff; }
+/* the paper colour lies under the frame, so the joints between the nine pieces never show at fractional pixel sizes */
+.bubnext-neon { --bub-paper: #010208; } .bubnext-aurora { --bub-paper: #0b1238; } .bubnext-gold { --bub-paper: #fffff2; } .bubnext-lemon { --bub-paper: #fffff4; } .bubnext-mint { --bub-paper: #f5ffff; } .bubnext-sunset { --bub-paper: #fffdf5; }
+@keyframes bub-in { from { opacity: 0; transform: translateY(8px) scale(.86); } }
+/* Lv.2: light runs once in a while along the frame only (the ring has no middle, so the text is never covered) */
+.feed-msg:is(.bubnext-lv2, .bubnext-lv3)::before { content: ""; position: absolute; inset: -9px -15px; padding: 5px; border-radius: 15px; pointer-events: none; background: linear-gradient(105deg, transparent 42%, var(--bub-light, #fff) 50%, transparent 58%) 130% 0 / 260% 100% no-repeat; opacity: .8; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: bub-run 2.6s ease-in-out .5s infinite; }
+@keyframes bub-run { 0% { background-position: 130% 0; } 60%, 100% { background-position: -30% 0; } }
+/* Lv.3: each theme answers in its own way, always outside the text; only opacity and transform move */
+.feed-msg.bubnext-lv3::after { content: ""; position: absolute; z-index: -1; pointer-events: none; inset: -20px; background: radial-gradient(closest-side, var(--bub-light, #fff), transparent); opacity: .5; animation: bub-breathe 2.6s ease-in-out infinite; }
+.feed-msg.bubnext-lv3.bubnext-neon::after { background: none; inset: -9px -15px; border-radius: 14px; box-shadow: 0 0 5px 0 #58e0ff, 0 0 15px 3px #2aa9ff77; animation: bub-hum 3.4s steps(1) infinite; }
+.feed-msg.bubnext-lv3.bubnext-aurora::after { background: none; inset: -9px -15px; border-radius: 14px; box-shadow: -5px -5px 16px 0 #4fffc866, 6px 6px 16px 0 #a06bff77; }
+.feed-msg.bubnext-lv3.bubnext-holo::after { background: none; inset: -9px -15px; border-radius: 14px; box-shadow: -7px 0 16px 2px #ff9ed866, 7px 0 14px 0 #7fe9ff66, 0 6px 14px 0 #b9a2ff66; }
+.feed-msg.bubnext-lv3.bubnext-sunset::after { background: none; inset: -9px -15px; border-radius: 14px; box-shadow: 7px 6px 16px 1px #ffb45a99; }
+.feed-msg.bubnext-lv3.bubnext-gold::after { inset: -14px -20px; z-index: 0; --g: radial-gradient(closest-side, #fff, #fff3b8aa 40%, transparent) no-repeat; background: var(--g) 5px 3px / 9px 9px, var(--g) calc(100% - 9px) 3px / 9px 9px, var(--g) 5px calc(100% - 7px) / 9px 9px, var(--g) calc(100% - 9px) calc(100% - 7px) / 9px 9px; }
+.feed-msg.bubnext-lv3:is(.bubnext-frost, .bubnext-christmas, .bubnext-cloud, .bubnext-dots)::after { z-index: 0; background: none; border-radius: 50%; opacity: 0; }
+.feed-msg.bubnext-lv3:is(.bubnext-frost, .bubnext-christmas)::after { inset: -16px auto auto 45%; width: 4px; height: 4px; background: #fff; box-shadow: 26px 5px 0 -.5px #e4f5ff, -22px 3px 0 -1px #fff, 9px -4px 0 -1px #fff; animation: bub-fall 2.8s linear infinite; }
+.feed-msg.bubnext-lv3.bubnext-cloud::after { inset: auto auto -20px -16px; width: 11px; height: 11px; background: radial-gradient(circle at 35% 30%, #fff 45%, #cfdcec); box-shadow: -11px 8px 0 -2.5px #eef4fb; animation: bub-puff 2.4s ease-out infinite; }
+.feed-msg.bubnext-lv3.bubnext-dots::after { inset: -18px 14px auto auto; width: 10px; height: 10px; background: radial-gradient(circle at 35% 30%, #fff 8%, #ff8fb8 45%, #e0588c); animation: bub-hop 1.1s cubic-bezier(.3, 0, .7, 1) infinite; }
+@keyframes bub-breathe { 0%, 100% { opacity: .25; transform: scale(.94); } 50% { opacity: .95; transform: scale(1.03); } }
+@keyframes bub-hum { 0%, 9%, 15%, 100% { opacity: .85; } 6%, 12% { opacity: .2; } }
+@keyframes bub-fall { 0% { opacity: 0; transform: translate(0, -8px); } 20%, 70% { opacity: 1; } 70% { opacity: 1; transform: translate(3px, 6px); } 100% { opacity: 0; transform: translate(4px, 10px); } }
+@keyframes bub-puff { 0% { opacity: 0; transform: translate(-6px, 8px) scale(.4); } 45%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes bub-hop { 0%, 100% { opacity: 1; transform: translateY(0) scale(1.14, .86); } 50% { opacity: 1; transform: translateY(-13px); } }
+.bubnext-holo:is(.bubnext-lv2, .bubnext-lv3)::before { background-image: linear-gradient(105deg, transparent 34%, #ff9ad6 42%, #fff 48%, #7fe4ff 54%, transparent 62%) !important; }
+.bubnext-gold { --bub-light: #fff3b8; } .bubnext-neon, .bubnext-frost { --bub-light: #c9f6ff; } .bubnext-sunset { --bub-light: #ffe08a; } .bubnext-christmas { --bub-light: #ffe9a8; }
+.feed-msg.bubnext.static, .feed-msg.bubnext.static::before, .feed-msg.bubnext.static::after { animation: none; } .feed-msg.bubnext.static::before { background: none; }
+@media (prefers-reduced-motion: reduce) { .feed-msg.bubnext, .feed-msg.bubnext::before, .feed-msg.bubnext::after { animation: none; } .feed-msg.bubnext::before { background: none; } }
+:root[data-fx-reduced] .feed-msg.bubnext::before, :root[data-fx-reduced] .feed-msg.bubnext::after, :root[data-tab-hidden] .feed-msg.bubnext::before, :root[data-tab-hidden] .feed-msg.bubnext::after { animation: none; }
