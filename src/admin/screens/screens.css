@@ -25,8 +25,8 @@
 /* ADMIN-9 유입·마케팅 tabs + external tool links */
 .adm-traffic { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); }
 .adm-traffic-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-3); font-size: var(--fs-sm); }
-.adm-traffic-tools a { color: var(--accent-text); text-decoration: none; min-height: 28px; display: inline-flex; align-items: center; }
-.adm-traffic-tools a:hover { text-decoration: underline; }
+.adm-traffic-tools a { color: var(--accent-text); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; min-height: 28px; display: inline-flex; align-items: center; }
+.adm-traffic-tools a:hover { text-decoration-color: currentColor; }
 
 /* LAB-INTEGRATED-1: the lab runs in a frame of the game site inside the console (full screen fills the panel). */
 .adm-labframe { display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--surface-2); height: clamp(520px, calc(100dvh - 180px), 1400px); }

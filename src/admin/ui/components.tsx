@@ -26,7 +26,7 @@ const TONE_ICON: Record<Tone, IconName> = { ok: "success", warn: "alert", danger
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger"; size?: "sm" | "md"; icon?: IconName; iconRight?: IconName; loading?: boolean };
 export function Button({ variant = "secondary", size = "md", icon, iconRight, loading, className, children, disabled, type = "button", ...rest }: BtnProps) {
   return (
-    <button type={type} className={cx("ui-btn", `ui-btn-${variant}`, size === "sm" && "ui-btn-sm", className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+    <button type={type} className={cx("ui-btn", `ui-btn-${variant}`, size === "sm" && "ui-btn-sm", className)} disabled={disabled || loading} aria-busy={loading || undefined} data-icon={icon} {...rest}>
       {loading ? <span className="ui-spin" aria-hidden /> : icon && <Icon name={icon} size={16} />}
       {children}
       {iconRight && <Icon name={iconRight} size={16} />}
@@ -508,9 +508,12 @@ export const dateInputZone = (zone: Zone) => ZONE_LABEL[zone];
 /* ------------------------------------------------------------------- table ------------------------------------------------------------------- */
 
 export type Column<R> = { key: string; header: ReactNode; render: (r: R) => ReactNode; align?: "left" | "right" | "center"; sort?: (r: R) => string | number | null; width?: string; hideBelow?: "md" | "lg"; nowrap?: boolean };
+/** Phones show a table wider than this as one card per row (ui.css .ui-table-cards). */
+export const CARD_COLUMNS = 3;
 /**
  * Data table. Sorting is client-side over the rows on screen only (it never fetches more). Rows can open a detail
- * (onRowClick → Enter/Space too). Narrow screens scroll the table inside its frame, never the page.
+ * (onRowClick → Enter/Space too). On phones more than CARD_COLUMNS columns become cards labelled by the header text;
+ * the explicit roles keep it a table for assistive technology when CSS changes the display.
  */
 export function DataTable<R>({ columns, rows, rowKey, empty = "표시할 항목이 없어요.", loading, onRowClick, caption, dense, selected }: { columns: Column<R>[]; rows: R[] | null | undefined; rowKey: (r: R, i: number) => string; empty?: ReactNode; loading?: boolean; onRowClick?: (r: R) => void; caption?: string; dense?: boolean; selected?: string | null }) {
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
@@ -522,26 +525,26 @@ export function DataTable<R>({ columns, rows, rowKey, empty = "표시할 항목�
   }, [rows, sort, columns]);
   return (
     <div className="ui-table-wrap" role="region" aria-label={caption} tabIndex={0}>
-      <table className={cx("ui-table", dense && "ui-table-dense", onRowClick && "ui-table-click")}>
+      <table role="table" className={cx("ui-table", columns.length > CARD_COLUMNS && "ui-table-cards", dense && "ui-table-dense", onRowClick && "ui-table-click")}>
         {caption && <caption className="sr-only">{caption}</caption>}
-        <thead>
-          <tr>{columns.map((c) => (
-            <th key={c.key} scope="col" className={cx(c.align && `ui-a-${c.align}`, c.hideBelow && `ui-hide-${c.hideBelow}`)} style={c.width ? { width: c.width } : undefined} aria-sort={sort?.key === c.key ? (sort.dir === 1 ? "ascending" : "descending") : undefined}>
+        <thead role="rowgroup">
+          <tr role="row">{columns.map((c) => (
+            <th key={c.key} role="columnheader" scope="col" className={cx(c.sort && "ui-th-sortable", c.align && `ui-a-${c.align}`, c.hideBelow && `ui-hide-${c.hideBelow}`)} style={c.width ? { width: c.width } : undefined} aria-sort={sort?.key === c.key ? (sort.dir === 1 ? "ascending" : "descending") : undefined}>
               {c.sort ? <button type="button" className="ui-th-sort" onClick={() => setSort(sort?.key === c.key ? (sort.dir === 1 ? { key: c.key, dir: -1 } : null) : { key: c.key, dir: 1 })}>{c.header}<span aria-hidden>{sort?.key === c.key ? (sort.dir === 1 ? "↑" : "↓") : "↕"}</span></button> : c.header}
             </th>
           ))}</tr>
         </thead>
-        <tbody>
-          {loading && !rows ? Array.from({ length: 4 }, (_, i) => <tr key={i}>{columns.map((c) => <td key={c.key} className={cx(c.hideBelow && `ui-hide-${c.hideBelow}`)}><Skeleton h={12} /></td>)}</tr>)
+        <tbody role="rowgroup">
+          {loading && !rows ? Array.from({ length: 4 }, (_, i) => <tr key={i} role="row">{columns.map((c) => <td key={c.key} role="cell" className={cx(c.hideBelow && `ui-hide-${c.hideBelow}`)}><Skeleton h={12} /></td>)}</tr>)
             : sorted.length ? sorted.map((r, i) => {
               const k = rowKey(r, i);
               return (
-                <tr key={k} aria-selected={selected !== undefined ? selected === k : undefined} tabIndex={onRowClick ? 0 : undefined} onClick={onRowClick ? () => onRowClick(r) : undefined}
+                <tr key={k} role="row" aria-selected={selected !== undefined ? selected === k : undefined} tabIndex={onRowClick ? 0 : undefined} onClick={onRowClick ? () => onRowClick(r) : undefined}
                   onKeyDown={onRowClick ? (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onRowClick(r); } } : undefined}>
-                  {columns.map((c) => <td key={c.key} className={cx(c.align && `ui-a-${c.align}`, c.hideBelow && `ui-hide-${c.hideBelow}`, c.nowrap && "ui-nowrap-cell")}>{c.render(r)}</td>)}
+                  {columns.map((c) => <td key={c.key} role="cell" data-label={typeof c.header === "string" ? c.header : undefined} className={cx(c.header === "비고" && "ui-td-note", c.align && `ui-a-${c.align}`, c.hideBelow && `ui-hide-${c.hideBelow}`, c.nowrap && "ui-nowrap-cell")}>{c.render(r)}</td>)}
                 </tr>
               );
-            }) : <tr><td colSpan={columns.length} className="ui-table-empty">{empty}</td></tr>}
+            }) : <tr role="row"><td role="cell" colSpan={columns.length} className="ui-table-empty">{empty}</td></tr>}
         </tbody>
       </table>
     </div>
