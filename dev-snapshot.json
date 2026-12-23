@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 275,
-  "active": 162,
+  "tasks": 276,
+  "active": 163,
   "byStage": {
    "done": 101,
    "verify": 81,
    "deploy": 9,
-   "dev": 57,
+   "dev": 58,
    "merge": 8,
    "research": 13,
    "plan": 1,
@@ -7234,6 +7234,54 @@
     "메인 버튼 1개·횟수·방식 스위치·마지막 방식 기억",
     "던지기→멈춤→족보 강조→등급→상품 형태 공개, 통합 프로토타입 채택",
     "10회는 한 번 던지기+전체 결과 요약"
+   ]
+  },
+  {
+   "id": "GRAPHICS-METHOD-1",
+   "goal": "그래픽 제작 방식을 다시 비교해 고르고, 뽑기 기계·주사위·효과·이모티콘 후보를 연구실에서 현재와 나란히 비교하게 한다",
+   "cycle": "GROWTH",
+   "track": "GRAPHICS-METHOD-1",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
+   "priority": null,
+   "risk": null,
+   "thread": "게임 그래픽 제작 방식 새로 만들기",
+   "branch": "claude/project-thread-rktktm",
+   "prs": [
+    840
+   ],
+   "head": null,
+   "updatedAt": "2026-12-23T01:04:28Z",
+   "lastStep": "후보 4종 제작, 연구실 비교 화면, 문서",
+   "nextStep": "PR CI",
+   "remaining": 2,
+   "remainingFirst": [
+    "실기기 성능 측정",
+    "OWNER 채택 뒤 운영 연결"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "opus-high",
+    "model": "claude-opus-5-6",
+    "effort": "high",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "미리 굽기 + 실시간 최소 계산 혼합 방식"
    ]
   },
   {
@@ -15996,8 +16044,14 @@
   ]
  },
  "decisions": {
-  "total": 717,
+  "total": 718,
   "latest": [
+   {
+    "n": 1710,
+    "id": "D-1710",
+    "title": "새 그래픽은 \"무거운 계산은 미리 굽고, 기기에서는 움직이는 것만 계산\"하는 혼합 방식으로 만든다. 뽑기 기계는 구운 빛을 입힌 3D, 주사위는 입체 무늬에서 잘라 낸 재질의 실시간 3D, 착지 효과와 이모티콘은 미리 렌더한 칸 그림을 쓴다. 도구는 무료(Blender bpy, nump",
+    "file": "docs/context/decisions/D-1710.md"
+   },
    {
     "n": 1683,
     "id": "D-1683",
@@ -16231,12 +16285,6 @@
     "id": "D-1510",
     "title": "결제 경로: 웹은 국내 PG 우선, 해외 MoR 제외, 앱은 출시 시 별도(COMMERCIALIZATION-1 트랙 G)",
     "file": "docs/context/decisions/D-1510.md"
-   },
-   {
-    "n": 1506,
-    "id": "D-1506",
-    "title": "친구 추천 지급 대기 사유를 화면에 보인다(정책 불변)",
-    "file": "docs/context/decisions/D-1506.md"
    }
   ],
   "legacyCount": 431
