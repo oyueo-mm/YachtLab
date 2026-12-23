@@ -44,8 +44,15 @@ bpy.ops.mesh.primitive_plane_add(size=T * 3, location=(0, 0, -.55)); fl = bpy.co
 
 # irregular slabs: a jittered periodic point set, every slab is the Voronoi cell of its point, pulled in by half a joint width
 rng = random.Random(9)
-M = 7
-pts = [((i + .5 + rng.uniform(-.34, .34)) * T / M - T / 2, (j + .5 + rng.uniform(-.34, .34)) * T / M - T / 2) for i in range(M) for j in range(M)]
+M = 4          # a few big slabs; some are broken up into medium pieces and small rubble
+pts = []
+for i in range(M):
+    for j in range(M):
+        cx_, cy_ = (i + .5) * T / M - T / 2, (j + .5) * T / M - T / 2; roll = rng.random()
+        if roll < .5: pts.append((cx_ + rng.uniform(-.55, .55), cy_ + rng.uniform(-.55, .55)))
+        else:
+            for _ in range(rng.randint(2, 3) if roll < .8 else rng.randint(4, 6)):
+                pts.append((cx_ + rng.uniform(-1., 1.), cy_ + rng.uniform(-1., 1.)))
 allp = [(x + tx, y + ty, i) for i, (x, y) in enumerate(pts) for tx in (-T, 0, T) for ty in (-T, 0, T)]
 def clip(poly, nx, ny, c):  # keep nx*x + ny*y <= c
     out_ = []
@@ -57,17 +64,24 @@ def clip(poly, nx, ny, c):  # keep nx*x + ny*y <= c
             t = d1 / (d1 - d2); out_.append((p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])))
     return out_
 gap = .075
+K = 2 * math.pi / T
+def pair_gap(mx, my, a, b):
+    # two meandering bands across the tile (periodic) open up into wide rifts; every other joint is a hairline
+    f1 = abs(math.sin(K * (mx + my) + .4 * math.sin(K * 2 * mx)))
+    f2 = abs(math.sin(K * (mx - 2 * my) + 1.0 + .5 * math.sin(K * my)))
+    if f1 < .24 or f2 < .20: return .30
+    r_ = random.Random(min(a, b) * 977 + max(a, b)); return r_.choice([.03, .04, .05, .07])
 for i, (px, py) in enumerate(pts):
     poly = [(px - 3, py - 3), (px + 3, py - 3), (px + 3, py + 3), (px - 3, py + 3)]
     for (qx, qy, j) in allp:
         if j == i and abs(qx - px) < 1e-6 and abs(qy - py) < 1e-6: continue
         dx, dy = qx - px, qy - py; L = math.hypot(dx, dy)
         if L > 3.2: continue
-        nx, ny = dx / L, dy / L; c = nx * (px + dx / 2) + ny * (py + dy / 2) - gap / 2 * (1 + .6 * ((i * 7 + j * 3) % 5) / 4)
+        nx, ny = dx / L, dy / L; c = nx * (px + dx / 2) + ny * (py + dy / 2) - pair_gap(px + dx / 2, py + dy / 2, i, j) / 2
         poly = clip(poly, nx, ny, c)
         if len(poly) < 3: break
     if len(poly) < 3: continue
-    r = random.Random(i * 31 + 7); h = r.uniform(.12, .26)
+    r = random.Random(i * 31 + 7); h = r.uniform(.2, .45)
     for tx in (-T, 0, T):
         for ty in (-T, 0, T):
             if abs(px + tx) > T * .75 or abs(py + ty) > T * .75: continue
@@ -76,14 +90,14 @@ for i, (px, py) in enumerate(pts):
             bmesh.ops.translate(bm, vec=(0, 0, -h), verts=[e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)])
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
             bmesh.ops.triangulate(bm, faces=bm.faces[:])
-            bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=22, use_grid_fill=True)
+            bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=28, use_grid_fill=True)
             me = bpy.data.meshes.new("s"); bm.to_mesh(me); bm.free()
             ob = bpy.data.objects.new("slab", me); sc.collection.objects.link(ob); ob.data.materials.append(stone)
-            ob.location = (tx, ty, r.uniform(-.04, .07)); ob.rotation_euler = (r.uniform(-.03, .03), r.uniform(-.03, .03), 0)
+            ob.location = (tx, ty, r.uniform(-.16, .12)); ob.rotation_euler = (r.uniform(-.06, .06), r.uniform(-.06, .06), 0)
             ob.pass_index = i
-            bev = ob.modifiers.new("bev", "BEVEL"); bev.width = r.uniform(.03, .09); bev.segments = 3; bev.limit_method = "ANGLE"
-            tex = bpy.data.textures.new("t", "CLOUDS"); tex.noise_scale = r.uniform(.3, .6); tex.noise_depth = 4
-            dis = ob.modifiers.new("dis", "DISPLACE"); dis.texture = tex; dis.strength = r.uniform(.10, .20); dis.mid_level = .5; dis.direction = "Z"
+            bev = ob.modifiers.new("bev", "BEVEL"); bev.width = r.uniform(.06, .16); bev.segments = 3; bev.limit_method = "ANGLE"
+            tex = bpy.data.textures.new("t", "CLOUDS"); tex.noise_scale = r.uniform(.5, 1.1); tex.noise_depth = 4
+            dis = ob.modifiers.new("dis", "DISPLACE"); dis.texture = tex; dis.strength = r.uniform(.22, .4); dis.mid_level = .5; dis.direction = "Z"
             tex2 = bpy.data.textures.new("t2", "CLOUDS"); tex2.noise_scale = .07; tex2.noise_depth = 2
             d2 = ob.modifiers.new("dis2", "DISPLACE"); d2.texture = tex2; d2.strength = .03; d2.mid_level = .5; d2.direction = "NORMAL"
 

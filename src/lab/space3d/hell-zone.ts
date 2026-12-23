@@ -136,8 +136,8 @@ void main(){
   vec2 sl = p.xz / vec2(9., 5.5); vec2 sid = floor(sl + vec2(.5 * mod(floor(sl.y), 2.), 0.)); vec2 sf = fract(sl + vec2(.5 * mod(floor(sl.y), 2.), 0.)) - .5;
   float sj = 1. - smoothstep(.0, .035, min(.5 - abs(sf.x), .5 - abs(sf.y)));
   obs *= (.75 + .6 * h21(sid)) * mix(1., .18, sj * plaza);
-  vec4 sb = texture2D(uSlab, p.xz / 44.);
-  obs = mix(obs, sb.rgb * 1.25, plaza);
+  vec4 sb = texture2D(uSlab, p.xz / 30.);
+  obs = mix(obs, sb.rgb * 1.9, plaza);
   vec3 alb = mix(obs, rock, smoothstep(.3, .75, slope + (1. - plaza) * .25));
   vec3 nn = perturb(n, p, mix(1.3, .45, smoothstep(.1, .5, slope)), mix(.12, .75, smoothstep(.1, .5, slope)));
   float rough = mix(.18, .7, smoothstep(.1, .5, slope));
@@ -152,7 +152,7 @@ void main(){
   for (int i = 0; i < 4; i++) { vec4 I = uImp[i]; float d = length(p.xz - I.xy); imp += exp(-pow((d - I.z * 38.) / (3.5 + I.z * 5.), 2.)) * exp(-I.z * 1.6) * I.w; }
   float heat = smoothstep(.0, 1., .35 + (1. - smoothstep(0., 90., abs(p.z + 20.))) * .35 + slope * .5);
   float tile = sb.a * plaza * (1. - smoothstep(.2, .5, slope));
-  float seamI = seam * (.17 + .3 * heat) * pulse * (1. - plaza) + tile * (.10 + .30 * heat) * (.25 + 1.4 * smoothstep(.38, .68, fbm(p.xz * .045 + 3.))) * pulse + tile * imp * 2.4;
+  float seamI = seam * (.17 + .3 * heat) * pulse * (1. - plaza) + tile * (.12 + .3 * heat) * pulse + tile * imp * 2.4;
   vec3 col = shade(alb, nn, vW, rough, vB * (1. - lava) + lava, max(p.y, 0.) * 1.4 + 6.);
   col += vec3(1., .26, .05) * seamI * (1. - lava) * 1.3;
   // lava river: crust plates drifting on a glowing flow
@@ -212,7 +212,7 @@ void main(){
   float a = fbm(p + fbm(p * 1.7 + uT * .01 * uMove) * .9);
   float vert = smoothstep(0., .22, vUv.y) * (1. - smoothstep(.28, .62, vUv.y));      // thickest low, feathering out upward
   float side = smoothstep(0., .1, vUv.x) * (1. - smoothstep(.9, 1., vUv.x));
-  float al = smoothstep(.42, .85, a) * vert * side * uDensity;
+  float al = smoothstep(.42, .85, a) * vert * side * uDensity * smoothstep(.4, 7., vW.y);
   vec3 col = mix(vec3(.022, .022, .028), vec3(.105, .085, .095), uLit * (.35 + .65 * a));
   col = mix(col, vec3(.26, .075, .035), (1. - smoothstep(0., .32, vUv.y)) * uLift * (.4 + .6 * a) * (1. - uLit * .6));   // lit orange from the lava below
   gl_FragColor = vec4(col, al);
@@ -279,7 +279,7 @@ function hash2(x: number, y: number) { const s = Math.sin(x * 127.1 + y * 311.7)
 function vnoise(x: number, y: number) { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy; const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy); return (hash2(ix, iy) * (1 - ux) + hash2(ix + 1, iy) * ux) * (1 - uy) + (hash2(ix, iy + 1) * (1 - ux) + hash2(ix + 1, iy + 1) * ux) * uy; }
 function ridgedN(x: number, y: number) { let a = 0.5, s = 0; for (let i = 0; i < 5; i++) { s += a * (1 - Math.abs(vnoise(x, y) * 2 - 1)); x = x * 2.07 + 5.3; y = y * 2.07 + 1.9; a *= 0.5; } return s; }
 function fbmN(x: number, y: number) { let a = 0.5, s = 0; for (let i = 0; i < 4; i++) { s += a * vnoise(x, y); x = x * 2.03 + 17; y = y * 2.03 + 9; a *= 0.5; } return s; }
-const PLATEAU = { x: 0, z: -138, hx: 66, hz: 58, h: 22 };
+const PLATEAU = { x: 0, z: -138, hx: 66, hz: 58, h: 6 };
 function heightAt(x: number, z: number): { h: number; lava: number } {
   let h = 0;
   // high ridges left, right and behind: a natural bowl around the plaza
@@ -445,9 +445,9 @@ export function createHellZone(): HellZone {
   const glow = new THREE.Mesh(own(new THREE.PlaneGeometry(330, 40)), own(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT, uMove },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: `precision highp float; varying vec2 vUv; uniform float uT; uniform float uMove; ${NOISE}
-      void main(){ float n = fbm(vec2(vUv.x * 9., uT * .08 * uMove)); float a = exp(-pow(vUv.y / .16, 2.)) * smoothstep(0., .12, vUv.x) * (1. - smoothstep(.88, 1., vUv.x)) * (.55 + .7 * n);
+      void main(){ float n = fbm(vec2(vUv.x * 9., uT * .08 * uMove)); float a = exp(-pow((vUv.y - .12) / .15, 2.)) * smoothstep(0., .08, vUv.y) * smoothstep(0., .12, vUv.x) * (1. - smoothstep(.88, 1., vUv.x)) * (.55 + .7 * n);
         gl_FragColor = vec4(vec3(1.1, .34, .07) * a * .32, 1.); }` })));
-  glow.position.set(0, 24, -62); glow.renderOrder = 6; glow.frustumCulled = false; scene.add(glow);
+  glow.position.set(0, 14, -190); glow.renderOrder = 6; glow.frustumCulled = false; scene.add(glow);
 
   // --- embers
   const EN = 360, ep = new Float32Array(EN * 3), es = new Float32Array(EN * 4);
