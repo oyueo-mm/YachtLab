@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { NOISE } from "./glsl";
+import slabUrl from "./assets/hell-slab.webp";
 
 /**
  * SPACE-3D-1 (lab prototype): the "지옥 A" zone as a real-time 3D space instead of a picture: a gothic fortress on an obsidian crag under a blood-red eclipse,
@@ -112,7 +113,7 @@ void main(){
 }`;
 
 const TERRAIN_FS = /* glsl */ `${COMMON_FS}
-uniform vec3 uRiver;                                                    // x centre amplitude, z: wavelength, w unused
+uniform vec3 uRiver; uniform sampler2D uSlab;                                                   // x centre amplitude, z: wavelength, w unused
 float riverX(float z){ return 9. * sin(z * .021) + 4. * sin(z * .053 + 1.7); }
 vec3 lavaRamp(float t){
   vec3 c = mix(vec3(.02, .004, .003), vec3(.55, .05, .01), smoothstep(0., .35, t));
@@ -125,7 +126,7 @@ void main(){
   vec3 p = vW;
   float slope = 1. - n.y;
   float lava = vA;                                                       // 1 inside the river bed
-  float plaza = smoothstep(-104., -90., p.z) * (1. - smoothstep(60., 120., abs(p.x)));
+  float plaza = smoothstep(-175., -110., p.z) * (1. - smoothstep(60., 120., abs(p.x)));
   // obsidian: dark glass with big flow-banding, scratched in fine grain; the cliffs are rough dark basalt
   float band = fbm(p.xz * .05 + 3.);
   float fine = vn(p.xz * 5.);
@@ -135,7 +136,9 @@ void main(){
   vec2 sl = p.xz / vec2(9., 5.5); vec2 sid = floor(sl + vec2(.5 * mod(floor(sl.y), 2.), 0.)); vec2 sf = fract(sl + vec2(.5 * mod(floor(sl.y), 2.), 0.)) - .5;
   float sj = 1. - smoothstep(.0, .035, min(.5 - abs(sf.x), .5 - abs(sf.y)));
   obs *= (.75 + .6 * h21(sid)) * mix(1., .18, sj * plaza);
-  vec3 alb = mix(obs, rock, smoothstep(.12, .5, slope + (1. - plaza) * .25));
+  vec4 sb = texture2D(uSlab, p.xz / 44.);
+  obs = mix(obs, sb.rgb * 1.25, plaza);
+  vec3 alb = mix(obs, rock, smoothstep(.3, .75, slope + (1. - plaza) * .25));
   vec3 nn = perturb(n, p, mix(1.3, .45, smoothstep(.1, .5, slope)), mix(.12, .75, smoothstep(.1, .5, slope)));
   float rough = mix(.18, .7, smoothstep(.1, .5, slope));
   // cracks in the plaza and the near crag: thin molten seams, brighter near the river
@@ -148,7 +151,8 @@ void main(){
   float imp = 0.;
   for (int i = 0; i < 4; i++) { vec4 I = uImp[i]; float d = length(p.xz - I.xy); imp += exp(-pow((d - I.z * 38.) / (3.5 + I.z * 5.), 2.)) * exp(-I.z * 1.6) * I.w; }
   float heat = smoothstep(.0, 1., .35 + (1. - smoothstep(0., 90., abs(p.z + 20.))) * .35 + slope * .5);
-  float seamI = seam * (.17 + .3 * heat) * pulse + seamBig * .07 + seam * imp * 2.4;
+  float tile = sb.a * plaza * (1. - smoothstep(.2, .5, slope));
+  float seamI = seam * (.17 + .3 * heat) * pulse * (1. - plaza) + tile * (.10 + .30 * heat) * (.25 + 1.4 * smoothstep(.38, .68, fbm(p.xz * .045 + 3.))) * pulse + tile * imp * 2.4;
   vec3 col = shade(alb, nn, vW, rough, vB * (1. - lava) + lava, max(p.y, 0.) * 1.4 + 6.);
   col += vec3(1., .26, .05) * seamI * (1. - lava) * 1.3;
   // lava river: crust plates drifting on a glowing flow
@@ -288,7 +292,7 @@ function heightAt(x: number, z: number): { h: number; lava: number } {
   h += pm * (PLATEAU.h + 3.5 * fbmN(x * 0.1, z * 0.1));
   // rough ground between the plaza and the crag
   const zone = sstep(-70, -125, z) * (1 - pm);
-  h += zone * (4 + 10 * ridgedN(x * 0.035, z * 0.035));
+  h += zone * (1.5 + 4 * ridgedN(x * 0.035, z * 0.035));
   // the river bed: flows from the foot of the crag to the front of the plaza and runs out under the tray's far edge
   const cx = riverX(z);
   const w = 2.6 + 2.2 * sstep(-100, -50, z);
@@ -329,7 +333,10 @@ export function createHellZone(): HellZone {
   for (let i = 0; i < pos.count; i++) if (lavaA[i] > 0.5) pos.setY(i, -1.2);
   tg.computeVertexNormals();
   tg.setAttribute("aA", new THREE.BufferAttribute(lavaA, 1)); tg.setAttribute("aB", new THREE.BufferAttribute(nearA, 1));
-  const terrain = new THREE.Mesh(own(tg), mat(TERRAIN_FS));
+  const slabTex = own(new THREE.DataTexture(new Uint8Array([40, 38, 46, 0]), 1, 1)); slabTex.needsUpdate = true;
+  const slabUniform = { value: slabTex as THREE.Texture };
+  new THREE.TextureLoader().load(slabUrl, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; slabUniform.value = t; disposables.push(t); });
+  const terrain = new THREE.Mesh(own(tg), mat(TERRAIN_FS, { uSlab: slabUniform }));
   scene.add(terrain);
 
   // --- the fortress (one merged mesh: keep, cathedral, towers, buttresses, battlements)
