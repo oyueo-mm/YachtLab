@@ -4241,17 +4241,19 @@
    "prs": [
     824,
     828,
-    829
+    829,
+    832,
+    834
    ],
    "head": null,
-   "updatedAt": "2026-12-22T20:25:49Z",
-   "lastStep": "#824·#828 병합, C안·설정·알림·튜토리얼 연결을 담은 #829 열림",
-   "nextStep": "새 head 독립 검증",
+   "updatedAt": "2026-12-22T23:50:00Z",
+   "lastStep": "#832 병합, 관리자 콘솔 B안 #834 검증 중, 최종 B안 보완(폰 상점 카테고리, 3~4인 그래프) 완료",
+   "nextStep": "독립 검증 요청",
    "remaining": 4,
    "remainingFirst": [
-    "#829 독립 검증·병합·배포",
-    "테마 추천 표시(PR #825 병합 뒤)",
-    "OWNER 화면별 선택 뒤 채택 PR(실기기·복합 장착 성능 측정 포함)"
+    "#834 병합 뒤 수동 Worker 승인과 운영 확인",
+    "최종 B안 PR 독립 검증·병합·배포",
+    "OWNER의 최종 B안 확인과 피드백"
    ],
    "dependsOn": [],
    "wait": null,
@@ -4261,9 +4263,9 @@
    "deploy": null,
    "approvals": [],
    "tests": {
-    "pass": 2,
+    "pass": 1,
     "fail": 0,
-    "total": 2
+    "total": 1
    },
    "agent": {
     "tier": "deep",
@@ -15994,13 +15996,19 @@
   ]
  },
  "decisions": {
-  "total": 716,
+  "total": 717,
   "latest": [
    {
     "n": 1683,
     "id": "D-1683",
     "title": "관리자 콘솔은 최종 B안을 운영에 쓴다 (DESIGN-REVIEW-1, OWNER 12-22)",
     "file": "docs/context/decisions/D-1683.md"
+   },
+   {
+    "n": 1682,
+    "id": "D-1682",
+    "title": "디자인은 B안 하나로 발전시키고 C안은 구조만 가져온다 (DESIGN-REVIEW-1, OWNER 12-22)",
+    "file": "docs/context/decisions/D-1682.md"
    },
    {
     "n": 1681,
@@ -16229,12 +16237,6 @@
     "id": "D-1506",
     "title": "친구 추천 지급 대기 사유를 화면에 보인다(정책 불변)",
     "file": "docs/context/decisions/D-1506.md"
-   },
-   {
-    "n": 1505,
-    "id": "D-1505",
-    "title": "새 친구 초대(추천 링크)를 출석·보상 페이지에서 친구 화면으로 옮긴다",
-    "file": "docs/context/decisions/D-1505.md"
    }
   ],
   "legacyCount": 431
