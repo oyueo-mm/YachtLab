@@ -11,4 +11,4 @@
 .notice-slot .board-banner { position: absolute; z-index: 8; top: 58px; left: 50%; width: max-content; max-width: calc(100% - 24px); transform: translateX(-50%); }
 .notice-slot .board-banner .online-banner { margin: 0; }
 .page-home.main:has(> .notice-slot) { flex-wrap: wrap; align-content: flex-start; }
-.page-home.main:has(> .notice-slot) :is(.ui1-notice, .lobby) { flex: 1 0 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.page-home.main:has(> .notice-slot) :is(.ui1-notice, .home-screen) { flex: 1 0 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
