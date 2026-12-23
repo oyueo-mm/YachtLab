@@ -90,9 +90,10 @@ bpy.ops.mesh.primitive_plane_add(size=2 * HW + 40, location=(0, (Y0 + Y1) / 2, -
 
 # the stream itself: a flat strip of lava a little below the slab tops, following the rift's centre line
 bm = bmesh.new(); row = []
-ys = [Y0 - 2 + k * .25 for k in range(int((Y1 - Y0 + 6) / .25))]
+YEND = 3.3                                              # the stream wells up beside the plinth at the castle gate
+ys = [Y0 - 2 + k * .2 for k in range(int((YEND - Y0 + 2) / .2) + 1)]
 for yy in ys:
-    cxs = stream_x(yy); wd = SK * (.5 + .1 * math.sin(yy * 1.7)) * (1. - .4 * math.exp(-((yy + 3.5) / 1.3) ** 2))
+    cxs = stream_x(yy); wd = SK * (.98 + .1 * math.sin(yy * 1.7)) * (1. - .4 * math.exp(-((yy + 3.5) / 1.3) ** 2)) * min(1., max(.0, (YEND - yy) / .9) ** .6)
     row.append((bm.verts.new((cxs - wd, yy, 0)), bm.verts.new((cxs + wd, yy, 0))))
 uvl = bm.loops.layers.uv.new("UVMap")
 for k, (a_, b_) in enumerate(zip(row[:-1], row[1:])):
@@ -101,20 +102,35 @@ for k, (a_, b_) in enumerate(zip(row[:-1], row[1:])):
 me = bpy.data.meshes.new("stream"); bm.to_mesh(me); bm.free()
 stm = bpy.data.objects.new("stream", me); sc.collection.objects.link(stm); stm.location = (0, 0, -.62); stm.data.materials.append(lava)
 
+# the gate's plinth: a low base with four steps facing the viewer, left of the stream's source
+def box(cx, cy, w, d_, z0, z1, name):
+    bm_ = bmesh.new(); bmesh.ops.create_cube(bm_, size=1.0)
+    for v in bm_.verts: v.co.x = v.co.x * w + cx; v.co.y = v.co.y * d_ + cy; v.co.z = (v.co.z + .5) * (z1 - z0) + z0
+    bmesh.ops.subdivide_edges(bm_, edges=bm_.edges[:], cuts=8, use_grid_fill=True)
+    me_ = bpy.data.meshes.new(name); bm_.to_mesh(me_); bm_.free()
+    ob_ = bpy.data.objects.new(name, me_); sc.collection.objects.link(ob_); ob_.data.materials.append(stone)
+    bev_ = ob_.modifiers.new("bev", "BEVEL"); bev_.width = .07; bev_.segments = 2
+    tx_ = bpy.data.textures.new("t", "CLOUDS"); tx_.noise_scale = .5; ds_ = ob_.modifiers.new("dis", "DISPLACE"); ds_.texture = tx_; ds_.strength = .05; ds_.mid_level = .5
+    return ob_
+PX = -.9 * SK
+for k in range(4):
+    box(PX, 1.4 + k * .55, (3.6 - k * .6) * SK, .6, -1.0, -.12 + k * .16, "slab_step%d" % k)
+box(PX, 3.55, 2.2 * SK, 1.2, -1.0, .55, "slab_plinth")
+
 # sites: mixed big slabs, medium pieces and rubble; mirrored pairs along the stream so that the rift opens exactly on its centre line
 pts = []
 nx = int((2 * HW) / (3.2 * SC)) + 1; ny = int((Y1 - Y0) / (3.2 * SC)) + 1
 for i in range(nx):
     for j in range(ny):
         cx_ = -HW + (i + .5) * 2 * HW / nx; cy_ = Y0 + (j + .5) * (Y1 - Y0) / ny; roll = rng.random()
-        if abs(cx_ - stream_x(cy_)) < 2.6 * SC: continue
+        if (cy_ < 3.2 and abs(cx_ - stream_x(cy_)) < 2.6 * SC) or (cy_ > 0.5 and abs(cx_ - PX) < 3.2 * SK): continue
         if roll < .45: pts.append((cx_ + rng.uniform(-.7, .7) * SC, cy_ + rng.uniform(-.7, .7) * SC))
         else:
             for _ in range(rng.randint(2, 3) if roll < .8 else rng.randint(4, 6)):
                 pts.append((cx_ + rng.uniform(-1.5, 1.5) * SC, cy_ + rng.uniform(-1.5, 1.5) * SC))
 sy = Y0
 pairs = []
-while sy < Y1:
+while sy < 2.6:
     cxs = stream_x(sy); s = rng.uniform(1.2, 2.0) * SC; step = rng.uniform(1.6, 2.6) * SC
     la, lb = (cxs - s, sy + rng.uniform(-.4, .4)), (cxs + s, sy + rng.uniform(-.4, .4)); pts.append(la); pts.append(lb); pairs.append((len(pts) - 2, len(pts) - 1))
     # a second, farther ring of slabs on each side keeps the banks broken up
@@ -133,7 +149,7 @@ def clip(poly, nx_, ny_, c):
     return out_
 
 def pair_gap(mx, my, a, b):
-    if tuple(sorted((a, b))) in pairset or abs(mx - stream_x(my)) < .55 * SC: return rng.uniform(1.3, 1.9) * SK       # the stream's rift
+    if tuple(sorted((a, b))) in pairset or abs(mx - stream_x(my)) < .55 * SC: return rng.uniform(1.25, 1.55) * SK       # the stream's rift
     r_ = random.Random(min(a, b) * 977 + max(a, b)); return r_.choice([.04, .05, .07, .09, .13])        # deep dark joints
 
 nslab = 0
@@ -194,6 +210,6 @@ sc.render.filepath = out + "_lavalight.png"; bpy.ops.render.render(write_still=T
 # pass 3 (glow): the lava as the camera sees it, everything else black
 for sl in [o for o in sc.objects if o.name.startswith("slab")]: sl.data.materials[0] = dark
 fl.data.materials[0] = dark
-lava.node_tree.nodes["Emission"].inputs["Strength"].default_value = 3.0
-stm.data.materials[0] = lava
+mk = bpy.data.materials.new("mask"); mk.use_nodes = True; _t = mk.node_tree; _t.nodes.clear(); _oo = _t.nodes.new("ShaderNodeOutputMaterial"); _ee = _t.nodes.new("ShaderNodeEmission"); _ee.inputs["Strength"].default_value = 1.0; _t.links.new(_ee.outputs["Emission"], _oo.inputs["Surface"])
+stm.data.materials[0] = mk
 sc.render.filepath = out + "_glow.png"; bpy.ops.render.render(write_still=True)

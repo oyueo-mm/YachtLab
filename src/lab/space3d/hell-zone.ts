@@ -463,6 +463,8 @@ export function createHellZone(opts: { wide?: boolean; ring?: [number, number, n
   add(place(box(22, 5, 8), 0, gy + 28.5, FZ + 27));
   add(place(box(16, 8, 8), 0, gy + 35, FZ + 19));
   add(place(cone(6.2, 15, 4), 0, gy + 46.5, FZ + 19, Math.PI / 4));
+  // two wide wings flank the gatehouse so the whole front reads as one mass: keeps with pyramid roofs and a second row of merlons
+  for (const sx of [-1, 1]) { add(place(box(34, 27, 22), sx * 33, gy + 13.5, FZ + 10)); add(place(cone(13.5, 13, 4), sx * 33, gy + 33.5, FZ + 10, Math.PI / 4)); for (let i = 0; i < 12; i++) add(place(box(1.5, 2.0, 1.6), sx * 33 - 15.5 + i * 2.8, gy + 28.2, FZ + 20.6)); }
   // cathedral behind the wall: nave, transept, steep roofs
   add(place(box(30, 36, 62), 0, gy + 18, FZ - 12));
   add(place(box(64, 28, 20), 0, gy + 14, FZ - 4));
