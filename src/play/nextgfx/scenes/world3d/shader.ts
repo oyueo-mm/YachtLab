@@ -322,8 +322,8 @@ void main(){
 #endif
 #if uWorld == 11
   // cranes: they cross the paper in a loose file, slow beats and long glides, and the air of a roll lifts them
-  float u = fract(.18 + id * .075 + uT * .011), big = (.043 + .016 * c) * (uA > 1.6 ? 1. : .84); p = vec2(u * 1.3 - .15, .80 + .05 * sin(id * 2.6) + .05 * sin(u * 5. + .6) + .006 * sin(uT * .7 + id)); l = textureLod(uLean, clamp(p, 0., 1.), 0.); p.y += .10 * length(l.xy);
-  float beat = uT * (2.1 + .5 * c) + id * 1.9 + l.w; vK = .22 + .72 * sin(beat) * (.35 + .65 * smoothstep(-.2, .5, sin(uT * .31 + id * 1.3))); q *= vec2(1.75, 1.6); vQ = q; gl_Position = vec4(p * 2. - 1. + q * big * vec2(1. / uA, 1.) * 2. + vec2(0., -.02 * vK), 0., 1.); return;
+  float u = fract(.18 + id * .075 + .035 * sin(id * 4.7) + uT * .011), big = (.030 + .034 * fract(id * .618 + .2)) * (uA > 1.6 ? 1. : .84); p = vec2(u * 1.3 - .15, .80 + .05 * sin(id * 2.6) + .05 * sin(u * 5. + .6) + .006 * sin(uT * .7 + id)); l = textureLod(uLean, clamp(p, 0., 1.), 0.); p.y += .10 * length(l.xy);
+  float beat = uT * (2.1 + .5 * c) + id * 1.9 + l.w; vK = .22 + .72 * sin(beat) * (.35 + .65 * smoothstep(-.2, .5, sin(uT * .31 + id * 1.3))); q *= vec2(1.75, 1.6); vQ = q; vK += .42 * sin(id * 2.4); { float lean = .16 * sin(id * 1.9 + .5) + .12 * cos(u * 5. + .6); q = mat2(cos(lean), sin(lean), -sin(lean), cos(lean)) * q; } gl_Position = vec4(p * 2. - 1. + q * big * vec2(1. / uA, 1.) * 2. + vec2(0., -.02 * vK), 0., 1.); return;
 #endif
   vQ = q; gl_Position = vec4(p * 2. - 1. + q * s * 2. / uRes, 0., 1.);
 }`;
@@ -343,8 +343,8 @@ void main(){
 #if uWorld == 11
   { vec4 c = vec4(0.); vec2 q = mat2(.998, -.06, .06, .998) * vQ; float sn = sin(vK), cn = cos(vK) * .42; wing(q - vec2(.07, .02), sn + cn, 1.28, .84, c);   // seen from a little above: the far wing reaches up, the near one down
     // legs, body, neck, head: long strokes
-    float legs = smoothstep(.035, .012, abs(q.y + .035 + .03 * q.x)) * step(-1.45, q.x) * step(q.x, -.4); c = mix(c, vec4(.12, .12, .13, 1.), legs);
-    float nx = clamp((q.x - .35) / .85, 0., 1.), ny = .10 * nx * nx + .03 * sin(nx * 5.), nk = smoothstep(.075 - .03 * nx, .03 - .02 * nx, abs(q.y - ny)) * step(.35, q.x) * step(q.x, 1.2); c = mix(c, vec4(.13, .13, .14, 1.), nk);
+    float legs = smoothstep(.050, .022, abs(q.y + .035 + .03 * q.x - .05 * (q.x + .4) * (q.x + .4))) * step(-1.45, q.x) * step(q.x, -.4); c = mix(c, vec4(.12, .12, .13, 1.), legs);
+    float nx = clamp((q.x - .35) / .85, 0., 1.), ny = .10 * nx * nx + .055 * sin(nx * 6.283), nk = smoothstep(.095 - .03 * nx, .050 - .02 * nx, abs(q.y - ny)) * step(.35, q.x) * step(q.x, 1.2); c = mix(c, vec4(.13, .13, .14, 1.), nk);
     float b = length(vec2(q.x * 1.02 / .56, (q.y + .01 + .05 * q.x * q.x) / .15)); c = mix(c, vec4(mix(vec3(.97, .95, .90), vec3(.35), smoothstep(.72, 1., b) * step(q.y, .06)), 1.), smoothstep(1.08, .96, b));
     float hd = length((q - vec2(1.20, .125)) * vec2(.8, 1.)); c = mix(c, vec4(mix(vec3(.93), vec3(.72, .13, .08), smoothstep(.0, .03, q.y - .13)), 1.), smoothstep(.075, .05, hd));
     float bill = smoothstep(.03, .01, abs(q.y - .115 + .10 * (q.x - 1.25)) + .05 * max(0., q.x - 1.45)) * step(1.25, q.x) * step(q.x, 1.62); c = mix(c, vec4(.30, .29, .27, 1.), bill);

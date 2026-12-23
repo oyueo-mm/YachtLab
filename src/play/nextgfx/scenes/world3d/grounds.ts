@@ -111,8 +111,8 @@ float range(vec2 q, float foot, float s, float wide, float tall, float dark){
   vec2 w = vec2(q.x + d * clamp(dx, -2.2, 2.2) * .34 + .02 * fbm3(q * 9.), d); float cun = fbm3(vec2(w.x * 62. / (.5 + wide), w.y * 9. + s)) * .65 + .35 * vnoise(vec2(w.x * 190., w.y * 22.)), fold = smoothstep(.42, .70, fbm3(vec2(w.x * 7. / wide, w.y * 3. + s * 4.)));
   float body = smoothstep(.0, .004, d) * (smoothstep(.50, .72, cun) * .85 * (.35 + fold) + .20 + .42 * fold), sink = exp(-max(d, 0.) / (tall * .60)) * smoothstep(foot - .02, foot + .34 * tall + .02, q.y + .05 * (fbm3(q * 6. + s) - .5));
   // pines on the crest, small as they are from here
-  float cell = q.x * 95. / (.4 + wide) + 1.6 * vnoise(vec2(q.x * 21., s)), id = floor(cell); vec2 r = hash22(vec2(id, s * 3. + 1.)); float up = q.y - H + .004, t = up / (.010 + .020 * r.y) / (.4 + tall * 1.4), tree = step(.35, r.x) * smoothstep(.10, .25, (H - foot) / tall) * smoothstep(.50, .62, vnoise(vec2(q.x * 5. / wide, s * 9.))) * step(-.4, t) * smoothstep(1.05, .75, length(vec2((fract(cell) - .5) * 2.1, (t - .45) * 1.7)) + .5 * (vnoise(q * 420.) - .3));
-  return dark * max(max(crest, body) * sink, tree * .75 * smoothstep(.1, .5, sink + crest));
+  float cell = q.x * 95. / (.4 + wide) + 1.6 * vnoise(vec2(q.x * 21., s)), id = floor(cell); vec2 r = hash22(vec2(id, s * 3. + 1.)); float up = q.y - H + .004, t = up / (.007 + .012 * r.y) / (.4 + tall * 1.4), tree = step(.35, r.x) * smoothstep(.10, .25, (H - foot) / tall) * smoothstep(.50, .62, vnoise(vec2(q.x * 5. / wide, s * 9.))) * step(-.4, t) * smoothstep(1.05, .75, length(vec2((fract(cell) - .5) * 1.25, (t - .45) * 1.7)) + .5 * (vnoise(q * 420.) - .3));
+  return dark * max(max(crest, body) * sink, tree * .55 * smoothstep(.1, .5, sink + crest));
 }
 vec3 hide(vec3 c, vec3 paper, vec2 q, float foot, float s, float wide, float tall){ return mix(c, paper, .92 * smoothstep(-.001, .004, foot + skyline(q.x, s, wide, tall) - q.y) * smoothstep(foot - .04, foot + .10, q.y)); }
 vec3 landscape(vec2 p){
@@ -191,7 +191,7 @@ export const GROUNDS = `
     n = normalize(mix(vec3(n.xy * .06, 1.), vec3(-vec2(dx, dy) * 11. + n.xy * .22, 1.), snow));
     glow = uSkyC * (1. - snow) * .34 * smoothstep(.40, .72, fbm3(vec2(p.x * 1.1 + p.y * 1.5, (p.y - p.x * .35) * 5.) + vec2(uStill > .5 ? 0. : uT * .015, 0.)));       // the sky, moving on the ice
 #if uWorld == 9
-    glow = curtains(p.xy, 0.) * (1. - snow) * (.75 + .5 * fbm3(p.xy * 40.)) + alb * curtains(p.xy, 1.) * snow * .62; pond = 1. - snow;
+    glow = curtains(p.xy, 0.) * (1. - snow) * (.75 + .5 * fbm3(p.xy * 40.)) + alb * curtains(p.xy, 1.) * snow * .62; pond = (1. - snow) * (1. - .92 * min(1., white * 1.5)); glow *= mix(1., mix(.38, 1., smoothstep(.555, .50, lie)), 1. - snow); glow += vec3(.55, .80, .86) * white * (1. - snow) * (.10 + .75 * curtains(p.xy, 1.));
 #endif
     glow += vec3(1.1, 1.2, 1.3) * snow * smoothstep(.93, .99, hash22(floor(p.xy * 420.)).x) * pow(.5 + .5 * sin((uStill > .5 ? 0. : uT * 1.3) + 40. * hash22(floor(p.xy * 420.) + 7.).x), 8.);
   }

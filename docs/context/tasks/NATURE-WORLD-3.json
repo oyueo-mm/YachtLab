@@ -1,0 +1,87 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NATURE-WORLD-3",
+  "goal": "오로라·우주·수묵 산수·황금 보물창고·디저트 카페·크리스마스·폭풍 배경을 실시간 3D 공간으로 만들어 연구실에서 비교(운영 유지)",
+  "cycle": "NEXT-UX",
+  "track": "ART",
+  "status": "review",
+  "thread": "보드판 생물 품질 올리기",
+  "branch": "claude/project-thread-7nn5gy",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현, 단위 시험, 연구실 화면 시험, PC·폰 에뮬레이션 측정, 그림만 본 평가",
+  "tests": [
+    {
+      "name": "tsc -b",
+      "result": "pass"
+    },
+    {
+      "name": "nature-world 단위 시험",
+      "result": "pass"
+    },
+    {
+      "name": "연구실 브라우저 시험(환경 보드 16종, desktop)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "NATURE-WORLD-2"
+  ],
+  "remaining": [
+    "ci-result",
+    "독립 검증(medium)",
+    "OWNER 연구실 비교·선택",
+    "채택 전 실기기 프레임·발열·메모리 측정"
+  ],
+  "decisions": [
+    {
+      "what": "일곱 보드를 한 PR로 묶음(이전 계획은 둘)",
+      "why": "같은 셰이더 파일을 고치고 병합이 직렬이라 연구실에 빨리 올리려면 PR 수를 줄이는 편이 낫다",
+      "ref": "D-1703·D-1704·D-1730"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 인프라·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "독립 검증 요청",
+    "병합 뒤 재질·작품 보드 PR",
+    "OWNER 선택 반영"
+  ],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "7개 장면 렌더·자동 전환·성능 예산·운영 번들 불변",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "waiting",
+      "blocked_by": "ci-result·독립 검증(medium)"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "남은 보드 사본 /mnt/project-files/creatures-3/world3d/patches/after-847/"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "unverifiable",
+    "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-23T05:50:00Z"
+}

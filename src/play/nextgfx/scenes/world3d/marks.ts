@@ -36,13 +36,13 @@ void main(){
   o = vec4((vec3(.95, .20, .02) + vec3(.35, .55, .14) * smoothstep(.45, .95, m)) * line * smoothstep(.02, .4, m) + vec3(.30, .05, .005) * heat * .55, 1.);
 #elif uWorld == 5 || uWorld == 9
   // frost feathers out from the blow: needles along three axes, broken by noise
-  float s = 0.; for (int k = 0; k < 3; k++) { float t = float(k) * 1.0472 + .35; mat2 R = mat2(cos(t), sin(t), -sin(t), cos(t)); vec2 q = R * p; s = max(s, vnoise(vec2(q.x * 16., q.y * 150.) + fbm3(p * 14.) * 3.)); }
+  float s = 0.; for (int k = 0; k < 3; k++) { float t = float(k) * 1.0472 + .35; mat2 R = mat2(cos(t), sin(t), -sin(t), cos(t)); vec2 q = R * p; q += .05 * (vec2(fbm3(q * 8.), fbm3(q * 8. + 4.)) - .5); s = max(s, vnoise(vec2(q.x * 30., q.y * 105.)) * (.55 + .6 * vnoise(q * 17. + float(k) * 5.))); }
   float frost = smoothstep(1.02 - .75 * m, 1.12 - .62 * m, s + .22 * fbm3(p * 60.)) * smoothstep(.02, .25, m);
-  o = vec4(vec3(.62, .72, .80) * frost * .62, 1. - frost * .55);
+  frost = frost * .55 + .30 * smoothstep(.10, .9, m) * (.5 + fbm3(p * 44.)); o = vec4(vec3(.55, .66, .76) * frost * .55, 1. - frost * .5);
 #elif uWorld == 11
   // a wet brush set down on paper: the ink creeps along the fibres and dries with a dark rim
-  vec2 w = p + .035 * (vec2(fbm3(p * 9.), fbm3(p * 9. + 5.)) - .5), u = mat2(.80, .60, -.60, .80) * w; float edge = m + .55 * (fbm3(w * 11.) - .5) + .22 * (fbm3(u * vec2(130., 38.)) - .5) + .12 * (fbm3(w * 90.) - .5), wet = smoothstep(.10, .55, edge), rim = smoothstep(.08, .16, edge) * smoothstep(.34, .18, edge);
-  float ink = clamp((.16 * wet + .20 * rim + .22 * smoothstep(.55, .95, edge)) * smoothstep(.01, .12, m), 0., .6); o = vec4(vec3(.075, .078, .085) * ink, 1. - ink);
+  mat2 R1 = mat2(.80, .60, -.60, .80), R2 = mat2(.36, .93, -.93, .36); vec2 w = p + .060 * (vec2(fbm3(p * 7.), fbm3(p * 7. + 5.)) - .5), u = w + .012 * (vec2(fbm3(R1 * p * 41.), fbm3(R2 * p * 43. + 5.)) - .5); float edge = m + .42 * (fbm3(R1 * u * 9.) - .5) + .16 * (fbm3(R2 * u * 31.) - .5), wet = smoothstep(.10, .55, edge), rim = smoothstep(.08, .16, edge) * smoothstep(.34, .18, edge);
+  float ink = clamp((.05 * wet + .15 * rim + .05 * smoothstep(.55, .95, edge)) * smoothstep(.01, .12, m), 0., .6); o = vec4(vec3(.075, .078, .085) * ink, 1. - ink);
 #elif uWorld == 15
   // the blow throws the standing water: rings run out from it and spray hangs for a moment
   float d = 1. - m, ring = pow(.5 + .5 * sin(d * 34. - uT * 13.), 3.) * smoothstep(.0, .25, m) * smoothstep(1., .6, m), drop = smoothstep(.72, .86, vnoise(p * 95. + floor(uT * 9.) * 7.)) * smoothstep(.35, .8, m); float lit = dot(normalize(g + 1e-5), vec2(-.5, .8));

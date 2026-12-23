@@ -4,12 +4,14 @@
   "goal": "바다·화산·얼음·사막·벚꽃길 배경을 실시간 3D 공간으로 만들어 연구실에서 비교(운영 유지)",
   "cycle": "NEXT-UX",
   "track": "ART",
-  "status": "review",
+  "status": "done",
   "thread": "보드판 생물 품질 올리기",
   "branch": "claude/project-thread-7nn5gy",
-  "prs": [],
-  "head": null,
-  "last_success_step": "구현, 단위 시험, 연구실 화면 시험, PC·폰 에뮬레이션 측정, 그림만 본 평가 1회",
+  "prs": [
+    848
+  ],
+  "head": "5bf64e765f9002e1ae29a67d63ce3a2a8ec0a05b",
+  "last_success_step": "PR #848 병합",
   "tests": [
     {
       "name": "tsc -b",
@@ -27,12 +29,7 @@
   "depends_on": [
     "NATURE-WORLD-1"
   ],
-  "remaining": [
-    "ci-result",
-    "독립 검증(medium)",
-    "OWNER 연구실 비교·선택",
-    "채택 전 실기기 프레임·발열·메모리 측정"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "D-1701 방식을 다섯 보드로 확대, 벚꽃길은 낮 풍경 후보",
@@ -46,21 +43,17 @@
       "state": "not_needed"
     }
   ],
-  "next_steps": [
-    "독립 검증 요청",
-    "병합 뒤 오로라·우주 PR",
-    "OWNER 선택 반영"
-  ],
+  "next_steps": [],
   "delivery": {
     "priority": "P2",
     "risk": "medium",
     "verification": {
-      "scope": "5개 장면 렌더·자동 전환·성능 예산·운영 번들 불변",
-      "status": "pending"
+      "scope": "환경 보드 9종 렌더·자동 전환·운영 번들 불변",
+      "status": "passed",
+      "sha": "5bf64e765f9002e1ae29a67d63ce3a2a8ec0a05b"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "ci-result·독립 검증(medium)"
+      "state": "merged"
     },
     "deploy": {
       "path": "pages",
@@ -70,7 +63,7 @@
     "integration": {
       "bundled": false
     },
-    "checkpoint": "로컬 작업, 사본 /mnt/project-files/creatures-3/world3d/"
+    "checkpoint": "main 48d68cc8. OWNER 선택과 실기기 측정은 NATURE-WORLD-2 기록에서 이어감"
   },
   "metrics": {
     "owner_questions": 0,
@@ -83,5 +76,5 @@
     "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-23T03:26:00Z"
+  "updated_at": "2026-12-23T05:50:00Z"
 }
