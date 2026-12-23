@@ -45,8 +45,15 @@ for (const [name, w, h] of [["phone", 390, 844], ["small phone", 320, 568], ["la
     await btn.click();
     const panel = page.locator(".category-guide[data-b]");
     await expect(panel).toBeVisible();
-    await expect(panel.locator("li")).toHaveCount(13);
+    // 상단 tab: six numbers + the bonus; 하단 tab: the six combos. Jump chips scroll to a row.
+    await expect(panel.locator("li")).toHaveCount(7);
     await expect(panel.locator(".category-guide-calc").first()).toContainText("=");
+    await panel.getByRole("tab", { name: "하단" }).click();
+    await expect(panel.locator("li")).toHaveCount(6);
+    await panel.locator(".category-guide-jump button").last().click();
+    await expect(panel.locator("li[data-jump]")).toHaveCount(1);
+    const last = (await panel.locator("li[data-jump]").boundingBox())!;
+    expect(last.y).toBeGreaterThanOrEqual((await panel.boundingBox())!.y - 1);
     const box = (await panel.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(w + 1);

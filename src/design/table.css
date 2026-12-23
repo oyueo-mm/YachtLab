@@ -55,3 +55,31 @@
 [data-design~="table"] .category-guide[data-b] .category-guide-die svg { width: clamp(34px, 11vw, 44px); height: auto; color: #171010; }
 [data-design~="table"] .category-guide[data-b] .category-guide-die[data-dim] svg { opacity: .3; }
 [data-design~="table"] .category-guide[data-b] .category-guide-calc { color: #a3231c; font-size: 14px; }
+
+/* Guide B: 상단/하단 tabs, a jump row, and upper-section rows that need no sentence (the picture and the sum are the rule). */
+[data-design~="table"] .category-guide[data-b] .category-guide-nav { position: sticky; top: 38px; z-index: 1; margin: 0 -14px; padding: 2px 14px 8px; background: #fff; display: grid; gap: 6px; }
+[data-design~="table"] .category-guide[data-b] .category-guide-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 12px; background: #f4f1ee; }
+[data-design~="table"] .category-guide[data-b] .category-guide-tabs button { min-height: 40px; border-radius: 10px; color: #5b524b; font-size: 14px; font-weight: 700; }
+[data-design~="table"] .category-guide[data-b] .category-guide-tabs button[aria-selected="true"] { background: #fff; color: #171010; }
+[data-design~="table"] .category-guide[data-b] .category-guide-jump { display: flex; flex-wrap: wrap; gap: 6px; }
+[data-design~="table"] .category-guide[data-b] .category-guide-jump button { min-height: 32px; padding: 0 10px; border-radius: 16px; background: #f4f1ee; color: #171010; font-size: 12px; font-weight: 700; }
+[data-design~="table"] .category-guide[data-b] .category-guide-jump button[aria-pressed="true"] { background: #171010; color: #fff; }
+[data-design~="table"] .category-guide[data-b] li[data-jump] > div:first-child strong { color: #a3231c; }
+[data-design~="table"] .category-guide[data-b] li { scroll-margin-top: 120px; padding: 10px 0; }
+[data-design~="table"] .category-guide[data-b] li[data-upper] > div:first-child p { display: none; }
+[data-design~="table"] .category-guide[data-b] li[data-upper] { padding: 8px 0; }
+[data-design~="table"] .category-guide[data-b] li[data-upper] .category-guide-lined { gap: 2px; }
+/* Guide B, compact: the picture and the sum sit on one line; the upper rows are one line each when the width allows. */
+[data-design~="table"] .category-guide[data-b] .category-guide-lined { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+[data-design~="table"] .category-guide[data-b] .category-guide-die svg { width: clamp(30px, 9.6vw, 38px); }
+[data-design~="table"] .category-guide[data-b] .category-tooltip-dice { gap: 4px; }
+[data-design~="table"] .category-guide[data-b] li p { margin: 1px 0 6px; line-height: 1.4; }
+@media (min-width: 380px) {
+  [data-design~="table"] .category-guide[data-b] li[data-upper] { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 0 6px; }
+  [data-design~="table"] .category-guide[data-b] li[data-upper] .category-guide-die svg { width: 30px; }
+  [data-design~="table"] .category-guide[data-b] li[data-upper] .category-guide-calc { font-size: 13px; }
+}
+@media (min-width: 380px) {
+  [data-design~="table"] .category-guide[data-b] li:not([data-upper]) .category-guide-die svg { width: 33px; }
+  [data-design~="table"] .category-guide[data-b] li:not([data-upper]) .category-guide-calc { font-size: 13px; }
+}

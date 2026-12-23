@@ -173,6 +173,8 @@ export function CategoryHelp({ topic }: { topic: HelpTopic }) {
 }
 
 const guideOrder: HelpTopic[] = [...categories, "bonus"];
+const UPPER_TOPICS: HelpTopic[] = [...categories.slice(0, 6), "bonus"];
+const LOWER_TOPICS: HelpTopic[] = categories.slice(6);
 
 /**
  * 족보 목록 도움말: one button that lists every category (condition, example dice, example score) at once.
@@ -181,6 +183,8 @@ const guideOrder: HelpTopic[] = [...categories, "bonus"];
  */
 export function CategoryGuide() {
   const bDesign = designOn("table");
+  const [tab, setTab] = useState<"upper" | "lower">("upper");
+  const [jump, setJump] = useState<HelpTopic | null>(null);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -250,11 +254,25 @@ export function CategoryGuide() {
               <strong>{gt.panel}</strong>
               <button type="button" className="category-guide-close" aria-label={gt.close} onClick={() => setOpen(false)}>{gt.close}</button>
             </div>
+            {bDesign && (
+              <div className="category-guide-nav">
+                <div className="category-guide-tabs" role="tablist" aria-label={gt.panel}>
+                  {(["upper", "lower"] as const).map((t) => (
+                    <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setJump(null); panel.current?.scrollTo({ top: 0 }); }}>{t === "upper" ? tr("상단") : tr("하단")}</button>
+                  ))}
+                </div>
+                <div className="category-guide-jump">
+                  {(tab === "upper" ? UPPER_TOPICS : LOWER_TOPICS).map((topic) => (
+                    <button key={topic} type="button" aria-pressed={jump === topic} aria-label={topic === "bonus" ? tr("상단 보너스") : undefined} onClick={() => { setJump(topic); document.getElementById(`${id}-${topic}`)?.scrollIntoView({ block: "start", behavior: "auto" }); }}>{topic === "bonus" ? "63" : names[topic as Category]}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             <ul>
-              {guideOrder.map((topic) => {
+              {(bDesign ? (tab === "upper" ? UPPER_TOPICS : LOWER_TOPICS) : guideOrder).map((topic) => {
                 const entry = helpEntries[topic];
                 return (
-                  <li key={topic}>
+                  <li key={topic} id={`${id}-${topic}`} data-upper={bDesign && tab === "upper" && topic !== "bonus" || undefined} data-jump={jump === topic || undefined}>
                     <div>
                       <strong>{entry.title}</strong>
                       <p>{entry.text}</p>
