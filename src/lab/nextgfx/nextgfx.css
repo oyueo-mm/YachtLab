@@ -11,7 +11,9 @@
 .ngx-stage[data-mode="split"] .board-fx-canvas:not(.nextgfx-canvas) { clip-path: inset(0 calc(100% - var(--ngx-split, 50%)) 0 0); }
 .ngx-wipe { position: absolute; top: 0; bottom: 0; width: 0; z-index: 5; pointer-events: none; }
 .ngx-wipe::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: rgba(255,255,255,.85); box-shadow: 0 0 8px rgba(0,0,0,.5); }
-.ngx-wipe input { position: absolute; left: -48px; top: 50%; width: 96px; height: 28px; margin: 0; transform: translateY(-50%) rotate(0deg); pointer-events: auto; opacity: .9; }
+.ngx-grip { position: absolute; left: -22px; top: 0; bottom: 0; width: 44px; z-index: 6; pointer-events: auto; cursor: ew-resize; touch-action: none; display: grid; place-items: center; outline: none; }
+.ngx-grip i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.95); color: #223; font-style: normal; font-size: 16px; box-shadow: 0 1px 8px rgba(0,0,0,.45); }
+.ngx-grip:focus-visible i { outline: 3px solid #4a90ff; outline-offset: 2px; }
 .ngx-tag { position: absolute; top: 8px; padding: 2px 8px; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; white-space: nowrap; }
 .ngx-tag-l { right: 8px; } .ngx-tag-r { left: 8px; }
 .ngx-metrics { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: #f4f6f8; font-size: 12.5px; }
