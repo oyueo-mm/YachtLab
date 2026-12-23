@@ -82,17 +82,35 @@ def surf(a, s, mat, z, r=0.92):
     puff(spline(at([(-0.42, 0), (-0.26, 0.15), (-0.05, 0.31), (0.16, 0.36), (0.31, 0.25), (0.33, 0.11, 1), (0.22, 0.19), (0.13, 0.13), (0.20, 0.0)], a, r, s)), mat, 0.10 * s, 0.12, z)
 
 
+def scallop(a, s, shell, rib):
+    """부챗살 조개: 골마다 결이 도드라진다"""
+    puff(spline(at([(-0.07, 0.0, 1), (0.07, 0.0, 1), (0.21, 0.17), (0.16, 0.31), (0, 0.36), (-0.16, 0.31), (-0.21, 0.17)], a, 0.90, s)), shell, 0.11 * s, 0.10, 0.0)
+    for f in (-0.62, -0.31, 0, 0.31, 0.62):
+        p, q = at([(f * 0.07, 0.05), (math.sin(f) * 0.29, 0.03 + math.cos(f) * 0.29)], a, 0.90, s)
+        rod((*p, 0.17 * s), (*q, 0.135 * s), 0.020 * s, rib, 0.036 * s)
+
+
+def coral(a, s, mat):
+    for (x0, y0), (x1, y1), r in (((0, 0), (0, 0.20), 0.046), ((0, 0.10), (-0.13, 0.26), 0.036), ((0, 0.16), (0.12, 0.30), 0.036), ((0, 0.20), (-0.01, 0.36), 0.034), ((-0.07, 0.19), (-0.17, 0.20), 0.026)):
+        p, q = at([(x0, y0), (x1, y1)], a, 0.92, s)
+        rod((*p, -0.03), (*q, -0.01), r * s, mat, r * 0.85 * s)
+        ball(r * s, (*q, -0.01), mat, seg=16)
+
+
 def wave(lv):
-    a_, b_, f_ = enamel("w1", "#1f7fd6"), enamel("w2", "#5cc6f2"), principled("foam", "#ffffff", 0.5, sss=0.3)
-    n = 4 if lv == 2 else 9
-    for i in range(n):  # 모두 같은 방향으로 굴러간다
-        a = TAU * (i + 0.5) / n
-        k = 1.05 if lv == 2 else 1.12
-        surf(a - 0.10, k * 0.92, b_, -0.10, 0.95)
-        surf(a, k, a_, -0.04, 0.90)
-        for j, (x, y, q) in enumerate(((0.33, 0.13, 0.045), (0.31, 0.24, 0.05), (0.21, 0.34, 0.055), (0.07, 0.36, 0.045), (0.42, 0.33, 0.03))[: 4 if lv == 2 else 5]):
-            (u, v), = at([(x, y)], a, 0.90, k)
-            ball(q, (u, v, 0.05), f_, seg=16)
+    """파도가 밀어 올린 것: 조개, 산호, 진주"""
+    sh, rb = principled("sh", "#ffab5c", 0.35, sss=0.1, coat=0.6), principled("rb", "#fff0d6", 0.4)
+    co, pe = principled("co", "#ff5f6d", 0.42, sss=0.25), principled("pe", "#fff6ee", 0.12, coat=1, sss=0.2)
+    for i in range(4):
+        a = math.pi / 4 + i * math.pi / 2
+        scallop(a, 0.95 if lv == 2 else 1.0, sh, rb)
+        for f in (-1, 1):
+            pearl(a + f * 0.27, 0.055, 1.02, pe)
+    if lv == 3:
+        for i in range(4):
+            for f in (-1, 1):
+                coral(i * math.pi / 2 + f * 0.17, 1.0 if i != 2 else 0.8, co)
+            pearl(i * math.pi / 2, 0.085, 1.05, pe, 0.02)
 
 
 def flame(lv):
@@ -131,24 +149,30 @@ def snowflake(lv):
             pearl(TAU * (i + 0.5) / 24, 0.03, 1.025, s_)
 
 
+def saucer(a, s, hull, dome, lights):
+    """작은 비행접시: 접시, 유리 돔, 배의 불빛"""
+    puff(at([(0.27 * math.cos(t), 0.13 + 0.085 * math.sin(t)) for t in (TAU * i / 28 for i in range(28))], a, 0.94, s), hull, 0.10 * s, 0.09, 0.0)
+    puff(at([(0.125 * math.cos(t), 0.19 + 0.15 * max(math.sin(t), -0.25)) for t in (TAU * i / 24 for i in range(24))], a, 0.94, s), dome, 0.10 * s, 0.08, -0.02)
+    for k, x in enumerate((-0.16, 0, 0.16)):
+        (u, v), = at([(x, 0.105 if k == 1 else 0.12)], a, 0.94, s)
+        ball(0.030 * s, (u, v, 0.10 * s), lights[k % 2], seg=16)
+
+
 def alien(lv):
-    st = principled("st", "#7d72c4", 0.28, 1.0, wear=0.05)
-    glow = [principled("b%d" % k, c, 0.1, coat=1, emit=c, emit_strength=0.9) for k, c in enumerate(("#3ff5e0", "#ff5fd0"))]
-    n = 4  # 우주선 테두리: 금속 날개판과 그 틈에서 새는 빛
-    for i in range(n):
-        a = math.pi / 4 + TAU * i / n
-        half = 0.30 if lv == 2 else 0.52
-        arc(a - half, a + half, 0.96, 1.13, st)
-        arc(a - half + 0.09, a + half - 0.09, 1.045, 1.085, glow[i % 2], -0.02, 0.05)
-        if lv == 3:
-            for f in (-1, 1):
-                b = a + f * 0.30
-                shape(at([(-0.11, 0), (0.11, 0), (0.05 * f + 0.03, 0.20), (0.05 * f - 0.03, 0.20)], b, 1.10, 1), st, 0.04, 0.02, -0.07, seg=3)
-    if lv == 3:
-        for f in (-1, 0, 1):
-            p, q = at([(0, 0), (f * 0.05, 0.32 if f == 0 else 0.24)], f * 0.13, 0.96, 1)
-            rod((*p, -0.05), (*q, -0.05), 0.036, st, 0.026)
-            ball(0.075 if f == 0 else 0.055, (*q, -0.02), glow[0 if f == 0 else 1], seg=24)
+    """메달 둘레를 도는 비행접시들. 3단계는 별과 큰 모선이 더해진다"""
+    hull, dome = principled("hull", "#c9c4ee", 0.24, 0.85, wear=0.04), principled("dome", "#4ff0dc", 0.08, coat=1, emit="#35e8d0", emit_strength=0.35)
+    li = [principled("l%d" % k, c, 0.1, coat=1, emit=c, emit_strength=0.9) for k, c in enumerate(("#ffe24a", "#ff5fd0"))]
+    st = gold("st", "#ffd45e")
+    if lv == 2:
+        for i in range(4):
+            saucer(math.pi / 4 + i * math.pi / 2, 0.92, hull, dome, li)
+        return
+    saucer(0, 1.35, hull, dome, li)
+    for i in range(1, 6):
+        saucer(TAU * i / 6, 0.92, hull, dome, li)
+    for i in range(6):
+        a = TAU * (i + 0.5) / 6
+        spark(a, 0.80, st, 1.08)
 
 
 def golden_die(lv):

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ITEMS, itemById } from "../src/economy/live/catalog";
+import { FX_NEXT } from "../src/lab/graphics/fx-next";
 import { CEILING, Governor, STEPS } from "../src/lab/graphics/space/quality";
 
 /** GRAPHICS-METHOD-1: the new artwork is a lab comparison only, and its files stay inside the budget of docs/art/GRAPHICS-METHOD-1.md. */
@@ -42,6 +43,10 @@ describe("GRAPHICS-METHOD-1 candidates", () => {
     for (const n of bubbles) { const it = itemById(`bubble.${n.replace(/-[123]$/, "")}`); expect(it, n).toBeTruthy(); expect(/-[123]$/.test(n), n).toBe(it!.maxLevel > 1); }
     for (const f of of("name")) { expect(kb([f]), f).toBeLessThan(6); const n = f.split("/").pop()!.replace(".webp", ""); if (!n.startsWith("_")) expect(itemById(`nameFx.${n === "holo" ? "hologram" : n}`), f).toBeTruthy(); }
     expect(kb(of("title"))).toBeLessThan(140);
+    for (const f of of("fx-bits")) expect(kb([f]), f).toBeLessThan(130);
+  });
+  it("has a candidate moment for every special effect on sale", () => {
+    for (const i of ITEMS) if (i.category === "fx" && i.look.fx) expect(FX_NEXT, i.id).toContain(i.id.slice(3));
   });
 });
 

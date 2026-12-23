@@ -140,11 +140,35 @@ def spread(r, n, gap, half=0.53):
     return out
 
 
+LV = 1  # 강화 단계. 이름에 "-2", "-3"을 붙이면 더 자란 모습
 HOLES = []  # 지금 찍는 면의 눈 자리(장면 좌표). 눈 가까이에는 꽃을 두지 않는다
 
 
 def clear(x, y, gap):
     return all((x - a) ** 2 + (y - b) ** 2 > gap * gap for a, b in HOLES)
+
+
+def butterfly(name, a, b, dark, L=0.13):
+    """날개를 편 나비: 앞날개와 뒷날개 한 쌍씩, 짙은 테 위에 밝은 바탕"""
+    parts = []
+    for side in (1, -1):
+        for ang, l, w in ((0.55, L, L * 0.80), (-0.62, L * 0.74, L * 0.66)):
+            for k, m in ((1.0, 1), (0.80, 0)):
+                vs, fs = leaf_mesh("w", l * k, w * k, 0.0, 0.05, 0.1, base=0.2)
+                parts.append((vs, fs, (math.pi / 2 - side * (math.pi / 2 - ang), -0.30), (0.004 * side, 0, 0.004 if m == 0 else 0), m))
+    vs, fs = dome(0.013, 0.014, 10, 4)
+    parts.append(([(x * 0.8, y * 4.0, z + 0.006) for x, y, z in vs], fs, (0, 0), (0, -0.005, 0), 1))
+    return merge(name, parts, [tissue(name + "w", b, a, 0.35, 0.1, L * 0.8), principled(name + "d", dark, 0.5)])
+
+
+def rooms(n, gap):
+    """눈에서 가장 먼 자리부터 n곳"""
+    e = 0.27 * 0.8
+    out = []
+    for q in sorted(((x * e / 4, y * e / 4) for x in range(-4, 5) for y in range(-4, 5)), key=lambda q: -min(math.hypot(q[0] - a, q[1] - b) for a, b in HOLES)):
+        if all(math.hypot(q[0] - x, q[1] - y) > gap for x, y in out):
+            out.append(q)
+    return [(x, y, min(math.hypot(x - a, y - b) for a, b in HOLES)) for x, y in out[:n]]
 
 
 def ground(color, color2, rough=0.9):
@@ -178,6 +202,15 @@ def meadow(r):
         # 흰 데이지는 눈과 헷갈리지 않게 가장자리에만 작게 핀다
         rim = max(abs(x), abs(y)) > 0.27
         put(r.choice((daisy, butter, butter, blue) if rim else (butter, blue)), x, y, -r.uniform(0.07, 0.14), r.uniform(0.75, 1.0), r.uniform(0, 6.28), r.uniform(0, 0.4), r.uniform(0, 6.28))
+    if LV > 1:  # 양귀비와 해바라기가 풀밭을 뒤덮는다
+        big = [flower("poppy", 5, 0.075, 0.085, "#b01818", "#ff4a30", "#1c1410", 0.22, 1, 0.35, cup=0.4, bend=0.05), flower("sunf", 16, 0.078, 0.022, "#f08a00", "#ffd21e", "#5a2c0c", 0.42, 2, 0.12)]
+        for i, (x, y) in enumerate(spread(r, 26, 0.125, 0.42)):
+            if max(abs(x), abs(y)) > 0.235 and clear(x, y, 0.135):
+                put(big[i % 3 == 0], x, y, -r.uniform(0.05, 0.09), r.uniform(0.85, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.3), r.uniform(0, 6.28))
+    if LV > 2:  # 푸른 나비가 앉는다
+        fly = butterfly("fly", "#4fc3ff", "#0f58d8", "#0b1230")
+        for x, y, gap in rooms(2, 0.26):
+            put(fly, x, y, -0.05, min(1.05, (gap - 0.05) / 0.115), r.uniform(-0.7, 0.7), 0.12, r.uniform(0, 6.28))
 
 
 def bloom(r):
@@ -197,63 +230,76 @@ def bloom(r):
     for x, y in spread(r, 34, 0.10, 0.34):
         if clear(x, y, 0.115):
             put(lila, x, y, -r.uniform(0.12, 0.18), r.uniform(0.75, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.4), r.uniform(0, 6.28))
-
-
-LV = 1  # 강화 단계. 이름에 "-2", "-3"을 붙이면 더 자란 모습
+    if LV > 1:  # 화환 사이로 커다란 흰 백합과 푸른 수레국화가 피어오른다
+        lily = flower("lily", 6, 0.105, 0.052, "#ffd9e6", "#ffffff", "#f0a818", 0.12, 1, 0.30, cup=0.25, tip=0.8)
+        corn = flower("corn", 14, 0.066, 0.024, "#1f3fd0", "#5f9bff", "#1a1a5a", 0.24, 2, 0.30, notch=0.25)
+        at = []
+        for x, y in spread(r, 40, 0.13, 0.36):
+            if max(abs(x), abs(y)) > 0.26 and clear(x, y, 0.135):
+                put(lily if len(at) % 2 else corn, x, y, -r.uniform(0.02, 0.05), r.uniform(0.95, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.25), r.uniform(0, 6.28))
+                at.append((x, y))
+    if LV > 2:  # 꽃을 찾아온 호랑나비
+        fly = butterfly("fly", "#ffe14a", "#ff9a1a", "#2a1206")
+        for x, y, gap in rooms(2, 0.28):
+            put(fly, x, y, -0.03, min(1.1, (gap - 0.05) / 0.115), r.uniform(-0.7, 0.7), 0.12, r.uniform(0, 6.28))
 
 
 def sakura(r):
-    """2단계는 가지가 두 변을 따라 뻗고, 3단계는 맞은편에서도 가지가 자라 꽃이 면을 두른다. 1단계 벚꽃: 옅은 분홍 물 위로 가지 하나가 한 모서리를 돌아 나가고 꽃은 가지에 모여 핀다"""
-    ground("#ffb3ca", "#ffe6ed", 0.7)
-    bl = [flower(f"sk{i}", 5, 0.092, 0.080, a, b, "#d9557f", 0.13, 1, 0.22, notch=0.18, cup=0.18, tip=0.2, seed=i) for i, (a, b) in enumerate((("#ff5f95", "#ffb9cf"), ("#ff7fa8", "#ffcfdc"), ("#f34d86", "#ffa9c4")))]
+    """벚꽃: 짙은 분홍 물 위로 가지 하나가 뻗고 흰 꽃송이가 가지를 따라 핀다. 송이는 작은 크기에서도 다섯 꽃잎이 보이게 크다.
+    1단계는 한 귀에 핀 송이, 2단계는 가지가 두 변으로 뻗고, 3단계는 맞은편에서도 가지가 자란다"""
+    ground("#ea6f9a", "#f79ab8", 0.7)
+    bl = [flower(f"sk{i}", 5, 0.092, 0.084, a, b, "#d8386c", 0.15, 1, 0.20, notch=0.20, cup=0.18, tip=0.25, seed=i) for i, (a, b) in enumerate((("#ffa3c0", "#fff6f8"), ("#ffb7cd", "#ffffff"), ("#ff93b5", "#ffeef3")))]
     st = principled("st", "#fff1c4", 0.4)
-    petal = merge("petal", [(*leaf_mesh("p", 0.075, 0.062, 0.2, 0.3, 0.2, 0.18), (0, 0), (0, 0, 0), 0)], [tissue("pt", "#ff9cba", "#ffdfe8", k=0.08)])
-    leaf = merge("leaf", [(*leaf_mesh("p", 0.10, 0.040, 0.2, 0.3, 0.8), (0, 0), (0, 0, 0), 0)], [tissue("lf", "#8a5a34", "#b7c15a", k=0.1)])
-    bark = principled("bark", "#4b2c26", 0.75, wear=0.1)
+    petal = merge("petal", [(*leaf_mesh("p", 0.075, 0.062, 0.2, 0.3, 0.2, 0.18), (0, 0), (0, 0, 0), 0)], [tissue("pt", "#ffc4d5", "#fff4f7", k=0.08)])
+    leaf = merge("leaf", [(*leaf_mesh("p", 0.10, 0.040, 0.2, 0.3, 0.8), (0, 0), (0, 0, 0), 0)], [tissue("lf", "#7c9a3a", "#c9dc74", k=0.1)])
+    bark = principled("bark", "#4a231d", 0.7, wear=0.1)
     # 가지: 빈 모서리(눈이 가장 먼 곳)를 끼고 돈다
     sx, sy = max(((i, j) for i in (-1, 1) for j in (-1, 1)), key=lambda q: min(((q[0] * 0.3 - a) ** 2 + (q[1] * 0.3 - b) ** 2 for a, b in HOLES), default=1) + r.uniform(0, 0.01))
-    ways = [(sx, sy)] if LV < 3 else [(sx, sy), (-sx, -sy)]
-    pts = []
-    for sx, sy in ways:
-        one = []
-        for i in range(27):
-            t = -0.25 + (math.pi / 2 + 0.5) * i / 26
-            if LV > 1:  # 두 변을 따라 뻗어 마주 오는 가지와 만난다
-                q = 2 * (i / 26) - 1
-                R = 0.40 + 0.014 * math.sin(i * 0.9)
-                bend = 0.10 * math.exp(-((q / 0.30) ** 2))
-                one.append((sx * (R - bend if q < 0 else R - bend - 0.62 * q), sy * (R - bend + 0.62 * q if q < 0 else R - bend), -0.24))
-                continue
-            R = 0.30 + 0.018 * math.sin(i * 0.9)
-            one.append((sx * (0.43 - R * math.cos(t)), sy * (0.43 - R * math.sin(t)), -0.24))
+    def branch(way, w):
         cu = bpy.data.curves.new("br", "CURVE")
-        cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", 0.015, 4
+        cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", w, 4
         sp = cu.splines.new("POLY")
-        sp.points.add(len(one) - 1)
-        for i, p in enumerate(one):
-            sp.points[i].co, sp.points[i].radius = (*p, 1), (1.25 - 0.6 * i / 26) * r.uniform(0.85, 1.12)
+        sp.points.add(len(way) - 1)
+        for i, (x, y) in enumerate(way):
+            sp.points[i].co, sp.points[i].radius = (x, y, -0.15, 1), (1.3 - 0.85 * i / (len(way) - 1)) * r.uniform(0.9, 1.1)
         link(bpy.data.objects.new("br", cu), bark)
-        pts += one
-    for x, y in spread(r, 22, 0.12):
-        if clear(x, y, 0.11):
+    spots = []
+    for k, (sx, sy) in enumerate([(sx, sy), (-sx, -sy)][: 2 if LV == 3 else 1]):
+        far = 0.10 if LV == 1 else 0.80  # 귀에서 변을 따라 뻗는 길이
+        for ax in (0, 1):
+            way = []
+            for i in range(24):
+                t = i / 23
+                a, b = 0.40 - (0.20 + far * 0.72) * t, 0.318 + 0.020 * math.sin(t * 7 + ax * 2 + k)
+                way.append((sx * a, sy * b) if ax == 0 else (sx * b, sy * a))
+            branch(way, 0.017)
+            for t in ((0.72,) if LV == 1 else (0.42, 0.66, 0.92)):
+                x, y = way[int(t * 23)]
+                spots.append((x, y, (0.95 if LV == 1 else 1.15 - 0.30 * t) * (0.86 if k else 1), t))
+        spots.insert(0, (sx * 0.268, sy * 0.268, 1.45, 0))
+    for x, y in spread(r, 9 + 3 * LV, 0.15):
+        if clear(x, y, 0.12):
             put(petal, x, y, -r.uniform(0.2, 0.31), r.uniform(0.6, 0.95), r.uniform(0, 6.28), r.uniform(0, 0.8), r.uniform(0, 6.28))
-    for x, y, _ in pts[4::7]:
-        put(leaf, x + r.uniform(-0.03, 0.03), y + r.uniform(-0.03, 0.03), -0.2, r.uniform(0.7, 1.0), r.uniform(0, 6.28), 0.2, r.uniform(0, 6.28))
-    for x, y in spread(r, (90, 130, 150)[LV - 1], (0.110, 0.098, 0.094)[LV - 1], 0.46):
-        on = min((x - a) ** 2 + (y - b) ** 2 for a, b, _ in pts) ** 0.5
-        if not clear(x, y, 0.125) or (on > (0.10, 0.115, 0.125)[LV - 1] and not (max(abs(x), abs(y)) > 0.36 and r.random() < (0.35, 0.2, 0.6)[LV - 1])):
+    done = []
+    for x, y, s, t in spots:
+        near = min(HOLES, key=lambda h: (x - h[0]) ** 2 + (y - h[1]) ** 2)
+        gap = math.hypot(x - near[0], y - near[1])
+        s = min(s, (gap - 0.082) / 0.092)  # 꽃잎 끝이 눈에 닿지 않는 크기
+        if s < 0.5 or any((x - a) ** 2 + (y - b) ** 2 < (0.075 * (s + q)) ** 2 for a, b, q in done):
             continue
-        z, s, rz, tl, d = -r.uniform(0.07, 0.17), r.uniform(0.8, 1.15), r.uniform(0, 6.28), r.uniform(0, 0.5), r.uniform(0, 6.28)
+        done.append((x, y, s))
+        z, rz, tl, d = -0.09, r.uniform(0, 6.28), r.uniform(0, 0.30), r.uniform(0, 6.28)
         put(r.choice(bl), x, y, z, s, rz, tl, d)
+        put(leaf, x + 0.075 * s * math.cos(rz), y + 0.075 * s * math.sin(rz), -0.17, 0.95, rz, 0.2, d)
         for i in range(9):
-            t = 2 * math.pi * i / 9 + rz
-            L = 0.026 * s * (1 if i % 2 else 0.7)
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=5, radius=0.0042 * s, location=(x + L * math.cos(t), y + L * math.sin(t), z + 0.028 * s))
+            a = 2 * math.pi * i / 9 + rz
+            L = 0.028 * s * (1 if i % 2 else 0.7)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=5, radius=0.0046 * s, location=(x + L * math.cos(a), y + L * math.sin(a), z + 0.028 * s))
             bpy.context.object.data.materials.append(st)
 
 
 WORLDS = dict(meadow=meadow, flower=bloom, sakura=sakura)
-SKY = dict(meadow=("#e6eeff", 1.25, 46), flower=("#e6eeff", 1.3, 44), sakura=("#fff0ea", 1.9, 34))
+SKY = dict(meadow=("#e6eeff", 1.25, 46), flower=("#e6eeff", 1.3, 44), sakura=("#fff4f0", 2.3, 34))
 ZOOM = dict(meadow=0.72, flower=0.80, sakura=0.80)  # 손톱만 한 주사위에서도 꽃 하나하나가 읽히는 크기
 
 
@@ -292,6 +338,17 @@ def shoot(name, k, n, samples, tmp):
     render(f"{tmp}/{k}z.png")
 
 
+def blush(a):
+    """벚꽃 색 보정: 톤 매핑이 씻어 낸 분홍 물은 짙게, 꽃잎은 희게 갈라 작은 크기에서도 꽃이 먼저 보이게 한다"""
+    mx, mn = a.max(-1), a.min(-1)
+    sat = (mx - mn) / np.maximum(mx, 1e-3)
+    ramp01 = lambda x, lo, hi: np.clip((x - lo) / (hi - lo), 0, 1)
+    pink = (ramp01(sat, 0.08, 0.20) * ramp01(a[..., 0] - a[..., 1], 0, 0.20) * ramp01(mx, 0.45, 0.65) * (a[..., 2] > a[..., 1] - 0.02) * 0.85)[..., None]
+    pale = (ramp01(-sat, -0.14, -0.04) * ramp01(mx, 0.50, 0.65))[..., None]
+    a = a * (1 - pink) + np.stack([a[..., 0] ** 1.2, a[..., 1] ** 2.4, a[..., 2] ** 1.8], -1) * pink
+    return a * (1 - pale) + np.clip(a * 1.22 - 0.02, 0, 1) * pale
+
+
 def pack(name, n, tmp):
     from bake_dice import Cell, PIP as PR, step, mix, hexc
     C, Sf, A = [], [], []
@@ -299,7 +356,8 @@ def pack(name, n, tmp):
     for k in range(6):
         s = Cell(k, n)
         im = Image.open(f"{tmp}/{k}.png").convert("RGB").resize((n, n), Image.LANCZOS)
-        c = lin(np.asarray(im, np.float32) / 255)
+        c = np.asarray(im, np.float32) / 255
+        c = lin(blush(c) if name.startswith("sakura") else c)
         z = np.asarray(Image.open(f"{tmp}/{k}z.png").convert("L").resize((n, n), Image.BOX), np.float32) / 255
         # 눈: 수지 표면에 얹은 테와 흰(또는 진홍) 법랑. 둘레를 어둡게 눌러 어떤 꽃 위에서도 읽힌다
         if name.startswith("sakura"):

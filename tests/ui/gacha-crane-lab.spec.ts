@@ -206,6 +206,10 @@ test("새 그래픽 비교: 종류마다 현재·후보가 나란히 뜨고 넘�
   // plates and emblems stay inside the page, and every plate holds its text
   const titles = lab.getByTestId("gfxm-titles"); await expect(titles.locator("figure")).toHaveCount(36);
   expect(await titles.locator(".titlenext").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 6 || e.getBoundingClientRect().right > innerWidth).length)).toBe(0);
+  await lab.locator('[data-gfxm="fx"]').evaluate((e: HTMLElement) => e.click());
+  const fx = lab.getByTestId("gfxm-fx"); await expect(fx.locator("canvas[data-ready]")).toHaveCount(1);
+  for (const id of ["galaxy", "coins"]) { await lab.locator(`[data-fx="${id}"]`).evaluate((e: HTMLElement) => e.click()); await expect(fx.locator("canvas[data-ready]")).toHaveCount(1); }
+  await expect.poll(() => fx.locator("canvas").evaluate((c: HTMLCanvasElement) => c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|shop/.test(u))).toEqual([]);
 });

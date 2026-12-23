@@ -279,8 +279,8 @@ def crystal():
 
 
 def golden_die():
-    base(gold("rim", "#ffae33"), "#1fae7c", "#07432f", "laurel")
-    g, d = principled("die", "#ffcb3d", 0.26, 0.82, wear=0.05, emit="#ffb52e", emit_strength=0.16), principled("pip", "#3a1206", 0.25, coat=1)
+    base(gold("rim", "#ffae33"), "#1a9c86", "#053a3c", "laurel")
+    g, d = gold("die", "#ffc447"), principled("pip", "#3a1206", 0.25, coat=1)
     e = bpy.data.objects.new("e", None)
     S().collection.objects.link(e)
     parts = [box((0.74, 0.74, 0.74), (0, 0, 0), g, 0.12, 8)]
@@ -296,6 +296,8 @@ def golden_die():
         p.parent = e
     e.scale = (1.12,) * 3
     e.location, e.rotation_euler = V(0, 0, 0.5), (math.radians(24), 0, math.radians(-32))
+    # 앞면은 아래쪽을 비추므로 그쪽에 밝은 벽을 세워야 금이 탁해지지 않는다
+    area((-4.2, -5.4, 7.6), (0, 0, 0), (11, 5), 3600, "#ffefcf")
 
 
 # ---------------------------------------------------------------- 동물: 눈·코 재질과 크기를 함께 써서 한 식구로 보이게 한다
