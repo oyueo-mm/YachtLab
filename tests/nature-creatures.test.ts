@@ -4,7 +4,10 @@ import { buildStill, creatureDefs, visibleCount } from "../src/play/nextgfx/crea
 import { CREATURE_SETS } from "../src/play/nextgfx/creatures/sets";
 import { SPECIES } from "../src/play/nextgfx/creatures/paint";
 import { SPECIES as SPECIES1 } from "../src/play/nextgfx/creatures/paint1";
-import { SPECIES as SPECIES3 } from "../src/play/nextgfx/creatures/paint3";
+import { BODIES } from "../src/play/nextgfx/creatures/live/bodies";
+import { CASTS, LOOKS } from "../src/play/nextgfx/creatures/live/cast";
+import { STRIDE } from "../src/play/nextgfx/creatures/live/mesh";
+import { LiveSim } from "../src/play/nextgfx/creatures/live/sim";
 
 /**
  * NATURE-CREATURES-1: the creatures of the five nature boards (심해·바다·숲·초원·꽃밭) are painted sprites moved by the artpack ActorSim. No browser here: the
@@ -54,16 +57,6 @@ describe("nature board creatures", () => {
     for (const id of Object.keys(SPECIES)) expect([SPECIES1[id].w, SPECIES1[id].h, SPECIES1[id].frames], id).toEqual([SPECIES[id].w, SPECIES[id].h, SPECIES[id].frames]);
   });
 
-  it("the third painted set keeps every species, aspect and frame count of the second; small ones are painted at a whole multiple of the pixels (NATURE-CREATURES-3)", () => {
-    expect(Object.keys(SPECIES3).sort()).toEqual(Object.keys(SPECIES).sort());
-    for (const id of Object.keys(SPECIES)) {
-      const k = SPECIES3[id].w / SPECIES[id].w;
-      expect([SPECIES3[id].h / SPECIES[id].h, SPECIES3[id].frames], id).toEqual([k, SPECIES[id].frames]);
-      expect(Number.isInteger(k) && k >= 1 && k <= 3, id).toBe(true);
-      expect(SPECIES3[id].w * SPECIES3[id].frames, `${id} sheet width fits a mobile texture`).toBeLessThanOrEqual(4096);
-    }
-    for (const id of Object.keys(SPECIES).filter((k) => !k.startsWith("kelp"))) expect(SPECIES3[id].paint, id).not.toBe(SPECIES[id].paint);
-  });
 
   it("Lv.1 is a still picture that already has creatures in it, on a wide tray and on a phone", () => {
     for (const k of BOARDS) for (const A of [0.9, 1.3, 2.4]) {
@@ -141,5 +134,63 @@ describe("nature board creatures", () => {
     expect(small.length).toBe(big.length);
     small.forEach((d, i) => { expect(d.size / big[i].size).toBeCloseTo(CREATURE_SETS.ocean.scale!, 5); expect(d.every).toEqual(big[i].every); expect(d.group).toEqual(big[i].group); });
     expect(CREATURE_SETS.deep.scale ?? 1).toBe(1);
+  });
+});
+
+/** NATURE-CREATURES-3: the third set is geometry moved by its own simulation (lab only). */
+describe("live creatures (set 3)", () => {
+  const inside = (b: { x: number; y: number }, A: number) => b.x > 0 && b.x < A && b.y > 0 && b.y < 1;
+
+  it("covers every nature board, and every creature has a look and a sound mesh", () => {
+    expect(Object.keys(CASTS).sort()).toEqual([...BOARDS].sort());
+    for (const c of Object.values(CASTS)) for (const k of c.kinds) expect(LOOKS[k.body], k.id).toBeTruthy();
+    for (const [id, make] of Object.entries(BODIES)) {
+      const m = make(), n = m.v.length / STRIDE;
+      expect(n, id).toBeLessThan(65536);
+      expect(m.v.findIndex((x) => !Number.isFinite(x)) % STRIDE, id).toBe(-1);
+      expect(Math.max(...m.i), id).toBeLessThan(n);
+      expect(m.i.length / 3, `${id}: triangles`).toBeLessThan(9000);
+    }
+    for (const l of Object.values(LOOKS)) expect(BODIES[l.mesh]).toBeTruthy();
+  });
+
+  it("bodies travel along their own heading, turn no faster than their kind can, and never jump", () => {
+    for (const [id, c] of Object.entries(CASTS)) {
+      const sim = new LiveSim(c.kinds, 2.2, 3, id), dt = 1 / 30;
+      for (let i = 0; i < 1800; i++) {
+        const before = new Map(sim.groups.map((g) => [g, g.b.map((b) => ({ b, x: b.x, y: b.y, h: b.h }))]));
+        sim.step(dt);
+        for (const [g, l] of before) for (const o of l) {
+          if (g.done || g.b[0] !== l[0].b) continue;   // off the board, or a new visit
+          const d = Math.hypot(o.b.x - o.x, o.b.y - o.y), turn = Math.abs(Math.atan2(Math.sin(o.b.h - o.h), Math.cos(o.b.h - o.h)));
+          expect(d, `${id}/${o.b.k.id}`).toBeLessThanOrEqual(o.b.k.speed * o.b.k.size * 9 * dt);
+          expect(turn, `${id}/${o.b.k.id}`).toBeLessThanOrEqual(o.b.k.turn * 2.9 * dt);
+          expect(Math.abs(d - o.b.v * dt)).toBeLessThan(1e-9);
+        }
+      }
+    }
+  });
+
+  it("a board is never empty at Lv.2 or Lv.3, on a wide tray and on a phone", () => {
+    for (const [id, c] of Object.entries(CASTS)) for (const A of [2.2, 1.1]) for (const level of [2, 3] as const) {
+      const sim = new LiveSim(c.kinds, A, level, id); let empty = 0, gap = 0, sum = 0, n = 0;
+      for (let t = 0; t < 180; t += 0.05) { sim.step(0.05); const v = sim.bodies().filter((b) => inside(b, A)).length; sum += v; n++; gap = v ? 0 : gap + 0.05; empty = Math.max(empty, gap); }
+      expect(empty, `${id} ${A} Lv.${level}`).toBeLessThan(3);
+      expect(sum / n, `${id} ${A} Lv.${level}`).toBeGreaterThan(3);
+    }
+  });
+
+  it("creatures leave the place where dice rest", () => {
+    const die = { x: 1.1, y: 0.5, vx: 0, vy: 0, resting: true }, near = (dice: (typeof die)[]) => {
+      const sim = new LiveSim(CASTS.ocean.kinds, 2.2, 3, "dice"); let c = 0;
+      for (let t = 0; t < 240; t += 0.05) { sim.step(0.05, dice); if (t > 5) c += sim.bodies().filter((b) => Math.hypot(b.x - die.x, b.y - die.y) < 0.1).length; }
+      return c;
+    };
+    expect(near([die])).toBeLessThan(near([]) * 0.5);
+  });
+
+  it("the same seed gives the same board", () => {
+    const run = () => { const s = new LiveSim(CASTS.meadow.kinds, 2, 3, "x"); for (let i = 0; i < 300; i++) s.step(1 / 30); return s.bodies().map((b) => [b.x, b.y, b.h]); };
+    expect(run()).toEqual(run());
   });
 });

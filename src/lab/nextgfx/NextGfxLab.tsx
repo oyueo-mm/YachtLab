@@ -16,7 +16,8 @@ import { captureStill } from "../../play/nextgfx/scenes/celestial2/still";
 import { PROTO_DICE } from "./celestial-dice";
 import { MOMENT_VARIANT_IDS, setMomentVariant } from "../../play/nextgfx/variants";
 import { creatureVariant, setCreatureVariant, type CreatureVariant } from "../../play/nextgfx/creatures/variant";
-import { paintStats } from "../../play/nextgfx/creatures/layer";
+import { paintStats, registerLiveCreatures } from "../../play/nextgfx/creatures/layer";
+import { LiveLayer } from "../../play/nextgfx/creatures/live/layer";
 
 const SCENES = [...NEXT_SCENES, ...LAB_COMPARE_BOARDS, ...LAB_PROTOTYPE_BOARDS, ...LAB_PROPOSAL_BOARDS];
 const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...(BOARD_TEXT[b.id] ?? CELESTIAL_TEXT[b.id]) }));
@@ -62,6 +63,9 @@ class FrameSampler {
 }
 
 type FrameStats = NonNullable<ReturnType<FrameSampler["stats"]>>;
+// the third set of creatures (NATURE-CREATURES-3) exists only here until the owner picks it
+registerLiveCreatures((seed) => new LiveLayer(seed));
+
 type BenchRow = { mode: Mode; board: string; level: number; quality: string; scale: number; page: FrameStats | null; cpuMs: Snapshot["cpuMs"] | null; gpuMs: Snapshot["gpuMs"]; buffer: string };
 const ms = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? "–" : v.toFixed(v < 10 ? 2 : 1));
 
