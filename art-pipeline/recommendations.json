@@ -13,6 +13,8 @@
     { "theme": "dessert_cafe", "label": "디저트 카페", "pick": "r001-C1", "level": "추천", "reason": "품질 기준 최고. 컵 손잡이가 두 개인 결함은 수정 필요", "scores": { "r001-A1": 4, "r001-B1": 6, "r001-C1": 7 }, "round2": false },
     { "theme": "forest", "label": "숲", "pick": "r001-B1", "level": "추천", "reason": "세 후보 중 가장 안정적(재처리 후 8점). 붙여 넣은 듯한 주황 버섯과 가장자리 검정은 개선 여지", "scores": { "r001-A1": 7, "r001-B1": 8, "r001-C1": 6.5 }, "round2": false },
     { "theme": "meadow", "label": "초원", "pick": null, "level": "없음", "reason": "기준 미달. A1이 2회차의 가장 좋은 바탕(짧은 풀의 열린 초원으로 꽃밭과 구분)", "scores": { "r001-A1": 6, "r001-B1": 5, "r001-C1": 4.5 }, "round2": true },
-    { "theme": "flower_field", "label": "꽃밭", "pick": "r001-A1", "level": "추천", "reason": "9개 중 최고. 작은 나비 제거와 꽃 윤곽 정리 필요. 라벤더 B1이 대안", "scores": { "r001-A1": 8, "r001-B1": 7.5, "r001-C1": 5.5 }, "round2": false }
+    { "theme": "flower_field", "label": "꽃밭", "pick": "r001-A1", "level": "추천", "reason": "9개 중 최고. 작은 나비 제거와 꽃 윤곽 정리 필요. 라벤더 B1이 대안", "scores": { "r001-A1": 8, "r001-B1": 7.5, "r001-C1": 5.5 }, "round2": false },
+    { "theme": "heaven", "label": "천국", "pick": "r6-A2", "level": "OWNER 지정", "reason": "OWNER 12-23이 B안(대리석 날개의 문)을 중심으로 지정. 평가 점수 없음", "scores": {}, "round2": false },
+    { "theme": "hell", "label": "지옥", "pick": "r6-A1", "level": "OWNER 지정", "reason": "OWNER 12-23이 A안(붉은 고리 앞 성채)을 중심으로 지정. 평가 점수 없음", "scores": {}, "round2": false }
   ]
 }

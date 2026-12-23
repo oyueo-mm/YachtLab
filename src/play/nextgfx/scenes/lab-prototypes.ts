@@ -2,6 +2,7 @@ import type { NextBoard } from "./index";
 import { CELESTIAL_BOARDS } from "./celestial";
 import { CELESTIAL3_BOARDS } from "./celestial3";
 import { CELESTIAL4_BOARDS } from "./celestial4";
+import { CELESTIAL5_BOARDS } from "./celestial5";
 import { WORLD_BOARDS } from "./world3d";
 
 /**
@@ -16,6 +17,6 @@ export const LAB_PROTOTYPE_BOARDS: NextBoard[] = [...CELESTIAL_BOARDS];
  * The product boards stay as they are until the OWNER chooses a proposal (then a separate decision swaps it in and adds its build-time still).
  * CELESTIAL-INFERNAL-6 adds ".r4": light / material / depth candidates on the product pictures themselves (variant 0 = the product look). Same rule as the drafts: only the lab imports this file; never part of NEXT_BOARDS, the rollout, the catalogue or the shop.
  */
-export const LAB_PROPOSAL_BOARDS: NextBoard[] = [...CELESTIAL3_BOARDS, ...CELESTIAL4_BOARDS];
+export const LAB_PROPOSAL_BOARDS: NextBoard[] = [...CELESTIAL3_BOARDS, ...CELESTIAL4_BOARDS, ...CELESTIAL5_BOARDS];
 /** NATURE-WORLD-1: the meadow, flower field, forest and deep sea as real-time 3D places, next to the boards in use. Same rule: only the lab imports this file. */
 export const LAB_WORLD_BOARDS: NextBoard[] = WORLD_BOARDS;
