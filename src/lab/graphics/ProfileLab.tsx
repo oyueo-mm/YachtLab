@@ -5,7 +5,7 @@ import type { PublicLook } from "../../economy/live/catalog";
 
 const FILES = import.meta.glob<string>("./assets/profile/*.webp", { query: "?url", import: "default", eager: true });
 /** Profile decorations as rendered medals (scripts/art3d/profile/medals.py) next to the emoji the game shows today. */
-export const PROFILE_NEXT = ["star", "crown", "planet", "wave", "flame", "snowflake", "crystal", "golden_die"];
+export const PROFILE_NEXT = ["star", "crown", "planet", "wave", "flame", "snowflake", "crystal", "golden_die", "cat", "dog", "panda", "fox", "blossom", "clover", "moon", "alien"];
 const SIZES = [96, 40, 26];
 
 export default function ProfileLab() {

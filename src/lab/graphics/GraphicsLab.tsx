@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type PointerEvent as RPointer } from "react";
 import { itemById, lookAt } from "../../economy/live/catalog";
+import { TIERS } from "../../economy/live/config";
+import { tierLabel } from "../../shell/ItemViews";
 import { DieCArt } from "../../emote-art/die-c/DieCArt";
 import { CraneFail } from "../crane/CraneBoundary";
 import type { DiceStage, DiceView } from "./dice-stage";
@@ -10,7 +12,9 @@ import "./graphics.css";
  * GRAPHICS-METHOD-1 (admin lab): the artwork in the game and the candidate made with the new pipeline, side by side. Nothing here is used by
  * the game: the candidates' files load only after a press, and choosing one changes no item, price or draw.
  */
-const DICE = ["classic", "wood_walnut", "marble_black", "gold", "ruby", "frost", "lava", "galaxy", "heaven_wing", "hell_ember"] as const;
+const DICE = Object.keys(import.meta.glob("./assets/dice/*.c.webp")).map((f) => f.split("/").pop()!.split(".")[0]);
+/** Every candidate, grouped the way the shop ranks them. */
+const ORDER = TIERS.map(({ id: t }) => [t, DICE.filter((d) => itemById("dice." + d)?.tier === t)] as const).filter(([, ds]) => ds.length);
 const LANDS = new Set<string>(["gold", "ruby", "lava", "frost", "galaxy", "heaven_wing", "hell_ember"]);
 const VIEWS: { id: DiceView; label: string }[] = [{ id: "close", label: "가까이" }, { id: "play", label: "경기 시점" }, { id: "land", label: "착지 효과" }];
 const reduced = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -21,7 +25,8 @@ const nameOf = (id: string) => itemById(id)?.name ?? id;
 function DiceCompare() { const [n, setN] = useState(0); return <DiceCompareOnce key={n} retry={() => setN(n + 1)} />; }
 function DiceCompareOnce({ retry }: { retry: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null), over = useRef<HTMLCanvasElement>(null), stage = useRef<DiceStage | null>(null), drag = useRef<{ x: number; y: number } | null>(null);
-  const [side, setSide] = useState<Side>("both"), [id, setId] = useState<string>("gold"), [view, setView] = useState<DiceView>("close"), [busy, setBusy] = useState(true), [err, setErr] = useState<string | null>(null), [run, setRun] = useState(0);
+  const [side, setSide] = useState<Side>("both"), [id, setId] = useState<string>("gold"), [level, setLevel] = useState(1), [view, setView] = useState<DiceView>("close"), [busy, setBusy] = useState(true), [err, setErr] = useState<string | null>(null), [run, setRun] = useState(0);
+  const lv = Math.min(level, itemById("dice." + id)?.maxLevel ?? 1);
   const at = view === "land" && !LANDS.has(id) ? "close" : view;
   useEffect(() => {
     let off = false; const el = canvas.current!;
@@ -32,15 +37,21 @@ function DiceCompareOnce({ retry }: { retry: () => void }) {
   }, []);
   useEffect(() => {
     const s = stage.current, it = itemById("dice." + id); if (!s || !it) return; let off = false; setBusy(true);
-    s.show(id, lookAt(it, 1).dice!).then(() => { if (!off) setBusy(false); }).catch((e) => { if (!off) setErr(String(e?.message ?? e)); });
+    s.show(id, lookAt(it, lv).dice!, lv).then(() => { if (!off) setBusy(false); }).catch((e) => { if (!off) setErr(String(e?.message ?? e)); });
     return () => { off = true; };
-  }, [id, run]);
+  }, [id, lv, run]);
   useEffect(() => { const s = stage.current; if (s) { s.view = at; s.only = side === "both" ? null : side === "current" ? 0 : 1; s.replay(); } }, [at, side, run]);
   const move = (e: RPointer) => { const s = stage.current, d = drag.current; if (!s || !d) return; s.auto = false; s.spin.y += (e.clientX - d.x) * 0.01; s.spin.x += (e.clientY - d.y) * 0.01; drag.current = { x: e.clientX, y: e.clientY }; };
+  const step = (n: number) => { const all = ORDER.flatMap(([, ds]) => ds); setId(all[(all.indexOf(id) + n + all.length) % all.length]); };
   if (err) return <CraneFail title="주사위 비교를 시작하지 못했어요" message={err} onRetry={retry} />;
   return (
     <>
-      <div className="line-buttons" role="group" aria-label="주사위">{DICE.map((d) => <button key={d} type="button" data-die={d} aria-pressed={d === id} onClick={() => setId(d)}>{nameOf("dice." + d)}</button>)}</div>
+      <div className="row chips" role="group" aria-label="주사위 고르기">
+        <button type="button" aria-label="이전 주사위" data-step="-1" onClick={() => step(-1)}>‹</button>
+        <select aria-label="주사위" data-pick value={id} onChange={(e) => setId(e.target.value)}>{ORDER.map(([t, ds]) => <optgroup key={t} label={tierLabel(t)}>{ds.map((d) => <option key={d} value={d}>{nameOf("dice." + d)}</option>)}</optgroup>)}</select>
+        <button type="button" aria-label="다음 주사위" data-step="1" onClick={() => step(1)}>›</button>
+        <span className="gfxm-gap" />{[1, 2, 3].slice(0, itemById("dice." + id)?.maxLevel ?? 1).map((l) => <button key={l} type="button" data-dlevel={l} aria-pressed={lv === l} onClick={() => setLevel(l)}>Lv.{l}</button>)}
+      </div>
       <div className="row chips" role="group" aria-label="시점">{VIEWS.map((v) => <button key={v.id} type="button" data-dview={v.id} aria-pressed={at === v.id} disabled={v.id === "land" && !LANDS.has(id)} onClick={() => setView(v.id)}>{v.label}</button>)}<span className="gfxm-gap" />{SIDES.map((v) => <button key={v.id} type="button" data-side={v.id} aria-pressed={side === v.id} onClick={() => setSide(v.id)}>{v.label}</button>)}</div>
       <div className="gfxm-dice" data-testid="gfxm-dice" data-ready={busy ? undefined : ""} data-view={at} data-only={side}
         onPointerDown={(e) => { if (at !== "close") return; e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY }; }} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>

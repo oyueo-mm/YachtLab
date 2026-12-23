@@ -1,6 +1,6 @@
 """프로필 장식: 이모지 글자 대신 입체 메달. 테두리(금속), 칠보 바닥, 튀어나온 장식 세 겹이 한 빛(왼쪽 위)을 받는다.
 사용: python medals.py <이름|all> <출력 폴더> <샘플> <해상도>
-이름: star crown planet wave flame snowflake crystal golden_die"""
+이름: star crown planet wave flame snowflake crystal golden_die cat dog panda fox blossom clover moon alien"""
 import math, os, random, sys
 import numpy as np
 from PIL import Image, ImageDraw
@@ -298,7 +298,187 @@ def golden_die():
     e.location, e.rotation_euler = V(0, 0, 0.5), (math.radians(24), 0, math.radians(-32))
 
 
-ALL = dict(star=star, crown=crown, planet=planet, wave=wave, flame=flame, snowflake=snowflake, crystal=crystal, golden_die=golden_die)
+# ---------------------------------------------------------------- 동물: 눈·코 재질과 크기를 함께 써서 한 식구로 보이게 한다
+def head(fur, w=0.52, h=0.46, y=-0.06, d=0.36):
+    return ball(0.5, (0, y, 0.2), fur, (w * 2, h * 2, d * 2), 96)
+
+
+def felt(n, c):
+    return principled(n, c, 0.62, sss=0.12, sheen=0.35)
+
+
+def eyes(x=0.2, y=0.0, z=0.52, r=0.072):
+    b = principled("eye", "#1a1012", 0.08, coat=1)
+    w = emissive("spark", "#ffffff", 1.4)
+    for s in (-1, 1):
+        ball(r, (s * x, y, z), b, (0.86, 1.1, 0.5), 32)
+        ball(r * 0.3, (s * x - r * 0.28, y + r * 0.42, z + r * 0.46), w, seg=12)
+
+
+def ear(pts, fur, inner, s, z=0.1):
+    puff([(s * x, y) for x, y in spline(pts)][:: s], fur, 0.13, 0.13, z)
+    cx, cy = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+    puff([(s * (cx + (x - cx) * 0.55), cy + (y - cy) * 0.55 - 0.02) for x, y in spline(pts)][:: s], inner, 0.05, 0.06, z + 0.13)
+
+
+def nose(y, c, z=0.6, r=0.05):
+    ball(r, (0, y, z), principled("nose", c, 0.15, coat=1), (1.35, 0.9, 0.7), 24)
+
+
+def smile(y, z, w=0.09):
+    m = principled("mouth", "#3a1c1a", 0.5)
+    for s in (-1, 1):
+        for i in range(12):
+            a = math.pi * i / 11
+            ball(0.014, (s * w * (1 - math.cos(a)) / 2, y - w * 0.55 * math.sin(a), z - 0.02 * (i / 11)), m, seg=10)
+
+
+def muzzle(c, y, w=0.24, h=0.17, z=0.44, d=0.13):
+    ball(0.5, (0, y, z), c, (w * 2, h * 2, d * 2), 64)
+
+
+def blush(c="#ff9a94", x=0.34, y=-0.17, z=0.44):
+    m = principled("blush", c, 0.7, alpha=0.75)
+    for s in (-1, 1):
+        ball(0.07, (s * x, y, z), m, (1.15, 0.7, 0.4), 24).rotation_euler = (0, 0, 0)
+
+
+def cat():
+    base(silver(), "#ffb25e", "#c4571e")
+    f, i = felt("fur", "#fff4e4"), felt("in", "#f79a9a")
+    for s in (-1, 1):
+        ear([(0.12, 0.22), (0.38, 0.62, 1), (0.52, 0.12)], f, i, s)
+    head(f)
+    o = felt("patch", "#e58b3c")
+    for x, w in ((-0.09, 0.03), (0, 0.035), (0.09, 0.03)):
+        ball(0.5, (x, 0.29, 0.40), o, (w * 2, 0.22 if x else 0.3, 0.14), 24)
+    eyes(0.21, -0.02)
+    muzzle(f, -0.2, 0.17, 0.11)
+    nose(-0.13, "#f07f86", 0.57, 0.036)
+    smile(-0.18, 0.575)
+    blush()
+    wh = principled("wh", "#8a6a58", 0.6)
+    for s in (-1, 1):
+        for k in (-0.05, 0.03):
+            rod((s * 0.3, -0.17 + k, 0.5), (s * 0.62, -0.17 + k * 2.6, 0.42), 0.008, wh, 0.004)
+
+
+def dog():
+    base(silver(), "#7fd0ff", "#1f6fb8")
+    f, d, w = felt("fur", "#d99a5b"), felt("dark", "#7a4526"), felt("white", "#fff3e2")
+    head(f, 0.48, 0.48)
+    for s in (-1, 1):
+        puff([(s * x, y) for x, y in spline([(0.2, 0.38), (0.44, 0.36), (0.62, 0.02), (0.58, -0.32), (0.44, -0.3), (0.36, 0.04)])][:: s], d, 0.17, 0.13, 0.36)
+    ball(0.5, (0, 0.18, 0.42), w, (0.17, 0.52, 0.27), 48)
+    eyes(0.19, 0.03)
+    muzzle(w, -0.2, 0.23, 0.17, 0.46, 0.17)
+    nose(-0.1, "#2a1614", 0.64, 0.062)
+    smile(-0.18, 0.635, 0.1)
+    puff(spline([(-0.06, -0.24), (0.06, -0.24), (0.055, -0.37), (0, -0.41), (-0.055, -0.37)]), principled("tongue", "#f2707a", 0.3, coat=0.6), 0.04, 0.05, 0.6)
+
+
+def panda():
+    base(silver(), "#8fdc8a", "#23743f")
+    f, b = felt("fur", "#fbfaf6"), felt("black", "#26232b")
+    for s in (-1, 1):
+        ball(0.175, (s * 0.40, 0.36, 0.14), b, (1, 1, 0.7), 48)
+    head(f, 0.54, 0.47)
+    for s in (-1, 1):
+        o = ball(0.5, (s * 0.215, -0.02, 0.45), b, (0.25, 0.33, 0.16), 48)
+        o.rotation_euler = (0, s * 0.5, 0)
+    eyes(0.2, 0.0, 0.535, 0.058)
+    muzzle(f, -0.21, 0.16, 0.12)
+    nose(-0.155, "#26232b", 0.585, 0.05)
+    smile(-0.2, 0.575, 0.075)
+    blush("#ffb0a8", 0.4, -0.2, 0.40)
+
+
+def fox():
+    base(silver(), "#4fb39a", "#12463f")
+    f, w, d = felt("fur", "#ee7426"), felt("white", "#fff4e6"), felt("dark", "#3a2230")
+    for s in (-1, 1):
+        ear([(0.12, 0.2), (0.42, 0.68, 1), (0.54, 0.08)], f, d, s)
+    puff(spline([(0, 0.4), (0.34, 0.32), (0.62, 0.02), (0.52, -0.2), (0.24, -0.4), (0, -0.56), (-0.24, -0.4), (-0.52, -0.2), (-0.62, 0.02), (-0.34, 0.32)]), f, 0.42, 0.5, 0.12)
+    for s in (-1, 1):
+        puff([(s * x, y) for x, y in spline([(0.04, -0.12), (0.2, -0.04), (0.42, -0.02), (0.6, 0.0, 1), (0.5, -0.2), (0.24, -0.39), (0.03, -0.52)])][:: s], w, 0.17, 0.2, 0.36)
+    eyes(0.21, 0.04, 0.53, 0.064)
+    ball(0.5, (0, -0.24, 0.50), f, (0.17, 0.42, 0.2), 48)
+    nose(-0.42, "#2a1614", 0.58, 0.062)
+
+
+def blossom():
+    base(principled("rim", "#ffb7cf", 0.24, 1.0, wear=0.06), "#8fd3ff", "#3f7fd0")
+    for i in range(5):
+        a = TAU * i / 5
+        c, s = math.cos(a), math.sin(a)
+        pts = spline([(0, 0.08), (0.17, 0.2), (0.27, 0.42), (0.2, 0.62), (0.07, 0.66, 1), (0, 0.58, 1), (-0.07, 0.66, 1), (-0.2, 0.62), (-0.27, 0.42), (-0.17, 0.2)])
+        m, t, b = _mat_of("petal")
+        tc, ln, rp = t.nodes.new("ShaderNodeTexCoord"), t.nodes.new("ShaderNodeVectorMath"), t.nodes.new("ShaderNodeValToRGB")
+        ln.operation = "LENGTH"
+        rp.color_ramp.elements[0].position, rp.color_ramp.elements[0].color = 0.12, srgb("#f0578f")
+        rp.color_ramp.elements[1].position, rp.color_ramp.elements[1].color = 0.62, srgb("#ffe0ea")
+        t.links.new(tc.outputs["Object"], ln.inputs[0]); t.links.new(ln.outputs["Value"], rp.inputs[0]); t.links.new(rp.outputs[0], b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value, b.inputs["Coat Weight"].default_value = 0.4, 0.4
+        puff([(x * c + y * s, -x * s + y * c) for x, y in pts], m, 0.12, 0.2, 0.12 + 0.012 * i)
+    y = principled("sta", "#ffd23c", 0.3, coat=1)
+    for i in range(10):
+        a = TAU * (i + 0.5) / 10
+        r = 0.2 if i % 2 else 0.14
+        rod((0, 0, 0.22), (r * math.sin(a), r * math.cos(a), 0.3), 0.009, principled("fil", "#ffe6ef", 0.5), 0.007)
+        ball(0.03, (r * math.sin(a), r * math.cos(a), 0.31), y, seg=16)
+    ball(0.06, (0, 0, 0.25), y, seg=24)
+
+
+def clover():
+    base(gold("rim", "#ffa92e"), "#fff0b8", "#e6b23c")
+    g, l = principled("leaf", "#2fa84a", 0.3, coat=1, sss=0.1), principled("vein", "#9be58a", 0.35, coat=0.6)
+    stem = [bez2(((0, -0.02), (0.02, -0.25), (0.06, -0.45), (0.24, -0.66)), i / 24) for i in range(25)]
+    for i, (x, y) in enumerate(stem):
+        ball(0.04 + 0.012 * i / 24, (x, y, 0.12), g, seg=16)
+    for i in range(4):
+        a = TAU * i / 4 + math.pi / 4
+        c, s = math.cos(a), math.sin(a)
+        rot = lambda q: [(x * c + y * s, -x * s + y * c) for x, y in q]
+        puff(rot(spline([(0, 0.02, 1), (0.23, 0.2), (0.33, 0.42), (0.2, 0.6), (0, 0.5, 1), (-0.2, 0.6), (-0.33, 0.42), (-0.23, 0.2)])), g, 0.17, 0.19, 0.12)
+        for k in (-1, 1):
+            puff(rot(spline([(k * 0.02, 0.1), (k * 0.10, 0.2), (k * 0.17, 0.42), (k * 0.09, 0.32)])[::k]), l, 0.03, 0.04, 0.262)
+
+
+def moon():
+    base(silver(), "#2f4ba8", "#0a1034")
+    m, t, b = _mat_of("moon")
+    nz = t.nodes.new("ShaderNodeTexVoronoi")
+    nz.feature, nz.inputs["Scale"].default_value = "SMOOTH_F1", 4.2
+    bp = t.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.5, 0.05
+    tc = t.nodes.new("ShaderNodeTexCoord")
+    t.links.new(tc.outputs["Object"], nz.inputs["Vector"]); t.links.new(nz.outputs["Distance"], bp.inputs["Height"]); t.links.new(bp.outputs[0], b.inputs["Normal"])
+    b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = srgb("#ffc648"), 0.42
+    b.inputs["Emission Color"].default_value, b.inputs["Emission Strength"].default_value = srgb("#ffae2e"), 0.3
+    A = [(0.56 * math.cos(a) - 0.06, 0.56 * math.sin(a)) for a in (math.radians(56 + 248 * i / 60) for i in range(61))]
+    B = [(0.47 * math.cos(a) + 0.18, 0.47 * math.sin(a)) for a in (math.radians(279 - 198 * i / 50) for i in range(51))]
+    puff(A + B, m, 0.2, 0.2, 0.12)
+    for x, y, s in ((0.34, 0.24, 0.09), (0.5, -0.12, 0.05), (0.22, -0.12, 0.06)):
+        shape([(x + px, y + py) for px, py in ring_pts(5, s * 1.25, s * 0.62)], gold("st", "#ffd873"), 0.02, 0.02, 0.12)
+
+
+def alien():
+    base(principled("rim", "#ff5fd2", 0.2, 1.0, wear=0.05), "#2b2470", "#0b0722", "stud", principled("neon", "#7dfff0", 0.1, emit="#3ff5e0", emit_strength=1.3))
+    f = principled("skin", "#8f5bff", 0.28, coat=1, sss=0.2)
+    ball(0.5, (0, 0.02, 0.22), f, (0.98, 0.84, 0.72), 96)
+    for i, x in enumerate((-0.33, -0.11, 0.11, 0.33)):
+        ball(0.5, (x, -0.42 + 0.05 * (i in (0, 3)), 0.24), f, (0.2, 0.4, 0.26), 48)
+    for s in (-1, 1):
+        rod((s * 0.2, 0.36, 0.24), (s * 0.36, 0.62, 0.28), 0.035, f, 0.028)
+        ball(0.075, (s * 0.37, 0.64, 0.29), principled("bulb", "#7dfff0", 0.1, coat=1, emit="#3ff5e0", emit_strength=1.2), seg=32)
+        ball(0.5, (s * 0.2, 0.04, 0.52), principled("ew", "#ffffff", 0.12, coat=1), (0.27, 0.33, 0.14), 48)
+        ball(0.5, (s * 0.18, 0.02, 0.585), principled("ep", "#1b1030", 0.06, coat=1), (0.14, 0.19, 0.06), 32)
+        ball(0.02, (s * 0.18 - 0.025, 0.07, 0.62), emissive("sp", "#ffffff", 1.4), seg=12)
+    smile(-0.19, 0.57, 0.1)
+    blush("#ff7fd6", 0.37, -0.12, 0.44)
+
+
+ALL = dict(cat=cat, dog=dog, panda=panda, fox=fox, blossom=blossom, clover=clover, moon=moon, alien=alien, star=star, crown=crown, planet=planet, wave=wave, flame=flame, snowflake=snowflake, crystal=crystal, golden_die=golden_die)
 
 
 def shoot(name, out, samples, res):

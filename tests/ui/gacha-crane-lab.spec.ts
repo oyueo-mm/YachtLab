@@ -180,14 +180,20 @@ fullOnly("10연 C: 캡슐을 하나 눌러 열면 그 상품만 단독 공개되
 });
 
 test("새 그래픽 비교: 주사위와 이모티콘의 현재·후보가 나란히 뜨고 넘치지 않는다", async ({ page }) => {
+  const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e))); page.on("console", (m) => { if (m.type() === "error" && /shader|WebGL/i.test(m.text())) errors.push(m.text()); });
   const lab = page.getByTestId("gfxm-lab");
   await expect(lab.locator("canvas")).toHaveCount(0); // nothing loads before a press
   await tap(lab.getByRole("button", { name: "주사위" }));
   await expect(lab.locator("[data-ready]")).toBeVisible({ timeout: 90000 });
+  await lab.locator("[data-pick]").selectOption("aurora"); // another die at its top level: its shader compiles and the stage comes back
+  await tap(lab.locator('[data-dlevel="3"]'));
+  await expect(lab.locator('[data-dlevel="3"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(lab.locator("[data-ready]")).toBeVisible({ timeout: 90000 });
+  expect(errors).toEqual([]);
   await tap(lab.getByRole("button", { name: "이모티콘" }));
   await expect(lab.getByTestId("gfxm-emotes").locator("figure")).toHaveCount(2);
   await tap(lab.getByRole("button", { name: "프로필 장식" }));
-  await expect(lab.getByTestId("gfxm-medals").locator("figure")).toHaveCount(8);
+  await expect(lab.getByTestId("gfxm-medals").locator("figure")).toHaveCount(16);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|shop/.test(u))).toEqual([]);
 });
