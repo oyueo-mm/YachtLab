@@ -13,9 +13,10 @@
     829,
     832,
     834,
-    837
+    837,
+    856
   ],
-  "last_success_step": "최종 B안을 이용자 화면 전체에 적용(D-1684), 후보 코드와 뺀 문구 삭제",
+  "last_success_step": "최종 B안 이용자 화면 적용 PR #856 병합·배포(04c881d1), 라이브 빌드·화면 확인",
   "tests": [
     {
       "name": "vitest 전체, 영향 Playwright(desktop·mobile) 로컬",
@@ -24,9 +25,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "채택 PR 독립 검증·병합·배포",
-    "배포 뒤 기술 확인",
-    "실기기 프레임·복합 장착 성능(에뮬레이션만 측정)"
+    "실기기 프레임·복합 장착 성능(에뮬레이션만 측정)",
+    "테마 추천 표시(#825)"
   ],
   "decisions": [
     {
@@ -83,7 +83,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-23T10:00:00Z",
+  "updated_at": "2026-12-23T12:46:23Z",
   "next_steps": [
     "독립 검증 요청",
     "병합·배포 뒤 라이브 빌드 확인"
