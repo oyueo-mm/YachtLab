@@ -28,6 +28,7 @@ import { teamsOf, withTeamTitle } from "../design/team";
 /** DESIGN-REVIEW-1: result layout of candidate C, only on a comparison page of the admin lab. */
 const ResultC = designOn("c-result") ? lazy(() => import("../design/c/ResultC")) : null;
 const TeamResult = designOn("result") ? lazy(() => import("../design/TeamResult")) : null;
+const LeadChart = designOn("result") ? lazy(() => import("../design/LeadChart")) : null;
 const TEAM_TITLE = designOn("result") || designOn("c-result");
 type Analyzer = ComponentType<{ match: ReviewMatch | MultiReviewMatch; onStats: (stats: ReviewStats) => void }>;
 import "./match-result-a3.css";
@@ -193,6 +194,9 @@ export function MatchResultPanel({ input, actions, avatars = {}, sound = "accent
     }
   }, [opened, visible]);
 
+  const standings = TeamResult && teamsOf(summary.standings) ? <Suspense fallback={null}><TeamResult summary={summary} stats={stats} order={input.seats.map((seat) => seat.id)} /></Suspense> :
+    <Standings summary={summary} avatars={avatars} animate={opened && level !== "none"} solo={input.seats.length === 1} stats={stats} order={input.seats.map((seat) => seat.id)} />;
+
   return <>
     {shown && <button ref={trigger} type="button" className="secondary a3-result-reopen" onClick={() => setOpened(true)}>
       <Trophy size={16} aria-hidden="true" /> {invitation ? tr("경기 결과 · 재대결 요청") : tr("경기 결과")}
@@ -206,8 +210,7 @@ export function MatchResultPanel({ input, actions, avatars = {}, sound = "accent
         {wantAnalysis && Analyzer && reviewSource && typeof reviewSource !== "string" && <Analyzer match={reviewSource} onStats={setAnalysed} />}
         {ResultC ? <Suspense fallback={null}><ResultC id={id} input={input} summary={summary} stats={stats} animate={opened && level !== "none"} rewards={<Rewards view={rewards} />} actions={<ReviewActions actions={actions} input={input} stats={stats} />} /></Suspense> : <>
         <ResultHeader id={id} summary={summary} />
-        {TeamResult && teamsOf(summary.standings) ? <Suspense fallback={null}><TeamResult summary={summary} stats={stats} order={input.seats.map((seat) => seat.id)} /></Suspense> :
-        <Standings summary={summary} avatars={avatars} animate={opened && level !== "none"} solo={input.seats.length === 1} stats={stats} order={input.seats.map((seat) => seat.id)} />}
+        {LeadChart ? <div className="a3-scores">{standings}<Suspense fallback={null}><LeadChart input={input} summary={summary} /></Suspense></div> : standings}
         <Meta summary={summary} />
         {summary.highlights.length > 0 && (
           <ul className="a3-highlights" aria-label={tr("경기 하이라이트")}>

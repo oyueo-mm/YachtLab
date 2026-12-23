@@ -46,15 +46,17 @@ test("design comparison: both sides open, isolated from this browser's data and 
   await page.goto("#cosmetics-lab");
   await page.evaluate(() => localStorage.setItem("yachtlab.probe", "mine"));
   await page.getByRole("button", { name: "비교 화면 열기" }).click();
-  // a phone shows one design at its true size and changes it with the buttons; a wide screen shows all three side by side
+  // a phone shows one design at its true size and changes it with the buttons; a wide screen shows them side by side
   const phone = page.viewportSize()!.width <= 760;
   const show = async (name: string) => { if (phone) await page.getByRole("button", { name, exact: true }).click(); };
   await show("A 운영");
   await expect(page.frameLocator('iframe[title="홈 A 운영"]').locator(".lobby-e")).toBeVisible();
-  await show("C 재설계");
-  await expect(page.frameLocator('iframe[title="홈 C 재설계"]').locator(".home-c")).toBeVisible();
-  await show("B 개선");
-  const next = page.frameLocator('iframe[title="홈 B 개선"]');
+  // the dropped redesign stays for reference and opens only when asked for
+  await expect(page.locator('iframe[title="홈 C안 (참고)"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "C안 (참고)", exact: true }).click();
+  await expect(page.frameLocator('iframe[title="홈 C안 (참고)"]').locator(".home-c")).toBeVisible();
+  await show("최종 B안");
+  const next = page.frameLocator('iframe[title="홈 최종 B안"]');
   await expect(next.locator(".home-next")).toBeVisible();
   const frame = page.frames().find((f) => f.url().includes("design=home"))!;
   expect(await frame.evaluate(async () => {
@@ -69,6 +71,21 @@ test("design comparison: both sides open, isolated from this browser's data and 
   expect(await page.evaluate(() => [document.documentElement.dataset.design ?? null, localStorage.getItem("yachtlab.probe"), localStorage.getItem("yachtlab.session.v1")])).toEqual([null, "mine", null]);
   expect(outside).toEqual([]);
 });
+
+for (const [name, width, height] of [["phone", 390, 844], ["landscape", 844, 390]] as const) {
+  test(`a board theme names its recommended candidate and every choice can be pressed: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("#cosmetics-lab");
+    await page.getByRole("button", { name: "비교 화면 열기" }).click();
+    const bar = page.locator(".dc-bar");
+    await bar.getByLabel("비교할 화면").selectOption("theme:volcano");
+    await expect(bar.locator(".dc-advice")).toContainText("추천 후보 B1");
+    await bar.getByRole("button", { name: "후보 B1 · 추천" }).click();
+    await expect(page.locator('iframe[title="화산 후보 B1 · 추천"]')).toBeVisible();
+    await bar.getByRole("button", { name: "비교 닫기" }).click();
+    await expect(page.locator(".design-compare")).toHaveCount(0);
+  });
+}
 
 for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 568], ["landscape", 844, 390], ["pc", 1366, 768]] as const) {
   test(`design candidates fit the screen: ${name}`, async ({ page }) => {
@@ -118,6 +135,98 @@ for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 5
     }
   });
 }
+
+const FINAL = "home,table,result,shop,pages,room,review,notices,settings,tutorial", OFFLINE = "&online-server=http%3A%2F%2F127.0.0.1%3A9";
+
+for (const [name, width, height] of [["phone", 390, 844], ["landscape", 844, 390], ["laptop", 1366, 650]] as const) {
+  test(`final B: every way to play is in the first view of the home and no notice lies on a control: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(`?design=${FINAL}${OFFLINE}&scene=notices#home`);
+    const picker = page.getByRole("navigation", { name: "보여 줄 알림" });
+    await page.addStyleTag({ content: ".notice-picker { opacity: 0; pointer-events: none; }" });
+    await expect(page.locator(".hn-mode")).toHaveCount(4);
+    for (const [notice, root] of [["새 버전", ".update-notice"], ["빠른 대전", ".mm-match-bar"], ["친구 초대", ".invite-toast"], ["경기 보상", ".match-rewards"], ["통계 동의", ".stats-consent"], ["짧은 알림", ".ui-toast"]] as const) {
+      await picker.getByRole("button", { name: notice, exact: true }).dispatchEvent("click");
+      await expect(page.locator(root)).toBeVisible();
+      const top = (await page.locator(root).boundingBox())!.y;
+      for (const act of [page.locator(".lobby-quick-button"), ...(await page.locator(".hn-mode").all())]) {
+        const box = (await act.boundingBox())!;
+        expect(box.y + box.height, notice).toBeLessThanOrEqual(top);
+      }
+    }
+    // during a game the short ones are read in the header band, off the table and off the header's own buttons
+    for (const [notice, root] of [["상대 연결 끊김", ".online-banner"], ["0점 기록", ".a3-zero-toast"]] as const) {
+      await picker.getByRole("button", { name: notice, exact: true }).dispatchEvent("click");
+      const box = (await page.locator(root).boundingBox())!;
+      const header = (await page.locator(".shell-top").boundingBox())!;
+      expect(box.y + box.height, notice).toBeLessThanOrEqual(header.y + header.height + 3);
+      for (const act of await page.locator(".shell-top button:visible").all()) {
+        const b = (await act.boundingBox())!;
+        expect(Math.min(b.x + b.width, box.x + box.width) - Math.max(b.x, box.x), `${notice} ${await act.getAttribute("aria-label")}`).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+}
+
+test("final B: the lead graph of a result reads any round, for two players and for teams", async ({ page }) => {
+  for (const [scene, last] of [["comeback", "+33"], ["team", "+163"]] as const) {
+    await page.goto(`?design=${FINAL}${OFFLINE}&scene=${scene}#home`);
+    const chart = page.locator(".lead-chart");
+    await expect(chart.locator("output")).toHaveText(`12라운드 ${last}`);
+    const plot = chart.locator(".lead-plot"), box = (await plot.boundingBox())!;
+    await plot.dispatchEvent("pointerdown", { clientX: box.x + 1, clientY: box.y + 5 });
+    await expect(chart.locator("output")).toContainText("1라운드");
+  }
+  await page.goto(`?design=${FINAL}${OFFLINE}&scene=solo#home`);
+  await expect(page.locator(".a3-score").first()).toBeVisible();
+  await expect(page.locator(".lead-chart")).toHaveCount(0);
+});
+
+test("final B: with three or four players everybody has a line that ends at their own name and gap", async ({ page }) => {
+  for (const [scene, end] of [["three", { Marina: "1위", Captain: "-31", Skipper: "-113" }], ["four", { Harbor: "1위", Captain: "-19", Marina: "-50", Skipper: "-132" }]] as const) {
+    await page.goto(`?design=${FINAL}${OFFLINE}&scene=${scene}#home`);
+    const chart = page.locator(".lead-chart"), names = chart.locator(".gap-names span");
+    await expect(names).toHaveText(Object.entries(end).map(([name, gap]) => name + gap));
+    await expect(chart.locator("polyline")).toHaveCount(Object.keys(end).length);
+    const boxes = await names.evaluateAll((all) => all.map((n) => { const b = n.getBoundingClientRect(); return [b.top, b.bottom]; }));
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i][0], `${scene}: names ${i - 1} and ${i}`).toBeGreaterThanOrEqual(boxes[i - 1][1] - 1);
+    expect(new Set(await names.evaluateAll((all) => all.map((n) => getComputedStyle(n, "::before").backgroundColor))).size).toBe(boxes.length);
+    const plot = chart.locator(".lead-plot"), box = (await plot.boundingBox())!;
+    await plot.dispatchEvent("pointerdown", { clientX: box.x + 1, clientY: box.y + 5 });
+    await expect(chart.locator("output")).toHaveText("1라운드");
+  }
+  // A bigger room: this player, though last, and the three best of the others.
+  await page.goto(`?design=${FINAL}${OFFLINE}&scene=six#home`);
+  await expect(page.locator(".gap-names em")).toHaveText(["Harbor", "Pilot", "Marina", "Captain"]);
+  await expect(page.locator(".gaps polyline")).toHaveCount(4);
+});
+
+test("final B: a phone shows every shop category at once, each one a finger wide", async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto(`?design=${FINAL}${OFFLINE}#shop`);
+    const tabs = page.locator(".shop-side .cat-nav [role=tab]");
+    await expect(tabs).toHaveCount(10);
+    for (const b of await tabs.evaluateAll((all) => all.map((n) => { const r = n.getBoundingClientRect(); return { left: r.left, right: r.right, w: r.width, h: r.height, cut: n.scrollWidth > n.clientWidth + 1 }; }))) {
+      expect(b.left).toBeGreaterThanOrEqual(0);
+      expect(b.right).toBeLessThanOrEqual(width);
+      expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(44);
+      expect(b.cut).toBe(false);
+    }
+    const pill = (await page.locator(".items-head .hub-tabs").boundingBox())!, last = (await page.locator(".items-head .hub-tabs button").last().boundingBox())!;
+    expect(last.x + last.width).toBeLessThanOrEqual(pill.x + pill.width);
+  }
+});
+
+test("final B: choosing a language in the settings changes the page in place", async ({ page }) => {
+  await page.goto(`?design=${FINAL}${OFFLINE}&scene=settings#home`);
+  await page.locator(".st-tab").nth(3).click();
+  await page.evaluate(() => { (window as { stays?: boolean }).stays = true; });
+  await page.getByRole("radio", { name: "English" }).click();
+  await expect(page.locator(".st-tab").first()).toHaveText("Sound");
+  await expect(page.locator(".hn-mode").first()).toContainText("Friend match");
+  expect(await page.evaluate(() => (window as { stays?: boolean }).stays)).toBe(true);
+});
 
 test("the redesigned review: moving along the match shows the move under the finger", async ({ page }) => {
   await page.goto("?design=c-review&online-server=http%3A%2F%2F127.0.0.1%3A9&scene=review#home");
