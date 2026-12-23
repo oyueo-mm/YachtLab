@@ -144,3 +144,24 @@ for (const [w, h] of [[411, 757], [320, 568]] as const)
       await ctx.close();
     }
   });
+
+test("폰 320×568: 두 명 점수표의 긴 이름이 위아래 머리글에서 두 줄 안에 다 보인다", async ({ browser }, info) => {
+  test.skip(info.project.name !== "mobile", "모바일 프로젝트");
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, baseURL: "http://127.0.0.1:5173/YachtLab/", storageState: returningVisitorState() });
+  const page = await ctx.newPage();
+  try {
+    await page.route(/workers\.dev|\/api\//, (r) => r.abort());
+    await page.goto("#play-setup");
+    await page.getByRole("button", { name: /게임 시작/ }).click();
+    await expect(page.locator(".game-grid .scoreboard .total-row td").first()).toBeVisible();
+    const names = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>(".game-grid .scoreboard :is(thead, .score-half-head) .score-col-name")].map((n) => {
+        n.textContent = "harbor-mm";
+        return { hidden: n.scrollHeight - n.clientHeight, weight: getComputedStyle(n).fontWeight };
+      }));
+    expect(names).toHaveLength(4);
+    for (const n of names) expect(n.hidden, JSON.stringify(n)).toBeLessThanOrEqual(1);
+  } finally {
+    await ctx.close();
+  }
+});
