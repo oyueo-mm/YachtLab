@@ -1,13 +1,15 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "NATURE-WORLD-3",
-  "goal": "오로라·우주·수묵 산수·황금 보물창고·디저트 카페·크리스마스·폭풍 배경을 실시간 3D 공간으로 만들어 연구실에서 비교(운영 유지), 초원·숲·꽃밭의 새 다듬기",
+  "goal": "천국·지옥을 뺀 남은 보드판 26종(오로라·우주·수묵 산수·황금 보물창고·디저트 카페·크리스마스·폭풍, 재질 14종, 해도·네온·네온 시티·아케이드·가산수)의 실시간 3D 배경과 초원·숲·꽃밭의 새 다듬기를 연구실에서 비교(운영 유지)",
   "cycle": "NEXT-UX",
   "track": "ART",
   "status": "review",
   "thread": "보드판 생물 품질 올리기",
   "branch": "claude/project-thread-7nn5gy",
-  "prs": [],
+  "prs": [
+    852
+  ],
   "head": null,
   "last_success_step": "구현, 단위 시험, 연구실 화면 시험, PC·폰 에뮬레이션 측정, 그림만 본 평가",
   "tests": [
@@ -20,7 +22,7 @@
       "result": "pass"
     },
     {
-      "name": "연구실 브라우저 시험(환경 보드 16종, desktop)",
+      "name": "연구실 브라우저 시험(보드 35종, desktop)",
       "result": "pass"
     },
     {
@@ -51,6 +53,11 @@
       "what": "새 다듬기를 같은 PR에 넣음",
       "why": "연구실 전용이고 PR을 따로 열면 병합 큐만 늘어난다. OWNER가 새만 지적해 다른 생물은 바꾸지 않았다",
       "ref": "docs/design/NATURE-CREATURES-3.md"
+    },
+    {
+      "what": "마지막 19종을 #852에 합침(NATURE-WORLD-6 기록을 따로 두지 않음)",
+      "why": "main 충돌로 #852의 재검증이 어차피 필요했고, 병합이 직렬이라 PR 하나를 줄이면 연구실에 더 빨리 오른다",
+      "ref": "D-1731·D-1732"
     }
   ],
   "approvals": [
@@ -60,15 +67,15 @@
     }
   ],
   "next_steps": [
-    "독립 검증 요청",
-    "병합 뒤 재질·작품 보드 PR",
-    "OWNER 선택 반영"
+    "새 head 독립 검증",
+    "OWNER 선택 반영",
+    "채택 전 실기기 측정"
   ],
   "delivery": {
     "priority": "P2",
     "risk": "medium",
     "verification": {
-      "scope": "7개 장면 렌더·자동 전환·성능 예산·운영 번들 불변",
+      "scope": "26개 장면·새 렌더, 자동 전환, 성능 예산, 운영 번들 불변",
       "status": "pending"
     },
     "merge": {
@@ -83,7 +90,7 @@
     "integration": {
       "bundled": false
     },
-    "checkpoint": "남은 보드 사본 /mnt/project-files/creatures-3/world3d/patches/after-847/"
+    "checkpoint": "PR #852"
   },
   "metrics": {
     "owner_questions": 0,
@@ -96,5 +103,5 @@
     "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-23T06:05:00Z"
+  "updated_at": "2026-12-23T09:32:00Z"
 }

@@ -16,8 +16,8 @@ export type World = {
   id: string; creatures?: keyof typeof CREATURE_SETS;
   plants: (w: number, h: number, density: number) => Plant[];
   ground: [Rgb, Rgb, Rgb]; sun: Rgb; sky: Rgb; bounce: Rgb; exposure: number; wind: number; /** how far colours are held back so that the dice lead, 0 … 1 */ calm?: number;
-  /** 0 open field, 1 under trees, 2 deep water, 3 a clear lagoon, 4 beside lava, 5 on ice, 6 in sand, 7 a garden path, 9 on ice under the northern lights, 10 open space, 11 an ink painting, 12 a treasure hoard, 13 a laid table, 14 a knitted blanket at Christmas, 15 a quay in a storm */
-  place: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 10 | 11 | 12 | 13 | 14 | 15; /** what grows on stone and bark */ grow: Rgb; motes: { n: number; c: Rgb; /** petals that turn as they fall, instead of points of light */ petals?: boolean };
+  /** 0 open field, 1 under trees, 2 deep water, 3 a clear lagoon, 4 beside lava, 5 on ice, 6 in sand, 7 a garden path, 9 on ice under the northern lights, 10 open space, 11 an ink painting, 12 a treasure hoard, 13 a laid table, 14 a knitted blanket at Christmas, 15 a quay in a storm, 16 felt and velvet, 17 wood, 18 leather, 19 marble, 20 gold, 21 silver, 22 bronze (see craft.ts), 23 a sea chart, 24 a circuit board, 25 a city at night, 26 a world of blocks, 27 raked sand (see worksglsl.ts) */
+  place: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27; /** what grows on stone and bark */ grow: Rgb; motes: { n: number; c: Rgb; /** petals that turn as they fall, instead of points of light */ petals?: boolean };
 };
 /** Units (about 10 cm) per tray height: a wide, low tray shows a closer look, so that a flower keeps its size next to the dice. A strip (the still table of reduced motion) comes closer still, which keeps the number of plants level. */
 export const unitFor = (A: number) => (6.4 - 1.2 * Math.max(0, Math.min(1, A - 1))) * Math.sqrt(Math.min(1, 3.2 / A));
@@ -75,7 +75,8 @@ export class WorldScene implements NextScene {
     this.lean?.dispose();
     this.lean = new Pingpong(rt.gl, w, h);
     if (this.mark) { this.mark.field?.dispose(); this.mark.field = new Pingpong(rt.gl, w, h); this.mark.field.clear(); this.mark.live = 0; }
-    this.light = worldStats.force ? worldStats.force === "light" : this.light || rt.q.blades < 0.5 || probeCaps().software;
+    // a made thing (cloth, wood, metal) has nothing that bends: one careful picture of it is the whole of it, on every device
+    this.light = worldStats.force ? worldStats.force === "light" : this.world.place >= 16 || this.light || rt.q.blades < 0.5 || probeCaps().software;
     this.unflat(rt.gl);
     // a tray that is still being laid out can be a few pixels high: a field for that shape would be a hundred thousand plants nobody sees
     if (rt.h < 24 || rt.w < 24) { this.cut(rt.gl); this.key = ""; return; }

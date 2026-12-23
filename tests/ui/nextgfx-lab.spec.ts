@@ -95,7 +95,7 @@ test("생물 3차 시안은 자연 보드 5종에서 오류 없이 살아 움직
   expect(problems).toEqual([]);
 });
 
-test("환경 보드 16종은 새 3D 배경으로 바꿔 굴릴 수 있고, 두 그리기 방식 모두 오류가 없으며, 현재 배경으로 돌아온다", async ({ page }, info) => {
+test("보드 35종은 새 3D 배경으로 바꿔 굴릴 수 있고, 두 그리기 방식 모두 오류가 없으며, 현재 배경으로 돌아온다", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "viewport-independent");
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
@@ -107,7 +107,7 @@ test("환경 보드 16종은 새 3D 배경으로 바꿔 굴릴 수 있고, 두 �
   await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
   await tap(lab.getByRole("button", { name: "Lv.3", exact: true }));
   await expect(page.getByTestId("ngx-world")).toHaveCount(1); // the first board is 심해
-  for (const board of ["심해", "숲", "초원", "꽃밭", "바다", "화산", "얼음", "사막", "벚꽃길", "오로라", "우주", "수묵 산수", "황금 보물창고", "디저트 카페 식탁보", "크리스마스", "폭풍"]) {
+  for (const board of ["심해", "숲", "초원", "꽃밭", "바다", "화산", "얼음", "사막", "벚꽃길", "오로라", "우주", "수묵 산수", "황금 보물창고", "디저트 카페 식탁보", "크리스마스", "폭풍", "초록 펠트", "파랑 펠트", "보라 펠트", "빨강 펠트", "모래 펠트", "네이비 벨벳", "오크 나무", "월넛 나무", "갈색 가죽", "검정 가죽", "대리석", "황금", "실버 플레이트", "브론즈 플레이트", "해도", "네온", "네온 시티", "아케이드", "가산수 정원"]) {
     await tap(lab.getByRole("button", { name: board, exact: true }));
     await tap(page.getByTestId("ngx-world-new"));
     await expect(page.getByTestId("ngx-world-stats")).toContainText("가벼움", { timeout: 60000 });

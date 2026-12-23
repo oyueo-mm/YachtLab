@@ -1,3 +1,5 @@
+import { CRAFT } from "./craft";
+import { WORKS } from "./worksglsl";
 import { METAL } from "./metal";
 import { GLSL_COMMON } from "../../gl";
 import { SPLAT_UNIFORMS } from "../../kit";
@@ -197,6 +199,15 @@ void main(){
 #if uWorld == 15
   { vec2 L = vRest.xy - lamp(); vec3 T = vec3(-L, .24 - vRest.z); float dl = dot(L, L) + .02; if (thin > .9) { glow = alb * (5. + sin(uT * 7. + 2. * sin(uT * 3.1))); thin = 0.; } else glow += alb * LAMP * .17 / dl * max(0., dot(n, normalize(T))) * exp(-dl * 3.) + storm(vRest.xy, n.xy, uT) * pow(1. - max(0., dot(n, uV)), 3.) * .5; }
 #endif
+#if uWorld == 25
+  if (vU.w > .38 && vU.w < .46) {                      // a facade or a roof: rows of windows, most of them dark
+    if (n.z < .6) { vec2 w = vec2((vRest.x + vRest.y) * 118., vRest.z * 92.), i = floor(w), f = fract(w), h = hash22(i + floor(vRest.xy * 5.)); float in_ = step(.18, f.x) * step(f.x, .82) * step(.22, f.y) * step(f.y, .80); alb = mix(alb * .55, vec3(.006, .008, .014), in_); glow = in_ * step(.88 - .50 * step(.80, hash11(i.y * 1.7 + floor((vRest.x + vRest.y) * 9.) * 5.1)), h.x) * .8 * (h.y > .80 ? vec3(.10, .62, 1.) : h.y > .68 ? vec3(1., .12, .55) : vec3(1., .56, .20)) * (.35 + .9 * h.y) * .85; }
+    else { vec2 g = vRest.xy * 150.; alb *= .75 + .5 * vnoise(g); }
+  }
+#endif
+#if uWorld >= 16
+  if (thin > .9) { float face = max(0., dot(n, uV)); glow = mix(alb * 1.15, vec3(1.), .62 * pow(face, 3.) * step(vU.w, .35)) * (uWorld == 24 ? 1.7 : 1.5); alb *= .05; thin = 0.; }   // lit glass: white-hot along the middle
+#endif
 #if uWorld == 14
   if (thin > .9) { alb *= .1; glow = vec3(3.6, 1.35, .26) * (1.6 + 1.6 * sin(uT * (.8 + 2. * vnoise(vRest.xy * 3.)) + vRest.x * 40.)); thin = 0.; }                              // fairy lights
 #endif
@@ -210,6 +221,13 @@ precision highp float;
 ${GLSL_COMMON}
 ${LIT}
 ${SKIES}
+#if uWorld >= 12
+${METAL}
+#endif
+#if uWorld >= 16
+${CRAFT}
+${WORKS}
+#endif
 in vec2 vUv; out vec4 o;
 uniform vec3 uG0, uG1, uG2;
 void main(){
@@ -271,6 +289,21 @@ void main(){
   c *= veil(vec2(p.x, p.y / uCt)) / .85;
 #elif uWorld == 14
   { float hot = smoothstep(.62, .9, c.r) * smoothstep(.42, .1, c.b) * smoothstep(.3, .5, c.g); c *= 1. + hot * .30 * sin(uT * (1. + 2. * vnoise(p * 3.)) + p.x * 40.); }
+#elif uWorld == 24 || uWorld == 25 || uWorld == 26
+  { // what glows by itself was marked in the picture: signals run along the copper, cars along the streets, the river glitters
+    float w = 1. - texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).a; vec2 g = vec2(p.x, p.y / uCt);
+#if uWorld == 24
+    float s = fract((g.x + g.y * .8) * 1.5 - uT * .32), s2 = fract((g.x - g.y * .8) * 1.1 + uT * .23 + .4); c += c * w * (1.5 * exp(-s * 9.) + 1.1 * exp(-s2 * 9.) - .22);
+#elif uWorld == 25
+    vec2 m_ = vec2(uA, 1. / uCt), a = (g - m_ * .5) / .30 + .5, f = (fract(a) - .5) * .30, e = .15 - abs(f); bool ax = e.y < e.x; float lane = ax ? f.y : f.x, side = sign(lane), row = floor((ax ? g.y - m_.y * .5 : g.x - m_.x * .5) / .30 + 1.), t = (ax ? g.x : -g.y) * side * 3.2 - uT * .34 * (.7 + .6 * hash11(row + side * 3. + (ax ? 7. : 0.))) + hash11(row * 3. + side); float k = floor(t), z = fract(t); float car = step(.45, hash11(k + row * 9.)) * smoothstep(.0, .012, z - .5) * exp(-(z - .5) * 14.); if (w > .02 && w < .52) c += w * 2. * car * (side > 0. ? vec3(1., .86, .62) : vec3(1., .10, .06)) * .95; else c *= 1. + w * .30 * sin(uT * 1.3);
+#else
+    vec2 i = floor(vec2(g.x * 8. / .052, g.y * 8. / .052)); float tw = step(.93, fract(hash22(vec2(i.x, i.y + floor(uT * 2.))).x + uT * .1)); c += w * tw * vec3(.55, .30, .32) * .8;
+#endif
+  }
+#elif uWorld >= 16
+  { // the light over the table wanders a little, and a slow sheen crosses what is polished
+    float lum = dot(c, vec3(.3, .59, .11)), band = exp(-pow((p.x + p.y * .45 - fract(uT * .045) * (uA + 1.8) + .4) / .20, 2.)); c *= 1. + band * (uWorld == 16 ? .10 : uWorld == 18 ? .16 : .08 + .30 * smoothstep(.25, .8, lum)) + .05 * sin(uT * .5 + p.x * 1.7);
+  }
 #elif uWorld == 12
   { // light travels over polished things: what is bright flares as the band goes by, and glitters where the dice have been
     float lum = dot(c, vec3(.3, .59, .11)), band = exp(-pow((p.x + p.y * .5 - fract(uT * .055) * (uA + 1.6) + .3) / .14, 2.)), st = min(1., length(textureLod(uLean, vUv, 0.).zw) * .10 + length(textureLod(uLean, vUv, 0.).xy) * .6);

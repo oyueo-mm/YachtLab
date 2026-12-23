@@ -195,6 +195,8 @@ export const GROUNDS = `
 #endif
     glow += vec3(1.1, 1.2, 1.3) * snow * smoothstep(.93, .99, hash22(floor(p.xy * 420.)).x) * pow(.5 + .5 * sin((uStill > .5 ? 0. : uT * 1.3) + 40. * hash22(floor(p.xy * 420.) + 7.).x), 8.);
   }
+#elif uWorld >= 16
+  { vec4 made = craft(p, uG0, uG1, uG2); o = vec4(film(made.rgb * uCloud, p), uStill > .5 ? made.a : 1.); return; }
 #elif uWorld == 15
   { // worn quay stones in courses; rain stands in the joints and in the hollow ones
     float e = .003, H[3], id = 0., edge = 0.; vec2 P = p.xy;
