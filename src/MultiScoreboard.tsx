@@ -7,6 +7,7 @@ import { CategoryGuide, CategoryHelp } from "./CategoryHelp";
 import { multiStandings, type MultiGame } from "./multi-engine";
 import { sheetLayout, type SheetLayout } from "./ui/sheet-layout";
 import { Tooltip } from "./ui/Tooltip";
+import { defaultLocalName } from "./setup";
 import "./ui/scoreboard-ui1.css";
 import { tr } from "./i18n/tm";
 
@@ -72,6 +73,9 @@ export function MultiScoreboard({
   const chosen = (index: number, category: Category) =>
     Boolean(select) && index === current && state.rolls > 0 && !state.done && state.cards[index][category] === undefined;
   const rankOf = compact ? new Map(multiStandings(state).map((x) => [x.player, x.rank])) : null;
+  /** A seat still called "플레이어 N" shows "P N" on a phone sheet (its columns are ~42 px wide: the full word broke mid-syllable); the full name stays for the rest. */
+  const headName = (i: number): React.ReactNode =>
+    labels[i] === defaultLocalName(i) ? <><span className="nm-full">{labels[i]}</span><span className="nm-short" aria-hidden="true">{`P${i + 1}`}</span></> : labels[i];
   const turnOf = (i: number) => current === i && !state.done && state.cards.length > 1;
   const cellClass = (i: number) => [i === current && !state.done ? "multi-current-cell" : "", layout.scroll && i === layout.pinned ? "ui1-pinned" : ""].filter(Boolean).join(" ") || undefined;
   return (
@@ -96,7 +100,7 @@ export function MultiScoreboard({
               <th scope="col"><span className="score-head-full">{tr("카테고리")}</span><span className="score-head-half" aria-hidden="true">{tr("상단")}</span><CategoryGuide /></th>
               {indices.map((i) => (
                 <th scope="col" className={[turnOf(i) ? "current" : "", layout.scroll && i === layout.pinned ? "ui1-pinned" : ""].filter(Boolean).join(" ") || undefined} key={i} data-seat={i}>
-                  <Tooltip text={labels[i]} describe={false}><span className="col-name">{labels[i]}</span></Tooltip>
+                  <Tooltip text={labels[i]} describe={false}><span className="col-name">{headName(i)}</span></Tooltip>
                   {rankOf && <span className="col-meta">{rankOf.get(i)}{tr("위")}{turnOf(i) ? <b className="ui1-turn-badge"> {tr("· 차례")}</b> : ""}</span>}
                 </th>
               ))}
@@ -122,7 +126,7 @@ export function MultiScoreboard({
             <tr className="score-half-head" aria-hidden="true">
               <td>{tr("하단")}</td>
               {indices.map((i) => (
-                <td key={i} className={turnOf(i) ? "current" : undefined}><span className="col-name">{labels[i]}</span></td>
+                <td key={i} className={turnOf(i) ? "current" : undefined}><span className="col-name">{headName(i)}</span></td>
               ))}
             </tr>
             <tr className="section-row"><th colSpan={indices.length + 1}>{tr("하단")}</th></tr>
