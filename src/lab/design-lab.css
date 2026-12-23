@@ -12,6 +12,8 @@
 .dc-seg button { background: none; color: #b6bdc5; }
 .dc-seg button[aria-pressed="true"] { background: #fff; color: #16181b; }
 .dc-wear { display: flex; gap: 8px; }
+.dc-advice { flex: 1 0 100%; margin: 0; color: #c9d0d7; font-size: 14px; line-height: 1.45; }
+.dc-advice b { margin-right: 6px; color: #ffd257; }
 .dc-bar :focus-visible { outline: 3px solid #6db3ff; outline-offset: -3px; }
 .dc-close.dc-close { position: absolute; top: 8px; right: 12px; display: grid; place-items: center; width: 40px; padding: 0; }
 
@@ -36,7 +38,8 @@
   .dc-bar :is(select, button) { min-height: 40px; font-size: 13px; }
   .dc-bar button { padding: 0 9px; }
   .dc-sizes { display: none; }
+  .dc-advice { font-size: 13px; }
   .dc-close.dc-close { top: 6px; right: 6px; }
   .dc-bar select { max-width: 112px; padding: 0 22px 0 9px; }
 }
-@media (max-height: 520px) and (orientation: landscape) { .dc-sizes { display: none; } .dc-bar { flex-wrap: nowrap; padding-block: 4px; overflow-x: auto; } .dc-bar .dc-close { position: sticky; right: 0; top: 0; flex: none; } }
+@media (max-height: 520px) and (orientation: landscape) { .dc-sizes { display: none; } .dc-bar { flex-wrap: nowrap; padding: 4px 0 4px 8px; overflow-x: auto; } .dc-bar > * { flex: none; } .dc-bar .dc-close { position: sticky; right: 0; top: 0; flex: none; } }
