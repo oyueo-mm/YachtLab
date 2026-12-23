@@ -6,6 +6,7 @@ import type { MatchController } from "../online/useBackgroundMatch";
 import { anchorPoint, clampPoint, defaultPoint, loadAnchor, saveAnchor, type Point } from "../ui/floating";
 import "../ui/match-popup.css";
 import { tr } from "../i18n/tm";
+import { designOn } from "../design/variant";
 
 const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -17,7 +18,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
  */
 export const MOBILE_MATCH_QUERY = "(max-width: 760px), (orientation: landscape) and (max-height: 520px)";
 function useMobileMatchBar() {
-  const query = () => (typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(MOBILE_MATCH_QUERY) : null);
+  const query = () => (typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(designOn("notices") ? "all" : MOBILE_MATCH_QUERY) : null);
   const [mobile, setMobile] = useState(() => query()?.matches ?? false);
   useEffect(() => {
     const q = query();

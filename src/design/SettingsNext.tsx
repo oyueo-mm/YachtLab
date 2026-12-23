@@ -80,7 +80,7 @@ export default function SettingsNext({ open, onClose, inGame = false }: { open: 
     </> },
     { id: "language", name: t("settings.language.title"), icon: <Globe />, body: () => (
       <div className="st-languages" role="radiogroup" aria-label={t("settings.language.title")}>
-        {SELECTABLE_LOCALES.map((l) => <button key={l} type="button" role="radio" lang={l} aria-checked={l === getLocale()} onClick={() => { if (l !== getLocale()) chooseLocale(l); }}>{LOCALE_NAMES[l]}</button>)}
+        {SELECTABLE_LOCALES.map((l) => <button key={l} type="button" role="radio" lang={l} aria-checked={l === getLocale()} onClick={() => void chooseLocale(l)}>{LOCALE_NAMES[l]}</button>)}
       </div>) },
     // consent: what is sent, the age limit and what switching off deletes stay in full
     { id: "privacy", name: t("shell.privacy"), icon: <ShieldCheck />, body: () => <>

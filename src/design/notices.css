@@ -51,3 +51,51 @@
 [data-design~="notices"]:root:root .a3-zero-toast { padding: 10px 16px; }
 [data-design~="notices"]:root:root .a3-zero-toast[data-tone] { border: 0; }
 [data-design~="notices"]:root:root .a3-zero-toast svg { color: var(--zero-tone); filter: brightness(1.5); }
+
+/*
+ * Place (final B): nothing is covered. Outside a game every notice is in one dock at the bottom edge, the same width everywhere, and the page
+ * ends above it (notice-dock.ts). The home gives the dock its room, so all of it stays in view; a long page scrolls clear of it.
+ */
+[data-design~="notices"]:root:root body > :is(.update-notice, .install-banner, .stats-consent, .invite-toasts, .match-rewards, .mm-match), [data-design~="notices"]:root:root .ui-toasts {
+  inset: auto auto calc(var(--dock, 8px) + env(safe-area-inset-bottom, 0px)) 50%; box-sizing: border-box; width: min(560px, calc(100vw - 16px)); max-width: none; margin: 0; transform: translateX(-50%); animation: none;
+}
+[data-design~="notices"]:root:root .ui-toasts { width: max-content; max-width: calc(100vw - 16px); }
+[data-notice-dock][data-design~="notices"]:root:root .app-shell { box-sizing: border-box; padding-bottom: var(--dock-space); }
+[data-design~="notices"]:root:root .update-notice p { flex: 1; }
+
+/* Low: one or two lines of words with the answer beside them. */
+[data-design~="notices"]:root:root .match-rewards { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; max-height: none; padding: 8px 6px 12px 14px; }
+[data-design~="notices"]:root:root .match-rewards header { display: contents; }
+[data-design~="notices"]:root:root .match-rewards h2 { grid-area: 1 / 1; margin: 0; color: var(--nt-soft); font-size: 13px; font-weight: 600; }
+[data-design~="notices"]:root:root .match-rewards header .icon-button { grid-area: 1 / 2 / span 2; }
+[data-design~="notices"]:root:root .match-reward-wallet { grid-area: 2 / 1; margin: 0 0 6px; }
+[data-design~="notices"]:root:root :is(.match-reward-quests, .match-reward-grants) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 20px; margin: 0; padding-right: 8px; }
+@media (min-width: 560px) {
+  [data-design~="notices"]:root:root .stats-consent { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; padding: 10px 12px 10px 16px; }
+  [data-design~="notices"]:root:root .stats-consent p { margin: 0; }
+  [data-design~="notices"]:root:root .stats-consent-actions { grid-area: 1 / 2 / span 2; }
+}
+@media (max-width: 380px) { [data-design~="notices"]:root:root .match-reward-quests { grid-template-columns: minmax(0, 1fr); } }
+
+/* In a game the table and the sheet need every pixel, so short notices are read in the header, between the logo and the settings. */
+[data-design~="notices"]:root:root .app-shell.shell-game .board-banner.board-banner, [data-design~="notices"]:root:root .shell-game .a3-zero-toast, [data-design~="notices"]:root:root .shell-game .ui-toasts {
+  position: fixed; z-index: 45; inset: calc(var(--shell-top-space) / 2) auto auto calc(max(clamp(12px, 2.2vw, 28px), var(--safe-left, 0px)) + 230px); width: max-content; max-width: calc(100vw - 812px); margin: 0; transform: translateY(-50%); animation: none;
+}
+[data-design~="notices"]:root:root .shell-game :is(.board-banner .online-banner, .a3-zero-toast, .ui-toast) { margin: 0; padding: 5px 12px; font-size: 13px; line-height: 1.3; text-wrap: balance; }
+[data-design~="notices"]:root:root .shell-game .a3-zero-toast span { display: inline-flex; gap: 8px; align-items: baseline; }
+/* Without free room in the header its shortcuts step aside while the notice is up; the menu keeps every one of them. */
+@media (max-width: 1180px) {
+  [data-design~="notices"]:root:root .app-shell.shell-game:has(.online-banner, .a3-zero-toast, .ui-toast) .shell-top-right > :not(.header-settings, :last-child) { visibility: hidden; }
+  [data-design~="notices"]:root:root .app-shell.shell-game .board-banner.board-banner, [data-design~="notices"]:root:root .shell-game .a3-zero-toast, [data-design~="notices"]:root:root .shell-game .ui-toasts { max-width: calc(100vw - 350px); }
+}
+@media (max-width: 760px) {
+  [data-design~="notices"]:root:root .app-shell.shell-game .board-banner.board-banner, [data-design~="notices"]:root:root .shell-game .a3-zero-toast, [data-design~="notices"]:root:root .shell-game .ui-toasts { left: 92px; max-width: calc(100vw - 194px); }
+  [data-design~="notices"]:root:root .shell-game .board-banner .online-banner { padding: 4px 10px; font-size: 11.5px; line-height: 1.25; }
+}
+@media (max-width: 380px) {
+  [data-design~="notices"]:root:root .app-shell.shell-game:has(.online-banner) :is(.wordmark, .shell-top-right > :last-child) { display: none; }
+  [data-design~="notices"]:root:root .app-shell.shell-game .board-banner.board-banner { left: 50px; max-width: calc(100vw - 100px); }
+  [data-design~="notices"]:root:root .shell-game .board-banner .online-banner { padding: 4px 8px; font-size: 11.5px; line-height: 1.25; }
+}
+/* The home closes up a little under a tall notice instead of losing its last rows. */
+@media (max-width: 860px) and (orientation: portrait) { [data-notice-dock="tall"][data-design~="notices"]:root .hn-mode { gap: 4px; padding-block: 9px; } }
