@@ -85,6 +85,13 @@ export class PlantMesh {
     this.vert([at[0], at[1], at[2] + tall], [0, 0, 1], s, 0, 0, seed, tone * 1.1);
     for (let k = 0; k < 3; k++) { const a = turn + k * 2.0944, c = Math.cos(a), d = Math.sin(a); this.vert([at[0] + c * R, at[1] + d * R, at[2]], norm([c, d, 0.5]), s, 1, 0, seed, tone * 0.8); this.idx.push(base, base + 1 + k, base + 1 + ((k + 1) % 3)); }
   }
+  /** Something turned on a lathe: `prof` gives (radius, height) from one end to the other, round `axis` at `at`. */
+  lathe(at: V3, axis: V3, prof: [number, number][], s: Skin, sides = 20, wave: (a: number, i: number) => number = () => 1) {
+    const T = norm(axis), e = norm(cross(T, [0.02, 1, 0.01])), f = cross(T, e), P: V3[][] = prof.map(([R, z], i) => Array.from({ length: sides + 1 }, (_, j) => { const a = ((j % sides) / sides) * Math.PI * 2, k = R * wave(a, i), c = Math.cos(a) * k, d = Math.sin(a) * k; return [at[0] + e[0] * c + f[0] * d + T[0] * z, at[1] + e[1] * c + f[1] * d + T[1] * z, at[2] + e[2] * c + f[2] * d + T[2] * z] as V3; }));
+    this.grid(P, s, (i, j) => [i / (prof.length - 1), j / sides], 1);
+  }
+  /** A flat facet with hard edges: three or four corners. */
+  facet(q: V3[], s: Skin, tone = 0.9 + 0.2 * this.r()) { this.grid([[q[0], q[1]], [q[3] ?? q[2], q[2]]], s, undefined, tone); }
   /** A lump of stone or coral: a closed ball pushed in and out by `bump` (called with the unit direction). */
   lump(R: V3, bump: (d: V3) => number, s: Skin, n = 12, at: V3 = [0, 0, 0]) {
     const P: V3[][] = [];

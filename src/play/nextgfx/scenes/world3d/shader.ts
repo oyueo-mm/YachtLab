@@ -1,3 +1,4 @@
+import { METAL } from "./metal";
 import { GLSL_COMMON } from "../../gl";
 import { SPLAT_UNIFORMS } from "../../kit";
 import { GROUNDS, LAVA, SKIES } from "./grounds";
@@ -154,6 +155,9 @@ precision highp float;
 ${GLSL_COMMON}
 ${LIT}
 ${SKIES}
+#if uWorld >= 12
+${METAL}
+#endif
 in vec3 vN; in vec3 vRest; in vec4 vC; in vec4 vU; in vec3 vTint; in float vStir; out vec4 o;
 void main(){
 #if uWorld == 11
@@ -175,6 +179,16 @@ void main(){
     n = normalize(n + vec3(a - .5, b - .5, 0.) * .9); alb *= .55 + a * .9 * (.6 + b * .8);
     alb = mix(alb, uGrow * (.6 + b), smoothstep(.62, .8, n.z * .75 + a * .45) * .9);
   }
+#if uWorld >= 12
+  if (vU.w > .87) {
+    bool gem = vU.w < .97; float cut = 0., worn = fbm3(vRest.xy * 38. + vRest.z * 60.), R = gem ? .02 : thin > .5 ? .62 + .3 * worn : .10 + .20 * worn;
+    if (!gem && thin > .5) { vec2 q = (vU.xy * 2. - 1.) * 1.12, e = dFdx(q) * -.55 + dFdy(q) * .83; e *= .035 / max(length(e), 1e-4); cut = (struck(q - e) - struck(q + e)) * smoothstep(.5, .1, length(fwidth(q))); alb *= .55 + .45 * smoothstep(.30, .55, worn); }   // tarnish sits in the low places
+    n = normalize(n + (vec3(vnoise(vRest.xy * 60.), vnoise(vRest.xy * 60. + 9.), .5) - .5) * (gem ? 0. : (thin > .5 ? .10 : .03) + .55 * vStir * sin(uT * 9. + vRest.x * 70.)));
+    vec3 r = reflect(-uV, n); float face = max(0., dot(n, uV)), fr = pow(1. - face, 5.), shut = mix(.16, 1., ao) * (.45 + .55 * sun);
+    vec3 c = gem ? alb * (.07 + 2.2 * pow(vnoise(n.xy * 5. + vRest.xy * 34.), 3.) + 1.3 * pow(max(0., dot(refract(-uV, n, .62), -uL)), 8.) * sun + .35 * room(normalize(vec3(-n.xy * 1.6, .7)), .1)) + room(r, .02) * mix(.09, 1., fr) * shut : mix(alb, vec3(1.), fr * .7) * room(r, R) * shut;
+    float h = max(0., dot(n, normalize(uL + uV))); c += (gem ? vec3(1.) : alb * 1.4) * uSunC * sun * (pow(h, 240.) * 2.2 + (gem ? 0. : pow(h, 26.) * .32)); c *= 1. + .75 * cut; o = vec4(film(c * uCloud, vRest), 1.); return;
+  }
+#endif
   vec3 glow = vec3(0.);
   if (uWorld == 2) { glow = alb * thin * (.10 + 1.7 * vStir) * smoothstep(.45, 1., vU.x); thin = 0.; }
   if (uWorld == 4) glow = alb * ember(vRest, n) * ao;
@@ -239,6 +253,11 @@ void main(){
   { // the mist goes on drifting through the picture, over the middle ground only
     float m = fbm3(vec2(p.x * 1.6 - uT * .02, p.y * 4.5)), lie = smoothstep(.44, .70, m) * exp(-pow((p.y - .47) / .14, 2.)) * (1. - .6 * smoothstep(.25, .5, abs(vUv.x - .5))); c = mix(c, vec3(.935, .905, .835), .75 * lie);
     vec2 w = fall(vec2(p.x, p.y), uT); c = mix(c, c * .25 + .75 * wash(vec3(.93, .90, .83), w.y * .55), w.x * (1. - lie));
+  }
+#elif uWorld >= 12
+  { // light travels over polished things: what is bright flares as the band goes by, and glitters where the dice have been
+    float lum = dot(c, vec3(.3, .59, .11)), band = exp(-pow((p.x + p.y * .5 - fract(uT * .055) * (uA + 1.6) + .3) / .14, 2.)), st = min(1., length(textureLod(uLean, vUv, 0.).zw) * .10 + length(textureLod(uLean, vUv, 0.).xy) * .6);
+    vec2 g = floor(p * 90.); float tw = pow(.5 + .5 * sin(uT * (1.5 + 3. * hash22(g).x) + 40. * hash22(g + 5.).x), 12.); c += c * smoothstep(.45, .9, lum) * (.30 * band + .35 * tw * (.3 + st * 2.)); c *= 1. + .22 * st * sin(uT * 9. + p.x * 60. + p.y * 45.);
   }
 #elif uWorld == 10
   { // the clouds of dust breathe in the picture; the near stars pass over them
