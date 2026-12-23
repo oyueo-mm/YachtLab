@@ -60,6 +60,7 @@ import "./design/room.css";
 import "./design/review.css";
 import "./design/notices.css";
 import "./design/settings.css";
+import "./design/long-names.css";
 import { startNoticeDock } from "./design/notice-dock";
 import { captureAttribution, parseTouch } from "./analytics/attribution";
 import { registerVisit } from "./play/tutorial-progress";

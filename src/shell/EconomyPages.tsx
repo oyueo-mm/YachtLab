@@ -1313,7 +1313,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
             </div>
             <div className="inv-panels">
               <section className="inv-presets" aria-labelledby="inv-presets-title">
-                <h2 id="inv-presets-title">{tr("장착 프리셋")}</h2>
+                <h2 id="inv-presets-title">{tr("장착 프리셋")} <small>{tr("이 기기에 저장돼요")}</small></h2>
                 {presets.length > 0 && (
                   <ul className="preset-list">
                     {presets.map((p) => {

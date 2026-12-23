@@ -207,7 +207,6 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
             <Reward coins={bonus.coins} gems={bonus.gems} />
             <span className="quest-bonus-state">{bonusPaid ? <><Check size={13} aria-hidden="true" /> {tr("받음")}</> : tr("{p0}개 남음", { p0: Math.max(0, bonusAt - done) })}</span>
           </div>
-          <p className="quest-reset">{monthly ? t("quest.monthly.resetNote") : tr("{p0} 00:00(한국 시간)에 새 퀘스트로 바뀌어요.", { p0: period === "daily" ? tr("매일") : tr("매주 월요일") })}</p>
         </div>
         {period === "daily" && s.config === ECONOMY.version && <DailyMatchBonus state={s.state} />}
         <ul className="quest-list quest-cards">{list.map((q, i) => card(q, i, period))}</ul>

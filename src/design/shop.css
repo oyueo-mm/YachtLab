@@ -49,8 +49,8 @@
   :root:root:root .items-hub .promo-actions .secondary { display: none; }
   :root .promo-piece-0 { transform: rotate(-6deg) scale(.86); }
   :root :is(.promo-piece-1, .promo-piece-2, .promo-piece-3) { display: none; }
-  :root:root:root .items-hub .promo-controls { right: 8px; bottom: 6px; background: none; }
-  :root:root:root .items-hub .promo-controls > :is(:first-child, .promo-count + .promo-dots + .icon-button) { display: none; } /* a swipe turns the page */
+  :root:root:root .items-hub .promo-controls { right: 4px; bottom: 4px; background: none; }
+  :root:root:root .items-hub .promo-controls .promo-count { min-width: 40px; font-size: 12px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   :root:root:root main.main:has(.hub-shop) { padding-top: 6px; }
@@ -94,3 +94,15 @@
 :root .inventory-page .loadout-slots button { border-color: transparent; border-radius: 15px; background: none; }
 :root .inventory-page .loadout-slots button:is(:hover, [aria-pressed="true"], [aria-current="true"], .active) { border-color: transparent; background: #fff; box-shadow: 0 1px 4px #1710101f; }
 :root .inventory-page .inv-panels > section { border: 0; border-radius: 20px; background: #f6f4f2; padding: 18px 20px; }
+
+/* Longer languages on a phone: names break inside their place, the banner's words stay beside its picture. */
+@media (max-width: 760px) and (orientation: portrait) {
+  :root:root:root:not(:lang(ko), :lang(ja), :lang(zh)) .items-hub.hub-shop .cat-nav button { padding-inline: 3px; font-size: 10.5px; line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; white-space: normal; }
+  :root:not(:lang(ko), :lang(ja), :lang(zh)) .items-hub .promo-copy h2 { font-size: 16px; line-height: 1.2; }
+  :root:root:root:not(:lang(ko), :lang(ja), :lang(zh)) .items-hub .promo-actions button { max-width: 100%; padding: 0 12px; font-size: 12.5px; line-height: 1.2; white-space: normal; }
+}
+@media (max-width: 380px) {
+  :root:root:root .items-hub .promo-controls .promo-count { display: none; }
+  :root:root:root:not(:lang(ko), :lang(ja), :lang(zh)) .items-hub .hub-tabs svg { display: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) { :root .items-hub .item-card[data-cat="board"] .item-card-art { aspect-ratio: 16 / 10; } }

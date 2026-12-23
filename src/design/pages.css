@@ -25,7 +25,6 @@
 :root .quest-page .quest-steps i { height: 10px; }
 :root .quest-page .quest-steps i:not(.on) { background: #e2dcd7; }
 :root .quest-page .quest-bonus { border: 0; border-radius: 0; padding: 0; background: none; font-size: 14px; }
-:root .quest-page .quest-reset { display: none; }
 :root .quest-page .quest-cards { gap: 0; }
 :root .quest-page .quest.quest-card { padding: 14px 4px; border: 0; border-radius: 0; background: none; box-shadow: inset 0 -1px 0 #e7e2de; }
 :root .quest-page .quest-card:last-child { box-shadow: none; }
@@ -39,7 +38,8 @@
 /* Achievements: the filter is one line that slides, a card has one line of steps, what is done carries its colour in full. */
 :root .ach-panel .ach-summary { border-radius: 22px; background: radial-gradient(70% 120% at 12% 0, #4a4346 0%, #4a434600 80%), linear-gradient(160deg, #312d30, #1a1819); }
 :root .ach-panel .ach-showcase-slots li { border: 0; background: #ffffff14; }
-:root .ach-panel .ach-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+:root .ach-panel .ach-filters > * { min-width: 0; max-width: 100%; }
+@media (max-width: 760px), (max-height: 520px) { :root .ach-panel .ach-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } }
 :root .ach-panel .ach-chips button { flex: none; border-color: transparent; background: #f6f4f2; }
 :root .ach-panel .ach-chips button[aria-pressed="true"] { background: var(--ink); }
 :root .ach-panel .ach-card { border: 0; border-radius: 20px; background: #f6f4f2; }

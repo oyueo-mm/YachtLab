@@ -20,7 +20,7 @@ test("작은 화면과 주소창 높이 변화에서 헤더와 주요 화면 첫
 });
 
 test("설정의 제목과 닫기는 스크롤 바깥에 있고 토글과 선택지를 키보드로 조작할 수 있다", async ({ page }, info) => {
-  await page.setViewportSize(info.project.name === "mobile" ? { width: 360, height: 460 } : { width: 1000, height: 460 });
+  await page.setViewportSize(info.project.name === "mobile" ? { width: 360, height: 340 } : { width: 1000, height: 340 });
   await page.goto("./#play");
   const opener = page.getByRole("button", { name: "설정", exact: true });
   await opener.click();
@@ -28,11 +28,14 @@ test("설정의 제목과 닫기는 스크롤 바깥에 있고 토글과 선택�
   const close = dialog.getByRole("button", { name: "설정 닫기" });
   const content = dialog.locator(".st-panel");
   await expect(close).toBeFocused();
-  await settingsGroup(page, "도움말");
+  await settingsGroup(page, "게임");
   const before = await close.boundingBox();
   await content.evaluate((el) => { el.scrollTop = el.scrollHeight; });
   expect(await content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect(await close.boundingBox()).toEqual(before);
+  await expect(close).toBeInViewport();
+  await settingsGroup(page, "도움말");
+  expect(await close.boundingBox()).toEqual(before); // reaching the last group does not push the title away
   await expect(dialog.getByRole("region", { name: "도움말", exact: true }).getByRole("button").last()).toBeInViewport();
 
   await settingsGroup(page, "화면");

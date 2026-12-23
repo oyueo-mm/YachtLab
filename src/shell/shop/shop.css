@@ -415,7 +415,8 @@ dialog.modal.shop-filter-sheet::backdrop { background: #251c1c88; }
 }
 
 /* ---------- SOCIAL-INVENTORY-2: emote / chat sub-groups, 신규 chip, favorites ---------- */
-.social-groups { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; grid-column: 1 / -1; }
+.shop-main > .shop-toolbar { min-width: 0; }
+.social-groups { display: flex; min-width: 0; max-width: 100%; gap: 6px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; grid-column: 1 / -1; }
 .social-groups::-webkit-scrollbar { display: none; }
 .social-group { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line, #d0d4dc); background: var(--panel, #fff); color: inherit; font-size: 13px; font-weight: 650; cursor: pointer; touch-action: manipulation; }
 .social-group small { font-size: 11px; opacity: .7; font-weight: 600; }

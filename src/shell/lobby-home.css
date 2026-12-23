@@ -133,11 +133,11 @@
   .home-activity-list[class][class] > li:nth-child(n) .home-tile-text { flex: none; width: 100%; }
   .home-activity-list[class][class] > li:nth-child(n) .home-tile-text strong { font-size: 12.5px; }
   .home-activity-list .home-tile-text > span { display: none; }
-  :root:not(:lang(ko, ja, zh)) .home-activity-list[class][class] > li:nth-child(n) .home-tile-text strong { font-size: 11px; letter-spacing: -.02em; }
+  :root:not(:lang(ko), :lang(ja), :lang(zh)) .home-activity-list[class][class] > li:nth-child(n) .home-tile-text strong { font-size: 11px; letter-spacing: -.02em; }
   .hn-foot { justify-content: space-between; }
 }
 /* Narrow plates: the icon stands closer and the longer names of other languages are a step smaller. */
 @media (max-width: 379px), (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
   .hn-mode { gap: 9px; padding-inline: 11px; }
-  :root:not(:lang(ko, ja, zh)) .hn-mode-text strong { font-size: 14px; }
+  :root:not(:lang(ko), :lang(ja), :lang(zh)) .hn-mode-text strong { font-size: 14px; }
 }

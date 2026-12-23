@@ -78,7 +78,7 @@ export function SettingsDialog({ open, onClose, inGame = false }: { open: boolea
       </Item>
       <Item name={t("shell.fx.quality")} wide><Segmented label={t("shell.fx.quality")} value={s.fxQuality} onChange={(fxQuality) => updateSettings({ fxQuality })} options={fx.map(([value, label]) => ({ value, label }))} /></Item>
       <Item name={t("shell.motion")}><Switch label={t("shell.motion")} checked={s.reducedEffects} onChange={(reducedEffects) => updateSettings({ reducedEffects })} /></Item>
-      {!touch && <Item name={t("split.reset.title")}><button type="button" className="st-act" onClick={() => { resetAllSplits(); setReset(true); }}>{reset ? t("split.reset.done") : t("split.reset.button")}</button></Item>}
+      <Item name={t("split.reset.title")}><button type="button" className="st-act" onClick={() => { resetAllSplits(); setReset(true); }}>{reset ? t("split.reset.done") : t("split.reset.button")}</button></Item>
       {inGame && document.fullscreenEnabled && <Item name={t("shell.fullscreen")}><FullscreenToggle /></Item>}
     </> },
     { id: "language", name: t("settings.language.title"), icon: <Globe />, body: () => (

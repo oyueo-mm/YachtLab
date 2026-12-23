@@ -430,6 +430,7 @@
 /* Shop thumbnails are drawn for 84 px cards: shrink the sample itself (a picture, not content to read). */
 .profile-theme-items .item-thumb { width: 52px; height: 52px; overflow: hidden; border-radius: 10px; }
 .profile-theme-items .item-thumb > * { flex: none; }
+.profile-theme-items .fx-sample { gap: 0; transform: scale(.7); }
 .profile-theme-items .board-sample { width: 52px; height: 52px; min-height: 0; padding: 0; gap: 2px; border-radius: 10px; }
 .profile-theme-items .board-sample svg, .profile-theme-items .board-sample > * { width: 18px; height: 18px; }
 .profile-theme-items .dice-face-thumb { width: 40px !important; height: 40px !important; border-radius: 9px; }

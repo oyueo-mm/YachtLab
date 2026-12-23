@@ -41,6 +41,9 @@
 @media (max-height: 520px) and (orientation: landscape) {
   :root .settings-next .ui-sheet-body { height: calc(100dvh - 12px); }
   :root .settings-next .ui-sheet-grip { display: none; }
+  /* six names are taller than a low window: they move with the panel, the title and the close button stay */
+  :root .st-groups { overflow-y: auto; }
+  :root .st-panel { position: sticky; top: 0; max-height: calc(100dvh - 72px); }
   :root .settings-next .ui-sheet-head { padding-block: 6px 4px; }
   :root .st-tab { min-height: 44px; }
 }
