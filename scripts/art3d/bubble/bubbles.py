@@ -274,24 +274,30 @@ def ramp_panel(name, stops, axis="Z", rough=0.35, coat=1.0):
     return m
 
 
+def slab(mat, r, inset, y0, y1, z, depth=0.10, bev=0.05):
+    """둥근 판을 가로로 잘라 낸 한 조각. 가로 줄은 길이로 늘여도 그대로라 테두리 무늬로 쓸 수 있다"""
+    pts = [(x, min(y1, max(y0, y))) for x, y in rrect(2 * (B - inset), 2 * (H - inset), max(0.05, r - inset), n=24)]
+    keep = [p for k, p in enumerate(pts) if math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]) > 1e-4]
+    return shape(keep, mat, depth, bev, z, seg=6)
+
+
 def sunset():
-    panel(ramp_panel("dusk", [(0.0, "#7a2f7c"), (0.45, "#ee5f56"), (1.0, "#ffbf62")], "Y"), 1.2, 0, 0.18, 0.08)
-    panel(ramp_panel("in", (((0.0, "#ffe3dc"), (1.0, "#fff6e2")), ((0.0, "#ffc3b8"), (0.6, "#ffe2c4"), (1.0, "#fff4da")), ((0.0, "#ff9fb0"), (0.40, "#ffc39a"), (0.75, "#ffe39c"), (1.0, "#fff3c8")))[LV - 1], "Y", 0.7, 0.0), 1.2, -0.28, 0.05, 0.02, 0.2)
-    if LV < 2:
-        return
-    x, y = 2.36, -1.42  # 구름 띠 뒤로 지는 해
-    ball(0.80, (x, y, 0.30), P("sun", "#ffb02e", 0.3, coat=0.6, emit="#ff7a1c", emit_strength=0.45), (1, 1, 0.38), 64)
-    for i in range(9 if LV > 2 else 0):
-        a = math.radians(-6 + 24 * i)
-        pf(spline([(-0.24, -0.8), (0.24, -0.8), (0, 0.9, 1)]), P(f"ray{i}", "#ffd05a", 0.3, coat=0.5, emit="#ff9a2a", emit_strength=0.25), 0.25, 0.3, (x + 1.06 * math.cos(a), y + 1.06 * math.sin(a), 0.35), 0.17 if i % 2 else 0.24, math.pi / 2 - a)
-    for k, (c, row) in enumerate((("#ffb39a", ((-0.56, -0.52, 0.40), (0.10, -0.46, 0.50), (0.70, -0.58, 0.34))), ("#9a4a9c", ((-0.70, -0.86, 0.30), (-0.12, -0.82, 0.40), (0.50, -0.84, 0.34))))):
-        m = P(f"cl{k}", c, 0.55, coat=0.4, sss=0.3, sss_color=c)
-        for dx, dy, q in row:
-            ball(q, (x + dx, y + dy, 0.66 + 0.16 * k), m, (1.3, 0.72, 0.6), 40)
-    if LV > 2:  # 해가 지는 수평선의 구름이 맞은편 귀까지 이어진다
-        for k, (c, row) in enumerate((("#ffb39a", ((-2.86, -1.72, 0.38), (-2.30, -1.62, 0.50), (-1.72, -1.78, 0.34))), ("#9a4a9c", ((-2.92, -2.12, 0.30), (-2.36, -2.08, 0.38), (-1.80, -2.12, 0.30))))):
-            for dx, dy, q in row:
-                ball(q, (dx, dy, 0.60 + 0.16 * k), P(f"cm{k}", c, 0.55, coat=0.4, sss=0.3, sss_color=c), (1.25, 0.74, 0.6), 40)
+    """노을: 틀이 곧 저녁 하늘. 아래로 갈수록 해가 물에 잠기듯 가로 띠로 갈라진다. 1단계는 한 판, 2단계는 갈라진 띠, 3단계는 금빛 겉테와 밤바다 색 속테"""
+    sky_ = [(0.0, "#6a2b86"), (0.35, "#e2456a"), (0.68, "#ff8a4a"), (1.0, "#ffd05e")]
+    paper = (((0.0, "#ffe3dc"), (1.0, "#fff6e2")), ((0.0, "#ffd3c6"), (0.6, "#ffe9d0"), (1.0, "#fff6de")), ((0.0, "#ffbfbc"), (0.40, "#ffd7b0"), (0.75, "#ffeab4"), (1.0, "#fff6d4")))[LV - 1]
+    if LV == 1:
+        panel(ramp_panel("dusk", [(0.0, "#7a2f7c"), (0.45, "#ee5f56"), (1.0, "#ffbf62")], "Y"), 1.2, 0, 0.18, 0.08)
+    else:
+        if LV > 2:
+            panel(gilt("au"), 1.45, 0.30, 0.16, 0.05, -0.10)
+        panel(P("night", "#3b1560", 0.4, coat=0.6), 1.2, 0.0, 0.06, 0.05, 0)
+        dusk = ramp_panel("dusk", sky_, "Y", 0.28)
+        slab(dusk, 1.2, 0.05, -0.10, H, 0.08)
+        y = -0.24  # 위쪽 띠는 두껍고 아래로 갈수록 얇다
+        for h in (0.42, 0.33, 0.25, 0.18):
+            slab(dusk, 1.2, 0.05, y - h, y, 0.08)
+            y -= h + 0.115
+    panel(ramp_panel("in", paper, "Y", 0.7, 0.0), 1.2, -0.44 if LV > 1 else -0.28, 0.05, 0.02, 0.26 if LV > 1 else 0.2)
 
 
 def aurora():
@@ -346,14 +352,17 @@ def holo():
     hue = M("FRACT", M("ADD", M("DIVIDE", M("ADD", sp.outputs["X"], M("MULTIPLY", sp.outputs["Y"], 0.9)), 2.4), M("MULTIPLY", sn.outputs["Z"], 0.22)), 0)
     t.links.new(hue, e.inputs[0]); t.links.new(e.outputs[0], b.inputs["Base Color"])
     b.inputs["Metallic"].default_value, b.inputs["Roughness"].default_value, b.inputs["Coat Weight"].default_value = 0.1, 0.16, 1
-    panel(m, 1.2, 0, 0.30, 0.05)
-    panel(P("in", "#fbf8ff", 0.4, coat=0.5), 1.2, -0.46, 0.06, 0.02, 0.36)
-    HL = ((2.52, 1.72, 0.92, 4), (1.80, 2.18, 0.46, 4))
-    if LV > 2:  # 맞은편 귀의 별
-        HL += ((-2.52, -1.72, 0.92, 4),)
-        HL += ((3.05, 1.02, 0.42, 4), (-3.05, -1.02, 0.36, 4), (-1.80, -2.18, 0.30, 4))
-    for x, y, s, n in HL if LV > 1 else ():
-        pf([(px, py) for px, py in ring_pts(n, 0.95, 0.30)], m, 0.30, 0.30, (x, y, 0.34), s)
+    if LV == 1:
+        panel(m, 1.2, 0, 0.30, 0.05)
+        panel(P("in", "#fbf8ff", 0.4, coat=0.5), 1.2, -0.46, 0.06, 0.02, 0.36)
+        return
+    # 2단계부터 귀를 깎아 세공한 은박 판이 된다. 3단계는 짙은 홈을 사이에 두고 은박 테가 두 겹
+    cut = lambda mat, g, c, bev, dep, z: shape([(-B - g + c, -H - g), (B + g - c, -H - g), (B + g, -H - g + c), (B + g, H + g - c), (B + g - c, H + g), (-B - g + c, H + g), (-B - g, H + g - c), (-B - g, -H - g + c)], mat, dep, bev, z, seg=1)
+    if LV > 2:
+        cut(m, 0.42, 1.15, 0.20, 0.05, -0.12)
+        cut(P("gap", "#2a1d66", 0.3, coat=0.8), 0.06, 1.0, 0.04, 0.05, 0.16)
+    cut(m, 0.0 if LV == 2 else -0.06, 0.98, 0.30, 0.06, 0.05 if LV == 2 else 0.12)
+    cut(P("in", "#fbf8ff", 0.4, coat=0.5), -0.48, 0.80, 0.06, 0.02, 0.42 if LV == 2 else 0.50)
 
 
 def gilt(name, k=1.0):
