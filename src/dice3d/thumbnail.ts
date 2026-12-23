@@ -34,7 +34,13 @@ function loadSession() {
     /* private mode */
   }
 }
-const yieldToMain = () => new Promise<void>((done) => window.setTimeout(done, 0));
+/** Waits for an idle moment (at most 400 ms), so a still's render (a long task) does not land in the middle of a tap, a dialog opening or a tab switch. */
+const yieldToMain = () =>
+  new Promise<void>((done) => {
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o: { timeout: number }) => number }).requestIdleCallback;
+    if (ric) ric(() => done(), { timeout: 400 });
+    else window.setTimeout(done, 0);
+  });
 let saveTimer = 0;
 /** One write after the queue goes quiet (it used to serialise up to 1.5 MB after every single still). */
 function saveSession() {
