@@ -36,7 +36,7 @@ export class HellWorld {
     c.aspect = aspect;
     c.fov = 64 - 10 * k;
     this.home.set(0, 2.4, 9 + 2 * (1 - k));
-    this.look.set(0, 8 + 0.4 * k, -14);
+    this.look.set(0, 2.6 + 0.4 * k, -14);
     c.position.copy(this.home);
     c.lookAt(this.look);
     c.updateProjectionMatrix();

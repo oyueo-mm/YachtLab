@@ -62,6 +62,7 @@ vec3 perturb(vec3 n, vec3 p, float sc, float amp){
   return normalize(n - amp * (g - n * dot(g, n)) / e * .35);
 }
 // the lit surface: a dim cold-red key from the eclipse behind, red sky fill, orange lava light from below, a glossy sheen of the red haze
+float gRim = 1.;
 vec3 shade(vec3 alb, vec3 n, vec3 wp, float rough, float lavaNear, float lavaY){
   vec3 V = normalize(uCam - wp);
   vec3 L = normalize(vec3(-.35, .55, -.75));
@@ -74,7 +75,7 @@ vec3 shade(vec3 alb, vec3 n, vec3 wp, float rough, float lavaNear, float lavaY){
   vec3 R = reflect(-V, n); float fr = pow(1. - max(dot(n, V), 0.), 4.) * (1. - rough) + .02 * (1. - rough);
   col += skyCol(vec3(R.x, abs(R.y) * .6 + .02, R.z)) * fr * 1.0;
   float rim = pow(1. - max(dot(n, V), 0.), 3.) * max(dot(n, normalize(vec3(0., .2, -1.))) * .5 + .5, 0.);
-  col += vec3(1.4, .20, .12) * rim * 2.6 * (1. - rough * .8);           // the eclipse's rim light on the edges that face away from us
+  col += vec3(1.4, .20, .12) * rim * 2.6 * gRim * (1. - rough * .8);           // the eclipse's rim light on the edges that face away from us
   return col;
 }`;
 
@@ -119,34 +120,35 @@ vec3 lavaRamp(float t){
   return mix(c, vec3(3.2, 1.5, .35), smoothstep(.65, 1., t));
 }
 void main(){
+  gRim = .10;
   vec3 n = normalize(vN);
   vec3 p = vW;
   float slope = 1. - n.y;
   float lava = vA;                                                       // 1 inside the river bed
-  float plaza = smoothstep(-34., -18., p.z) * (1. - smoothstep(60., 120., abs(p.x)));
+  float plaza = smoothstep(-104., -90., p.z) * (1. - smoothstep(60., 120., abs(p.x)));
   // obsidian: dark glass with big flow-banding, scratched in fine grain; the cliffs are rough dark basalt
   float band = fbm(p.xz * .05 + 3.);
   float fine = vn(p.xz * 5.);
-  vec3 obs = mix(vec3(.010, .009, .013), vec3(.032, .027, .034), band) * (.9 + .2 * fine);
+  vec3 obs = mix(vec3(.030, .029, .037), vec3(.085, .078, .090), band) * (.85 + .3 * fine);
   float strata = .75 + .5 * vn(vec2(p.y * .42 + fbm(p.xz * .03) * 6., 3.));
   vec3 rock = mix(vec3(.034, .032, .034), vec3(.11, .092, .086), fbm3(p * .13)) * (.65 + .7 * fbm3(p * .7)) * strata;
   vec2 sl = p.xz / vec2(9., 5.5); vec2 sid = floor(sl + vec2(.5 * mod(floor(sl.y), 2.), 0.)); vec2 sf = fract(sl + vec2(.5 * mod(floor(sl.y), 2.), 0.)) - .5;
   float sj = 1. - smoothstep(.0, .035, min(.5 - abs(sf.x), .5 - abs(sf.y)));
-  obs *= (.75 + .6 * h21(sid)) * mix(1., .3, sj * plaza);
+  obs *= (.75 + .6 * h21(sid)) * mix(1., .18, sj * plaza);
   vec3 alb = mix(obs, rock, smoothstep(.12, .5, slope + (1. - plaza) * .25));
   vec3 nn = perturb(n, p, mix(1.3, .45, smoothstep(.1, .5, slope)), mix(.12, .75, smoothstep(.1, .5, slope)));
   float rough = mix(.18, .7, smoothstep(.1, .5, slope));
   // cracks in the plaza and the near crag: thin molten seams, brighter near the river
-  float cr = cracks(p.xz * .05 + vec2(3.1, 1.7) + fbm(p.xz * .04) * 1.4);
-  float pch = smoothstep(.38, .62, fbm(p.xz * .03 + 7.)) * (1. - smoothstep(.0, .5, slope * 1.6)) * plaza + smoothstep(.2, .5, slope) * .10;
-  float seam = (1. - smoothstep(.0, .03, cr)) * pch;
+  float cr = cracks(p.xz * .085 + vec2(3.1, 1.7) + fbm(p.xz * .04) * 1.4);
+  float pch = smoothstep(.2, .45, fbm(p.xz * .03 + 7.)) * (1. - smoothstep(.0, .5, slope * 1.6)) * plaza + smoothstep(.2, .5, slope) * .03;
+  float seam = (1. - smoothstep(.0, .05, cr)) * pch;
   float seamBig = (1. - smoothstep(.0, .16, cr)) * pch;
   float pulse = .55 + .45 * sin(uT * .9 + band * 9.) * uMove;
   // an impact pulse: a ring of heat running out of the die's landing spot
   float imp = 0.;
   for (int i = 0; i < 4; i++) { vec4 I = uImp[i]; float d = length(p.xz - I.xy); imp += exp(-pow((d - I.z * 38.) / (3.5 + I.z * 5.), 2.)) * exp(-I.z * 1.6) * I.w; }
   float heat = smoothstep(.0, 1., .35 + (1. - smoothstep(0., 90., abs(p.z + 20.))) * .35 + slope * .5);
-  float seamI = seam * (.30 + .5 * heat) * pulse + seamBig * .16 + seam * imp * 2.4;
+  float seamI = seam * (.17 + .3 * heat) * pulse + seamBig * .07 + seam * imp * 2.4;
   vec3 col = shade(alb, nn, vW, rough, vB * (1. - lava) + lava, max(p.y, 0.) * 1.4 + 6.);
   col += vec3(1., .26, .05) * seamI * (1. - lava) * 1.3;
   // lava river: crust plates drifting on a glowing flow
@@ -177,8 +179,8 @@ void main(){
   float r = length(m2); float R = .50;
   float disc = 1. - smoothstep(R - .004, R + .004, r);
   float mott = fbm(m2 * 7. + 4.) * .6 + fbm(m2 * 19.) * .4;
-  c = mix(c, mix(vec3(1.9, .17, .11), vec3(.95, .08, .06), smoothstep(-.55, .6, m2.y / R)) * (.62 + .75 * mott), disc);
-  float ring = exp(-pow((r - R) / .0085, 2.)) * 9. + exp(-pow((r - R) / .035, 2.)) * 1.6;
+  c = mix(c, mix(vec3(1.05, .085, .06), vec3(.42, .035, .03), smoothstep(-.55, .6, m2.y / R)) * (.5 + .9 * mott), disc);
+  float ring = exp(-pow((r - R) / .014, 2.)) * 11. + exp(-pow((r - R) / .05, 2.)) * 2.2;
   ring += exp(-pow((r - R) / .0025, 2.)) * 7. * vec3(1.).x;
   float outer = 1. - smoothstep(0., 1., (r - R) / .55);
   c += mix(vec3(1., .09, .05), vec3(1., .42, .30), clamp(exp(-pow((r - R) / .0035, 2.)), 0., 1.)) * ring * (1. + .15 * sin(uT * .5) * uMove) + vec3(.50, .05, .035) * outer * outer * .16 * (step(R, r));
@@ -285,12 +287,12 @@ function heightAt(x: number, z: number): { h: number; lava: number } {
   const pm = 1 - sstep(0.75, 1.08, Math.max(dx, dz) + 0.12 * fbmN(x * 0.07, z * 0.07));
   h += pm * (PLATEAU.h + 3.5 * fbmN(x * 0.1, z * 0.1));
   // rough ground between the plaza and the crag
-  const zone = sstep(-30, -80, z) * (1 - pm);
+  const zone = sstep(-70, -125, z) * (1 - pm);
   h += zone * (4 + 10 * ridgedN(x * 0.035, z * 0.035));
   // the river bed: flows from the foot of the crag to the front of the plaza and runs out under the tray's far edge
   const cx = riverX(z);
-  const w = 9 + 10 * sstep(-70, -30, z);
-  const inRiver = (1 - sstep(w * 0.7, w * 1.3, Math.abs(x - cx))) * sstep(-80, -70, z) * (1 - sstep(-34, -24, z));
+  const w = 2.6 + 2.2 * sstep(-100, -50, z);
+  const inRiver = (1 - sstep(w * 0.7, w * 1.3, Math.abs(x - cx))) * sstep(-118, -104, z) * (1 - sstep(-62, -50, z));
   h -= inRiver * 2.6;
   h += (1 - inRiver) * 0;
   return { h, lava: inRiver > 0.35 ? sstep(0.35, 0.65, inRiver) : 0 };
@@ -321,7 +323,7 @@ export function createHellZone(): HellZone {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i); const r = heightAt(x, z);
     pos.setY(i, r.h); lavaA[i] = r.lava;
-    nearA[i] = Math.exp(-Math.abs(x - riverX(z)) / 11) * sstep(-95, -72, z) * (1 - sstep(-24, 10, z)) * 0.9 + 0.12 * sstep(-190, -120, z) * (1 - sstep(-110, -90, z));
+    nearA[i] = Math.exp(-Math.abs(x - riverX(z)) / 9) * sstep(-125, -105, z) * (1 - sstep(-70, -52, z)) * 0.9 + 0.12 * sstep(-190, -120, z) * (1 - sstep(-110, -90, z));
   }
   // lava sits a little lower than its banks: flatten the river surface
   for (let i = 0; i < pos.count; i++) if (lavaA[i] > 0.5) pos.setY(i, -1.2);
@@ -425,7 +427,7 @@ export function createHellZone(): HellZone {
   // --- smoke banks
   const smokeUniforms: THREE.ShaderMaterial[] = [];
   const smokeQuads: THREE.Mesh[] = [];
-  const smokeDefs: [number, number, number, number, number, number, number][] = [[-60, 14, 300, 46, .55, .9, 0], [-110, 22, 360, 60, .75, 1.0, .25], [-165, 30, 420, 76, .6, 1.1, .6], [-230, 38, 520, 100, .7, 1.0, .9], [-20, 6, 220, 22, .45, .8, 0]];
+  const smokeDefs: [number, number, number, number, number, number, number][] = [[-60, 14, 300, 46, .55, .9, 0], [-110, 22, 360, 60, .75, 1.0, .25], [-165, 30, 420, 76, .6, 1.1, .6], [-230, 38, 520, 100, .7, 1.0, .9], [-20, 6, 220, 22, .45, .8, 0], [-190, 62, 540, 150, .6, .7, .8], [-85, 44, 300, 110, .42, .6, .35]];
   smokeDefs.forEach(([z, y, w, h, den, lift, lit], i) => {
     const m = own(new THREE.ShaderMaterial({ vertexShader: SMOKE_VS, fragmentShader: SMOKE_FS, transparent: true, depthWrite: false, uniforms: { uT, uCam, uMove, uRootInv, uSeed: { value: i + 1 }, uDensity: { value: den }, uLift: { value: lift }, uLit: { value: lit } } }));
     smokeUniforms.push(m);
@@ -436,8 +438,8 @@ export function createHellZone(): HellZone {
   const glow = new THREE.Mesh(own(new THREE.PlaneGeometry(330, 40)), own(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT, uMove },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: `precision highp float; varying vec2 vUv; uniform float uT; uniform float uMove; ${NOISE}
-      void main(){ float n = fbm(vec2(vUv.x * 9., uT * .08 * uMove)); float a = exp(-pow(vUv.y / .28, 2.)) * smoothstep(0., .12, vUv.x) * (1. - smoothstep(.88, 1., vUv.x)) * (.55 + .7 * n);
-        gl_FragColor = vec4(vec3(1.1, .34, .07) * a * .85, 1.); }` })));
+      void main(){ float n = fbm(vec2(vUv.x * 9., uT * .08 * uMove)); float a = exp(-pow(vUv.y / .16, 2.)) * smoothstep(0., .12, vUv.x) * (1. - smoothstep(.88, 1., vUv.x)) * (.55 + .7 * n);
+        gl_FragColor = vec4(vec3(1.1, .34, .07) * a * .32, 1.); }` })));
   glow.position.set(0, 24, -62); glow.renderOrder = 6; glow.frustumCulled = false; scene.add(glow);
 
   // --- embers
