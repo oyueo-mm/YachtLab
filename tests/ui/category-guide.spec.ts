@@ -30,3 +30,29 @@ for (const vp of sizes)
       await sc.close();
     }
   });
+
+/** B candidate (admin lab, ?design=table): the same guide with the lesson's pictures; every size keeps it on screen and the game untouched. */
+for (const [name, w, h] of [["phone", 390, 844], ["small phone", 320, 568], ["landscape", 844, 390], ["pc", 1366, 768]] as const)
+  test(`족보 도움말 B안 후보 ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto("?design=table&online-server=http%3A%2F%2F127.0.0.1%3A9#play");
+    await expect(page.locator(".roll-button").first()).toBeVisible();
+    const btn = page.locator(".category-guide-btn").first();
+    // the visible pill stays small; the touch target (its ::after) reaches 44px
+    const target = await btn.evaluate((el) => { const s = getComputedStyle(el, "::after"); return { h: parseFloat(s.height), w: parseFloat(s.width) }; });
+    expect(target.h).toBeGreaterThanOrEqual(40);
+    const before = await page.locator(".scoreboard td.filled, .scoreboard td.locked").count();
+    await btn.click();
+    const panel = page.locator(".category-guide[data-b]");
+    await expect(panel).toBeVisible();
+    await expect(panel.locator("li")).toHaveCount(13);
+    await expect(panel.locator(".category-guide-calc").first()).toContainText("=");
+    const box = (await panel.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(w + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(h + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    expect(await page.locator(".scoreboard td.filled, .scoreboard td.locked").count()).toBe(before);
+  });

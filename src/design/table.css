@@ -37,3 +37,21 @@
   [data-design~="table"] .scoreboard .category-label { font-weight: 650; }
   [data-design~="table"] .scoreboard tbody tr:nth-child(even of [data-category]) :is(th, td) { background-color: #faf8f6; }
 }
+
+/* Rules guide (족보 button in the score sheet header): the same place, a bigger target and the lesson's picture of each combo. */
+[data-design~="table"] .category-guide-btn { position: relative; min-height: 22px; padding: 0 9px; border-radius: 11px; background: #f4f1ee; color: #171010; font-size: 12px; font-weight: 800; }
+[data-design~="table"] .category-guide-btn::after { content: ""; position: absolute; inset: -11px -8px; } /* the touch target grows, the row does not */
+[data-design~="table"] .category-guide[data-b] { background: #fff; color: #171010; padding: 6px 14px 12px; border-radius: 16px; box-shadow: 0 16px 40px #17101040; }
+[data-design~="table"] .category-guide[data-b] .category-guide-head { position: sticky; top: -6px; z-index: 1; margin: 0 -14px 4px; padding: 10px 14px 6px; background: #fff; }
+[data-design~="table"] .category-guide[data-b] .category-guide-head strong { font-size: 16px; }
+[data-design~="table"] .category-guide[data-b] .category-guide-close { min-height: 44px; min-width: 56px; border-radius: 12px; background: #f4f1ee; color: #171010; font-size: 13px; font-weight: 700; }
+[data-design~="table"] .category-guide[data-b] li { padding: 12px 0; border-top: 0; }
+[data-design~="table"] .category-guide[data-b] li + li { border-top: 1px solid #f4f1ee; }
+[data-design~="table"] .category-guide[data-b] li strong { font-size: 15px; }
+[data-design~="table"] .category-guide[data-b] li p { color: #5b524b; font-size: 13px; margin: 2px 0 8px; }
+[data-design~="table"] .category-guide[data-b] .category-guide-lined { display: grid; gap: 6px; margin-top: 0; }
+[data-design~="table"] .category-guide[data-b] .category-tooltip-dice { gap: 6px; }
+[data-design~="table"] .category-guide[data-b] .category-guide-die { display: inline-grid; }
+[data-design~="table"] .category-guide[data-b] .category-guide-die svg { width: clamp(34px, 11vw, 44px); height: auto; color: #171010; }
+[data-design~="table"] .category-guide[data-b] .category-guide-die[data-dim] svg { opacity: .3; }
+[data-design~="table"] .category-guide[data-b] .category-guide-calc { color: #a3231c; font-size: 14px; }

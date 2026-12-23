@@ -8,6 +8,8 @@ import { trackFeature } from "./analytics/play-stats";
 import { STAT_FEATURES } from "./analytics/play-stats-contract";
 import { tr } from "./i18n/tm";
 import { live } from "./i18n/live";
+import { designOn } from "./design/variant";
+import { calc, highlighted } from "./play/rules-lesson";
 
 
 export type HelpTopic = Category | "bonus";
@@ -178,6 +180,7 @@ const guideOrder: HelpTopic[] = [...categories, "bonus"];
  * and never touches the scoring controls. Opening or closing it changes no game state.
  */
 export function CategoryGuide() {
+  const bDesign = designOn("table");
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -242,7 +245,7 @@ export function CategoryGuide() {
       {open &&
         container &&
         createPortal(
-          <div ref={panel} id={id} role="dialog" aria-label={gt.panel} className="category-guide">
+          <div ref={panel} id={id} role="dialog" aria-label={gt.panel} className="category-guide" data-b={bDesign || undefined}>
             <div className="category-guide-head">
               <strong>{gt.panel}</strong>
               <button type="button" className="category-guide-close" aria-label={gt.close} onClick={() => setOpen(false)}>{gt.close}</button>
@@ -256,14 +259,21 @@ export function CategoryGuide() {
                       <strong>{entry.title}</strong>
                       <p>{entry.text}</p>
                     </div>
-                    {entry.example && (
+                    {entry.example && (bDesign ? (
+                      <div className="category-tooltip-example category-guide-lined">
+                        <span className="category-tooltip-dice" aria-label={gt.exampleDice(entry.example)}>
+                          {entry.example.map((v, i) => <span key={i} className="category-guide-die" data-dim={!highlighted(entry.example!, topic as Category).includes(i) || undefined}><DieIcon value={v} aria-hidden="true" /></span>)}
+                        </span>
+                        <b className="category-guide-calc">{calc(entry.example, topic as Category)}</b>
+                      </div>
+                    ) : (
                       <div className="category-tooltip-example">
                         <span className="category-tooltip-dice" aria-label={gt.exampleDice(entry.example)}>
                           {entry.example.map((v, i) => <DieIcon key={i} value={v} aria-hidden="true" />)}
                         </span>
                         <span>→ <b>{gt.points(score(entry.example, topic as Category))}</b></span>
                       </div>
-                    )}
+                    ))}
                   </li>
                 );
               })}
