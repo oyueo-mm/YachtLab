@@ -20,6 +20,7 @@ import CraneBoundary from "./crane/CraneBoundary";
 const CraneLab = lazy(() => import("./crane/CraneLab"));
 const GraphicsLab = lazy(() => import("./graphics/GraphicsLab"));
 const NextGfxLab = lazy(() => import("./nextgfx/NextGfxLab"));
+const HellSpaceLab = lazy(() => import("./space3d/HellSpaceLab"));
 const DesignLab = lazy(() => import("./DesignLab"));
 const ArtPackLab = lazy(() => import("./nextgfx/ArtPackLab"));
 import { UpgradePreview } from "./UpgradePreview";
@@ -134,6 +135,7 @@ export default function CosmeticsLab() {
 
       <CraneBoundary><Suspense fallback={null}><GraphicsLab /></Suspense></CraneBoundary>
       <CraneBoundary><Suspense fallback={null}><NextGfxLab /></Suspense></CraneBoundary>
+      <CraneBoundary><Suspense fallback={null}><HellSpaceLab /></Suspense></CraneBoundary>
       <CraneBoundary><Suspense fallback={null}><ArtPackLab /></Suspense></CraneBoundary>
 
       <section aria-label="채팅 38종">

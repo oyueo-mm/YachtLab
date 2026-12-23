@@ -52,7 +52,17 @@ test("연구실은 켜기 전에는 아무것도 그리지 않고, 켜면 모든
   await expect(page.getByTestId("ngx-metrics")).toBeVisible();
   await expect(page.getByTestId("ngx-renderer")).not.toHaveText("");
   await tap(lab.getByRole("button", { name: "나란히 비교" }));
-  await expect(page.locator("[data-testid=ngx-wipe] input")).toBeVisible();
+  await expect(page.locator("[data-testid=ngx-wipe] [role=slider]")).toBeVisible();
+  // the divider follows the pointer: dragging the grip to a quarter of the stage puts the line there
+  const grip = page.locator("[data-testid=ngx-wipe] [role=slider]");
+  await grip.scrollIntoViewIfNeeded();
+  const gb = (await grip.boundingBox())!, sb = (await page.getByTestId("ngx-stage").boundingBox())!;
+  await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(sb.x + sb.width * 0.25, gb.y + gb.height / 2, { steps: 6 });
+  await page.mouse.up();
+  expect(Number(await grip.getAttribute("aria-valuenow"))).toBeGreaterThan(22);
+  expect(Number(await grip.getAttribute("aria-valuenow"))).toBeLessThan(28);
   await tap(lab.getByRole("button", { name: "기존 Canvas2D" }));
   await expect(page.locator(".nextgfx-canvas")).toHaveCount(0);
   expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|wallet|shop/.test(u))).toEqual([]);

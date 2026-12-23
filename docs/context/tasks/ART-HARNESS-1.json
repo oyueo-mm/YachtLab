@@ -7,15 +7,22 @@
   "status": "in_progress",
   "thread": "아트 제작 스킬과 품질 하네스 구축하기",
   "branch": "claude/project-thread-hlb1ge",
-  "prs": [],
+  "prs": [
+    845
+  ],
   "head": null,
-  "last_success_step": "1차: 스킬·디렉션·전수 목록·기준선 그림·평가자 점검",
-  "tests": [],
+  "last_success_step": "1차 병합(#845), 2차: 평가 도구·정책 연결·지옥 7회차와 심해 평가",
+  "tests": [
+    {
+      "name": "tests/art-critic.test.ts",
+      "result": "pass"
+    }
+  ],
   "depends_on": [],
   "remaining": [
-    "촬영·A/B 섞기·판정 기록 자동화(#844 병합 뒤 scripts/gfx에 추가)",
-    "harness/policy.json art 설정과 시작 브리핑 한 줄",
-    "움직임 평가 점검"
+    "움직임 평가 점검",
+    "#844 병합 뒤 qa.mjs 자기 채점을 critic.mjs로 바꾸기",
+    "제작 스레드 후보 평가와 사례 추가"
   ],
   "decisions": [
     {
@@ -31,9 +38,8 @@
   ],
   "approvals": [],
   "next_steps": [
-    "PR CI",
-    "독립 검증(high)",
-    "#844 병합 뒤 자동화 PR"
+    "2차 PR CI",
+    "독립 검증(high)"
   ],
   "model_assignment": {
     "tier": "deep",
@@ -46,5 +52,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-23T03:10:42Z"
+  "updated_at": "2026-12-23T03:15:50Z"
 }
