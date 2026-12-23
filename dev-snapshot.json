@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 281,
-  "active": 166,
+  "tasks": 282,
+  "active": 167,
   "byStage": {
    "done": 103,
-   "verify": 82,
+   "verify": 83,
    "deploy": 9,
    "dev": 59,
    "merge": 8,
@@ -3376,6 +3376,49 @@
    "decisions": [
     "D-1510 웹 결제는 국내 PG 우선, MoR 제외, 앱은 출시 시 별도",
     "D-1511 시즌 패스는 일회성, 유료 트랙은 꾸미기만"
+   ]
+  },
+  {
+   "id": "CONTEXT-DIET-1",
+   "goal": "새 스레드가 시작할 때 저장소 지침 때문에 싣는 양을 줄인다(규칙은 그대로, 작업 유형별로 필요할 때 읽기)",
+   "cycle": "DEV-EFFICIENCY-1",
+   "track": "CONTEXT",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "새 스레드 시작 맥락 줄이기",
+   "branch": "claude/project-thread-yqpcjd",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-23T09:58:27Z",
+   "lastStep": "문서 분리·시작 브리핑 compact 적용",
+   "nextStep": "검증 스레드에 요청",
+   "remaining": 3,
+   "remainingFirst": [
+    "독립 검증(high)",
+    "병합",
+    "병합 뒤 새 스레드 첫 호출 크기를 전후 비교"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 0,
+    "fail": 0,
+    "total": 0
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "상세 규칙은 harness/rules/*.md로 원문 그대로 옮김",
+    "시작 때 CONTEXT·STATUS·POLICIES·LESSONS 전부 읽기를 작업 유형별 읽기로 바꿈"
    ]
   },
   {
