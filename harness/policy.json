@@ -652,6 +652,17 @@
       ]
     }
   },
+  "art": {
+    "_": "D-1720 그래픽 품질 평가. 통과 조건과 반복 한도. 판정은 scripts/gfx/critic.mjs가 계산하고 그림을 보는 일은 art-critic 에이전트가 한다.",
+    "axes": ["form", "nature", "light", "material", "space", "color", "motion", "identity", "read"],
+    "grades": ["부족", "약함", "좋음", "뛰어남"],
+    "mustHold": ["form", "light", "material", "space", "read"],
+    "maxWeak": 1,
+    "views": ["pc", "phone"],
+    "maxRoundsPerMethod": 3,
+    "maxMethods": 3,
+    "baseline": "meadow"
+  },
   "judgment": {
     "_": "D-1538 조사·판단·문제 해결 품질(OWNER 12-17 11:24Z, 출발 사례 H-021 YouTube API 정책 오판). 판단 기록(judgment) 검사 규칙: 사실·추정 구분, 근거의 최신성·변경 이력·교차 검증, 불가능 판단의 대체 경로·독립 재검토.",
     "kinds": [

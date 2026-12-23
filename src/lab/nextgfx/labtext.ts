@@ -56,3 +56,15 @@ export const MOMENT_VARIANT_TEXT: Record<string, { name: string; note: string }[
     { name: "B 광택 반사·반짝임", note: "돌 표면이 반사하는 가는 빛줄기와 금맥의 반짝임. 스트레이트는 가는 반사선이 지나가고, 풀하우스는 금맥이 반짝이고, 요트·승리는 반사선 세 줄과 전체 반짝임" },
   ],
 };
+/** NATURE-WORLD-1: the real-time 3D twin of each nature board (by the id of the board in use). */
+export const WORLD_TEXT: Record<string, string> = {
+  "board.meadow": "풀잎과 꽃을 하나씩 세운 3D 초원. 바람이 풀밭을 지나가고, 주사위가 닿은 풀이 눕고 다시 일어나요",
+  "board.flower_field": "양귀비·코스모스·라벤더·데이지가 꽃잎까지 입체로 피어요. 주사위가 떨어진 곳의 꽃봉오리가 열려요",
+  "board.forest": "이끼·고사리·버섯·낙엽이 쌓인 숲 바닥. 나뭇잎 사이로 든 햇빛이 흔들리고 반딧불이가 날아요",
+  "board.deep_sea": "산호와 말미잘이 자란 바다 밑. 물결 빛이 모래를 지나가고, 주사위가 떨어진 곳의 산호가 빛나요",
+  "board.ocean": "얕은 바다의 흰 모래와 산호초. 물결 빛이 모래 위를 흐르고 조개와 불가사리가 놓여 있어요",
+  "board.volcano": "주상절리와 굳은 용암 사이로 붉은 용암이 흘러요. 주사위가 떨어지면 불티가 일어요",
+  "board.ice": "눈 덮인 얼어붙은 호수. 맑은 얼음 속으로 금과 공기 방울이 보이고 얼음 결정이 자라요",
+  "board.desert": "바람 무늬가 새겨진 모래와 붉은 바위. 선인장과 용설란이 그림자를 드리워요",
+  "board.sakura": "밤 분위기의 현재 배경과 달리 햇살이 드는 낮의 돌길. 벚나무 가지가 드리우고 꽃잎이 돌 틈에 쌓여요",
+};
