@@ -10,25 +10,23 @@
   "prs": [
     824,
     828,
-    829
+    829,
+    832,
+    834
   ],
-  "last_success_step": "#824·#828 병합, C안·설정·알림·튜토리얼 연결을 담은 #829 열림",
+  "last_success_step": "#832 병합, 관리자 콘솔 B안 #834 검증 중, 최종 B안 보완(폰 상점 카테고리, 3~4인 그래프) 완료",
   "tests": [
     {
-      "name": "npx vitest run (3348, 시간 초과 1개는 단독 재실행 통과)",
-      "result": "pass"
-    },
-    {
-      "name": "tests/ui/lab-frame.spec.ts desktop 25 + mobile 25",
+      "name": "tests/ui/lab-frame.spec.ts desktop 32 + mobile 32",
       "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "#829 독립 검증·병합·배포",
-    "테마 추천 표시(PR #825 병합 뒤)",
-    "OWNER 화면별 선택 뒤 채택 PR(실기기·복합 장착 성능 측정 포함)",
-    "관리자 콘솔 채택은 별도 Worker PR"
+    "#834 병합 뒤 수동 Worker 승인과 운영 확인",
+    "최종 B안 PR 독립 검증·병합·배포",
+    "OWNER의 최종 B안 확인과 피드백",
+    "이용자 화면 채택 PR(실기기·복합 장착 성능 측정 포함, 나머지 후보와 숨긴 문구 삭제)"
   ],
   "decisions": [
     {
@@ -58,6 +56,14 @@
     {
       "what": "설정은 여섯 묶음을 한 번에 하나씩 보이는 B·C안(src/design/SettingsNext.tsx)",
       "why": "OWNER 12-22 19:14Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe1dmZTBiL5aJTWq6XJjH3s4"
+    },
+    {
+      "what": "B안으로 확정하고 비교 화면의 모든 화면을 하나의 B안으로 연결, C안은 참고용으로 꺼 둠(D-1682)",
+      "why": "OWNER 12-22 21:11Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeR5oskaxDWwZXFShGXRaD4E"
+    },
+    {
+      "what": "관리자 콘솔은 B안 채택·운영 적용(D-1683), 이용자 화면은 연구실 확인 뒤 결정. 폰 상점 카테고리는 두 줄에 모두 보이고 3명 이상 결과 그래프는 참가자별 선(최대 네 개)",
+      "why": "OWNER 12-22 22:18Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe4M4gCBS6c2HuaujXNattrE"
     }
   ],
   "approvals": [],
@@ -73,10 +79,10 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-22T20:25:49Z",
+  "updated_at": "2026-12-22T23:50:00Z",
   "next_steps": [
-    "새 head 독립 검증",
-    "OWNER 체험과 화면별 선택"
+    "독립 검증 요청",
+    "OWNER에게 화면별 달라진 점 안내"
   ],
   "head": null
 }

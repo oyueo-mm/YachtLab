@@ -200,6 +200,23 @@ describe("주간 최고 연승 WS-15-30-50 (빠른 1:1 대전)", () => {
     deliver(record({ endedAt: t(6), outcome: "win", kind: "ai", opponent: { name: "AI", kind: "ai", score: 1 } }));
     expect(retention.status(t(6)).weeklyStreak).toMatchObject({ current: 1, best: 1 });
   });
+  it("다른 규칙(13칸) 기록은 onMatch 경로에서 접속일·주간 연승에 세지 않고, 규칙 표시가 없거나 12칸이면 그대로 센다", () => {
+    const { retention, record } = setup();
+    const t = (i: number) => MON + i * 60_000;
+    const input = (r: MatchRecord, rules?: string): RewardInput => ({ matchId: r.recordId, kind: r.kind ?? "friend", outcome: r.outcome, endReason: r.endReason, score: r.score, card: r.card, opponentUserId: r.opponent.userId, endedAt: r.endedAt, ...(rules ? { rules } : {}) });
+    const win = (i: number) => record({ endedAt: t(i), outcome: "win", opponent: { name: "o", kind: "member", score: 1, userId: opp(i) } });
+    for (let i = 0; i < 3; i++) {
+      const r = win(i);
+      expect(retention.onMatch(U, r, input(r, "yahtzee13@1"), { countable: true, reason: "other-rules" }, t(i))).toEqual([]);
+    }
+    expect(retention.status(t(3)).weeklyStreak).toMatchObject({ current: 0, best: 0 });
+    expect(retention.status(t(3)).activity).toMatchObject({ current: 0, activeToday: false });
+    const a = win(10);
+    retention.onMatch(U, a, input(a), { countable: true, reason: "ok" }, t(10));
+    const b = win(11);
+    retention.onMatch(U, b, input(b, "yacht12@1"), { countable: true, reason: "ok" }, t(11));
+    expect(retention.status(t(12)).weeklyStreak).toMatchObject({ current: 2, best: 2 });
+  });
   it("월요일 KST 00:00에 0부터 다시 (일요일 23:59 vs 월요일 00:00)", () => {
     const { deliver, record, retention } = setup();
     const sun = kst("2026-12-13T23:59:00");

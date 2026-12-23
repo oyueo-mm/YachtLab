@@ -14,6 +14,11 @@ describe("DESIGN-REVIEW-1 comparison pages", () => {
   it("does nothing while the labs are closed, whatever the address says", () => {
     for (const q of ["?design=home", "?design=current", "?design=home,table,result"]) expect(parseDesign(q, false)).toEqual({ frame: false, on: [] });
   });
+  it("names a recommended candidate only when it is one of the theme's committed packs", () => {
+    const { themes } = JSON.parse(readFileSync("art-pipeline/recommendations.json", "utf8")) as { themes: { theme: string; pick: string | null; reason: string }[] };
+    expect(themes.map((t) => t.theme).sort()).toEqual(readdirSync("art-packs", { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort());
+    for (const t of themes) { expect(t.reason).not.toBe(""); if (t.pick) expect(existsSync(`art-packs/${t.theme}/${t.pick}`), `${t.theme}/${t.pick}`).toBe(true); }
+  });
   it("turns on only known screens; `current` is an isolated page with the live design", () => {
     expect(parseDesign("", true)).toEqual({ frame: false, on: [] });
     expect(parseDesign("?design=current", true)).toEqual({ frame: true, on: [] });
