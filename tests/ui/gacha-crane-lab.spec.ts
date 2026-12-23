@@ -186,6 +186,8 @@ test("새 그래픽 비교: 주사위와 이모티콘의 현재·후보가 나�
   await expect(lab.locator("[data-ready]")).toBeVisible({ timeout: 90000 });
   await tap(lab.getByRole("button", { name: "이모티콘" }));
   await expect(lab.getByTestId("gfxm-emotes").locator("figure")).toHaveCount(2);
+  await tap(lab.getByRole("button", { name: "프로필 장식" }));
+  await expect(lab.getByTestId("gfxm-medals").locator("figure")).toHaveCount(8);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|shop/.test(u))).toEqual([]);
 });

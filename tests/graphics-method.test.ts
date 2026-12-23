@@ -31,6 +31,7 @@ describe("GRAPHICS-METHOD-1 candidates", () => {
     for (const f of of("emote")) expect(kb([f]), f).toBeLessThan(400);
     const dice = new Set(of("dice").map((f) => f.split("/").pop()!.split(".")[0]));
     for (const d of dice) { expect(kb(of("dice").filter((f) => f.includes(`/${d}.`))), d).toBeLessThan(230); expect(itemById(`dice.${d}`), d).toBeTruthy(); }
+    for (const f of of("profile")) { expect(kb([f]), f).toBeLessThan(20); expect(itemById(`profile.${f.split("/").pop()!.replace(".webp", "")}`), f).toBeTruthy(); }
     for (const f of of("emote")) expect(itemById(`emote.${f.split("/").pop()!.replace(".webp", "")}`), f).toBeTruthy();
   });
 });

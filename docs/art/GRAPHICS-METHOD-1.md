@@ -40,6 +40,7 @@ OWNER 12-23 09:19 KST 요청. 도형 조합처럼 보이지 않는 완성도를 
 | 뽑기 기계 | `scenes/crane_export.py body\|parts\|pile\|hero\|env <샘플> <크기>`, 이어서 body만 `gltf/optimize.mjs <입력> <출력> 0.0008` | `assets/crane/` |
 | 주사위 | `dice/bake_dice.py <이름\|all> [320]` | 색·결·금속 지도 3장 |
 | 효과 | `fx/bake_fx.py <fire\|frost\|light\|nova\|all>` | 8×4칸 그림 |
+| 프로필 장식 | `profile/medals.py <이름\|all> <폴더> 128 384` | 256 px WebP 한 장(12~14 KB). 26 px에서도 읽히도록 바닥은 반사를 줄이고 장식과 보색에 가깝게 |
 | 이모티콘 | `emote/die.py <연기> <폴더> 40 256`, 이어서 `emote/pack.py <폴더> <출력.webp>` | 6×6칸 그림 |
 
 공통 약속
