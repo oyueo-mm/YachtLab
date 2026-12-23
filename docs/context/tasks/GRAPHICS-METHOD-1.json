@@ -7,7 +7,7 @@
   "status": "in_progress",
   "thread": "게임 그래픽 제작 방식 새로 만들기",
   "branch": "claude/project-thread-rktktm",
-  "prs": [],
+  "prs": [840],
   "head": null,
   "last_success_step": "후보 4종 제작, 연구실 비교 화면, 문서",
   "tests": [
@@ -29,7 +29,7 @@
     {
       "what": "미리 굽기 + 실시간 최소 계산 혼합 방식",
       "why": "대상별 비교 결과(docs/art/GRAPHICS-METHOD-1.md)",
-      "ref": "D-1700"
+      "ref": "D-1710"
     }
   ],
   "approvals": [],
