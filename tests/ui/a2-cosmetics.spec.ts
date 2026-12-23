@@ -2,10 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { withMotion } from "./helpers";
 
 /** A2 (2026-11-27): the cosmetics preview page (same components as the game), chat sheet, special-effect stagings. */
-const open = async (page: Page) => {
+const open = async (page: Page, item = "chat") => {
   await page.route(/workers\.dev|\/api\//, (route) => route.abort());
   await page.addInitScript(() => localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ muted: true })));
-  await page.goto("?lab=1&labtab=parts#cosmetics-lab");
+  await page.goto(`?lab=1&labitem=${item}#cosmetics-lab`);
   await expect(page.locator(".cosm-lab")).toBeVisible();
 };
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
@@ -39,7 +39,7 @@ test("모든 말풍선이 같은 컴포넌트로 표시되고 문구가 읽힌�
 });
 
 test("닉네임·칭호·프레임 조합이 함께 표시되고 좌석(어두운 배경)에서도 이름이 보인다", async ({ page }) => {
-  await open(page);
+  await open(page, "name");
   const stage = page.getByTestId("tag-stage");
   await expect(stage.locator(".player-name").first()).toHaveClass(/namefx-neon/);
   await expect(stage.locator(".player-title[data-title]")).toHaveAttribute("data-title", "title.legend_roll");
@@ -51,7 +51,7 @@ test("닉네임·칭호·프레임 조합이 함께 표시되고 좌석(어두�
 
 test("특수 효과: 요트는 한 점에서 퍼지고 라지 스트레이트는 주사위 줄을 따라 지나가며, 입력을 막지 않는다", async ({ page }) => {
   await withMotion(page);
-  await open(page);
+  await open(page, "fx");
   const stage = page.getByTestId("fx-stage");
   const fx = page.locator('[aria-label="특수 효과"]');
   await fx.getByRole("button", { name: "요트", exact: true }).click();
@@ -70,7 +70,7 @@ test("특수 효과: 요트는 한 점에서 퍼지고 라지 스트레이트는
 });
 
 test("동작 줄이기에서는 특수 효과 입자를 그리지 않는다", async ({ page }) => {
-  await open(page); // the project default is prefers-reduced-motion: reduce
+  await open(page, "fx"); // the project default is prefers-reduced-motion: reduce
   await page.getByRole("button", { name: "재생" }).click();
   await expect(page.getByTestId("fx-stage").locator(".fx-burst")).toHaveCount(0);
 });
@@ -99,7 +99,7 @@ test("모바일: 미리보기 페이지가 가로로 넘치지 않고 채팅 버
 
 test("빠른 반응 팝업: 보내면 의미에 맞는 움직임으로 표시된다(등급 묶음 없음, 미리보기 전송 없음)", async ({ page }) => {
   await withMotion(page);
-  await open(page);
+  await open(page, "dock");
   const stage = page.getByTestId("dock-stage");
   await stage.getByRole("button", { name: /^빠른 반응/ }).click();
   const sheet = stage.getByRole("dialog", { name: "빠른 반응", exact: true });
@@ -117,7 +117,7 @@ test("빠른 반응 팝업: 보내면 의미에 맞는 움직임으로 표시된
 
 test("상단 보너스: 63점 도달 때 BONUS! +35점이 한 번만 나오고, 진행률이 강조되며, 다시 렌더링해도 반복하지 않고 입력을 막지 않는다", async ({ page }) => {
   await withMotion(page);
-  await open(page);
+  await open(page, "bonus");
   const sec = page.locator('[aria-label="상단 보너스"]');
   const stage = page.getByTestId("bonus-stage");
   await expect(stage.locator(".bonus-pop")).toHaveCount(0); // nothing on open
@@ -152,7 +152,7 @@ test("상단 보너스: 63점 도달 때 BONUS! +35점이 한 번만 나오고, 
 
 test("상단 보너스: 동작 줄이기에서는 입자 없이 정지한 BONUS! 표시만 나온다", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ muted: true, reducedEffects: true })));
-  await page.goto("?lab=1&labtab=parts#cosmetics-lab");
+  await page.goto("?lab=1&labitem=bonus#cosmetics-lab");
   await expect(page.locator(".cosm-lab")).toBeVisible();
   const sec = page.locator('[aria-label="상단 보너스"]');
   await sec.getByRole("button", { name: /63점/ }).click();

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { ITEMS, lookAt, publicLook, DEFAULT_LOADOUT, type ItemCategory, type ItemDef } from "../economy/live/catalog";
 import { SOCIAL_ITEMS } from "../social/catalog";
 import { QUICK_NARROW_MAX } from "../social/quick";
@@ -22,6 +22,8 @@ const GraphicsLab = lazy(() => import("./graphics/GraphicsLab"));
 const NextGfxLab = lazy(() => import("./nextgfx/NextGfxLab"));
 const DesignLab = lazy(() => import("./DesignLab"));
 const ArtPackLab = lazy(() => import("./nextgfx/ArtPackLab"));
+import { itemFromUrl, type LabItemId } from "./lab-items";
+import { LabNav } from "./LabNav";
 import { UpgradePreview } from "./UpgradePreview";
 import { ViewportCheck } from "./ViewportCheck";
 
@@ -79,21 +81,17 @@ function QuickBarAudit({ chat }: { chat: ReturnType<typeof useTableChat> }) {
   );
 }
 
-/** LAB-UX-2: the lab's sections in three groups. A group that is not shown is only folded away (still in the page, inert), so what it holds keeps its state. */
-type LabTab = "now" | "parts" | "past";
-const LAB_TABS: { id: LabTab; name: string; note: string }[] = [
-  { id: "now", name: "새 후보 비교", note: "보드판·그래픽·디자인·뽑기" },
-  { id: "parts", name: "꾸미기 부품", note: "채팅·말풍선·이모티콘·효과" },
-  { id: "past", name: "지난 자료", note: "이전 뽑기·강화·화면 크기" },
-];
-function LabPanel({ id, tab, children }: { id: LabTab; tab: LabTab; children: ReactNode }) {
-  const on = id === tab;
-  return <div className="lab-panel" data-panel={id} data-folded={!on} {...(on ? {} : { inert: true })}>{children}</div>;
-}
-
 export default function CosmeticsLab() {
-  // a link can open a group directly: ?labtab=parts or ?labtab=past
-  const [tab, setTab] = useState<LabTab>(() => { const t = new URLSearchParams(window.location.search).get("labtab"); return LAB_TABS.some((x) => x.id === t) ? (t as LabTab) : "now"; });
+  const [item, setItem] = useState<LabItemId>(() => itemFromUrl(window.location.search));
+  // only the picked screen is mounted (one live stage at a time); a screen picked by hand starts by itself, the landing one waits for a press
+  const [picked, setPicked] = useState(false);
+  const pick = (id: LabItemId) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("labitem", id);
+    window.history.replaceState(window.history.state, "", url);
+    setItem(id);
+    setPicked(true);
+  };
   const chat = useTableChat("me", resolve);
   const bubbles = useMemo(() => byCat("bubble"), []);
   const names = useMemo(() => byCat("nameFx"), []);
@@ -144,20 +142,19 @@ export default function CosmeticsLab() {
   return (
     <section className="cosm-lab" aria-labelledby="cosm-title">
       <div className="lab-hub-heading"><h1 id="cosm-title">꾸미기 미리보기</h1></div>
-      <nav className="lab-tabs" aria-label="연구실 분류">
-        {LAB_TABS.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} data-tab={t.id} onClick={() => setTab(t.id)}><b>{t.name}</b><small>{t.note}</small></button>)}
-      </nav>
+      <LabNav item={item} onPick={pick} />
+      <div className="cosm-item" data-testid="lab-item" data-item={item}>
+      {item === "board" && <CraneBoundary><Suspense fallback={null}><NextGfxLab key="board" start={picked} /></Suspense></CraneBoundary>}
+      {item === "board-past" && <CraneBoundary><Suspense fallback={null}><NextGfxLab key="board-past" start={picked} group="past" /></Suspense></CraneBoundary>}
+      {item === "graphics" && <CraneBoundary><Suspense fallback={null}><GraphicsLab /></Suspense></CraneBoundary>}
+      {item === "crane" && <CraneBoundary><Suspense fallback={null}><CraneLab /></Suspense></CraneBoundary>}
+      {item === "design" && <Suspense fallback={null}><DesignLab /></Suspense>}
+      {item === "artpack" && <CraneBoundary><Suspense fallback={null}><ArtPackLab /></Suspense></CraneBoundary>}
+      {item === "upgrade" && <UpgradePreview />}
+      {item === "viewport" && <ViewportCheck />}
+      {item === "gacha" && <GachaPreview />}
 
-      <LabPanel id="now" tab={tab}>
-        <CraneBoundary><Suspense fallback={null}><NextGfxLab /></Suspense></CraneBoundary>
-        <CraneBoundary><Suspense fallback={null}><GraphicsLab /></Suspense></CraneBoundary>
-        <Suspense fallback={null}><DesignLab /></Suspense>
-        <CraneBoundary><Suspense fallback={null}><CraneLab /></Suspense></CraneBoundary>
-        <CraneBoundary><Suspense fallback={null}><ArtPackLab /></Suspense></CraneBoundary>
-      </LabPanel>
-
-      <LabPanel id="parts" tab={tab}>
-      <section aria-label="채팅 38종">
+      {item === "chat" && <section aria-label="채팅 38종">
         <h2>채팅 <small>(테스트 fixture · 등급은 제안)</small></h2>
         <div className="stage" data-testid="chat-stage">
           <div className="table-feed"><ChatMessage key={lineKey} item={line} from="친구" bubbleCss={bubbleCss} /></div>
@@ -174,19 +171,19 @@ export default function CosmeticsLab() {
             </div>
           </div>
         ))}
-      </section>
+      </section>}
 
-      <section aria-label="채팅 선택창">
+      {item === "dock" && <section aria-label="채팅 선택창">
         <h2>채팅 선택창 <small>(게임과 같은 보내기 창 · 보내도 어디에도 전송되지 않아요)</small></h2>
         <div className="stage" data-testid="dock-stage">
           <TableFeed chat={chat} names={{ me: "나" }} looks={{ me: pickerLook }} me="me" resolve={resolve} />
           <SocialDock chat={chat} look={pickerLook} online transport={(id) => { window.setTimeout(() => chat.received("me", id), 80); return true; }} me="me" resolve={resolve} />
         </div>
-      </section>
+      </section>}
 
-      <QuickBarAudit chat={chat} />
+      {item === "quick" && <QuickBarAudit chat={chat} />}
 
-      <section aria-label="말풍선">
+      {item === "chat" && <section aria-label="말풍선">
         <h2>말풍선 <small>(채팅 움직임과 별개로 표면·테두리만)</small></h2>
         <div className="row">
           <Picker items={bubbles} value={bubbleId} onChange={(v) => { setBubbleId(v); setLineKey((n) => n + 1); }} label="말풍선" />
@@ -195,9 +192,9 @@ export default function CosmeticsLab() {
           </div>
         </div>
         <p className="cosm-hint">위 무대의 채팅 문구에 적용돼요.</p>
-      </section>
+      </section>}
 
-      <section aria-label="이모티콘">
+      {item === "emote" && <section aria-label="이모티콘">
         <h2>이모티콘</h2>
         <div className="row chips" role="group" aria-label="이모티콘 단계">
           {LEVELS.map((l) => <button key={l} type="button" aria-pressed={emoteLv === l} onClick={() => { setEmoteLv(l); setEmoteKey((n) => n + 1); }}>Lv.{l}</button>)}
@@ -208,9 +205,9 @@ export default function CosmeticsLab() {
         <div className="line-buttons">
           {emotes.map((e) => <button key={e.id} type="button" aria-label={e.label} aria-pressed={e.id === emoteId} onClick={() => { unlockAudio(); setEmoteId(e.id); setEmoteKey((n) => n + 1); if (emoteLv >= 3 || emoteArt(e.id)?.dieC) playEmoteSfx(e.id, emoteLv); }}><EmoteFace id={e.id} text={e.text} /></button>)}
         </div>
-      </section>
+      </section>}
 
-      <section aria-label="닉네임 · 칭호 · 프레임">
+      {item === "name" && <section aria-label="닉네임 · 칭호 · 프레임">
         <h2>닉네임 · 칭호 · 프레임 조합</h2>
         <div className="row">
           <Picker items={names} value={nameId} onChange={setNameId} label="닉네임 효과" />
@@ -225,9 +222,9 @@ export default function CosmeticsLab() {
           <div className="profile-card-sample"><PlayerTag name="요트왕" look={worn} me /></div>
           <div className="seat-dark" aria-label="게임 좌석 표시"><PlayerTag name="요트왕" look={worn} me tone="me" compact /></div>
         </div>
-      </section>
+      </section>}
 
-      <section aria-label="상단 보너스">
+      {item === "bonus" && <section aria-label="상단 보너스">
         <h2>상단 보너스 <small>(63점 도달 시 한 번 · 아이템 없이도 재생)</small></h2>
         <div className="row chips">
           <button type="button" onClick={() => setBonusCard({ aces: 3, deuces: 6, threes: 9, fours: 12, fives: 15 } as Card)}>상단 45점으로 되돌리기</button>
@@ -242,9 +239,9 @@ export default function CosmeticsLab() {
           <BonusMoments scope={"lab-bonus-" + bonusGame} players={[{ id: "me", name: "나", card: bonusCard, mine: true, look: bonusLook }]} />
           <div className="bonus-lab-sheet"><table><tbody><tr className="bonus-row"><th>상단 보너스</th><td><BonusProgress card={bonusCard} /></td></tr></tbody></table></div>
         </div>
-      </section>
+      </section>}
 
-      <section aria-label="특수 효과">
+      {item === "fx" && <section aria-label="특수 효과">
         <h2>특수 효과</h2>
         <div className="row">
           <Picker items={fxs} value={fxId} onChange={(v) => { setFxId(v); setFxKey((n) => n + 1); }} label="효과" />
@@ -258,14 +255,8 @@ export default function CosmeticsLab() {
           <strong className="stage-label">{fxKind === "win" ? "승리했습니다!" : fxKind === "yacht" ? "요트!" : "라지 스트레이트"}</strong>
         </div>
         <button type="button" className="primary" onClick={() => { unlockAudio(); setFxKey((n) => n + 1); }}>재생</button>
-      </section>
-      </LabPanel>
-
-      <LabPanel id="past" tab={tab}>
-        <GachaPreview />
-        <UpgradePreview />
-        <ViewportCheck />
-      </LabPanel>
+      </section>}
+      </div>
     </section>
   );
 }

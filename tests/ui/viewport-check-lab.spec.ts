@@ -5,7 +5,7 @@ test("화면 크기 점검: 한 번에 7개 크기를 열고 결과를 보고한
   test.setTimeout(90_000);
   await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
   await page.route(/workers\.dev|\/api\//, (route) => route.abort());
-  await page.goto("?lab=1&labtab=past#cosmetics-lab");
+  await page.goto("?lab=1&labitem=viewport#cosmetics-lab");
   const lab = page.getByTestId("viewport-check");
   await lab.scrollIntoViewIfNeeded();
   await lab.getByRole("button", { name: "한 번에 점검", exact: true }).click();
