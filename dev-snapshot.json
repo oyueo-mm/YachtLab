@@ -15994,8 +15994,14 @@
   ]
  },
  "decisions": {
-  "total": 715,
+  "total": 716,
   "latest": [
+   {
+    "n": 1683,
+    "id": "D-1683",
+    "title": "관리자 콘솔은 최종 B안을 운영에 쓴다 (DESIGN-REVIEW-1, OWNER 12-22)",
+    "file": "docs/context/decisions/D-1683.md"
+   },
    {
     "n": 1681,
     "id": "D-1681",
@@ -16229,12 +16235,6 @@
     "id": "D-1505",
     "title": "새 친구 초대(추천 링크)를 출석·보상 페이지에서 친구 화면으로 옮긴다",
     "file": "docs/context/decisions/D-1505.md"
-   },
-   {
-    "n": 1504,
-    "id": "D-1504",
-    "title": "온보딩·추천 활성화 준비: 초대받은 사람 지급을 초대자 슬롯에 묶고 ONBOARDING·REFERRAL 정책 기록을 올린다",
-    "file": "docs/context/decisions/D-1504.md"
    }
   ],
   "legacyCount": 431
