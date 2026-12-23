@@ -17,7 +17,7 @@
     856,
     861
   ],
-  "last_success_step": "홈 활동 줄·점수표 정렬 수정(D-1685), 관련 Playwright 125건 로컬 통과",
+  "last_success_step": "홈·점수표 정렬 PR #861 병합·배포(b5fb3a23), 라이브 화면 확인",
   "tests": [
     {
       "name": "vitest 전체, 영향 Playwright(desktop·mobile) 로컬",
@@ -88,10 +88,9 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-23T14:10:00Z",
+  "updated_at": "2026-12-23T16:25:00Z",
   "next_steps": [
-    "독립 검증 요청",
-    "병합·배포 뒤 라이브 빌드 확인"
+    "PC 총점 이름 색 PR 병합·배포 뒤 라이브 확인"
   ],
   "head": null
 }
