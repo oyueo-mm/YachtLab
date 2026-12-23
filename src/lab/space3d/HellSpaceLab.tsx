@@ -5,7 +5,6 @@ import type { NextGfx } from "../../play/nextgfx/core";
 import { simulateThrow } from "../../dice3d/physics";
 import { Composite } from "./base/composite";
 import { createCourt } from "./courts";
-import { createHeavenTerrace } from "./heaven-terrace";
 import { trayDie } from "./tray";
 
 /**
@@ -21,9 +20,10 @@ const SIDES: Record<Theme, [Side, string][]> = {
   heaven: [["candidate", "후보 1: 하늘 신전"], ["second", "후보 2: 누운 문"], ["live", "현재 보드"]],
 };
 /** What the context-free evaluator said about each picture (formal rounds, 12-23). The choice stays with the OWNER. */
-const VERDICT: Record<Theme, Record<Preset, string>> = {
+const VERDICT: Record<Theme | "door", Record<Preset, string>> = {
   hell: { pc: "독립 평가 통과", phone: "독립 평가 미통과: 성벽 띠의 형태와 공간", big: "따로 평가하지 않음" },
-  heaven: { pc: "독립 평가 미통과: 구름 재질", phone: "독립 평가 미통과: 천사 재질, 시점, 움직임", big: "따로 평가하지 않음" },
+  heaven: { pc: "독립 평가 미통과: 구름 재질 (이후 구름 수정, 재평가 안 함)", phone: "독립 평가 미통과: 천사 재질, 시점, 움직임 (이후 구름 수정, 재평가 안 함)", big: "따로 평가하지 않음" },
+  door: { pc: "독립 평가 통과", phone: "독립 평가 미통과: 날개 형태, 움직임", big: "따로 평가하지 않음" },
 };
 const PRESETS: Record<Preset, { w: number; h: number; name: string }> = { pc: { w: 960, h: 300, name: "PC 가로" }, big: { w: 879, h: 650, name: "PC 큰 창" }, phone: { w: 360, h: 380, name: "폰 세로" } };
 const DICE = [0, 1, 2, 3, 4];
@@ -60,7 +60,7 @@ function Stage({ preset, theme, side, level, throws, testId, onInfo }: StageProp
     host.appendChild(canvas);
     let dead = false, raf = 0, rolling = false, lv: 1 | 2 | 3 = level, stopPlay: (() => void) | null = null, table: DiceTable | null = null;
     const dpr = Math.min(2, window.devicePixelRatio || 1);                      // the pictures are baked for two pixels per CSS pixel
-    const world = theme === "heaven" && side === "second" ? createHeavenTerrace(preset === "phone" ? "phone" : "pc", w, h, dpr) : createCourt(theme, w, h, dpr);
+    const world = createCourt(theme === "heaven" && side === "second" ? "door" : theme, w, h, dpr);
     const r = new THREE.WebGLRenderer({ canvas, antialias: false });
     r.setPixelRatio(1); r.setSize(w * dpr, h * dpr, false); r.outputColorSpace = THREE.LinearSRGBColorSpace;
     const comp = new Composite(world.floor, true, 4);
@@ -134,7 +134,7 @@ export default function HellSpaceLab() {
   const [pair, setPair] = useState(false);
   const [throws, setThrows] = useState(0);
   const [info, setInfo] = useState("");
-  const note = side === "candidate" ? `${VERDICT[theme][preset]} · 실기기 성능 미측정` : side === "second" ? "제작 중 · 실기기 성능 미측정" : "";
+  const note = side === "live" ? "" : `${VERDICT[side === "second" ? "door" : theme][preset]} · 실기기 성능 미측정`;
   const stage = { preset, theme, level };
 
   return (

@@ -7,9 +7,11 @@
   "status": "in_progress",
   "thread": "Prototype heaven and hell themes",
   "branch": "claude/project-thread-06m3av",
-  "prs": [],
+  "prs": [
+    862
+  ],
   "head": null,
-  "last_success_step": "D-1692: 정식 평가 종료(지옥 PC 통과, 나머지 셋 미통과), 연구실 비교 화면 완성",
+  "last_success_step": "#862 병합·사이트 반영(12-23 15:32Z). 천국 후보 2(누운 문) 최종판: PC 독립 평가 통과, 휴대전화 미통과로 반복 중단",
   "tests": [
     {
       "name": "tsc --noEmit",
@@ -26,8 +28,9 @@
   ],
   "depends_on": [],
   "remaining": [
-    "후속 PR 독립 검증·병합·Pages 배포(연구실 전용)",
-    "OWNER가 후보 선택",
+    "후속 PR(누운 문 최종판) 독립 검증·병합·Pages 배포(연구실 전용)",
+    "휴대전화용 날개 없는 안(문·빛·구름) 시도, 윤곽부터",
+    "OWNER가 연구실에서 후보 선택",
     "선택 뒤: 정지 그림·Canvas2D 폴백·실기기 GPU 성능",
     "실기기 GPU·WebGL2 성능 미측정"
   ],
@@ -112,8 +115,8 @@
   ],
   "next_steps": [
     "후속 PR 독립 검증·병합",
+    "휴대전화 날개 없는 안의 검은 윤곽",
     "OWNER가 연구실에서 후보 선택",
-    "눕힌 문(후보 2): 검은 윤곽 → 단색 → 재질 순서로 이어서 발전",
     "채택 뒤: 품질 단계·폴백·실기기 측정"
   ],
   "delivery": {
@@ -126,7 +129,7 @@
     },
     "merge": {
       "state": "waiting",
-      "blocked_by": "독립 검증 대기(PR 열기 전)"
+      "blocked_by": "독립 검증 대기"
     },
     "deploy": {
       "path": "pages",
@@ -136,7 +139,7 @@
     "integration": {
       "bundled": false
     },
-    "checkpoint": "PR 준비"
+    "checkpoint": "후속 PR 검증"
   },
   "wait": {
     "kind": "ci",
@@ -153,5 +156,5 @@
     "rationale": "디자인·그래픽은 Opus 5.6(OWNER 12-23 09:09Z)",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-23T12:35:00Z"
+  "updated_at": "2026-12-23T15:38:42Z"
 }
