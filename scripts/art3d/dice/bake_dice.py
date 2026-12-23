@@ -721,18 +721,20 @@ def pebble(s):
     c = mix(c, hexc("#a98f62" if LV == 1 else "#cfcdbf"), 0.80 * band)  # 1단계 줄은 흰 눈과 섞이지 않는 누런 돌
     geode = np.zeros_like(s.u)
     if LV > 1:  # 돌이 갈라져 속의 수정이 드러난다: 2단계 물빛 수정, 3단계 자수정
-        geode = step(wide, wide - 0.012, d) * step(PIP + 0.030, PIP + 0.040, s.rho)
+        geode = step(wide, wide - 0.012, d) * step(PIP + 0.014, PIP + 0.020, s.rho)
         g1, g2, gi = worley(p * 15 + 3)
         tone = ramp(np.clip(gi * 0.75 + 0.25 * step(0.6, 0.0, d / wide), 0, 1), [(0, "#0f5a78"), (0.5, "#2fa9c4"), (1, "#a4f0f2")] if LV == 2 else [(0, "#3b1470"), (0.5, "#8b45d6"), (1, "#e3b8ff")])
         c = mix(c, tone * (0.55 + 0.45 * step(0.0, 0.10, g2 - g1))[..., None], geode)
-        c = mix(c, hexc("#e8e4d6") if LV == 2 else hexc("#f0c36a"), step(0.012, 0.005, np.abs(d - wide)) * step(PIP + 0.030, PIP + 0.040, s.rho))
+        c = mix(c, hexc("#e8e4d6") if LV == 2 else hexc("#f0c36a"), step(0.012, 0.005, np.abs(d - wide)) * step(PIP + 0.014, PIP + 0.020, s.rho))
     moss = step(0.10, 0.5, cell_noise(s, 3.4, 5, 50) + 0.45 * step(0.13, 0.0, s.edge) - 0.04) * step(PIP + 0.01, PIP + 0.06, s.rho) * (1 - geode)
     tuft = fbm(p * 46, 3)
     c = mix(c, mix(hexc("#3f5a24"), hexc("#8fb04a"), step(-0.5, 0.6, tuft)), moss * 0.92)
+    if LV > 1:  # 광맥 위의 눈도 다른 눈과 똑같이 희게 보이도록 둘레는 회색 돌이 아니라 가는 그늘이다
+        c = c * (1 - 0.72 * step(PIP + 0.026, PIP + 0.012, s.rho) * step(wide + 0.05, wide + 0.02, d))[..., None]
     o = base(s, c, 0.46 - 0.15 * band + 0.42 * moss, h=0.0018 * cell_noise(s, 14, 4) + moss * (0.008 + 0.006 * tuft))
     if LV > 1:
         o["r"], o["h"] = mix(o["r"], 0.10, geode), o["h"] + geode * (0.030 * gi + 0.012 * (0.5 - g1)) - 0.010 * geode
-    return inlay(s, o, "#fbf8ef", 0.3)
+    return inlay(s, o, "#fffdf6", 0.3)
 
 
 def pixel_cube(s):
