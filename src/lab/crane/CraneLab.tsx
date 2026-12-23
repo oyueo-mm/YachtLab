@@ -1,3 +1,4 @@
+import { claimStage, onStageChange, releaseStage, stageHeld } from "../live-stage";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { drawItems, DRAW_TIERS, duplicateCoins, type DrawTier } from "../../economy/live/draw";
 import type { ItemDef } from "../../economy/live/catalog";
@@ -113,9 +114,11 @@ export default function CraneLab() {
     e.resize(); e.start();
     } catch (x) { el.remove(); audio.silence(); fail(x); return; }
     eng.current = e; setReveal(null); setPhase("intro");
+    // starting the machine makes it the stage in use; another 3D stage on the page pauses it until it is touched again
+    claimStage("crane"); const off = onStageChange(() => { e.paused = stageHeld("crane"); if (e.paused) audio.silence(); });
     const ro = new ResizeObserver(() => e.resize()); ro.observe(el);
     (window as unknown as { __crane?: unknown }).__crane = e;
-    return () => { window.clearTimeout(timer); ro.disconnect(); e.dispose(); audio.silence(); el.remove(); eng.current = null; };
+    return () => { off(); releaseStage("crane"); window.clearTimeout(timer); ro.disconnect(); e.dispose(); audio.silence(); el.remove(); eng.current = null; };
   }, [run, quality, mode, on, reduced, startReveal, err, fail, useSkin, waiting]);
   useEffect(() => () => audioRef.current?.dispose(), []);
   useEffect(() => { if (audioRef.current) audioRef.current.mix = volume; }, [volume]);
@@ -125,9 +128,10 @@ export default function CraneLab() {
   const again = () => { eng.current?.endReveal(); setReveal(null); };
   const playAgain = () => { eng.current?.endReveal(); setReveal(null); setRun((n) => n + 1); };
   const stage = eng.current?.stage;
+  const use = () => { if (on) claimStage("crane"); };
 
   return (
-    <section aria-label="뽑기 기계 시제품" data-testid="crane-lab" data-phase={phase} data-reveal={reveal ?? ""}>
+    <section aria-label="뽑기 기계 시제품" onPointerDownCapture={use} onKeyDownCapture={use} data-testid="crane-lab" data-phase={phase} data-reveal={reveal ?? ""}>
       <h2>뽑기 기계 시제품 <small>(관리자 전용 · 실제 뽑기·재화·기록과 무관)</small></h2>
       <div className="row chips" role="group" aria-label="희귀도">
         {DRAW_TIERS.map((t) => <button key={t} type="button" aria-pressed={tier === t} onClick={() => { setTier(t); setItemId(""); }}>{tierLabel(t)}</button>)}

@@ -21,7 +21,7 @@ const UP: Record<number, [number, number, number]> = { 1: [0, 0, 0], 2: [0, 0, M
 export class DiceStage {
   private r: THREE.WebGLRenderer; private env: THREE.Texture; private sides: { scene: THREE.Scene; hero: THREE.Group; row: THREE.Group; one: THREE.Mesh; free: () => void }[] = [];
   private cam = new THREE.PerspectiveCamera(24, 1, 0.1, 40); private raf = 0; private t = 0; private last = 0; private gen = 0; private tick: (t: number) => void = () => {};
-  view: DiceView = "close"; spin = new THREE.Euler(0.62, -0.72, 0.18); auto = true; disposed = false;
+  view: DiceView = "close"; /** draw one side alone */ only: 0 | 1 | null = null; spin = new THREE.Euler(0.62, -0.72, 0.18); auto = true; disposed = false;
   private flip: Awaited<ReturnType<typeof loadFlipbook>> | null = null; private fx = new FxCanvas(null); private id = ""; private dropT = 0; private hit = false;
   /** The current landing effect is a 2D overlay; it is drawn here, over the left picture. */
   overlay: HTMLCanvasElement | null = null;
@@ -53,7 +53,7 @@ export class DiceStage {
   draw(dt: number) {
     const c = this.canvas, w = c.clientWidth || 640, h = c.clientHeight || 360; const size = this.r.getSize(new THREE.Vector2()); if (size.x !== w || size.y !== h) this.r.setSize(w, h, false);
     this.t += dt; this.tick(this.t); if (this.auto && this.view === "close") this.spin.y += dt * 0.5;
-    const wide = w > h * 1.05; const vw = wide ? w / 2 : w, vh = wide ? h : h / 2; this.cam.aspect = vw / vh;
+    const wide = w > h * 1.05; const solo = this.only !== null; const vw = wide && !solo ? w / 2 : w, vh = wide || solo ? h : h / 2; this.cam.aspect = vw / vh;
     const land0 = this.view === "land"; const fit = Math.max(1, (this.view === "play" ? 1.55 : 1.0) / this.cam.aspect);
     if (this.view === "close") { this.cam.position.set(0, 2.3 * fit, 4.1 * fit); this.cam.lookAt(0, 0.35, 0); } else { this.cam.position.set(0, (land0 ? 9.4 : 7.2) * fit, 0.001); this.cam.lookAt(0, 0, 0); } this.cam.updateProjectionMatrix();
     const land = this.view === "land"; const ow = wide ? vw : w, oh = vh;
@@ -66,7 +66,7 @@ export class DiceStage {
       if (!this.hit && this.dropT >= DROP.fall) { this.hit = true; f.frame(now); if (prof) { const z = (S / unit) as number, cx = (ow / 2) * z, cy = (oh / 2) * z; f.layout(ow * z, oh * z); prof.burst.forEach((e) => f.emit(e, cx, cy)); prof.ring?.forEach((q) => f.ring(q, cx, cy)); prof.lines?.forEach((q) => f.line(q, cx, cy)); } }
       const g2 = this.overlay?.getContext("2d"); if (g2) { g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, g2.canvas.width, g2.canvas.height); const k = (1.5 * unit) / S; g2.setTransform(k, 0, 0, k, 0, 0); f.drawInto(g2, now); }
     } else { this.flip?.at(-1); const g2 = this.overlay?.getContext("2d"); if (g2) { g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, g2.canvas.width, g2.canvas.height); } }
-    this.r.setScissorTest(true); this.sides.forEach((s, i) => { s.hero.visible = this.view === "close"; s.row.visible = this.view === "play"; s.one.visible = land; s.hero.rotation.copy(this.spin); const x = wide ? i * vw : 0, y = wide ? 0 : (1 - i) * vh; this.r.setViewport(x, y, vw, vh); this.r.setScissor(x, y, vw, vh); this.r.clear(); this.r.render(s.scene, this.cam); }); this.r.setScissorTest(false);
+    this.r.setScissorTest(true); this.sides.forEach((s, i) => { if (solo && i !== this.only) return; s.hero.visible = this.view === "close"; s.row.visible = this.view === "play"; s.one.visible = land; s.hero.rotation.copy(this.spin); const x = wide && !solo ? i * vw : 0, y = wide || solo ? 0 : (1 - i) * vh; this.r.setViewport(x, y, vw, vh); this.r.setScissor(x, y, vw, vh); this.r.clear(); this.r.render(s.scene, this.cam); }); this.r.setScissorTest(false);
   }
   dispose() { this.disposed = true; this.flip?.dispose(); this.fx.dispose(); cancelAnimationFrame(this.raf); this.sides.forEach((s) => s.free()); this.env.dispose(); this.r.dispose(); this.r.forceContextLoss(); }
 }

@@ -11,7 +11,7 @@ import { GUEST_ID, GUEST_WALLET_POLICY, GuestWalletStore, guestIdFromKey } from 
 import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline-play";
 import type { OfflineDifficulty, OfflineMode } from "../../src/economy/live/offline";
 import { APPROVED_SOURCES, RewardGrants, type GrantRecord, type GrantSource } from "./grants";
-import { RetentionStore, type DailyContentActivity } from "./retention";
+import { RetentionStore, countableSettlement, type DailyContentActivity } from "./retention";
 import { OnboardingStore } from "./onboarding";
 import { ReferralStore, driveReferral } from "./referral";
 import { REFERRAL, inviterProgress, qualifyingMatch } from "../../src/economy/referral/policy";
@@ -1719,7 +1719,7 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       // C5-CORE: activity streak + weekly best streak, same transaction (server-verified records only)
       // SEC-1 2차 ECO-8: a suspended account earns no activity / streak grant from a match (same rule as daily content)
       if (this.retentionOn && !this.member.standing(now).suspended) {
-        const countable = settlement.current.reason !== "own-forfeit" && settlement.current.reason !== "too-short";
+        const countable = countableSettlement(settlement.current.reason);
         const paid = this.retention.onMatch(p.userId, record, input, { countable, reason: settlement.current.reason }, now);
         if (paid.length) {
           receipt.grants.push(...paid.map((g) => ({ kind: g.source, label: g.label, coins: g.coins, gems: g.gems })));

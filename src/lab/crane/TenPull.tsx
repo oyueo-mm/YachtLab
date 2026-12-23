@@ -1,3 +1,4 @@
+import { stageHeld } from "../live-stage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { DrawTier } from "../../economy/live/draw";
@@ -63,7 +64,7 @@ export default function TenPull({ skin, variant, low, pixelCap = 2, reduced, aud
     const w = window as unknown as { __craneManual?: boolean; __craneSimT?: number };
     const manual = !!w.__craneManual; if (manual) { audio.record = true; audio.clock = () => w.__craneSimT ?? 0; (w as { __craneAudio?: CraneAudio }).__craneAudio = audio; }
     let raf = 0, last = 0;
-    const loop = (now: number) => { raf = requestAnimationFrame(loop); if (document.hidden) { last = now; return; } const dt = last ? (now - last) / 1000 : 1 / 60; last = now; const rs = api.current.rs; if (rs) rs.update(dt); else stage.update(dt); if (first) { first = false; mark("ten:frame1"); } };
+    const loop = (now: number) => { raf = requestAnimationFrame(loop); if (document.hidden || stageHeld("crane")) { last = now; return; } const dt = last ? (now - last) / 1000 : 1 / 60; last = now; const rs = api.current.rs; if (rs) rs.update(dt); else stage.update(dt); if (first) { first = false; mark("ten:frame1"); } };
     if (!manual) raf = requestAnimationFrame(loop);
     (window as unknown as { __ten?: unknown }).__ten = api.current;
     const vis = () => { if (document.hidden) audio.silence(); }; document.addEventListener("visibilitychange", vis);
