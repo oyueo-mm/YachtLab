@@ -46,3 +46,16 @@ test("phone width: no horizontal overflow on any tab", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   }
 });
+
+test("overview card: collection on shows headline counts and opens 이용 행동", async ({ page }) => {
+  await mockAdmin(page, { "/api/admin/stats/play": OK });
+  await page.goto("http://127.0.0.1:8799/admin/");
+  await page.getByRole("button", { name: "관리자 세션 시작" }).click();
+  const card = page.locator("section", { has: page.getByRole("heading", { name: "이용 행동" }) });
+  await expect(card.locator(".ui-stat", { hasText: "방문" }).first()).toContainText("8");
+  await expect(card.locator(".ui-stat", { hasText: "게임 시작" })).toContainText("10");
+  await expect(card.locator(".ui-stat", { hasText: "튜토리얼" })).toContainText("완료 2");
+  await expect(card.getByText("이용 통계 수집이 꺼져 있어요")).toHaveCount(0);
+  await card.getByRole("button", { name: "이용 행동 열기" }).first().click();
+  await expect(page).toHaveURL(/#\/behavior$/);
+});

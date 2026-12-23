@@ -250,7 +250,7 @@ export class DiceTable {
   private contextLost = false;
   private lostTimer = 0;
 
-  constructor(private host: HTMLElement, readonly quality: Quality, private readonly options: { adaptive?: boolean } = {}) {
+  constructor(private host: HTMLElement, readonly quality: Quality, private readonly options: { adaptive?: boolean; /** false: the board draws the dice's shadows itself (a 3D space with a sky, where nothing may fall on the sky) */ floorShadow?: boolean } = {}) {
     this.canvas = document.createElement("canvas");
     this.canvas.className = "dice-table-canvas";
     this.canvas.setAttribute("aria-hidden", "true");
@@ -430,7 +430,7 @@ export class DiceTable {
   private setVisible(id: number, m: THREE.Mesh, v: boolean) {
     m.visible = v;
     const b = this.blobs.get(id);
-    if (b) b.visible = v;
+    if (b) b.visible = v && this.options.floorShadow !== false;
   }
 
   private apply(id: number, p: Pose, scale = 1) {
