@@ -122,7 +122,7 @@ void main(){
 }`;
 
 const TERRAIN_FS = /* glsl */ `${COMMON_FS}
-uniform vec3 uRiver; uniform sampler2D uSlab; uniform float uPlazaX; uniform vec4 uRing;                                                   // x centre amplitude, z: wavelength, w unused
+uniform vec3 uRiver; uniform sampler2D uSlab; uniform float uPlazaX; uniform vec4 uRing; uniform vec4 uTow[12];                                                   // x centre amplitude, z: wavelength, w unused
 float riverX(float z){ return 9. * sin(z * .021) + 4. * sin(z * .053 + 1.7); }
 vec3 lavaRamp(float t){
   vec3 c = mix(vec3(.02, .004, .003), vec3(.55, .05, .01), smoothstep(0., .35, t));
@@ -183,6 +183,11 @@ void main(){
     col = mix(col, col * mix(1., .55, smoothstep(.95, .55, rd)), 1.);
     col += lavaRamp(clamp(flow * band * 1.15, 0., 1.)) * band * 1.4;
     col += vec3(.9, .13, .05) * exp(-pow((rd - 1.) / .3, 2.)) * .22 * (.6 + .4 * flow);
+    // the moonlight comes in low from behind the castle: every tower throws a long shadow down the courtyard
+    float shd = 0.;
+    for (int i = 0; i < 12; i++) { vec4 T = uTow[i]; float dz = p.z - T.y; float len = T.w * 1.3; float w = T.z * (1. - .55 * clamp(dz / len, 0., 1.));
+      shd = max(shd, (1. - smoothstep(w * .8, w * 1.25, abs(p.x - T.x - dz * (T.x * .0045)))) * smoothstep(-2., 4., dz) * (1. - smoothstep(len * .55, len, dz))); }
+    col *= 1. - .62 * shd;
   }
   // lava river: crust plates drifting on a glowing flow
   vec2 fl = p.xz * vec2(.11, .08) + vec2(0., -uT * .05 * uMove);
@@ -332,6 +337,11 @@ function heightAt(x: number, z: number): { h: number; lava: number } {
 }
 
 // ---------------------------------------------------------------- the zone
+const TW: [number, number, number, number, number][] = [   // x, z, radius, height, spire height
+  [-17, -128 + 10, 5.2, 62, 46], [17, -128 + 10, 5.2, 62, 46], [0, -128 + 6, 4.4, 52, 62],
+  [-37, -128 + 20, 4.4, 40, 11], [37, -128 + 20, 4.4, 46, 34], [-51, -128 + 14, 3.6, 32, 24], [51, -128 + 14, 3.6, 26, 4],
+  [-29, -128 - 18, 4, 56, 40], [29, -128 - 18, 4, 56, 40], [-45, -128 - 4, 3.3, 30, 14], [45, -128 - 4, 3.3, 41, 30], [0, -128 - 38, 4.8, 66, 52],
+];
 let WIDE_X = 58;
 /** `wide` lays the slab plaza out to both sides (the looking-down composition); the default keeps the original valley between two ridges. */
 export function createHellZone(opts: { wide?: boolean; ring?: [number, number, number, number] } = {}): HellZone {
@@ -368,7 +378,7 @@ export function createHellZone(opts: { wide?: boolean; ring?: [number, number, n
   const slabTex = own(new THREE.DataTexture(new Uint8Array([40, 38, 46, 0]), 1, 1)); slabTex.needsUpdate = true;
   const slabUniform = { value: slabTex as THREE.Texture };
   new THREE.TextureLoader().load(slabUrl, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; slabUniform.value = t; disposables.push(t); });
-  const terrain = new THREE.Mesh(own(tg), mat(TERRAIN_FS, { uSlab: slabUniform, uPlazaX: { value: opts.wide ? 200 : 62 }, uRing: { value: opts.ring ? new THREE.Vector4(opts.ring[0], opts.ring[1], opts.ring[2], opts.ring[3]) : new THREE.Vector4(0, 0, 0, 0) } }));
+  const terrain = new THREE.Mesh(own(tg), mat(TERRAIN_FS, { uSlab: slabUniform, uPlazaX: { value: opts.wide ? 200 : 62 }, uTow: { value: TW.map((t) => new THREE.Vector4(t[0], t[1], t[2] * 1.3, t[3] + t[4])) }, uRing: { value: opts.ring ? new THREE.Vector4(opts.ring[0], opts.ring[1], opts.ring[2], opts.ring[3]) : new THREE.Vector4(0, 0, 0, 0) } }));
   const wallTex = own(new THREE.DataTexture(new Uint8Array([40, 40, 44, 255]), 1, 1)); wallTex.needsUpdate = true;
   const wallUniform = { value: wallTex as THREE.Texture };
   new THREE.TextureLoader().load(wallUrl, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; wallUniform.value = t; disposables.push(t); });
@@ -408,11 +418,6 @@ export function createHellZone(opts: { wide?: boolean; ring?: [number, number, n
     add(place(fly, sx * 15.5, gy + 12, z, sx < 0 ? Math.PI : 0, .8, .7, 1.6));
   }
   // the great west front: two spire towers and a pointed centre gable
-  const TW: [number, number, number, number, number][] = [   // x, z, radius, height, spire height
-    [-17, FZ + 10, 5.2, 62, 46], [17, FZ + 10, 5.2, 62, 46], [0, FZ + 6, 4.4, 52, 62],
-    [-37, FZ + 20, 4.4, 40, 11], [37, FZ + 20, 4.4, 46, 34], [-51, FZ + 14, 3.6, 32, 24], [51, FZ + 14, 3.6, 26, 4],
-    [-29, FZ - 18, 4, 56, 40], [29, FZ - 18, 4, 56, 40], [-45, FZ - 4, 3.3, 30, 14], [45, FZ - 4, 3.3, 41, 30], [0, FZ - 38, 4.8, 66, 52],
-  ];
   const wins: { x: number; y: number; z: number; ry: number; s: number }[] = [];
   for (const [x, z, r, h, sp] of TW) {
     add(place(cyl(r * 1.12, r, h, 16), x, gy + h / 2, z));
