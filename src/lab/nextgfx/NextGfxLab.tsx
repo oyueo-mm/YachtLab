@@ -209,6 +209,11 @@ function NextGfxStage() {
   // CELESTIAL-INFERNAL-2: the second-pass twin lays a still of the real WebGL2 scene under its living layer (D-1410's approach; captured at run time here because a prototype has no build-time still)
   const recapture = useRef<() => void>(() => undefined);
   useEffect(() => { recapture.current(); }, [variant, aff, wantFallback, boardId]);
+  // the divider follows the pointer exactly, wherever it is grabbed on the grip (a phone finger included)
+  const dragWipe = (e: { clientX: number }) => {
+    const r = wrap.current?.getBoundingClientRect();
+    if (r && r.width > 0) setSplit(Math.min(95, Math.max(5, ((e.clientX - r.left) / r.width) * 100)));
+  };
   const roll = () => { unlockAudio(); preview.current?.roll(); };
 
   const runBench = useCallback(async () => {
@@ -286,7 +291,12 @@ function NextGfxStage() {
         <FxPreview ref={preview} legacyBoard diceLook={proto && protoDice >= 0 ? { ...PROTO_DICE[protoDice].look, fxLevel: level } : null} board={boardId} boardLevel={legacyLevel} autoRoll={false} className="ngx-board" label={`${board.name} 보드판`} />
         {nextOn && mode === "split" && (
           <div className="ngx-wipe" style={{ left: `${split}%` }} data-testid="ngx-wipe">
-            <input type="range" min={5} max={95} value={split} aria-label="비교 경계" onChange={(e) => setSplit(Number(e.target.value))} />
+            <div
+              className="ngx-grip" role="slider" tabIndex={0} aria-label="비교 경계" aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(split)}
+              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); dragWipe(e); }}
+              onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) dragWipe(e); }}
+              onKeyDown={(e) => { const d = e.key === "ArrowLeft" ? -5 : e.key === "ArrowRight" ? 5 : 0; if (d) { e.preventDefault(); setSplit((v) => Math.min(95, Math.max(5, v + d))); } }}
+            ><i aria-hidden="true">⇆</i></div>
             <span className="ngx-tag ngx-tag-l">기존</span><span className="ngx-tag ngx-tag-r">차세대</span>
           </div>
         )}
