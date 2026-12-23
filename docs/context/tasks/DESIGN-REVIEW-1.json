@@ -83,7 +83,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-23T10:20:00Z",
+  "updated_at": "2026-12-23T10:00:00Z",
   "next_steps": [
     "독립 검증 요청",
     "병합·배포 뒤 라이브 빌드 확인"
