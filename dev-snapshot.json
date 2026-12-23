@@ -1,10 +1,10 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 279,
+  "tasks": 280,
   "active": 165,
   "byStage": {
-   "done": 102,
+   "done": 103,
    "verify": 82,
    "deploy": 9,
    "dev": 59,
@@ -9519,6 +9519,64 @@
    "goal": "심해·숲·초원·꽃밭 배경을 실시간 3D 공간으로 만들고 연구실에서 현재 배경과 비교(운영 유지)",
    "cycle": "NEXT-UX",
    "track": "ART",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
+   "priority": "P2",
+   "risk": "medium",
+   "thread": "보드판 생물 품질 올리기",
+   "branch": "claude/project-thread-7nn5gy",
+   "prs": [
+    847
+   ],
+   "head": null,
+   "updatedAt": "2026-12-23T04:05:00Z",
+   "lastStep": "PR #847 병합(12-23 04:46Z, 48d68cc8)",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
+   "dependsOn": [
+    "NATURE-CREATURES-3"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "passed",
+    "sha": "dc39ab652544f1a0e72d4a4e61b6c5b6e533ef03"
+   },
+   "merge": {
+    "state": "merged",
+    "blockedBy": null
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "unverifiable",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "그림 배경 대신 코드로 만든 3D 식물, 고품질·가벼움 두 방식"
+   ]
+  },
+  {
+   "id": "NATURE-WORLD-2",
+   "goal": "바다·화산·얼음·사막·벚꽃길 배경을 실시간 3D 공간으로 만들어 연구실에서 비교(운영 유지)",
+   "cycle": "NEXT-UX",
+   "track": "ART",
    "status": "review",
    "stage": "verify",
    "stageBasis": "status=review",
@@ -9528,9 +9586,9 @@
    "branch": "claude/project-thread-7nn5gy",
    "prs": [],
    "head": null,
-   "updatedAt": "2026-12-23T04:05:00Z",
-   "lastStep": "구현, 단위 시험, 연구실 화면 시험, PC·폰 에뮬레이션 비교 측정",
-   "nextStep": "PR 생성",
+   "updatedAt": "2026-12-23T03:26:00Z",
+   "lastStep": "구현, 단위 시험, 연구실 화면 시험, PC·폰 에뮬레이션 측정, 그림만 본 평가 1회",
+   "nextStep": "독립 검증 요청",
    "remaining": 4,
    "remainingFirst": [
     "ci-result",
@@ -9538,7 +9596,7 @@
     "OWNER 연구실 비교·선택"
    ],
    "dependsOn": [
-    "NATURE-CREATURES-3"
+    "NATURE-WORLD-1"
    ],
    "wait": null,
    "blockedBy": null,
@@ -9571,7 +9629,7 @@
    "milestone": null,
    "targetDate": null,
    "decisions": [
-    "그림 배경 대신 코드로 만든 3D 식물, 고품질·가벼움 두 방식"
+    "D-1701 방식을 다섯 보드로 확대, 벚꽃길은 낮 풍경 후보"
    ]
   },
   {
@@ -16210,7 +16268,7 @@
   ]
  },
  "decisions": {
-  "total": 722,
+  "total": 723,
   "latest": [
    {
     "n": 1720,
@@ -16229,6 +16287,12 @@
     "id": "D-1710",
     "title": "새 그래픽은 \"무거운 계산은 미리 굽고, 기기에서는 움직이는 것만 계산\"하는 혼합 방식으로 만든다. 뽑기 기계는 구운 빛을 입힌 3D, 주사위는 입체 무늬에서 잘라 낸 재질의 실시간 3D, 착지 효과와 이모티콘은 미리 렌더한 칸 그림을 쓴다. 도구는 무료(Blender bpy, nump",
     "file": "docs/context/decisions/D-1710.md"
+   },
+   {
+    "n": 1702,
+    "id": "D-1702",
+    "title": "바다·화산·얼음·사막·벚꽃길도 실시간 3D 배경으로 만들어 연구실에서 비교한다 (NATURE-WORLD-2, OWNER 12-23)",
+    "file": "docs/context/decisions/D-1702.md"
    },
    {
     "n": 1701,
@@ -16445,12 +16509,6 @@
     "id": "D-1531",
     "title": "호환 게이트를 공식 도메인 배포 경로(deploy-site.yml)에도 적용하고, 두 경로가 각자 자기 주소를 검증하게 한다",
     "file": "docs/context/decisions/D-1531.md"
-   },
-   {
-    "n": 1530,
-    "id": "D-1530",
-    "title": "HARNESS-ENGINEERING-1 후속: Pages 배포는 라이브 서버와의 호환을 읽기 전용으로 확인하고, 명백히 어긋나면 막거나 마지막 검증 빌드로 되돌린다",
-    "file": "docs/context/decisions/D-1530.md"
    }
   ],
   "legacyCount": 431
