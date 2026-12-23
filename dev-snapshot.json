@@ -1,14 +1,14 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 283,
+  "tasks": 284,
   "active": 168,
   "byStage": {
-   "done": 103,
-   "verify": 84,
+   "done": 104,
+   "verify": 83,
    "deploy": 9,
    "dev": 60,
-   "merge": 9,
+   "merge": 10,
    "research": 12,
    "plan": 1,
    "live": 4,
@@ -9680,36 +9680,34 @@
    "goal": "바다·화산·얼음·사막·벚꽃길 배경을 실시간 3D 공간으로 만들어 연구실에서 비교(운영 유지)",
    "cycle": "NEXT-UX",
    "track": "ART",
-   "status": "review",
-   "stage": "verify",
-   "stageBasis": "status=review",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": "P2",
    "risk": "medium",
    "thread": "보드판 생물 품질 올리기",
    "branch": "claude/project-thread-7nn5gy",
-   "prs": [],
-   "head": null,
-   "updatedAt": "2026-12-23T03:26:00Z",
-   "lastStep": "구현, 단위 시험, 연구실 화면 시험, PC·폰 에뮬레이션 측정, 그림만 본 평가 1회",
-   "nextStep": "독립 검증 요청",
-   "remaining": 4,
-   "remainingFirst": [
-    "ci-result",
-    "독립 검증(medium)",
-    "OWNER 연구실 비교·선택"
+   "prs": [
+    848
    ],
+   "head": "5bf64e765f9002e1ae29a67d63ce3a2a8ec0a05b",
+   "updatedAt": "2026-12-23T05:50:00Z",
+   "lastStep": "PR #848 병합",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [
     "NATURE-WORLD-1"
    ],
    "wait": null,
    "blockedBy": null,
    "verification": {
-    "status": "pending",
-    "sha": null
+    "status": "passed",
+    "sha": "5bf64e765f9002e1ae29a67d63ce3a2a8ec0a05b"
    },
    "merge": {
-    "state": "waiting",
-    "blockedBy": "ci-result·독립 검증(medium)"
+    "state": "merged",
+    "blockedBy": null
    },
    "deploy": {
     "path": "pages",
@@ -9733,6 +9731,70 @@
    "targetDate": null,
    "decisions": [
     "D-1701 방식을 다섯 보드로 확대, 벚꽃길은 낮 풍경 후보"
+   ]
+  },
+  {
+   "id": "NATURE-WORLD-3",
+   "goal": "천국·지옥을 뺀 남은 보드판 26종(오로라·우주·수묵 산수·황금 보물창고·디저트 카페·크리스마스·폭풍, 재질 14종, 해도·네온·네온 시티·아케이드·가산수)의 실시간 3D 배경과 초원·숲·꽃밭의 새 다듬기를 연구실에서 비교(운영 유지)",
+   "cycle": "NEXT-UX",
+   "track": "ART",
+   "status": "review",
+   "stage": "merge",
+   "stageBasis": "delivery.merge.state=waiting",
+   "priority": "P2",
+   "risk": "medium",
+   "thread": "보드판 생물 품질 올리기",
+   "branch": "claude/project-thread-7nn5gy",
+   "prs": [
+    852
+   ],
+   "head": null,
+   "updatedAt": "2026-12-23T09:32:00Z",
+   "lastStep": "구현, 단위 시험, 연구실 화면 시험, PC·폰 에뮬레이션 측정, 그림만 본 평가",
+   "nextStep": "새 head 독립 검증",
+   "remaining": 4,
+   "remainingFirst": [
+    "ci-result",
+    "독립 검증(medium)",
+    "OWNER 연구실 비교·선택"
+   ],
+   "dependsOn": [
+    "NATURE-WORLD-2"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "ci-result·독립 검증(medium)"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 5,
+    "fail": 0,
+    "total": 5
+   },
+   "agent": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "unverifiable",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "일곱 보드를 한 PR로 묶음(이전 계획은 둘)",
+    "새 다듬기를 같은 PR에 넣음",
+    "마지막 19종을 #852에 합침(NATURE-WORLD-6 기록을 따로 두지 않음)"
    ]
   },
   {
@@ -16422,8 +16484,26 @@
   ]
  },
  "decisions": {
-  "total": 729,
+  "total": 734,
   "latest": [
+   {
+    "n": 1732,
+    "id": "D-1732",
+    "title": "해도·네온·네온 시티·아케이드·가산수도 실시간 배경 후보를 연구실에서 비교한다 (NATURE-WORLD-7, OWNER 12-23)",
+    "file": "docs/context/decisions/D-1732.md"
+   },
+   {
+    "n": 1731,
+    "id": "D-1731",
+    "title": "천·나무·가죽·돌·금속 보드 14종은 재질 높이장과 입체 장식으로 다시 만든 후보를 연구실에서 비교한다 (NATURE-WORLD-6, OWNER 12-23)",
+    "file": "docs/context/decisions/D-1731.md"
+   },
+   {
+    "n": 1730,
+    "id": "D-1730",
+    "title": "황금 보물창고·디저트 카페·크리스마스·폭풍도 실제 물건을 놓은 실시간 3D 배경 후보를 연구실에서 비교한다 (NATURE-WORLD-5, OWNER 12-23)",
+    "file": "docs/context/decisions/D-1730.md"
+   },
    {
     "n": 1720,
     "id": "D-1720",
@@ -16441,6 +16521,18 @@
     "id": "D-1710",
     "title": "새 그래픽은 \"무거운 계산은 미리 굽고, 기기에서는 움직이는 것만 계산\"하는 혼합 방식으로 만든다. 뽑기 기계는 구운 빛을 입힌 3D, 주사위는 입체 무늬에서 잘라 낸 재질의 실시간 3D, 착지 효과와 이모티콘은 미리 렌더한 칸 그림을 쓴다. 도구는 무료(Blender bpy, nump",
     "file": "docs/context/decisions/D-1710.md"
+   },
+   {
+    "n": 1704,
+    "id": "D-1704",
+    "title": "수묵 산수는 화풍을 지킨 채 붓과 여백으로 다시 그린 후보를 연구실에서 비교한다 (NATURE-WORLD-4, OWNER 12-23)",
+    "file": "docs/context/decisions/D-1704.md"
+   },
+   {
+    "n": 1703,
+    "id": "D-1703",
+    "title": "오로라는 얼음에 비친 빛으로, 우주는 투명한 바닥 아래의 공간으로 그린 후보를 연구실에서 비교한다 (NATURE-WORLD-3, OWNER 12-23)",
+    "file": "docs/context/decisions/D-1703.md"
    },
    {
     "n": 1702,
@@ -16633,36 +16725,6 @@
     "id": "D-1550",
     "title": "마케팅의 최상위 목표를 \"실제 플레이하는 사용자 확보\"로 두고, 영상·SEO·GEO·디자인·지식 구축은 그 수단으로 우선순위를 재조정한다. 모든 성장 활동은 실험 등록부에 가설·예상·실측을 분리해 기록하고, 신호가 없는 방법은 2주 안에 중단하며, 영상 내부 품질 점수(85)는 참고 기",
     "file": "docs/context/decisions/D-1550.md"
-   },
-   {
-    "n": 1541,
-    "id": "D-1541",
-    "title": "홍보 영상은 편집 품질보다 \"처음 보는 사람이 알아듣고 써 봐야 풀리는 한 문장\"을 먼저 정하고, 사람 없이 자동으로 만들 수 있는 형식을 기본으로 한다. skill promo-video-craft는 공통 방법과 서비스별 정보를 나눈다(MARKETING-KNOWLEDGE-1).",
-    "file": "docs/context/decisions/D-1541.md"
-   },
-   {
-    "n": 1540,
-    "id": "D-1540",
-    "title": "홍보 영상은 프레임 고정 촬영 + 보드 주인공 구도 + 합성음 + 품질표(100점, 목표 85, 독립 평가)로 만들고, 최종 승인은 OWNER 주관 판단으로 한다(MARKETING-KNOWLEDGE-1).",
-    "file": "docs/context/decisions/D-1540.md"
-   },
-   {
-    "n": 1539,
-    "id": "D-1539",
-    "title": "준비된 OWNER 승인은 정체 감시가 감지하고, 링크는 묶음·부재 규칙으로 30분 넘게 보류하지 않는다 (HARNESS-ENGINEERING-1, 사건 H-022, OWNER 12-21)",
-    "file": "docs/context/decisions/D-1539.md"
-   },
-   {
-    "n": 1538,
-    "id": "D-1538",
-    "title": "에이전트의 조사·판단·문제 해결 품질을 하네스가 관리한다: 불가능 선언·OWNER 요청 전에 근거 있는 판단 기록을 만들고 검사한다 (HARNESS-ENGINEERING-1, 사건 H-021, OWNER 12-17 11:24Z)",
-    "file": "docs/context/decisions/D-1538.md"
-   },
-   {
-    "n": 1537,
-    "id": "D-1537",
-    "title": "업로드가 파일 창에서 막히면 OWNER에게 넘기기 전에 파일 직접 전달·지원되는 자동화·공식 API를 시도하고, OWNER 요청에는 단계별 근거를 붙인다",
-    "file": "docs/context/decisions/D-1537.md"
    }
   ],
   "legacyCount": 431
