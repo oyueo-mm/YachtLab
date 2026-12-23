@@ -20,6 +20,7 @@ fs.mkdirSync(outDir, { recursive: true });
   await page.waitForSelector("[data-testid=crane-lab] canvas", { timeout: 40000 });
   const lab = page.locator("[data-testid=crane-lab]"); await lab.scrollIntoViewIfNeeded();
   await page.addStyleTag({ content: "nav,header,.tabs{position:static !important}" });
+  if (process.env.LOOK === "next") { await lab.locator("button[data-look=next]").click(); await page.waitForTimeout(2500); }
   const host = () => page.locator(".crane-host, [data-testid=ten-host]").first();
   let n = 0; let simT = 0;
   const tickFn = (dt) => page.evaluate((d) => { window.__craneSimT += d; (window.__ten?.stage ? window.__ten.tick : (x) => window.__crane.tick(x))(d); }, dt);
