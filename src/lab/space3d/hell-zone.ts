@@ -48,7 +48,7 @@ uniform float uT; uniform vec3 uCam; uniform float uMove;
 uniform vec4 uImp[4];
 ${NOISE}
 ${FOG}
-const vec3 MOON_DIR = normalize(vec3(0., .17, -1.));
+const vec3 MOON_DIR = normalize(vec3(0., -.12, -1.));
 vec3 skyCol(vec3 d){
   float h = clamp(d.y, -.2, 1.);
   vec3 hor = vec3(.075, .045, .045), top = vec3(.010, .010, .014);
@@ -199,11 +199,11 @@ void main(){
   // the eclipse: a dark red disc, a hard bright ring and a wide corona
   vec3 right = normalize(cross(MOON_DIR, vec3(0., 1., 0.))), upv = cross(right, MOON_DIR);
   vec2 m2 = vec2(dot(d, right), dot(d, upv)) / max(dot(d, MOON_DIR), .05);
-  float r = length(m2); float R = .50;
+  float r = length(m2); float R = .30;
   float disc = 1. - smoothstep(R - .004, R + .004, r);
   float mott = fbm(m2 * 7. + 4.) * .6 + fbm(m2 * 19.) * .4;
   c = mix(c, mix(vec3(1.05, .085, .06), vec3(.42, .035, .03), smoothstep(-.55, .6, m2.y / R)) * (.5 + .9 * mott), disc);
-  float ring = exp(-pow((r - R) / .014, 2.)) * 11. + exp(-pow((r - R) / .05, 2.)) * 2.2;
+  float ring = exp(-pow((r - R) / .010, 2.)) * 11. + exp(-pow((r - R) / .034, 2.)) * 2.2;
   ring += exp(-pow((r - R) / .0025, 2.)) * 7. * vec3(1.).x;
   float outer = 1. - smoothstep(0., 1., (r - R) / .55);
   c += mix(vec3(1., .09, .05), vec3(1., .42, .30), clamp(exp(-pow((r - R) / .0035, 2.)), 0., 1.)) * ring * (1. + .15 * sin(uT * .5) * uMove) + vec3(.50, .05, .035) * outer * outer * .16 * (step(R, r));
