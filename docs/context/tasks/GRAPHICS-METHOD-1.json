@@ -7,9 +7,11 @@
   "status": "in_progress",
   "thread": "게임 그래픽 제작 방식 새로 만들기",
   "branch": "claude/project-thread-rktktm",
-  "prs": [840],
+  "prs": [
+    840
+  ],
   "head": null,
-  "last_success_step": "후보 4종 제작, 연구실 비교 화면, 문서",
+  "last_success_step": "천국의 문 입체 공간, 품질 자동 조절, 실기기 자체 측정 화면, 공용 화면 비교 도구",
   "tests": [
     {
       "name": "tests/graphics-method.test.ts",
@@ -22,6 +24,8 @@
   ],
   "depends_on": [],
   "remaining": [
+    "서리·은하 주사위 비용 줄이기",
+    "나머지 주사위·이모티콘·프로필 장식·착지 효과 후보",
     "실기기 성능 측정",
     "OWNER 채택 뒤 운영 연결"
   ],
@@ -30,6 +34,11 @@
       "what": "미리 굽기 + 실시간 최소 계산 혼합 방식",
       "why": "대상별 비교 결과(docs/art/GRAPHICS-METHOD-1.md)",
       "ref": "D-1710"
+    },
+    {
+      "what": "주요 보드판 배경은 Three.js WebGL2 실시간 입체 공간",
+      "why": "엔진·구름 방식 비교 측정(docs/art/SPACE-ENGINE-1.md)",
+      "ref": "D-1711"
     }
   ],
   "approvals": [],
@@ -49,5 +58,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-23T01:04:28Z"
+  "updated_at": "2026-12-23T02:11:30Z"
 }
