@@ -178,3 +178,14 @@ fullOnly("10연 C: 캡슐을 하나 눌러 열면 그 상품만 단독 공개되
   await expect(host).toHaveAttribute("data-opened", "10", { timeout: 90000 });
   await expect(page.locator(".crane-sum")).toContainText("NEW");
 });
+
+test("새 그래픽 비교: 주사위와 이모티콘의 현재·후보가 나란히 뜨고 넘치지 않는다", async ({ page }) => {
+  const lab = page.getByTestId("gfxm-lab");
+  await expect(lab.locator("canvas")).toHaveCount(0); // nothing loads before a press
+  await tap(lab.getByRole("button", { name: "주사위" }));
+  await expect(lab.locator("[data-ready]")).toBeVisible({ timeout: 90000 });
+  await tap(lab.getByRole("button", { name: "이모티콘" }));
+  await expect(lab.getByTestId("gfxm-emotes").locator("figure")).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|shop/.test(u))).toEqual([]);
+});

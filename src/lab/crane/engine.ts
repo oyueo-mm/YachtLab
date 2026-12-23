@@ -16,7 +16,20 @@ import { LOOK_Y, REVEAL_FOV, RevealStage, SEALED_EULER, SEALED_SCALE, SEALED_Y, 
 import type { ItemDef } from "../../economy/live/catalog";
 
 export type Phase = "intro" | "idle" | "press" | "descend" | "grip" | "lift" | "travel" | "release" | "drop" | "caught";
-export type EngineOpts = { canvas: HTMLCanvasElement; low: boolean; reduced: boolean; audio: CraneAudio | null; seed: number; capsuleCount?: number; /** Upper bound of the render scale (high 2, standard 1.25, low 1). */ pixelCap?: number; onPhase?: (p: Phase) => void; onFail?: (e?: unknown) => void; onReveal?: (s: RevealState) => void;
+/** GRAPHICS-METHOD-1 (admin lab): a replacement look for the same machine. Physics, input, sequence and timing are untouched; without a skin nothing changes. */
+export type CraneSkinParts = {
+  env: THREE.Texture; mats: Mats; cabinet: Cabinet; gantry: Gantry; claw: Claw; controls: Controls; kit: CapsuleKit;
+  /** The same capsule, smoother, for the close-up after the catch. */
+  hero: CapsuleKit;
+  /** Everything that never moves, drawn first in its own pass without lights (its light is baked). */
+  still: THREE.Scene; background: THREE.Texture; lights: THREE.Object3D[]; exposure: number; dispose: () => void;
+  /** Half height the play camera must fit (6.4 for the current cabinet). */
+  fit: number;
+  /** Decorative life (sign bulbs, backdrop framing); called once per drawn frame. */
+  update: (dt: number, phase: Phase, aspect: number) => void;
+};
+export type CraneSkin = (renderer: THREE.WebGLRenderer, pm: THREE.PMREMGenerator, low: boolean) => CraneSkinParts;
+export type EngineOpts = { skin?: CraneSkin; canvas: HTMLCanvasElement; low: boolean; reduced: boolean; audio: CraneAudio | null; seed: number; capsuleCount?: number; /** Upper bound of the render scale (high 2, standard 1.25, low 1). */ pixelCap?: number; onPhase?: (p: Phase) => void; onFail?: (e?: unknown) => void; onReveal?: (s: RevealState) => void;
   /** Test / capture mode: no animation-frame loop; the caller advances time with `tick(dt)`. */
   manual?: boolean };
 export type RevealRequest = { item: ItemDef; level?: number; rank: number; duplicate: boolean; refund: number; colorIndex?: number };
@@ -42,7 +55,7 @@ export class CraneEngine {
   private cabinet: Cabinet; private gantry: Gantry; private claw: Claw; private controls: Controls; private kit: CapsuleKit;
   private physics: CranePhysics;
   private capsuleMeshes = new Map<number, THREE.Group>();
-  private marker: THREE.Mesh;
+  private marker: THREE.Mesh; private skin: CraneSkinParts | null = null;
   private disposables: { dispose: () => void }[] = [];
   private raf = 0; private last = 0; private disposed = false; private lost = false;
   phase: Phase = "intro";
@@ -86,25 +99,31 @@ export class CraneEngine {
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = opts.low || weak ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.lost = true; if (!this.disposed) opts.onFail?.(); });
     this.pm = new THREE.PMREMGenerator(this.renderer);
-    const room = arcadeEnvScene(); this.env = this.pm.fromScene(room.scene, 0.03).texture; room.dispose();
+    this.skin = opts.skin?.(this.renderer, this.pm, opts.low) ?? null; const sk = this.skin;
+    if (sk) { this.env = sk.env; this.renderer.toneMappingExposure = sk.exposure; }
+    else { const room = arcadeEnvScene(); this.env = this.pm.fromScene(room.scene, 0.03).texture; room.dispose(); }
     mark("engine:pmrem"); this.scene.environment = this.env; this.scene.environmentIntensity = 0.7;
-    this.scene.background = roomBackdrop(); this.scene.fog = new THREE.Fog(0x070a14, 26, 60);
-    this.mats = makeMaterials(this.env, opts.low);
-    this.cabinet = buildCabinet(this.mats, opts.low); this.scene.add(this.cabinet.group);
-    this.gantry = buildGantry(this.mats); this.scene.add(this.gantry.group);
-    this.claw = buildClaw(this.mats); this.scene.add(this.claw.group);
-    this.controls = buildControls(this.mats); this.scene.add(this.controls.group);
-    mark("engine:parts"); this.kit = makeCapsuleKit(this.env, DIM.capsuleR, opts.low);
+    if (sk) sk.still.background = sk.background; else this.scene.background = roomBackdrop();
+    this.scene.fog = new THREE.Fog(0x070a14, 26, 60);
+    this.mats = sk?.mats ?? makeMaterials(this.env, opts.low);
+    this.cabinet = sk?.cabinet ?? buildCabinet(this.mats, opts.low); this.scene.add(this.cabinet.group);
+    this.gantry = sk?.gantry ?? buildGantry(this.mats); this.scene.add(this.gantry.group);
+    this.claw = sk?.claw ?? buildClaw(this.mats); this.scene.add(this.claw.group);
+    this.controls = sk?.controls ?? buildControls(this.mats); this.scene.add(this.controls.group);
+    mark("engine:parts"); this.kit = sk?.kit ?? makeCapsuleKit(this.env, DIM.capsuleR, opts.low);
     this.physics = new CranePhysics(opts.seed, opts.capsuleCount ?? 40, (i) => i % CAPSULE_COLORS.length, opts.capsuleCount === undefined ? PILES[((opts.seed % PILES.length) + PILES.length) % PILES.length] : undefined);
     for (const c of this.physics.capsules) { const m = this.kit.make(c.color); this.capsuleMeshes.set(c.id, m); this.scene.add(m); }
     mark("engine:physics+capsules");
     // lights: the key is the cabinet's own spot; a soft front fill reads the deck and the glass, a low hemisphere keeps the room from going black
+    if (sk) this.scene.add(...sk.lights); else {
     this.scene.add(new THREE.HemisphereLight(0x9bb2e6, 0x2a1d12, 0.35));
     const fill = new THREE.DirectionalLight(0xe6eeff, 1.5); fill.position.set(-6, 9, 14); this.scene.add(fill);
     const warm = new THREE.PointLight(0xffe2b8, 40, 14, 1.6); warm.position.set(0, 3.6, 3.2); this.scene.add(warm);
+    }
     // a soft contact shadow so the machine sits on the floor
     this.scene.add(floorShadow());
     this.marker = aimMarker(); this.scene.add(this.marker);
+    if (sk) this.disposables.push(sk);
     this.disposables.push(this.mats, this.cabinet, this.gantry, this.claw, this.controls, this.kit, this.pm, this.env);
     canvas.tabIndex = 0; canvas.style.touchAction = "none";
     canvas.addEventListener("pointerdown", this.onDown); canvas.addEventListener("pointermove", this.onMove);
@@ -136,7 +155,7 @@ export class CraneEngine {
   /** Lend the renderer, environment, capsule kit and canvas to the ten-capsule tray (no second WebGL context, no second environment map). */
   lend() { this.renderer.toneMappingExposure = 1; this.paused = true; this.releaseAll(); this.opts.audio?.silence(); return { renderer: this.renderer, env: this.env, kit: this.kit, canvas: this.opts.canvas }; }
   get canvasEl() { return this.opts.canvas; }
-  reclaim() { this.renderer.toneMappingExposure = 1.05; this.paused = false; this.last = 0; this.resize(); this.resetClaw(); }
+  reclaim() { this.renderer.toneMappingExposure = this.skin?.exposure ?? 1.05; this.paused = false; this.last = 0; this.resize(); this.resetClaw(); }
   /** Power on, then wait for the player. */
   start() { if (this.phase === "intro") { this.opts.audio?.power(); } }
   /** Back to a fresh machine state (another try): a new capsule is not needed in the lab, the pile is the same. */
@@ -150,7 +169,7 @@ export class CraneEngine {
     this.releaseAll(); this.opts.audio?.silence();
     const o = this.opts; mark("reveal:begin");
     this.stage = new RevealStage({
-      renderer: this.renderer, env: this.env, canvas: o.canvas, kit: this.kit, colorIndex: r.colorIndex ?? this.caught?.colorIndex ?? 0, item: r.item, level: r.level, rank: r.rank, duplicate: r.duplicate, refund: r.refund,
+      renderer: this.renderer, env: this.env, canvas: o.canvas, kit: this.skin?.hero ?? this.kit, colorIndex: r.colorIndex ?? this.caught?.colorIndex ?? 0, item: r.item, level: r.level, rank: r.rank, duplicate: r.duplicate, refund: r.refund,
       audio: o.audio, low: o.low, reduced: o.reduced, seed: o.seed, onState: (st) => o.onReveal?.(st),
     });
     this.stage.layout(); mark("reveal:constructed"); o.onReveal?.("sealed"); return this.stage;
@@ -206,7 +225,7 @@ export class CraneEngine {
   /** Back to the machine (another try). */
   endReveal() {
     if (!this.stage) return;
-    this.stageFrame = false; this.opts.audio?.silence(); this.stage.dispose(); this.stage = null; this.renderer.toneMappingExposure = 1.05; this.scene.fog = this.scene.fog; this.resetClaw();
+    this.stageFrame = false; this.opts.audio?.silence(); this.stage.dispose(); this.stage = null; this.renderer.toneMappingExposure = this.skin?.exposure ?? 1.05; this.scene.fog = this.scene.fog; this.resetClaw();
   }
   setStick(x: number, y: number) { this.pointerStick.x = x; this.pointerStick.y = y; }
   pressButton(down: boolean) { this.btnDown = down; if (down) this.pressDown(); else this.pressUp(); }
@@ -475,7 +494,7 @@ export class CraneEngine {
   private layoutCamera(snap: boolean) {
     const cfg = CAMS[this.camMode]; const asp = this.camera.aspect || 1.33;
     const dir = cfg.pos.clone().sub(cfg.look); let dist = dir.length();
-    if (this.camMode === "play") { const half = Math.tan((cfg.fov * Math.PI) / 360); dist = Math.max(dist, 4.6 / (half * asp), 6.4 / half); }
+    if (this.camMode === "play") { const half = Math.tan((cfg.fov * Math.PI) / 360); dist = Math.max(dist, 4.6 / (half * asp), (this.skin?.fit ?? 6.4) / half); }
     else if (asp < 1) dist *= 1 + (1 - asp) * 0.9;
     const pos = cfg.look.clone().add(dir.normalize().multiplyScalar(dist));
     // a tall frame: look a little higher so the controls and the tray stay in view
@@ -524,7 +543,8 @@ export class CraneEngine {
     const flying = !!this.approach; this.stepApproach(dt);
     // the flight just landed and the reveal took over: draw its first frame right now, so the machine never shows for even one frame in between
     const st = this.stage as RevealStage | null; if (flying && !this.approach && st) { st.update(0.001); this.frames++; return; }
-    this.renderer.render(this.scene, this.camera);
+    if (this.skin) { const r = this.renderer; this.skin.update(dt, this.phase, this.camera.aspect); r.autoClear = true; r.render(this.skin.still, this.camera); r.autoClear = false; r.render(this.scene, this.camera); r.autoClear = true; }
+    else this.renderer.render(this.scene, this.camera);
     if (this.approach) { const r = this.renderer; r.autoClear = false; r.clearDepth(); r.render(this.approach.overlay, this.camera); r.autoClear = true; }
     this.frames++; if (this.frames <= 2) mark("engine:frame" + this.frames);
   }

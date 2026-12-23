@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { drawItems, DRAW_TIERS, duplicateCoins, type DrawTier } from "../../economy/live/draw";
 import type { ItemDef } from "../../economy/live/catalog";
 import { tierLabel } from "../../shell/ItemViews";
-import { CraneEngine, type Phase } from "./engine";
+import { CraneEngine, type CraneSkin, type Phase } from "./engine";
 import { CraneAudio, SOUND_LIST, type SoundId } from "./audio";
 import * as D from "./dsp";
 import type { RevealState } from "./reveal";
@@ -72,6 +72,15 @@ export default function CraneLab() {
   const [size, setSize] = useState<(typeof SIZES)[number]["id"]>("pc");
   const [quality, setQuality] = useState<(typeof QUALITY)[number]["id"]>("high");
   const [mode, setMode] = useState<Mode>("single");
+  /** GRAPHICS-METHOD-1: the same machine in its current look or the candidate look (loaded only when chosen). */
+  const [look, setLook] = useState<"current" | "next">("current");
+  const [skin, setSkin] = useState<CraneSkin | null>(null);
+  useEffect(() => {
+    if (look !== "next" || skin) return; let live = true;
+    import("../graphics/crane-skin").then((m) => m.loadCraneSkin()).then((s) => { if (live) setSkin(() => s); }, (e) => { if (live) { setLook("current"); fail(e); } });
+    return () => { live = false; };
+  }, [look, skin, fail]);
+  const useSkin = look === "next" ? skin : null; const waiting = look === "next" && !skin;
   const [volume, setVolume] = useState(1);
   const [descent, setDescent] = useState(1);
   const rank = DRAW_TIERS.indexOf(tier);
@@ -85,7 +94,7 @@ export default function CraneLab() {
   }, []);
 
   useEffect(() => {
-    if (mode !== "single" || !on || err) return;
+    if (mode !== "single" || !on || err || waiting) return;
     const box = host.current; if (!box) return;
     const el = document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", "뽑기 기계. 방향키나 WASD로 집게를 움직이고 스페이스로 내립니다.");
     box.appendChild(el);
@@ -95,14 +104,14 @@ export default function CraneLab() {
     let timer = 0;
     let e: CraneEngine;
     try {
-    e = new CraneEngine({ canvas: el, low: quality === "low", pixelCap: quality === "std" ? 1.25 : 2, reduced, audio, seed: 7 + run * 31, manual, onPhase: (p) => { setPhase(p); if (p === "caught" && !manual) timer = window.setTimeout(startReveal, 1000); }, onReveal: setReveal, onFail: fail });
+    e = new CraneEngine({ skin: useSkin ?? undefined, canvas: el, low: quality === "low", pixelCap: quality === "std" ? 1.25 : 2, reduced, audio, seed: 7 + run * 31, manual, onPhase: (p) => { setPhase(p); if (p === "caught" && !manual) timer = window.setTimeout(startReveal, 1000); }, onReveal: setReveal, onFail: fail });
     e.resize(); e.start();
     } catch (x) { el.remove(); audio.silence(); fail(x); return; }
     eng.current = e; setReveal(null); setPhase("intro");
     const ro = new ResizeObserver(() => e.resize()); ro.observe(el);
     (window as unknown as { __crane?: unknown }).__crane = e;
     return () => { window.clearTimeout(timer); ro.disconnect(); e.dispose(); audio.silence(); el.remove(); eng.current = null; };
-  }, [run, quality, mode, on, reduced, startReveal, err, fail]);
+  }, [run, quality, mode, on, reduced, startReveal, err, fail, useSkin, waiting]);
   useEffect(() => () => audioRef.current?.dispose(), []);
   useEffect(() => { if (audioRef.current) audioRef.current.mix = volume; }, [volume]);
   useEffect(() => { const h = () => { if (document.hidden) audioRef.current?.silence(); }; document.addEventListener("visibilitychange", h); return () => document.removeEventListener("visibilitychange", h); }, []);
@@ -128,6 +137,10 @@ export default function CraneLab() {
         {SIZES.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label}</button>)}
         <span className="crane-sep" />
         {QUALITY.map((q) => <button key={q.id} type="button" aria-pressed={quality === q.id} onClick={() => setQuality(q.id)}>{q.label}</button>)}
+      </div>
+
+      <div className="row chips" role="group" aria-label="기계 외형">
+        {([["current", "현재 기계"], ["next", "새 후보"]] as const).map(([id, l]) => <button key={id} type="button" aria-pressed={look === id} data-look={id} disabled={mode !== "single"} onClick={() => { setErr(null); setLook(id); setOn(true); }}>{l}</button>)}
       </div>
 
       <div className="crane-frame" style={{ width: sz.w, maxWidth: "100%" }}>
