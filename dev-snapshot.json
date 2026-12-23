@@ -4293,17 +4293,18 @@
     828,
     829,
     832,
-    834
+    834,
+    837
    ],
    "head": null,
-   "updatedAt": "2026-12-22T23:50:00Z",
-   "lastStep": "#832 병합, 관리자 콘솔 B안 #834 검증 중, 최종 B안 보완(폰 상점 카테고리, 3~4인 그래프) 완료",
+   "updatedAt": "2026-12-23T10:00:00Z",
+   "lastStep": "최종 B안을 이용자 화면 전체에 적용(D-1684), 후보 코드와 뺀 문구 삭제",
    "nextStep": "독립 검증 요청",
-   "remaining": 4,
+   "remaining": 3,
    "remainingFirst": [
-    "#834 병합 뒤 수동 Worker 승인과 운영 확인",
-    "최종 B안 PR 독립 검증·병합·배포",
-    "OWNER의 최종 B안 확인과 피드백"
+    "채택 PR 독립 검증·병합·배포",
+    "배포 뒤 기술 확인",
+    "실기기 프레임·복합 장착 성능(에뮬레이션만 측정)"
    ],
    "dependsOn": [],
    "wait": null,
@@ -16317,7 +16318,7 @@
   ]
  },
  "decisions": {
-  "total": 726,
+  "total": 727,
   "latest": [
    {
     "n": 1720,
@@ -16372,6 +16373,12 @@
     "id": "D-1690",
     "title": "CELESTIAL-INFERNAL-7: 천국·지옥을 보정이 아니라 장면 자체를 새로 그린 연구실 후보(.r5)로 추가한다",
     "file": "docs/context/decisions/D-1690.md"
+   },
+   {
+    "n": 1684,
+    "id": "D-1684",
+    "title": "이용자 화면 전체에 최종 B안을 채택해 운영에 적용한다 (DESIGN-REVIEW-1, OWNER 12-23)",
+    "file": "docs/context/decisions/D-1684.md"
    },
    {
     "n": 1683,
@@ -16552,12 +16559,6 @@
     "id": "D-1535",
     "title": "마케팅 위임 분류 보완: 명시적 위반 문구는 금지, 막힌 마케팅 행위는 대체 경로 사다리, 정기 조사를 제품 개선·이용자 확보로 연결",
     "file": "docs/context/decisions/D-1535.md"
-   },
-   {
-    "n": 1534,
-    "id": "D-1534",
-    "title": "마케팅·홍보·사용자 확보·시장 조사 포괄 위임을 하네스의 영구 권한 정책(원칙 marketing-delegation)으로 둔다",
-    "file": "docs/context/decisions/D-1534.md"
    }
   ],
   "legacyCount": 431
