@@ -79,7 +79,7 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 사용량 초기화·컨텍스트 압축·새 스레드·재개·총괄 교체 뒤에도 적용한다. 상세는 [AI-RESOURCE-POLICY](docs/operations/AI-RESOURCE-POLICY.md).
 
 - 기본 모델은 **Sonnet**. Opus Medium을 기본값으로 쓰지 않는다. 총괄은 스레드를 만들 때마다 모델·Effort·근거를 명시한다(Opus High+: 고난도 연구·심층 보안·경제 어뷰징 / Opus Medium: 총괄·주요 판단·통합 검토 / Sonnet Medium: 일반 개발·검증 / Sonnet Low: 병합·배포·반복 / Haiku Low: 로그·상태·문서).
-- **모델은 이름이 아니라 능력 등급(`deep`·`standard`·`efficient`·`light`)으로 고른다**(D-1610). 등급별 모델·추론 강도·시험 중 모델은 `harness/policy.json`의 `models`가 원본이고 `node scripts/harness/policy.mjs models resolve|compare|check`로 판정한다. 보안·인증·재화·경제·온라인 서버·위험도 high는 시험 중 모델에 배정하지 않는다. 신모델은 AI-RESOURCE-POLICY §8 절차(공식 확인 → 레지스트리 시험 항목 → 제한 적용 → `model_assignment.outcome` 기록 → `models compare`)로만 도입하고, 측정하지 않은 개선율·절약률은 주장하지 않는다.
+- **모델은 이름이 아니라 능력 등급(`deep`·`standard`·`efficient`·`light`)으로 고른다**(D-1610). 등급별 모델·추론 강도·시험 중 모델은 `harness/policy.json`의 `models`가 원본이고 `node scripts/harness/policy.mjs models resolve|compare|check`로 판정한다. 보안·인증·재화·경제·온라인 서버·위험도 high는 시험 중 모델에 배정하지 않는다. 신모델은 AI-RESOURCE-POLICY §8 절차(공식 확인 → 레지스트리 시험 항목 → 제한 적용 → `model_assignment.outcome` 기록 → `models compare`)로만 도입하고, 측정하지 않은 개선율·절약률은 주장하지 않는다. **OWNER 12-23(D-1611): 앞으로 5.5 대신 Sonnet 5.6·Opus 5.6이 기본이고 5.5는 복귀용이다**(고위험 포함, 근거는 측정이 아니라 OWNER 결정).
 - 모든 스레드는 시작·재개·압축 뒤에 작업 기록의 `model_assignment`를 확인·갱신한다. 실제 실행 모델은 확인하고(`get_session`), 못 하면 `unverifiable`로 적는다. 지원되지 않는 설정을 적용된 것처럼 보고하지 않는다.
 - 부족하면 근거를 남기고 상향, 끝나면 하향한다. 실행 중 스레드의 모델은 총괄이 바꿀 수 없다.
 - 사용량은 확인 가능할 때만 구간 규칙을 적용하고, 반복 폴링하지 않는다. 추가 유료 API·과금은 OWNER 승인 없이 도입하지 않는다.
