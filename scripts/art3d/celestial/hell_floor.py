@@ -8,7 +8,7 @@ from mathutils import Vector
 
 out = sys.argv[1]; PW = int(sys.argv[2]); PH = int(sys.argv[3]); HW = float(sys.argv[4])
 samples = int(sys.argv[5]) if len(sys.argv) > 5 else 32; cutk = float(sys.argv[6]) if len(sys.argv) > 6 else 1.0
-Y0, Y1 = -9.0, 9.0          # floor rows (blender y = -three z): near edge to just behind the seam
+Y0, Y1 = -9.0, 17.0          # floor rows (blender y = -three z): near edge to just behind the seam
 SC = float(sys.argv[7]) if len(sys.argv) > 7 else 1.35   # slab size scale (the phone's narrow field needs smaller slabs)
 SK = SC / 1.35
 rng = random.Random(5); random.seed(5)
@@ -36,23 +36,51 @@ def mat_stone():
     nt.links.new(b.outputs["BSDF"], o.inputs["Surface"])
     return m
 
-def mat_lava():
-    """Mostly cooled black crust, stretched along the flow; the bright interior shows only in thin fissures between the plates."""
-    m = bpy.data.materials.new("lava"); m.use_nodes = True
+def mat_lava(mode="beauty"):
+    """One liquid stream: a continuous bright core, a few large black crust plates drifting on it, edges cooling to dark orange.
+    mode 'beauty': seen by the camera; 'light': invisible to the camera but lights the stone (the lava light pass)."""
+    m = bpy.data.materials.new("lava_" + mode); m.use_nodes = True
     nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial"); e = nt.nodes.new("ShaderNodeEmission")
-    tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); nz = nt.nodes.new("ShaderNodeTexNoise"); rp = nt.nodes.new("ShaderNodeValToRGB")
-    mp.inputs["Scale"].default_value = (1.7, .32, 1.0)         # long plates: the flow runs along y
-    nz.inputs["Scale"].default_value = 2.2; nz.inputs["Detail"].default_value = 5; nz.inputs["Roughness"].default_value = .62
-    cr = rp.color_ramp; cr.elements[0].position = .0; cr.elements[0].color = (.006, .004, .004, 1)
-    cr.elements[1].position = .50; cr.elements[1].color = (.012, .006, .005, 1)
-    e1 = cr.elements.new(.535); e1.color = (.9, .16, .02, 1)
-    e2 = cr.elements.new(.575); e2.color = (1.0, .40, .07, 1)
-    e3 = cr.elements.new(.625); e3.color = (.02, .01, .008, 1)
-    e.inputs["Strength"].default_value = 3.2
-    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], nz.inputs["Vector"]); nt.links.new(nz.outputs["Fac"], rp.inputs["Fac"]); nt.links.new(rp.outputs["Color"], e.inputs["Color"])
-    nt.links.new(e.outputs["Emission"], o.inputs["Surface"]); return m
+    uv = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    mp = nt.nodes.new("ShaderNodeMapping"); vo = nt.nodes.new("ShaderNodeTexVoronoi"); vo2 = nt.nodes.new("ShaderNodeTexVoronoi")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    mp.inputs["Scale"].default_value = (1.5, .34, 1.0)       # big plates, stretched along the flow
+    vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 1.0
+    vo2.feature = "F1"; vo2.inputs["Scale"].default_value = 1.0
+    nz.inputs["Scale"].default_value = 3.0; nz.inputs["Detail"].default_value = 3
+    nt.links.new(uv.outputs["UV"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], vo.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], vo2.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], nz.inputs["Vector"])
+    nt.links.new(uv.outputs["UV"], sep.inputs["Vector"])
+    def math(op, a_, b_=None, clamp=False):
+        n_ = nt.nodes.new("ShaderNodeMath"); n_.operation = op; n_.use_clamp = clamp
+        for k, v in enumerate((a_, b_)):
+            if v is None: continue
+            if isinstance(v, (int, float)): n_.inputs[k].default_value = v
+            else: nt.links.new(v, n_.inputs[k])
+        return n_.outputs[0]
+    ax = math("ABSOLUTE", math("SUBTRACT", sep.outputs["X"], .5))              # 0 on the centre line, .5 at the banks
+    core = math("SUBTRACT", 1., math("MULTIPLY", ax, 2.), True)                # 1 centre -> 0 bank
+    # a plate exists only in some Voronoi cells (random per cell) and only where the distance to the cell edge is large
+    rnd = nt.nodes.new("ShaderNodeSeparateColor"); vc = nt.nodes.new("ShaderNodeTexVoronoi"); vc.feature = "F1"
+    nt.links.new(mp.outputs["Vector"], vc.inputs["Vector"]); nt.links.new(vc.outputs["Color"], rnd.inputs["Color"])
+    own = math("GREATER_THAN", rnd.outputs["Red"], .45)
+    edge = math("SMOOTH_MAX", vo.outputs["Distance"], 0.0) if False else vo.outputs["Distance"]
+    plate = math("MULTIPLY", own, math("MULTIPLY", math("SUBTRACT", edge, .035), 10., True))     # 1 inside a crust plate, soft edge
+    plate = math("MULTIPLY", plate, math("MULTIPLY", core, 1.6, True))                          # plates thin out at the cool banks
+    bright = math("ADD", math("MULTIPLY", core, .75), math("MULTIPLY", nz.outputs["Fac"], .25))
+    bright = math("MULTIPLY", math("SUBTRACT", 1., plate), bright)
+    cr = nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].position = .06; cr.color_ramp.elements[0].color = (.03, .006, .004, 1)
+    cr.color_ramp.elements[1].position = .95; cr.color_ramp.elements[1].color = (1.0, .42, .08, 1)
+    m1 = cr.color_ramp.elements.new(.35); m1.color = (.62, .09, .015, 1)
+    nt.links.new(bright, cr.inputs["Fac"]); nt.links.new(cr.outputs["Color"], e.inputs["Color"])
+    e.inputs["Strength"].default_value = 3.0
+    if mode == "light":
+        lp = nt.nodes.new("ShaderNodeLightPath"); mx = nt.nodes.new("ShaderNodeMixShader"); dk = nt.nodes.new("ShaderNodeBsdfDiffuse"); dk.inputs["Color"].default_value = (.004, .003, .003, 1)
+        nt.links.new(lp.outputs["Is Camera Ray"], mx.inputs["Fac"]); nt.links.new(e.outputs["Emission"], mx.inputs[1]); nt.links.new(dk.outputs["BSDF"], mx.inputs[2]); nt.links.new(mx.outputs["Shader"], o.inputs["Surface"])
+    else:
+        nt.links.new(e.outputs["Emission"], o.inputs["Surface"])
+    return m
 
-stone, lava = mat_stone(), mat_lava()
+stone, lava, lava_light = mat_stone(), mat_lava(), mat_lava('light')
 dark = bpy.data.materials.new("dark"); dark.use_nodes = True; dark.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.01, .01, .012, 1)
 
 # lava far below the slab tops: only the rifts show it
@@ -66,7 +94,10 @@ ys = [Y0 - 2 + k * .25 for k in range(int((Y1 - Y0 + 6) / .25))]
 for yy in ys:
     cxs = stream_x(yy); wd = SK * (.5 + .1 * math.sin(yy * 1.7)) * (1. - .4 * math.exp(-((yy + 3.5) / 1.3) ** 2))
     row.append((bm.verts.new((cxs - wd, yy, 0)), bm.verts.new((cxs + wd, yy, 0))))
-for a_, b_ in zip(row[:-1], row[1:]): bm.faces.new((a_[0], a_[1], b_[1], b_[0]))
+uvl = bm.loops.layers.uv.new("UVMap")
+for k, (a_, b_) in enumerate(zip(row[:-1], row[1:])):
+    f_ = bm.faces.new((a_[0], a_[1], b_[1], b_[0]))
+    for lp_, (u_, v_) in zip(f_.loops, ((0, ys[k]), (1, ys[k]), (1, ys[k + 1]), (0, ys[k + 1]))): lp_[uvl].uv = (u_, v_)
 me = bpy.data.meshes.new("stream"); bm.to_mesh(me); bm.free()
 stm = bpy.data.objects.new("stream", me); sc.collection.objects.link(stm); stm.location = (0, 0, -.62); stm.data.materials.append(lava)
 
@@ -142,14 +173,27 @@ d = Vector((0, 2, 0)) - Vector(co.location); co.rotation_euler = d.to_track_quat
 sc.render.engine = "CYCLES"; sc.cycles.samples = samples; sc.cycles.device = "CPU"; sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = PW, PH; sc.render.image_settings.file_format = "PNG"; sc.view_settings.view_transform = "Standard"
 w_ = bpy.data.worlds.new("w"); sc.world = w_; w_.use_nodes = True; bg = w_.node_tree.nodes["Background"]
-bg.inputs["Color"].default_value = (.56, .58, .64, 1); bg.inputs["Strength"].default_value = .16
-sun = bpy.data.lights.new("sun", "SUN"); sun.energy = 1.5; sun.angle = .07; sun.color = (.82, .87, 1.0); so = bpy.data.objects.new("sun", sun); sc.collection.objects.link(so)
+bg.inputs["Color"].default_value = (.56, .58, .64, 1); bg.inputs["Strength"].default_value = .13
+sun = bpy.data.lights.new("sun", "SUN"); sun.energy = 1.45; sun.angle = .07; sun.color = (.82, .87, 1.0); so = bpy.data.objects.new("sun", sun); sc.collection.objects.link(so)
 so.rotation_euler = Vector((.4, .75, -.55)).to_track_quat("-Z", "Y").to_euler()    # light from the upper left, toward the viewer: (-.4, -.75 front, +.55) as in the scene
 rim = bpy.data.lights.new("rim", "SUN"); rim.energy = .14; rim.angle = .05; rim.color = (1.0, .22, .10); ro = bpy.data.objects.new("rim", rim); sc.collection.objects.link(ro)
 ro.rotation_euler = Vector((0, -.92, -.38)).to_track_quat("-Z", "Y").to_euler()    # the red moon behind the castle: low, far side, grazing the far edges of the slabs
-lava.node_tree.nodes["Emission"].inputs["Strength"].default_value = 1.5
+fl.data.materials[0] = dark
+stm.data.materials[0] = dark
+# pass 1 (lit): the sun, the grazing red rim and a low sky; no lava at all
 sc.render.filepath = out + "_lit.png"; bpy.ops.render.render(write_still=True)
-lava.node_tree.nodes["Emission"].inputs["Strength"].default_value = 3.0; sun.energy = 0.0; rim.energy = 0.0; bg.inputs["Strength"].default_value = 0.0
+# pass 2 (lava light): only the lava lights the stone: walls brightest, top edges next, tops fade within a slab's reach; the lava itself is hidden from the camera
+sun.energy = 0.0; rim.energy = 0.0; bg.inputs["Strength"].default_value = 0.0
+lava_light.node_tree.nodes["Emission"].inputs["Strength"].default_value = 42.0
+stm.data.materials[0] = lava_light
+dl = bpy.data.materials.new("dimlight"); dl.use_nodes = True; _n = dl.node_tree; _n.nodes.clear(); _o2 = _n.nodes.new("ShaderNodeOutputMaterial"); _e2 = _n.nodes.new("ShaderNodeEmission"); _lp2 = _n.nodes.new("ShaderNodeLightPath"); _mx2 = _n.nodes.new("ShaderNodeMixShader"); _dk2 = _n.nodes.new("ShaderNodeBsdfDiffuse")
+_e2.inputs["Color"].default_value = (1., .2, .04, 1); _e2.inputs["Strength"].default_value = .22; _dk2.inputs["Color"].default_value = (.004, .003, .003, 1)
+_n.links.new(_lp2.outputs["Is Camera Ray"], _mx2.inputs["Fac"]); _n.links.new(_e2.outputs["Emission"], _mx2.inputs[1]); _n.links.new(_dk2.outputs["BSDF"], _mx2.inputs[2]); _n.links.new(_mx2.outputs["Shader"], _o2.inputs["Surface"])
+fl.data.materials[0] = dl
+sc.render.filepath = out + "_lavalight.png"; bpy.ops.render.render(write_still=True)
+# pass 3 (glow): the lava as the camera sees it, everything else black
 for sl in [o for o in sc.objects if o.name.startswith("slab")]: sl.data.materials[0] = dark
 fl.data.materials[0] = dark
+lava.node_tree.nodes["Emission"].inputs["Strength"].default_value = 3.0
+stm.data.materials[0] = lava
 sc.render.filepath = out + "_glow.png"; bpy.ops.render.render(write_still=True)
