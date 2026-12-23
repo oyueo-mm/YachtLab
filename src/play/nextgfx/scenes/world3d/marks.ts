@@ -5,7 +5,7 @@ import { SPLAT_UNIFORMS } from "../../kit";
  * What the dice leave behind on ground that nothing grows on (Lv.3): furrows in sand, frost on ice, embers opening in a lava crust. One small field holds how
  * deep each spot is marked; it fades over some seconds. It is laid over the finished picture, so both tiers have it.
  */
-export const MARKED = new Set([3, 4, 5, 6, 9, 10, 11]);
+export const MARKED = new Set([3, 4, 5, 6, 9, 10, 11, 13, 14, 15]);
 
 export const MARK_STEP_FS = `#version 300 es
 precision highp float;
@@ -43,6 +43,13 @@ void main(){
   // a wet brush set down on paper: the ink creeps along the fibres and dries with a dark rim
   vec2 w = p + .035 * (vec2(fbm3(p * 9.), fbm3(p * 9. + 5.)) - .5), u = mat2(.80, .60, -.60, .80) * w; float edge = m + .55 * (fbm3(w * 11.) - .5) + .22 * (fbm3(u * vec2(130., 38.)) - .5) + .12 * (fbm3(w * 90.) - .5), wet = smoothstep(.10, .55, edge), rim = smoothstep(.08, .16, edge) * smoothstep(.34, .18, edge);
   float ink = clamp((.16 * wet + .20 * rim + .22 * smoothstep(.55, .95, edge)) * smoothstep(.01, .12, m), 0., .6); o = vec4(vec3(.075, .078, .085) * ink, 1. - ink);
+#elif uWorld == 15
+  // the blow throws the standing water: rings run out from it and spray hangs for a moment
+  float d = 1. - m, ring = pow(.5 + .5 * sin(d * 34. - uT * 13.), 3.) * smoothstep(.0, .25, m) * smoothstep(1., .6, m), drop = smoothstep(.72, .86, vnoise(p * 95. + floor(uT * 9.) * 7.)) * smoothstep(.35, .8, m); float lit = dot(normalize(g + 1e-5), vec2(-.5, .8));
+  o = vec4(vec3(.42, .50, .60) * (ring * (.35 + .5 * lit) + drop * .55), 1. - .25 * ring);
+#elif uWorld == 13 || uWorld == 14
+  // cloth and wool give way and slowly come back
+  g *= 1.5; float lit = dot(g, vec2(.62, -.78)); o = vec4((uWorld == 13 ? vec3(.40, .36, .30) : vec3(.42, .05, .05)) * clamp(lit, 0., .4), 1. - clamp(-lit * 1.5, 0., .5) - m * .16);
 #elif uWorld == 10
   // the clear floor takes the blow as light: stardust stirred up under it, brightest at the rim of the wave, sinking back
   float rim = clamp(length(g) * 5., 0., 1.), spark = 0.; for (int k = 0; k < 2; k++) { vec2 q = p * (46. + 40. * float(k)), i = floor(q), h = hash22(i + float(k) * 9.); spark += step(.62, h.y) * smoothstep(.30, .0, length(q - i - .25 - .5 * h)) * (.4 + .6 * sin(uT * (2. + 4. * h.x) + 30. * h.y)); }

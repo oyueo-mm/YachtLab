@@ -194,6 +194,9 @@ void main(){
 #if uWorld >= 12
   if (vU.w > .70) { float face = max(0., dot(n, uV)); glow = room(reflect(-uV, n), .04) * mix(.045, .8, pow(1. - face, 5.)) * (.4 + .6 * sun) * ao; }      // glaze and pearl
 #endif
+#if uWorld == 15
+  { vec2 L = vRest.xy - lamp(); vec3 T = vec3(-L, .24 - vRest.z); float dl = dot(L, L) + .02; if (thin > .9) { glow = alb * (5. + sin(uT * 7. + 2. * sin(uT * 3.1))); thin = 0.; } else glow += alb * LAMP * .17 / dl * max(0., dot(n, normalize(T))) * exp(-dl * 3.) + storm(vRest.xy, n.xy, uT) * pow(1. - max(0., dot(n, uV)), 3.) * .5; }
+#endif
 #if uWorld == 14
   if (thin > .9) { alb *= .1; glow = vec3(3.6, 1.35, .26) * (1.6 + 1.6 * sin(uT * (.8 + 2. * vnoise(vRest.xy * 3.)) + vRest.x * 40.)); thin = 0.; }                              // fairy lights
 #endif
@@ -237,10 +240,13 @@ ${LAVA}
 ${SKIES}
 in vec2 vUv; out vec4 o; uniform sampler2D uPic, uReach; uniform float uCloud, uRefCloud, uExp;
 void main(){
-  vec2 p = vUv * vec2(uA, 1.), D = (leanAt(p, vnoise(p * 3.) * .3) * vec2(1., uCt) - vec2(.07 * uWind, 0.)) * .7, q = p;
+  vec2 p = vUv * vec2(uA, 1.), q = p;
+#if uWorld < 12
+  vec2 D = (leanAt(p, vnoise(p * 3.) * .3) * vec2(1., uCt) - vec2(.07 * uWind, 0.)) * .7;
   vec2 e = min(vUv, 1. - vUv); D *= smoothstep(0., .05, min(e.x * uA, e.y));      // nothing to pull in from outside the picture
   for (int i = 0; i < 3; i++) q = p - D * texture(uReach, q / vec2(uA, 1.)).r * .25;
-  vec3 c = texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).rgb;
+#endif
+  vec3 c = texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).rgb;      // from 12 on nothing on the board bends
 #if uWorld == 4
   { // the melt goes on flowing in the picture: two copies slide along the stream and take turns, each fading out before it jumps back
     vec2 g = vec2(p.x, p.y / uCt); float in_ = smoothstep(1.15, .45, course(g)) * smoothstep(.10, .45, c.r - c.b);
@@ -280,6 +286,11 @@ void main(){
     }
   }
 #endif
+#if uWorld == 15
+  { float w = 1. - texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).a; vec2 g = vec2(p.x, p.y / uCt); if (w > .08) { vec2 r = rings(g, uT);
+      c = mix(c, texture(uPic, clamp((q + r * .010) / vec2(uA, 1.), .001, .999)).rgb, w); float d = dot(r, vec2(-.45, .85)); c += w * (vec3(.30, .35, .42) * max(d, 0.) - .16 * max(-d, 0.)); }
+    c += c * (uCloud - uRefCloud) * .9 + vec3(.05, .07, .10) * max(0., uCloud - 1.1) * (.4 + w); float dl = length((g - lamp()) * vec2(1., 1.)); c *= 1. + .10 * exp(-dl * dl * 9.) * sin(uT * 7. + 2. * sin(uT * 3.1)); }
+#endif
   if ((uWorld > 0 && uWorld < 4) || uWorld == 7) c *= mix(1., veil(vec2(p.x, p.y / uCt)) / .85, uWorld == 1 ? .6 : .45);
   o = vec4(c * (1. + (uCloud - uRefCloud) * .5), 1.);
 }`;
@@ -304,6 +315,10 @@ void main(){
   p = fract(vec2(a, b) + vec2(.030, -.022) * uT * (.6 + c) + vec2(sin(uT * (.5 + c * .5) + a * 30.), .4 * cos(uT * (.6 + a * .5) + b * 30.)) * .035) * 1.12 - .06; l = textureLod(uLean, p, 0.); p += l.xy * vec2(1. / uA, 1.) * .16;
   float turn = uT * (.5 + c) + a * 40. + l.x * 3., face = cos(uT * (1.1 + b) + c * 30.); q = q * (6. + 3.5 * c); q.y *= .25 + .75 * abs(face); q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q;
   vK = .72 + .28 * face; vQ = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; gl_Position = vec4(p * 2. - 1. + q * uPx * 2. / uRes, 0., 1.); return;
+#endif
+#if uWorld == 15
+  // rain, seen as it passes the lamp: short slanted strokes
+  p = fract(vec2(a, b) + vec2(-.42, -1.9) * uT * (.8 + .5 * c)) * 1.1 - .05; vK = (.35 + .65 * c) * (.5 + 1.3 * exp(-6. * dot((p - vec2(.92, .8)) * vec2(uA, 1.), (p - vec2(.92, .8)) * vec2(uA, 1.)))); vQ = q; q = vec2(q.x * .8 + q.y * 3.2 * .42 / 1.9 * uA, q.y * (9. + 7. * c)); gl_Position = vec4(p * 2. - 1. + q * uPx * 2. / uRes, 0., 1.); return;
 #endif
 #if uWorld == 11
   // cranes: they cross the paper in a loose file, slow beats and long glides, and the air of a roll lifts them
@@ -338,6 +353,9 @@ void main(){
 #if uWorld == 7
   float w = .72 * sqrt(max(0., 1. - pow(abs(vQ.x * .98 - .08), 2.4))) * (.72 + .28 * vQ.x), k = smoothstep(w, w - .14, abs(vQ.y)) * smoothstep(.96, .82, vQ.x + .38 * (1. - min(1., abs(vQ.y) * 5.)));
   o = vec4(uMote * vK * mix(.82, 1.05, vQ.x * .5 + .5), 1.) * k; return;
+#endif
+  #if uWorld == 15
+  o = vec4(uMote * vK * (1. - abs(vQ.x)) * (1. - vQ.y * vQ.y), 0.); return;
 #endif
   float r = length(vQ); if (r > 1.) discard; float a = uWorld == 1 || uWorld == 4 ? exp(-r * r * 90.) * 1.4 + pow(1. - r, 3.) * .28 : (1. - r) * (1. - r); o = vec4(uMote * a * vK, 0.); }`;
 

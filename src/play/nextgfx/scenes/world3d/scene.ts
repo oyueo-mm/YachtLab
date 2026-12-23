@@ -16,8 +16,8 @@ export type World = {
   id: string; creatures?: keyof typeof CREATURE_SETS;
   plants: (w: number, h: number, density: number) => Plant[];
   ground: [Rgb, Rgb, Rgb]; sun: Rgb; sky: Rgb; bounce: Rgb; exposure: number; wind: number; /** how far colours are held back so that the dice lead, 0 … 1 */ calm?: number;
-  /** 0 open field, 1 under trees, 2 deep water, 3 a clear lagoon, 4 beside lava, 5 on ice, 6 in sand, 7 a garden path, 9 on ice under the northern lights, 10 open space, 11 an ink painting, 12 a treasure hoard, 13 a laid table, 14 a knitted blanket at Christmas */
-  place: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 10 | 11 | 12 | 13 | 14; /** what grows on stone and bark */ grow: Rgb; motes: { n: number; c: Rgb; /** petals that turn as they fall, instead of points of light */ petals?: boolean };
+  /** 0 open field, 1 under trees, 2 deep water, 3 a clear lagoon, 4 beside lava, 5 on ice, 6 in sand, 7 a garden path, 9 on ice under the northern lights, 10 open space, 11 an ink painting, 12 a treasure hoard, 13 a laid table, 14 a knitted blanket at Christmas, 15 a quay in a storm */
+  place: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 10 | 11 | 12 | 13 | 14 | 15; /** what grows on stone and bark */ grow: Rgb; motes: { n: number; c: Rgb; /** petals that turn as they fall, instead of points of light */ petals?: boolean };
 };
 /** Units (about 10 cm) per tray height: a wide, low tray shows a closer look, so that a flower keeps its size next to the dice. A strip (the still table of reduced motion) comes closer still, which keeps the number of plants level. */
 export const unitFor = (A: number) => (6.4 - 1.2 * Math.max(0, Math.min(1, A - 1))) * Math.sqrt(Math.min(1, 3.2 / A));
@@ -214,7 +214,10 @@ export class WorldScene implements NextScene {
     }
   }
 
-  private cloud(rt: Rt) { return 0.93 + 0.07 * Math.sin(rt.t * 0.23 + 1) + 0.18 * this.big.k * (this.big.kind > 2 ? 1 : 0); }
+  private cloud(rt: Rt) {
+    // far lightning: two or three quick beats, seldom, and at once with the big moments
+    const beat = (t: number) => (t < 0 || t > 0.9 ? 0 : Math.exp(-t * 9) + 0.7 * Math.exp(-Math.abs(t - 0.22) * 22)), far = this.world.place === 15 && rt.level > 1 ? 0.55 * beat((rt.t + 3) % 11.3) + 0.35 * beat((rt.t + 1) % 17.9) + 1.1 * this.big.k * beat(this.big.age) : 0;
+    return far + 0.93 + 0.07 * Math.sin(rt.t * 0.23 + 1) + 0.18 * this.big.k * (this.big.kind > 2 ? 1 : 0); }
   private lights(P: Prog, rt: Rt, cloud: number, still: boolean) {
     const w = this.world;
     P.use().v3("uL", ...L).v3("uV", 0, -ST, CT).v3("uSunC", ...w.sun).v3("uSkyC", ...w.sky).v3("uGndC", ...w.bounce).v4("uBox", ...this.box).v2("uSun", L[0] / L[2], L[1] / L[2])

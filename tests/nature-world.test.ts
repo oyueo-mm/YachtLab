@@ -7,6 +7,9 @@ import { DESERT_WORLD, ICE_WORLD } from "../src/play/nextgfx/scenes/world3d/extr
 import { VOLCANO_WORLD } from "../src/play/nextgfx/scenes/world3d/fire";
 import { SAKURA_WORLD } from "../src/play/nextgfx/scenes/world3d/garden";
 import { AURORA_WORLD, SPACE_WORLD } from "../src/play/nextgfx/scenes/world3d/night";
+import { VAULT_WORLD } from "../src/play/nextgfx/scenes/world3d/hoard";
+import { STORM_WORLD } from "../src/play/nextgfx/scenes/world3d/quay";
+import { CAFE_WORLD, XMAS_WORLD } from "../src/play/nextgfx/scenes/world3d/table";
 import { OCEAN_WORLD } from "../src/play/nextgfx/scenes/world3d/shore";
 import { WORLD_TEXT } from "../src/lab/nextgfx/labtext";
 import { unitFor, type World } from "../src/play/nextgfx/scenes/world3d/scene";
@@ -14,7 +17,7 @@ import { DEEP_WORLD, FOREST_WORLD } from "../src/play/nextgfx/scenes/world3d/wil
 import { TILT } from "../src/play/nextgfx/creatures/live/shader";
 
 /** NATURE-WORLD-1: the nature boards as geometry. No browser here: the plants are built and counted as a phone and a PC would, so that the budget cannot creep. */
-const WORLDS = [MEADOW_WORLD, FLOWER_WORLD, FOREST_WORLD, DEEP_WORLD, OCEAN_WORLD, VOLCANO_WORLD, ICE_WORLD, DESERT_WORLD, SAKURA_WORLD, AURORA_WORLD, SPACE_WORLD, INK_WORLD];
+const WORLDS = [MEADOW_WORLD, FLOWER_WORLD, FOREST_WORLD, DEEP_WORLD, OCEAN_WORLD, VOLCANO_WORLD, ICE_WORLD, DESERT_WORLD, SAKURA_WORLD, AURORA_WORLD, SPACE_WORLD, INK_WORLD, VAULT_WORLD, CAFE_WORLD, XMAS_WORLD, STORM_WORLD];
 const stand = (w: World, A: number, density = 1) => w.plants(A * unitFor(A), unitFor(A) / Math.cos(TILT), density);
 function load(w: World, A: number, density = 1) {
   const cost = new Map<string, number>();

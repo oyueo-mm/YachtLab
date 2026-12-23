@@ -14,11 +14,11 @@ type Prof = [number, number][];
 const UP: V3 = [0, 0, 1], O: V3 = [0, 0, 0];
 const plate = (m: PlantMesh, R: number, wave = 0) => m.lathe(O, UP, ([[0.001, 0.05], [0.3, 0.05], [0.6, 0.05], [0.68, 0.07], [0.76, 0.115], [0.9, 0.15], [0.97, 0.17], [1, 0.165], [0.96, 0.13], [0.7, 0.03], [0.6, 0]] as Prof).map(([r, z]) => [r * R, z * R] as [number, number]), glaze(china(0.62)), 56, (a, i) => 1 + (i > 4 ? wave * Math.cos(a * 12) : 0));
 /** A cup of latte on its saucer: the milk is poured into a rosetta, a spoon rests beside it. */
-const LATTE: Species = { id: "latte", forms: 1, spread: 1, make: (seed) => {
+const LATTE: Species = { id: "latte", forms: 1, spread: 1, make: (seed, d) => {
   const r = rand(seed), m = new PlantMesh(STIFF, r); plate(m, 0.88);
   const cup: Prof = [[0.2, 0.08], [0.27, 0.1], [0.42, 0.22], [0.52, 0.42], [0.555, 0.6], [0.565, 0.61], [0.555, 0.62], [0.53, 0.6], [0.51, 0.5]];
   m.lathe(O, UP, cup, glaze(china(0.75)), 48);
-  const coffee: Rgb = [0.24, 0.095, 0.03], crema: Rgb = [0.42, 0.20, 0.075], milk: Rgb = [0.82, 0.70, 0.54], n = 34;
+  const coffee: Rgb = [0.24, 0.095, 0.03], crema: Rgb = [0.42, 0.20, 0.075], milk: Rgb = [0.82, 0.70, 0.54], n = d < 0.7 ? 24 : 34;
   const art = (x: number, y: number): Rgb => {
     const q = Math.hypot(x, y); let k = 0; const leaf = Math.pow(Math.max(0, 1 - Math.pow((y + 0.08) / 0.66, 2)), 0.6) * 0.5;
     if (Math.abs(x) < leaf) { const w = Math.abs(x) / leaf, s = Math.sin((y * 1.0 + 0.55 * Math.abs(x)) * 26); k = smooth(-0.25, 0.25, s + 0.25 - w * 0.35); }

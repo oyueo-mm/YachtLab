@@ -61,6 +61,20 @@ vec3 heavens(vec2 p){
   if (r > 1. || rg.y < 0.) { float away = dot(w, vec2(.76, -.64)) / R, side = abs(dot(w, vec2(.64, .76))) / R, sh = r > 1. ? 1. - .92 * smoothstep(1.04, .92, side) * step(0., away) : 1.; c = mix(c, vec3(.62, .52, .42) * (.03 + .85 * sh), ring * .80); }
   return c;
 }
+#elif uWorld == 15
+// rain on standing water: every cell drops on its own beat; the slope of all the rings at a point
+vec2 rings(vec2 p, float t){
+  vec2 s = vec2(0.); for (int L = 0; L < 2; L++) { float S = L == 0 ? 11. : 19.; vec2 g = p * S + float(L) * 5., c0 = floor(g);
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = c0 + vec2(i, j), h = hash22(c + 7.); float T = t * (.55 + .5 * h.x) + h.y * 9., k = floor(T), a = T - k; vec2 q = g - c - .2 - .6 * hash22(c + k * 3.7); float r = length(q), w = (r - a * .85) * 15.; s += q / max(r, .02) * cos(w) * exp(-w * w * .16) * (1. - a) * (1. - a) * step(.35, hash22(c + k).x); } }
+  return s;
+}
+const vec3 LAMP = vec3(1., .43, .11);
+vec2 lamp(){ return uA > 1.6 ? vec2(uA * .925, .80 / uCt) : vec2(uA * .87, .90 / uCt); }
+// what the wet quay mirrors: torn cloud, and the lantern
+vec3 storm(vec2 p, vec2 n, float t){
+  vec2 q = p * vec2(1., 1.4) + n * .35; float a = fbm(q * 1.7 + vec2(t * .05, t * .02)), b = fbm3(q * 4.3 - vec2(t * .07, 0.)); vec3 c = mix(vec3(.018, .028, .045), vec3(.20, .255, .33), smoothstep(.40, .70, a * .75 + b * .25));
+  vec2 l = p - lamp() + n * .16 + vec2(0., .05); return c + LAMP * 1.5 * exp(-dot(l * vec2(1.7, .8), l * vec2(1.7, .8)) * 26.);
+}
 #elif uWorld == 11
 const vec3 PAPER = vec3(.955, .925, .855), INK = vec3(.075, .078, .085);
 // mulberry paper: long fibres every way, a little cloudiness, darker to the edges
@@ -180,6 +194,22 @@ export const GROUNDS = `
     glow = curtains(p.xy, 0.) * (1. - snow) * (.75 + .5 * fbm3(p.xy * 40.)) + alb * curtains(p.xy, 1.) * snow * .62; pond = 1. - snow;
 #endif
     glow += vec3(1.1, 1.2, 1.3) * snow * smoothstep(.93, .99, hash22(floor(p.xy * 420.)).x) * pow(.5 + .5 * sin((uStill > .5 ? 0. : uT * 1.3) + 40. * hash22(floor(p.xy * 420.) + 7.).x), 8.);
+  }
+#elif uWorld == 15
+  { // worn quay stones in courses; rain stands in the joints and in the hollow ones
+    float e = .003, H[3], id = 0., edge = 0.; vec2 P = p.xy;
+    for (int k = 0; k < 3; k++) {
+      vec2 v = P + (k == 1 ? vec2(e, 0.) : k == 2 ? vec2(0., e) : vec2(0.)); v += (vec2(fbm3(v * 3.), fbm3(v * 3. + 8.)) - .5) * .05;
+      float row = floor(v.y * 3.7), y = fract(v.y * 3.7), x = v.x * 2.2 + hash11(row + 1.) * 7., c = floor(x), l = c + .28 * (hash22(vec2(c, row)).x - .5), r = c + 1. + .28 * (hash22(vec2(c + 1., row)).x - .5); if (x < l) { r = l; c -= 1.; l = c + .28 * (hash22(vec2(c, row)).x - .5); } else if (x > r) { l = r; c += 1.; r = c + 1. + .28 * (hash22(vec2(c + 1., row)).x - .5); }
+      vec2 d = vec2(min(x - l, r - x) / 2.2, min(y, 1. - y) / 3.7); float R = .030, sd = min(d.x, d.y); vec2 co = vec2(R) - d; if (min(co.x, co.y) > 0.) sd = R - length(co);   // rounded corners
+      vec2 h2 = hash22(vec2(c, row) + 5.); if (k == 0) { id = h2.x; edge = sd; }
+      float top = smoothstep(.001, .020, sd + .008 * (fbm3(v * 40.) - .5)); H[k] = top * (.034 + .012 * h2.y + (x - l - .5) * (h2.x - .5) * .012 + (y - .5) * (h2.y - .5) * .012) + .016 * (fbm(v * 11.) - .5) * top + .005 * fbm3(v * 70.) - .036 * smoothstep(.50, .74, fbm(v * 1.7 + 2.));
+    }
+    float hollow = smoothstep(.46, .60, fbm(P * 1.7 + 2.)), level = .0155, deep = smoothstep(-.002, .006, level - H[0]); vec2 rp = rings(P, uStill > .5 ? 0. : uT) * (uStill > .5 ? 0. : 1.);
+    vec3 sn = normalize(vec3((H[0] - H[1]) / e * .8, (H[0] - H[2]) / e * .8, 1.)); alb = mix(uG0, uG1, id * .7 + .5 * (fbm3(P * 24.) - .3)) * (.75 + .5 * fbm3(P * 130.)); alb = mix(alb, uG2, smoothstep(.018, .002, edge) * smoothstep(.35, .6, fbm3(P * 9.)) * .8); alb *= mix(1., .45, deep);
+    vec3 wn = normalize(vec3(-rp * .5, 1.)); n = mix(sn, wn, deep); gloss = mix(.55, 1.2, deep);
+    vec2 rf = mix(sn.xy * .8, rp * .55, deep); glow = storm(P, rf, uStill > .5 ? 0. : uT) * uCloud * mix(.20 * smoothstep(.2, .7, fbm3(P * 17.)) + .04, .10 + .75 * hollow, deep);
+    vec2 L = P - lamp(); float dl = dot(L, L) + .02; glow += alb * LAMP * .19 / dl * max(0., dot(n, normalize(vec3(-L, .22)))) * exp(-dl * 3.); pond = deep;
   }
 #elif uWorld == 13
   { // a linen cloth laid a little askew over an oak table
