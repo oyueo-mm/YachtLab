@@ -1136,21 +1136,23 @@
    "track": "ART-HARNESS-1",
    "status": "in_progress",
    "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "stageBasis": "status=in_progress, PR 있음",
    "priority": null,
    "risk": null,
    "thread": "아트 제작 스킬과 품질 하네스 구축하기",
    "branch": "claude/project-thread-hlb1ge",
-   "prs": [],
+   "prs": [
+    845
+   ],
    "head": null,
-   "updatedAt": "2026-12-23T03:10:42Z",
-   "lastStep": "1차: 스킬·디렉션·전수 목록·기준선 그림·평가자 점검",
-   "nextStep": "PR CI",
+   "updatedAt": "2026-12-23T03:15:50Z",
+   "lastStep": "1차 병합(#845), 2차: 평가 도구·정책 연결·지옥 7회차와 심해 평가",
+   "nextStep": "2차 PR CI",
    "remaining": 3,
    "remainingFirst": [
-    "촬영·A/B 섞기·판정 기록 자동화(#844 병합 뒤 scripts/gfx에 추가)",
-    "harness/policy.json art 설정과 시작 브리핑 한 줄",
-    "움직임 평가 점검"
+    "움직임 평가 점검",
+    "#844 병합 뒤 qa.mjs 자기 채점을 critic.mjs로 바꾸기",
+    "제작 스레드 후보 평가와 사례 추가"
    ],
    "dependsOn": [],
    "wait": null,
@@ -1160,9 +1162,9 @@
    "deploy": null,
    "approvals": [],
    "tests": {
-    "pass": 0,
+    "pass": 1,
     "fail": 0,
-    "total": 0
+    "total": 1
    },
    "agent": {
     "tier": "deep",
