@@ -8,10 +8,11 @@
   "thread": "아트 제작 스킬과 품질 하네스 구축하기",
   "branch": "claude/project-thread-hlb1ge",
   "prs": [
-    845
+    845,
+    846
   ],
   "head": null,
-  "last_success_step": "1차 병합(#845), 2차: 평가 도구·정책 연결·지옥 7회차와 심해 평가",
+  "last_success_step": "2차 병합(#846). 3차: 구도 관문, 지옥 r8~r26·꾸미기 그림 평가 사례, 이모티콘 화풍 원칙, qa.mjs 자기 채점 제거",
   "tests": [
     {
       "name": "tests/art-critic.test.ts",
@@ -20,9 +21,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "움직임 평가 점검",
-    "#844 병합 뒤 qa.mjs 자기 채점을 critic.mjs로 바꾸기",
-    "제작 스레드 후보 평가와 사례 추가"
+    "제작 스레드 후보 평가와 사례 추가(천국 초안, 주사위 단계 수정본)",
+    "지옥 r26(미통과)과 r15 중 OWNER 선택 대기"
   ],
   "decisions": [
     {
@@ -34,12 +34,18 @@
       "what": "평가 기준을 이상이 아니라 기준선과 견주게 했다",
       "why": "첫 시험에서 채택된 기준선까지 떨어뜨려 끝없는 반복이 될 수 있었다",
       "ref": "docs/art/baseline/README.md"
+    },
+    {
+      "what": "이모티콘은 손글씨 화풍을 지키고 개선 대상에서 뺀다",
+      "why": "OWNER가 의도한 화풍이며 기존 그림이 낫다고 확인",
+      "ref": "docs/art/ART-DIRECTION.md"
     }
   ],
   "approvals": [],
   "next_steps": [
-    "2차 PR CI",
-    "독립 검증(high)"
+    "3차 PR CI",
+    "독립 검증(high)",
+    "병합은 병합 스레드"
   ],
   "model_assignment": {
     "tier": "deep",
@@ -52,5 +58,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-23T03:15:50Z"
+  "updated_at": "2026-12-23T06:08:00Z"
 }
