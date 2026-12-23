@@ -67,14 +67,14 @@ vec3 shade(vec3 alb, vec3 n, vec3 wp, float rough, float lavaNear, float lavaY){
   vec3 L = normalize(vec3(-.35, .55, -.75));
   float key = max(dot(n, L), 0.);
   float wrap = max(dot(n, normalize(vec3(.25, .45, .85))), 0.);          // a faint front fill so silhouettes keep some form
-  vec3 col = alb * (vec3(.40, .43, .56) * key * 1.9 + vec3(.22, .21, .25) * wrap * 1.5);
+  vec3 col = alb * (vec3(.40, .43, .56) * key * .8 + vec3(.22, .21, .25) * wrap * .45);
   col += alb * vec3(.07, .075, .095) * (n.y * .5 + .5) * .8;             // sky hemisphere
   float up = clamp(1. - lavaY / 38., 0., 1.);                           // lava light climbs the walls and fades with height
   col += alb * vec3(1.0, .34, .08) * lavaNear * up * (.55 + .45 * max(n.y, 0.)) * 1.25;
   vec3 R = reflect(-V, n); float fr = pow(1. - max(dot(n, V), 0.), 4.) * (1. - rough) + .02 * (1. - rough);
   col += skyCol(vec3(R.x, abs(R.y) * .6 + .02, R.z)) * fr * 1.0;
   float rim = pow(1. - max(dot(n, V), 0.), 3.) * max(dot(n, normalize(vec3(0., .2, -1.))) * .5 + .5, 0.);
-  col += vec3(1.1, .16, .10) * rim * 1.0 * (1. - rough * .8);           // the eclipse's rim light on the edges that face away from us
+  col += vec3(1.4, .20, .12) * rim * 2.6 * (1. - rough * .8);           // the eclipse's rim light on the edges that face away from us
   return col;
 }`;
 
@@ -91,7 +91,7 @@ void main(){
   float stain = fbm3(p * .09);
   float chip = fbm3(p * .6);
   float grain = vn3(p * 3.1);
-  vec3 alb = mix(vec3(.060, .058, .066), vec3(.17, .150, .150), stain) * (.75 + .5 * chip) * (.9 + .2 * grain);
+  vec3 alb = mix(vec3(.030, .029, .033), vec3(.085, .075, .075), stain) * (.75 + .5 * chip) * (.9 + .2 * grain);
   alb *= mix(.55, 1., mortar);
   vec3 nn = perturb(n, p, .55, 1.6 * mortar + .4);
   vec3 col = shade(alb, nn, vW, .55 + .3 * chip, vA, vW.y - vB);
@@ -130,20 +130,23 @@ void main(){
   vec3 obs = mix(vec3(.010, .009, .013), vec3(.032, .027, .034), band) * (.9 + .2 * fine);
   float strata = .75 + .5 * vn(vec2(p.y * .42 + fbm(p.xz * .03) * 6., 3.));
   vec3 rock = mix(vec3(.034, .032, .034), vec3(.11, .092, .086), fbm3(p * .13)) * (.65 + .7 * fbm3(p * .7)) * strata;
+  vec2 sl = p.xz / vec2(9., 5.5); vec2 sid = floor(sl + vec2(.5 * mod(floor(sl.y), 2.), 0.)); vec2 sf = fract(sl + vec2(.5 * mod(floor(sl.y), 2.), 0.)) - .5;
+  float sj = 1. - smoothstep(.0, .035, min(.5 - abs(sf.x), .5 - abs(sf.y)));
+  obs *= (.75 + .6 * h21(sid)) * mix(1., .3, sj * plaza);
   vec3 alb = mix(obs, rock, smoothstep(.12, .5, slope + (1. - plaza) * .25));
   vec3 nn = perturb(n, p, mix(1.3, .45, smoothstep(.1, .5, slope)), mix(.12, .75, smoothstep(.1, .5, slope)));
   float rough = mix(.18, .7, smoothstep(.1, .5, slope));
   // cracks in the plaza and the near crag: thin molten seams, brighter near the river
-  float cr = cracks(p.xz * .075 + vec2(3.1, 1.7) + fbm(p.xz * .05) * 1.6);
+  float cr = cracks(p.xz * .05 + vec2(3.1, 1.7) + fbm(p.xz * .04) * 1.4);
   float pch = smoothstep(.38, .62, fbm(p.xz * .03 + 7.)) * (1. - smoothstep(.0, .5, slope * 1.6)) * plaza + smoothstep(.2, .5, slope) * .10;
-  float seam = (1. - smoothstep(.0, .02, cr)) * pch;
-  float seamBig = (1. - smoothstep(.0, .09, cr)) * pch;
+  float seam = (1. - smoothstep(.0, .03, cr)) * pch;
+  float seamBig = (1. - smoothstep(.0, .16, cr)) * pch;
   float pulse = .55 + .45 * sin(uT * .9 + band * 9.) * uMove;
   // an impact pulse: a ring of heat running out of the die's landing spot
   float imp = 0.;
   for (int i = 0; i < 4; i++) { vec4 I = uImp[i]; float d = length(p.xz - I.xy); imp += exp(-pow((d - I.z * 38.) / (3.5 + I.z * 5.), 2.)) * exp(-I.z * 1.6) * I.w; }
   float heat = smoothstep(.0, 1., .35 + (1. - smoothstep(0., 90., abs(p.z + 20.))) * .35 + slope * .5);
-  float seamI = seam * (.14 + .32 * heat) * pulse + seamBig * .06 + seam * imp * 2.4;
+  float seamI = seam * (.30 + .5 * heat) * pulse + seamBig * .16 + seam * imp * 2.4;
   vec3 col = shade(alb, nn, vW, rough, vB * (1. - lava) + lava, max(p.y, 0.) * 1.4 + 6.);
   col += vec3(1., .26, .05) * seamI * (1. - lava) * 1.3;
   // lava river: crust plates drifting on a glowing flow
@@ -174,7 +177,7 @@ void main(){
   float r = length(m2); float R = .50;
   float disc = 1. - smoothstep(R - .004, R + .004, r);
   float mott = fbm(m2 * 7. + 4.) * .6 + fbm(m2 * 19.) * .4;
-  c = mix(c, mix(vec3(1.25, .13, .08), vec3(.30, .03, .025), smoothstep(-.55, .5, m2.y / R)) * (.55 + .8 * mott), disc);
+  c = mix(c, mix(vec3(1.9, .17, .11), vec3(.95, .08, .06), smoothstep(-.55, .6, m2.y / R)) * (.62 + .75 * mott), disc);
   float ring = exp(-pow((r - R) / .0085, 2.)) * 9. + exp(-pow((r - R) / .035, 2.)) * 1.6;
   ring += exp(-pow((r - R) / .0025, 2.)) * 7. * vec3(1.).x;
   float outer = 1. - smoothstep(0., 1., (r - R) / .55);
@@ -186,7 +189,7 @@ void main(){
   float cl = smoothstep(.40, .72, c1 * .65 + c2 * .5) * smoothstep(-.02, .12, d.y);
   float edge = clamp((c1 - fbm(cuv * .55 + vec2(uT * .006 * uMove, 3.) + vec2(.05, -.1))) * 8. + .5, 0., 1.);
   vec3 cc = mix(vec3(.016, .015, .020), vec3(.13, .075, .075), edge * (1. - smoothstep(0., .8, h)) * .6 + exp(-pow((r - R) / .16, 2.)) * .45);
-  c = mix(c, cc, cl * .93);
+  c = mix(c, cc, cl * .93 * (1. - disc * .8));
   gl_FragColor = vec4(c, 1.);
 }`;
 
@@ -384,7 +387,7 @@ export function createHellZone(): HellZone {
       void main(){ float fl = .8 + .2 * sin(uT * 7. * uMove + vPh * 31.) * sin(uT * 3.1 * uMove + vPh * 11.);
         float edge = smoothstep(.0, .13, .5 - abs(vLoc.x)); float depth = mix(1.25, .35, clamp(vLoc.y, 0., 1.)) * (.45 + .55 * edge);
         float mull = 1. - .85 * (1. - smoothstep(.0, .035, abs(vLoc.x))) - .8 * (1. - smoothstep(.0, .03, abs(vLoc.y - .45)));
-        vec3 c = mix(vec3(.9, .22, .04), vec3(2.3, .8, .16), depth) * depth * mull * fl; gl_FragColor = vec4(applyFog(c, vW, uCam), 1.); }`,
+        vec3 c = mix(vec3(.9, .22, .04), vec3(2.3, .8, .16), depth) * depth * mull * fl * .4; gl_FragColor = vec4(applyFog(c, vW, uCam), 1.); }`,
     uniforms: { uT, uMove, uCam, uFogA, uFogB, uFogD, uRootInv },
   }));
   const winG = arch(1.7, 2.4, 5.2, .4); addLoc(winG, 1.7, 5.2); const instN = wins.length + 14;
