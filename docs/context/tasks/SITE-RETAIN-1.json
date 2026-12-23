@@ -1,0 +1,68 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SITE-RETAIN-1",
+  "goal": "배포 때 옛 해시 파일을 운영 사이트에서 다시 받지 않게 하고, 개발 도구 취약점 4건을 고치고, 404 경로 합계를 수집한다",
+  "cycle": "GROWTH",
+  "track": "SITE-RETAIN-1",
+  "status": "in_progress",
+  "thread": "요청 급증 원인 점검",
+  "branch": "claude/project-thread-fjvhd3",
+  "prs": [],
+  "head": null,
+  "last_success_step": "구현·관련 시험·빌드 통과",
+  "tests": [
+    {
+      "name": "tests/seo-automation.test.ts, tests/ci-site-deploy.test.ts, tests/cloudflare-analytics.test.ts, tests/harness-compat-probe.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "npm run build, wrangler deploy --dry-run(게임 Worker)",
+      "result": "pass"
+    },
+    {
+      "name": "npm audit --package-lock-only: 4건 → 0건",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증(high)",
+    "병합 뒤 실제 배포 로그에서 'from the earlier build' 수와 요청 감소 확인"
+  ],
+  "decisions": [
+    {
+      "what": "옛 파일의 출처를 롤백용 산출물 site-last-good으로 하고, 실패하면 예전처럼 사이트에서 받는다",
+      "why": "이미 해시 확인과 main 한정이 있는 산출물이라 새 저장소나 권한이 필요 없다"
+    },
+    {
+      "what": "wrangler는 최신 4.177.0이 아니라 4.175.0으로 올린다",
+      "why": "취약한 ws가 빠진 버전이면서 공개된 지 약 1주 지난 버전이다. 배포에 쓰는 도구라 하루 된 버전은 피한다"
+    },
+    {
+      "what": "Dependabot #754는 쓰지 않는다",
+      "why": "three 0.187 등 화면에 영향을 주는 갱신이 함께 묶여 있고 semver 건은 남는다"
+    },
+    {
+      "what": "404 경로는 합계만 수집하고 20건 미만은 버린다",
+      "why": "기존 HTTP 통계와 같은 출처와 방식이며 IP·이용자 정보를 조회하지 않아 현재 처리방침 범위 안이다"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "CI",
+    "보안 검증 스레드에 독립 검증 요청",
+    "병합 뒤 배포 로그 확인"
+  ],
+  "model_assignment": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "high",
+    "rationale": "보안 점검에서 이어진 배포 워크플로 변경",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 1,
+    "manual_interventions": 1
+  },
+  "updated_at": "2026-12-23T10:37:35Z"
+}
