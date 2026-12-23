@@ -32,7 +32,7 @@ export const STAT_HANDS = ["choice", "four", "full", "small", "large", "yacht", 
 /** Feature use (TRACK C "주요 기능 이용량"); additions go here. */
 export const STAT_FEATURES = [
   "review.open", "replay.open", "rematch", "retry", "tutorial.start", "tutorial.finish", "invite.sent", "invite.opened",
-  "signup", "share.share.ok", "share.share.fail", "share.save.ok", "share.save.fail", "share.copy.ok", "share.copy.fail", "shop.open", "draw.open", "profile.open", "settings.open", "friends.open", "quests.open", "achievements.open", "game.first",
+  "signup", "share.share.ok", "share.share.fail", "share.save.ok", "share.save.fail", "share.copy.ok", "share.copy.fail", "shop.open", "draw.open", "profile.open", "settings.open", "friends.open", "quests.open", "achievements.open", "game.first", "game.first.finish",
   "help.guide", "help.aces", "help.deuces", "help.threes", "help.fours", "help.fives", "help.sixes", "help.choice", "help.four",
   "help.full", "help.small", "help.large", "help.yacht", "help.bonus",
 ] as const;

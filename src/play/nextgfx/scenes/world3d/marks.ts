@@ -1,0 +1,47 @@
+import { GLSL_COMMON } from "../../gl";
+import { SPLAT_UNIFORMS } from "../../kit";
+
+/**
+ * What the dice leave behind on ground that nothing grows on (Lv.3): furrows in sand, frost on ice, embers opening in a lava crust. One small field holds how
+ * deep each spot is marked; it fades over some seconds. It is laid over the finished picture, so both tiers have it.
+ */
+export const MARKED = new Set([3, 4, 5, 6, 8]);
+
+export const MARK_STEP_FS = `#version 300 es
+precision highp float;
+${SPLAT_UNIFORMS}
+in vec2 vUv; out vec4 o; uniform sampler2D uS; uniform vec2 uTexel; uniform float uA, uKeep;
+void main(){
+  float c = texture(uS, vUv).r, avg = (texture(uS, vUv - vec2(uTexel.x, 0.)).r + texture(uS, vUv + vec2(uTexel.x, 0.)).r + texture(uS, vUv - vec2(0., uTexel.y)).r + texture(uS, vUv + vec2(0., uTexel.y)).r) * .25;
+  c = mix(c, avg, .012) * uKeep; vec2 p = vUv * vec2(uA, 1.);
+  for (int i = 0; i < MAXS; i++) { if (i >= uN) break; vec4 s = uSplatA[i]; float r = length(p - s.xy) / s.z; c = max(c, s.w * smoothstep(1., .25, r)); }
+  o = vec4(c, 0., 0., 1.);
+}`;
+
+/** Drawn with (ONE, SRC_ALPHA): alpha darkens what is there, rgb adds light. */
+export const MARK_FS = `#version 300 es
+precision highp float;
+${GLSL_COMMON}
+in vec2 vUv; out vec4 o; uniform sampler2D uS; uniform vec2 uTexel; uniform float uA, uT;
+float at(vec2 q){ return texture(uS, q).r; }
+void main(){
+  float m = at(vUv); vec2 p = vUv * vec2(uA, 1.);
+  vec2 g = vec2(at(vUv + vec2(uTexel.x, 0.)) - at(vUv - vec2(uTexel.x, 0.)), at(vUv + vec2(0., uTexel.y)) - at(vUv - vec2(0., uTexel.y)));
+  if (m < .004 && dot(g, g) < 1e-6) { o = vec4(0., 0., 0., 1.); return; }
+#if uWorld == 4
+  // the crust breaks where it was struck: melt shows in the cracks, white-hot first, then red, then dark again
+  vec2 q = p * 17. + (vec2(fbm3(p * 9.), fbm3(p * 9. + 5.)) - .5) * 1.6; float a = 9., b = 9.;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = floor(q) + vec2(i, j); float d = length(c + .15 + .7 * hash22(c) - q); if (d < a) { b = a; a = d; } else b = min(b, d); }
+  float line = smoothstep(.05 + .20 * m, 0., b - a), heat = m * m * (3. - 2. * m);
+  o = vec4((vec3(.95, .20, .02) + vec3(.35, .55, .14) * smoothstep(.45, .95, m)) * line * smoothstep(.02, .4, m) + vec3(.30, .05, .005) * heat * .55, 1.);
+#elif uWorld == 5
+  // frost feathers out from the blow: needles along three axes, broken by noise
+  float s = 0.; for (int k = 0; k < 3; k++) { float t = float(k) * 1.0472 + .35; mat2 R = mat2(cos(t), sin(t), -sin(t), cos(t)); vec2 q = R * p; s = max(s, vnoise(vec2(q.x * 16., q.y * 150.) + fbm3(p * 14.) * 3.)); }
+  float frost = smoothstep(1.02 - .75 * m, 1.12 - .62 * m, s + .22 * fbm3(p * 60.)) * smoothstep(.02, .25, m);
+  o = vec4(vec3(.62, .72, .80) * frost * .62, 1. - frost * .55);
+#else
+  // a hollow with a raised lip: lit on the far slope, dark on the near one
+  g *= 1.6 + 1.2 * fbm3(p * 90.); float lit = dot(g, vec2(.62, -.78));
+  o = vec4(vec3(.62, .50, .32) * clamp(lit, 0., .5), 1. - clamp(-lit * 1.35, 0., .5) - m * .10);
+#endif
+}`;

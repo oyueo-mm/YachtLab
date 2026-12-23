@@ -1,0 +1,36 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "LAB-UX-1",
+  "goal": "연구실(꾸미기 미리보기) 화면 간단 개편과 '나란히 비교' 경계 조작 결함 수정 (OWNER 12-23 14:40 KST)",
+  "cycle": "OWNER-12-23",
+  "track": "UI",
+  "status": "in_progress",
+  "thread": "연구실 화면 간단하게 개편하기",
+  "branch": "claude/project-thread-art4nj",
+  "prs": [],
+  "last_success_step": "나란히 비교 경계를 어디서나 잡아 끌 수 있는 손잡이로 교체, PC·폰 화면 확인",
+  "tests": [
+    { "name": "tests/ui/nextgfx-lab.spec.ts (경계 드래그 단언 추가)", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": ["연구실 UI/UX 개편(분류·검색, 접이식 기술 선택지)", "독립 검증", "병합"],
+  "decisions": [
+    {
+      "what": "나란히 비교 결함 수정을 개편과 별도 PR로 먼저 낸다",
+      "why": "원인(경계 슬라이더가 96px로 작고 손잡이가 경계선과 어긋남)이 개편과 독립이고 빨리 고칠 수 있음"
+    }
+  ],
+  "approvals": [],
+  "model_assignment": {
+    "tier": "standard",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "risk": "low",
+    "rationale": "연구실 전용 UI, 운영 화면·경제 불변",
+    "verified": "unverifiable"
+  },
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-23T05:45:21Z",
+  "head": "814d153",
+  "next_steps": ["PR CI 확인", "일반 검증 스레드에 독립 검증 요청"]
+}

@@ -10,3 +10,7 @@ import "./notices.css";
 import "./settings.css";
 import "./copy.css";
 import "./c/index.css";
+import { designOn } from "./variant";
+import { startNoticeDock } from "./notice-dock";
+
+if (designOn("notices")) startNoticeDock();

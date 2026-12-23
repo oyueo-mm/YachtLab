@@ -108,3 +108,13 @@ describe("13칸 기록은 보상 대상이 아니다(12칸 지급은 그대로)"
     expect(other.reason).toBe("other-rules");
   });
 });
+
+describe("리텐션 집계도 다른 규칙의 기록을 제외한다", () => {
+  it("other-rules·포기·너무 짧은 경기는 접속일·연승에 세지 않는다", async () => {
+    const { countableSettlement } = await import("../worker/src/retention");
+    expect(countableSettlement("other-rules")).toBe(false);
+    expect(countableSettlement("own-forfeit")).toBe(false);
+    expect(countableSettlement("too-short")).toBe(false);
+    expect(countableSettlement("ok")).toBe(true);
+  });
+});

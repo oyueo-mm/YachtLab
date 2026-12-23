@@ -197,9 +197,10 @@ test("동작 줄이기: 움직임 없이 짧은 정적 강조", async ({ page })
   await page.getByRole("button", { name: "주사위 굴리기" }).click();
   await scoreCategory(page, "small");
   const strip = page.locator(".score-fx-strip.static");
-  await expect(strip).toBeVisible();
-  await expect(strip.locator(".die-icon")).toHaveCount(4);
-  expect(await strip.evaluate((n) => getComputedStyle(n).animationName)).toBe("none");
+  // The strip shows for a moment only: everything is read from the same frame, or a slow machine finds it already gone.
+  const shown = await strip.evaluate((n) => ({ dice: n.querySelectorAll(".die-icon").length, motion: getComputedStyle(n).animationName, height: n.getBoundingClientRect().height }));
+  expect(shown).toMatchObject({ dice: 4, motion: "none" });
+  expect(shown.height).toBeGreaterThan(0);
   await expect(strip).toHaveCount(0, { timeout: 2500 });
   await expect(page.getByRole("button", { name: "주사위 굴리기" })).toBeEnabled({ timeout: 15000 });
 });

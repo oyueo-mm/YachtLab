@@ -1,0 +1,62 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "GRAPHICS-METHOD-1",
+  "goal": "그래픽 제작 방식을 다시 비교해 고르고, 뽑기 기계·주사위·효과·이모티콘 후보를 연구실에서 현재와 나란히 비교하게 한다",
+  "cycle": "GROWTH",
+  "track": "GRAPHICS-METHOD-1",
+  "status": "in_progress",
+  "thread": "게임 그래픽 제작 방식 새로 만들기",
+  "branch": "claude/project-thread-rktktm",
+  "prs": [
+    840
+  ],
+  "head": null,
+  "last_success_step": "천국의 문 입체 공간, 품질 자동 조절, 실기기 자체 측정 화면, 공용 화면 비교 도구",
+  "tests": [
+    {
+      "name": "tests/graphics-method.test.ts",
+      "result": "pass"
+    },
+    {
+      "name": "tests/ui/gacha-crane-lab.spec.ts",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "서리·은하 주사위 비용 줄이기",
+    "나머지 주사위·이모티콘·프로필 장식·착지 효과 후보",
+    "실기기 성능 측정",
+    "OWNER 채택 뒤 운영 연결"
+  ],
+  "decisions": [
+    {
+      "what": "미리 굽기 + 실시간 최소 계산 혼합 방식",
+      "why": "대상별 비교 결과(docs/art/GRAPHICS-METHOD-1.md)",
+      "ref": "D-1710"
+    },
+    {
+      "what": "주요 보드판 배경은 Three.js WebGL2 실시간 입체 공간",
+      "why": "엔진·구름 방식 비교 측정(docs/art/SPACE-ENGINE-1.md)",
+      "ref": "D-1711"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR CI",
+    "독립 검증(medium)",
+    "OWNER 연구실 비교 뒤 채택 여부"
+  ],
+  "model_assignment": {
+    "tier": "opus-high",
+    "model": "claude-opus-5-6",
+    "effort": "high",
+    "rationale": "제작 방식 연구와 시각 판단",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-23T02:11:30Z"
+}
