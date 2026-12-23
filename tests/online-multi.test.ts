@@ -32,7 +32,7 @@ class Sock implements HostSocket {
     return [...this.sent].reverse().find((m) => m.t === t);
   }
 }
-function harness(seats: number, opts: { turnTimeoutMs?: string } = {}) {
+function harness(seats: number, opts: { turnTimeoutMs?: string; rule13?: boolean } = {}) {
   const st = { record: null as string | null, writes: 0, bytes: 0 };
   const storage: HostStorage = {
     load: () => (st.record ? (JSON.parse(st.record) as RoomRecord) : null),
@@ -53,6 +53,7 @@ function harness(seats: number, opts: { turnTimeoutMs?: string } = {}) {
   const host = new RoomHost(storage, () => open, readConfig({ TURN_TIMEOUT_MS: opts.turnTimeoutMs ?? "120000" }), () => t, seededDiceSource(seats * 7 + 1), {
     deliverRecord: async (userId, record) => (delivered.push({ userId, record }), true),
     allowMatch: (_code, weight) => (allowed.push(weight ?? 1), null),
+    rule13: () => opts.rule13 === true,
   });
   host.init();
   const players: { sock: Sock; id: string; token: string; name: string }[] = [];
@@ -129,6 +130,40 @@ describe("다인전 로비", () => {
     await h4b.send(ps[0], { t: "settings", mode: "turns", timeoutMs: null, team: true });
     expect((await h4b.cmd(ps[0], { type: "start" })).ok).toBe(true);
     expect(ps[0].sock.last("view")!.view.seats).toBe(4);
+  });
+
+  it("13칸 규칙 설정: 서버 플래그가 꺼져 있으면 거절, 켜져 있으면 순서대로·팀전 없이만 받고 경기가 13칸으로 진행되며 계정 기록은 만들지 않는다", async () => {
+    const off = harness(2);
+    const a0 = await off.join("방장", true);
+    await off.send(a0, { t: "settings", mode: "turns", timeoutMs: null, rules: "yahtzee13" });
+    expect(a0.sock.last("error")!.code).toBe("LOBBY");
+    const h = harness(2, { rule13: true });
+    const a = await h.join("방장", true);
+    const b = await h.join("둘째", true);
+    await h.send(a, { t: "settings", mode: "turns", timeoutMs: null, rules: "yahtzee13", team: true });
+    expect(a.sock.last("error")).toBeDefined();
+    h.advance(400);
+    await h.send(a, { t: "settings", mode: "simultaneous", timeoutMs: 90_000, rules: "yahtzee13" });
+    expect(a.sock.last("lobby")!.lobby.settings.rules).toBeUndefined();
+    h.advance(400);
+    await h.send(a, { t: "settings", mode: "turns", timeoutMs: null, rules: "yahtzee13" });
+    expect(b.sock.last("lobby")!.lobby.settings).toEqual({ mode: "turns", timeoutMs: null, rules: "yahtzee13" });
+    expect((await h.cmd(a, { type: "start" })).ok).toBe(true);
+    expect(a.sock.last("view")!.view.rules).toBe("yahtzee13");
+    // play a full 13-round match: everyone scores the first legal category
+    for (let i = 0; i < 40; i++) {
+      const view = a.sock.last("view")!.view;
+      if (view.status === "finished") break;
+      const mover = [a, b].find((p) => p.sock.last("view")!.view.turn?.playerId === p.id);
+      if (!mover) break;
+      await h.cmd(mover, { type: "roll", keep: [] });
+      const v = mover.sock.last("view")!.view;
+      const options: string[] = v.legal.scores.map((o: { category: string }) => o.category);
+      expect(options.length).toBeGreaterThan(0);
+      await h.cmd(mover, { type: "score", category: options[0] });
+    }
+    expect(a.sock.last("view")!.view.status).toBe("finished");
+    expect(h.delivered).toEqual([]);
   });
 
   it("방장 이전과 방장 퇴장 시 자동 승계", async () => {

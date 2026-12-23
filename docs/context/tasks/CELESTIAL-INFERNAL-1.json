@@ -7,28 +7,31 @@
   "status": "in_progress",
   "thread": "Prototype heaven and hell themes",
   "branch": "claude/project-thread-06m3av",
-  "prs": [],
+  "prs": [
+    862,
+    866
+  ],
   "head": null,
-  "last_success_step": "D-1690: 천국·지옥 장면 자체를 새로 그린 연구실 후보 .r5(celestial5) 구현·시험·PC/폰 비교 그림",
+  "last_success_step": "휴대전화 새 판: 천국 누운 문(날개 없음) 독립 평가 통과, 지옥 둥근 제단은 용암 재질 하나로 미통과 뒤 수정(재평가 안 함). 반복 종료",
   "tests": [
     {
       "name": "tsc --noEmit",
       "result": "pass"
     },
     {
-      "name": "vitest celestial-infernal(-3~-7)·nextgfx-isolation·i18n-foundation(52건)",
+      "name": "vitest celestial-infernal 7개 파일 45건",
       "result": "pass"
     },
     {
-      "name": "Playwright celestial-lab .r5 desktop·mobile (소프트웨어 렌더)",
+      "name": "Playwright space3d-lab desktop·mobile 8건(소프트웨어 렌더)",
       "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "PR 독립 검증·병합·Pages 배포(연구실 전용)",
-    "OWNER가 후보 선택(.r5 새 그림 외에 .r4는 불채택)",
-    "선택 뒤: 정지 그림·Canvas2D 폴백·실기기 GPU 성능",
+    "휴대전화 새 판 PR 독립 검증·병합·Pages 배포(연구실 전용)",
+    "OWNER가 연구실에서 후보 선택",
+    "선택 뒤: 정지 그림·Canvas2D 폴백·품질 단계·실기기 GPU 성능",
     "실기기 GPU·WebGL2 성능 미측정"
   ],
   "decisions": [
@@ -93,8 +96,8 @@
       "ref": "D-1691"
     },
     {
-      "what": "지옥 A를 three.js 실시간 공간으로 만든 연구실 후보(화면 공간 바닥 패스, 주사위가 바닥에 놓여 보이게). 이후 구도 비교에서 위쪽 성채·아래쪽 휘는 바닥 구성(Blender로 게임 카메라에서 구운 현무암 바닥 + 실시간 용암 + 별도 렌더한 성채 골짜기)을 후보로 이식하고 원안 15회차와 연구실에서 전환해 본다",
-      "why": "OWNER 12-23 01:34Z: AI 그림 삽입이 아니라 실시간 3D 공간, 기존 운영 디자인은 채택 전까지 유지. 독립 평가에서 원안은 접지 미달, 휘는 바닥이 접지·매력에서 앞서 사용자가 해당 구도를 선택(12-23 05:53Z)",
+      "what": "천국·지옥을 살짝 기울여 내려다본 하늘 신전 광장과 용암 위 성채의 실시간 공간으로 만든 연구실 후보. 주사위 자리는 전부 평평한 바닥이고 높은 것은 가장자리에만 선다. 앞선 지옥(휘는 바닥)은 정식 평가 미통과로 지우고, 천국 누운 문은 후보 2로 남긴다",
+      "why": "OWNER 12-23 10:02Z: 신성함·웅장함·황금빛을 되살리고 신전·대리석 광장을 내려다보는 새 구도를 여러 개 비교. 이름을 가린 비교에서 두 평가자가 두 보드 모두 이 안을 1위로 고름",
       "ref": "D-1692"
     }
   ],
@@ -111,10 +114,9 @@
     }
   ],
   "next_steps": [
-    "PR 독립 검증·병합",
-    "OWNER 후보 선택 대기(.r6 비교 그림·실시간 3D 지옥 A)",
-    "실시간 3D: 공통 기반 병합 뒤 import 정리, 품질 단계·실기기 측정",
-    "천국 B안 실시간화(그래픽 방식 스레드 모델 이어받기)"
+    "휴대전화 새 판 PR 검증·병합",
+    "OWNER가 연구실에서 후보 선택",
+    "채택 뒤: 품질 단계·폴백·실기기 측정"
   ],
   "delivery": {
     "priority": "P2",
@@ -126,7 +128,7 @@
     },
     "merge": {
       "state": "waiting",
-      "blocked_by": "독립 검증 대기(PR 열기 전)"
+      "blocked_by": "독립 검증 대기"
     },
     "deploy": {
       "path": "pages",
@@ -136,22 +138,22 @@
     "integration": {
       "bundled": false
     },
-    "checkpoint": "PR 준비"
+    "checkpoint": "휴대전화 새 판 PR 검증"
   },
   "wait": {
     "kind": "ci",
-    "detail": "이름 변경 PR 검증·병합"
+    "detail": "휴대전화 새 판 PR 검증·병합"
   },
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
   "model_assignment": {
-    "tier": "sonnet-medium",
-    "model": "claude-sonnet-5-5",
+    "tier": "opus-medium",
+    "model": "claude-opus-5-6",
     "effort": "medium",
-    "rationale": "일반 기능 개발·연구실 시제품",
+    "rationale": "디자인·그래픽은 Opus 5.6(OWNER 12-23 09:09Z)",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-23T00:07:34Z"
+  "updated_at": "2026-12-23T16:55:00Z"
 }
