@@ -2,9 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import type { DiceTable } from "../../dice3d/table";
 import { simulateThrow } from "../../dice3d/physics";
-import { Composite, DICE_GLSL } from "./base/composite";
-import { createHellZone, type HellZone } from "./hell-zone";
-import { HELL_FLOOR_BODY } from "./hell-floor";
+import { Composite } from "./base/composite";
+import { HellWorld } from "./hell-world";
 
 /**
  * SPACE-3D-1: the hell zone as a real-time three.js space under the real dice table.
@@ -12,10 +11,7 @@ import { HELL_FLOOR_BODY } from "./hell-floor";
  * Admin lab only. Nothing is saved or sent. Frame times are software-GL numbers, not device numbers.
  */
 type Preset = "pc" | "phone";
-const PRESETS: Record<Preset, { w: number; h: number; k: number; z: number; y: number; ly: number; fov: number }> = {
-  pc: { w: 960, h: 300, k: 0.14, z: 11, y: -2.9, ly: 8.4, fov: 54 },
-  phone: { w: 360, h: 380, k: 0.14, z: 11, y: -2.9, ly: 8, fov: 64 },
-};
+const PRESETS: Record<Preset, { w: number; h: number }> = { pc: { w: 960, h: 300 }, phone: { w: 360, h: 380 } };
 const DICE = [0, 1, 2, 3, 4];
 const REST: [number, number][] = [[0.2, 0.3], [0.4, 0.62], [0.62, 0.36], [0.8, 0.7], [0.3, 0.8]];
 
@@ -41,26 +37,24 @@ export default function HellSpaceLab() {
     const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const r = new THREE.WebGLRenderer({ canvas, antialias: false });
     r.setPixelRatio(1); r.setSize(w * dpr, h * dpr, false); r.outputColorSpace = THREE.LinearSRGBColorSpace;
-    const zone: HellZone = createHellZone();
-    zone.scene.scale.setScalar(P.k); zone.scene.position.set(W / 2, P.y, P.z);
-    const cam = new THREE.PerspectiveCamera(P.fov, w / h, 0.1, 400);
-    cam.position.set(W / 2, 2.4, H + 7); cam.lookAt(W / 2, P.ly, -12); cam.updateProjectionMatrix();
-    const comp = new Composite(DICE_GLSL + HELL_FLOOR_BODY, true, 4);
-    comp.resize(w * dpr, h * dpr, W, H); comp.u.uExp.value = 0.45; comp.u.uBloomK.value = 0.6;
-    const camLocal = new THREE.Vector3();
+    const world = new HellWorld();
+    world.frame(w / h, dpr);
+    const comp = new Composite(world.floor, true, 4);
+    comp.resize(w * dpr, h * dpr, W, H); comp.u.uExp.value = world.exposure; comp.u.uBloomK.value = 0.6;
+    let energy = 0;
     let t = 3.2, last = performance.now(), frames = 0, acc = 0, worst = 0, tick0 = last;
 
     const syncDice = () => {
       if (!table) return;
-      DICE.forEach((id, i) => { const p = table!.pose(id); if (p) comp.u.uDice.value[i].set(p.x, p.z, Math.max(0, p.y - 0.5), 0.35); });
+      DICE.forEach((id, i) => { const p = table!.pose(id); if (p) comp.u.uDice.value[i].set(p.x, p.z, Math.max(0, p.y - 0.5), 0.12); });
     };
     const frame = (now: number) => {
       if (dead) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
-      camLocal.copy(cam.position).sub(zone.scene.position).divideScalar(P.k);
-      zone.update(t, dt, lv, camLocal);
+      energy = Math.max(0, energy - dt * 0.8);
+      world.update(lv >= 2 ? t : 3.2, lv >= 3 ? energy : 0, 0);
       syncDice();
-      comp.render(r, zone.scene, cam);
+      comp.render(r, world.scene, world.camera);
       frames++; acc += dt * 1000; worst = Math.max(worst, dt * 1000);
       if (now - tick0 > 2000) { setInfo(`평균 ${(acc / frames).toFixed(1)}ms, 최악 ${worst.toFixed(0)}ms (소프트웨어 렌더)`); frames = 0; acc = 0; worst = 0; tick0 = now; }
       raf = requestAnimationFrame(frame);
@@ -87,12 +81,12 @@ export default function HellSpaceLab() {
         DICE.forEach((id) => { const p = table!.pose(id); if (p) starts[id] = { x: p.x, z: p.z }; });
         const res = simulateThrow({ width: W, height: H, direction: 1, seed: (Math.random() * 1e9) | 0, dice: DICE.map((id) => ({ id, value: 1 + ((Math.random() * 6) | 0), held: false, x: starts[id]?.x ?? 1, z: starts[id]?.z ?? 1 })), starts });
         stopPlay = table.play(res, {
-          onImpact: (i) => { const p = table!.pose(DICE[(Math.random() * 5) | 0]); if (p && i.kind !== "wall") zone.impact((p.x - W / 2) / P.k, (p.z - 0) / P.k, i.strength); },
+          onImpact: (i) => { if (i.kind !== "wall") energy = Math.min(1, energy + 0.35); },
           onDone: () => { rolling = false; },
         });
       },
     };
-    return () => { dead = true; cancelAnimationFrame(raf); stopPlay?.(); table?.dispose(); comp.dispose(); zone.dispose(); r.dispose(); host.innerHTML = ""; api.current = null; };
+    return () => { dead = true; cancelAnimationFrame(raf); stopPlay?.(); table?.dispose(); comp.dispose(); world.dispose(); r.dispose(); host.innerHTML = ""; api.current = null; };
     // level changes are applied through the handle, not by rebuilding the space
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, preset]);

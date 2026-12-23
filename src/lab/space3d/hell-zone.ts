@@ -13,6 +13,8 @@ export type HellZone = {
   update(t: number, dt: number, level: 1 | 2 | 3, cam?: THREE.Vector3): void;
   /** A die landed at (x, z) of the floor: a pulse runs through the plaza cracks. */
   impact(x: number, z: number, strength: number): void;
+  /** Quality step: share of the smoke banks and of the embers that are drawn (1 = all). */
+  detail(smoke: number, embers: number): void;
   dispose(): void;
   stats(): { draws: number; triangles: number };
 };
@@ -172,7 +174,7 @@ void main(){
   float r = length(m2); float R = .50;
   float disc = 1. - smoothstep(R - .004, R + .004, r);
   float mott = fbm(m2 * 7. + 4.) * .6 + fbm(m2 * 19.) * .4;
-  c = mix(c, vec3(.030, .004, .004) * (.5 + 1.2 * mott), disc);
+  c = mix(c, vec3(.50, .040, .032) * (.5 + 1.0 * mott), disc);
   float ring = exp(-pow((r - R) / .0085, 2.)) * 9. + exp(-pow((r - R) / .035, 2.)) * 1.6;
   ring += exp(-pow((r - R) / .0025, 2.)) * 7. * vec3(1.).x;
   float outer = 1. - smoothstep(0., 1., (r - R) / .55);
@@ -419,11 +421,12 @@ export function createHellZone(): HellZone {
 
   // --- smoke banks
   const smokeUniforms: THREE.ShaderMaterial[] = [];
+  const smokeQuads: THREE.Mesh[] = [];
   const smokeDefs: [number, number, number, number, number, number, number][] = [[-60, 14, 300, 46, .55, .9, 0], [-110, 22, 360, 60, .75, 1.0, .25], [-165, 30, 420, 76, .6, 1.1, .6], [-230, 38, 520, 100, .7, 1.0, .9], [-20, 6, 220, 22, .45, .8, 0]];
   smokeDefs.forEach(([z, y, w, h, den, lift, lit], i) => {
     const m = own(new THREE.ShaderMaterial({ vertexShader: SMOKE_VS, fragmentShader: SMOKE_FS, transparent: true, depthWrite: false, uniforms: { uT, uCam, uMove, uRootInv, uSeed: { value: i + 1 }, uDensity: { value: den }, uLift: { value: lift }, uLit: { value: lit } } }));
     smokeUniforms.push(m);
-    const q = new THREE.Mesh(own(new THREE.PlaneGeometry(w, h)), m); q.position.set(0, y + h / 2 - 4, z); q.renderOrder = 2 + i; q.frustumCulled = false; scene.add(q);
+    const q = new THREE.Mesh(own(new THREE.PlaneGeometry(w, h)), m); q.position.set(0, y + h / 2 - 4, z); q.renderOrder = 2 + i; q.frustumCulled = false; scene.add(q); smokeQuads.push(q);
   });
 
   // --- the glow of the lava at the foot of the crag: a wide additive band that lights the haze and the underside of the walls
@@ -458,6 +461,12 @@ export function createHellZone(): HellZone {
       for (let k = 0; k < 4; k++) { const i = imps[imps.length - 1 - k]; list[k].set(i ? i.x : 0, i ? i.z : 0, i ? i.age : 9, level >= 3 && i ? i.s : 0); }
     },
     impact(x, z, strength) { imps.push({ x, z, age: 0, s: Math.min(1.4, .35 + strength * .06) }); if (imps.length > 8) imps.shift(); },
+    detail(smoke, em) {
+      // the faint banks go first: the two nearest and the farthest stay
+      const keep = Math.max(2, Math.round(smokeQuads.length * smoke)), order = [0, 4, 3, 1, 2];
+      smokeQuads.forEach((q, i) => { q.visible = order.indexOf(i) < keep; });
+      embers.geometry.setDrawRange(0, Math.max(40, Math.round(EN * em)));
+    },
     dispose() { disposables.forEach((d) => d.dispose()); },
     stats() { let d = 0, t = 0; scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh || (o as THREE.Points).isPoints) { d++; const g = m.geometry; t += g.index ? g.index.count / 3 : g.attributes.position.count / ((o as THREE.Points).isPoints ? 1 : 3); } }); return { draws: d, triangles: Math.round(t) }; },
   };
