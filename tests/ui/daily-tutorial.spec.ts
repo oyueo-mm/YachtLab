@@ -135,14 +135,14 @@ test("첫 방문 화면에 서비스 소개가 들어 있고 규칙을 아는 �
 test("설정 도움말에서 서비스 소개와 오늘의 요트 사용법을 다시 볼 수 있다", async ({ browser }) => {
   const page = await browserPage(browser, { width: 1280 });
   await page.goto(at("home"));
-  await openSettings(page);
+  await openSettings(page, "도움말");
   await page.getByRole("button", { name: "서비스 소개 다시 보기" }).click();
   const intro = page.locator("dialog.onboarding-dialog");
   await expect(intro.getByRole("heading", { name: "요트다이스랩 소개" })).toBeVisible();
   await expect(intro).toContainText("오늘의 요트");
   await intro.getByRole("button", { name: "닫기" }).click();
   await expect(intro).toHaveCount(0);
-  await openSettings(page);
+  await openSettings(page, "도움말");
   await page.getByRole("button", { name: "오늘의 요트", exact: true }).click();
   await expect(guide(page)).toBeVisible();
 });

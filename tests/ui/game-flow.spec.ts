@@ -104,7 +104,7 @@ test("게임 중 홈·재대결은 확인을 거치며 취소하면 경기가 �
   await expect(page.locator(".scoreboard .fixed-score")).toHaveCount(1);
   await page.getByRole("button", { name: "홈으로" }).click();
   await leave.getByRole("button", { name: "나가기" }).click();
-  await expect(page.locator(".lobby")).toBeVisible();
+  await expect(page.locator(".home-screen")).toBeVisible();
 });
 
 test("기존 직접 주소 #play / #pvp 는 저장된 설정으로 바로 게임을 연다", async ({ page }) => {
@@ -329,9 +329,8 @@ test("WebGL을 쓸 수 없으면 2.5D 연출로 대체되고 3D 품질은 선택
   await expect(page.locator(".dice-animating")).toHaveCount(0, { timeout: 2000 });
   // The record is written when the re-roll starts; under load that can be after the check above.
   await expect.poll(async () => Object.keys((await lastRoll(page))?.targets ?? {}).length).toBe(4);
-  await openSettings(page);
-  await page.getByRole("combobox", { name: "주사위 애니메이션 품질" }).click();
-  expect(await page.getByRole("option").evaluateAll((o) => o.filter((x) => x.getAttribute("aria-disabled") === "true").map((x) => x.textContent?.trim()))).toEqual(["고화질", "성능 우선"]);
+  await openSettings(page, "화면");
+  expect(await page.getByRole("radiogroup", { name: "주사위 애니메이션 품질" }).getByRole("radio").evaluateAll((o) => o.filter((x) => (x as HTMLButtonElement).disabled).map((x) => x.textContent?.trim()))).toEqual(["고화질", "성능 우선"]);
   await expect(page.getByRole("dialog", { name: "설정" })).toContainText("3D를 지원하지 않아");
 });
 
@@ -388,16 +387,16 @@ test("3D 효과음은 실제 충돌과 착지 뒤 라지 스트레이트 순서�
 
 /* ------------------------------------------------------------------ home & lab ------------------------------------------------------------------ */
 
-test("홈(E안): 제목 → 게임 모드 카드 → 도움말, 독립 프로필·튜토리얼 없이 각 모드로 바로 간다", async ({ page }) => {
+test("홈: 제목 → 게임 모드 → 도움말, 독립 프로필·튜토리얼 없이 각 모드로 바로 간다", async ({ page }) => {
   await page.goto("");
   await expect(page.locator(".home-dice, [aria-label='주사위 굴려 보기']")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("온라인 요트다이스");
-  await expect(page.locator(".lobby").getByText(/프로필|튜토리얼/)).toHaveCount(0);
+  await expect(page.locator(".home-screen").getByText(/프로필|튜토리얼/)).toHaveCount(0);
   // No online server in this build: no quick-match card, no friend card, no chooser screens in between.
-  await expect(page.locator(".home-quick")).toHaveCount(0);
+  await expect(page.locator(".lobby-quick-button")).toHaveCount(0);
   const cards = page.getByRole("navigation", { name: "게임 모드" }).getByRole("button");
   await expect(cards).toHaveText([/AI 대전/, /1인 플레이/, /함께 플레이/]);
-  await expect(page.locator(".lobby")).not.toContainText("준비 중");
+  await expect(page.locator(".home-screen")).not.toContainText("준비 중");
   const boxes = await Promise.all([0, 1].map(async (i) => (await cards.nth(i).boundingBox())!));
   expect(Math.abs(boxes[0].width - boxes[1].width)).toBeLessThanOrEqual(1);
   expect(Math.abs(boxes[0].height - boxes[1].height)).toBeLessThanOrEqual(1);

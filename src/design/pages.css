@@ -1,73 +1,73 @@
 /* DESIGN-REVIEW-1 candidate for profile and records: one soft surface per group, no outlined box inside another, empty groups stay short. */
-[data-design~="pages"] :is(.page-records, .page-profile) :is(.profile-head, .profile-card, .solo-stats, .record-stats) { border: 0; border-radius: 20px; background: #f6f4f2; }
-[data-design~="pages"] .page-profile .profile { width: 100%; max-width: 1000px; padding-inline: 0; }
-[data-design~="pages"] .page-profile .profile .profile-grid > :is(.profile-card, .solo-stats) { min-height: 0; padding: 18px 20px; }
-[data-design~="pages"] .page-profile .profile-grid > * :is(.profile-empty, .solo-empty, .econ-note):only-of-type { display: block; flex: none; min-height: 0; padding: 0; text-align: left; }
-[data-design~="pages"] .page-profile .profile-card h2 { font-size: 17px; }
-[data-design~="pages"] .page-profile .profile-card h2 svg { display: none; }
-[data-design~="pages"] .page-profile .profile-slots > * { background: #fff; border: 0; border-radius: 12px; }
+:root :is(.page-records, .page-profile) :is(.profile-head, .profile-card, .solo-stats, .record-stats) { border: 0; border-radius: 20px; background: #f6f4f2; }
+:root .page-profile .profile { width: 100%; max-width: 1000px; padding-inline: 0; }
+:root .page-profile .profile .profile-grid > :is(.profile-card, .solo-stats) { min-height: 0; padding: 18px 20px; }
+:root .page-profile .profile-grid > * :is(.profile-empty, .solo-empty, .econ-note):only-of-type { display: block; flex: none; min-height: 0; padding: 0; text-align: left; }
+:root .page-profile .profile-card h2 { font-size: 17px; }
+:root .page-profile .profile-card h2 svg { display: none; }
+:root .page-profile .profile-slots > * { background: #fff; border: 0; border-radius: 12px; }
 /* Records: the four numbers read as one line of figures. */
-[data-design~="pages"] .page-records .solo-stats { padding: 18px 20px; }
-[data-design~="pages"] .page-records .record-stats { gap: 0; margin-top: 12px; padding: 18px 0; }
-[data-design~="pages"] .page-records .record-stats > div { padding: 2px 20px; border: 0; border-left: 1px solid #e2dcd7; border-radius: 0; }
-[data-design~="pages"] .page-records .record-stats > div:first-child { border-left: 0; }
-[data-design~="pages"] .page-records .record-stats span { margin-bottom: 4px; font-size: 13px; }
-[data-design~="pages"] .page-records .record-stats strong { font-weight: 800; }
+:root .page-records .solo-stats { padding: 18px 20px; }
+:root .page-records .record-stats { gap: 0; margin-top: 12px; padding: 18px 0; }
+:root .page-records .record-stats > div { padding: 2px 20px; border: 0; border-left: 1px solid #e2dcd7; border-radius: 0; }
+:root .page-records .record-stats > div:first-child { border-left: 0; }
+:root .page-records .record-stats span { margin-bottom: 4px; font-size: 13px; }
+:root .page-records .record-stats strong { font-weight: 800; }
 @media (max-width: 760px) {
-  [data-design~="pages"] .page-records .record-stats { row-gap: 18px; }
-  [data-design~="pages"] .page-records .record-stats > div:nth-child(odd) { border-left: 0; }
+  :root .page-records .record-stats { row-gap: 18px; }
+  :root .page-records .record-stats > div:nth-child(odd) { border-left: 0; }
 }
 
 /* Quests: the day's numbers and its list are one sheet each; a row, not a card, per quest. */
-[data-design~="pages"] .quest-page :is(.quest-summary, .quest-dmb) { border: 0; border-radius: 20px; background: #f6f4f2; padding: 18px 20px; }
-[data-design~="pages"] .quest-page .quest-chip { padding: 0; background: none; }
-[data-design~="pages"] .quest-page .quest-progress strong { font-size: 34px; font-weight: 800; }
-[data-design~="pages"] .quest-page .quest-steps i { height: 10px; }
-[data-design~="pages"] .quest-page .quest-steps i:not(.on) { background: #e2dcd7; }
-[data-design~="pages"] .quest-page .quest-bonus { border: 0; border-radius: 0; padding: 0; background: none; font-size: 14px; }
-[data-design~="pages"] .quest-page .quest-reset { display: none; }
-[data-design~="pages"] .quest-page .quest-cards { gap: 0; }
-[data-design~="pages"] .quest-page .quest.quest-card { padding: 14px 4px; border: 0; border-radius: 0; background: none; box-shadow: inset 0 -1px 0 #e7e2de; }
-[data-design~="pages"] .quest-page .quest-card:last-child { box-shadow: none; }
-[data-design~="pages"] .quest-page .quest-icon { width: 46px; height: 46px; border-radius: 50%; background: #f1edea; }
-[data-design~="pages"] .quest-page .quest-title strong { font-size: 16px; }
-[data-design~="pages"] .quest-page .quest-card.done strong { color: var(--muted); }
-[data-design~="pages"] .quest-page .quest-state { background: none; padding: 0; font-size: 14px; }
-[data-design~="pages"] .quest-page .quest-reroll-one { border: 0; background: #f1edea; }
-[data-design~="pages"] .quest-page .quest-reroll { background: none; padding: 0 4px; }
+:root .quest-page :is(.quest-summary, .quest-dmb) { border: 0; border-radius: 20px; background: #f6f4f2; padding: 18px 20px; }
+:root .quest-page .quest-chip { padding: 0; background: none; }
+:root .quest-page .quest-progress strong { font-size: 34px; font-weight: 800; }
+:root .quest-page .quest-steps i { height: 10px; }
+:root .quest-page .quest-steps i:not(.on) { background: #e2dcd7; }
+:root .quest-page .quest-bonus { border: 0; border-radius: 0; padding: 0; background: none; font-size: 14px; }
+:root .quest-page .quest-cards { gap: 0; }
+:root .quest-page .quest.quest-card { padding: 14px 4px; border: 0; border-radius: 0; background: none; box-shadow: inset 0 -1px 0 #e7e2de; }
+:root .quest-page .quest-card:last-child { box-shadow: none; }
+:root .quest-page .quest-icon { width: 46px; height: 46px; border-radius: 50%; background: #f1edea; }
+:root .quest-page .quest-title strong { font-size: 16px; }
+:root .quest-page .quest-card.done strong { color: var(--muted); }
+:root .quest-page .quest-state { background: none; padding: 0; font-size: 14px; }
+:root .quest-page .quest-reroll-one { border: 0; background: #f1edea; }
+:root .quest-page .quest-reroll { background: none; padding: 0 4px; }
 
 /* Achievements: the filter is one line that slides, a card has one line of steps, what is done carries its colour in full. */
-[data-design~="pages"] .ach-panel .ach-summary { border-radius: 22px; background: radial-gradient(70% 120% at 12% 0, #4a4346 0%, #4a434600 80%), linear-gradient(160deg, #312d30, #1a1819); }
-[data-design~="pages"] .ach-panel .ach-showcase-slots li { border: 0; background: #ffffff14; }
-[data-design~="pages"] .ach-panel .ach-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-[data-design~="pages"] .ach-panel .ach-chips button { flex: none; border-color: transparent; background: #f6f4f2; }
-[data-design~="pages"] .ach-panel .ach-chips button[aria-pressed="true"] { background: var(--ink); }
-[data-design~="pages"] .ach-panel .ach-card { border: 0; border-radius: 20px; background: #f6f4f2; }
-[data-design~="pages"] .ach-panel .ach-card[data-state="done"] { background: var(--tone-soft); }
-[data-design~="pages"] .ach-panel .ach-icon { border-radius: 50%; }
-[data-design~="pages"] .ach-panel .ach-head strong { font-size: 16px; }
-[data-design~="pages"] .ach-panel .ach-bar { height: 8px; background: #e2dcd7; }
-[data-design~="pages"] .ach-panel .ach-stages li { border-color: transparent; background: #fff; }
-[data-design~="pages"] .ach-panel .ach-stages li[data-done] { background: var(--tone); }
-[data-design~="pages"] .ach-panel .ach-reward { padding-inline: 0; background: none; }
+:root .ach-panel .ach-summary { border-radius: 22px; background: radial-gradient(70% 120% at 12% 0, #4a4346 0%, #4a434600 80%), linear-gradient(160deg, #312d30, #1a1819); }
+:root .ach-panel .ach-showcase-slots li { border: 0; background: #ffffff14; }
+:root .ach-panel .ach-filters > * { min-width: 0; max-width: 100%; }
+@media (max-width: 760px), (max-height: 520px) { :root .ach-panel .ach-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } }
+:root .ach-panel .ach-chips button { flex: none; border-color: transparent; background: #f6f4f2; }
+:root .ach-panel .ach-chips button[aria-pressed="true"] { background: var(--ink); }
+:root .ach-panel .ach-card { border: 0; border-radius: 20px; background: #f6f4f2; }
+:root .ach-panel .ach-card[data-state="done"] { background: var(--tone-soft); }
+:root .ach-panel .ach-icon { border-radius: 50%; }
+:root .ach-panel .ach-head strong { font-size: 16px; }
+:root .ach-panel .ach-bar { height: 8px; background: #e2dcd7; }
+:root .ach-panel .ach-stages li { border-color: transparent; background: #fff; }
+:root .ach-panel .ach-stages li[data-done] { background: var(--tone); }
+:root .ach-panel .ach-reward { padding-inline: 0; background: none; }
 
 /* Draw: stage, amount and button belong together; the odds stay open next to them. */
-[data-design~="pages"] .items-hub.hub-draw :is(.draw-controls-card, .draw-odds-card) { border: 0; border-radius: 22px; background: #f6f4f2; box-shadow: none; }
-[data-design~="pages"] .items-hub.hub-draw .draw-wallet { padding-inline: 2px; background: none; }
-[data-design~="pages"] .items-hub.hub-draw .draw-go { min-height: 58px; border-radius: 16px; background: linear-gradient(#e23b34, #c92a27); font-size: 18px; font-weight: 800; }
-[data-design~="pages"] .items-hub.hub-draw .draw-board { border-radius: 22px; box-shadow: none; }
+:root .items-hub.hub-draw :is(.draw-controls-card, .draw-odds-card) { border: 0; border-radius: 22px; background: #f6f4f2; box-shadow: none; }
+:root .items-hub.hub-draw .draw-wallet { padding-inline: 2px; background: none; }
+:root .items-hub.hub-draw .draw-go { min-height: 58px; border-radius: 16px; background: linear-gradient(#e23b34, #c92a27); font-size: 18px; font-weight: 800; }
+:root .items-hub.hub-draw .draw-board { border-radius: 22px; box-shadow: none; }
 
 /* Friends: one list, the act (challenge, accept) is the only filled button. */
-[data-design~="pages"] .friends-page .friend-list { gap: 0; }
-[data-design~="pages"] .friends-page .friend-list li { min-height: 66px; padding: 8px 2px; border: 0; border-radius: 0; background: none; box-shadow: inset 0 -1px 0 #e7e2de; }
-[data-design~="pages"] .friends-page .friend-list li:last-child { box-shadow: none; }
-[data-design~="pages"] .friends-page .friend-name strong { font-size: 16.5px; }
-[data-design~="pages"] .friends-page .friend-code { border: 0; background: #f6f4f2; }
-[data-design~="pages"] .friends-page .friend-search input { border-color: transparent; background: #f6f4f2; }
+:root .friends-page .friend-list { gap: 0; }
+:root .friends-page .friend-list li { min-height: 66px; padding: 8px 2px; border: 0; border-radius: 0; background: none; box-shadow: inset 0 -1px 0 #e7e2de; }
+:root .friends-page .friend-list li:last-child { box-shadow: none; }
+:root .friends-page .friend-name strong { font-size: 16.5px; }
+:root .friends-page .friend-code { border: 0; background: #f6f4f2; }
+:root .friends-page .friend-search input { border-color: transparent; background: #f6f4f2; }
 
 /* Setup and account */
-[data-design~="pages"] .setup :is(.level-option, .rule-option) { border-color: transparent; border-radius: 16px; background: #f6f4f2; }
-[data-design~="pages"] .setup :is(.level-option, .rule-option).checked { border-color: var(--red); background: #fff; }
-[data-design~="pages"] .setup :is(.setup-text input, .setup-advanced) { border-color: transparent; background: #f6f4f2; }
-[data-design~="pages"] .setup .setup-start { min-height: 58px; border-radius: 16px; background: linear-gradient(#e23b34, #c92a27); font-size: 18px; font-weight: 800; }
-[data-design~="pages"] .page-account .profile-head { border: 0; border-radius: 20px; background: #f6f4f2; }
+:root .setup :is(.level-option, .rule-option) { border-color: transparent; border-radius: 16px; background: #f6f4f2; }
+:root .setup :is(.level-option, .rule-option).checked { border-color: var(--red); background: #fff; }
+:root .setup :is(.setup-text input, .setup-advanced) { border-color: transparent; background: #f6f4f2; }
+:root .setup .setup-start { min-height: 58px; border-radius: 16px; background: linear-gradient(#e23b34, #c92a27); font-size: 18px; font-weight: 800; }
+:root .page-account .profile-head { border: 0; border-radius: 20px; background: #f6f4f2; }

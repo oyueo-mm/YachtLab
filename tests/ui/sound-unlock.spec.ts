@@ -15,7 +15,7 @@ const played = (page: Page) => page.evaluate(() => (window as unknown as { __yac
 /** The home screen is up (the unlock listeners are installed by the app's first effect). */
 const home = async (page: Page) => {
   await page.goto("./");
-  await expect(page.locator(".lobby .mode-card").first()).toBeVisible();
+  await expect(page.locator(".hn-mode").first()).toBeVisible();
 };
 const tap = async (page: Page, x = 3, y = 300) => {
   if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
