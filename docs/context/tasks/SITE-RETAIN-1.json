@@ -7,7 +7,7 @@
   "status": "in_progress",
   "thread": "요청 급증 원인 점검",
   "branch": "claude/project-thread-fjvhd3",
-  "prs": [],
+  "prs": [859],
   "head": null,
   "last_success_step": "구현·관련 시험·빌드 통과",
   "tests": [
