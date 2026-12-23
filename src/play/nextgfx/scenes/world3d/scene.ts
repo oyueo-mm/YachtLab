@@ -16,8 +16,8 @@ export type World = {
   id: string; creatures?: keyof typeof CREATURE_SETS;
   plants: (w: number, h: number, density: number) => Plant[];
   ground: [Rgb, Rgb, Rgb]; sun: Rgb; sky: Rgb; bounce: Rgb; exposure: number; wind: number; /** how far colours are held back so that the dice lead, 0 … 1 */ calm?: number;
-  /** 0 open field, 1 under trees, 2 deep water, 3 a clear lagoon, 4 beside lava, 5 on ice, 6 in sand, 7 a garden path, 9 on ice under the northern lights, 10 open space, 11 an ink painting, 12 a treasure hoard */
-  place: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 10 | 11 | 12; /** what grows on stone and bark */ grow: Rgb; motes: { n: number; c: Rgb; /** petals that turn as they fall, instead of points of light */ petals?: boolean };
+  /** 0 open field, 1 under trees, 2 deep water, 3 a clear lagoon, 4 beside lava, 5 on ice, 6 in sand, 7 a garden path, 9 on ice under the northern lights, 10 open space, 11 an ink painting, 12 a treasure hoard, 13 a laid table, 14 a knitted blanket at Christmas */
+  place: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 10 | 11 | 12 | 13 | 14; /** what grows on stone and bark */ grow: Rgb; motes: { n: number; c: Rgb; /** petals that turn as they fall, instead of points of light */ petals?: boolean };
 };
 /** Units (about 10 cm) per tray height: a wide, low tray shows a closer look, so that a flower keeps its size next to the dice. A strip (the still table of reduced motion) comes closer still, which keeps the number of plants level. */
 export const unitFor = (A: number) => (6.4 - 1.2 * Math.max(0, Math.min(1, A - 1))) * Math.sqrt(Math.min(1, 3.2 / A));

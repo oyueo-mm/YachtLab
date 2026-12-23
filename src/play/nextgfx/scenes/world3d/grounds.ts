@@ -181,6 +181,30 @@ export const GROUNDS = `
 #endif
     glow += vec3(1.1, 1.2, 1.3) * snow * smoothstep(.93, .99, hash22(floor(p.xy * 420.)).x) * pow(.5 + .5 * sin((uStill > .5 ? 0. : uT * 1.3) + 40. * hash22(floor(p.xy * 420.) + 7.).x), 8.);
   }
+#elif uWorld == 13
+  { // a linen cloth laid a little askew over an oak table
+    vec2 c = (p.xy - vec2(uA, 1. / uCt) * .5) * mat2(.9994, .035, -.035, .9994), half_ = vec2(uA, 1. / uCt) * .5 - vec2(uA > 1.6 ? .17 : .055, .075); vec2 q = abs(c) - half_ - .004 * sin(c.yx * vec2(23., 19.)); float out_ = max(q.x, q.y);
+    // oak boards
+    vec2 w = p.xy; float board = floor(w.y * 4.2), jy = abs(fract(w.y * 4.2) - .5); w.x += hash11(board + 3.) * 9.; float g1 = fbm3(vec2(w.x * 2.2, w.y * 34.) + fbm3(vec2(w.x * 1.6, w.y * 5.)) * 5.), g2 = fbm3(vec2(w.x * 9., w.y * 260.));
+    vec3 oak = mix(uG0, uG1, smoothstep(.25, .75, g1)) * (.70 + .5 * g2) * (.84 + .32 * hash11(board)) * mix(1., .25, smoothstep(.485, .497, jy)); vec3 on = normalize(vec3(0., (g2 - .5) * .35, 1.));
+    // the cloth: folds from the drawer it lay in, a gingham woven of crossing threads, a stitched hem
+    float e = .004, F[3]; for (int k = 0; k < 3; k++) { vec2 v = c + (k == 1 ? vec2(e, 0.) : k == 2 ? vec2(0., e) : vec2(0.)); vec2 cr = abs(fract(v * vec2(1.35, 1.9) + .5) - .5) / vec2(1.35, 1.9); F[k] = -.0045 * exp(-cr.x * 60.) - .0045 * exp(-cr.y * 60.) + .030 * fbm3(v * 2.3 + 4.) + .010 * fbm3(v * 6.); }
+    vec2 t = c * 118., weave = fract(t); float over = mod(floor(t.x) + floor(t.y), 2.); vec2 chk = step(.5, fract(c * 7.4)); vec3 warp = mix(uG2, vec3(.50, .155, .13), chk.x), weft = mix(uG2, vec3(.50, .155, .13), chk.y);
+    float round_ = over > .5 ? sin(weave.x * 3.1416) : sin(weave.y * 3.1416); vec3 linen = mix(weft, warp, over > .5 ? .85 : .15) * (.80 + .28 * round_) * (.93 + .14 * vnoise(c * vec2(9., 300.)));
+    float hem = smoothstep(.0025, .0, abs(out_ + .022) - .0016) * step(.4, fract((q.x > q.y ? c.y : c.x) * 60.)); linen = mix(linen, vec3(.86, .80, .70), hem); linen *= 1. - .18 * smoothstep(.0035, .0, abs(out_ + .030));
+    float in_ = smoothstep(.0015, -.0015, out_), shade_ = smoothstep(.030, .0, max(abs(c.x - .012) - half_.x, abs(c.y + .014) - half_.y)); alb = mix(oak * (1. - .55 * shade_), linen, in_); n = mix(on, normalize(vec3((F[0] - F[1]) / e, (F[0] - F[2]) / e, 1.)), in_); gloss = mix(.35, .02, in_);
+  }
+#elif uWorld == 14
+  { // a blanket knitted by hand: plain stitches between cables that cross over and under
+    vec2 k = p.xy * vec2(30., 25.); float col = floor(k.x), x = fract(k.x) - .5, row = k.y + abs(x) * 1.5, y = fract(row) - .5; float h = sqrt(max(0., 1. - pow(abs(abs(x) - .25) / .27, 2.))) * (.55 + .45 * cos(y * 6.28)), slope = sign(x) * (abs(x) - .25) * 3.4;
+    vec3 sn = vec3(slope, -sin(y * 6.28) * .75, 1.); float ply = .5 + .5 * sin((row * 2. + abs(x) * 7.) * 6.28);
+    float gap = uA > 1.6 ? 52. : 26., cx = mod(p.x * 30. - uA * 15., gap) - gap * .5, cab = smoothstep(3.4, 3.0, abs(cx)), ph = p.y * 7.5; float sA = sin(ph) * 1.55, dA = abs(cx - sA), dB = abs(cx + sA), up = cos(ph), a = max(0., 1. - pow(dA / 1.7, 2.)), b = max(0., 1. - pow(dB / 1.7, 2.)); a = sqrt(a) * (1. + .5 * up); b = sqrt(b) * (1. - .5 * up);
+    bool A = a > b; float D = A ? cx - sA : cx + sA, T = A ? atan(cos(ph) * 1.55 * .25) : -atan(cos(ph) * 1.55 * .25); vec2 cq = vec2(D, p.y * 30.); cq.x -= 0.; float st = abs(fract(cq.y * .85 + abs(fract(D * 1.18) - .5) * 1.5) - .5); float rope = max(a, b);
+    vec3 cn = vec3(D * .55 + (fract(D * 1.18) - .5) * .9, (st - .25) * 2.2 + sin(T) * .5, 1.); float ch = rope * (.72 + .5 * st);
+    sn = mix(sn, cn, cab * step(.05, rope)); h = mix(h, ch, cab); float gutter = cab * smoothstep(.35, .05, rope) + smoothstep(.45, .0, abs(abs(cx) - 3.35)) * .8;
+    float fuzz = fbm3(p.xy * vec2(260., 210.)); alb = mix(uG0, uG1, clamp(h * .8 + .1, 0., 1.)) * (.74 + .30 * ply * (1. - cab) + .18 * cab) * (.82 + .36 * fuzz) * (1. - .42 * clamp(gutter, 0., 1.)); alb = mix(alb, uG2, .07 * smoothstep(.62, .8, fuzz)); n = normalize(vec3(sn.xy * .85 + (fuzz - .5) * .3, sn.z)); gloss = 0.;
+    float fold = fbm3(p.xy * 2.1 + 2.); n = normalize(n + vec3(fbm3(p.xy * 2.1 + vec2(2.03, 2.)) - fold, fbm3(p.xy * 2.1 + vec2(2., 2.03)) - fold, 0.) * 8.);
+  }
 #elif uWorld == 11
   o = vec4(landscape(p.xy), 1.); return;
 #elif uWorld == 10

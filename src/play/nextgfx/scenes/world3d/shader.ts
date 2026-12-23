@@ -77,6 +77,7 @@ uniform float uStill;                                  // 1 = leave the moving l
 // what stands between the sun and the ground: leaves overhead that sway, or the moving surface of the sea
 float veil(vec2 g){
   if (uStill > .5) return .85;
+  if (uWorld == 13) return mix(.62, 1.12, smoothstep(.40, .60, fbm3(g * vec2(1.5, 2.2) + vec2(sin(uT * .33), cos(uT * .26)) * .10 + .06 * vnoise(g * 6. + uT * .3))));   // a tree outside the window
   if (uWorld == 1) return mix(.14, 1.5, smoothstep(.44, .62, fbm3(g * 3.1 + vec2(sin(uT * .31), cos(uT * .23)) * .10 + .08 * vnoise(g * 9. + uT * .5))));
   if (uWorld == 7) return mix(.42, 1.25, smoothstep(.36, .60, fbm3(g * 2.6 + vec2(sin(uT * .27), cos(uT * .21)) * .12 + .07 * vnoise(g * 8. + uT * .4))));
   if (uWorld == 2 || uWorld == 3) {                    // a net of light: two cell patterns whose edges meet
@@ -190,6 +191,12 @@ void main(){
   }
 #endif
   vec3 glow = vec3(0.);
+#if uWorld >= 12
+  if (vU.w > .70) { float face = max(0., dot(n, uV)); glow = room(reflect(-uV, n), .04) * mix(.045, .8, pow(1. - face, 5.)) * (.4 + .6 * sun) * ao; }      // glaze and pearl
+#endif
+#if uWorld == 14
+  if (thin > .9) { alb *= .1; glow = vec3(3.6, 1.35, .26) * (1.6 + 1.6 * sin(uT * (.8 + 2. * vnoise(vRest.xy * 3.)) + vRest.x * 40.)); thin = 0.; }                              // fairy lights
+#endif
   if (uWorld == 2) { glow = alb * thin * (.10 + 1.7 * vStir) * smoothstep(.45, 1., vU.x); thin = 0.; }
   if (uWorld == 4) glow = alb * ember(vRest, n) * ao;
   if (uWorld == 10) { glow = alb * thin * 1.6 * smoothstep(.1, .9, vU.x) * (.8 + .2 * sin(uT * .8 + vRest.x * 9.)); thin = 0.; }
@@ -254,7 +261,11 @@ void main(){
     float m = fbm3(vec2(p.x * 1.6 - uT * .02, p.y * 4.5)), lie = smoothstep(.44, .70, m) * exp(-pow((p.y - .47) / .14, 2.)) * (1. - .6 * smoothstep(.25, .5, abs(vUv.x - .5))); c = mix(c, vec3(.935, .905, .835), .75 * lie);
     vec2 w = fall(vec2(p.x, p.y), uT); c = mix(c, c * .25 + .75 * wash(vec3(.93, .90, .83), w.y * .55), w.x * (1. - lie));
   }
-#elif uWorld >= 12
+#elif uWorld == 13
+  c *= veil(vec2(p.x, p.y / uCt)) / .85;
+#elif uWorld == 14
+  { float hot = smoothstep(.62, .9, c.r) * smoothstep(.42, .1, c.b) * smoothstep(.3, .5, c.g); c *= 1. + hot * .30 * sin(uT * (1. + 2. * vnoise(p * 3.)) + p.x * 40.); }
+#elif uWorld == 12
   { // light travels over polished things: what is bright flares as the band goes by, and glitters where the dice have been
     float lum = dot(c, vec3(.3, .59, .11)), band = exp(-pow((p.x + p.y * .5 - fract(uT * .055) * (uA + 1.6) + .3) / .14, 2.)), st = min(1., length(textureLod(uLean, vUv, 0.).zw) * .10 + length(textureLod(uLean, vUv, 0.).xy) * .6);
     vec2 g = floor(p * 90.); float tw = pow(.5 + .5 * sin(uT * (1.5 + 3. * hash22(g).x) + 40. * hash22(g + 5.).x), 12.); c += c * smoothstep(.45, .9, lum) * (.30 * band + .35 * tw * (.3 + st * 2.)); c *= 1. + .22 * st * sin(uT * 9. + p.x * 60. + p.y * 45.);
