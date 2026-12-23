@@ -7300,13 +7300,14 @@
     840
    ],
    "head": null,
-   "updatedAt": "2026-12-23T01:04:28Z",
-   "lastStep": "후보 4종 제작, 연구실 비교 화면, 문서",
+   "updatedAt": "2026-12-23T02:11:30Z",
+   "lastStep": "천국의 문 입체 공간, 품질 자동 조절, 실기기 자체 측정 화면, 공용 화면 비교 도구",
    "nextStep": "PR CI",
-   "remaining": 2,
+   "remaining": 4,
    "remainingFirst": [
-    "실기기 성능 측정",
-    "OWNER 채택 뒤 운영 연결"
+    "서리·은하 주사위 비용 줄이기",
+    "나머지 주사위·이모티콘·프로필 장식·착지 효과 후보",
+    "실기기 성능 측정"
    ],
    "dependsOn": [],
    "wait": null,
@@ -7329,7 +7330,8 @@
    "milestone": null,
    "targetDate": null,
    "decisions": [
-    "미리 굽기 + 실시간 최소 계산 혼합 방식"
+    "미리 굽기 + 실시간 최소 계산 혼합 방식",
+    "주요 보드판 배경은 Three.js WebGL2 실시간 입체 공간"
    ]
   },
   {
@@ -16208,13 +16210,19 @@
   ]
  },
  "decisions": {
-  "total": 721,
+  "total": 722,
   "latest": [
    {
     "n": 1720,
     "id": "D-1720",
     "title": "모든 그래픽 작업은 artwork-craft skill의 순서로 만들고, 만든 맥락을 모르는 다른 눈이 실제 화면 그림을 기준선과 견주어 통과시킨 것만 연구실 후보로 올린다. 기준선은 초원·꽃밭·숲·심해 새 3D 배경이며, 완성도의 높이를 재는 자이지 화풍이 아니다.",
     "file": "docs/context/decisions/D-1720.md"
+   },
+   {
+    "n": 1711,
+    "id": "D-1711",
+    "title": "주요 보드판 배경은 Three.js WebGL2로 그리는 실시간 입체 공간으로 만든다. 바닥은 주사위와 같은 평면의 화면 패스로 그리고, 구름·연기는 여섯 방향 빛을 미리 구운 판을 쓴다. WebGPU·Babylon.js·React Three Fiber는 지금 도입하지 않는다.",
+    "file": "docs/context/decisions/D-1711.md"
    },
    {
     "n": 1710,
@@ -16443,12 +16451,6 @@
     "id": "D-1530",
     "title": "HARNESS-ENGINEERING-1 후속: Pages 배포는 라이브 서버와의 호환을 읽기 전용으로 확인하고, 명백히 어긋나면 막거나 마지막 검증 빌드로 되돌린다",
     "file": "docs/context/decisions/D-1530.md"
-   },
-   {
-    "n": 1521,
-    "id": "D-1521",
-    "title": "관리자 웹 통계 갱신 중단(P0)의 원인 제거: HTML 설치 요청 헤더, 최근 48시간 구간, 수집 주기 3시간(COMMERCIALIZATION-1 트랙 D 지표).",
-    "file": "docs/context/decisions/D-1521.md"
    }
   ],
   "legacyCount": 431
