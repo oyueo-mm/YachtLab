@@ -133,10 +133,31 @@ jobs:
         run: |
           npx playwright install --only-shell chromium
           node scripts/perf/build-dice-stills.mjs --out dist-site/stills
+      # The earlier files are read from the last verified release (artifact site-last-good, the one the rollback uses) instead of being
+      # downloaded one by one from the live site on every deploy. Optional: anything missing there still comes from the live site.
+      - name: Last verified release (source of the retained assets)
+        id: earlier
+        if: steps.flag.outputs.build == 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          art=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=site-last-good&per_page=20" --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)][0].id // empty')
+          [ -n "$art" ]
+          tmp="$RUNNER_TEMP/earlier"; mkdir -p "$tmp/site"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$art/zip" > "$tmp/a.zip"
+          unzip -q "$tmp/a.zip" -d "$tmp"
+          [ "$(sha256sum "$tmp/site.tgz" | cut -d' ' -f1)" = "$(cat "$tmp/site.tgz.sha256")" ]
+          tar -C "$tmp/site" -xzf "$tmp/site.tgz"
+          echo "dir=$tmp/site" >> "$GITHUB_OUTPUT"
       # D-067: an open tab or a crawler holding the previous page still needs its hashed files (warns only).
       - name: Retain previous deployments' assets
         if: steps.flag.outputs.build == 'true'
-        run: node scripts/seo/retain-assets.mjs dist-site --site "$(node -p "require('./site/site.config.json').siteUrl")" || echo "::warning::asset retention skipped"
+        env:
+          EARLIER: ${{ steps.earlier.outputs.dir }}
+        run: node scripts/seo/retain-assets.mjs dist-site --site "$(node -p "require('./site/site.config.json').siteUrl")" ${EARLIER:+--from "$EARLIER"} || echo "::warning::asset retention skipped"
       # H-016: the client says what it needs from the live servers (public/client-contract.json) and which build it is.
       - name: Stamp the client contract with this build id
         if: steps.flag.outputs.build == 'true'

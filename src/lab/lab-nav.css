@@ -1,0 +1,34 @@
+/* LAB-UX-2: the menu of 꾸미기 미리보기 and the one screen it opens */
+.cosm-lab { grid-template-columns: 184px minmax(0, 960px); gap: 12px 28px; max-width: 1180px; align-items: start; }
+.cosm-lab > .lab-hub-heading { grid-column: 1 / -1; }
+.cosm-lab > .lab-hub-heading h1 { margin: 0; }
+.cosm-item { display: grid; gap: 16px; min-width: 0; }
+.cosm-item > section, .cosm-item [data-testid="crane-lab"] { display: grid; gap: 10px; min-width: 0; }
+.cosm-item .gfxm-lab { padding: 0; border: 0; }
+.cosm-item section > h2 { font-size: 18px; }
+.cosm-item section > h2 small { font-size: 12.5px; font-weight: 400; color: var(--muted); }
+.cosm-item > section + section { padding-top: 16px; border-top: 1px solid var(--line); }
+.cosm-nav-list { display: grid; gap: 18px; }
+.cosm-nav-list > div { display: grid; gap: 2px; }
+.cosm-nav-list strong { padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.cosm-nav-list button { min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 14px; text-align: left; }
+.cosm-nav-list button:hover { background: var(--soft); }
+.cosm-nav-list button[aria-current="page"] { background: var(--ink); color: #fff; font-weight: 600; }
+.cosm-nav-pick { display: none; }
+@media (max-width: 900px) {
+  .cosm-lab { grid-template-columns: minmax(0, 1fr); }
+  .cosm-nav-list { display: none; }
+  .cosm-nav-pick { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; font-size: 14px; color: var(--muted); }
+  .cosm-nav-pick select { width: 100%; min-height: 44px; font-size: 16px; font-weight: 600; }
+}
+/* a phone on its side: the picker gives the stage the height */
+@media (max-height: 520px) { .cosm-lab > .lab-hub-heading, .cosm-item .ngx-lab > h2 { display: none; } }
+
+.lab-fold { border: 1px solid var(--line); border-radius: 12px; }
+.lab-fold-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--soft); font-weight: 600; text-align: left; }
+.lab-fold-head small { flex: 1; min-width: 0; overflow: hidden; color: var(--muted); font-size: 12px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.lab-fold-head i { margin-left: auto; font-style: normal; color: var(--muted); }
+.lab-fold-body { display: grid; gap: 10px; padding: 12px 14px; }
+/* folded: the body stays in the page (state and the browser tests keep working) but takes no room and cannot be focused */
+.lab-fold[data-open="false"] { position: relative; }
+.lab-fold[data-open="false"] .lab-fold-body { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }

@@ -43,7 +43,7 @@ test("not framed: the same screens open as before", async ({ page }) => {
 test("design comparison: both sides open, isolated from this browser's data and from the network", async ({ page }) => {
   const outside: string[] = [];
   page.on("request", (r) => { if (!r.url().startsWith("http://127.0.0.1:5173/") && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
-  await page.goto("#cosmetics-lab");
+  await page.goto("?labitem=design#cosmetics-lab");
   await page.evaluate(() => localStorage.setItem("yachtlab.probe", "mine"));
   await page.getByRole("button", { name: "비교 화면 열기" }).click();
   // The adopted screens show one frame; a candidate still open stands beside the running one.
@@ -67,7 +67,7 @@ test("design comparison: both sides open, isolated from this browser's data and 
 for (const [name, width, height] of [["phone", 390, 844], ["landscape", 844, 390]] as const) {
   test(`a board theme names its recommended candidate and every choice can be pressed: ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("#cosmetics-lab");
+    await page.goto("?labitem=design#cosmetics-lab");
     await page.getByRole("button", { name: "비교 화면 열기" }).click();
     const bar = page.locator(".dc-bar");
     await bar.getByLabel("비교할 화면").selectOption("theme:volcano");
