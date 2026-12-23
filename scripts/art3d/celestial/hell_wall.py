@@ -60,7 +60,7 @@ for ri, rh in enumerate(rows):
                 w = ww - gapw * r.uniform(.8, 1.8); d = rh - gapw * r.uniform(.8, 1.8); h = r.uniform(.25, .5)
                 bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
                 bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts); bmesh.ops.translate(bm, vec=(0, 0, -h / 2), verts=bm.verts)
-                bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=26, use_grid_fill=True)
+                bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=42, use_grid_fill=True)
                 me = bpy.data.meshes.new("s"); bm.to_mesh(me); bm.free()
                 ob = bpy.data.objects.new("blk", me); sc.collection.objects.link(ob); ob.data.materials.append(stone)
                 ob.location = (x, y, r.uniform(-.3, .25)); ob.rotation_euler = (r.uniform(-.02, .02), r.uniform(-.02, .02), r.uniform(-.012, .012))

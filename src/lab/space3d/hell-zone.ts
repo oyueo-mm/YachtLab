@@ -70,8 +70,8 @@ vec3 shade(vec3 alb, vec3 n, vec3 wp, float rough, float lavaNear, float lavaY){
   vec3 L = normalize(vec3(-.35, .55, -.75));
   float key = max(dot(n, L), 0.);
   float wrap = max(dot(n, normalize(vec3(.25, .45, .85))), 0.);          // a faint front fill so silhouettes keep some form
-  vec3 col = alb * (vec3(.40, .43, .56) * key * .8 + vec3(.22, .21, .25) * wrap * .45);
-  col += alb * vec3(.07, .075, .095) * (n.y * .5 + .5) * .8;             // sky hemisphere
+  vec3 col = alb * (vec3(.44, .44, .50) * key * .8 + vec3(.22, .21, .22) * wrap * .45);
+  col += alb * vec3(.08, .078, .085) * (n.y * .5 + .5) * .8;             // sky hemisphere
   float up = pow(clamp(1. - lavaY / 24., 0., 1.), 2.4);                           // lava light climbs the walls and fades with height
   col += alb * vec3(1.0, .34, .08) * lavaNear * up * (.55 + .45 * max(n.y, 0.)) * .8;
   vec3 R = reflect(-V, n); float fr = pow(1. - max(dot(n, V), 0.), 4.) * (1. - rough) + .02 * (1. - rough);
@@ -103,6 +103,8 @@ void main(){
   mortar = 1.;
   vec3 nn = perturb(n, p, .55, 1.6 * mortar + .4);
   vec3 col = shade(alb, nn, vW, .55 + .3 * chip, vA, vW.y - vB);
+  float lowH = exp(-max(vW.y - vB, 0.) * .1);                          // the lava in front of the castle lights it from low, one side only
+  col += alb * vec3(1., .36, .09) * pow(max(dot(nn, normalize(vec3(.96, .1, .26))), 0.), 1.6) * lowH * 2.6;
   // a faint, hot seam where the keep rests on the crag
   col += vec3(1., .3, .06) * exp(-max(vW.y - vB, 0.) * .16) * smoothstep(-1.5, 0., vW.y - vB) * vA * .38 * (.5 + .5 * max(n.z, 0.));
   col = applyFog(col, vW, uCam);
@@ -147,6 +149,9 @@ void main(){
   obs = mix(obs, sb.rgb * 1.9, plaza);
   vec3 alb = mix(obs, rock, smoothstep(.3, .75, slope + (1. - plaza) * .25));
   vec3 nn = perturb(n, p, mix(1.3, .45, smoothstep(.1, .5, slope)), mix(.12, .75, smoothstep(.1, .5, slope)));
+  // faceted rock: on the slopes the shading normal leans toward the true face normal, so the cliffs break into planes
+  vec3 fN = normalize(cross(dFdx(vW), dFdy(vW))); fN *= sign(dot(fN, n));
+  nn = normalize(mix(nn, fN, .75 * smoothstep(.12, .45, slope)));
   float rough = mix(.18, .7, smoothstep(.1, .5, slope));
   // cracks in the plaza and the near crag: thin molten seams, brighter near the river
   float cr = cracks(p.xz * .085 + vec2(3.1, 1.7) + fbm(p.xz * .04) * 1.4);
@@ -158,8 +163,15 @@ void main(){
   float imp = 0.;
   for (int i = 0; i < 4; i++) { vec4 I = uImp[i]; float d = length(p.xz - I.xy); imp += exp(-pow((d - I.z * 38.) / (3.5 + I.z * 5.), 2.)) * exp(-I.z * 1.6) * I.w; }
   float heat = smoothstep(.0, 1., .35 + (1. - smoothstep(0., 90., abs(p.z + 20.))) * .35 + slope * .5);
-  float tile = sb.a * plaza * (1. - smoothstep(.2, .5, slope));
-  float seamI = seam * (.17 + .3 * heat) * pulse * (1. - plaza) + tile * (.22 + .35 * heat) * pulse + tile * imp * 2.4;
+  // the lit cracks belong to the lava: the river and two branches running out of it; further away the joints are cold black
+  vec2 rq = p.xz - vec2(riverX(-55.), -55.); float wob = (fbm(p.xz * .06) - .5) * 14.;
+  float dB1 = abs(dot(rq, normalize(vec2(.8, -.6)))) + wob, dB2 = abs(dot(rq, normalize(vec2(-.8, -.6)))) + wob;
+  float along = smoothstep(-6., 4., rq.y + 6.);
+  float nearLava = (1. - smoothstep(3., 20., abs(p.x - riverX(p.z)) + wob * .5)) * (1. - smoothstep(-30., 20., p.z));
+  float branches = max(1. - smoothstep(2., 16., dB1), 1. - smoothstep(2., 16., dB2)) * along * (1. - smoothstep(-5., 45., p.z));
+  float lavaMask = clamp(max(nearLava * smoothstep(-135., -112., p.z), branches), 0., 1.);
+  float tile = sb.a * plaza * (1. - smoothstep(.2, .5, slope)) * lavaMask;
+  float seamI = seam * (.17 + .3 * heat) * pulse * (1. - plaza) + tile * (.9 + .5 * heat) * pulse + sb.a * plaza * imp * 2.4;
   vec3 col = shade(alb, nn, vW, rough, vB * (1. - lava) + lava, max(p.y, 0.) * 1.4 + 6.);
   col += vec3(1., .26, .05) * seamI * (1. - lava) * 1.3;
   // lava river: crust plates drifting on a glowing flow
@@ -361,8 +373,8 @@ export function createHellZone(): HellZone {
   for (const bx of BUT) { add(place(box(4.4, 15, 9), bx, gy + 7.5, FZ + 29)); add(place(box(2.8, 11, 5.6), bx, gy + 20.5, FZ + 27.4)); add(place(cone(2.0, 6, 4), bx, gy + 29, FZ + 27.4, Math.PI / 4)); }
   for (let i = 0; i < 44; i++) add(place(box(1.6, 2.2, 1.8), -46 + i * 2.1, gy + 18.1, FZ + 23.8));   // merlons front
   // gatehouse: two piers and a lintel leave a deep open arch; a stepped gable block, a rose window and a tiered roof above
-  for (const sx of [-1, 1]) { add(place(box(6, 31, 10), sx * 8, gy + 15.5, FZ + 20)); add(place(cone(3.6, 11, 4), sx * 8, gy + 36.5, FZ + 20, Math.PI / 4)); }
-  add(place(box(22, 5, 10), 0, gy + 28.5, FZ + 20));
+  for (const sx of [-1, 1]) { add(place(box(6, 31, 8), sx * 8, gy + 15.5, FZ + 27)); add(place(cone(3.6, 11, 4), sx * 8, gy + 36.5, FZ + 27, Math.PI / 4)); }
+  add(place(box(22, 5, 8), 0, gy + 28.5, FZ + 27));
   add(place(box(16, 8, 8), 0, gy + 35, FZ + 19));
   add(place(cone(6.2, 15, 4), 0, gy + 46.5, FZ + 19, Math.PI / 4));
   // cathedral behind the wall: nave, transept, steep roofs
@@ -425,7 +437,8 @@ export function createHellZone(): HellZone {
   door.geometry.setAttribute("aPh", new THREE.BufferAttribute(new Float32Array(door.geometry.attributes.position.count).fill(.5), 1));
   addLoc(door.geometry, 8, 22);
   (door.material as THREE.ShaderMaterial).vertexShader = `uniform mat4 uRootInv; attribute float aPh; attribute vec2 aLoc; varying vec2 vLoc; varying float vPh; varying vec3 vW; void main(){ vPh = aPh; vLoc = aLoc; vec4 w = modelMatrix * vec4(position, 1.); vW = (uRootInv * w).xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-  door.position.set(0, gy - 1, FZ + 18.5); scene.add(door);
+  (door.material as THREE.ShaderMaterial).fragmentShader = emitMat.fragmentShader.replace("* fl * .4;", "* fl * 1.1;"); (door.material as THREE.ShaderMaterial).needsUpdate = true;
+  door.position.set(0, gy - 1, FZ + 25.2); scene.add(door);
   const rose = new THREE.Mesh(own(new THREE.CircleGeometry(3.1, 40)), door.material as THREE.Material); rose.position.set(0, gy + 35, FZ + 23.2);
   const roseG = rose.geometry; addLoc(roseG, 6.2, 6.2); roseG.setAttribute("aPh", new THREE.BufferAttribute(new Float32Array(roseG.attributes.position.count).fill(.2), 1)); scene.add(rose);
 
@@ -449,7 +462,7 @@ export function createHellZone(): HellZone {
   // --- smoke banks
   const smokeUniforms: THREE.ShaderMaterial[] = [];
   const smokeQuads: THREE.Mesh[] = [];
-  const smokeDefs: [number, number, number, number, number, number, number][] = [[-60, 14, 300, 46, .55, .9, 0], [-110, 22, 360, 60, .75, 1.0, .25], [-165, 30, 420, 76, .6, 1.1, .6], [-230, 38, 520, 100, .7, 1.0, .9], [-20, 6, 220, 22, .45, .8, 0], [-190, 62, 540, 150, .6, .7, .8], [-85, 44, 300, 110, .42, .6, .35]];
+  const smokeDefs: [number, number, number, number, number, number, number][] = [[-60, 14, 300, 46, .55, .9, 0], [-110, 22, 360, 60, .75, 1.0, .25], [-165, 30, 420, 76, .6, 1.1, .6], [-230, 38, 520, 100, .7, 1.0, .9], [-20, 6, 220, 22, .45, .8, 0], [-190, 62, 540, 150, .6, .7, .8], [-150, 12, 220, 34, .55, 1.0, .55], [-85, 44, 300, 110, .42, .6, .35]];
   smokeDefs.forEach(([z, y, w, h, den, lift, lit], i) => {
     const m = own(new THREE.ShaderMaterial({ vertexShader: SMOKE_VS, fragmentShader: SMOKE_FS, transparent: true, depthWrite: false, uniforms: { uT, uCam, uMove, uRootInv, uSeed: { value: i + 1 }, uDensity: { value: den }, uLift: { value: lift }, uLit: { value: lit } } }));
     smokeUniforms.push(m);
