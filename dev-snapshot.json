@@ -537,15 +537,17 @@
    "thread": "Streamline admin console and dashboard",
    "branch": "claude/project-thread-beak3i",
    "prs": [
-    792
+    792,
+    807
    ],
    "head": "d87de9a",
-   "updatedAt": "2026-12-22T10:35:00Z",
-   "lastStep": "#792 병합(1단계+개요 이용 행동 카드). 2단계-b 유입·마케팅 탭+외부 링크 PR 준비",
+   "updatedAt": "2026-12-22T12:27:00Z",
+   "lastStep": "#792·#807 병합. 개요에 이용 행동(켜짐 상태 시험 포함)·재화 발행·소비 카드 PR",
    "nextStep": "PR 병합 후 연구실 스레드에 알림",
-   "remaining": 1,
+   "remaining": 2,
    "remainingFirst": [
-    "PR(유입·마케팅 메뉴) 병합 뒤: 핵심 대시보드 기간·변화량 보강, 운영 액션 센터"
+    "신규 미션·추천 지급 건수는 서버 카운터를 /api/admin/stats에 노출해야 해서(지급 구현 파일 영향 가능) 보류, 현재는 통계 내보내기에만 있음",
+    "운영 액션 센터"
    ],
    "dependsOn": [],
    "wait": null,
