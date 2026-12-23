@@ -120,6 +120,8 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 - **에뮬레이션과 실기기를 따로 보고한다.** 에뮬레이션 수치를 실기기 확인으로 쓰지 않는다.
 - 사용자가 보고한 화면 회귀는 재현 뒤 **자동 시험으로 고정**한다(`tests/ui/online-tray-phone.spec.ts` 등).
 
+**그래픽 제작(ART-HARNESS-1, D-1720, OWNER 12-23, 영구)**: 보드판·주사위·생물·건축물·뽑기·이모티콘·프로필·효과·상점 그림을 만들거나 고치는 작업은 `artwork-craft` skill을 먼저 읽고 그 순서를 따른다. 만든 맥락을 모르는 다른 눈(`art-critic` 또는 새 에이전트)이 실제 화면 그림을 [기준선](docs/art/baseline/README.md)과 견주어 통과시켜야 연구실 후보가 된다. 구현·시험 통과만으로 완료로 적지 않는다. 이 평가는 후보를 거르는 용도이고 최종 품질 판단과 채택은 OWNER가 한다(§13). 채택 전에는 운영 그래픽을 바꾸지 않는다. 방향은 [ART-DIRECTION](docs/art/ART-DIRECTION.md), 목록과 우선순위는 [GRAPHICS-INVENTORY](docs/art/GRAPHICS-INVENTORY.md).
+
 ## 11. 토큰 효율 (TOKEN-EFFICIENCY-1, D-920, 영구)
 
 §7~§9와 함께 적용한다. 상세는 [TOKEN-EFFICIENCY-1](docs/operations/TOKEN-EFFICIENCY-1.md). 비용은 호출 수 × 컨텍스트 크기이므로 둘을 줄인다. 품질·검증·안전장치는 줄이지 않는다.
