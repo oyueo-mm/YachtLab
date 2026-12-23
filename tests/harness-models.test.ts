@@ -143,6 +143,8 @@ describe("second-opinion findings (Opus 5.6 review of this change)", () => {
       for (const kind of kinds) for (const risk of ["low", "Low", "medium"]) { const r = resolve({ risk, kind, taskId: `K${i}` }, policy); expect(r.trial).toBe(false); expect(r.class).toBe("deep"); }
     }
     expect(classify({ risk: "critical", kind: "translation" }, policy).highRisk).toBe(true);
+    // verifier #854: plain lower-case words for auth/economy/server work
+    for (const kind of ["login", "server", "wallet", "session", "token", "coin", "account", "credential", "password", "oauth", "refund", "Login Flow", "game-server"]) for (const risk of ["low", "medium"]) for (const difficulty of ["medium", "high"]) for (let i = 0; i < 20; i++) { const r = resolve({ risk, difficulty, kind, taskId: `W${i}` }, policy); expect(r.trial).toBe(false); expect(r.class).toBe("deep"); expect(r.model).toBe("claude-opus-5-5"); }
     for (const kind of ["보안", "경제 정책", "온라인 서버 검증", "인증·로그인", "재화 지급", "관리자 쓰기", "개인정보"]) for (let i = 0; i < 50; i++) { const r = resolve({ risk: "medium", difficulty: "high", kind, taskId: `KR${i}` }, policy); expect(r.trial).toBe(false); expect(r.class).toBe("deep"); }
     // normalisation must not close the trial path for ordinary work
     let trials = 0; for (let i = 0; i < 200; i++) if (resolve({ risk: " Low ", kind: "Translation", taskId: `T${i}` }, policy).trial) trials++;
