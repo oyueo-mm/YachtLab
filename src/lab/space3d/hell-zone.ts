@@ -49,7 +49,7 @@ uniform float uT; uniform vec3 uCam; uniform float uMove;
 uniform vec4 uImp[4];
 ${NOISE}
 ${FOG}
-const vec3 MOON_DIR = normalize(vec3(0., -.12, -1.));
+const vec3 MOON_DIR = normalize(vec3(0., .17, -1.));
 vec3 skyCol(vec3 d){
   float h = clamp(d.y, -.2, 1.);
   vec3 hor = vec3(.075, .045, .045), top = vec3(.010, .010, .014);
@@ -123,7 +123,7 @@ void main(){
 }`;
 
 const TERRAIN_FS = /* glsl */ `${COMMON_FS}
-uniform vec3 uRiver; uniform sampler2D uSlab; uniform float uPlazaX; uniform vec4 uRing; uniform vec4 uTow[12]; uniform vec4 uRefl; uniform sampler2D uPlate;                                                   // x centre amplitude, z: wavelength, w unused
+uniform vec3 uRiver; uniform sampler2D uSlab; uniform float uPlazaX; uniform vec4 uRing; uniform vec4 uTow[12]; uniform vec4 uRefl; uniform sampler2D uPlate; uniform vec4 uCur;                                                   // x centre amplitude, z: wavelength, w unused
 float riverX(float z){ return 9. * sin(z * .021) + 4. * sin(z * .053 + 1.7); }
 vec3 lavaRamp(float t){
   vec3 c = mix(vec3(.02, .004, .003), vec3(.55, .05, .01), smoothstep(0., .35, t));
@@ -146,7 +146,7 @@ void main(){
   vec2 sl = p.xz / vec2(9., 5.5); vec2 sid = floor(sl + vec2(.5 * mod(floor(sl.y), 2.), 0.)); vec2 sf = fract(sl + vec2(.5 * mod(floor(sl.y), 2.), 0.)) - .5;
   float sj = 1. - smoothstep(.0, .035, min(.5 - abs(sf.x), .5 - abs(sf.y)));
   obs *= (.75 + .6 * h21(sid)) * mix(1., .18, sj * plaza);
-  vec4 sb = texture2D(uSlab, p.xz / (uRing.z > 0. ? 52. : 30.));
+  vec4 sb = texture2D(uSlab, p.xz / (uRing.z > 0. ? 52. : uCur.x > .5 ? 44. : 30.));
   obs = mix(obs, sb.rgb * 1.9, plaza);
   vec3 alb = mix(obs, rock, smoothstep(.3, .75, slope + (1. - plaza) * .25));
   vec3 nn = perturb(n, p, mix(1.3, .45, smoothstep(.1, .5, slope)), mix(.12, .75, smoothstep(.1, .5, slope)));
@@ -171,7 +171,7 @@ void main(){
   float nearLava = (1. - smoothstep(3., 20., abs(p.x - riverX(p.z)) + wob * .5)) * (1. - smoothstep(-30., 20., p.z));
   float branches = max(1. - smoothstep(2., 16., dB1), 1. - smoothstep(2., 16., dB2)) * along * (1. - smoothstep(-5., 45., p.z));
   float lavaMask = clamp(max(nearLava * smoothstep(-135., -112., p.z), branches), 0., 1.);
-  if (uRing.z > 0.) lavaMask = 0.;
+  if (uRing.z > 0. || uCur.x > .5) lavaMask = 0.;
   float tile = sb.a * plaza * (1. - smoothstep(.2, .5, slope)) * lavaMask;
   float seamI = seam * (.17 + .3 * heat) * pulse * (1. - plaza) + tile * (.9 + .5 * heat) * pulse + sb.a * plaza * imp * 2.4;
   vec3 col = shade(alb, nn, vW, rough, vB * (1. - lava) + lava, max(p.y, 0.) * 1.4 + 6.);
@@ -225,6 +225,28 @@ void main(){
       shd = max(shd, (1. - smoothstep(w * .8, w * 1.25, abs(p.x - T.x - dz * (T.x * .012 + .14 * sign(T.x + .01))))) * smoothstep(-2., 4., dz) * (1. - smoothstep(len * .85, len, dz))); }
     col *= 1. - .35 * shd * (1. - step(.5, uRefl.w));
   }
+  if (uCur.x > .5) {
+    // the forecourt: one lava stream runs from the castle gate straight to the front edge, crusted and cracked, with cooled stone on both banks
+    float mz = p.z * .04;
+    float mx = 4.2 * sin(mz) + 1.6 * sin(mz * 2.3 + 1.1);
+    float d0 = p.x - mx; float dd = abs(d0);
+    float wl = 2.4 + 1.1 * vn(vec2(p.z * .11, 2.)) + .5 * vn(vec2(p.z * .4, 7.));
+    float inS = 1. - smoothstep(wl * .86, wl, dd);
+    float bank = exp(-pow(max(dd - wl, 0.) / 2.6, 2.)) * (1. - inS);
+    vec2 sf2 = vec2(d0 * .55, p.z * .16 - uT * .22 * uMove);
+    float sw = fbm(sf2 + fbm(sf2 * 2.1 - uT * .06 * uMove) * 1.3);
+    float cr2 = smoothstep(.46, .62, sw + .1 * (dd / wl));
+    float lvS = (1. - cr2) * (.75 + .25 * fbm(sf2 * 3.5));
+    vec3 sCol = lavaRamp(clamp(lvS * 1.1, 0., 1.)); sCol = mix(sCol, vec3(.02, .008, .006), cr2 * .9);
+    col = mix(col, sCol, inS);
+    col += vec3(1., .22, .05) * bank * (.55 + .45 * lvS) * 1.1;
+    // fine hairline cracks leaving the stream across the slabs
+    float hc = cracks(p.xz * .11 + vec2(1.7, 4.1)); col += lavaRamp(.5) * (1. - smoothstep(0., .03, hc)) * exp(-pow(dd / 9., 2.)) * .55 * (1. - inS);
+    // moonlight: a long red wash that grows toward the horizon, dark corners
+    float far = smoothstep(40., -90., p.z);
+    col += vec3(.5, .06, .03) * far * .2 * (.6 + .4 * fbm(p.xz * .03)) * exp(-pow(p.x / 120., 2.));
+    col *= mix(1., .55, smoothstep(40., 150., dd));
+  }
   // lava river: crust plates drifting on a glowing flow
   vec2 fl = p.xz * vec2(.11, .08) + vec2(0., -uT * .05 * uMove);
   float warp = fbm(fl * 2. + fbm(fl * 3.7 - uT * .03 * uMove) * 1.4);
@@ -250,11 +272,11 @@ void main(){
   // the eclipse: a dark red disc, a hard bright ring and a wide corona
   vec3 right = normalize(cross(MOON_DIR, vec3(0., 1., 0.))), upv = cross(right, MOON_DIR);
   vec2 m2 = vec2(dot(d, right), dot(d, upv)) / max(dot(d, MOON_DIR), .05);
-  float r = length(m2); float R = .30;
+  float r = length(m2); float R = .50;
   float disc = 1. - smoothstep(R - .004, R + .004, r);
   float mott = fbm(m2 * 7. + 4.) * .6 + fbm(m2 * 19.) * .4;
   c = mix(c, mix(vec3(1.05, .085, .06), vec3(.42, .035, .03), smoothstep(-.55, .6, m2.y / R)) * (.5 + .9 * mott), disc);
-  float ring = exp(-pow((r - R) / .010, 2.)) * 11. + exp(-pow((r - R) / .034, 2.)) * 2.2;
+  float ring = exp(-pow((r - R) / .014, 2.)) * 11. + exp(-pow((r - R) / .05, 2.)) * 2.2;
   ring += exp(-pow((r - R) / .0025, 2.)) * 7. * vec3(1.).x;
   float outer = 1. - smoothstep(0., 1., (r - R) / .55);
   c += mix(vec3(1., .09, .05), vec3(1., .42, .30), clamp(exp(-pow((r - R) / .0035, 2.)), 0., 1.)) * ring * (1. + .15 * sin(uT * .5) * uMove) + vec3(.50, .05, .035) * outer * outer * .16 * (step(R, r));
@@ -351,6 +373,7 @@ function ridgedN(x: number, y: number) { let a = 0.5, s = 0; for (let i = 0; i <
 function fbmN(x: number, y: number) { let a = 0.5, s = 0; for (let i = 0; i < 4; i++) { s += a * vnoise(x, y); x = x * 2.03 + 17; y = y * 2.03 + 9; a *= 0.5; } return s; }
 const PLATEAU = { x: 0, z: -138, hx: 66, hz: 58, h: 6 };
 function heightAt(x: number, z: number): { h: number; lava: number } {
+  if (FLAT) return { h: 0.12 * fbmN(x * 0.1, z * 0.1), lava: 0 };
   let h = 0;
   // high ridges left, right and behind: a natural bowl around the plaza
   const side = sstep(WIDE_X, WIDE_X + 92, Math.abs(x));
@@ -379,9 +402,10 @@ const TW: [number, number, number, number, number][] = [   // x, z, radius, heig
   [-29, -128 - 18, 4, 56, 40], [29, -128 - 18, 4, 56, 40], [-45, -128 - 4, 3.3, 30, 14], [45, -128 - 4, 3.3, 41, 30], [0, -128 - 38, 4.8, 66, 52],
 ];
 let WIDE_X = 58;
+let FLAT = false;
 /** `wide` lays the slab plaza out to both sides (the looking-down composition); the default keeps the original valley between two ridges. */
-export function createHellZone(opts: { wide?: boolean; ring?: [number, number, number, number]; refl?: [number, number, number] } = {}): HellZone {
-  WIDE_X = opts.wide ? 220 : 58;
+export function createHellZone(opts: { wide?: boolean; ring?: [number, number, number, number]; refl?: [number, number, number]; curve?: boolean } = {}): HellZone {
+  WIDE_X = opts.wide ? 220 : 58; FLAT = !!opts.curve;
   const scene = new THREE.Scene();
   const disposables: { dispose(): void }[] = [];
   const own = <T extends { dispose(): void }>(o: T): T => { disposables.push(o); return o; };
@@ -398,7 +422,7 @@ export function createHellZone(opts: { wide?: boolean; ring?: [number, number, n
   sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
 
   // --- terrain
-  const SX = 520, SZ = 420, NX = 230, NZ = 190;
+  const SX = opts.curve ? 1500 : 520, SZ = 420, NX = 230, NZ = 190;
   const tg = new THREE.PlaneGeometry(SX, SZ, NX, NZ); tg.rotateX(-Math.PI / 2); tg.translate(0, 0, -SZ / 2 + 60);
   const pos = tg.attributes.position as THREE.BufferAttribute;
   const lavaA = new Float32Array(pos.count), nearA = new Float32Array(pos.count);
@@ -417,7 +441,7 @@ export function createHellZone(opts: { wide?: boolean; ring?: [number, number, n
   const plateTex = own(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)); plateTex.needsUpdate = true;
   const plateUniform = { value: plateTex as THREE.Texture };
   new THREE.TextureLoader().load(plateUrl, (t) => { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; plateUniform.value = t; disposables.push(t); });
-  const terrain = new THREE.Mesh(own(tg), mat(TERRAIN_FS, { uSlab: slabUniform, uPlazaX: { value: opts.wide ? 200 : 62 }, uTow: { value: TW.map((t) => new THREE.Vector4(t[0], t[1], t[2] * 1.3, t[3] + t[4])) }, uRefl: { value: opts.refl ? new THREE.Vector4(opts.refl[0], opts.refl[1], opts.refl[2], 1) : new THREE.Vector4() }, uPlate: plateUniform, uRing: { value: opts.ring ? new THREE.Vector4(opts.ring[0], opts.ring[1], opts.ring[2], opts.ring[3]) : new THREE.Vector4(0, 0, 0, 0) } }));
+  const terrain = new THREE.Mesh(own(tg), mat(TERRAIN_FS, { uSlab: slabUniform, uPlazaX: { value: opts.curve ? 900 : opts.wide ? 200 : 62 }, uCur: { value: new THREE.Vector4(opts.curve ? 1 : 0, 0, 0, 0) }, uTow: { value: TW.map((t) => new THREE.Vector4(t[0], t[1], t[2] * 1.3, t[3] + t[4])) }, uRefl: { value: opts.refl ? new THREE.Vector4(opts.refl[0], opts.refl[1], opts.refl[2], 1) : new THREE.Vector4() }, uPlate: plateUniform, uRing: { value: opts.ring ? new THREE.Vector4(opts.ring[0], opts.ring[1], opts.ring[2], opts.ring[3]) : new THREE.Vector4(0, 0, 0, 0) } }));
   const wallTex = own(new THREE.DataTexture(new Uint8Array([40, 40, 44, 255]), 1, 1)); wallTex.needsUpdate = true;
   const wallUniform = { value: wallTex as THREE.Texture };
   new THREE.TextureLoader().load(wallUrl, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; wallUniform.value = t; disposables.push(t); });
@@ -546,7 +570,9 @@ export function createHellZone(opts: { wide?: boolean; ring?: [number, number, n
 
   // --- time, level, impacts
   let lastT = 3.2; const imps: { x: number; z: number; age: number; s: number }[] = [];
-  const api: HellZone = {
+// the forecourt mode shows only the floor and the embers; the castle valley is drawn by a second zone behind it
+  if (opts.curve) scene.children.forEach((o) => { if (o !== terrain && o !== embers) o.visible = false; });
+    const api: HellZone = {
     scene,
     update(t, dt, level, cam) {
       scene.updateMatrixWorld(); uRootInv.value.copy(scene.matrixWorld).invert();
