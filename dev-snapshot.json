@@ -8172,9 +8172,9 @@
     855,
     860
    ],
-   "head": "f5852fd",
-   "updatedAt": "2026-12-23T11:38:51Z",
-   "lastStep": "#855 병합(671b0c64). 메뉴에서 고른 화면 하나만 보여 주는 구조와 나란히 비교 수정을 후속 PR로 제출",
+   "head": "84049b2",
+   "updatedAt": "2026-12-23T13:42:00Z",
+   "lastStep": "#860 병합(9383c08, 메뉴 구조와 나란히 비교). 검증에서 나온 비차단 1건(나란히 비교의 생물 시안) 수정 PR 제출",
    "nextStep": "PR CI 확인",
    "remaining": 2,
    "remainingFirst": [
@@ -8189,9 +8189,9 @@
    "deploy": null,
    "approvals": [],
    "tests": {
-    "pass": 3,
+    "pass": 4,
     "fail": 0,
-    "total": 3
+    "total": 4
    },
    "agent": {
     "tier": "standard",
