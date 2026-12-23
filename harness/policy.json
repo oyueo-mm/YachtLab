@@ -524,16 +524,17 @@
         "since": "2026-12-21",
         "sources": [
           "https://platform.claude.com/docs/en/models/overview",
-          "https://platform.claude.com/docs/en/release-notes/overview"
+          "https://platform.claude.com/docs/en/release-notes/overview",
+          "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6"
         ],
         "trial": {
           "classes": [
             "deep"
           ],
           "maxRisk": "medium",
-          "sharePct": 50,
+          "sharePct": 100,
           "minTasks": 8,
-          "note": "보안·인증·재화·온라인 서버 검증은 승격 전에 대체하지 않고 5.5 결과의 2차 검토로만 쓴다"
+          "note": "OWNER 12-23 지시로 어려운 설계·시각 작업(고위험이 아닌 deep, 위험도 medium 이하)에 전면 적용. 보안·인증·재화·온라인 서버·위험도 high는 5.5 유지, 5.6은 그 결과의 2차 검토로만 쓴다"
         }
       },
       "claude-sonnet-5-5": {
@@ -560,16 +561,18 @@
         "since": "2026-12-21",
         "sources": [
           "https://platform.claude.com/docs/en/models/overview",
-          "https://platform.claude.com/docs/en/release-notes/overview"
+          "https://platform.claude.com/docs/en/release-notes/overview",
+          "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6"
         ],
         "trial": {
           "classes": [
+            "standard",
             "efficient"
           ],
-          "maxRisk": "low",
-          "sharePct": 50,
+          "maxRisk": "medium",
+          "sharePct": 100,
           "minTasks": 8,
-          "note": "번역·마케팅·데이터 분석·반복 작업부터. 사고 항상 켜짐·기본 effort medium이라 effort를 명시한다"
+          "note": "OWNER 12-23 지시로 일반(standard)·효율(efficient) 작업 전체(위험도 medium 이하, 호출자가 risk·taskId를 줄 때)로 확대. 시험 항목으로 남겨 fallback·compare·복귀를 유지한다. 사고 항상 켜짐·기본 effort medium이라 effort를 명시한다(낮은 강도는 efficient). 제작사 수치는 우리 측정이 아니다"
         }
       },
       "claude-haiku-5-5": {

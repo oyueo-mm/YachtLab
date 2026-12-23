@@ -42,11 +42,25 @@ describe("resolve: default, limited trial, rollback", () => {
     }
   });
   it("the trial reaches only the configured share of eligible tasks (deterministic per task id) and never other classes", () => {
+    const half = clone(); half.models.registry["claude-sonnet-5-6"].trial.sharePct = 50; // the shipped registry uses 100 since OWNER 12-23; the share mechanic is pinned at 50
     let trials = 0; const N = 400;
-    for (let i = 0; i < N; i++) { const r = resolve({ kind: "translation", risk: "low", taskId: `X${i}` }, policy); if (r.trial) { trials++; expect(r.model).toBe("claude-sonnet-5-6"); } else expect(r.model).toBe("claude-sonnet-5-5"); }
+    for (let i = 0; i < N; i++) { const r = resolve({ kind: "translation", risk: "low", taskId: `X${i}` }, half); if (r.trial) { trials++; expect(r.model).toBe("claude-sonnet-5-6"); } else expect(r.model).toBe("claude-sonnet-5-5"); }
     expect(trials / N).toBeGreaterThan(0.35); expect(trials / N).toBeLessThan(0.65);
-    expect(resolve({ kind: "translation", risk: "low", taskId: "X1" }, policy)).toEqual(resolve({ kind: "translation", risk: "low", taskId: "X1" }, policy));
-    for (let i = 0; i < 100; i++) expect(resolve({ risk: "medium", taskId: `S${i}` }, policy).model).not.toBe("claude-sonnet-5-6");
+    expect(resolve({ kind: "translation", risk: "low", taskId: "X1" }, half)).toEqual(resolve({ kind: "translation", risk: "low", taskId: "X1" }, half));
+    for (let i = 0; i < 100; i++) expect(resolve({ risk: "medium", taskId: `S${i}`, kind: "feature" }, policy).class).toBe("standard");
+  });
+  it("OWNER 12-23: 5.6 serves general (standard/efficient) and hard non-high-risk (deep) work; high-risk stays on 5.5; no risk label or task id stays default", () => {
+    for (let i = 0; i < 100; i++) {
+      expect(resolve({ risk: "medium", kind: "feature", taskId: `G${i}` }, policy)).toMatchObject({ class: "standard", model: "claude-sonnet-5-6", trial: true });
+      expect(resolve({ risk: "low", kind: "translation", taskId: `E${i}` }, policy)).toMatchObject({ class: "efficient", model: "claude-sonnet-5-6", trial: true });
+      expect(resolve({ risk: "medium", difficulty: "high", kind: "ui-design", taskId: `D${i}` }, policy)).toMatchObject({ class: "deep", model: "claude-opus-5-6", trial: true });
+      for (const kind of ["security", "auth", "economy", "online-server"]) expect(resolve({ risk: "medium", difficulty: "high", kind, taskId: `H${i}` }, policy)).toMatchObject({ class: "deep", model: "claude-opus-5-5", trial: false });
+      expect(resolve({ risk: "high", taskId: `R${i}` }, policy)).toMatchObject({ model: "claude-opus-5-5", trial: false });
+      expect(resolve({ kind: "feature", taskId: `N${i}` }, policy).trial).toBe(false); // no explicit risk label
+    }
+    expect(resolve({ risk: "medium", kind: "feature" }, policy).model).toBe("claude-sonnet-5-5"); // no task id
+    expect(resolve({ risk: "medium", kind: "feature", taskId: "G1" }, policy).effort).toBe("medium");
+    expect(resolve({ risk: "low", kind: "translation", taskId: "E1" }, policy).effort).toBe("low");
   });
   it("a task without an id stays on the default model", () => { const r = resolve({ kind: "translation", risk: "low" }, policy); expect(r.trial).toBe(false); expect(r.model).toBe("claude-sonnet-5-5"); });
   it("a future model is ONE registry entry: it gets used within its scope with no code change, and 'hold' removes it again", () => {
@@ -139,7 +153,7 @@ describe("second-opinion findings (Opus 5.6 review of this change)", () => {
     expect(compare(noBase, "claude-sonnet-5-6", undefined, policy).verdict).toBe("insufficient-data");
     const onlyMinutes = [...goodBase(), ...Array.from({ length: 8 }, (_, i) => rec("claude-sonnet-5-6", i, { outcome: { minutes: 5 } }))];
     const r = compare(onlyMinutes, "claude-sonnet-5-6", undefined, policy); expect(r.verdict).toBe("insufficient-data"); expect(r.why).toMatch(/verify_failure_rate|outcome/);
-    const standardBase = Array.from({ length: 10 }, (_, i) => rec("claude-sonnet-5-5", i, { tier: "standard", ...out() })); // other class: not a comparison group
+    const standardBase = Array.from({ length: 10 }, (_, i) => rec("claude-sonnet-5-5", i, { tier: "light", ...out() })); // other class: not a comparison group
     const cand = Array.from({ length: 8 }, (_, i) => rec("claude-sonnet-5-6", i, out()));
     expect(compare([...standardBase, ...cand], "claude-sonnet-5-6", undefined, policy).verdict).toBe("insufficient-data");
   });
