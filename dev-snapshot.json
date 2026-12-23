@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 282,
-  "active": 167,
+  "tasks": 283,
+  "active": 168,
   "byStage": {
    "done": 103,
    "verify": 84,
    "deploy": 9,
-   "dev": 59,
+   "dev": 60,
    "merge": 8,
    "research": 13,
    "plan": 1,
@@ -13250,6 +13250,57 @@
    "targetDate": null,
    "decisions": [
     "D-1441 감상/상세 쇼케이스, 카테고리 아이콘 그리드·레일, 타임라인+자동 데모 채택(B안)"
+   ]
+  },
+  {
+   "id": "SITE-RETAIN-1",
+   "goal": "배포 때 옛 해시 파일을 운영 사이트에서 다시 받지 않게 하고, 개발 도구 취약점 4건을 고치고, 404 경로 합계를 수집한다",
+   "cycle": "GROWTH",
+   "track": "SITE-RETAIN-1",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
+   "priority": null,
+   "risk": null,
+   "thread": "요청 급증 원인 점검",
+   "branch": "claude/project-thread-fjvhd3",
+   "prs": [
+    859
+   ],
+   "head": null,
+   "updatedAt": "2026-12-23T10:37:35Z",
+   "lastStep": "구현·관련 시험·빌드 통과",
+   "nextStep": "CI",
+   "remaining": 2,
+   "remainingFirst": [
+    "독립 검증(high)",
+    "병합 뒤 실제 배포 로그에서 'from the earlier build' 수와 요청 감소 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "high",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "옛 파일의 출처를 롤백용 산출물 site-last-good으로 하고, 실패하면 예전처럼 사이트에서 받는다",
+    "wrangler는 최신 4.177.0이 아니라 4.175.0으로 올린다",
+    "Dependabot #754는 쓰지 않는다",
+    "404 경로는 합계만 수집하고 20건 미만은 버린다"
    ]
   },
   {
