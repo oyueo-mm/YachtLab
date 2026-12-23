@@ -72,8 +72,8 @@ vec3 shade(vec3 alb, vec3 n, vec3 wp, float rough, float lavaNear, float lavaY){
   float wrap = max(dot(n, normalize(vec3(.25, .45, .85))), 0.);          // a faint front fill so silhouettes keep some form
   vec3 col = alb * (vec3(.40, .43, .56) * key * .8 + vec3(.22, .21, .25) * wrap * .45);
   col += alb * vec3(.07, .075, .095) * (n.y * .5 + .5) * .8;             // sky hemisphere
-  float up = clamp(1. - lavaY / 38., 0., 1.);                           // lava light climbs the walls and fades with height
-  col += alb * vec3(1.0, .34, .08) * lavaNear * up * (.55 + .45 * max(n.y, 0.)) * 1.25;
+  float up = pow(clamp(1. - lavaY / 24., 0., 1.), 2.4);                           // lava light climbs the walls and fades with height
+  col += alb * vec3(1.0, .34, .08) * lavaNear * up * (.55 + .45 * max(n.y, 0.)) * .8;
   vec3 R = reflect(-V, n); float fr = pow(1. - max(dot(n, V), 0.), 4.) * (1. - rough) + .02 * (1. - rough);
   col += skyCol(vec3(R.x, abs(R.y) * .6 + .02, R.z)) * fr * 1.0;
   float rim = pow(1. - max(dot(n, V), 0.), 3.) * max(dot(n, normalize(vec3(0., .2, -1.))) * .5 + .5, 0.);
@@ -84,6 +84,7 @@ vec3 shade(vec3 alb, vec3 n, vec3 wp, float rough, float lavaNear, float lavaY){
 const STONE_FS = /* glsl */ `${COMMON_FS}
 uniform sampler2D uWall;
 void main(){
+  gRim = .22;
   vec3 n = normalize(vN);
   vec3 p = vW;
   // masonry: courses (rows) with offset joints, plus weathering in three sizes (big stains, medium chips, fine grain)
@@ -103,13 +104,14 @@ void main(){
   vec3 nn = perturb(n, p, .55, 1.6 * mortar + .4);
   vec3 col = shade(alb, nn, vW, .55 + .3 * chip, vA, vW.y - vB);
   // a faint, hot seam where the keep rests on the crag
-  col += vec3(1., .3, .06) * exp(-max(vW.y - vB, 0.) * .16) * smoothstep(-1.5, 0., vW.y - vB) * vA * .9 * (.5 + .5 * max(n.z, 0.));
+  col += vec3(1., .3, .06) * exp(-max(vW.y - vB, 0.) * .16) * smoothstep(-1.5, 0., vW.y - vB) * vA * .38 * (.5 + .5 * max(n.z, 0.));
   col = applyFog(col, vW, uCam);
   gl_FragColor = vec4(col, 1.);
 }`;
 
 const METAL_FS = /* glsl */ `${COMMON_FS}
 void main(){
+  gRim = .12;
   vec3 n = perturb(normalize(vN), vW, 2.5, .9);
   vec3 alb = vec3(.07, .065, .07) * (.8 + .4 * fbm3(vW * 1.3));
   vec3 col = shade(alb, n, vW, .35, vA, vW.y - vB);
@@ -354,10 +356,15 @@ export function createHellZone(): HellZone {
   const FZ = -128;
   // curtain wall + gate block
   add(place(box(96, 17, 6), 0, gy + 8.5, FZ + 22));
-  for (let i = -6; i <= 6; i++) add(place(box(2.2, 20, 3.4), i * 7.4, gy + 10, FZ + 25));       // buttresses
+  // stepped buttresses: a deep foot, a narrower shaft and a pinnacle, so the front has real depth and long shadows
+  const BUT = [-42, -30, -18, 18, 30, 42];
+  for (const bx of BUT) { add(place(box(4.4, 15, 9), bx, gy + 7.5, FZ + 29)); add(place(box(2.8, 11, 5.6), bx, gy + 20.5, FZ + 27.4)); add(place(cone(2.0, 6, 4), bx, gy + 29, FZ + 27.4, Math.PI / 4)); }
   for (let i = 0; i < 44; i++) add(place(box(1.6, 2.2, 1.8), -46 + i * 2.1, gy + 18.1, FZ + 23.8));   // merlons front
-  add(place(box(22, 30, 8), 0, gy + 15, FZ + 20));                                              // gatehouse
-  add(place(cone(7.6, 22, 4), 0, gy + 41, FZ + 20, Math.PI / 4));
+  // gatehouse: two piers and a lintel leave a deep open arch; a stepped gable block, a rose window and a tiered roof above
+  for (const sx of [-1, 1]) { add(place(box(6, 31, 10), sx * 8, gy + 15.5, FZ + 20)); add(place(cone(3.6, 11, 4), sx * 8, gy + 36.5, FZ + 20, Math.PI / 4)); }
+  add(place(box(22, 5, 10), 0, gy + 28.5, FZ + 20));
+  add(place(box(16, 8, 8), 0, gy + 35, FZ + 19));
+  add(place(cone(6.2, 15, 4), 0, gy + 46.5, FZ + 19, Math.PI / 4));
   // cathedral behind the wall: nave, transept, steep roofs
   add(place(box(30, 36, 62), 0, gy + 18, FZ - 12));
   add(place(box(64, 28, 20), 0, gy + 14, FZ - 4));
@@ -411,16 +418,16 @@ export function createHellZone(): HellZone {
   const im = new THREE.InstancedMesh(own(winG), emitMat, instN); const ph = new Float32Array(instN);
   const dummy = new THREE.Object3D(); let ii = 0;
   for (const w of wins) { dummy.position.set(w.x, w.y, w.z); dummy.rotation.set(0, w.ry, 0); dummy.scale.set(w.s, w.s, 1); dummy.updateMatrix(); im.setMatrixAt(ii, dummy.matrix); ph[ii++] = rnd(); }
-  for (let k = 0; k < 14; k++) { const x = -42 + k * 6.5, w = k % 2 ? .9 : 1.2; dummy.position.set(x, gy + 5, FZ + 25.4); dummy.rotation.set(0, 0, 0); dummy.scale.set(w, w, 1); dummy.updateMatrix(); im.setMatrixAt(ii, dummy.matrix); ph[ii++] = rnd(); }
+  for (let k = 0; k < 14; k++) { const x = -42 + k * 6.5, w = k % 2 ? .9 : 1.2; if (BUT.some((b) => Math.abs(b - x) < 3) || Math.abs(x) < 12) continue; dummy.position.set(x, gy + 5, FZ + 25.4); dummy.rotation.set(0, 0, 0); dummy.scale.set(w, w, 1); dummy.updateMatrix(); im.setMatrixAt(ii, dummy.matrix); ph[ii++] = rnd(); }
   im.count = ii; winG.setAttribute("aPh", new THREE.InstancedBufferAttribute(ph, 1)); im.frustumCulled = false; scene.add(im);
   // the great door: a tall arch glowing from inside, and a rose window on the cathedral front
   const door = new THREE.Mesh(own(arch(8, 11, 22, 1)), emitMat.clone()); own(door.material as THREE.Material);
   door.geometry.setAttribute("aPh", new THREE.BufferAttribute(new Float32Array(door.geometry.attributes.position.count).fill(.5), 1));
   addLoc(door.geometry, 8, 22);
   (door.material as THREE.ShaderMaterial).vertexShader = `uniform mat4 uRootInv; attribute float aPh; attribute vec2 aLoc; varying vec2 vLoc; varying float vPh; varying vec3 vW; void main(){ vPh = aPh; vLoc = aLoc; vec4 w = modelMatrix * vec4(position, 1.); vW = (uRootInv * w).xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-  door.position.set(0, gy - 1, FZ + 24.2); scene.add(door);
-  const rose = new THREE.Mesh(own(new THREE.CircleGeometry(4.6, 40)), door.material as THREE.Material); rose.position.set(0, gy + 30, FZ + 24.4);
-  const roseG = rose.geometry; addLoc(roseG, 9.2, 9.2); roseG.setAttribute("aPh", new THREE.BufferAttribute(new Float32Array(roseG.attributes.position.count).fill(.2), 1)); scene.add(rose);
+  door.position.set(0, gy - 1, FZ + 18.5); scene.add(door);
+  const rose = new THREE.Mesh(own(new THREE.CircleGeometry(3.1, 40)), door.material as THREE.Material); rose.position.set(0, gy + 35, FZ + 23.2);
+  const roseG = rose.geometry; addLoc(roseG, 6.2, 6.2); roseG.setAttribute("aPh", new THREE.BufferAttribute(new Float32Array(roseG.attributes.position.count).fill(.2), 1)); scene.add(rose);
 
   // --- chains across the sky: real links (alternate quarter turns), hung from the great towers out to the cliffs
   const ch: G[] = [];
