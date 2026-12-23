@@ -19,6 +19,8 @@ import { BoardSplitter } from "../ui/BoardSplitter";
 import { publishBalance } from "./balance";
 import { KIND_NAMES, LEVEL_LABELS, keepKey, scoreKey, type PuzzleLevel } from "./puzzles/types";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * 오늘의 전략 퍼즐. The question comes without its answer; the server grades the first answer of a
@@ -26,7 +28,7 @@ import { tr } from "../i18n/tm";
  * can answer, the key comes with the grade, nothing is recorded.
  */
 /** Goal line above the question: what the answer is judged by, then the kind when it adds something. */
-const GOAL_NAMES: Record<string, string> = { expected: tr("기대 최종점수 최대화"), win: tr("승리 확률 최대화"), probability: tr("확률 문제") };
+const GOAL_NAMES: Record<string, string> = live(() => ({ expected: tr("기대 최종점수 최대화"), win: tr("승리 확률 최대화"), probability: tr("확률 문제") }));
 const eyebrow = (q: PuzzleItem["question"]) => {
   const goal = GOAL_NAMES[q.objective] ?? "";
   const kind = q.kind !== "expected" && q.kind !== "win" && q.kind !== "probability" ? KIND_NAMES[q.kind] : "";

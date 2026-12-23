@@ -1,7 +1,9 @@
 import type { Assessment } from "./model";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
 
-export const grades = {
+
+export const grades = live(() => ({
   "!!": { label: tr("탁월한 판단"), tone: "excellent" },
   "!": { label: tr("훌륭한 판단"), tone: "excellent" },
   "★": { label: tr("최선의 선택"), tone: "best" },
@@ -9,7 +11,7 @@ export const grades = {
   "?!": { label: tr("아쉬운 선택"), tone: "inaccuracy" },
   "?": { label: tr("실수"), tone: "mistake" },
   "??": { label: tr("큰 실수"), tone: "blunder" },
-} as const;
+} as const));
 
 export function winLoss(entry: Assessment) {
   const actual = entry.actual.winCredit;

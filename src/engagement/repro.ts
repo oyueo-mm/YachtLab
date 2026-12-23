@@ -1,5 +1,7 @@
 import { BUILD_ID } from "../version";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * NEXT-2 FEEDBACK (§7.5): the reproduction info a bug report MAY carry, only after the user ticks the box
@@ -9,16 +11,16 @@ import { tr } from "../i18n/tm";
  */
 export type Repro = { browser?: string; os?: string; screen?: string; build?: string; page?: string; mode?: string; error?: string };
 
-export const PAGES: readonly [string, string][] = [
+export const PAGES: readonly [string, string][] = live(() => ([
   ["", tr("선택 안 함")], ["#home", tr("홈")], ["#play", tr("AI 대전")], ["#solo", tr("1인 플레이")], ["#pvp", tr("함께 플레이(로컬)")], ["#online", tr("온라인 대전")],
   ["#online-room", tr("온라인 경기방")], ["#spectate", tr("관전")], ["#analysis", tr("게임 리뷰")], ["#shop", tr("상점")], ["#draw", tr("뽑기")], ["#inventory", tr("인벤토리")],
   ["#profile", tr("프로필")], ["#records", tr("경기 기록")], ["#quests", tr("퀘스트")], ["#achievements", tr("업적")], ["#rewards", tr("출석·보상")], ["#friends", tr("친구")],
   ["#mailbox", tr("보관함")], ["#account", tr("계정 설정")],
-];
-export const MODES: readonly [string, string][] = [
+]));
+export const MODES: readonly [string, string][] = live(() => ([
   ["", tr("선택 안 함")], ["solo", tr("1인 플레이")], ["ai", tr("AI 대전")], ["local", tr("로컬 다인전")], ["online-quick", tr("빠른 대전")], ["online-friend", tr("친구 대전")],
   ["spectate", tr("관전")], ["review", tr("게임 리뷰")], ["shop", tr("상점·인벤토리")], ["other", tr("기타")],
-];
+]));
 
 function browserOf(ua: string): string | undefined {
   const pick = (re: RegExp, name: string) => {
@@ -61,4 +63,4 @@ export function collectRepro(env: { ua?: string; width?: number; height?: number
 /** The error code field: upper-case code only (what the app shows, e.g. ROOM_NOT_FOUND). */
 export const cleanErrorCode = (s: string) => s.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "").slice(0, 40);
 
-export const REPRO_LABEL: Record<keyof Repro, string> = { browser: tr("브라우저"), os: tr("운영체제"), screen: tr("화면 크기"), build: tr("서비스 빌드"), page: tr("문제가 생긴 화면"), mode: "게임 모드", error: tr("오류 코드") };
+export const REPRO_LABEL: Record<keyof Repro, string> = live(() => ({ browser: tr("브라우저"), os: tr("운영체제"), screen: tr("화면 크기"), build: tr("서비스 빌드"), page: tr("문제가 생긴 화면"), mode: "게임 모드", error: tr("오류 코드") }));

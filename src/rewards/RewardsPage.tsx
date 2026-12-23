@@ -82,7 +82,6 @@ export default function RewardsPage({ server, go }: { server: string | null; go:
           {error && <p className="error-message" role="alert">{error}</p>}
           {notice && <p className="econ-note rewards-notice" role="status">{notice}</p>}
           {!!view && <OnboardingCard server={server} go={go} />}
-          {!!view && <button type="button" className="text-button rewards-ref-link" onClick={() => go("friends")}>{tr("친구 초대 보상은 친구 화면으로 옮겼어요")}</button>}
           {!view ? <p className="econ-note" role="status"><BrandMark /> {tr("불러오는 중…")}</p> : <Body view={view} busy={busy}
             stamp={stamp}
             onAttend={() => {

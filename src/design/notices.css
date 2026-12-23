@@ -1,0 +1,53 @@
+/*
+ * DESIGN-REVIEW-1 notices candidate (B): every notice is the same thing, one flat ink surface of the table with white words. It stands out from
+ * a page by its colour, so it needs no border and no shadow; red is only the act, and the ones that need no answer are smaller, not different.
+ */
+[data-design~="notices"]:root:root { --nt-ink: #26211f; --nt-soft: #c9c1bc; --nt-fill: #ffffff1f; }
+[data-design~="notices"]:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .ui1-match-popup, .mm-match-bar, .mm-match-sheet, .ui-toast, .a3-zero-toast, .ui1-notice, .online-banner) {
+  border: 0; border-radius: 10px; background: var(--nt-ink); color: #fff; box-shadow: 0 0 0 1px #ffffff2b; /* unseen on a page, an edge on the dark table */
+}
+[data-design~="notices"]:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .ui1-match-popup, .mm-match) :is(strong, h2, .mm-match-label, .mm-match-lead) { color: #fff; font-weight: 700; }
+[data-design~="notices"]:root:root :is(.invite-toast small, .match-reward-wallet small, .match-reward-quests small, .install-banner p, .stats-consent p, .ui1-match-note, .a3-zero-toast small) { color: var(--nt-soft); opacity: 1; }
+
+/* Buttons: one shape, one height; red is the act */
+[data-design~="notices"]:root:root :is(.update-notice, .invite-toast, .install-banner, .stats-consent, .ui1-match-popup, .mm-match) button:not(.icon-button, .update-notice-close, .ui1-match-pill) { min-height: 40px; border: 0; border-radius: 8px; background: var(--nt-fill); color: #fff; font-size: 14px; font-weight: 700; box-shadow: none; }
+[data-design~="notices"]:root:root :is(.update-notice .update-notice-reload, .invite-toast .primary, .install-banner .secondary, .stats-consent .secondary:last-child, .ui1-match-popup .primary, .mm-match .primary):not(.x) { background: var(--red); }
+[data-design~="notices"]:root:root :is(.update-notice, .match-rewards, .install-banner, .ui1-notice, .ui1-match-popup, .mm-match) :is(.icon-button, .update-notice-close) { border: 0; border-radius: 8px; background: none; color: var(--nt-soft); box-shadow: none; }
+[data-design~="notices"]:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .ui1-match-popup, .mm-match, .ui1-notice) button:hover { filter: brightness(1.12); }
+[data-design~="notices"]:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .ui1-match-popup, .mm-match, .ui1-notice) button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+[data-design~="notices"]:root:root .update-notice { gap: 6px; padding: 6px 4px 6px 16px; font-size: 14px; }
+[data-design~="notices"]:root:root .update-notice .update-notice-reload { margin-left: 10px; padding: 0 14px; }
+[data-design~="notices"]:root:root .update-notice .update-notice-close { width: 40px; min-height: 40px; }
+[data-design~="notices"]:root:root .invite-toast { flex-wrap: wrap; padding: 14px; font-size: 14px; }
+[data-design~="notices"]:root:root .invite-toast > svg { display: none; }
+[data-design~="notices"]:root:root .invite-toast > span { display: block; min-width: 180px; line-height: 1.4; }
+[data-design~="notices"]:root:root .invite-toast small { display: block; }
+[data-design~="notices"]:root:root .match-rewards { padding: 14px 14px 16px 16px; }
+[data-design~="notices"]:root:root .match-rewards h2 > svg { display: none; }
+[data-design~="notices"]:root:root .match-reward-wallet { margin: 0 0 14px; color: #ffc62b; font-size: 22px; }
+[data-design~="notices"]:root:root .match-reward-wallet small { font-size: 13px; font-weight: 500; }
+[data-design~="notices"]:root:root .match-reward-progress { background: var(--nt-fill); }
+[data-design~="notices"]:root:root .match-reward-done { color: #7ed89a; }
+[data-design~="notices"]:root:root .install-banner { padding: 8px 4px 8px 10px; font-size: 13px; }
+[data-design~="notices"]:root:root .stats-consent { padding: 16px; }
+[data-design~="notices"]:root:root .stats-consent p { color: var(--nt-soft); }
+[data-design~="notices"]:root:root .stats-consent-actions > button { flex: 1; }
+[data-design~="notices"]:root:root .ui1-notice { padding: 4px 4px 4px 16px; }
+[data-design~="notices"]:root:root .ui1-notice strong { color: #ffc62b; }
+[data-design~="notices"]:root:root .ui1-notice .ui1-notice-title { color: #fff; }
+
+/* Quick match: the time is the message */
+[data-design~="notices"]:root:root :is(.ui1-match-icon, .ui1-match-grip) { background: none; color: var(--nt-soft); }
+[data-design~="notices"]:root:root :is(.ui1-match-time, .mm-match-time, .ui1-match-pill-time) { color: #fff; font-size: 22px; font-weight: 750; }
+[data-design~="notices"]:root:root .ui1-match-pill { border-radius: 10px; background: var(--nt-ink); color: #fff; }
+[data-design~="notices"]:root:root .mm-match { gap: 2px; }
+[data-design~="notices"]:root:root .mm-match-badge { box-shadow: none; }
+
+/* No answer needed: the same surface, only smaller */
+[data-design~="notices"]:root:root .ui-toast { padding: 10px 16px; font-size: 14px; font-weight: 600; }
+[data-design~="notices"]:root:root .app-shell .board-banner .online-banner { padding: 8px 14px; border-radius: 10px; background: var(--nt-ink); color: #fff; box-shadow: none; }
+[data-design~="notices"]:root:root .online-banner svg { color: #ffc62b; }
+[data-design~="notices"]:root:root .a3-zero-toast { padding: 10px 16px; }
+[data-design~="notices"]:root:root .a3-zero-toast[data-tone] { border: 0; }
+[data-design~="notices"]:root:root .a3-zero-toast svg { color: var(--zero-tone); filter: brightness(1.5); }

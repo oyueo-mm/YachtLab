@@ -9,6 +9,8 @@ import { loadBox, loadNotices, markRead, messageKey, noticeKey, readSet, type Ma
 import "./engagement.css";
 import "./mailbox.css";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * UI-3 통합 보관함 (`#mailbox`, D-380~389): 전체 · 선물 · 공지 · 알림 in one place, plus the redeem-code form.
@@ -20,15 +22,15 @@ import { tr } from "../i18n/tm";
  * 알림 = signed in (the server lists only what an operator or the system sent to this account).
  */
 type Tab = "all" | "gift" | "notice" | "alert";
-const TABS: { id: Tab; label: string; Icon: typeof Bell }[] = [
+const TABS: { id: Tab; label: string; Icon: typeof Bell }[] = live(() => ([
   { id: "all", label: tr("전체"), Icon: Bell },
   { id: "gift", label: tr("선물"), Icon: Gift },
   { id: "notice", label: tr("공지"), Icon: Megaphone },
   { id: "alert", label: tr("알림"), Icon: Bell },
-];
+]));
 const TAB_KEY = "yachtlab.mailbox-tab.v1";
-const NOTICE_KIND: Record<string, string> = { notice: tr("공지"), maintenance: tr("점검"), update: tr("업데이트"), event: "이벤트" };
-const MESSAGE_KIND: Record<string, string> = { sanction: tr("계정 안내"), suggestion: tr("제안 채택"), "suggestion-update": tr("제안 답변"), notice: tr("운영 메시지"), reward: tr("선물 안내") };
+const NOTICE_KIND: Record<string, string> = live(() => ({ notice: tr("공지"), maintenance: tr("점검"), update: tr("업데이트"), event: "이벤트" }));
+const MESSAGE_KIND: Record<string, string> = live(() => ({ sanction: tr("계정 안내"), suggestion: tr("제안 채택"), "suggestion-update": tr("제안 답변"), notice: tr("운영 메시지"), reward: tr("선물 안내") }));
 const DAY = 86_400_000;
 const fmt = (n: number) => n.toLocaleString(localeTag());
 const amount = (coins: number, gems: number) => [coins ? tr("{p0}코인", { p0: fmt(coins) }) : "", gems ? tr("보석 {p0}", { p0: fmt(gems) }) : ""].filter(Boolean).join(" · ");
