@@ -107,6 +107,8 @@ export class RetentionStore {
    */
   onMatch(userId: string, record: { source: string; verification: string }, input: RewardInput, settled: { countable: boolean; reason: string }, now: number): GrantRecord[] {
     if (record.source !== "server" || record.verification !== "server-verified") return [];
+    // Another rule set (13-category) never counts for activity days or the weekly streak; nothing is loaded, saved or paid.
+    if (input.rules !== undefined && input.rules !== "yacht12@1") return [];
     let s = this.load();
     const grants: RetentionGrant[] = [];
     if (this.policy.activity && dailyPlayEligible(input, settled)) {
@@ -169,3 +171,6 @@ export class RetentionStore {
     };
   }
 }
+
+/** Whether a settled match counts for activity days and win streaks: forfeits, too-short matches and other rule sets (13-category) do not. */
+export const countableSettlement = (reason: string): boolean => reason !== "own-forfeit" && reason !== "too-short" && reason !== "other-rules";
