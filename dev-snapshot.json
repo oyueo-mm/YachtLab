@@ -16564,12 +16564,12 @@
  },
  "quality": {
   "source": "tests/ui/layout/known-issues.json (VISUAL-QA-1)",
-  "scenarios": 26,
+  "scenarios": 16,
   "byRule": {
-   "name-wrap": 26
+   "name-wrap": 16
   },
   "byOwner": {
-   "QUICK-BAR-UX-2": 26
+   "QUICK-BAR-UX-2": 16
   },
   "owners": {
    "name-wrap": "QUICK-BAR-UX-2"
