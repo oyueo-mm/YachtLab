@@ -11,6 +11,7 @@ import { CraneFail } from "../crane/CraneBoundary";
 import { SpaceScene, spaceState } from "./space/space-scene";
 import { STEPS } from "./space/quality";
 import { HeavenWorld } from "./space/heaven-world";
+import { claimStage, releaseStage } from "../live-stage";
 import SpaceProbe from "./SpaceProbe";
 import "../nextgfx/nextgfx.css";
 
@@ -42,10 +43,11 @@ export default function SpaceLab() {
   }, [look, tier, run, caps.ok]);
   useEffect(() => { gfx.current?.setLevel(level); }, [level, look, tier, run]);
   useEffect(() => { affinity.set(dice ? 1 : 0); return () => affinity.set(0); }, [dice]);
+  useEffect(() => { claimStage("space"); return () => releaseStage("space"); }, []);
   if (!caps.ok) return <p role="status">이 기기에서는 입체 공간을 켤 수 없어요. {caps.reason}</p>;
   if (err) return <CraneFail title="입체 공간을 시작하지 못했어요" message={err} onRetry={() => { setErr(""); setRun((n) => n + 1); }} />;
   return (
-    <div data-testid="space-lab">
+    <div data-testid="space-lab" onPointerDownCapture={() => claimStage("space")} onKeyDownCapture={() => claimStage("space")}>
       <div className="row chips" role="group" aria-label="비교">
         {(["current", "next"] as const).map((l) => <button key={l} type="button" data-look={l} aria-pressed={look === l} onClick={() => setLook(l)}>{l === "current" ? "현재" : "후보"}</button>)}
         {([1, 2, 3] as const).map((l) => <button key={l} type="button" data-level={l} aria-pressed={level === l} onClick={() => setLevel(l)}>Lv.{l}</button>)}

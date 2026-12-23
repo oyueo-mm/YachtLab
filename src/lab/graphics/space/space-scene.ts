@@ -48,6 +48,7 @@ export class SpaceScene implements NextScene {
 
   init(rt: Rt) {
     const t0 = performance.now();
+    spaceState.calls = spaceState.renders = spaceState.loadMs = 0; // nothing of this scene is drawn yet: the numbers of the one before it must not pass for it
     this.gov = new Governor(CEILING[qualityOf(rt)], spaceState.auto);
     this.r = new THREE.WebGLRenderer({ canvas: rt.canvas, context: rt.gl as WebGL2RenderingContext, antialias: false });
     this.r.outputColorSpace = THREE.LinearSRGBColorSpace;
