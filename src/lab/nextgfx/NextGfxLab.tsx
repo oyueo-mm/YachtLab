@@ -16,7 +16,8 @@ import { captureStill } from "../../play/nextgfx/scenes/celestial2/still";
 import { PROTO_DICE } from "./celestial-dice";
 import { MOMENT_VARIANT_IDS, setMomentVariant } from "../../play/nextgfx/variants";
 import { creatureVariant, setCreatureVariant, type CreatureVariant } from "../../play/nextgfx/creatures/variant";
-import { paintStats } from "../../play/nextgfx/creatures/layer";
+import { paintStats, registerLiveCreatures } from "../../play/nextgfx/creatures/layer";
+import { LiveLayer } from "../../play/nextgfx/creatures/live/layer";
 
 const SCENES = [...NEXT_SCENES, ...LAB_COMPARE_BOARDS, ...LAB_PROTOTYPE_BOARDS, ...LAB_PROPOSAL_BOARDS];
 const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...(BOARD_TEXT[b.id] ?? CELESTIAL_TEXT[b.id]) }));
@@ -62,6 +63,9 @@ class FrameSampler {
 }
 
 type FrameStats = NonNullable<ReturnType<FrameSampler["stats"]>>;
+// the third set of creatures (NATURE-CREATURES-3) exists only here until the owner picks it
+registerLiveCreatures((seed) => new LiveLayer(seed));
+
 type BenchRow = { mode: Mode; board: string; level: number; quality: string; scale: number; page: FrameStats | null; cpuMs: Snapshot["cpuMs"] | null; gpuMs: Snapshot["gpuMs"]; buffer: string };
 const ms = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? "–" : v.toFixed(v < 10 ? 2 : 1));
 
@@ -239,7 +243,7 @@ function NextGfxStage() {
           {([1, 2, 3] as const).map((l) => <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)}>Lv.{l}</button>)}
         </div>
         <div className="row chips" role="group" aria-label="생물 시안">
-          {([1, 2] as const).map((v) => <button key={v} type="button" aria-pressed={cv === v} onClick={() => { setCreatureVariant(v); setCv(v); }}>생물 {v}차 시안</button>)}
+          {([1, 2, 3] as const).map((v) => <button key={v} type="button" aria-pressed={cv === v} onClick={() => { setCreatureVariant(v); setCv(v); }}>생물 {v}차 시안</button>)}
         </div>
         <div className="row chips" role="group" aria-label="그래픽 품질">
           {(Object.keys(QUALITY) as QualityName[]).map((q) => <button key={q} type="button" aria-pressed={quality === q} onClick={() => setQuality(q)}>품질 {QUALITY_LABEL[q]}</button>)}
