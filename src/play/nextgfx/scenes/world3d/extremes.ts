@@ -4,11 +4,11 @@ import { field, type Species } from "./plants";
 import type { Plant, World } from "./scene";
 import { STIFF, rock, rough } from "./wilds";
 
-const rimOf = (w: number, h: number) => (x: number, y: number) => Math.max(0, Math.hypot((x - w / 2) / (w * 0.56), (y - h * 0.48) / (h * 0.56)) - 0.12);
+export const rimOf = (w: number, h: number) => (x: number, y: number) => Math.max(0, Math.hypot((x - w / 2) / (w * 0.56), (y - h * 0.48) / (h * 0.56)) - 0.12);
 
 // ---- ice
 /** Blades of ice pushed up where two floes met: six-sided, pointed, cloudy at the foot. */
-const SHARDS: Species = { id: "shards", forms: 5, spread: 0.7, make: (seed) => {
+export const SHARDS: Species = { id: "shards", forms: 5, spread: 0.7, make: (seed) => {
   const r = rand(seed), m = new PlantMesh(STIFF, r), s = { paint: along([0, [0.55, 0.72, 0.82]], [0.35, [0.2, 0.46, 0.62]], [1, [0.6, 0.84, 0.92]]), gloss: 1, thin: 0.35 };
   for (let i = 0; i < 9; i++) {
     const t = r() * 6.28, q = 0.3 * r(), L = (0.35 + 0.65 * r()) * (1 - q), R = 0.05 + 0.055 * r(), ax = norm([Math.cos(t) * (0.35 + q * 1.6), Math.sin(t) * (0.35 + q * 1.6), 1]), X = norm([ax[2], 0, -ax[0]]), Y: V3 = [ax[1] * X[2] - ax[2] * X[1], ax[2] * X[0] - ax[0] * X[2], ax[0] * X[1] - ax[1] * X[0]], n = 5 + (i % 2);
@@ -18,7 +18,7 @@ const SHARDS: Species = { id: "shards", forms: 5, spread: 0.7, make: (seed) => {
   return m;
 } };
 /** A spruce bough bent under snow: needles in rows along every twig, white where the snow lies. */
-const BOUGH: Species = { id: "bough", forms: 4, spread: 1.6, make: (seed, d) => {
+export const BOUGH: Species = { id: "bough", forms: 4, spread: 1.6, make: (seed, d) => {
   const r = rand(seed), m = new PlantMesh(1.1, r), bark = { paint: () => [0.07, 0.045, 0.03] as Rgb, gloss: 0.1 }, K = d < 0.7 ? 11 : 16;
   const twig = (p: V3, a: number, L: number, n: number, k: number) => {
     const P: V3[] = Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [p[0] + Math.cos(a) * L * u, p[1] + Math.sin(a) * L * u, p[2] + 0.16 * u * L - 0.3 * u * u * L] as V3; });
@@ -32,7 +32,7 @@ const BOUGH: Species = { id: "bough", forms: 4, spread: 1.6, make: (seed, d) => 
   twig([0, 0, 0.25], 0, 1.9, K, 0);
   return m;
 } };
-const SNOWROCK = rock("snowrock", [0.1, 0.115, 0.135]);
+export const SNOWROCK = rock("snowrock", [0.1, 0.115, 0.135]);
 /** 얼음: a frozen lake at first light. Clear, dark ice in the middle for the dice; snow, boughs and pushed-up shards round it. */
 export const ICE_WORLD: World = {
   id: "board.ice.r3", place: 5, grow: [0.8, 0.87, 0.95], motes: { n: 60, c: [0.6, 0.68, 0.78] },

@@ -1,6 +1,6 @@
 import { GLSL_COMMON } from "../../gl";
 import { SPLAT_UNIFORMS } from "../../kit";
-import { GROUNDS, LAVA } from "./grounds";
+import { GROUNDS, LAVA, SKIES } from "./grounds";
 
 /** How the leaning blades and stems remember the dice: xy = lean, zw = its speed (a damped spring per cell, coupled to its neighbours). */
 export const LEAN_FS = `#version 300 es
@@ -116,7 +116,8 @@ vec3 film(vec3 c, vec3 p){
   vec2 v = vec2(p.x / uA - .5, p.y * uCt - .5); float far = dot(v, v);
   if (uWorld == 2) { float deep = smoothstep(.02, .30, far); c = mix(c * mix(vec3(.80, .95, 1.05), vec3(.10, .26, .50), deep), vec3(.002, .022, .062), clamp(.08 + deep * .62 - p.z * .3, 0., .72)); }   // light reaches the middle; the rim sinks into the blue
   else if (uWorld == 3) { float deep = smoothstep(.05, .48, far); c = mix(c * mix(vec3(.83, 1., .92), vec3(.32, .86, 1.), deep), vec3(.008, .27, .36), clamp(.05 + .40 * deep - p.z * .8, 0., .45)); }   // clear water over pale sand, bluer to the rim
-  else if (uWorld == 5) c = mix(c, vec3(.05, .13, .24), .45 * smoothstep(.12, .5, far));
+  else if (uWorld == 10) ;                             // nothing between here and there
+  else if (uWorld == 5 || uWorld == 9) c = mix(c, vec3(.05, .13, .24), .45 * smoothstep(.12, .5, far));
   else if (uWorld == 1) c *= 1. - .75 * smoothstep(.10, .48, far);
   else c *= 1. - .30 * smoothstep(.15, .5, far); c = mix(c, vec3(dot(c, vec3(.3, .59, .11))), uCalm); c *= uExp; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
 `;
@@ -159,6 +160,7 @@ void main(){
   float sun = sunlit(vRest) * uCloud, ao = skylit(vRest), thin = vC.a; if (sun > .001) sun *= veil(vRest.xy - uSun * vRest.z);
   if (vU.w < .01) {                                   // bark and stone: grain, and growth on what faces up
     vec2 g = vRest.xy + vRest.z * vec2(.7, -.6); float a = fbm3(g * 34.), b = fbm3(g * 95. + 4.);
+    if (uWorld == 10) { float c = vnoise(g * 58.), d2 = vnoise(g * 150. + 7.); alb *= (.55 + .9 * smoothstep(.2, .7, c)) * (.7 + .6 * d2); n = normalize(n + vec3(vnoise(g * 58. + vec2(.2, 0.)) - c, vnoise(g * 58. + vec2(0., .2)) - c, 0.) * 5.); }
     if (uWorld == 6 && vC.r > .3) {                     // sandstone: beds of unequal thickness, a few dark partings, cracks across them
       float z = vRest.z + .05 * fbm3(vRest.xy * 5.) + .25 * vRest.x * .3, bed = vnoise(vec2(z * 62., 3.)), part = smoothstep(.06, .0, abs(vnoise(vec2(z * 40., 9.)) - .5)), crack = smoothstep(.022, .0, abs(vnoise(g * 9. + 3.) - .5)) * step(.5, vnoise(g * 5.));
       alb *= mix(vec3(.62, .50, .46), vec3(1.22, 1.18, 1.10), bed) * (1. - .5 * part * (1. - n.z * .7)) * (1. - .55 * crack); a = mix(a, .5, .45);
@@ -169,15 +171,18 @@ void main(){
   vec3 glow = vec3(0.);
   if (uWorld == 2) { glow = alb * thin * (.10 + 1.7 * vStir) * smoothstep(.45, 1., vU.x); thin = 0.; }
   if (uWorld == 4) glow = alb * ember(vRest, n) * ao;
+  if (uWorld == 10) { glow = alb * thin * 1.6 * smoothstep(.1, .9, vU.x) * (.8 + .2 * sin(uT * .8 + vRest.x * 9.)); thin = 0.; }
   o = vec4(film(shade(alb, n, vRest, thin, vU.w, sun, ao) + glow, vRest), 1.);
 }`;
 export const GROUND_FS = `#version 300 es
 precision highp float;
 ${GLSL_COMMON}
 ${LIT}
+${SKIES}
 in vec2 vUv; out vec4 o;
 uniform vec3 uG0, uG1, uG2;
 void main(){
+  float pond = 0.;                                      // how much of the sky the floor mirrors here (kept for the light tier)
   vec3 p = vec3(vUv.x * uA, vUv.y / uCt, 0.);
   float m = fbm(p.xy * 26.), f = fbm3(p.xy * 90.);
   vec3 alb = mix(mix(uG0, uG1, smoothstep(.3, .6, m)), uG2, smoothstep(.55, .85, f) * .7);
@@ -188,7 +193,7 @@ void main(){
     n = normalize(vec3(-cos(w) * .62, 0., 1.) + vec3(n.xy * .35, 0.)); alb *= .80 + .20 * sin(w);
   }
   ${GROUNDS}
-  o = vec4(film(shade(alb, n, p, 0., gloss, sunlit(p) * uCloud * veil(p.xy), skylit(p)) + glow, p), 1.);
+  o = vec4(film(shade(alb, n, p, 0., gloss, sunlit(p) * uCloud * veil(p.xy), skylit(p)) + glow, p), uStill > .5 && uWorld >= 9 ? 1. - (uWorld == 10 ? 1. : pond) : 1.);
 }`;
 
 /** The light tier (weak devices): the plants are drawn once, with how far each point moves per unit of lean beside the picture, and every frame bends that instead of the geometry. */
@@ -201,7 +206,8 @@ ${GLSL_COMMON}
 ${WIND}
 ${VEIL}
 ${LAVA}
-in vec2 vUv; out vec4 o; uniform sampler2D uPic, uReach; uniform float uCloud, uRefCloud;
+${SKIES}
+in vec2 vUv; out vec4 o; uniform sampler2D uPic, uReach; uniform float uCloud, uRefCloud, uExp;
 void main(){
   vec2 p = vUv * vec2(uA, 1.), D = (leanAt(p, vnoise(p * 3.) * .3) * vec2(1., uCt) - vec2(.07 * uWind, 0.)) * .7, q = p;
   vec2 e = min(vUv, 1. - vUv); D *= smoothstep(0., .05, min(e.x * uA, e.y));      // nothing to pull in from outside the picture
@@ -214,6 +220,21 @@ void main(){
       float a = fract(uT * .11), b = fract(uT * .11 + .5), e = .02; vec2 t = vec2(course(g + vec2(0., e)) - course(g - vec2(0., e)), course(g - vec2(e, 0.)) - course(g + vec2(e, 0.))); t = normalize(vec2(abs(t.x) + 1e-3, t.y * sign(t.x)));
       vec2 d = t * vec2(1. / uA, uCt) * .16; vec3 x = texture(uPic, clamp(vUv - d * (a - .5), .001, .999)).rgb, y = texture(uPic, clamp(vUv - d * (b - .5), .001, .999)).rgb;
       vec3 f = mix(x, y, abs(a * 2. - 1.)); c = mix(c, f * (.94 + .10 * sin(uT * 1.1 + p.x * 5.)), in_ * smoothstep(.05, .35, f.r - f.b));
+    }
+  }
+#endif
+#if uWorld == 9
+  { // the picture holds the lights as they stood at rest: brighten and dim it by how they have moved since
+    float ice = 1. - texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).a; vec2 g = vec2(p.x, p.y / uCt); vec3 f = curtains(g, 0.);
+    c = mix(c, c * .35 + pow(f / (f + .55), vec3(.6)) * .85, ice * .85); c *= 1. + .5 * (1. - ice) * (curtains(g, 1.) - .25);
+  }
+#elif uWorld == 10
+  { // the clouds of dust breathe in the picture; the near stars pass over them
+    float sky = 1. - texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).a;
+    float away = length(p - vec2(uA * .89, .86));
+    if (sky > .9 && away > .26) {
+      vec2 r = q + smoothstep(.50, .85, away) * (vec2(vnoise(p * 2.3 + uT * .05), vnoise(p * 2.3 + 9. - uT * .04)) - .5) * .05; vec4 far = texture(uPic, clamp(r / vec2(uA, 1.), .001, .999)); c = mix(c, far.rgb, step(far.a, .02));
+      vec3 f = stars(vec2(p.x, p.y / uCt), uT, 0, 2) * uExp; c += pow(f / (f + .8), vec3(.5)) * step(.004, max(f.r, f.b)) * smoothstep(.004, .05, max(f.r, f.b));
     }
   }
 #endif

@@ -85,7 +85,7 @@ test("생물 3차 시안은 자연 보드 5종에서 오류 없이 살아 움직
   expect(problems).toEqual([]);
 });
 
-test("환경 보드 9종은 새 3D 배경으로 바꿔 굴릴 수 있고, 두 그리기 방식 모두 오류가 없으며, 현재 배경으로 돌아온다", async ({ page }, info) => {
+test("환경 보드 11종은 새 3D 배경으로 바꿔 굴릴 수 있고, 두 그리기 방식 모두 오류가 없으며, 현재 배경으로 돌아온다", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "viewport-independent");
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
@@ -97,7 +97,7 @@ test("환경 보드 9종은 새 3D 배경으로 바꿔 굴릴 수 있고, 두 �
   await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
   await tap(lab.getByRole("button", { name: "Lv.3", exact: true }));
   await expect(page.getByTestId("ngx-world")).toHaveCount(1); // the first board is 심해
-  for (const board of ["심해", "숲", "초원", "꽃밭", "바다", "화산", "얼음", "사막", "벚꽃길"]) {
+  for (const board of ["심해", "숲", "초원", "꽃밭", "바다", "화산", "얼음", "사막", "벚꽃길", "오로라", "우주"]) {
     await tap(lab.getByRole("button", { name: board, exact: true }));
     await tap(page.getByTestId("ngx-world-new"));
     await expect(page.getByTestId("ngx-world-stats")).toContainText("가벼움", { timeout: 60000 });
