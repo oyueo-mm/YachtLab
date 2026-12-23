@@ -15,7 +15,7 @@ precision highp float;
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUv; layout(location=3) in vec4 aK;
 layout(location=4) in vec4 i0; layout(location=5) in vec4 i1; layout(location=6) in vec4 i2; layout(location=7) in vec4 i3;
 // i0: x, y (world), heading (screen), length · i1: beat phase, beat amplitude, turn bend, bank · i2: height over the ground, depth 0..1, seed, opacity · i3: pitch, open/close, glide, spare
-uniform float uA, uT, uShadow, uCt, uSt; uniform int uMot; uniform vec3 uLw;
+uniform float uA, uT, uShadow, uCt, uSt, uArm, uFold; uniform int uMot; uniform vec3 uLw;
 out vec3 vN; out vec2 vUv; out vec4 vK; out vec3 vP; out vec4 vI; out vec2 vW; flat out int vPart;
 mat2 r2(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 void hinge(inout vec3 p, inout vec3 n, vec3 o, float a){ // turn about the body axis through o
@@ -61,19 +61,31 @@ void main(){
       p.y += t * t * (.07 * sin(th * .55 + uT * .5) - i1.z * .35); p.z += t * t * .06 * cos(th * .5 + aK.w * 2.);
     } else {
       float a = aK.z, c = sin(ph - a * .9);  // the margin closes after the crown
-      p.yz *= 1. + amp * (.05 + .19 * a * a) * c; p.x += amp * .045 * a * -c;
+      p.yz *= 1. + amp * (.05 + .19 * a * a) * c; p.x += amp * .045 * a * -c + .012 * a * a * a * a * sin(aK.w * 18.85 + ph * .6);   // and its edge ripples
     }
   } else if (uMot == 5) {
+    // i3.y: how far the wings are drawn in (0 open .. 1 folded on the back), i3.z: gliding
+    float beat = amp * (1. - i3.z) * (1. - smoothstep(.5, 1., i3.y)), up = .5 + .5 * cos(ph);   // up: the wing is being raised
     if (part > 4.5 && part < 5.5) {
-      float s = aK.z, flap = mix(amp * (.75 * sin(ph) + .12), .1, i3.z);
-      vec3 o = vec3(0., side * .045, .03);
-      hinge(p, n, o, side * flap);
-      float hand = clamp((s - .42) / .58, 0., 1.);
-      vec3 o2 = o + vec3(0., side * .42 * .5 * cos(flap), .42 * .5 * sin(flap));
-      float lagA = mix(amp * .55 * sin(ph - 1.1), .05, i3.z);
-      if (hand > 0.) hinge(p, n, o2, side * lagA * hand);
-      p.x -= .05 * hand * (1. - i3.z) * (.5 + .5 * cos(ph)) ;
-    } else if (part > 2.5 && part < 3.5) { p.y += i1.z * .06 * aK.z; p.z += .02 * aK.z * sin(ph) * amp; }
+      // flat first: the raised wing is half closed, the falling one wide open; then the hand trails the arm; then the whole wing swings at the shoulder
+      float s = aK.z, g = clamp((s - .5) * 2., 0., 1.), id = aK.w, hand = id > .5 ? step(.5, s) : smoothstep(.42, .62, s);
+      float fold = clamp(max(i3.y, beat * .5 * up * up), 0., 1.), y0 = .05, k = 1. - .8 * fold, yw = y0 + uArm * k, ya = abs(p.y);
+      vec3 w = vec3(.165, 0., 0.);
+      float ya2 = y0 + (ya - y0) * k, yh = yw + (ya - y0 - uArm);
+      vec2 a2 = vec2(p.x - .03 * fold, ya2), h2 = vec2(p.x, yh);
+      float yaw = fold * (id > .5 ? mix(.16, uFold, pow(g, .7)) : uFold * .8);
+      mat2 mh = r2(-yaw); vec2 o = vec2(w.x, yw); vec2 hr = o + vec2(cos(yaw) * (h2.x - o.x) - sin(yaw) * (h2.y - o.y), sin(yaw) * (h2.x - o.x) + cos(yaw) * (h2.y - o.y));
+      p.xy = mix(a2, hr, hand); p.y *= side;
+      float flap = beat * (.66 * sin(ph) + .1) + .13 * (1. - i3.y) * i3.z - .1 * i3.y;
+      float lag = beat * (.42 * sin(ph - 1.25) - .1) - .06 * i3.z * (1. - i3.y);
+      hinge(p, n, vec3(0., side * yw, .05), side * lag * hand * (.6 + .4 * g));
+      if (id > .5) p.z += beat * .1 * aUv.x * aUv.x * (.4 + g) * -cos(ph);          // blades bow under the load of the stroke
+      hinge(p, n, vec3(0., side * y0, .045), side * flap);
+      p.z -= .012 * i3.y * (1. - s);
+    } else if (part > 2.5 && part < 3.5) {
+      float t = (-.17 - p.x) / .3; p.y = p.y * (1. + .9 * i3.z * (1. - i3.y) + .5 * abs(i1.z)) + i1.z * .05 * t; p.z += .03 * t * sin(ph - 2.) * beat;
+    } else if (p.x > .2) { float t = smoothstep(.2, .42, p.x); p.z += .012 * t * beat * sin(ph); p.y += i1.z * .03 * t; }   // the head stays level while the body heaves
+    p.z -= .035 * beat * sin(ph - .35);
   } else if (uMot == 6) {
     if ((part > 4.5 && part < 5.5) || (part > 8.5 && part < 9.5)) {
       float a = i3.y + (part > 8. ? -.1 : 0.);             // angle of the wings above the plane
@@ -224,50 +236,80 @@ void main(){
   } else if (uSkin == 6) {
     float fr = 1. - abs(N.z), rim = pow(fr, 1.7);
     if (part > 7.5 && part < 8.5) { a = (vK.y > .5 ? .34 : .3) * (1. - vK.z * .75); c = mix(uC1, uC0, .4 + .4 * vK.z) * 1.05; if (vK.y > .5) a *= .75 + .25 * sin(vK.z * 40. + v * 9.); }
-    else if (part > 9.5) { float g = smoothstep(.2, .85, abs(sin(v * 4. * PI))) * smoothstep(.05, .3, u) * smoothstep(.85, .5, u); c = mix(uC1, uC3, g); a = .1 + .4 * g + .2 * rim; }
-    else { float can = smoothstep(.12, .0, abs(fract(v * 16.) - .5)) * smoothstep(.25, .8, u); float mar = smoothstep(.93, .985, u); c = mix(uC0, uC2, rim * .8 + mar * .4); a = .12 + .6 * rim + .16 * can + .35 * mar; }
+    else if (part > 9.5) { float g = smoothstep(.2, .85, abs(sin(v * 4. * PI))) * smoothstep(.05, .3, u) * smoothstep(.85, .5, u); c = mix(uC1, uC3, g); a = (.1 + .4 * g + .2 * rim) * smoothstep(1.02, .78, u); }
+    else { float can = smoothstep(.16, .0, abs(fract(v * 12.) - .5)) * smoothstep(.2, .7, u) * smoothstep(1., .85, u), mar = smoothstep(.9, .99, u) * (.6 + .4 * cos(v * 75.4)); c = mix(uC0, uC2, rim * .8 + mar * .4); a = (.12 + .6 * rim + .26 * can + .3 * mar) * (1. - .55 * smoothstep(.86, 1., u)); }
     gloss = .5; pw = 40.; sss = 1.;
   } else if (uSkin == 7) {
     float vein = part > .5 ? smoothstep(.12, .0, abs(v - .5)) : 0.; float n = fbm3(vec2(u * 9. + vK.y * 3., v * 5.) + seed);
     c = mix(uC0, uC1, n * .7 + .5 * u) * (.8 + .3 * vein); gloss = .3; pw = 18.; sss = part > .5 ? .6 : .1;
     c *= .8 + 1.3 * smoothstep(.0, .8, vP.x);
   } else if (uSkin == 8) {
+    // u runs with the body from the bill to the rump, av from the back (0) round to the belly (1)
     if (part < .5) {
-      float n = fbm3(vec2(u * 30., v * 12.) + seed); float bel = smoothstep(.45, .75, av);
-      c = mix(uC0, uC2, bel); c = mix(c, uC1, smoothstep(.3, .52, av) * smoothstep(.62, .3, u) * smoothstep(.05, .16, u) * (uPat == 1 ? 1. : uPat == 2 ? .85 : 0.));
-      if (uPat == 1) c = mix(c, uC1, smoothstep(.22, .12, u) * smoothstep(.12, .3, av));
-      if (uPat == 0) { c = mix(c, uC3, smoothstep(.2, .1, u) * smoothstep(.5, .1, av)); c = mix(c, uC1, band(u, .15, .07, .03) * smoothstep(.3, .5, av) * .8); c *= 1. - .45 * smoothstep(.55, .7, sin(v * 26.) * .5 + .5) * smoothstep(.25, .35, u) * smoothstep(.5, .3, av); }
-      if (uPat == 3) c = mix(c, uC3, band(u, .27, .05, .04) * smoothstep(.1, .35, av) * .55);
-      if (uPat == 4) { c = mix(c, vec3(.018, .022, .03), smoothstep(.235, .2, u)); c = mix(c, vec3(.86, .86, .8), smoothstep(.07, .035, length(vec2(u - .165, (av - .47) * .34)))); c = mix(c, vec3(.74, .76, .62), band(u, .25, .014, .014) * smoothstep(.34, .2, av)); }
-      if (uPat == 5) { c = mix(c, uC1, smoothstep(.62, .7, u)); c = mix(c, vec3(.5, .52, .54), smoothstep(.26, .2, u) * smoothstep(.36, .26, av)); c = mix(c, vec3(.022, .02, .022), smoothstep(.27, .23, u) * smoothstep(.3, .4, av)); }
-      // small body feathers lie over each other in rows, and the wings shade the back where they join it
-      float sf = scales(vec2(u * 30., v * 15.), tilt); tilt *= .3 * smoothstep(.12, .3, u); c *= 1. - .07 * sf * smoothstep(.12, .3, u);
-      c *= 1. - .3 * band(av, .4, .07, .1) * smoothstep(.22, .3, u) * smoothstep(.62, .5, u);
-      c *= .84 + .3 * n; gloss = .05; if (uPat == 2) { gloss = .3; pw = 16.; }
-    } else if (part > 3.5 && part < 4.5) { c = vec3(.012); gloss = 1.2; pw = 50.; }
-    else if (part > 5.5 && part < 6.5) { c = uPat == 0 ? vec3(.32, .26, .2) : vec3(.2, .16, .12); gloss = .3; }
-    else {
-      // flight feathers: coverts near the leading edge, then secondaries and primaries with their own edges; the trailing edge is cut into feather tips
-      bool tl = part < 3.5; float s = tl ? v : u, ch = tl ? u : v;
-      float cnt = tl ? 11. : 21., f = fract(s * cnt - ch * (tl ? 0. : .8)), id = floor(s * cnt - ch * (tl ? 0. : .8));
-      float edge = smoothstep(.0, .16, f) * smoothstep(1., .93, f), shaft = band(f, .5, .02, .05);
-      float covert = tl ? 0. : smoothstep(.46, .36, ch + .03 * sin(s * 60.)), cov2 = tl ? 0. : smoothstep(.26, .18, ch + .025 * sin(s * 80.));
-      c = mix(uC3 * (.82 + .3 * hash11(id + 3.)), uC0, covert * .75); c = mix(c, c * .62, (1. - edge) * (1. - covert)); c *= 1. + .22 * shaft * (1. - covert);
-      if (uPat == 0) { c = mix(c, uC2 * .9, band(ch, .42, .025, .02) * .7 * step(.5, part - 3.)); c = mix(c, uC1 * 1.1, (1. - edge) * (1. - covert) * .5); }
-      if (uPat == 3) { c = mix(c, uC0 * .45, tl ? 0. : (band(ch, .55, .05, .02) + band(ch, .8, .06, .03)) * smoothstep(.75, .5, s)); if (tl) c = mix(c, uC2, smoothstep(.75, .85, ch)); }
-      if (uPat == 2 && tl) c = mix(c, uC2, band(ch, .6, .07, .03) * .6);
-      c = mix(c, c * 1.12, cov2);
-      if (!tl) {
-        c *= mix(1., .5, smoothstep(.3, .95, s) * (1. - covert)); c *= 1. - .38 * band(ch, .44, .03, .05) * (1. - covert);   // dark primaries, and the step where the coverts end
-        if (uPat == 0) { c = mix(c, uC2, max(band(ch, .25, .022, .02), band(ch, .42, .02, .02)) * smoothstep(.8, .5, s) * .85); c = mix(c, uC1 * 1.1, covert * (1. - edge) * .7); }
-        if (uPat == 4) c = mix(c, vec3(.84, .86, .82), band(ch, .4, .035, .02) * smoothstep(.75, .55, s));
-        if (uPat == 5) c = mix(c, vec3(.9, .89, .84), smoothstep(.13, .1, length(vec2((s - .24) * .8, ch - .6))));
-      } else {
-        if (uPat == 4) c = mix(c, vec3(.84, .86, .84), smoothstep(.7, .82, abs(v * 2. - 1.)));
-        if (uPat == 5) c = mix(uC1 * (.8 + .3 * edge), vec3(.05, .035, .03), smoothstep(.17, .1, abs(v - .5)));
-        if (uPat == 0) c *= .8;
+      float n = fbm3(vec2(u * 22., v * 9.) + seed), fine = fbm3(vec2(u * 34., v * 70.) + seed * 3.);
+      float bx = vP.x, bel = smoothstep(.5, .74, av + .05 * (n - .5));
+      c = mix(uC0, uC2, bel);
+      if (uPat == 0) {        // sparrow: grey crown between chestnut, dark streaks on the mantle, plain grey-brown rump, black bib
+        c = mix(c, vec3(.3, .27, .24), smoothstep(.02, -.06, bx) * (1. - bel) * .8);
+        float st = smoothstep(-.1, .9, sin(av * 30. + 1.6 * (n - .5)) * (.75 + .25 * sin(bx * 90. + av * 40.)));
+        c = mix(c, uC1, st * smoothstep(-.03, .05, bx) * smoothstep(.27, .21, bx) * (1. - bel) * .85);
+        float hd = smoothstep(.27, .31, bx); c = mix(c, mix(vec3(.3, .28, .26), vec3(.3, .13, .06), smoothstep(.14, .22, av)), hd * (1. - bel)); c = mix(c, vec3(.6, .56, .5), hd * smoothstep(.36, .42, av) * (1. - bel));
+        c = mix(c, vec3(.03, .025, .02), smoothstep(.36, .4, bx) * smoothstep(.3, .36, av)); c = mix(c, vec3(.03, .025, .02), smoothstep(.27, .3, bx) * smoothstep(.72, .8, av));
       }
-      float tip = tl ? .96 - .06 * abs(f - .5) * 2. : .965 - .1 * abs(f - .5) * 2. * smoothstep(.2, .9, s); a = smoothstep(tip + .02, tip - .02, ch); gloss = uPat == 2 ? .22 : .04; sss = .25;
+      if (uPat == 2) {        // swallow: blue-black gloss, rust throat and forehead
+        c = mix(uC0, uC2, smoothstep(.55, .68, av)); c = mix(c, uC1, smoothstep(.3, .34, bx) * smoothstep(.52, .6, av)); c = mix(c, uC1, smoothstep(.43, .44, bx) * .8); c = mix(c, uC0, band(bx, .27, .025, .015) * smoothstep(.5, .6, av));
+      }
+      if (uPat == 3) {        // pigeon: dark head, a neck that turns green and purple, pale rump
+        float neck = band(bx, .27, .045, .03); vec3 shot = mix(vec3(.12, .3, .22), vec3(.34, .16, .32), smoothstep(-.35, .35, N.x + .5 * (n - .5)));
+        c = mix(c, vec3(.2, .22, .26), smoothstep(.27, .33, bx)); c = mix(c, shot, neck * .8); c = mix(c, vec3(.66, .68, .7), smoothstep(.0, -.05, bx) * smoothstep(-.17, -.12, bx) * (1. - bel) * .75);
+      }
+      if (uPat == 4) {        // great tit: black cap, white cheek, yellow nape spot, moss back, blue-grey rump, black line down the belly
+        c = mix(c, vec3(.24, .29, .33), smoothstep(.0, -.08, bx) * (1. - bel)); c = mix(c, vec3(.022, .024, .03), smoothstep(.285, .31, bx)); c = mix(c, vec3(.82, .82, .76), smoothstep(.056, .04, length(vec2((bx - .335) * .8, (av - .46) * .22))));
+        c = mix(c, vec3(.56, .58, .34), band(bx, .278, .012, .02) * smoothstep(.22, .06, av) * .8); c = mix(c, vec3(.03), smoothstep(.93, .97, av));
+      }
+      if (uPat == 5) {        // redstart: silver-grey crown, black face and mantle, fiery rump and belly
+        c = mix(c, uC1, smoothstep(-.03, -.08, bx)); c = mix(c, vec3(.3, .305, .3), smoothstep(.22, .32, bx + .04 * (n - .5)) * smoothstep(.42, .32, av)); c = mix(c, vec3(.022, .02, .02), smoothstep(.27, .31, bx) * smoothstep(.32, .4, av)); c = mix(c, vec3(.022, .02, .02), smoothstep(.405, .425, bx));
+      }
+      // a coat of small overlapping feathers, fluffier toward the breast; finest on the head
+      float sf = scales(vec2(u * 26., v * 13.), tilt); float coat = smoothstep(.2, .36, u); tilt *= .28 * coat;
+      c *= 1. - .07 * sf * coat; c *= .7 + .36 * n + .36 * fine;
+      c *= 1. - .35 * band(av, .42, .08, .12) * smoothstep(.24, .32, u) * smoothstep(.8, .6, u);
+      gloss = .04; if (uPat == 2) { gloss = .16 * (1. - bel); pw = 9.; c *= .84 + .3 * smoothstep(.35, .7, fine); } if (uPat == 3) { gloss = .12; pw = 12.; } sss = .3;
+    } else if (part > 3.5 && part < 4.5) { c = vec3(.012); gloss = 1.2; pw = 50.; }
+    else if (part > 5.5 && part < 6.5) { c = uPat == 0 ? vec3(.2, .16, .12) : uPat == 3 ? vec3(.22, .19, .18) : vec3(.05, .045, .04); gloss = .3; }
+    else {
+      bool tl = part < 3.5; float s = vK.z, id = vK.w, g = clamp((s - .5) * 2., 0., 1.);
+      if (id > .5) {          // one flight feather: shaft, slanting barbs, a paler worn rim, shaded where the next one lies over it
+        float barb = .5 + .5 * sin((u * 46. - av * 9.) * 3.), rim = smoothstep(.62, .92, av), r = hash11(id * 3.7 + seed);
+        c = uC3 * (.86 + .22 * r);
+        if (!tl && uPat != 2) c = mix(c, c * .55, smoothstep(.4, 1., u) * g);          // primaries darken to the tip
+        vec3 edge = uPat == 0 ? vec3(.46, .3, .17) : uPat == 4 ? vec3(.38, .47, .55) : uPat == 3 ? vec3(.42, .45, .5) : uPat == 5 ? vec3(.36, .29, .23) : vec3(.17, .17, .19);
+        c = mix(c, edge, rim * (tl ? .5 : .75) * (1. - .55 * g * u));
+        c *= .92 + .1 * barb; c = mix(c, c * .45, smoothstep(.075, .02, av) * smoothstep(1., .8, u) * .7);
+        c *= mix(.62, 1., smoothstep(.1, .55, u)) * (1. - .28 * smoothstep(.0, -.9, v));
+        if (tl) {
+          if (uPat == 2) c = mix(c, vec3(.78, .76, .7), smoothstep(.15, .5, s) * band(u, .5 + .1 * s, .035, .04) * smoothstep(.8, .3, av) * .75);
+          if (uPat == 3) c = mix(c, vec3(.06, .065, .075), smoothstep(.72, .78, u));
+          if (uPat == 4) c = mix(mix(c, vec3(.2, .27, .35), .5), vec3(.84, .86, .84), step(.95, s) * .85);
+          if (uPat == 5) c = mix(uC1 * (.8 + .16 * barb) * (.8 + .2 * smoothstep(.0, .5, u)), vec3(.07, .04, .03), step(s, .1) * .85);
+        } else {
+          if (uPat == 3) c = mix(mix(c, uC0 * .95, (1. - step(.5, s)) * .7), vec3(.05, .055, .065), (1. - step(.5, s)) * band(u + .06 * av * av, .8, .05, .05));
+          if (uPat == 5) c = mix(c, vec3(.74, .73, .68), step(.1, s) * (1. - step(.5, s)) * band(u + .05 * av * av, .62, .07, .06) * (.55 + .45 * smoothstep(.1, .3, s)));
+          if (uPat == 4) c = mix(c, vec3(.8, .8, .72), step(s, .14) * smoothstep(.6, .9, av) * .8);
+        }
+        gloss = uPat == 2 ? .2 : .05; pw = 18.; sss = .55;
+      } else {                // the feathered arm: rows of coverts, each row lying over the next
+        float n = fbm3(vec2(s * 20., v * 9.) + seed), fine = fbm3(vec2(s * 90., v * 16.) + seed);
+        float lip = scales(vec2(v * 4.6, s * 17.), tilt);
+        c = mix(uC0, uC3, .25 + .35 * smoothstep(.45, 1., v)) * (.8 + .4 * n);
+        if (uPat == 0) { c = mix(vec3(.29, .165, .09) * (.8 + .4 * n), c, smoothstep(.35, .5, v)); c = mix(c, uC1, smoothstep(.45, .6, fine) * smoothstep(.4, .55, v) * .6); c = mix(c, vec3(.8, .74, .62), band(v, .5, .045, .03) * smoothstep(.62, .5, s) * smoothstep(.02, .1, s) * (.6 + .4 * n)); }
+        if (uPat == 2) c = uC0 * (.85 + .3 * n);
+        if (uPat == 3) { c = uC0 * (.85 + .3 * n); c = mix(c, vec3(.05, .055, .065), band(v, .8, .07, .03) * smoothstep(.55, .42, s)); }
+        if (uPat == 4) { c = mix(uC1 * 1.25 * (.8 + .4 * n), c * .7, smoothstep(.5, .7, v)); c = mix(c, vec3(.82, .83, .76), band(v, .56, .055, .03) * smoothstep(.6, .48, s)); }
+        c *= 1. - (uPat == 3 ? .06 : .18) * lip; c *= uPat == 3 ? .9 + .2 * fine : .72 + .56 * fine; tilt *= uPat == 3 ? .2 : .5; c *= .8 + .2 * smoothstep(.0, .12, s);
+        float hem = .95 - .05 * cos(s * 6.283 * 9.) + .06 * (n - .5); a = smoothstep(hem + .05, hem - .07, v);
+        gloss = uPat == 2 ? .16 : .05; pw = 10.; sss = .2;
+      }
     }
   } else if (uSkin == 9) {
     if (part > 4.5 && part < 5.5 || part > 8.5 && part < 9.5) {
