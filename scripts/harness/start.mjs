@@ -5,6 +5,7 @@
  *   principles · active task records and who owns which branch · open incidents · where to look next
  *
  *   node scripts/harness/start.mjs                  full brief (offline)
+ *   node scripts/harness/start.mjs --compact        short principles and no task list (AGENTS.md §16 already loads the full text)
  *   node scripts/harness/start.mjs --overlap a b    also list open PRs that touch the same files (needs `gh`)
  *   node scripts/harness/start.mjs --remote         also run task-state remote (needs a fetched checkout)
  *   node scripts/harness/start.mjs --principles     only the principles, as Markdown (used to refresh AGENTS.md)
@@ -132,6 +133,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const i = a.indexOf("--overlap");
     const g = installGitGuard();
     if (g) console.log(g);
-    console.log(brief({ overlap: i >= 0 ? a.slice(i + 1).filter((x) => !x.startsWith("--")) : null, remote: a.includes("--remote") }));
+    console.log(brief({ compact: a.includes("--compact"), overlap: i >= 0 ? a.slice(i + 1).filter((x) => !x.startsWith("--")) : null, remote: a.includes("--remote") }));
   }
 }

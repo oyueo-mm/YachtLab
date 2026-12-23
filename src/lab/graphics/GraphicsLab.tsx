@@ -73,13 +73,11 @@ const TABS: { id: string; label: string; el: ComponentType }[] = [{ id: "space",
 
 export default function GraphicsLab() {
   const [tab, setTab] = useState<string | null>(null); const El = useMemo(() => TABS.find((t) => t.id === tab)?.el, [tab]);
-  const crane = () => { const el = document.querySelector<HTMLElement>('[data-testid="crane-lab"]'); el?.scrollIntoView({ block: "start" }); el?.querySelector<HTMLButtonElement>('[data-look="next"]')?.click(); };
   return (
     <section className="gfxm-lab" aria-label="새 그래픽 비교" data-testid="gfxm-lab">
       <h2>새 그래픽 비교</h2>
       <div className="row chips" role="group" aria-label="비교할 그래픽">
         {TABS.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} data-gfxm={t.id} onClick={() => setTab(t.id)}>{t.label}</button>)}
-        <button type="button" data-gfxm="crane" onClick={crane}>뽑기 기계</button>
       </div>
       {El ? <Suspense fallback={null}><El /></Suspense> : null}
     </section>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FxPreview, type FxPreviewHandle } from "../../fx-preview/FxPreview";
 import { attachToTray } from "../../play/tray-attach";
 import { unlockAudio } from "../../sound";
@@ -26,9 +26,14 @@ const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...(BOARD_TEXT[b.id] ?? CELESTIAL
 // the heaven and hell boards (product and first-pass drafts) get the lab dice chips, the collection chips and the Canvas2D twin
 // NATURE-WORLD-1: the real-time 3D twin of a nature board, by the id of the board in use
 const WORLDS = new Map(LAB_WORLD_BOARDS.map((b) => [b.id.replace(/\.r3$/, ""), b]));
+// a draft ("board.heaven.r4", "board.neon.v1") is compared with the board in use that it was drawn for
+const inUse = (id: string) => { const base = id.replace(/(\.r\d+|[._]v\d+)$/, ""); return base === id ? undefined : NEXT_SCENES.find((b) => b.id === base); };
+/** What the stage shows: the board players have now, the candidate, or both under the same dice with a divider. */
+type View = "now" | "new" | "split";
 const TIER_LABEL = { "": "자동", full: "고품질", light: "가벼움" } as const;
 const PROTOTYPE_IDS = new Set([...LAB_PROTOTYPE_BOARDS.map((b) => b.id), ...LAB_PROPOSAL_BOARDS.map((b) => b.id), "board.heaven", "board.hell"]);
 import { boardGroup, GROUP_LABEL, GROUP_ORDER, matchesQuery, type BoardGroup } from "./board-groups";
+import { Fold } from "../Fold";
 import "./nextgfx.css";
 
 /**
@@ -37,7 +42,7 @@ import "./nextgfx.css";
  * can be compared under the same dice. Measurements are shown here only; the game screens never show them. Nothing is saved or sent.
  */
 type Mode = "legacy" | "next" | "split";
-const MODE_LABEL: Record<Mode, string> = { legacy: "기존 Canvas2D", next: "차세대 WebGL2", split: "나란히 비교" };
+const MODE_LABEL: Record<Mode, string> = { legacy: "기존 Canvas2D", next: "차세대 WebGL2", split: "Canvas2D와 나눠 보기" };
 const SCALES = [0.5, 0.75, 1, 1.5] as const;
 
 /** Frame intervals of the page, whatever draws them: the same yardstick for every mode. */
@@ -75,10 +80,10 @@ registerLiveCreatures((seed) => new LiveLayer(seed));
 type BenchRow = { mode: Mode; board: string; level: number; quality: string; scale: number; page: FrameStats | null; cpuMs: Snapshot["cpuMs"] | null; gpuMs: Snapshot["gpuMs"]; buffer: string };
 const ms = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? "–" : v.toFixed(v < 10 ? 2 : 1));
 
-export default function NextGfxLab() {
+export default function NextGfxLab({ start = false, group }: { start?: boolean; group?: BoardGroup }) {
   // like the crane: nothing heavy runs until the panel is started, so the other lab panels stay as light as before
-  const [open, setOpen] = useState(false);
-  return open ? <NextGfxStage /> : (
+  const [open, setOpen] = useState(start);
+  return open ? <NextGfxStage first={group} /> : (
     <section className="ngx-lab" aria-labelledby="ngx-title" data-testid="ngx-lab-idle">
       <h2 id="ngx-title">보드판 비교 <small>(연구용 · 운영 보드판은 그대로예요)</small></h2>
       <p className="ngx-hint">현재 보드판과 새 후보를 같은 주사위로 굴려 보며 비교해요.</p>
@@ -87,9 +92,9 @@ export default function NextGfxLab() {
   );
 }
 
-function NextGfxStage() {
+function NextGfxStage({ first }: { first?: BoardGroup }) {
   const caps = useMemo(() => probeCaps(), []);
-  const [boardId, setBoardId] = useState(NEXT_BOARDS[0].id);
+  const [boardId, setBoardId] = useState(() => (NEXT_BOARDS.find((b) => boardGroup(b.id) === first) ?? NEXT_BOARDS[0]).id);
   const [level, setLevel] = useState<Level>(3);
   // NATURE-CREATURES-1: the first or the second painted set of the nature boards' creatures, to compare them under the same dice
   const [cv, setCv] = useState<CreatureVariant>(creatureVariant());
@@ -104,15 +109,37 @@ function NextGfxStage() {
   const wrap = useRef<HTMLDivElement>(null);
   const preview = useRef<FxPreviewHandle>(null);
   const gfx = useRef<NextGfx | null>(null);
+  const besideGfx = useRef<NextGfx | null>(null);
   const sampler = useRef(new FrameSampler());
   const levelRef = useRef(level);
   levelRef.current = level;
-  const [world, setWorld] = useState(false);
   const [tier, setTier] = useState<keyof typeof TIER_LABEL>("");
-  const twin = WORLDS.get(boardId);
-  const board = useMemo(() => { const b = NEXT_BOARDS.find((x) => x.id === boardId) ?? NEXT_BOARDS[0]; return world && twin ? { ...b, factory: twin.factory, note: WORLD_TEXT[boardId] } : b; }, [boardId, world, twin]);
+  const twin = WORLDS.get(boardId), base = inUse(boardId);
+  const [view, setView] = useState<View>(base ? "new" : "now");
+  const compared = !!(twin || base);
+  // the real-time 3D candidate is on the stage (alone or beside the board in use)
+  const world = !!twin && view !== "now";
+  const board = useMemo(() => {
+    const b = NEXT_BOARDS.find((x) => x.id === boardId) ?? NEXT_BOARDS[0];
+    if (world && twin) return { ...b, factory: twin.factory, note: WORLD_TEXT[boardId] };
+    return base && view === "now" ? { ...b, factory: base.factory } : b;
+  }, [boardId, world, twin, base, view]);
+  const pickBoard = (id: string) => {
+    if (inUse(id)) setView((v) => (v === "now" ? "new" : v));
+    else if (base) setView("now");
+    setBoardId(id);
+  };
+  const pickView = (v: View) => {
+    setView(v);
+    if (mode !== "next" && caps.ok) setMode("next");
+    // the 3D candidates carry the third set of creatures, the game the second
+    if (twin) setCv(v === "now" ? 2 : 3);
+  };
   useEffect(() => () => { worldStats.force = ""; }, []);
   const nextOn = caps.ok && mode !== "legacy" && !error;
+  // the board in use, drawn the way the game draws it, on the left of the divider
+  const beside = view === "split" && mode === "next" ? (twin ? NEXT_BOARDS.find((b) => b.id === boardId)?.factory : base?.factory) : undefined;
+  const wiped = nextOn && (mode === "split" || !!beside);
 
   // The Canvas2D layer is the real one in "legacy" and "split"; in "next" it stays at Lv.1 (a still painting, almost free) so that the
   // measurements of the WebGL2 layer are not mixed with the cost of the layer it replaces.
@@ -122,14 +149,24 @@ function NextGfxStage() {
     const host = wrap.current?.querySelector<HTMLElement>("section.fx-preview");
     if (!host || !nextOn) return;
     const detach = attachToTray(host, (tray) => {
+      let left: NextGfx | null = null;
       try {
+        setCreatureVariant(cv);
         const g = new NextGfx({
           tray, factory: board.factory, level: levelRef.current, quality, scale, art: loadArt,
           onLost: (why) => { setError(why); },
         });
         gfx.current = g;
         g.setMeasuring(true);
-        return { dispose: () => { if (gfx.current === g) gfx.current = null; g.dispose(); } };
+        if (beside) {
+          try {
+            setCreatureVariant(2);
+            left = new NextGfx({ tray, factory: beside, level: levelRef.current, quality, scale, art: loadArt, onLost: (why) => { setError(why); } });
+            left.canvas.dataset.side = "now";
+            besideGfx.current = left;
+          } catch (e) { gfx.current = null; g.dispose(); throw e; }
+        }
+        return { dispose: () => { if (gfx.current === g) gfx.current = null; g.dispose(); if (left) { delete left.canvas.dataset.side; left.dispose(); besideGfx.current = null; } setCreatureVariant(2); } };
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
         return { dispose() {} };
@@ -137,16 +174,16 @@ function NextGfxStage() {
     });
     return detach;
     // the layer is rebuilt when the board, quality or resolution change; the level changes in place
-  }, [nextOn, board, quality, scale, cv, tier]);
+  }, [nextOn, board, beside, quality, scale, cv, tier]);
 
-  useEffect(() => { gfx.current?.setLevel(level); }, [level, nextOn, board, quality, scale, tier]);
+  useEffect(() => { gfx.current?.setLevel(level); besideGfx.current?.setLevel(level); }, [level, nextOn, board, quality, scale, tier]);
 
   // the wipe: the WebGL2 canvas shows to the right of the divider
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    el.style.setProperty("--ngx-split", mode === "split" ? `${split}%` : "0%");
-  }, [mode, split]);
+    el.style.setProperty("--ngx-split", wiped ? `${split}%` : "0%");
+  }, [wiped, split]);
 
   // the page's frame intervals + the layer's own timers, twice a second
   useEffect(() => {
@@ -155,7 +192,7 @@ function NextGfxStage() {
     const id = window.setInterval(() => { setPage(s.stats()); setSnap(gfx.current?.snapshot() ?? null); }, 500);
     return () => { s.stop(); window.clearInterval(id); };
   }, []);
-  useEffect(() => { sampler.current.reset(); gfx.current?.setMeasuring(true); }, [mode, boardId, world, tier, level, quality, scale]);
+  useEffect(() => { sampler.current.reset(); gfx.current?.setMeasuring(true); }, [mode, boardId, view, tier, level, quality, scale]);
 
   // test handle (lab only): lets the browser tests and the screenshot tool drive the board without throwing the 3D dice
   useEffect(() => {
@@ -248,6 +285,7 @@ function NextGfxStage() {
   const groups = GROUP_ORDER.map((g) => ({ g, boards: NEXT_BOARDS.filter((b) => boardGroup(b.id) === g) })).filter((x) => x.boards.length);
   const searching = query.trim() !== "";
   const shown = (b: (typeof NEXT_BOARDS)[number]) => (searching ? matchesQuery(b.name, query) : boardGroup(b.id) === group);
+  const candidate = boardGroup(boardId) === "past" ? "지난 시안" : "새 후보";
   const hasVariants = !!(twin || proto || (variantIds && variantText));
 
   return (
@@ -261,23 +299,24 @@ function NextGfxStage() {
           </div>
           <input type="search" className="ngx-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="보드판 이름 찾기" aria-label="보드판 검색" />
         </div>
+        <select className="ngx-board-select" value={boardId} aria-label="보드판 고르기" data-testid="ngx-board-select" onChange={(e) => pickBoard(e.target.value)}>
+          {groups.map(({ g, boards }) => <optgroup key={g} label={GROUP_LABEL[g]}>{boards.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</optgroup>)}
+        </select>
         {/* every board stays in the page (the browser tests and other lab threads address them by name); the groups not shown are only folded away */}
         <div className="row chips ngx-boards" role="group" aria-label="보드판">
-          {NEXT_BOARDS.map((b) => <button key={b.id} type="button" className={shown(b) ? undefined : "ngx-folded"} tabIndex={shown(b) ? undefined : -1} aria-pressed={b.id === boardId} onClick={() => setBoardId(b.id)}>{b.name}</button>)}
+          {NEXT_BOARDS.map((b) => <button key={b.id} type="button" className={shown(b) ? undefined : "ngx-folded"} tabIndex={shown(b) ? undefined : -1} aria-pressed={b.id === boardId} onClick={() => pickBoard(b.id)}>{b.name}</button>)}
           {searching && !NEXT_BOARDS.some(shown) && <span className="ngx-hint">찾는 보드판이 없어요</span>}
         </div>
       </div>
 
       <div className="ngx-controls ngx-main">
-        {twin && (
-          <div className="row chips" role="group" aria-label="배경 비교" data-testid="ngx-world">
-            <button type="button" aria-pressed={!world} data-testid="ngx-world-now" onClick={() => setWorld(false)}>현재 배경</button>
-            <button type="button" aria-pressed={world} data-testid="ngx-world-new" onClick={() => { setWorld(true); setCreatureVariant(3); setCv(3); }}>새 3D 배경</button>
+        {compared && (
+          <div className="row chips" role="group" aria-label="비교" data-testid="ngx-world">
+            <button type="button" aria-pressed={view === "now"} data-testid="ngx-world-now" onClick={() => pickView("now")}>현재</button>
+            <button type="button" aria-pressed={view === "new"} data-testid="ngx-world-new" onClick={() => pickView("new")}>{candidate}</button>
+            <button type="button" aria-pressed={view === "split"} data-testid="ngx-world-split" disabled={!caps.ok} onClick={() => pickView("split")}>나란히 비교</button>
           </div>
         )}
-        <div className="row chips" role="group" aria-label="보기">
-          {(Object.keys(MODE_LABEL) as Mode[]).map((m) => <button key={m} type="button" aria-pressed={mode === m} disabled={m !== "legacy" && !caps.ok} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>)}
-        </div>
         <div className="row chips" role="group" aria-label="단계">
           {([1, 2, 3] as const).map((l) => <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)}>Lv.{l}</button>)}
         </div>
@@ -288,15 +327,15 @@ function NextGfxStage() {
 
       <div className="ngx-stage" ref={wrap} data-mode={nextOn ? mode : "legacy"} data-board={boardId} data-testid="ngx-stage">
         <FxPreview ref={preview} legacyBoard diceLook={proto && protoDice >= 0 ? { ...PROTO_DICE[protoDice].look, fxLevel: level } : null} board={boardId} boardLevel={legacyLevel} autoRoll={false} className="ngx-board" label={`${board.name} 보드판`} />
-        {nextOn && mode === "split" && (
+        {wiped && (
           <div className="ngx-wipe" style={{ left: `${split}%` }} data-testid="ngx-wipe">
             <div
               className="ngx-grip" role="slider" tabIndex={0} aria-label="비교 경계" aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(split)}
               onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); dragWipe(e); }}
               onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) dragWipe(e); }}
               onKeyDown={(e) => { const d = e.key === "ArrowLeft" ? -5 : e.key === "ArrowRight" ? 5 : 0; if (d) { e.preventDefault(); setSplit((v) => Math.min(95, Math.max(5, v + d))); } }}
-            ><i aria-hidden="true">⇆</i></div>
-            <span className="ngx-tag ngx-tag-l">기존</span><span className="ngx-tag ngx-tag-r">차세대</span>
+            ><i aria-hidden="true">‹ ›</i></div>
+            <span className="ngx-tag ngx-tag-l">{beside ? "현재" : "Canvas2D"}</span><span className="ngx-tag ngx-tag-r">{beside ? candidate : "WebGL2"}</span>
           </div>
         )}
       </div>
@@ -319,7 +358,7 @@ function NextGfxStage() {
             </>
           )}
           <div className="row chips" role="group" aria-label="생물 시안">
-            {([1, 2, 3] as const).map((v) => <button key={v} type="button" aria-pressed={cv === v} onClick={() => { setCreatureVariant(v); setCv(v); }}>생물 {v}차 시안</button>)}
+            {([1, 2, 3] as const).map((v) => <button key={v} type="button" aria-pressed={cv === v} onClick={() => setCv(v)}>생물 {v}차 시안</button>)}
           </div>
         </div>
       {proto && (
@@ -349,6 +388,9 @@ function NextGfxStage() {
 
       <Fold title="그래픽 설정·성능" hint="품질, 해상도, 측정 지표" testid="ngx-fold-advanced">
         <div className="ngx-controls">
+          <div className="row chips" role="group" aria-label="그리는 엔진">
+            {(Object.keys(MODE_LABEL) as Mode[]).map((m) => <button key={m} type="button" aria-pressed={mode === m} disabled={m !== "legacy" && !caps.ok} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>)}
+          </div>
           <div className="row chips" role="group" aria-label="그래픽 품질">
             {(Object.keys(QUALITY) as QualityName[]).map((q) => <button key={q} type="button" aria-pressed={quality === q} onClick={() => setQuality(q)}>품질 {QUALITY_LABEL[q]}</button>)}
           </div>
@@ -387,18 +429,5 @@ function NextGfxStage() {
       </div>
       </Fold>
     </section>
-  );
-}
-
-/** A section the lab folds away by default. The body stays in the page (only folded visually and made inert), so its controls keep their state and the lab's browser tests still reach them. */
-function Fold({ title, hint, defaultOpen = false, testid, children }: { title: string; hint?: string; defaultOpen?: boolean; testid: string; children: ReactNode }) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <div className="ngx-fold" data-open={open} data-testid={testid}>
-      <button type="button" className="ngx-fold-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <span>{title}</span>{hint && <small>{hint}</small>}<i aria-hidden="true">{open ? "▴" : "▾"}</i>
-      </button>
-      <div className="ngx-fold-body" {...(open ? {} : { inert: true })}>{children}</div>
-    </div>
   );
 }
