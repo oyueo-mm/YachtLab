@@ -178,3 +178,44 @@ fullOnly("10연 C: 캡슐을 하나 눌러 열면 그 상품만 단독 공개되
   await expect(host).toHaveAttribute("data-opened", "10", { timeout: 90000 });
   await expect(page.locator(".crane-sum")).toContainText("NEW");
 });
+
+test("새 그래픽 비교: 주사위와 이모티콘의 현재·후보가 나란히 뜨고 넘치지 않는다", async ({ page }) => {
+  const lab = page.getByTestId("gfxm-lab");
+  await expect(lab.locator("canvas")).toHaveCount(0); // nothing loads before a press
+  await tap(lab.getByRole("button", { name: "주사위" }));
+  await expect(lab.locator("[data-ready]")).toBeVisible({ timeout: 90000 });
+  await tap(lab.getByRole("button", { name: "이모티콘" }));
+  await expect(lab.getByTestId("gfxm-emotes").locator("figure")).toHaveCount(2);
+  await tap(lab.getByRole("button", { name: "프로필 장식" }));
+  await expect(lab.getByTestId("gfxm-medals").locator("figure")).toHaveCount(8);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|shop/.test(u))).toEqual([]);
+});
+
+test("입체 공간: 실제 주사위 아래에 그려지고 품질·단계·현재 보드판을 오가도 오류가 없다", async ({ page }) => {
+  const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e)));
+  const lab = page.getByTestId("gfxm-lab"), state = () => page.evaluate(() => { const s = (window as unknown as { __yachtlabSpace?: { state: { frames: number; calls: number; loadMs: number; step: number } } }).__yachtlabSpace?.state; return s ? { ...s } : null; });
+  await tap(lab.getByRole("button", { name: "입체 공간" }));
+  await expect(lab.getByTestId("space-stage").locator(".nextgfx-canvas")).toBeVisible({ timeout: 60000 });
+  // one live 3D stage at a time: with the machine still drawing, this one stood still for 10 s and more on a software renderer
+  const machine = () => page.evaluate(() => { const c = (window as unknown as { __crane: { paused: boolean; state: { frames: number } } }).__crane; return { paused: c.paused, frames: c.state.frames }; });
+  await expect.poll(async () => (await machine()).paused).toBe(true);
+  const held = (await machine()).frames;
+  await tap(lab.locator('[data-tier="low"]')); // software rendering: the cheapest step is enough to prove the path
+  await expect.poll(async () => { const s = await state(); return s?.step === 4 ? s.calls : 0; }, { timeout: 60000 }).toBeGreaterThan(5); // the low step's own frames
+  await tap(lab.locator('[data-level="1"]'));
+  await page.waitForTimeout(600);
+  const a = (await state())!.frames; await page.waitForTimeout(700);
+  expect((await state())!.frames).toBe(a); // Lv.1 is a still space: no frame is drawn
+  await tap(lab.locator('[data-level="3"]'));
+  await expect.poll(async () => (await state())!.frames, { timeout: 20000 }).toBeGreaterThan(a);
+  await tap(lab.locator('[data-roll]'));
+  await tap(lab.locator('[data-testid="space-lab"] [data-look="current"]'));
+  await tap(lab.locator('[data-testid="space-lab"] [data-look="next"]'));
+  await expect(lab.getByTestId("space-stage").locator(".nextgfx-canvas")).toBeVisible({ timeout: 60000 });
+  expect((await machine()).frames).toBe(held);
+  await tap(lab.getByRole("button", { name: "주사위", exact: true }));
+  await expect.poll(async () => (await machine()).paused).toBe(false); // the machine carries on once the space is closed
+  expect(errors).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

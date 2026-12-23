@@ -1,0 +1,80 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NATURE-WORLD-1",
+  "goal": "심해·숲·초원·꽃밭 배경을 실시간 3D 공간으로 만들고 연구실에서 현재 배경과 비교(운영 유지)",
+  "cycle": "NEXT-UX",
+  "track": "ART",
+  "status": "done",
+  "thread": "보드판 생물 품질 올리기",
+  "branch": "claude/project-thread-7nn5gy",
+  "prs": [
+    847
+  ],
+  "head": null,
+  "last_success_step": "PR #847 병합(12-23 04:46Z, 48d68cc8)",
+  "tests": [
+    {
+      "name": "vitest 전체 2분할(3370 통과, 1건은 부하 중 실패 뒤 단독 재실행 83/83 통과)",
+      "result": "pass"
+    },
+    {
+      "name": "tsc -b",
+      "result": "pass"
+    },
+    {
+      "name": "연구실 브라우저 시험(새 배경, 생물 3차, desktop)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "NATURE-CREATURES-3"
+  ],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "그림 배경 대신 코드로 만든 3D 식물, 고품질·가벼움 두 방식",
+      "why": "OWNER 12-23 실시간 3D 지시, 저사양 자동 조절",
+      "ref": "D-1701"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 인프라·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [],
+  "delivery": {
+    "priority": "P2",
+    "risk": "medium",
+    "verification": {
+      "scope": "4개 장면 렌더·자동 전환·성능 예산·운영 번들 불변",
+      "status": "passed",
+      "sha": "dc39ab652544f1a0e72d4a4e61b6c5b6e533ef03"
+    },
+    "merge": {
+      "state": "merged"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "pending",
+      "live_check": "not_run"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "main 48d68cc8. OWNER 선택과 실기기 측정은 NATURE-WORLD-2 기록에서 이어감"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "unverifiable",
+    "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-23T04:05:00Z"
+}

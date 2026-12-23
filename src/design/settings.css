@@ -1,6 +1,6 @@
 /* DESIGN-REVIEW-1 candidate B, settings: six groups, one at a time. A list at the side on a wide screen, six signs along the top on a phone. */
 [data-design~="settings"] .ui-sheet.settings-next { width: min(760px, calc(100vw - 32px)); max-width: none; border: 0; border-radius: 22px; }
-[data-design~="settings"] .settings-next .ui-sheet-body { display: flex; flex-direction: column; height: min(560px, calc(100dvh - 48px)); max-height: none; padding: 0; overflow: hidden; }
+[data-design~="settings"] .settings-next .ui-sheet-body { display: flex; flex-direction: column; height: min(440px, calc(100dvh - 48px)); max-height: none; padding: 0; overflow: hidden; }
 [data-design~="settings"] .settings-next .ui-sheet-head { position: static; flex: none; margin: 0; padding: 16px 16px 12px 24px; border: 0; }
 [data-design~="settings"] .settings-next .ui-sheet-head h2 { font-size: 21px; font-weight: 800; }
 [data-design~="settings"] .st-groups { flex: 1; min-height: 0; display: grid; grid-template-columns: 188px minmax(0, 1fr); grid-template-rows: repeat(6, auto) 1fr; align-items: start; gap: 2px 20px; padding: 0 0 0 12px; }
@@ -30,7 +30,7 @@
 [data-design~="settings"] .settings-next :is(.st-tab, .st-languages button, .st-links button, .st-act):focus-visible { outline: 3px solid #d3302c; outline-offset: 2px; }
 @media (max-width: 640px) {
   [data-design~="settings"] .ui-sheet.settings-next { width: 100vw; border-radius: 22px 22px 0 0; }
-  [data-design~="settings"] .settings-next .ui-sheet-body { height: min(560px, calc(100dvh - 40px)); }
+  [data-design~="settings"] .settings-next .ui-sheet-body { height: min(500px, calc(100dvh - 40px)); }
   [data-design~="settings"] .st-groups { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); gap: 10px 2px; padding: 0 10px; }
   [data-design~="settings"] .st-tab { grid-column: auto; grid-row: 1; flex-direction: column; justify-content: center; gap: 5px; min-height: 62px; padding: 0 2px; font-size: 12.5px; text-align: center; }
   [data-design~="settings"] .st-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

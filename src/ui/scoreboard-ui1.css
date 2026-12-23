@@ -205,3 +205,6 @@
 .mobile-score-scroll .ui1-sheet.ui1-sheet.ui1-sheet.ui1-sheet { border: 1px solid var(--line); border-radius: 12px; }
 /* 1인 플레이: the summary row above the board already names the sheet; keep the 12 rows on one laptop screen */
 .ui1-sheet.ui1-sheet.ui1-sheet.ui1-sheet[data-players="1"] .score-title { display: none; }
+
+/* default seat name "플레이어 N": the short "P N" is for the phone sheet only (portrait.css, landscape-sheet.css) */
+.col-name .nm-short { display: none; }

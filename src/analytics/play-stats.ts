@@ -42,6 +42,8 @@ type State = {
   lastFlush: number;
   /** GROWTH-ANALYTICS-1: this browser already counted its first game (a flag, no date). */
   played?: boolean;
+  /** This browser already counted its first finished game (a flag, no date). */
+  finishedFirst?: boolean;
 };
 const empty = (): State => ({ enabled: false, first: null, lastVisit: null, pending: {}, inflight: null, inflightAt: 0, lastFlush: 0 });
 
@@ -55,7 +57,7 @@ function read(): State {
       for (const [k, v] of Object.entries(counts)) if (validKey(k) && Number.isInteger(v) && v > 0) (pending[day] ??= {})[k] = Math.min(v, keyCap(k));
     }
     const inflight = raw.inflight ? sanitizeBatch(raw.inflight, Date.now()) : null;
-    return { enabled: raw.enabled === true, first: typeof raw.first === "string" ? raw.first : null, lastVisit: typeof raw.lastVisit === "string" ? raw.lastVisit : null, pending, inflight, inflightAt: Number(raw.inflightAt) || 0, lastFlush: Number(raw.lastFlush) || 0, played: raw.played === true };
+    return { enabled: raw.enabled === true, first: typeof raw.first === "string" ? raw.first : null, lastVisit: typeof raw.lastVisit === "string" ? raw.lastVisit : null, pending, inflight, inflightAt: Number(raw.inflightAt) || 0, lastFlush: Number(raw.lastFlush) || 0, played: raw.played === true, finishedFirst: raw.finishedFirst === true };
   } catch {
     return empty();
   }
@@ -153,6 +155,12 @@ export function trackAbandon(p: PlayInfo, now = Date.now()) {
 export function trackFinish(p: PlayInfo & { outcome: (typeof STAT_OUTCOMES)[number]; startedAt: number; cards: Card[]; scores: number[]; rolls?: number }, now = Date.now()) {
   const s = read();
   if (!active(s)) return;
+  if (!s.finishedFirst) {
+    // first finished game of this browser (device boolean only): first-game completion = game.first.finish ÷ game.first
+    s.finishedFirst = true;
+    write(s);
+    count(statKey("feature", "game.first.finish", who()), 1, now);
+  }
   count(statKey("game.finish", p.mode, playersBucket(p.players), aiDim(p.ai), p.outcome, who()), 1, now);
   count(statKey("game.duration", p.mode, durationBucket(Math.max(0, now - p.startedAt))), 1, now);
   for (const sc of p.scores) count(statKey("score", p.mode, scoreBucket(sc)), 1, now);

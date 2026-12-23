@@ -121,11 +121,12 @@ export function Stats({ ctx, section }: { ctx: Ctx; section: Section }) {
           {!first && <Callout tone="info" title="이 기간에는 집계된 기록이 없어요">집계 시작 전이거나 활동이 없던 기간이라 0으로 그리지 않고 빗금(집계 전)으로 표시해요.</Callout>}
           {data.quality && data.quality.utcDays > 0 && <Callout tone="warn" title="일부 날짜는 이전 UTC 일 기준이에요">{`${data.hourlySince ?? "시간 단위 집계"} 이전 ${data.quality.utcDays}일은 예전 방식(UTC 0시 기준 하루, 최대 10분 메모리 보관)으로 저장돼 있어 KST로 나눌 수 없어요. 같은 날짜 칸에 그대로 보여 주고, 이전 기간 비교에서는 빼요. 이 날짜들은 유실된 집계가 있을 수 있어요.`}</Callout>}
           <AudienceBar value={audience} onChange={setAudience} />
+          {audience !== "guest" && body[section](data)}
           {(section === "matches" || section === "economy" || audience === "guest") && (
             <AudiencePanel ctx={ctx} audience={audience} query={rangeQuery(range)}
               stats={{ members: data.members ? { ...data.members.current } : null, economy: { coins: data.economy.issued.coins, gems: data.economy.issued.gems, guestCoins: data.economy.issued.guestCoins ?? null, guestGems: data.economy.issued.guestGems ?? null, guestMerges: data.economy.issued.guestMerges ?? null, offlineCoins: data.economy.issued.offlineCoins ?? null } }} />
           )}
-          {audience === "guest" ? <Callout tone="info" title="이 화면의 서버 기록은 회원 계정 기준이에요">경기·매칭·상점·퀘스트 통계는 로그인 회원의 서버 기록이라 비로그인 구분이 없어요. 비로그인 이용은 위 요약과 ‘이용 행동’(기기 보고)에서 볼 수 있어요.</Callout> : body[section](data)}
+          {audience === "guest" && <Callout tone="info" title="이 화면의 서버 기록은 회원 계정 기준이에요">경기·매칭·상점·퀘스트 통계는 로그인 회원의 서버 기록이라 비로그인 구분이 없어요. 비로그인 이용은 위 요약과 ‘이용 행동’(기기 보고)에서 볼 수 있어요.</Callout>}
           <p className="ui-muted">
             날짜는 KST(UTC+9) 하루 기준이에요({basis}). 집계 시작 전 날짜는 0이 아니라 "집계 전"(빗금)으로, 기록이 없던 날은 실제 0으로 표시해요.
             비율과 분위수는 표본 {MIN_N}건 미만이면 "표본 부족"으로 표시해요. 이전 기간 비교({data.previous ? `${data.previous.from} ~ ${data.previous.to}` : "직전 같은 길이"})는 두 기간 모두 KST 정확 집계일 때만 보여요.
