@@ -1,4 +1,5 @@
 import { categories, type Card, type Category } from "../engine";
+import { categories13 } from "../rules/yahtzee13";
 
 /**
  * YachtLab Online v0.1 — wire protocol shared by the authoritative server engine and future clients.
@@ -31,6 +32,7 @@ export type OnlineAction =
   | { type: "leave" }
   | { type: "start" }
   | { type: "roll"; keep: number[] }
+  /** With `rules: "yahtzee13"` the category is a `Category13` value (typed as Category until the 13-category client lands). */
   | { type: "score"; category: Category }
   | { type: "resign" }
   | { type: "claimTimeout" }
@@ -67,7 +69,7 @@ export type CommandRef = { playerId: string; commandId: string };
 type EventBase = { seq: number; at: number; by?: CommandRef };
 export type OnlineEvent = EventBase &
   (
-    | { type: "matchCreated"; matchId: string; seats: number; turnTimeoutMs: number | null; protocol: number; mode?: "simultaneous" }
+    | { type: "matchCreated"; matchId: string; seats: number; turnTimeoutMs: number | null; protocol: number; mode?: "simultaneous"; rules?: "yahtzee13" }
     | { type: "playerJoined"; playerId: string; name: string; seat: number }
     | { type: "playerLeft"; playerId: string }
     | { type: "matchStarted"; order: string[] }
@@ -109,6 +111,8 @@ export type OnlineMatchState = {
   log: OnlineEvent[];
   /** "turns" when absent. */
   mode?: MatchMode;
+  /** 12-category Yacht Dice when absent; "yahtzee13": the separate 13-category rules (src/rules/yahtzee13.ts). Written to the log only for 13. */
+  rules?: "yahtzee13";
   /** Simultaneous mode: current round, its deadline, each active player's turn until they score. */
   round?: number;
   roundDeadline?: number | null;
@@ -136,6 +140,8 @@ export type OnlineErrorCode =
   | "NO_ROLLS_LEFT"
   | "INVALID_KEEP"
   | "CATEGORY_TAKEN"
+  /** 13-category rules: the joker rule does not allow this open category for these dice. */
+  | "CATEGORY_NOT_ALLOWED"
   | "TIMEOUT_NOT_REACHED"
   | "NO_DEADLINE";
 
@@ -170,6 +176,8 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
 export function parseCommand(
   raw: unknown,
   authenticatedPlayerId: string,
+  /** Rule set of the match the command is for: the 12-category rules unless "yahtzee13". */
+  rules?: "yahtzee13",
 ): { ok: true; command: CommandEnvelope } | { ok: false; error: OnlineError } {
   if (!isValidId(authenticatedPlayerId)) return invalid("잘못된 플레이어 식별자입니다.");
   if (!isRecord(raw)) return invalid("명령은 객체여야 합니다.");
@@ -199,7 +207,8 @@ export function parseCommand(
       break;
     }
     case "score":
-      if (typeof action.category !== "string" || !(categories as readonly string[]).includes(action.category))
+      // The engine rejects a category that is not one of the match's own rules (12 or 13 categories).
+      if (typeof action.category !== "string" || !((rules === "yahtzee13" ? categories13 : categories) as readonly string[]).includes(action.category))
         return invalid("알 수 없는 점수 칸입니다.");
       parsed = { type: "score", category: action.category as Category };
       break;

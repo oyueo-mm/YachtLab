@@ -1,0 +1,40 @@
+/* The lead over the match: red above the even line, blue below it, names on their own side. */
+.lead-chart { --ahead: #d3302c; --behind: #3a6fc0; margin: 0; padding: 12px 16px 14px; border-radius: 20px; background: #f6f4f2; text-align: left; }
+.lead-chart figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: #6d6661; font-size: 13px; font-weight: 600; }
+.lead-chart output b { display: inline-block; min-width: 2.4em; color: var(--ink); font-size: 16px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.lead-plot { position: relative; height: 104px; margin-top: 8px; touch-action: pan-y; cursor: crosshair; }
+.lead-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.lead-plot polygon { opacity: .2; }
+.lead-plot polyline { fill: none; stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.lead-plot g.ahead { fill: var(--ahead); stroke: var(--ahead); }
+.lead-plot g.behind { fill: var(--behind); stroke: var(--behind); }
+.lead-plot polygon { stroke: none; }
+.lead-plot .even { stroke: #171010; stroke-opacity: .28; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.lead-plot > i { position: absolute; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; box-shadow: 0 0 0 2px #f6f4f2; pointer-events: none; }
+.lead-plot > i.ahead { background: var(--ahead); }
+.lead-plot > i.behind { background: var(--behind); }
+.lead-plot > span { position: absolute; left: 0; max-width: 46%; overflow: hidden; padding: 0 4px; border-radius: 4px; background: #f6f4f2cc; color: var(--ink); font-size: 12px; font-weight: 650; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.lead-plot > span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; }
+.lead-plot > span.ahead { top: 0; }
+.lead-plot > span.ahead::before { background: var(--ahead); }
+.lead-plot > span.behind { bottom: 0; }
+.lead-plot > span.behind::before { background: var(--behind); }
+@media (orientation: landscape) and (max-height: 520px) { .lead-chart { padding: 8px 12px 10px; border-radius: 16px; } .lead-plot { height: 64px; margin-top: 4px; } }
+
+/* Three players and more: a line each, named at its end. */
+.lead-chart [data-tone="0"] { --tone: #c62a26; }
+.lead-chart [data-tone="1"] { --tone: #2f5fc0; --dash: 9 4; }
+.lead-chart [data-tone="2"] { --tone: #c08a00; --dash: 2 4; }
+.lead-chart [data-tone="3"] { --tone: #0a8f9d; --dash: 11 4 2 4; }
+.gap-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(104px, 34%, 168px); gap: 12px; margin-top: 8px; }
+.gaps .lead-plot { height: 128px; margin: 0; }
+.gaps .lead-plot polyline { stroke: var(--tone, #6d6661); stroke-width: 2; stroke-dasharray: var(--dash, none); }
+.gaps .lead-plot polyline[data-tone="0"] { stroke-width: 3.5; }
+.gaps .lead-plot > i { background: var(--tone, #6d6661); }
+.gap-names { position: relative; }
+.gap-names span { position: absolute; inset-inline: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.4; transform: translateY(-50%); }
+.gap-names span::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--tone, #6d6661); }
+.gap-names em { min-width: 0; overflow: hidden; color: var(--ink); font-style: normal; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.gap-names span[data-tone="0"] em { font-weight: 800; }
+.gap-names b { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+@media (orientation: landscape) and (max-height: 520px) { .gaps .lead-plot { height: 84px; margin: 0; } .gap-body { margin-top: 4px; } .gap-names span { font-size: 12px; line-height: 15px; } }

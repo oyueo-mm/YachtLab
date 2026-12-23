@@ -67,9 +67,9 @@ const TAB = (() => {
   }
 })();
 const DAY = 86_400_000;
-const DUPLICATE_TEXT = tr("이 경기의 티켓은 이미 다른 경기에 쓰였어요. 이번 경기는 보상 없이 기록만 저장됐어요.");
+const duplicateText = () => tr("이 경기의 티켓은 이미 다른 경기에 쓰였어요. 이번 경기는 보상 없이 기록만 저장됐어요.");
 /** D-602 (verification L-2): the server already counted this very game (a retried or raced send) — not a lost reward. */
-const ALREADY_TEXT = tr("이미 반영된 경기예요. 경기 기록은 저장됐어요.");
+const alreadyText = () => tr("이미 반영된 경기예요. 경기 기록은 저장됐어요.");
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -268,7 +268,7 @@ const RELEASE_BATCH = 20;
 /** Queue a finished game played on `ticket` and try to send it now. */
 export async function submitOfflineGame(server: string | null, ticket: HeldTicket, game: { mode: OfflineMode; players: number; seat?: number; difficulty?: number; actions: readonly Action[] }): Promise<OfflineOutcome> {
   // C-3: the same ticket finished twice (two tabs): only the first game can be paid, never show its reward again
-  if (read<string[]>(TAKEN, []).includes(ticket.id)) return { status: "rejected", message: DUPLICATE_TEXT };
+  if (read<string[]>(TAKEN, []).includes(ticket.id)) return { status: "rejected", message: duplicateText() };
   const claims = read<Record<string, Claim>>(CLAIMS, {});
   delete claims[ticket.id];
   write(CLAIMS, claims);
@@ -315,13 +315,13 @@ export function flushOffline(server: string | null): Promise<void> {
         const coins = grants.reduce((a, g) => a + (g.coins ?? 0), 0), gems = grants.reduce((a, g) => a + (g.gems ?? 0), 0);
         const reason = (r.data as { reason?: string }).reason;
         // D-602: a ticket the wallet already counted ("duplicate") is not a capped day
-        drop(reason === "duplicate" && !coins && !gems ? { status: "rejected", message: ALREADY_TEXT } : reason === "ok" || coins || gems ? { status: "paid", coins, gems } : { status: "capped" });
+        drop(reason === "duplicate" && !coins && !gems ? { status: "rejected", message: alreadyText() } : reason === "ok" || coins || gems ? { status: "paid", coins, gems } : { status: "capped" });
         paid = true;
         continue;
       }
       // kept: busy, merging, rate limited, flags off for now, a server error
       if (r.status === 429 || r.status >= 500 || r.code === "GUEST_MERGING" || r.code === "OFFLINE_OFF" || r.code === "UNAUTHENTICATED") continue;
-      drop({ status: "rejected", message: r.code === "DUPLICATE" ? ALREADY_TEXT : r.message || tr("이 경기는 보상을 받을 수 없어요.") });
+      drop({ status: "rejected", message: r.code === "DUPLICATE" ? alreadyText() : r.message || tr("이 경기는 보상을 받을 수 없어요.") });
     }
     const keys = Object.keys(results);
     for (const k of keys.slice(0, Math.max(0, keys.length - 50))) delete results[k];

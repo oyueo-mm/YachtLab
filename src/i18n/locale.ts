@@ -9,8 +9,10 @@ export const LOCALES: readonly Locale[] = ["ko", "en", "ja", "zh-Hans", "zh-Hant
 export const DEFAULT_LOCALE: Locale = "ko";
 /** Locales a player may pick today (a language is added here only when its catalogue passes the release checklist). */
 export const SELECTABLE_LOCALES: readonly Locale[] = ["ko", "en", "ja", "zh-Hans", "zh-Hant", "es", "pt", "de", "fr"];
-/** First-visit automatic choice from the browser language. Off until English coverage reaches the release bar. */
-export const AUTO_DETECT_LOCALES: readonly Locale[] = [];
+/** First-visit automatic choice from the browser language (OWNER 12-22): every shipped language; an unsupported browser language falls back to English. */
+export const AUTO_DETECT_LOCALES: readonly Locale[] = ["ko", "en", "ja", "zh-Hans", "zh-Hant", "es", "pt", "de", "fr"];
+/** Language of a first visit whose browser languages are all unsupported. */
+export const FALLBACK_LOCALE: Locale = "en";
 
 const BCP47: Record<Locale, string> = { ko: "ko-KR", en: "en-US", ja: "ja-JP", "zh-Hans": "zh-CN", "zh-Hant": "zh-TW", es: "es-ES", de: "de-DE", fr: "fr-FR", pt: "pt-BR" };
 /** Each language written in itself (never translated), for the language picker. */
@@ -20,6 +22,7 @@ export const LANGUAGE_PICKER_PUBLIC = true;
 export const LOCALE_STORAGE_KEY = "yachtlab.locale";
 
 let current: Locale = DEFAULT_LOCALE;
+let version = 0;
 const listeners = new Set<() => void>();
 
 export function isLocale(v: unknown): v is Locale {
@@ -27,6 +30,10 @@ export function isLocale(v: unknown): v is Locale {
 }
 export function getLocale(): Locale {
   return current;
+}
+/** Bumps on every language change (LANG-LIVE-1): a component tree re-renders on it, lazily built tables rebuild on it. */
+export function getLocaleVersion(): number {
+  return version;
 }
 // This module is also compiled without the DOM lib (worker project), so browser globals are reached through a loose view.
 type Browser = { document?: { documentElement: { lang: string } }; localStorage?: { getItem(k: string): string | null; setItem(k: string, v: string): void }; location?: { href: string; replace(u: string): void } };
@@ -38,6 +45,7 @@ function syncDocument(): void {
 export function setLocale(next: Locale): void {
   if (!isLocale(next) || next === current) return;
   current = next;
+  version += 1;
   syncDocument();
   for (const l of listeners) l();
 }
@@ -77,28 +85,55 @@ function readStored(): Locale | null {
 }
 
 /**
- * The locale to start with: `?lang=` (shared links, stored for next time) → the player's saved choice →
- * automatic detection (first visit only, see AUTO_DETECT_LOCALES) → Korean.
+ * The locale to start with: `?lang=` (shared links, nothing stored) → the player's saved choice → the browser language
+ * (first visit; `auto` is false for crawlers and automated browsers so indexed pages and tests stay Korean) → Korean.
+ * A browser whose languages are all unsupported gets English. The detected language is not stored: only a choice made
+ * in the picker is, so a later change of the browser language still applies until the player chooses.
  */
-export function resolveInitialLocale(search: string, languages: readonly string[]): Locale {
+export function resolveInitialLocale(search: string, languages: readonly string[], auto = true): Locale {
   const asked = new URLSearchParams(search).get("lang");
   // `?lang=` previews any locale (nothing is stored); the picker and saved choice stay limited to SELECTABLE_LOCALES.
   if (isLocale(asked)) return asked;
-  return readStored() ?? detectLocale(languages) ?? DEFAULT_LOCALE;
+  const stored = readStored();
+  if (stored) return stored;
+  if (!auto || languages.length === 0) return DEFAULT_LOCALE;
+  return detectLocale(languages) ?? FALLBACK_LOCALE;
 }
 
-/** The player's explicit choice: stored, then the page reloads so every module (Intl objects, fonts) restarts in that language. */
-export function chooseLocale(next: Locale): void {
-  if (!SELECTABLE_LOCALES.includes(next)) return;
+/** Stores the player's explicit choice (it wins over detection from then on). */
+export function storeLocaleChoice(next: Locale): void {
   try {
     browser().localStorage?.setItem(LOCALE_STORAGE_KEY, next);
   } catch {
     // Storage blocked: the choice lasts only until the next visit.
   }
+}
+
+/** Removes `?lang=` from the address bar after an explicit choice, without reloading. */
+export function dropLangParam(): void {
   const loc = browser().location;
-  if (loc) {
-    const url = new URL(loc.href);
-    url.searchParams.delete("lang");
-    loc.replace(url.toString());
-  }
+  const hist = (globalThis as unknown as { history?: { replaceState(s: unknown, t: string, u: string): void; state: unknown } }).history;
+  if (!loc || !hist) return;
+  const url = new URL(loc.href);
+  if (!url.searchParams.has("lang")) return;
+  url.searchParams.delete("lang");
+  hist.replaceState(hist.state, "", url.toString());
+}
+
+/** Set by boot.ts: loads the catalogues of a language and applies it without leaving the page. */
+export const localeSwitch: { apply: (next: Locale) => Promise<void> } = {
+  apply: async (next) => {
+    setLocale(next);
+  },
+};
+
+/**
+ * The player's explicit choice (LANG-LIVE-1): stored, then applied at once. The screen, the game in progress and the
+ * rest of the app state stay as they are; only the language, the fonts (`<html lang>`) and the formats change.
+ */
+export async function chooseLocale(next: Locale): Promise<void> {
+  if (!SELECTABLE_LOCALES.includes(next) || next === current) return;
+  storeLocaleChoice(next);
+  dropLangParam();
+  await localeSwitch.apply(next);
 }

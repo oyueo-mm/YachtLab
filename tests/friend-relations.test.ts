@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MANUAL_ADD_MESSAGE, loadRelation, liveApi, peekRelation, resetRelations, sendFriendRequest, setScopeProvider, type FriendApi, type VerifiedRelation } from "../src/social/friend-relations";
+import { manualAddMessage, loadRelation, liveApi, peekRelation, resetRelations, sendFriendRequest, setScopeProvider, type FriendApi, type VerifiedRelation } from "../src/social/friend-relations";
 
 /**
  * Safety of friend requests from a match (review of #127): a request goes only to a person the SERVER has
@@ -34,7 +34,7 @@ describe("검증되지 않은 기존 Worker에서는 닉네임·전적으로 추
     const w = legacyWorld();
     expect((await loadRelation("s", "u1", w.api)).relation).toBe("unresolved");
     const out = await sendFriendRequest("s", "u1", w.api);
-    expect(out).toEqual({ ok: false, message: MANUAL_ADD_MESSAGE });
+    expect(out).toEqual({ ok: false, message: manualAddMessage() });
     expect(w.calls).toEqual({ search: 0, profile: 0, friendProfile: 0, request: 0 });
   });
   it("닉네임 검색 결과가 정확히 한 명이어도(그 사람이 실제 상대라는 보장이 없으므로) 요청하지 않는다", async () => {

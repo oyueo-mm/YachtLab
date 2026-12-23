@@ -18,7 +18,9 @@ import type { Card } from "../engine";
 import { GachaPreview } from "./GachaPreview";
 import CraneBoundary from "./crane/CraneBoundary";
 const CraneLab = lazy(() => import("./crane/CraneLab"));
+const GraphicsLab = lazy(() => import("./graphics/GraphicsLab"));
 const NextGfxLab = lazy(() => import("./nextgfx/NextGfxLab"));
+const DesignLab = lazy(() => import("./DesignLab"));
 const ArtPackLab = lazy(() => import("./nextgfx/ArtPackLab"));
 import { UpgradePreview } from "./UpgradePreview";
 import { ViewportCheck } from "./ViewportCheck";
@@ -128,7 +130,9 @@ export default function CosmeticsLab() {
   return (
     <section className="cosm-lab" aria-labelledby="cosm-title">
       <div className="lab-hub-heading"><h1 id="cosm-title">꾸미기 미리보기</h1></div>
+      <Suspense fallback={null}><DesignLab /></Suspense>
 
+      <CraneBoundary><Suspense fallback={null}><GraphicsLab /></Suspense></CraneBoundary>
       <CraneBoundary><Suspense fallback={null}><NextGfxLab /></Suspense></CraneBoundary>
       <CraneBoundary><Suspense fallback={null}><ArtPackLab /></Suspense></CraneBoundary>
 

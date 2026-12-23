@@ -34,7 +34,7 @@ export function Behavior({ ctx }: { ctx: Ctx }) {
         actions={<><PeriodPicker value={period} onChange={setPeriod} /><Button icon="refresh" loading={loading && !!data} onClick={reload}>새로고침</Button></>} />
       {error && !data ? <ErrorState message={error} onRetry={reload} />
         : !data ? <Loading rows={6} />
-        : data.status === "off" ? <EmptyState title="이용 통계 수집이 꺼져 있어요" body="기기 보고 이용 통계(PLAY_STATS)는 처리방침 공개와 동의 방식이 정해진 뒤에 켜져요. 켜지기 전에는 이 화면에 숫자가 없어요. Cloudflare 방문 통계는 ‘웹 통계’에서 볼 수 있어요." />
+        : data.status === "off" ? <EmptyState title="이용 통계 수집이 꺼져 있어요" body="서버 설정 PLAY_STATS가 꺼져 있어 보여 줄 숫자가 없어요. 방문 수는 ‘유입·마케팅’에서 볼 수 있어요." />
         : data.status === "failed" || !model ? <ErrorState message="이용 통계를 읽지 못했어요" onRetry={reload} />
         : (
           <>
@@ -120,14 +120,20 @@ function Games({ m }: { m: Model }) {
   );
 }
 
+/** Step numbers the rules tutorial reports (tutorial.step, 0-9 in the shared contract). 0 = welcome, 6 = wrap-up; counted once per learning run. */
+const TUTORIAL_STEP_NAMES: Record<string, string> = { "0": "환영·경험 선택", "1": "게임 목표", "2": "상단 족보", "3": "하단 족보", "4": "족보 판단", "5": "실전 판단", "6": "정리" };
+
 function Tutorial({ m }: { m: Model }) {
   return (
     <>
+      <Callout tone="info" title="튜토리얼 집계의 한계">
+        통계 동의 카드는 홈 화면에서만 나와요. 동의 전에는 아무것도 저장하지 않아서, 첫 방문 환영 창에서 곧바로 튜토리얼이나 첫 경기로 간 신규 이용자는 이 숫자에 없어요. 시작·완료율은 동의한 기기만의 표본이고, 건너뛰기는 완료에 넣지 않아요.
+      </Callout>
       <StatGrid>
         <StatCard label="튜토리얼 시작" value={nf.format(m.tutStart)} />
         <StatCard label="튜토리얼 완료" value={nf.format(m.tutFinish)} hint={`완료율 ${pct(m.tutCompletion)}`} />
       </StatGrid>
-      <BarList title="튜토리얼 단계별 도달" subtitle="단계 번호는 튜토리얼 구성 순서예요. 뒤로 갈수록 줄어드는 폭이 이탈 지점이에요." items={toBars(m.tutorialSteps).map((c) => ({ ...c, label: `${c.label}단계` }))} unit="회" sort={false} csvName="이용행동-튜토리얼단계" />
+      <BarList title="튜토리얼 단계별 도달" subtitle="단계 번호는 튜토리얼 구성 순서예요. 뒤로 갈수록 줄어드는 폭이 이탈 지점이에요." items={toBars(m.tutorialSteps).map((c) => ({ ...c, label: TUTORIAL_STEP_NAMES[c.label] ? `${c.label} · ${TUTORIAL_STEP_NAMES[c.label]}` : `${c.label}단계` }))} unit="회" sort={false} csvName="이용행동-튜토리얼단계" />
       <BarList title="기능 이용" items={toBars(m.features)} unit="회" limit={20} csvName="이용행동-기능" />
     </>
   );

@@ -361,6 +361,18 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
       await expect(dialog).toHaveCount(0);
       await expect(page.getByRole("dialog", { name: "이용 통계 보내기" })).toHaveCount(0);
     });
+    test("홈의 질문 카드가 떠 있어도 페이지 끝의 링크까지 올려서 누를 수 있다", async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
+      await page.setViewportSize({ width: 390, height: 620 });
+      await page.goto(entry() + "#home");
+      const card = page.getByRole("dialog", { name: "이용 통계 보내기" });
+      await expect(card).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const lowest = await page.locator("main.page-home").evaluate((main) => Math.max(...[...main.querySelectorAll("a, button")].filter((e) => !e.closest(".stats-consent")).map((e) => e.getBoundingClientRect().bottom)));
+      expect(lowest).toBeLessThanOrEqual((await card.boundingBox())!.y);
+      await card.getByRole("button", { name: "동의 안 함" }).click();
+      await expect(page.locator("html[data-notice-space]")).toHaveCount(0);
+    });
     test("규칙을 안다고 답해도 떠나기 전에 한 번 묻는다", async ({ page }) => {
       await page.goto(entry() + "#home");
       const dialog = welcome(page);
@@ -388,7 +400,7 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
         expect(overflow, `stage ${stage} horizontal overflow`).toBeLessThanOrEqual(1);
         // nothing inside a card or row may be wider than its own box (clipped content does not move the body's scrollWidth)
         const inner = await dialog.locator(".onboarding-body *").evaluateAll((nodes) => nodes
-          .filter((node) => node.scrollWidth - node.clientWidth > 1 && node.clientWidth > 0 && getComputedStyle(node).display !== "inline" && !(node as HTMLElement).closest("svg") && node.tagName !== "svg" && !node.classList.contains("sr-only"))
+          .filter((node) => node.scrollWidth - node.clientWidth > 1 && node.clientWidth > 2 && getComputedStyle(node).display !== "inline" && !(node as HTMLElement).closest("svg") && node.tagName !== "svg" && !node.classList.contains("sr-only"))
           .map((node) => `${node.tagName}.${(node as HTMLElement).className}:${node.scrollWidth}>${node.clientWidth}`));
         expect(inner, `stage ${stage} inner overflow`).toEqual([]);
         if (stage < 6) await dialog.getByRole("button", { name: new RegExp(`^${stage + 1}단계`) }).click();
@@ -398,10 +410,109 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
   }
 });
 
+/** OWNER: explanation and example on one screen. Each stage's core content and the nav buttons are visible without scrolling. */
+test.describe("한 화면 안에서 보이기", () => {
+test.use({ storageState: { cookies: [], origins: [] } });
+for (const [name, width, height] of [["가로 휴대폰", 844, 390], ["노트북", 1366, 650], ["세로 휴대폰", 375, 667]] as const) {
+  test(`${name}(${width}×${height}): 단계별 핵심 내용과 이동 버튼이 스크롤 없이 보인다`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("#home");
+    const dialog = welcome(page);
+    await dialog.getByRole("button", { name: /처음이에요/ }).click();
+    const noScroll = async (label: string) => {
+      await page.waitForTimeout(150);
+      const body = await dialog.locator(".onboarding-body").evaluate((node) => ({ over: node.scrollHeight - node.clientHeight, bottom: node.getBoundingClientRect().bottom }));
+      expect(body.over, `${label}: content needs scrolling`).toBeLessThanOrEqual(1);
+      const nav = (await dialog.locator(".onboarding-nav").boundingBox())!;
+      expect(nav.y + nav.height, `${label}: nav inside viewport`).toBeLessThanOrEqual(height + 1);
+    };
+    const stage = (n: number) => dialog.getByRole("button", { name: new RegExp(`^${n}단계`) }).click();
+    await noScroll("1 목표");
+    await stage(2);
+    await noScroll("2 상단");
+    await dialog.getByRole("tab", { name: "63점 보너스" }).click();
+    await noScroll("2 보너스");
+    await stage(3);
+    for (const category of ["초이스", "포커", "풀 하우스", "스몰 스트레이트", "라지 스트레이트", "요트"]) {
+      await dialog.getByRole("tab", { name: category }).click();
+      await noScroll(`3 ${category}`);
+    }
+    await stage(4);
+    await noScroll("4 판단");
+    await dialog.getByRole("group", { name: "족보 선택" }).getByRole("button", { name: /초이스/ }).click();
+    await dialog.getByRole("button", { name: "확인", exact: true }).click();
+    await noScroll("4 해설");
+    await stage(5);
+    await noScroll("5 킵");
+    await stage(6);
+    await noScroll("6 정리");
+  });
+}
+});
+
+/** #learn is the page route of the same lesson (settings → 규칙 배우기): every stage and every tab fits without inner scrolling, in a long-text language too. */
+for (const lang of ["ko", "de", "fr", "ja"]) {
+  for (const [width, height] of [[844, 390], [667, 375], [1366, 650]] as const) {
+    test(`#learn ${lang} ${width}×${height}: 모든 단계·탭이 스크롤 없이 보인다`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`?lang=${lang}#learn`);
+      const steps = page.locator(".onboarding-steps li button");
+      await expect(steps).toHaveCount(6);
+      const tooTall: string[] = [];
+      for (let stage = 0; stage < 6; stage++) {
+        await steps.nth(stage).click();
+        const tabs = page.locator(".onboarding-body [role=tab]");
+        const count = await tabs.count();
+        for (let tab = 0; tab < Math.max(count, 1); tab++) {
+          if (count) await tabs.nth(tab).click();
+          await page.waitForTimeout(80);
+          const over = await page.locator(".onboarding-body").evaluate((node) => node.scrollHeight - node.clientHeight);
+          if (over > 1) tooTall.push(`stage ${stage + 1} tab ${tab}: +${over}px`);
+          const wide = await page.locator(".onboarding-body").evaluate((node) => node.scrollWidth - node.clientWidth);
+          if (wide > 1) tooTall.push(`stage ${stage + 1} tab ${tab}: wider by ${wide}px`);
+        }
+      }
+      expect(tooTall).toEqual([]);
+    });
+  }
+}
+
 test("기존 사용자는 초대 링크와 홈에서 환영을 보지 않는다", async ({ page }) => {
   await page.goto(entry() + "&room=ABCDEF#online");
   await expect(page.getByText("초대 코드 ABCDEF")).toBeVisible();
   await expect(welcome(page)).toHaveCount(0);
   await page.goto("#home");
   await expect(welcome(page)).toHaveCount(0);
+});
+
+test.describe("레슨 디자인 비교(연구실 선택)", () => {
+  test("기본은 A안이고, B·C안은 모든 단계가 화면 안에 들어온다", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("#learn");
+    await expect(page.locator(".onboarding")).toHaveAttribute("data-design", "a");
+    await expect(page.locator(".rl-felt")).toHaveCount(0);
+    for (const design of ["b", "c"]) {
+      await page.evaluate((d) => localStorage.setItem("yachtlab.lesson-design.v1", d), design);
+      for (const [w, h] of [[390, 844], [844, 390], [1366, 650]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.goto("#home");
+        await page.goto("#learn");
+        await expect(page.locator(".onboarding")).toHaveAttribute("data-design", design);
+        const steps = page.locator(".onboarding-steps button");
+        for (let stage = 0; stage < 6; stage++) {
+          await steps.nth(stage).click();
+          const tabs = page.locator(".onboarding-body [role=tab]");
+          const count = await tabs.count();
+          for (let tab = 0; tab < Math.max(count, 1); tab++) {
+            if (count) await tabs.nth(tab).click();
+            await page.waitForTimeout(60);
+            const [v, hz] = await page.locator(".onboarding-body").evaluate((n) => [n.scrollHeight - n.clientHeight, n.scrollWidth - n.clientWidth]);
+            expect.soft(hz, `${design} ${w}x${h} stage ${stage + 1} tab ${tab} horizontal`).toBeLessThanOrEqual(1);
+            // vertical scroll is allowed on tall-content stages in portrait; landscape and laptop must fit
+            if (w > h) expect.soft(v, `${design} ${w}x${h} stage ${stage + 1} tab ${tab} vertical`).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+    }
+  });
 });

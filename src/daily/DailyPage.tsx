@@ -21,6 +21,8 @@ import { LEVEL_LABELS, type PuzzleLevel } from "./puzzles/types";
 import { AI_REFERENCE_SCORE } from "./DailyProfileStats";
 import "./daily.css";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * 오늘의 요트 · 오늘의 전략 퍼즐 (LIVE-1). An independent page at `#daily`. It shows nothing unless the
@@ -62,7 +64,7 @@ function useTimeLeft(to: number | null, skew: number) {
 }
 
 const DAY_MS = 24 * 3600_000;
-const WEEKDAYS = [tr("일"), tr("월"), tr("화"), tr("수"), tr("목"), tr("금"), tr("토")];
+const WEEKDAYS = live(() => ([tr("일"), tr("월"), tr("화"), tr("수"), tr("목"), tr("금"), tr("토")]));
 
 /**
  * OWNER-FEEDBACK-1216: the day's date as a small calendar tile and the time left as a bar that drains over the day

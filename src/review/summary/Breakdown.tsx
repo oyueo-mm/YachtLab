@@ -3,27 +3,29 @@ import type { ReviewReport } from "../report";
 import { signed, type SeatInfo } from "../view-model";
 import { resultBreakdown, type BreakdownStep, type Contribution } from "./breakdown";
 import { tr } from "../../i18n/tm";
+import { live } from "../../i18n/live";
+
 
 /**
  * REV-VIZ (REVIEW-2 §4). 1인: horizontal waterfall (start → loss → luck → final score). 대전: contribution bars around
  * 0 between the start and the result (contract §2.2: intermediate sums leave 0~100, so no fixed 0~100 waterfall).
  * Rows rather than columns so labels stay readable from 320px phones to PC.
  */
-const unavailableText = {
+const unavailableText = live(() => ({
   unfinished: tr("끝까지 진행되지 않은 경기라 결과 분해를 표시하지 않아요."),
   "no-start": tr("첫 굴림 전 값이 없어 결과 분해를 표시하지 않아요."),
   "no-analysis": tr("분석된 장면이 없어 결과 분해를 표시하지 않아요."),
   fallback: tr("이 경기는 승리점수율 분석을 끝내지 못해 결과 분해를 보여드릴 수 없어요."),
-} as const;
+} as const));
 
-const rowHelp: Partial<Record<Contribution["key"], string>> = {
+const rowHelp: Partial<Record<Contribution["key"], string>> = live(() => ({
   modelGap: tr("AI 분석 모델이 차례가 바뀔 때 상황을 조금 다르게 평가해 생긴 차이예요."),
   outside: tr("상대의 기록과 판단, 동시 진행 중 상대의 행동, 모델 차이가 함께 들어 있어요."),
   forfeit: tr("마지막으로 분석한 장면 뒤 기권으로 결과가 정해졌어요."),
   automatic: tr("시간 초과로 자동 기록된 장면은 평가하지 않지만 가치 변화는 실제로 있어요."),
   oppAutomatic: tr("상대가 시간 초과로 자동 기록해 생긴 가치 변화예요."),
   unexplained: tr("분석 값이 없는 장면의 변화예요."),
-};
+}));
 
 export function Breakdown({ match, report, values, seats, focus, setFocus }: {
   match: ReviewMatch; report?: ReviewReport; values?: readonly Assessment[]; seats: SeatInfo[]; focus: 0 | 1; setFocus: (seat: 0 | 1) => void;

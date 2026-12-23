@@ -1,5 +1,7 @@
 import { refreshSeats, type SavedSeat, type SeatState } from "./client";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * ROOM-RECOVERY (NEXT-2 ADDENDUM-3): when the service opens on the home screen, a seat this browser still
@@ -80,8 +82,8 @@ export function findResume(server: string): Promise<ResumeChoice> {
   return asked;
 }
 
-export const RESUME_LABEL: Record<ResumeKind, string> = {
+export const RESUME_LABEL: Record<ResumeKind, string> = live(() => ({
   lobby: tr("기존 대기방으로 돌아가는 중이에요…"),
   playing: tr("이전 경기에 다시 연결하는 중이에요…"),
   rematch: tr("재대결에 연결하는 중이에요…"),
-};
+}));

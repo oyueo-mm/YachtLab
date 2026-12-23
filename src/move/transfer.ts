@@ -28,15 +28,16 @@ const MOVE_HASH = /^#move=([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 const ID_SHAPE = /^[A-Za-z0-9_-]{22}$/;
 
 /**
- * Saved replays live in IndexedDB (`YachtLabReplays`, `YachtLabMultiReplays`), not in localStorage. They travel in
+ * Saved replays live in IndexedDB (`YachtLabReplays`, `YachtLabMultiReplays`, `YachtLab13Replays`), not in localStorage. They travel in
  * extra encrypted blobs ("parts") sealed under the same key; the main blob lists the parts' ids. The server keeps
  * at most 5 blobs per sender (worker/src/move.ts), so at most MAX_PARTS parts + the main blob. A part stays below
  * PART_BLOB characters so the server (900,000) accepts it; replays that cannot fit make the move stay (never partial).
  */
-export type ReplayRows = { replays: unknown[]; multi: unknown[] };
+/** `t13`: 13-cell replays (`YachtLab13Replays`, YachtLab-13-v1); absent from older senders. */
+export type ReplayRows = { replays: unknown[]; multi: unknown[]; t13?: unknown[] };
 export const MAX_PARTS = 4;
 const PART_BLOB = 850_000;
-type PartRow = { k: "r" | "m"; row: unknown };
+type PartRow = { k: "r" | "m" | "t"; row: unknown };
 
 /**
  * The sign-in session is deliberately not moved: a link could otherwise plant someone else's session in a browser
@@ -208,7 +209,7 @@ export async function runOutbound(d: OutboundDeps): Promise<"moved" | "stay"> {
     const { items, skipped } = collectAll(d.storage);
     if (skipped.length) return "stay"; // part of the data cannot travel: stay where all of it is, never move with a partial copy
     const saved = d.readReplays ? await d.readReplays() : { replays: [], multi: [] };
-    const partRows: PartRow[] = [...saved.replays.map((row) => ({ k: "r" as const, row })), ...saved.multi.map((row) => ({ k: "m" as const, row }))];
+    const partRows: PartRow[] = [...saved.replays.map((row) => ({ k: "r" as const, row })), ...saved.multi.map((row) => ({ k: "m" as const, row })), ...(saved.t13 ?? []).map((row) => ({ k: "t" as const, row }))];
     if (!Object.keys(items).length && !partRows.length) {
       d.beforeLeave?.();
       d.location.replace(dest + hash);
@@ -287,7 +288,7 @@ export async function runInbound(d: InboundDeps): Promise<InboundResult> {
     if (payload?.v !== MOVE_VERSION || typeof payload.items !== "object" || payload.items === null || Array.isArray(payload.items)) return "failed";
     const applied = applyItems(d.storage, payload.items as Record<string, unknown>, { preferIncoming: d.trusted && isFreshProfile(d.storage) });
     // Replays come after the essentials are in place; a part that is gone or damaged is reported, and the old address still has every replay.
-    const rows: ReplayRows = { replays: [], multi: [] };
+    const rows: ReplayRows = { replays: [], multi: [], t13: [] };
     let replaysFailed = false;
     const partIds = Array.isArray((payload as { parts?: unknown }).parts) ? ((payload as { parts: unknown[] }).parts.filter((x): x is string => typeof x === "string" && ID_SHAPE.test(x)).slice(0, MAX_PARTS)) : [];
     for (const partId of partIds) {
@@ -297,13 +298,13 @@ export async function runInbound(d: InboundDeps): Promise<InboundResult> {
         if (typeof partBlob !== "string") throw new Error("part gone");
         const part = (await openJson(partBlob, found.key)) as { v?: unknown; rows?: unknown };
         if (part?.v !== MOVE_VERSION || !Array.isArray(part.rows)) throw new Error("bad part");
-        for (const r of part.rows as PartRow[]) (r?.k === "m" ? rows.multi : rows.replays).push(r?.row);
+        for (const r of part.rows as PartRow[]) (r?.k === "m" ? rows.multi : r?.k === "t" ? rows.t13! : rows.replays).push(r?.row);
       } catch {
         replaysFailed = true;
       }
     }
     let replaysWritten = 0;
-    if ((rows.replays.length || rows.multi.length) && d.writeReplays) {
+    if ((rows.replays.length || rows.multi.length || rows.t13!.length) && d.writeReplays) {
       try {
         const w = await d.writeReplays(rows);
         replaysWritten = w.written;

@@ -1,4 +1,6 @@
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 /**
  * Policy pages (C4.3): release gate and the operator's information.
  *
@@ -56,10 +58,10 @@ export const LEGAL_VISIBLE: boolean = LEGAL_RELEASED || LEGAL_PREVIEW;
 export const POLICY_ROUTES = ["privacy", "terms", "policy", "contact"] as const;
 export type PolicyRoute = (typeof POLICY_ROUTES)[number];
 
-export const POLICY_TITLES: Record<PolicyRoute | "licenses", string> = {
+export const POLICY_TITLES: Record<PolicyRoute | "licenses", string> = live(() => ({
   privacy: tr("개인정보 처리방침"),
   terms: tr("이용약관"),
   policy: tr("운영 정책"),
   contact: tr("문의·개인정보 권리 행사"),
   licenses: tr("오픈소스 라이선스"),
-};
+}));

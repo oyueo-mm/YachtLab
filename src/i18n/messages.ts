@@ -55,7 +55,6 @@ export const ko = {
   "stats.consent.decline": "동의 안 함",
   "stats.consent.more": "개인정보 처리방침",
   "settings.language.title": "언어",
-  "settings.language.note": "화면 언어를 바꿔요. 바꾸면 화면을 다시 불러와요",
   "settings.aiReactions.title": "AI 반응",
   "settings.aiReactions.note": "AI 상대가 경기 중 짧은 이모티콘·인사를 보여요. 주사위·AI 수·결과에는 영향이 없어요",
   "settings.aiReactions.off": "끔",

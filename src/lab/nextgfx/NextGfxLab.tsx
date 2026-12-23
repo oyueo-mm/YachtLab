@@ -7,8 +7,8 @@ import { NextGfx, QUALITY, type Level, type QualityName, type Snapshot } from ".
 import { probeCaps } from "../../play/nextgfx/gl";
 import { loadArt } from "../../play/nextgfx/art";
 import { NEXT_BOARDS as NEXT_SCENES, LAB_COMPARE_BOARDS } from "../../play/nextgfx/scenes";
-import { LAB_PROPOSAL_BOARDS, LAB_PROTOTYPE_BOARDS } from "../../play/nextgfx/scenes/lab-prototypes";
-import { BOARD_TEXT, MOMENT_VARIANT_TEXT, QUALITY_LABEL } from "./labtext";
+import { LAB_PROPOSAL_BOARDS, LAB_PROTOTYPE_BOARDS, LAB_WORLD_BOARDS } from "../../play/nextgfx/scenes/lab-prototypes";
+import { BOARD_TEXT, WORLD_TEXT, MOMENT_VARIANT_TEXT, QUALITY_LABEL } from "./labtext";
 import { AFFINITY_LABEL, AFFINITY_NOTE, CELESTIAL_TEXT, CELESTIAL_VARIANT_TEXT } from "./celestial-text";
 import { affinity } from "../../play/nextgfx/scenes/celestial/affinity";
 import { mountCelestialFallback, type CelestialCanvas } from "../../play/nextgfx/scenes/celestial/fallback";
@@ -16,11 +16,16 @@ import { captureStill } from "../../play/nextgfx/scenes/celestial2/still";
 import { PROTO_DICE } from "./celestial-dice";
 import { MOMENT_VARIANT_IDS, setMomentVariant } from "../../play/nextgfx/variants";
 import { creatureVariant, setCreatureVariant, type CreatureVariant } from "../../play/nextgfx/creatures/variant";
-import { paintStats } from "../../play/nextgfx/creatures/layer";
+import { paintStats, registerLiveCreatures } from "../../play/nextgfx/creatures/layer";
+import { worldStats } from "../../play/nextgfx/scenes/world3d/scene";
+import { LiveLayer } from "../../play/nextgfx/creatures/live/layer";
 
 const SCENES = [...NEXT_SCENES, ...LAB_COMPARE_BOARDS, ...LAB_PROTOTYPE_BOARDS, ...LAB_PROPOSAL_BOARDS];
 const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...(BOARD_TEXT[b.id] ?? CELESTIAL_TEXT[b.id]) }));
 // the heaven and hell boards (product and first-pass drafts) get the lab dice chips, the collection chips and the Canvas2D twin
+// NATURE-WORLD-1: the real-time 3D twin of a nature board, by the id of the board in use
+const WORLDS = new Map(LAB_WORLD_BOARDS.map((b) => [b.id.replace(/\.r3$/, ""), b]));
+const TIER_LABEL = { "": "자동", full: "고품질", light: "가벼움" } as const;
 const PROTOTYPE_IDS = new Set([...LAB_PROTOTYPE_BOARDS.map((b) => b.id), ...LAB_PROPOSAL_BOARDS.map((b) => b.id), "board.heaven", "board.hell"]);
 import "./nextgfx.css";
 
@@ -62,6 +67,9 @@ class FrameSampler {
 }
 
 type FrameStats = NonNullable<ReturnType<FrameSampler["stats"]>>;
+// the third set of creatures (NATURE-CREATURES-3) exists only here until the owner picks it
+registerLiveCreatures((seed) => new LiveLayer(seed));
+
 type BenchRow = { mode: Mode; board: string; level: number; quality: string; scale: number; page: FrameStats | null; cpuMs: Snapshot["cpuMs"] | null; gpuMs: Snapshot["gpuMs"]; buffer: string };
 const ms = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? "–" : v.toFixed(v < 10 ? 2 : 1));
 
@@ -97,7 +105,11 @@ function NextGfxStage() {
   const sampler = useRef(new FrameSampler());
   const levelRef = useRef(level);
   levelRef.current = level;
-  const board = NEXT_BOARDS.find((b) => b.id === boardId) ?? NEXT_BOARDS[0];
+  const [world, setWorld] = useState(false);
+  const [tier, setTier] = useState<keyof typeof TIER_LABEL>("");
+  const twin = WORLDS.get(boardId);
+  const board = useMemo(() => { const b = NEXT_BOARDS.find((x) => x.id === boardId) ?? NEXT_BOARDS[0]; return world && twin ? { ...b, factory: twin.factory, note: WORLD_TEXT[boardId] } : b; }, [boardId, world, twin]);
+  useEffect(() => () => { worldStats.force = ""; }, []);
   const nextOn = caps.ok && mode !== "legacy" && !error;
 
   // The Canvas2D layer is the real one in "legacy" and "split"; in "next" it stays at Lv.1 (a still painting, almost free) so that the
@@ -123,9 +135,9 @@ function NextGfxStage() {
     });
     return detach;
     // the layer is rebuilt when the board, quality or resolution change; the level changes in place
-  }, [nextOn, board, quality, scale, cv]);
+  }, [nextOn, board, quality, scale, cv, tier]);
 
-  useEffect(() => { gfx.current?.setLevel(level); }, [level, nextOn, board, quality, scale]);
+  useEffect(() => { gfx.current?.setLevel(level); }, [level, nextOn, board, quality, scale, tier]);
 
   // the wipe: the WebGL2 canvas shows to the right of the divider
   useEffect(() => {
@@ -141,7 +153,7 @@ function NextGfxStage() {
     const id = window.setInterval(() => { setPage(s.stats()); setSnap(gfx.current?.snapshot() ?? null); }, 500);
     return () => { s.stop(); window.clearInterval(id); };
   }, []);
-  useEffect(() => { sampler.current.reset(); gfx.current?.setMeasuring(true); }, [mode, boardId, level, quality, scale]);
+  useEffect(() => { sampler.current.reset(); gfx.current?.setMeasuring(true); }, [mode, boardId, world, tier, level, quality, scale]);
 
   // test handle (lab only): lets the browser tests and the screenshot tool drive the board without throwing the 3D dice
   useEffect(() => {
@@ -197,6 +209,11 @@ function NextGfxStage() {
   // CELESTIAL-INFERNAL-2: the second-pass twin lays a still of the real WebGL2 scene under its living layer (D-1410's approach; captured at run time here because a prototype has no build-time still)
   const recapture = useRef<() => void>(() => undefined);
   useEffect(() => { recapture.current(); }, [variant, aff, wantFallback, boardId]);
+  // the divider follows the pointer exactly, wherever it is grabbed on the grip (a phone finger included)
+  const dragWipe = (e: { clientX: number }) => {
+    const r = wrap.current?.getBoundingClientRect();
+    if (r && r.width > 0) setSplit(Math.min(95, Math.max(5, ((e.clientX - r.left) / r.width) * 100)));
+  };
   const roll = () => { unlockAudio(); preview.current?.roll(); };
 
   const runBench = useCallback(async () => {
@@ -231,6 +248,24 @@ function NextGfxStage() {
       <div className="row chips" role="group" aria-label="보드판">
         {NEXT_BOARDS.map((b) => <button key={b.id} type="button" aria-pressed={b.id === boardId} onClick={() => setBoardId(b.id)}>{b.name}</button>)}
       </div>
+      {twin && (
+        <div className="ngx-controls" data-testid="ngx-world">
+          <div className="row chips" role="group" aria-label="배경 비교">
+            <button type="button" aria-pressed={!world} data-testid="ngx-world-now" onClick={() => setWorld(false)}>현재 배경</button>
+            <button type="button" aria-pressed={world} data-testid="ngx-world-new" onClick={() => { setWorld(true); setCreatureVariant(3); setCv(3); }}>새 3D 배경</button>
+          </div>
+          {world && (
+            <div className="row chips" role="group" aria-label="그리기 방식">
+              {(Object.keys(TIER_LABEL) as (keyof typeof TIER_LABEL)[]).map((k) => <button key={k} type="button" aria-pressed={tier === k} data-testid={`ngx-tier-${k || "auto"}`} onClick={() => { worldStats.force = k; setTier(k); }}>{TIER_LABEL[k]}</button>)}
+            </div>
+          )}
+          {world && (
+            <div className="row chips" role="group" aria-label="큰 순간 재생(Lv.3에서 보여요)">
+              {([["straight", "라지 스트레이트"], ["full", "풀 하우스"], ["yacht", "요트"]] as const).map(([k, label]) => <button key={k} type="button" data-testid={`ngx-world-${k}`} onClick={() => { unlockAudio(); setLevel(3); emitFx({ type: k, strength: 1 }); }}>{label}</button>)}
+            </div>
+          )}
+        </div>
+      )}
       <div className="ngx-controls">
         <div className="row chips" role="group" aria-label="보기">
           {(Object.keys(MODE_LABEL) as Mode[]).map((m) => <button key={m} type="button" aria-pressed={mode === m} disabled={m !== "legacy" && !caps.ok} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>)}
@@ -239,7 +274,7 @@ function NextGfxStage() {
           {([1, 2, 3] as const).map((l) => <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)}>Lv.{l}</button>)}
         </div>
         <div className="row chips" role="group" aria-label="생물 시안">
-          {([1, 2] as const).map((v) => <button key={v} type="button" aria-pressed={cv === v} onClick={() => { setCreatureVariant(v); setCv(v); }}>생물 {v}차 시안</button>)}
+          {([1, 2, 3] as const).map((v) => <button key={v} type="button" aria-pressed={cv === v} onClick={() => { setCreatureVariant(v); setCv(v); }}>생물 {v}차 시안</button>)}
         </div>
         <div className="row chips" role="group" aria-label="그래픽 품질">
           {(Object.keys(QUALITY) as QualityName[]).map((q) => <button key={q} type="button" aria-pressed={quality === q} onClick={() => setQuality(q)}>품질 {QUALITY_LABEL[q]}</button>)}
@@ -256,7 +291,12 @@ function NextGfxStage() {
         <FxPreview ref={preview} legacyBoard diceLook={proto && protoDice >= 0 ? { ...PROTO_DICE[protoDice].look, fxLevel: level } : null} board={boardId} boardLevel={legacyLevel} autoRoll={false} className="ngx-board" label={`${board.name} 보드판`} />
         {nextOn && mode === "split" && (
           <div className="ngx-wipe" style={{ left: `${split}%` }} data-testid="ngx-wipe">
-            <input type="range" min={5} max={95} value={split} aria-label="비교 경계" onChange={(e) => setSplit(Number(e.target.value))} />
+            <div
+              className="ngx-grip" role="slider" tabIndex={0} aria-label="비교 경계" aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(split)}
+              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); dragWipe(e); }}
+              onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) dragWipe(e); }}
+              onKeyDown={(e) => { const d = e.key === "ArrowLeft" ? -5 : e.key === "ArrowRight" ? 5 : 0; if (d) { e.preventDefault(); setSplit((v) => Math.min(95, Math.max(5, v + d))); } }}
+            ><i aria-hidden="true">⇆</i></div>
             <span className="ngx-tag ngx-tag-l">기존</span><span className="ngx-tag ngx-tag-r">차세대</span>
           </div>
         )}
@@ -298,6 +338,7 @@ function NextGfxStage() {
           <dt>GPU 시간</dt><dd>{snap && nextOn ? (snap.gpuMs ? `평균 ${ms(snap.gpuMs.mean)}ms · p95 ${ms(snap.gpuMs.p95)}ms` : snap.gpuTimer ? "측정 중…" : "이 브라우저는 GPU 타이머를 주지 않아요") : "–"}</dd>
           <dt>그리기 해상도</dt><dd>{snap && nextOn ? `${snap.buffer} (해상도 ×${scale}, 품질 ${QUALITY_LABEL[quality]})` : "–"}</dd>
           <dt>생물 그림(이 탭)</dt><dd data-testid="ngx-paint">{paintStats.sheets ? `${paintStats.sheets}장 · 합계 ${paintStats.ms.toFixed(0)}ms · ${(paintStats.pixels * 4 / 1048576).toFixed(1)}MB(그림 원본)` : "–"}</dd>
+          {world && twin && nextOn && <><dt>3D 배경</dt><dd data-testid="ngx-world-stats">{`${worldStats.light ? "가벼움" : "고품질"} · 식물 ${worldStats.plants}그루 · 삼각형 ${Math.round(worldStats.tris / 1000)}천 개 · 준비 ${worldStats.buildMs.toFixed(0)}ms · 모양 데이터 ${(worldStats.bytes / 1048576).toFixed(1)}MB`}</dd></>}
           <dt>그래픽 장치</dt><dd data-testid="ngx-renderer">{caps.renderer || "알 수 없음"}{caps.software ? " — 소프트웨어 렌더링: 수치가 실제 GPU를 대표하지 않아요" : ""}</dd>
         </dl>
         <div className="row">

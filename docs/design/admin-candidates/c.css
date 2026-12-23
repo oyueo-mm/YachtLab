@@ -1,0 +1,44 @@
+/* 관리자 콘솔 C안: 신호기. 수치 하나가 한 면, 메뉴는 큰 글자 */
+:root:root{--bg:#fff;--surface:#fff;--surface-2:#f3f6f9;--surface-3:#d5dee8;--border:#d5dee8;--border-strong:#a9b8c8;--text:#0c2340;--text-2:#2c435f;--text-3:#53657a;--accent:#1c5bb8;--accent-hover:#164b99;--accent-soft:#e6eefb;--accent-text:#1c5bb8;--shadow-card:none;--r-lg:0px;--r-md:0px;--r-sm:0px;--r-full:0px;--series-1:#1c5bb8;--series-2:#d7262e;--series-3:#e0a200;--side-w:264px}
+.adm-side.adm-side{border-right:0;padding:0;gap:0;background:#0c2340;color:#fff}
+.adm-side .adm-brand{padding:18px 16px 10px 20px}.adm-side .adm-logo{background:#ffc62b;color:#0c2340;border-radius:0}
+.adm-side .adm-nav-search{margin:0 12px 10px}
+.adm-side :is(.adm-brand-text small,.adm-session-text small,.adm-nav-group-title){color:#b9c6d6}
+.adm-side .adm-nav{margin:0;padding:0}.adm-side .adm-nav-group+.adm-nav-group{margin-top:14px}
+.adm-side .adm-nav-group-title{padding-inline:20px}
+.adm-side .adm-nav-link{min-height:42px;padding-left:20px;color:#fff;font-size:17px;font-weight:750;letter-spacing:-.03em}
+.adm-side .adm-nav-link>.ui-icon{display:none}
+.adm-side .adm-nav-link:hover{background:#17375d}
+.adm-side .adm-nav-link[aria-current=page]{background:#ffc62b;color:#0c2340}
+.adm-side .ui-input{background:#17375d;color:#fff;border:0}.adm-side .ui-input::placeholder{color:#b9c6d6}.adm-nav-search kbd{border:0;background:#0c2340;color:#fff}
+.adm-side .adm-side-foot{border:0;padding:12px;background:#071629}.adm-side .adm-avatar{background:#17375d;color:#fff;border-radius:0}
+.adm-side .ui-btn{border:0;background:#17375d;color:#fff}.adm-side .ui-iconbtn{color:#fff}
+.adm-top.adm-top{border-bottom:0;background:#fff}
+.ui-page-head.ui-page-head h1{font-size:clamp(34px,4vw,52px);font-weight:900;letter-spacing:-.055em;line-height:1.05}
+.ui-stats:not(.ui-stats-dense){gap:0}
+.ui-stat.ui-stat{border:0}
+.ui-stats:not(.ui-stats-dense)>.ui-stat{min-height:190px;color:#fff}
+.ui-stats:not(.ui-stats-dense)>.ui-stat:nth-child(4n+1){background:#1c5bb8}
+.ui-stats:not(.ui-stats-dense)>.ui-stat:nth-child(4n+2){background:#d7262e}
+.ui-stats:not(.ui-stats-dense)>.ui-stat:nth-child(4n+3){background:#0c2340}
+.ui-stats:not(.ui-stats-dense)>.ui-stat:nth-child(4n){background:#ffc62b}
+.ui-stats:not(.ui-stats-dense)>.ui-stat *{color:inherit}
+.ui-stats:not(.ui-stats-dense)>.ui-stat:nth-child(4n) *{color:#0c2340}
+.ui-stat-primary.ui-stat-primary .ui-stat-btn,.ui-stat-primary.ui-stat-primary{align-content:space-between}
+.ui-stat-primary.ui-stat-primary .ui-stat-value{font-size:clamp(46px,5.4vw,76px);font-weight:900;letter-spacing:-.065em;line-height:.95}
+.ui-stat-primary .ui-stat-label{font-size:16px;font-weight:750}
+.ui-stat .ui-stat-label>.ui-icon,.ui-stat-go{display:none}
+.ui-stats-dense.ui-stats-dense{gap:0;margin-top:-20px;background:#f3f6f9}
+.ui-stats-dense>.ui-stat{background:none}
+.ui-stats-dense .ui-stat-value{font-size:26px;font-weight:900;letter-spacing:-.04em}
+.ui-card.ui-card,.ui-chart.ui-chart{border:0;border-top:4px solid #0c2340}
+.ui-card>.ui-card-head,.ui-card>.ui-card-body{padding-inline:0}.ui-chart.ui-chart{padding-inline:0}
+.ui-card-head.ui-card-head h2{font-size:22px;font-weight:850;letter-spacing:-.04em}
+.ui-seg.ui-seg{border:0;background:#f3f6f9}
+.ui-btn-primary.ui-btn-primary{background:#d7262e;border-color:#d7262e}
+@media(max-width:767px){.ui-stats-dense.ui-stats-dense{margin-top:-16px}.ui-stats:not(.ui-stats-dense)>.ui-stat{min-height:140px}.adm-content{padding-inline:16px}}
+/* 폰: 표 첫 칸이 한 글자씩 꺾이지 않게, 작은 수치의 시작선을 맞춤 */
+.adm-content table :is(th,td):first-child{min-width:112px}
+.adm-content table td:nth-child(4){white-space:nowrap}
+.ui-stats .ui-stat.ui-stat-link{padding:0}
+@media(max-width:767px){.ui-stats-dense .ui-stat:not(.ui-stat-link),.ui-stats-dense .ui-stat-btn.ui-stat-btn{padding:10px 14px}.ui-stats:not(.ui-stats-dense)>.ui-stat-link .ui-stat-btn{padding:14px}}

@@ -48,3 +48,16 @@ test("2.5D keeps the 2D show (no 3D stage)", async ({ page }) => {
   await expect(page.locator(".draw-result")).toBeVisible({ timeout: 15000 });
   await expect(page.locator(".draw-stage3d")).toHaveCount(0);
 });
+
+test("reduced motion: the won die is shown on the result, and follows the level tabs", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await drawServer(page, drawAccount(1500), [{ hand: "full", itemId: "dice.ruby" }]);
+  await page.goto(url);
+  await page.locator(".draw-main").click();
+  const art = page.locator(".draw-result.showcase .art-dice");
+  await expect(art).toBeVisible({ timeout: 15000 });
+  const size = () => art.locator(":scope > :first-child").evaluate((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height));
+  expect(await size()).toBeGreaterThanOrEqual(80);
+  await art.getByRole("button", { name: "Lv.3" }).or(art.getByRole("radio", { name: "Lv.3" })).or(art.getByRole("tab", { name: "Lv.3" })).first().click();
+  expect(await size()).toBeGreaterThanOrEqual(80);
+});

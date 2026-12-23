@@ -84,6 +84,14 @@ export default function LocalGame13({ players, onChangeSetup, onLeave }: { playe
         )}
         {state.done && <div className="g13-end"><button className="primary" onClick={restart}>{tr("한 번 더 플레이")}</button><button className="secondary" onClick={() => setViewing(true)}>{tr("기보 보기")}</button><button className="text-button" onClick={onLeave}>{tr("나가기")}</button></div>}
       </section>
+      <details className="g13-guide">
+        <summary>{tr("12칸과 다른 점")}</summary>
+        <ul>
+          <li>{tr("칸이 13개예요. 쓰리 오브 어 카인드가 더해져요.")}</li>
+          <li>{tr("풀 하우스 25점, 스몰 스트레이트 30점, 라지 스트레이트 40점으로 점수가 정해져 있어요.")}</li>
+          <li>{tr("야추를 50점으로 기록한 뒤 또 야추가 나오면 +100점이고, 조커 규칙으로 다른 칸에 쓸 수 있어요.")}</li>
+        </ul>
+      </details>
       {error && <p role="alert" className="error">{error}</p>}
       {saveFailed && <p role="status" className="small-note">{tr("기보를 이 기기에 저장하지 못했어요. 기보 보기에서 JSON으로 내보낼 수 있어요.")}</p>}
       {viewing && replay.current && <Suspense fallback={null}><Replay13Viewer replay={replay.current} onClose={() => setViewing(false)} /></Suspense>}

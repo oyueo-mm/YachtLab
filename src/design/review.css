@@ -1,0 +1,50 @@
+/* DESIGN-REVIEW-1 review candidate: one header line, the two scores on one stage, and sections without a box around every value. */
+[data-design~="review"]:root .review-page .review-content { position: relative; }
+[data-design~="review"]:root .review-page .review-heading > button { border-color: transparent; background: #f1edea; }
+[data-design~="review"]:root .review-page .review-shell { gap: 16px; }
+[data-design~="review"]:root .review-page .review-mode { padding: 4px; border: 0; border-radius: 14px; background: #f1edea; gap: 0; }
+[data-design~="review"]:root .review-page .review-mode button { min-height: 38px; border: 0; border-radius: 11px; background: none; color: #6d6661; }
+[data-design~="review"]:root .review-page .review-mode button[aria-checked="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px #17101026; }
+[data-design~="review"]:root .review-page .review-tour-button { border-color: transparent; background: none; }
+
+/* Summary: one surface, the scores are the largest thing on it */
+[data-design~="review"]:root .review-page .review-match { gap: 0; border-radius: 24px; background: #f6f4f2; overflow: hidden; }
+[data-design~="review"]:root .review-page .review-outcome { padding: 18px 22px 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+[data-design~="review"]:root .review-page .review-player { gap: 14px; padding: 16px 22px 20px; border: 0; border-radius: 0; background: none; align-content: start; }
+[data-design~="review"]:root .review-page .review-player + .review-player { border-left: 1px solid #e2dcd7; }
+[data-design~="review"]:root .review-page .review-role { border: 0; background: none; padding: 0; font-weight: 700; }
+[data-design~="review"]:root .review-page .review-final { font-size: 44px; font-weight: 850; letter-spacing: -.045em; }
+[data-design~="review"]:root .review-page .review-final small { font-size: 14px; letter-spacing: 0; }
+[data-design~="review"]:root .review-page .review-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+[data-design~="review"]:root .review-page .review-metrics > div { padding: 0; background: none; }
+[data-design~="review"]:root .review-page .review-counts { font-size: 13px; }
+[data-design~="review"]:root .review-page .review-share-row { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin: 0; padding: 0 22px 18px; }
+[data-design~="review"]:root .review-page .review-share-row button { border-color: transparent; background: #fff; }
+/* The sentence under it is plain text: no coloured edge, and no chip saying the analysis is done when the results are on screen */
+[data-design~="review"]:root .review-page .review-verdict p { padding: 2px 4px; border: 0; border-radius: 0; background: none; font-size: 17px; font-weight: 700; letter-spacing: -.015em; }
+[data-design~="review"]:root .review-page .review-shell > .review-status.state-complete { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* Sections */
+[data-design~="review"]:root .review-page h2 { font-size: 19px; letter-spacing: -.02em; }
+[data-design~="review"]:root .review-page :is(.review-moments, .review-breakdown, .review-layout > section, .review-side > section) { padding: 0; border: 0; background: none; }
+[data-design~="review"]:root .review-page .review-overview, [data-design~="review"]:root .review-page .review-layout { gap: 32px; }
+[data-design~="review"]:root .review-page .review-moment-card { border: 0; border-radius: 18px; padding: 14px 16px 10px; background: #f6f4f2; }
+[data-design~="review"]:root .review-page .review-moment-card > h3 { font-size: 14px; }
+[data-design~="review"]:root .review-page .review-moment-delta { font-size: 20px; letter-spacing: -.02em; }
+[data-design~="review"]:root .review-page .review-moment-delta small { font-size: 11.5px; letter-spacing: 0; }
+[data-design~="review"]:root .review-page .review-moment-actions .review-moment-open { border-color: transparent; background: #fff; }
+
+@media (min-width: 761px) and (min-height: 521px) {
+  [data-design~="review"]:root .review-page .review-heading { min-height: 48px; margin-bottom: 16px; }
+  [data-design~="review"]:root .review-page .review-shell > .review-toolbar { position: absolute; top: clamp(10px, 2.4vw, 26px); right: clamp(10px, 2.4vw, 26px); flex-direction: row-reverse; }
+}
+@media (max-width: 760px) {
+  [data-design~="review"]:root .review-page .review-content { padding: 10px 16px 24px; }
+  [data-design~="review"]:root .review-page .review-heading { margin: 0 -6px 12px; }
+  [data-design~="review"]:root .review-page .review-heading h1 { font-size: 20px; margin: 0; }
+  [data-design~="review"]:root .review-page .review-toolbar { flex-wrap: nowrap; }
+  [data-design~="review"]:root .review-page .review-mode { flex: 1; display: flex; }
+  [data-design~="review"]:root .review-page .review-mode button { flex: 1; justify-content: center; text-align: center; }
+  [data-design~="review"]:root .review-page .review-player { padding: 14px 16px 16px; }
+  [data-design~="review"]:root .review-page .review-outcome { padding: 16px 16px 0; }
+}

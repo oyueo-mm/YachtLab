@@ -113,9 +113,9 @@ test("휴대폰 폭에서 가로로 넘치지 않는다", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
 
-test("친구 초대는 친구 화면으로 옮겼고, 출석 화면에는 한 줄 바로가기만 남는다", async ({ page }) => {
+test("출석 화면은 친구 초대나 기능 이동을 안내하지 않는다", async ({ page }) => {
   await open(page, "on");
+  await expect(page.getByRole("list", { name: "출석 보상" })).toBeVisible();
   await expect(page.locator(".referral-card")).toHaveCount(0);
-  await page.getByRole("button", { name: "친구 초대 보상은 친구 화면으로 옮겼어요" }).click();
-  await expect(page).toHaveURL(/#friends$/);
+  await expect(page.locator("main")).not.toContainText("친구 초대");
 });

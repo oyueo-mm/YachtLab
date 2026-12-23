@@ -11,7 +11,7 @@ import { GUEST_ID, GUEST_WALLET_POLICY, GuestWalletStore, guestIdFromKey } from 
 import { OfflineTickets, submitOffline, type OfflineSubmission } from "./offline-play";
 import type { OfflineDifficulty, OfflineMode } from "../../src/economy/live/offline";
 import { APPROVED_SOURCES, RewardGrants, type GrantRecord, type GrantSource } from "./grants";
-import { RetentionStore, type DailyContentActivity } from "./retention";
+import { RetentionStore, countableSettlement, type DailyContentActivity } from "./retention";
 import { OnboardingStore } from "./onboarding";
 import { ReferralStore, driveReferral } from "./referral";
 import { REFERRAL, inviterProgress, qualifyingMatch } from "../../src/economy/referral/policy";
@@ -1713,13 +1713,13 @@ export class UserStore extends DurableObject<Env> implements UserApi {
       const own = this.ownGuestTags();
       const co = record.field?.co;
       const selfPlay = (!!tag && own.includes(tag)) || record.opponent.userId === p.userId || !!co?.guests.some((g) => own.includes(g)) || !!co?.users.includes(p.userId); // the second: a linked guest's own match forwarded to this account
-      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, ...(tag ? { opponentGuest: tag } : {}), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), ...(selfPlay ? { selfPlay } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank, mode: record.field.mode }, ...(co ? { co } : {}) } : { opponentScore: record.opponent.score }), endedAt: record.endedAt };
+      const input: RewardInput = { matchId: record.recordId, kind: record.kind ?? "friend", outcome: record.outcome, endReason: record.endReason, score: record.score, card: record.card, opponentUserId: record.opponent.userId, ...(tag ? { opponentGuest: tag } : {}), ...(record.opponent.kind === "guest" && !record.field ? { vsGuest: true } : {}), ...(selfPlay ? { selfPlay } : {}), stats: record.stats, ...(record.field ? { field: { players: record.field.players, rank: record.field.rank, mode: record.field.mode }, ...(co ? { co } : {}) } : { opponentScore: record.opponent.score }), endedAt: record.endedAt, ...(record.rules ? { rules: record.rules } : {}) };
       settlement.current = this.econ.applyMatch(p.userId, p.createdAt, input, now);
       const receipt = settlement.current.receipt;
       // C5-CORE: activity streak + weekly best streak, same transaction (server-verified records only)
       // SEC-1 2차 ECO-8: a suspended account earns no activity / streak grant from a match (same rule as daily content)
       if (this.retentionOn && !this.member.standing(now).suspended) {
-        const countable = settlement.current.reason !== "own-forfeit" && settlement.current.reason !== "too-short";
+        const countable = countableSettlement(settlement.current.reason);
         const paid = this.retention.onMatch(p.userId, record, input, { countable, reason: settlement.current.reason }, now);
         if (paid.length) {
           receipt.grants.push(...paid.map((g) => ({ kind: g.source, label: g.label, coins: g.coins, gems: g.gems })));
