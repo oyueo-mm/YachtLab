@@ -79,8 +79,8 @@ function EmoteCompare() {
   );
 }
 
-const SpaceLab = lazy(() => import("./SpaceLab")), ProfileLab = lazy(() => import("./ProfileLab")), BubbleLab = lazy(() => import("./BubbleLab"));
-const TABS: { id: string; label: string; el: ComponentType }[] = [{ id: "space", label: "입체 공간", el: SpaceLab }, { id: "dice", label: "주사위", el: DiceCompare }, { id: "emote", label: "이모티콘", el: EmoteCompare }, { id: "bubble", label: "말풍선", el: BubbleLab }, { id: "profile", label: "프로필 장식", el: ProfileLab }];
+const SpaceLab = lazy(() => import("./SpaceLab")), ProfileLab = lazy(() => import("./ProfileLab")), BubbleLab = lazy(() => import("./BubbleLab")), NameLab = lazy(() => import("./NameLab"));
+const TABS: { id: string; label: string; el: ComponentType }[] = [{ id: "space", label: "입체 공간", el: SpaceLab }, { id: "dice", label: "주사위", el: DiceCompare }, { id: "emote", label: "이모티콘", el: EmoteCompare }, { id: "bubble", label: "말풍선", el: BubbleLab }, { id: "profile", label: "프로필 장식", el: ProfileLab }, { id: "name", label: "닉네임·칭호", el: NameLab }];
 
 export default function GraphicsLab() {
   const [tab, setTab] = useState<string | null>(null); const El = useMemo(() => TABS.find((t) => t.id === tab)?.el, [tab]);

@@ -200,6 +200,13 @@ test("새 그래픽 비교: 주사위와 이모티콘의 현재·후보가 나�
   // the text stays inside its bubble, and the pale neon text keeps its dark surface under the special lines
   expect(await bubbles.locator(".feed-msg").evaluateAll((all) => all.filter((m) => { const a = m.getBoundingClientRect(), b = m.querySelector(".feed-text")!.getBoundingClientRect(); return b.left < a.left - 1 || b.right > a.right + 1 || b.bottom > a.bottom + 1; }).length)).toBe(0);
   expect(await bubbles.locator(".bubble-neon").evaluateAll((all) => [...new Set(all.map((m) => getComputedStyle(m).backgroundColor))])).toEqual(["rgb(16, 19, 31)"]);
+  await lab.locator('[data-gfxm="name"]').evaluate((e: HTMLElement) => e.click());
+  await expect(lab.getByTestId("gfxm-names").locator("figure")).toHaveCount(14);
+  // the letters are cut out of a picture: without the picture the name would be invisible
+  expect(await lab.locator(".namenext b").evaluateAll((all) => all.filter((b) => !getComputedStyle(b).backgroundImage.includes("url(")).length)).toBe(0);
+  // plates and emblems stay inside the page, and every plate holds its text
+  const titles = lab.getByTestId("gfxm-titles"); await expect(titles.locator("figure")).toHaveCount(36);
+  expect(await titles.locator(".titlenext").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 6 || e.getBoundingClientRect().right > innerWidth).length)).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|shop/.test(u))).toEqual([]);
 });

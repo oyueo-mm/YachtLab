@@ -42,6 +42,9 @@ OWNER 12-23 09:19 KST 요청. 도형 조합처럼 보이지 않는 완성도를 
 | 꽃·풀이 든 주사위 | `dice/bake_botanical.py <meadow\|flower\|sakura\|all> [320] [샘플]` (한 종 3~8분, `KEEP=<폴더>`로 장면을 남기고 `PACK_ONLY=1`로 다시 묶기만) | 위에서 본 색 지도 + 높이 지도. 기기에서는 굽은 시선이 높이를 따라 내려간다 |
 | 효과 | `fx/bake_fx.py <fire\|frost\|light\|nova\|all>` | 8×4칸 그림 |
 | 프로필 장식 | `profile/medals.py <이름\|all> <폴더> 128 384` | 256 px WebP 한 장(12~14 KB). 26 px에서도 읽히도록 바닥은 반사를 줄이고 장식과 보색에 가깝게 |
+| 말풍선 | `bubble/bubbles.py <이름\|all> <폴더> <샘플>` | 아홉 칸 그림(288×224) |
+| 닉네임 효과 | `name/name_tex.py <출력 폴더>` | 글자를 채우는 재질 띠(384×72, 가로로 이어짐)와 파도·불꽃 띠 |
+| 칭호 | `title/titles.py emblem\|plate <이름\|all> <폴더> 32`, 이어서 `title/titles.py pack <상징 폴더> <명패 폴더> <자산 폴더>` | 상징 41개 한 장(약 95 KB), 등급별 명패 6장 |
 | 이모티콘 | `emote/die.py <연기> <폴더> 40 256`, 이어서 `emote/pack.py <폴더> <출력.webp>` | 6×6칸 그림 |
 
 공통 약속
