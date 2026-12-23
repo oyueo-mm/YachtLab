@@ -2529,19 +2529,19 @@
    "branch": "claude/project-thread-06m3av",
    "prs": [],
    "head": null,
-   "updatedAt": "2026-12-23T00:07:34Z",
-   "lastStep": "D-1690: 천국·지옥 장면 자체를 새로 그린 연구실 후보 .r5(celestial5) 구현·시험·PC/폰 비교 그림",
-   "nextStep": "PR 독립 검증·병합",
+   "updatedAt": "2026-12-23T12:35:00Z",
+   "lastStep": "D-1692: 정식 평가 종료(지옥 PC 통과, 나머지 셋 미통과), 연구실 비교 화면 완성",
+   "nextStep": "후속 PR 독립 검증·병합",
    "remaining": 4,
    "remainingFirst": [
-    "PR 독립 검증·병합·Pages 배포(연구실 전용)",
-    "OWNER가 후보 선택(.r5 새 그림 외에 .r4는 불채택)",
+    "후속 PR 독립 검증·병합·Pages 배포(연구실 전용)",
+    "OWNER가 후보 선택",
     "선택 뒤: 정지 그림·Canvas2D 폴백·실기기 GPU 성능"
    ],
    "dependsOn": [],
    "wait": {
     "kind": "ci",
-    "detail": "이름 변경 PR 검증·병합",
+    "detail": "후속 PR 검증·병합",
     "action": null,
     "since": null
    },
@@ -2576,8 +2576,8 @@
     "total": 3
    },
    "agent": {
-    "tier": "sonnet-medium",
-    "model": "claude-sonnet-5-5",
+    "tier": "opus-medium",
+    "model": "claude-opus-5-6",
     "effort": "medium",
     "verified": "unverifiable"
    },
@@ -16460,7 +16460,7 @@
    {
     "n": 1692,
     "id": "D-1692",
-    "title": "SPACE-3D-1: 지옥 A를 실시간 3D 공간(three.js) 연구실 후보로 만든다. 바닥은 마지막 전체 화면 패스에서 그려 주사위가 떠 보이지 않게 한다",
+    "title": "SPACE-3D-1: 천국·지옥을 내려다본 신전 광장과 성채 안뜰의 실시간 공간으로 만든 연구실 후보",
     "file": "docs/context/decisions/D-1692.md"
    },
    {
