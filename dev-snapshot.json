@@ -4344,9 +4344,9 @@
     861
    ],
    "head": null,
-   "updatedAt": "2026-12-23T14:10:00Z",
-   "lastStep": "홈 활동 줄·점수표 정렬 수정(D-1685), 관련 Playwright 125건 로컬 통과",
-   "nextStep": "독립 검증 요청",
+   "updatedAt": "2026-12-23T16:25:00Z",
+   "lastStep": "홈·점수표 정렬 PR #861 병합·배포(b5fb3a23), 라이브 화면 확인",
+   "nextStep": "PC 총점 이름 색 PR 병합·배포 뒤 라이브 확인",
    "remaining": 2,
    "remainingFirst": [
     "실기기 프레임·복합 장착 성능(에뮬레이션만 측정)",
