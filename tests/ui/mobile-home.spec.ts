@@ -43,18 +43,16 @@ async function open(page: Page, flags: Flags, opts: Parameters<typeof mock>[1] &
   await page.route(SERVER + "/**", mock(flags, opts));
   if (opts.signedIn) await page.addInitScript((v) => localStorage.setItem("yachtlab.session.v1", v), SESSION);
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#home`);
-  await expect(page.locator(".lobby")).toBeVisible();
+  await expect(page.locator(".home-screen")).toBeVisible();
 }
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const ALL = { economy: true, retention: true, publicSpectate: true };
 
-test("E안 순서: 제목 → 빠른 대전 카드 → 게임 모드 2×2 → 활동 → 도움말", async ({ page }) => {
+test("순서: 제목과 빠른 대전 → 같은 크기의 게임 모드 넷 → 활동 → 도움말", async ({ page }) => {
   await open(page, ALL, { signedIn: true });
-  const order = await page.locator(".lobby-e :is(.lobby-hero, .home-quick, .home-modes, .lobby-today, .lobby-links)").evaluateAll((els) => els.map((el) => el.className.split(" ")[0]));
-  expect(order).toEqual(["lobby-hero", "home-quick", "home-modes", "lobby-today", "lobby-links"]);
-  const quick = page.getByRole("region", { name: "빠른 대전" });
-  await expect(quick).toContainText("다른 플레이어와 실시간 대전");
-  await expect(quick.getByRole("button", { name: "빠른 대전 시작" })).toBeVisible();
+  const order = await page.locator(".home-screen :is(.hn-table, .hn-modes, .lobby-today, .hn-foot)").evaluateAll((els) => els.map((el) => el.className.split(" ")[0]));
+  expect(order).toEqual(["hn-table", "hn-modes", "lobby-today", "hn-foot"]);
+  await expect(page.locator(".hn-table").getByRole("button", { name: "빠른 대전 시작" })).toBeVisible();
   const modes = page.getByRole("navigation", { name: "게임 모드" }).getByRole("button");
   await expect(modes).toHaveText([/친구 대전/, /AI 대전/, /1인 플레이/, /함께 플레이/]);
   const boxes = await Promise.all([0, 1, 2, 3].map(async (i) => (await modes.nth(i).boundingBox())!));
@@ -62,8 +60,6 @@ test("E안 순서: 제목 → 빠른 대전 카드 → 게임 모드 2×2 → �
     expect(Math.abs(b.width - boxes[0].width)).toBeLessThanOrEqual(1);
     expect(Math.abs(b.height - boxes[0].height)).toBeLessThanOrEqual(1);
   }
-  expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
-  expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
 });
 
 test("게임 모드 카드는 각 모드로 바로 간다 (친구 대전은 온라인 화면의 친구 탭)", async ({ page }) => {
@@ -89,7 +85,7 @@ test("활동: 출석·퀘스트·업적·관전방을 서버 값으로 짧게 �
   await expect(today.getByRole("button", { name: /출석/ })).toContainText("출석 전 · 보상 2개");
   await expect(today.getByRole("button", { name: /퀘스트/ })).toContainText("일일 1/3");
   await expect(today.getByRole("button", { name: /업적/ })).toContainText(`2/${ACHIEVEMENTS.length}`);
-  await expect(page.locator(".lobby")).not.toContainText("일일 퀘스트"); // no quest list on home
+  await expect(page.locator(".home-screen")).not.toContainText("일일 퀘스트"); // no quest list on home
   await today.getByRole("button", { name: /퀘스트/ }).click();
   await expect(page).toHaveURL(/#quests$/);
   await page.goBack();
@@ -114,13 +110,13 @@ test("꺼진 기능은 홈에 보이지 않는다", async ({ page }) => {
   const today = page.getByRole("navigation", { name: "오늘" });
   await expect(today.getByRole("button", { name: /퀘스트/ })).toBeVisible();
   await expect(today.getByRole("button", { name: /출석/ })).toHaveCount(0);
-  await expect(page.locator(".lobby")).not.toContainText("준비 중");
+  await expect(page.locator(".home-screen")).not.toContainText("준비 중");
 });
 
-test("비회원·경제 꺼짐·관전 꺼짐·빠른 대전 꺼짐: 게임 진입은 그대로, 활동 줄과 빠른 대전 카드는 없다", async ({ page }) => {
+test("비회원·경제 꺼짐·관전 꺼짐·빠른 대전 꺼짐: 게임 진입은 그대로, 활동 줄과 빠른 대전 버튼은 없다", async ({ page }) => {
   await open(page, { quickMatch: false, publicSpectate: false, economy: false, retention: false });
   await expect(page.getByRole("navigation", { name: "게임 모드" }).getByRole("button")).toHaveCount(4);
-  await expect(page.locator(".home-quick")).toHaveCount(0);
+  await expect(page.locator(".lobby-quick-button")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "오늘" })).toHaveCount(0);
 });
 
@@ -135,7 +131,7 @@ test("빠른 대전 버튼은 홈을 떠나지 않고 매칭을 시작한다", a
   await open(page, { economy: false });
   await page.getByRole("button", { name: "빠른 대전 시작" }).click();
   await expect(page).toHaveURL(/#home$/);
-  await expect(page.locator(".lobby")).toBeVisible();
+  await expect(page.locator(".home-screen")).toBeVisible();
 });
 
 for (const size of [{ width: 320, height: 568 }, { width: 360, height: 740 }, { width: 390, height: 844 }, { width: 430, height: 932 }, { width: 768, height: 1024 }, { width: 1440, height: 1000 }]) {
@@ -147,10 +143,10 @@ for (const size of [{ width: 320, height: 568 }, { width: 360, height: 740 }, { 
     const quick = (await page.getByRole("button", { name: "빠른 대전 시작" }).boundingBox())!;
     expect(quick.y + quick.height).toBeLessThanOrEqual(size.height);
     expect(quick.height).toBeGreaterThanOrEqual(44);
-    // the intro paragraph stays (search), smaller than the title
-    const [h1, p] = await page.locator(".lobby-hero").evaluate((el) => [el.querySelector("h1")!, el.querySelector("p")!].map((n) => parseFloat(getComputedStyle(n).fontSize)));
-    expect(p).toBeLessThan(h1);
-    for (const b of await page.locator(".home-tile, .home-mode").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // every way to play is in the first view, and the intro sentence stays for search and screen readers
+    for (const b of await page.locator(".hn-mode").all()) { const r = (await b.boundingBox())!; expect(r.y + r.height).toBeLessThanOrEqual(size.height); }
+    await expect(page.locator(".hn-table p")).toHaveText("친구와 함께, 또는 AI와 대결하세요.");
+    for (const b of await page.locator(".home-tile, .hn-mode").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 }
 
@@ -160,10 +156,33 @@ for (const size of [{ width: 568, height: 320 }, { width: 844, height: 390 }, { 
     await open(page, ALL, { signedIn: true });
     await expect(page.getByRole("navigation", { name: "오늘" })).toBeVisible();
     expect(await noHorizontalScroll(page)).toBe(true);
-    const quickCard = (await page.locator(".home-quick").boundingBox())!;
+    const quickCard = (await page.locator(".hn-table").boundingBox())!;
     const modes = (await page.getByRole("navigation", { name: "게임 모드" }).boundingBox())!;
     expect(modes.x).toBeGreaterThanOrEqual(quickCard.x + quickCard.width);
     const quick = (await page.getByRole("button", { name: "빠른 대전 시작" }).boundingBox())!;
     expect(quick.y + quick.height).toBeLessThanOrEqual(size.height);
   });
 }
+
+for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1366, height: 768 }]) {
+  test(`활동 ${size.width}×${size.height}: 출석·오늘의 요트·퀘스트·업적·관전방이 이 순서로 첫 화면에 다 보이고 이름이 잘리지 않는다`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, { ...ALL, daily: true }, { signedIn: true, inbox: 2 });
+    const tiles = page.getByRole("navigation", { name: "오늘" }).getByRole("button");
+    await expect(tiles).toHaveText([/출석/, /오늘의 요트/, /퀘스트/, /업적/, /관전방/]);
+    for (const tile of await tiles.all()) {
+      const box = (await tile.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+      expect(await tile.evaluate((t) => [t, ...t.querySelectorAll("*")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline").length)).toBe(0);
+    }
+  });
+}
+
+test("상단 메뉴: 넓고 낮은 창에서도 상점·보관함·친구 글자가 서로 겹치지 않는다", async ({ page }) => {
+  for (const size of [{ width: 1110, height: 440 }, { width: 1030, height: 500 }, { width: 1366, height: 650 }]) {
+    await page.setViewportSize(size);
+    await open(page, ALL, { signedIn: true });
+    const boxes = await page.locator(".shell-top button:visible, .shell-top a:visible").evaluateAll((all) => all.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(), o = e.getBoundingClientRect(); return [Math.min(b.left, o.left), Math.max(b.right, o.right)]; }).sort((a, b) => a[0] - b[0]));
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i][0], `${size.width}: ${i}`).toBeGreaterThanOrEqual(boxes[i - 1][1] - 1);
+  }
+});

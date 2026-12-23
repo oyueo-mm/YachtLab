@@ -173,60 +173,7 @@ test.describe("online (local Worker): quick-match popup", () => {
   });
   test.afterAll(async () => { await worker?.stop(); });
 
-  for (const kind of ["desktop", "tablet"] as const) test(`${kind}: 즉시 우측 하단에 뜨고, 본문을 밀지 않으며, 드래그·화면 밖 방지·최소화·복원·취소가 된다`, async ({ browser }, info) => {
-    test.skip(info.project.name === "mobile", "기기를 직접 만든다");
-    const ctx = await browser.newContext({ storageState: returningVisitorState(), ...(kind === "tablet" ? (({ defaultBrowserType: _, ...d }) => d)(devices["iPad Mini"]) : { viewport: { width: 1280, height: 900 } }), baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
-    try {
-      const page = await ctx.newPage();
-      await page.goto(`?online-server=${encodeURIComponent(worker.url)}#online`);
-      await nick(page, "팝업" + kind);
-      const start = page.getByRole("button", { name: "빠른 대전 시작" });
-      const before = await start.boundingBox();
-      const scrollBefore = await page.evaluate(() => document.documentElement.scrollHeight);
-      await start.click();
-      const popup = page.getByRole("complementary", { name: "빠른 대전 상태" });
-      await expect(popup).toBeVisible();
-      await expect(popup.getByRole("status")).toHaveText(/상대를 찾는 중|연결 중/);
-      // portal: not inside <main>, and the page did not move
-      expect(await popup.evaluate((n) => n.parentElement === document.body)).toBe(true);
-      expect(await start.boundingBox()).toEqual(before);
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(scrollBefore);
-      const vp = page.viewportSize()!;
-      let box = (await popup.boundingBox())!;
-      expect(box.x + box.width).toBeGreaterThan(vp.width - 40);
-      expect(box.y + box.height).toBeGreaterThan(vp.height - 120);
-      await expect(popup.getByRole("timer", { name: "매칭 경과 시간" })).toHaveText(/0:0[1-9]/);
-      await shot(page, `after-match-popup-${kind}`);
-      // drag far past the top-left corner: it stops at the edge
-      const grip = popup.getByRole("button", { name: /빠른 대전 창 이동/ });
-      const g = (await grip.boundingBox())!;
-      await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(g.x - 2000, g.y - 2000, { steps: 8 });
-      await page.mouse.up();
-      box = (await popup.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(7.5);
-      expect(box.y).toBeGreaterThanOrEqual(7.5);
-      expect(box.x).toBeLessThan(20);
-      // minimise → pill (still timing) → restore; the state survives moving between pages
-      await popup.getByRole("button", { name: "최소화" }).click();
-      const pill = page.getByRole("button", { name: "빠른 대전 상태 보기" });
-      await expect(pill).toBeVisible();
-      await page.evaluate(() => { location.hash = "shop"; });
-      await expect(page.locator("main.page-shop")).toBeVisible();
-      await expect(pill).toBeVisible();
-      const p = (await pill.boundingBox())!;
-      expect(p.x).toBeGreaterThanOrEqual(7.5);
-      await pill.click();
-      await expect(popup.getByRole("timer", { name: "매칭 경과 시간" })).toBeVisible();
-      await popup.getByRole("button", { name: "매칭 취소" }).click();
-      await expect(popup).toBeHidden({ timeout: 10_000 });
-    } finally {
-      await ctx.close();
-    }
-  });
-
-  test("홈: 빠른 대전 버튼은 홈을 떠나지 않고 팝업만 열며, 중복 시작 없이 상대를 찾으면 입장 안내를 한다", async ({ browser }, info) => {
+  test("홈: 빠른 대전 버튼은 홈을 떠나지 않고 아래 표시줄만 열며, 중복 시작 없이 상대를 찾으면 입장 안내를 한다", async ({ browser }, info) => {
     test.skip(info.project.name === "mobile", "기기를 직접 만든다");
     test.setTimeout(90_000);
     const open = async (device: "desktop" | "phone") => {
@@ -243,15 +190,14 @@ test.describe("online (local Worker): quick-match popup", () => {
     const b = await open("phone");
     try {
       const home = a.page.locator("main.page-home");
-      const card = a.page.getByRole("navigation", { name: "게임 모드" }).getByRole("button").first();
-      const before = await card.boundingBox();
       await a.page.getByRole("button", { name: "빠른 대전 시작" }).click();
       const popup = a.page.getByRole("complementary", { name: "빠른 대전 상태" });
       await expect(popup.getByRole("status")).toHaveText(/상대를 찾는 중|연결 중/);
       await expect(home).toBeVisible();
-      expect(await card.boundingBox()).toEqual(before);
+      // the bar takes the room under the home: no way to play lies behind it
+      const top = (await popup.locator(".mm-match-bar").boundingBox())!.y;
+      for (const mode of await a.page.getByRole("navigation", { name: "게임 모드" }).getByRole("button").all()) { const r = (await mode.boundingBox())!; expect(r.y + r.height).toBeLessThanOrEqual(top); }
       // the same button now shows the running wait instead of starting a second one
-      await popup.getByRole("button", { name: "최소화" }).click();
       await a.page.getByRole("button", { name: "매칭 중 · 상태 보기" }).click();
       await expect(popup.getByRole("button", { name: "매칭 취소" })).toBeVisible();
       await expect(a.page.getByRole("complementary", { name: "빠른 대전 상태" })).toHaveCount(1);
@@ -272,58 +218,10 @@ test.describe("online (local Worker): quick-match popup", () => {
       await b.ctx.close();
     }
   });
-
-  // NEXT-1 1-F P0: the AI offer (after 30 s) used to run past the panel's right edge and off a 320px screen.
-  // Phones use the bottom status bar since MOBILE-MATCH (checked in "mobile quick-match status bar" below).
-  for (const kind of ["desktop", "tablet-768"] as const) test(`${kind}: 매칭 팝업의 버튼·안내가 패널과 화면 밖으로 넘치지 않는다`, async ({ browser }, info) => {
-    test.skip(info.project.name === "mobile", "기기를 직접 만든다");
-    const { defaultBrowserType: _, ...tablet } = devices["iPad Mini"];
-    const ctx = await browser.newContext({ storageState: returningVisitorState(), ...(kind === "tablet-768" ? tablet : { viewport: { width: 1280, height: 900 } }), baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
-    try {
-      const page = await ctx.newPage();
-      await page.clock.install();
-      await page.goto(`?online-server=${encodeURIComponent(worker.url)}#online`);
-      await nick(page, "넘침" + kind.slice(0, 2));
-      await page.getByRole("button", { name: "빠른 대전 시작" }).click();
-      const popup = page.getByRole("complementary", { name: "빠른 대전 상태" });
-      await expect(popup.getByRole("status")).toHaveText(/상대를 찾는 중/);
-      await expect(popup.getByText("다른 메뉴를 이용해도 돼요.", { exact: false })).toBeVisible();
-      await page.clock.runFor(31_000);
-      const ai = popup.getByRole("button", { name: "기다리는 동안 AI 대전" });
-      await expect(ai).toBeVisible();
-      // The panel re-clamps itself through a ResizeObserver after the AI offer makes it taller; wait for that instead of racing it.
-      await expect.poll(() => popup.evaluate((panel) => innerHeight - panel.getBoundingClientRect().bottom), { timeout: 5000 }).toBeGreaterThanOrEqual(7.5);
-      await shot(page, `after-match-popup-overflow-${kind}`);
-      const fit = await popup.evaluate((panel) => {
-        const p = panel.getBoundingClientRect();
-        const out = [...panel.querySelectorAll("button, p, span, strong")].filter((n) => {
-          const r = n.getBoundingClientRect();
-          return r.width > 0 && (r.left < p.left - 0.5 || r.right > p.right + 0.5 || (n as HTMLElement).scrollWidth > (n as HTMLElement).clientWidth + 1 && n.tagName === "BUTTON");
-        }).map((n) => n.textContent);
-        return { out, panel: [p.left, p.right, p.top, p.bottom], scroll: panel.scrollWidth - panel.clientWidth, vw: innerWidth, vh: innerHeight };
-      });
-      expect(fit.out).toEqual([]);
-      expect(fit.scroll).toBeLessThanOrEqual(0);
-      expect(fit.panel[0]).toBeGreaterThanOrEqual(7.5);
-      expect(fit.panel[1]).toBeLessThanOrEqual(fit.vw - 7.5);
-      expect(fit.panel[3]).toBeLessThanOrEqual(fit.vh - 7.5);
-      // minimised pill stays on screen too
-      await popup.getByRole("button", { name: "최소화" }).click();
-      const pill = (await page.getByRole("button", { name: "빠른 대전 상태 보기" }).boundingBox())!;
-      expect(pill.x).toBeGreaterThanOrEqual(7.5);
-      expect(pill.x + pill.width).toBeLessThanOrEqual(fit.vw - 7.5);
-      await page.getByRole("button", { name: "빠른 대전 상태 보기" }).click();
-      await popup.getByRole("button", { name: "매칭 취소" }).click();
-      await expect(popup).toBeHidden({ timeout: 10_000 });
-    } finally {
-      await ctx.close();
-    }
-  });
-
 });
 
-// MOBILE-MATCH (D-252): phones get a slim bottom status bar (details sheet on demand) instead of the floating panel.
-test.describe("online (local Worker): mobile quick-match status bar", () => {
+// One slim status bar at the bottom edge on every screen, details on demand (MOBILE-MATCH D-252; also PC since DESIGN-REVIEW-1).
+test.describe("online (local Worker): quick-match status bar", () => {
   let worker: LocalWorker;
   test.beforeAll(async ({}, info) => {
     if (info.project.name === "mobile") return;
@@ -352,14 +250,16 @@ test.describe("online (local Worker): mobile quick-match status bar", () => {
   });
   const pixel = (({ defaultBrowserType: _, ...d }) => d)(devices["Pixel 7"]);
   const se = (({ defaultBrowserType: _, ...d }) => d)(devices["iPhone SE"]);
-  const phones = {
+  const screens = {
     "320x568": se,
     "412x915": pixel,
     "430x932": { ...pixel, viewport: { width: 430, height: 932 } },
     "landscape-844x390": { ...pixel, viewport: { width: 844, height: 390 } },
+    "tablet-768": (({ defaultBrowserType: _, ...d }) => d)(devices["iPad Mini"]),
+    "pc-1280x900": { viewport: { width: 1280, height: 900 } },
   } as const;
 
-  for (const [name, device] of Object.entries(phones)) test(`${name}: 하단 상태 표시줄로 시작하고, 펼치면 안내·AI 대전이 보이며, 이동·회전 뒤에도 유지되고 취소된다`, async ({ browser }, info) => {
+  for (const [name, device] of Object.entries(screens)) test(`${name}: 하단 상태 표시줄로 시작하고, 펼치면 안내·AI 대전이 보이며, 이동·회전 뒤에도 유지되고 취소된다`, async ({ browser }, info) => {
     test.skip(info.project.name === "mobile", "기기를 직접 만든다");
     const ctx = await browser.newContext({ storageState: returningVisitorState(), ...device, baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
     try {
@@ -545,8 +445,8 @@ test("다른 트랙 기능 진입점은 경로와 서버 플래그가 모두 있
   let featuresSeen = page.waitForResponse(`${fake}/api/features`);
   await page.goto(`?online-server=${encodeURIComponent(fake)}#home`);
   await featuresSeen;
-  await expect(page.locator(".lobby .mode-card")).toHaveCount(4);
-  // design E (D-243): the activity row holds 관전방 (publicSpectate is on) and nothing from the tracks that are off
+  await expect(page.locator(".hn-mode")).toHaveCount(4);
+  // the activity row holds 관전방 (publicSpectate is on) and nothing from the tracks that are off
   await expect(page.locator(".lobby-today button")).toHaveText([/관전방/]);
   await expect(page.locator(".ui1-notice")).toHaveCount(0);
   expect(await menuEntries()).toEqual([]);
@@ -555,7 +455,7 @@ test("다른 트랙 기능 진입점은 경로와 서버 플래그가 모두 있
   featuresSeen = page.waitForResponse(`${fake}/api/features`);
   await page.reload();
   expect((await (await featuresSeen).json()).daily).toBe(true);
-  await expect(page.locator(".lobby .mode-card")).toHaveCount(4);
+  await expect(page.locator(".hn-mode")).toHaveCount(4);
   await expect(page.locator(".lobby-today")).toHaveCount(1);
   await expect(page.locator(".lobby-today")).toContainText("오늘의 요트");
   await expect(page.locator(".lobby-today")).not.toContainText("출석·보상");
@@ -571,9 +471,9 @@ for (const [name, width, height] of [["phone", 390, 844], ["small phone", 320, 5
     let on = false;
     await page.route(`${fake}/api/features`, (route) => route.fulfill({ headers, json: { quickMatch: true, publicSpectate: true, notices: on } }));
     await page.route(`${fake}/api/notices`, (route) => route.fulfill({ headers, json: { notices: [{ id: "n1", title: "12월 24일 04:00~04:30 서버 점검이 있어요. 진행 중인 경기는 저장돼요.", important: true }] } }));
-    const lobby = async () => (await page.locator(".lobby").boundingBox())!;
+    const lobby = async () => (await page.locator(".home-screen").boundingBox())!;
     await page.goto(`?online-server=${encodeURIComponent(fake)}#home`);
-    await expect(page.locator(".lobby .mode-card")).toHaveCount(4);
+    await expect(page.locator(".hn-mode")).toHaveCount(4);
     const before = await lobby();
     on = true;
     await page.reload();

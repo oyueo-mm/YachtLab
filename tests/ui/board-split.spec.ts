@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { startAI, startLocal, withMotion } from "./helpers";
+import { openSettings, startAI, startLocal, withMotion } from "./helpers";
 
 /**
  * BOARD-SPACE-3: the draggable splitter between the score sheet and the dice board (src/ui/BoardSplitter.tsx).
@@ -211,7 +211,7 @@ test("설정의 '기본 크기로'가 저장한 비율을 지우고 화면을 �
   const base = await metrics(page);
   await dragBy(page, 0, -100);
   expect((await metrics(page)).sheet.h).toBeLessThan(base.sheet.h - 15);
-  await page.getByRole("banner").getByRole("button", { name: "설정", exact: true }).click();
+  await openSettings(page, "화면");
   await page.getByRole("button", { name: "기본 크기로", exact: true }).click();
   await page.keyboard.press("Escape");
   await page.waitForTimeout(500);

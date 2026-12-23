@@ -5,6 +5,7 @@ import { statsSwitchOn, writeConsent } from "../analytics/consent";
 import { resumePlayStats, setServerEnabled } from "../analytics/play-stats";
 import { readAdConsent, subscribeAdConsent, writeAdConsent } from "../ads/consent";
 import { adManager } from "../ads/runtime";
+import { FullscreenToggle } from "./Chrome";
 import { t } from "../i18n";
 import { LOCALE_NAMES, SELECTABLE_LOCALES, chooseLocale, getLocale } from "../i18n/locale";
 import { LegalNav } from "../legal/LegalNav";
@@ -38,10 +39,11 @@ function Volume({ name, on, value, onSwitch, onValue, disabled }: { name: string
 }
 
 /**
- * Settings, both candidates (OWNER 12-22): one group on the screen at a time instead of one long list. The groups follow what a player
- * looks for: sound, game, screen, language, privacy, help. The markup is the same; settings.css and c/settings-c.css draw the two designs.
+ * Settings (DESIGN-REVIEW-1 final B, OWNER 12-22): one group on the screen at a time instead of one long list. The groups follow what a
+ * player looks for: sound, game, screen, language, privacy, help. A list at the side on a wide screen, tabs on a phone (settings.css).
+ * Changes save at once (this browser only).
  */
-export default function SettingsNext({ open, onClose, inGame = false }: { open: boolean; onClose: () => void; inGame?: boolean }) {
+export function SettingsDialog({ open, onClose, inGame = false }: { open: boolean; onClose: () => void; inGame?: boolean }) {
   const s = useSettings();
   const ads = useSyncExternalStore(subscribeAdConsent, () => readAdConsent() === "granted", () => false);
   const install = useInstallOffer();
@@ -76,7 +78,8 @@ export default function SettingsNext({ open, onClose, inGame = false }: { open: 
       </Item>
       <Item name={t("shell.fx.quality")} wide><Segmented label={t("shell.fx.quality")} value={s.fxQuality} onChange={(fxQuality) => updateSettings({ fxQuality })} options={fx.map(([value, label]) => ({ value, label }))} /></Item>
       <Item name={t("shell.motion")}><Switch label={t("shell.motion")} checked={s.reducedEffects} onChange={(reducedEffects) => updateSettings({ reducedEffects })} /></Item>
-      {!touch && <Item name={t("split.reset.title")}><button type="button" className="st-act" onClick={() => { resetAllSplits(); setReset(true); }}>{reset ? t("split.reset.done") : t("split.reset.button")}</button></Item>}
+      <Item name={t("split.reset.title")}><button type="button" className="st-act" onClick={() => { resetAllSplits(); setReset(true); }}>{reset ? t("split.reset.done") : t("split.reset.button")}</button></Item>
+      {inGame && document.fullscreenEnabled && <Item name={t("shell.fullscreen")}><FullscreenToggle /></Item>}
     </> },
     { id: "language", name: t("settings.language.title"), icon: <Globe />, body: () => (
       <div className="st-languages" role="radiogroup" aria-label={t("settings.language.title")}>
