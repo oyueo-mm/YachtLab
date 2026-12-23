@@ -133,9 +133,13 @@ function jelly(arms: number, tents: number, flat: number): Mesh {
   const m = mesh();
   tubeSet(m, arms, 0.05, 0.62, 0.016, 0.4);
   tubeSet(m, tents, 0.2, 0.78, 0.0045, 1);
-  const bell = (R: number, H: number) => (a: number, b: number): [number, number, number] => { const t = a * 1.72, th = b * 2 * Math.PI, r = R * Math.sin(t), rim = a > 0.86 ? 1 + 0.03 * Math.cos(th * 16) * ((a - 0.86) / 0.14) : 1; return [0.18 + H * Math.cos(t), r * Math.cos(th) * rim, r * Math.sin(th) * rim]; };
-  surface(m, 7, 16, bell(0.15, 0.2 * flat), (a, b) => [a, b], (a, b) => [PART.head, 0, a, b], () => [0.1, 0, 0]);
-  surface(m, 11, 32, bell(0.24, 0.3 * flat), (a, b) => [a, b], (a, b) => [PART.body, 0, a, b], () => [0.1, 0, 0]);
+  // the bell curves in again below its widest point and ends in soft lobes, so that from the side it closes round instead of looking sliced off
+  const bell = (R: number, H: number, end: number, lobe: number) => (a: number, b: number): [number, number, number] => {
+    const t = a * end, th = b * 2 * Math.PI, r = R * Math.sin(t), rim = Math.max(0, (a - 0.72) / 0.28) ** 2;
+    return [0.18 + H * Math.cos(t) - rim * lobe * (0.5 + 0.5 * Math.cos(th * 12)) - rim * lobe * 0.5 * Math.sin(th * 3 + 1), r * Math.cos(th), r * Math.sin(th)];
+  };
+  surface(m, 9, 20, bell(0.145, 0.2 * flat, 1.82, 0.03), (a, b) => [a, b], (a, b) => [PART.head, 0, a, b], () => [0.1, 0, 0]);
+  surface(m, 15, 48, bell(0.24, 0.29 * flat, 1.86, 0.06), (a, b) => [a, b], (a, b) => [PART.body, 0, a, b], () => [0.1, 0, 0]);
   return m;
 }
 function tubeSet(m: Mesh, n: number, R: number, L: number, r: number, vary: number) {

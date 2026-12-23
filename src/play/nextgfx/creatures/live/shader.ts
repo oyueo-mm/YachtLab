@@ -61,7 +61,7 @@ void main(){
       p.y += t * t * (.07 * sin(th * .55 + uT * .5) - i1.z * .35); p.z += t * t * .06 * cos(th * .5 + aK.w * 2.);
     } else {
       float a = aK.z, c = sin(ph - a * .9);  // the margin closes after the crown
-      p.yz *= 1. + amp * (.05 + .19 * a * a) * c; p.x += amp * .045 * a * -c;
+      p.yz *= 1. + amp * (.05 + .19 * a * a) * c; p.x += amp * .045 * a * -c + .012 * a * a * a * a * sin(aK.w * 18.85 + ph * .6);   // and its edge ripples
     }
   } else if (uMot == 5) {
     // i3.y: how far the wings are drawn in (0 open .. 1 folded on the back), i3.z: gliding
@@ -236,8 +236,8 @@ void main(){
   } else if (uSkin == 6) {
     float fr = 1. - abs(N.z), rim = pow(fr, 1.7);
     if (part > 7.5 && part < 8.5) { a = (vK.y > .5 ? .34 : .3) * (1. - vK.z * .75); c = mix(uC1, uC0, .4 + .4 * vK.z) * 1.05; if (vK.y > .5) a *= .75 + .25 * sin(vK.z * 40. + v * 9.); }
-    else if (part > 9.5) { float g = smoothstep(.2, .85, abs(sin(v * 4. * PI))) * smoothstep(.05, .3, u) * smoothstep(.85, .5, u); c = mix(uC1, uC3, g); a = .1 + .4 * g + .2 * rim; }
-    else { float can = smoothstep(.12, .0, abs(fract(v * 16.) - .5)) * smoothstep(.25, .8, u); float mar = smoothstep(.93, .985, u); c = mix(uC0, uC2, rim * .8 + mar * .4); a = .12 + .6 * rim + .16 * can + .35 * mar; }
+    else if (part > 9.5) { float g = smoothstep(.2, .85, abs(sin(v * 4. * PI))) * smoothstep(.05, .3, u) * smoothstep(.85, .5, u); c = mix(uC1, uC3, g); a = (.1 + .4 * g + .2 * rim) * smoothstep(1.02, .78, u); }
+    else { float can = smoothstep(.16, .0, abs(fract(v * 12.) - .5)) * smoothstep(.2, .7, u) * smoothstep(1., .85, u), mar = smoothstep(.9, .99, u) * (.6 + .4 * cos(v * 75.4)); c = mix(uC0, uC2, rim * .8 + mar * .4); a = (.12 + .6 * rim + .26 * can + .3 * mar) * (1. - .55 * smoothstep(.86, 1., u)); }
     gloss = .5; pw = 40.; sss = 1.;
   } else if (uSkin == 7) {
     float vein = part > .5 ? smoothstep(.12, .0, abs(v - .5)) : 0.; float n = fbm3(vec2(u * 9. + vK.y * 3., v * 5.) + seed);
