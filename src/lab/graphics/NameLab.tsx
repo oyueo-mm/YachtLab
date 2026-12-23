@@ -8,8 +8,10 @@ const TEX = import.meta.glob<string>("./assets/name/*.webp", { query: "?url", im
 export const NAME_NEXT = ["sky", "mint", "coral", "violet", "sunset", "ocean", "forest", "gold", "glow", "neon", "aurora", "ember", "holo", "rainbow"];
 const PLATE = import.meta.glob<string>("./assets/title/plate-*.webp", { query: "?url", import: "default", eager: true });
 const TITLES = ITEMS.filter((i) => i.category === "title" && i.id !== "title.none" && !i.retired);
-/** Tier plate; titles that only an achievement gives have their own bronze one. */
-const plateOf = (it: ItemDef) => it.id === "title.christmas" ? "frost" : it.tier === "special" ? "special" : it.tier === "basic" ? "common" : it.tier;
+/** Titles of hidden achievements. */
+const HIDDEN = new Set(["lucky_star", "300", "310", "perfect", "ach.storm", "ach.upper80", "ach.straight", "ach.flawless", "ach.underdog", "ach.mythic"].map((n) => "title." + n));
+/** Tier plate; titles that only an achievement gives have their own bronze one, and hidden ones a night-sky plate in gold. */
+const plateOf = (it: ItemDef) => it.id === "title.christmas" ? "frost" : it.tier === "special" ? (HIDDEN.has(it.id) ? "hidden" : "special") : it.tier === "basic" ? "common" : it.tier;
 
 export function TitleNext({ it }: { it: ItemDef }) {
   const n = names.indexOf(it.id.slice(6)), p = plateOf(it);

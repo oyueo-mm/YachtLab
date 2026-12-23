@@ -77,15 +77,22 @@ def planet(lv):
     spark(0, 1.75, g, 1.13)
 
 
+def surf(a, s, mat, z, r=0.92):
+    """한쪽으로 넘어가는 물마루. 밑이 넓고 끝만 말려 촉수가 아니라 파도로 읽힌다"""
+    puff(spline(at([(-0.42, 0), (-0.26, 0.15), (-0.05, 0.31), (0.16, 0.36), (0.31, 0.25), (0.33, 0.11, 1), (0.22, 0.19), (0.13, 0.13), (0.20, 0.0)], a, r, s)), mat, 0.10 * s, 0.12, z)
+
+
 def wave(lv):
-    a_, b_ = enamel("w1", "#3fb4ea"), enamel("w2", "#e9fbff")
-    for i, a in enumerate(around(14, lv, 0.5)):
-        s = 1 if a < math.pi else -1
-        curl(a, 1.0 if lv == 2 else 0.95, a_ if i % 2 == 0 else b_, -s)
-    if lv == 3:
-        curl(-0.13, 1.35, a_, 1)
-        curl(0.13, 1.35, a_, -1)
-        pearl(0, 0.085, 1.33, principled("pearl", "#fff1dc", 0.2, coat=1), 0.02)
+    a_, b_, f_ = enamel("w1", "#1f7fd6"), enamel("w2", "#5cc6f2"), principled("foam", "#ffffff", 0.5, sss=0.3)
+    n = 4 if lv == 2 else 9
+    for i in range(n):  # 모두 같은 방향으로 굴러간다
+        a = TAU * (i + 0.5) / n
+        k = 1.05 if lv == 2 else 1.12
+        surf(a - 0.10, k * 0.92, b_, -0.10, 0.95)
+        surf(a, k, a_, -0.04, 0.90)
+        for j, (x, y, q) in enumerate(((0.33, 0.13, 0.045), (0.31, 0.24, 0.05), (0.21, 0.34, 0.055), (0.07, 0.36, 0.045), (0.42, 0.33, 0.03))[: 4 if lv == 2 else 5]):
+            (u, v), = at([(x, y)], a, 0.90, k)
+            ball(q, (u, v, 0.05), f_, seg=16)
 
 
 def flame(lv):

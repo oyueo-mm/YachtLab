@@ -157,8 +157,11 @@ def frost(s):
     return inlay(s, o, "#0a2c44", 0.2, glow=1.0)
 
 
+LV = 1  # 강화 단계. 이름에 "-2", "-3"을 붙여 부르면 재질이 자란 모습을 굽는다
+
+
 def lava(s):
-    """용암: 식어 굳은 검은 현무암 판. 틈은 몇 줄뿐이고 눈 둘레는 두꺼운 바위라 빛이 새지 않는다"""
+    """1단계는 실금, 2단계는 벌어진 틈, 3단계는 판이 갈라져 용암 위에 뜬다. 용암: 식어 굳은 검은 현무암 판. 틈은 몇 줄뿐이고 눈 둘레는 두꺼운 바위라 빛이 새지 않는다"""
     p, far = s.p, quiet(s, 0.085)
     q = p * 2.0 + 0.22 * np.stack([fbm(p * 2.2 + k * 5, 5) for k in range(3)], -1)
     f1, f2, idx = worley(q)
@@ -166,12 +169,25 @@ def lava(s):
     gy, gx = np.gradient(e, 1.0 / e.shape[0])
     e = e * np.clip(3.2 / (np.hypot(gx, gy) + 0.4), 0.8, 6.0)  # 두 판이 거의 나란히 멀어지는 곳에서도 틈이 웅덩이처럼 넓어지지 않는다
     f1b, f2b, _ = worley(p * 7 + 0.3 * fbm(p * 5, 3)[..., None] + 11)
+    gap = (0.0, 0.045, 0.115)[LV - 1]  # 판 사이가 벌어진 폭
+    wide = gap * far * (0.55 + 0.9 * step(-0.5, 0.5, fbm(p * 1.7 + 9, 3)))
+    deep = np.clip((wide - e) / 0.10, 0, 1)  # 용암의 깊이: 바위 곁은 검붉고 가운데로 갈수록 뜨겁다
+    e = np.maximum(e - wide, 0)
     fine = step(0.05, 0.0, f2b - f1b) * step(0.22, 0.05, e)  # 잔금은 큰 틈 곁에만
     rock = fbm(p * 11, 6)
     hot = np.clip(step(0.085, 0.0, e) ** 1.5 + 0.45 * fine, 0, 1) * far
     c = mix(hexc("#141011"), hexc("#4b403d"), step(-0.5, 0.7, rock)) * (0.70 + 0.55 * idx)[..., None]
     c = mix(c, hexc("#2a0a04"), hot)
     lit = (step(0.036, 0.0, e) + 0.45 * fine) * far
+    pool = step(0.012, 0.0, e) * far * (LV > 1)
+    if LV > 1:  # 넓어진 틈은 흐르는 용암: 식은 껍질 조각이 떠 있고 가운데일수록 밝다
+        g1, g2, _ = worley(p * 9 + 0.35 * fbm(p * 6 + 3, 4)[..., None] + 5)
+        crust = pool * step(0.10, 0.22, g2 - g1) * step(-0.25, 0.10, fbm(p * 3.3 + 7, 3)) * step(0.10, 0.45, deep)
+        flow = 0.5 + 0.5 * np.clip(1.6 * fbm(p * np.array([5, 9, 5]) + 21, 5), -1, 1)
+        lit = mix(lit, np.clip(0.30 + 0.75 * deep ** 0.7 * (0.45 + 0.75 * flow), 0, 1.1), pool)
+        hot = mix(hot, 0.35 + 0.5 * deep, pool)
+        c = mix(c, hexc("#1d0905"), crust)
+        lit, hot = lit * (1 - 0.82 * crust), hot * (1 - 0.70 * crust)
     o = base(s, c, 0.80 - 0.2 * hot, h=0.018 * step(0.0, 0.16, e) + 0.011 * rock * step(0.02, 0.2, e), glow=np.clip(lit * 0.85 + 0.30 * hot, 0, 1))
     return inlay(s, o, "#fff6ea", 0.3, ring="#1b1413")
 
@@ -662,17 +678,20 @@ MATS2 = dict(
     pastel_pink=glaze("#ffdbe6", "#f7a8c1", "#e2789b", "#7a2346"), pastel_sky=glaze("#dcefff", "#9fcdf6", "#5f9fd8", "#1d3f66"), pastel_lemon=glaze("#fff6cb", "#fbdc72", "#f3c64e", "#5c4a00"),
     pastel_lavender=glaze("#efe5ff", "#c6aef2", "#9474cf", "#3d2470"), pastel_peach=glaze("#ffe6d3", "#fbb68c", "#e4855a", "#6b2c0c"), mint=glaze("#dcf7ec", "#8fdcbf", "#4faf8f", "#123d31"),
     ink=lacquer, sunset=sunset, royal=royal, wood_oak=oak, marble_white=marble_white, carbon=carbon, sapphire=gem("#1740a6"), emerald=gem("#0f7a4f"), glass_blue=gem("#cfe6ff", "#fbfdff"), glass_amber=gem("#ffd9a0", "#fffaf0"),
-    silver=brushed("#ffffff", "#8f98a6", "#333a45", "#0a0a0c"), bronze=brushed("#e09a5c", "#8a4f24", "#3c1f0c", "#0b0a0a", patina="#4f9a86"), aurora=aurora, neon_pink=neon("#ff4fcf", "#120d18"), neon_green=neon("#39ff88", "#0b120e"),
+    silver=brushed("#e6ecf6", "#8391a8", "#2a3140", "#0a0a0c", axis="line"), bronze=brushed("#e09a5c", "#8a4f24", "#3c1f0c", "#0b0a0a", patina="#4f9a86"), aurora=aurora, neon_pink=neon("#ff4fcf", "#120d18"), neon_green=neon("#39ff88", "#0b120e"),
     neon_cyan=neon("#27d7ff", "#0a121a"), hologram=hologram, thunder=thunder, cookie=cookie, pebble=pebble, pixel_cube=pixel_cube, brass_parchment=parchment, ink_hanji=hanji, gold_ruby=gold_ruby, sea_pearl=pearl, christmas=christmas)
 
 MATS = dict(**MATS2, abyss=abyss, classic=classic, wood_walnut=walnut, marble_black=marble_black, gold=gold, ruby=ruby, frost=frost, lava=lava, galaxy=galaxy, heaven_wing=heaven, hell_ember=hell)
 
 
 def bake(name, n):
+    global LV
+    kind, _, lv = name.partition("-")
+    LV = int(lv or 1)
     cells = [Cell(k, n) for k in range(6)]
     C, S_, A = [], [], []
     for s in cells:
-        o = MATS[name](s)
+        o = MATS[kind](s)
         # 홈 가장자리와 바닥의 차폐, 모서리 닳음은 모든 주사위에 공통
         ao = 1 - 0.38 * step(PIP + 0.02, PIP - 0.004, s.rho) * (1 - s.pip) - 0.30 * s.pip * step(PIP * 0.35, PIP, s.rho)
         gy, gx = np.gradient(o["h"], 1.0 / n)

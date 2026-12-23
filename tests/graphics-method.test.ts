@@ -34,9 +34,12 @@ describe("GRAPHICS-METHOD-1 candidates", () => {
     expect(kb(of("crane"))).toBeLessThan(2048);
     for (const f of of("fx")) expect(kb([f]), f).toBeLessThan(300);
     const dice = new Set(of("dice").map((f) => f.split("/").pop()!.split(".")[0]));
-    for (const d of dice) { expect(kb(of("dice").filter((f) => f.includes(`/${d}.`))), d).toBeLessThan(230); expect(itemById(`dice.${d}`), d).toBeTruthy(); }
+    for (const d of dice) { expect(kb(of("dice").filter((f) => f.includes(`/${d}.`))), d).toBeLessThan(230); expect(itemById(`dice.${d.replace(/-[23]$/, "")}`), d).toBeTruthy(); }
+    for (const f of of("crest")) { const [, id, lv] = /([a-z_]+)-([23])\.webp$/.exec(f)!; expect(kb([f]), f).toBeLessThan(16); expect(itemById(`profile.${id}`)!.maxLevel, f).toBeGreaterThanOrEqual(+lv); }
     for (const f of of("profile")) { expect(kb([f]), f).toBeLessThan(20); expect(itemById(`profile.${f.split("/").pop()!.replace(".webp", "")}`), f).toBeTruthy(); }
-    for (const f of of("bubble")) { expect(kb([f]), f).toBeLessThan(25); expect(itemById(`bubble.${f.split("/").pop()!.replace(".webp", "")}`), f).toBeTruthy(); }
+    const bubbles = of("bubble").map((f) => f.split("/").pop()!.replace(".webp", ""));
+    for (const f of of("bubble")) expect(kb([f]), f).toBeLessThan(25);
+    for (const n of bubbles) { const it = itemById(`bubble.${n.replace(/-[123]$/, "")}`); expect(it, n).toBeTruthy(); expect(/-[123]$/.test(n), n).toBe(it!.maxLevel > 1); }
     for (const f of of("name")) { expect(kb([f]), f).toBeLessThan(6); const n = f.split("/").pop()!.replace(".webp", ""); if (!n.startsWith("_")) expect(itemById(`nameFx.${n === "holo" ? "hologram" : n}`), f).toBeTruthy(); }
     expect(kb(of("title"))).toBeLessThan(140);
   });

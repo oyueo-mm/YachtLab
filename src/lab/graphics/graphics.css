@@ -27,8 +27,8 @@
 .gfxm-medal { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; }
 .gfxm-medal img { display: block; width: 100%; height: 100%; }
 /* the wreath picture spans 1.42 medal radii, the medal picture 1.137: both are sized from the slot so the whole stays inside it */
-.gfxm-slot[data-crest] .gfxm-medal { inset: 8%; }
-.gfxm-crest { position: absolute; inset: -2.4%; width: 104.8%; height: 104.8%; max-width: none; }
+/* the wreath grows outward: the subject keeps its size at every level */
+.gfxm-crest { position: absolute; inset: -12.4%; width: 124.8%; height: 124.8%; max-width: none; }
 .gfxm-medal > i { position: absolute; inset: 0 auto 0 0; width: 38%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .5), transparent); transform: translateX(-140%) skewX(-14deg); animation: gfxm-glint 5s ease-in-out infinite; }
 .gfxm-medals[data-lv="3"] .gfxm-medal > i { animation-duration: 3s; }
 @keyframes gfxm-glint { 0%, 62% { transform: translateX(-140%) skewX(-14deg); } 100% { transform: translateX(320%) skewX(-14deg); } }
@@ -43,6 +43,8 @@
 .gfxm-bubbles figure small { opacity: .8; flex: none; }
 .gfxm-bubbles figure > div > span { display: flex; flex-wrap: wrap; gap: 14px 22px; padding: 10px 8px; min-width: 0; }
 .gfxm-bubbles .feed-msg { opacity: 1; max-width: 100%; }
+/* samples stay up: without motion nothing would bring them back after the chat's own fade-out */
+.gfxm-bubbles .feed-msg.static { animation: none !important; }
 .feed-msg.bubnext { position: relative; z-index: 0; height: auto; min-height: 38px; box-sizing: border-box; padding: 0 3px; border: solid transparent; border-width: 9px 15px; border-radius: 13px; background: var(--bub-paper, #fff) border-box; box-shadow: none; color: #27303a; white-space: normal; border-image: var(--bub) 96 fill / 24px / 9px var(--bub-fit); transform-origin: 20% 100%; animation: bub-in .34s cubic-bezier(.2, 1.35, .4, 1), feed-out .35s ease-in 3.8s forwards; }
 .feed-msg.bubnext .feed-text { overflow: visible; word-break: keep-all; }
 .feed-msg:is(.bubnext-neon, .bubnext-aurora) { color: #eafaff; }
@@ -96,7 +98,7 @@
 .titlenext { position: relative; filter: drop-shadow(.5px 1.5px 1px rgba(10, 16, 28, .4)); display: inline-flex; align-items: center; box-sizing: border-box; height: 20px; padding: 0 9px 0 21px; margin-left: 5px; font-size: 11px; font-weight: 700; line-height: 1; letter-spacing: 0; white-space: nowrap; color: #fff; isolation: isolate; }
 .titlenext::before, .titlenext::after { content: ""; position: absolute; z-index: -1; top: -4px; bottom: -4px; left: -5px; width: calc(50% + 5.5px); background: var(--tp) 0 0 / auto 100% no-repeat; } .titlenext::after { left: auto; right: -5px; background-position-x: 100%; }
 .titlenext i { position: absolute; left: -6px; top: -3px; width: 25px; height: 25px; background: var(--te) calc(var(--tx) * 100% / 6) calc(var(--ty) * 100% / 5) / 700% 600%; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
-.titlenext-common { color: #5a3a1c; } .titlenext-frost { color: #14486b; } .titlenext-legendary { color: #fff0b8; padding-right: 13px; } .titlenext-special { color: #ffe2c4; } .titlenext:is(.titlenext-rare, .titlenext-epic, .titlenext-legendary, .titlenext-special) { text-shadow: 0 1px 1px rgba(0, 0, 0, .45); }
+.titlenext-common { color: #5a3a1c; } .titlenext-frost { color: #14486b; } .titlenext-legendary { color: #fff0b8; padding-right: 13px; } .titlenext-special { color: #ffe2c4; } .titlenext-hidden { color: #ffe9a8; } .titlenext:is(.titlenext-rare, .titlenext-epic, .titlenext-legendary, .titlenext-special, .titlenext-hidden) { text-shadow: 0 1px 1px rgba(0, 0, 0, .45); }
 
 /* around the name: Lv.2 one thing that belongs to the theme, Lv.3 it moves and gives off light */
 .namenext i::before, .namenext i::after { content: ""; position: absolute; pointer-events: none; }
@@ -132,6 +134,14 @@
 /* hologram: foil letters standing in a projector's light */
 .namenext-holo:is(.nn-lv2, .nn-lv3) { --nn-t: 5s; } .namenext-holo i { inset: -.12em -.35em -.24em; background: linear-gradient(transparent, #5fe4ff40 70%, #7fd8ff99); clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); } .namenext-holo i::before { left: 12%; right: 12%; bottom: 0; height: .09em; border-radius: 1em; background: linear-gradient(90deg, transparent, #35d0ff 20%, #e9fdff 50%, #35d0ff 80%, transparent); }
 .namenext-holo.nn-lv3 i { inset: -.4em -.6em -.24em; background: linear-gradient(transparent, #5fe4ff59 60%, #8fe6ffcc), repeating-linear-gradient(96deg, transparent 0 .5em, #b9f4ff2e .62em .7em, transparent .85em 1.1em); -webkit-mask: linear-gradient(transparent, #000 70%); mask: linear-gradient(transparent, #000 70%); animation: nn-hum 4s steps(1) infinite; } .namenext-holo.nn-lv3 b::after { background-image: linear-gradient(105deg, transparent 43%, #ff6fd0 47%, #fff 50%, #3fdcff 53%, transparent 57%); }
+/* each level has to read as its own picture when nothing moves */
+.namenext-ember.nn-lv3 { --edge: #2a0502; } .namenext-ember.nn-lv3 b { background: linear-gradient(#fffef0 18%, #ffe45c 58%, #ffb020 88%); -webkit-background-clip: text; background-clip: text; animation: none; } .namenext-ember.nn-lv3 i::before { height: 2.15em; filter: saturate(1.3) brightness(.95); } .namenext-ember.nn-lv3 i::after { inset: 1em .7em .32em; border-radius: .4em; background: #7a1604; filter: blur(.16em); opacity: .6; }
+.namenext-sunset.nn-lv3 i { inset: -.95em -.5em .72em; } .namenext-sunset.nn-lv3 i::before { left: calc(50% - 1.35em); top: 0; width: 2.7em; height: 2.7em; animation: nn-turn 24s linear infinite; } .namenext-sunset.nn-lv3 i::after { background: linear-gradient(90deg, transparent, #ff5f8f 22%, #ffc06a 50%, #ff5f8f 78%, transparent) 0 100% / 100% .1em no-repeat, radial-gradient(3.4em 1em at 50% 100%, #ff8a4a99, transparent); animation: none; }
+.namenext-ocean.nn-lv3 i { inset: auto -.75em -.5em; height: 1.75em; } .namenext-ocean.nn-lv3 i::before { background-size: 4.4em 100%; inset: 0 -4.4em 0 0; animation-name: nn-surf-l; } .namenext-ocean.nn-lv3 { --edge: #04204f; } .namenext-ocean.nn-lv3 b { background: linear-gradient(#fff 10%, #c9f6ff 45%, #59cdf5 90%); -webkit-background-clip: text; background-clip: text; animation: none; } @keyframes nn-surf-l { to { transform: translateX(-4.4em); } }
+.namenext-glow.nn-lv1 i { opacity: 0; } .namenext-glow.nn-lv2 i { inset: -.45em -.8em; background: radial-gradient(closest-side, #ffbe4dd9, #ffa93a66 55%, transparent); }
+.namenext-glow.nn-lv3 i { inset: -.5em -1em; background: radial-gradient(closest-side, #ffb93d, #ff9f2e80 55%, transparent); } .namenext-glow.nn-lv3 i::before, .namenext-glow.nn-lv3 i::after { inset: auto; width: 1em; height: 1em; background: conic-gradient(from 0deg, #fff, #ffc53a); clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); filter: none; animation: nn-glint 2.6s ease-in-out infinite; } .namenext-glow.nn-lv3 i::before { right: .35em; top: -.05em; } .namenext-glow.nn-lv3 i::after { left: .4em; bottom: 0; width: .75em; height: .75em; animation-delay: -1.3s; } .namenext-glow.nn-lv3 i { z-index: 0; } .namenext-glow.nn-lv3 b, .namenext-glow.nn-lv3::before { z-index: 1; }
+.namenext-holo.nn-lv3 b::before { content: attr(data-text); position: absolute; inset: 0; z-index: -2; color: transparent; text-shadow: -.17em -.05em 0 #21d4ffcc, .17em .05em 0 #ff4fc8b3; animation: nn-hum 4s steps(1) infinite; }
+.namenext-holo.nn-lv3 i::after { left: 4%; right: 4%; top: .05em; height: .32em; border-radius: 50%; border: .06em solid #8feaff; box-shadow: 0 0 .25em #35d0ff; }
 /* neon: the sign plate is always there, only its tube flickers */
 .namenext-neon { margin: 0 .3em; } .namenext-neon i { inset: -.08em -.42em; border-radius: .42em; background: linear-gradient(#241a3c, #0e0a1c); } .namenext-neon::before { text-shadow: 0 0 .3em #ff2f9e, 0 0 .7em #ff2f9e99; }
 .namenext-neon:is(.nn-lv2, .nn-lv3) i::before { inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .06em #4fd6f0, inset 0 0 .3em #2ac8ff99, 0 0 .25em #2ac8ff66; } .namenext-neon.nn-lv3 i::before { box-shadow: inset 0 0 0 .08em #a4f5ff, inset 0 0 .45em #2ac8ff, 0 0 .5em #2ac8ffa6; animation: nn-tube 3.6s steps(1) infinite; } .namenext-neon.nn-lv3 i::after { left: 12%; right: 12%; bottom: -.28em; height: .3em; background: radial-gradient(closest-side, #ff2f9e80, transparent); }

@@ -31,7 +31,7 @@ const SPECS: Record<string, Spec> = {
   emerald: { env: 1.0, clearcoat: 1, coatRough: 0.03, aura: 0x5fe3a4, inside: { kind: 0, cut: 2, tint: [0.42, 1.32, 0.80], absorb: [2.7, 0.22, 1.3], ior: 1.58 } },
   glass_blue: { env: 1.0, clearcoat: 1, coatRough: 0.02, aura: 0x9fd0ff, inside: { kind: 4, tint: [1.5, 1.9, 2.3], absorb: [2.3, 0.80, 0.10], ior: 1.5 } },
   glass_amber: { env: 1.0, clearcoat: 1, coatRough: 0.02, aura: 0xffc066, inside: { kind: 4, tint: [2.2, 1.8, 1.3], absorb: [0.10, 0.95, 3.4], ior: 1.5 } },
-  silver: { pillow: 0.62, env: 1.9, masks: true, aura: 0xe8f0ff },
+  silver: { pillow: 0.24, env: 1.7, masks: true, aura: 0xe8f0ff },
   bronze: { pillow: 0.24, env: 1.6, masks: true, aura: 0xffb46b },
   aurora: { env: 0.9, clearcoat: 1, coatRough: 0.03, aura: 0x7af5d0, inside: { kind: 3, tint: [1, 1, 1], absorb: [1, 1, 1], ior: 1.45 } },
   neon_pink: { env: 0.5, masks: true, glow: { low: 0xff1fae, high: 0xff8ae0, k: 1.15 }, aura: 0xff4fcf },
@@ -66,11 +66,13 @@ const TRIM: Record<string, Trim> = {
   mint: { metal: SILVER, fit: 1 }, pastel_pink: { metal: ROSE, fit: 2 }, pastel_sky: { metal: SILVER, fit: 1 }, pastel_lemon: { metal: GOLD, fit: 2 }, pastel_lavender: { metal: SILVER, fit: 2 }, pastel_peach: { metal: ROSE, fit: 1 },
   ink: { metal: GOLD, fit: 3, rail: true }, sunset: { metal: GOLD, fit: 1 }, royal: { metal: GOLD, fit: 3, rail: true }, wood_oak: { metal: 0xb87a3c, fit: 0, rough: 0.34 }, wood_walnut: { metal: BRASS, fit: 3, rough: 0.3 },
   marble_white: { metal: GOLD, fit: 3 }, marble_black: { metal: GOLD, fit: 0 }, carbon: { metal: COPPER, fit: 0, rail: true }, gold: { metal: SILVER, fit: 0 }, silver: { metal: GOLD, fit: 3 }, bronze: { metal: SILVER, fit: 0 },
-  ruby: { metal: GOLD, fit: 3 }, sapphire: { metal: SILVER, fit: 0 }, emerald: { metal: GOLD, fit: 0 }, glass_blue: { metal: SILVER, fit: 1 }, glass_amber: { metal: SILVER, fit: 2 }, frost: { metal: 0x5b84cc, fit: 3 }, lava: { metal: 0x9aa2b0, fit: 0, rough: 0.3 }, galaxy: { metal: 0xcfc4ff, fit: 3 }, aurora: { metal: 0xc4f0e4, fit: 1 },
+  ruby: { metal: GOLD, fit: 3 }, sapphire: { metal: SILVER, fit: 0 }, emerald: { metal: GOLD, fit: 0 }, glass_blue: { metal: SILVER, fit: 1 }, glass_amber: { metal: SILVER, fit: 2 }, frost: { metal: 0x5b84cc, fit: 3 }, galaxy: { metal: 0xcfc4ff, fit: 3 }, 
   heaven_wing: { metal: GOLD, fit: 2, rail: true }, hell_ember: { metal: 0xe0a850, fit: 3, rail: true }, neon_pink: { metal: STEEL, fit: 0, rail: true }, neon_green: { metal: STEEL, fit: 0, rail: true }, neon_cyan: { metal: STEEL, fit: 0, rail: true }, hologram: { metal: 0x4c5270, fit: 0 }, thunder: { metal: STEEL, fit: 3 },
   cookie: { metal: 0xfff0dd, fit: 2, rough: 0.42 }, pebble: { metal: BRASS, fit: 1, rough: 0.36 }, pixel_cube: { metal: SILVER, fit: 4, rail: true }, brass_parchment: { metal: BRASS, fit: 3, rail: true }, ink_hanji: { metal: 0xc8433a, fit: 3, rough: 0.4 }, gold_ruby: { metal: SILVER, fit: 3, rail: true }, sea_pearl: { metal: GOLD, fit: 2 },
-  meadow: { metal: GOLD, fit: 2 }, flower: { metal: ROSE, fit: 2 }, sakura: { metal: ROSE, fit: 2 }, abyss: { metal: 0x9fe6e0, fit: 1 }, christmas: { metal: SILVER, fit: 3, rail: true },
+  meadow: { metal: GOLD, fit: 2 }, flower: { metal: ROSE, fit: 2 }, abyss: { metal: 0x9fe6e0, fit: 1 }, christmas: { metal: SILVER, fit: 3, rail: true },
 };
+/** Dice whose own material grows with the level instead of being trimmed with metal: lava splits open, a cherry branch reaches along the edges, the aurora deepens. */
+const GROWS = new Set(["lava", "sakura", "aurora"]);
 const TRIM_GLSL = `
 uniform vec3 uTrim;
 /** x = how much of the pixel is metal, y = 1 in the seam around it, zw = tilt of the domed surface along the middle and the small axis */
@@ -80,23 +82,33 @@ vec4 trimOf(vec3 o){ vec3 a = abs(o); float mx = max(a.x, max(a.y, a.z)), mn = m
 #else
   { vec2 q = vec2(md, mn) - 0.305; float r = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.060; d = abs(r) - 0.0125; }
 #endif
-  vec2 tilt = vec2(TRIM_RAIL == 1 ? 0.0 : clamp(d / 0.0125 + 1.0, 0.0, 1.0) * 0.5, 0.0); float groove = 0.0;
+  vec2 tilt = vec2(TRIM_RAIL == 1 ? 0.0 : clamp(d / 0.0125 + 1.0, 0.0, 1.0) * 0.5, 0.0); 
 #if TRIM_FIT >= 0
-  vec2 e = max(0.5 - vec2(md, mn), 0.0); float c, l = length(e), t = atan(e.y, e.x);
+  // Lv.3 is drawn into the face like marquetry, never wrapped around the corner: the line turns into a corner figure and a hairline runs outside it
+  float L = TRIM_RAIL == 1 ? 0.402 : 0.362; vec2 q = vec2(md, mn), k = q - L; float bx = max(k.x, k.y), c;
   #if TRIM_FIT == 0
-  c = (e.x + e.y - 0.30) * 0.7;
+  float in0 = max(bx, 0.076 - max(-k.x, -k.y)); c = max(max(-in0, bx - 0.046), 0.019 - (abs(k.x + 0.018) + abs(k.y + 0.018)) * 0.7);
   #elif TRIM_FIT == 1
-  c = l - 0.235;
+  float in0 = max(bx, 0.086 - length(k)); c = max(max(-in0, bx - 0.046), 0.021 - length(k + 0.014));
   #elif TRIM_FIT == 2
-  c = l - 0.200 - 0.050 * abs(cos(t * 3.0 - 2.356));
+  c = min(max(abs(bx) - 0.013, 0.120 - length(k)), length(k + 0.012) - 0.022);
+  { vec2 v = k + 0.012; for (int i = 0; i < 3; i++) { vec2 dir = i == 0 ? vec2(-0.7071) : i == 1 ? vec2(-1.0, 0.0) : vec2(0.0, -1.0); float al = dot(v, dir) - (i == 0 ? 0.050 : 0.078), ac = abs(dot(v, vec2(-dir.y, dir.x))); float hl = i == 0 ? 0.030 : 0.052; c = min(c, (length(vec2(al, ac + hl * 0.75)) - hl * 1.25)); } }
   #elif TRIM_FIT == 3
-  c = (sqrt(e.x) + sqrt(e.y) - 0.72) * 0.42;
+  c = min(max(abs(k.x), k.y - 0.052), max(abs(k.y), k.x - 0.052)) - 0.0095; { vec2 v = k + 0.034; c = min(c, min(max(abs(v.x), v.y - 0.086), max(abs(v.y), v.x - 0.086)) - 0.006); }
   #else
-  { vec2 s = floor(e / 0.062); c = max(s.x + s.y - 3.0, -1.0) * 0.062 + 0.03; }
+  { vec2 s = floor(-k / 0.031); c = max(abs(bx) - 0.012, 0.07 - max(-k.x, -k.y)); vec2 f = abs(fract(-k / 0.031) - 0.5) * 0.031; float on = step(0.0, min(s.x, s.y)) * step(max(s.x, s.y), 2.0) * step(abs(s.x + s.y - 2.0), 0.5); c = min(c, mix(0.02, max(f.x, f.y) - 0.0145, on)); }
   #endif
-  tilt = mix(tilt, vec2(0.45) * smoothstep(-0.016, 0.0, c), smoothstep(w, -w, c)); groove = smoothstep(0.006 + w, 0.002, abs(c + 0.034)); d = min(d, c); // an engraved line follows the rim of the fitting
+  #if TRIM_RAIL == 0 && TRIM_FIT == 2
+  c = min(c, abs(length(max(q - 0.375, 0.0)) + min(max(q.x, q.y) - 0.375, 0.0) - 0.042) - 0.008);
+  d = c;
+  #elif TRIM_RAIL == 0
+  d = c;
+  #else
+  d = min(d, c);
+  #endif
+  tilt = vec2(0.0);
 #endif
-  return vec4(smoothstep(w, -w, d) * (1.0 - 0.75 * groove), max(groove, smoothstep(0.016 + w, 0.004, d) * smoothstep(-w, w, d)), tilt); }`;
+  return vec4(smoothstep(w, -w, d) , smoothstep(0.012 + w, 0.003, d) * smoothstep(-w, w, d), tilt); }`;
 export const NEXT_DICE = Object.keys(SPECS);
 
 /** Random lattice for the noise inside clear dice. One filtered fetch replaces eight hashes, with the same shape of noise. */
@@ -146,10 +158,10 @@ vec3 insideOf(){
   // northern lights in resin: every face looks into the same night from its own side. Three curtains hang at different depths; each follows one winding hem,
   // sharp and green below, thinning to violet above, so a band never folds back on itself
   float t = min(exitBox(p, d, n), 0.9); vec3 ap = abs(vObj); bool sx = ap.x > ap.y && ap.x > ap.z, sy = !sx && ap.y > ap.z; vec3 a = vec3(0.0); float side = sx ? 1.0 + step(0.0, vObj.x) : sy ? 3.0 + step(0.0, vObj.y) : 5.0 + step(0.0, vObj.z);
-  for (int k = 0; k < 3; k++) { if (uLite > 0.5 && k == 1) continue; float fk = float(k); vec3 q = p + d * t * (0.10 + 0.30 * fk); vec2 c = sx ? vec2(-q.z * sign(vObj.x), q.y) : sy ? vec2(q.x, -q.z * sign(vObj.y)) : vec2(q.x * sign(vObj.z), q.y); if (k == 0) a = mix(vec3(0.003, 0.012, 0.036), vec3(0.008, 0.034, 0.078), smoothstep(0.5, -0.5, c.y));
-    float x = c.x + 0.07 * sin(c.y * 3.0 + fk * 2.0 + side); vec4 w = vn4(vec3(x * 1.9 + uTime * 0.05, side * 5.3 + fk * 2.7, uTime * 0.06)); float hem = -0.32 + 0.20 * fk + 0.42 * (w.r - 0.5) + 0.05 * sin(x * 9.0 + w.g * 5.0 + uTime * 0.25);
-    float up = c.y - hem; float ray = 0.42 + 0.85 * smoothstep(0.28, 0.80, vn(vec3(x * 17.0 + w.b * 2.0, side + fk * 3.0, uTime * 0.12))); float glow = smoothstep(-0.018, 0.022, up) * exp(-max(up, 0.0) * (3.0 + 1.6 * w.b)) + 0.10 * exp(-abs(up) * 9.0); float gate = smoothstep(0.25, 0.55, w.a + 0.12);
-    a += mix(vec3(0.10, 1.0, 0.52), vec3(0.50, 0.17, 0.95), smoothstep(0.06, 0.46, up)) * glow * ray * gate * (0.95 - 0.22 * fk); }
+  for (int k = 0; k < INSIDE_LEVEL; k++) { if (uLite > 0.5 && k == 1) continue; float fk = float(k); vec3 q = p + d * t * (0.10 + 0.22 * fk); vec2 c = sx ? vec2(-q.z * sign(vObj.x), q.y) : sy ? vec2(q.x, -q.z * sign(vObj.y)) : vec2(q.x * sign(vObj.z), q.y); if (k == 0) a = mix(vec3(0.003, 0.012, 0.036), vec3(0.008, 0.034, 0.078), smoothstep(0.5, -0.5, c.y));
+    float x = c.x + 0.07 * sin(c.y * 3.0 + fk * 2.0 + side); vec4 w = vn4(vec3(x * 1.9 + uTime * 0.05, side * 5.3 + fk * 2.7, uTime * 0.06)); float hem = (INSIDE_LEVEL == 1 ? -0.10 : INSIDE_LEVEL == 2 ? -0.24 : -0.36) + 0.22 * fk + 0.42 * (w.r - 0.5) + 0.05 * sin(x * 9.0 + w.g * 5.0 + uTime * 0.25);
+    float up = c.y - hem; float ray = 0.42 + 0.85 * smoothstep(0.28, 0.80, vn(vec3(x * 17.0 + w.b * 2.0, side + fk * 3.0, uTime * 0.12))); float glow = smoothstep(-0.018, 0.022, up) * exp(-max(up, 0.0) * (INSIDE_LEVEL == 1 ? 6.5 : INSIDE_LEVEL == 2 ? 3.6 : 2.4) * (1.0 + 0.5 * w.b)) + 0.10 * exp(-abs(up) * 9.0); float gate = mix(INSIDE_LEVEL == 1 ? 0.55 : 0.0, 1.0, smoothstep(0.25, 0.55, w.a + 0.12));
+    vec3 tint = mix(vec3(0.10, 1.0, 0.52), INSIDE_LEVEL == 1 ? vec3(0.04, 0.42, 0.50) : vec3(0.50, 0.17, 0.95), smoothstep(0.06, 0.46, up)); if (INSIDE_LEVEL == 3) tint = mix(tint, vec3(1.0, 0.16, 0.50), smoothstep(0.20, 0.55, up + 0.12 * fk)); a += tint * glow * ray * gate * (0.95 - 0.22 * fk); }
   vec3 g = floor(vObj * 34.0); a += vec3(0.8, 0.9, 1.0) * step(0.992, h31(g)) * 0.35;
   float md = ap.x + ap.y + ap.z - max(ap.x, max(ap.y, ap.z)) - min(ap.x, min(ap.y, ap.z)); return mix(vec3(0.006, 0.024, 0.058), a, smoothstep(0.478, 0.385, md)); // each face is a window of its own: the light sinks before the corner
 #elif INSIDE_KIND == 5
@@ -221,7 +233,7 @@ vec3 insideOf(){
 const PIPS: Record<string, string> = { sakura: "#3d0a1e" };
 /** One material for the whole die (one draw call; the current dice need six materials). */
 export async function loadDieMaterial(name: string, env: THREE.Texture, level = 1): Promise<{ material: THREE.MeshPhysicalMaterial; tick: (t: number) => void; /** fewer steps inside clear dice, same colours and pips: for a device that cannot keep up. Switches without a recompile */ lite: (on: boolean) => void; dispose: () => void }> {
-  const s = SPECS[name], trim = level > 1 ? TRIM[name] : undefined, aura = s.aura ?? SOFT[name] ?? 0; const url = (k: string) => FILES[`./assets/dice/${name}.${k}.webp`];
+  const s = SPECS[name], trim = level > 1 ? TRIM[name] : undefined, aura = s.aura ?? SOFT[name] ?? 0; const grows = level > 1 && GROWS.has(name); const url = (k: string) => (grows && FILES[`./assets/dice/${name}-${level}.${k}.webp`]) || FILES[`./assets/dice/${name}.${k}.webp`];
   const [map, surf, mask] = await Promise.all([loadMap(url("c"), true, 1), loadMap(url("s"), false, 1), s.masks ? loadMap(url("m"), false, 1) : null]);
   // the sheets are stored top row first
   if (s.bed) surf.anisotropy = 1; // walked many times per pixel
@@ -257,13 +269,13 @@ vec2 cellUv(vec2 c, vec2 q){ q = 1.0 - abs(1.0 - mod(q, 2.0)); return (c + clamp
         normal = normalize(mix(normal, tw, trimV.x)); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.55 * trimV.y), uTrim, trimV.x); metalnessFactor = mix(metalnessFactor, 1.0, trimV.x); roughnessFactor = mix(roughnessFactor, ${(trim.rough ?? 0.22).toFixed(2)}, trimV.x); }\n#include <clearcoat_normal_fragment_begin>`);
     if (s.glow) f = f.replace("#include <common>", "#include <common>\nuniform vec3 gLow, gHigh; uniform float gK;")
       .replace("#include <emissivemap_fragment>", "float gl = masks.g; gl *= 0.86 + 0.14 * sin(uTime * 1.7 + vObj.x * 5.0 + vObj.y * 4.0); totalEmissiveRadiance += gK * gl * mix(gLow, gHigh, smoothstep(0.25, 0.95, gl))" + (trim ? " * (1.0 - trimV.x);" : ";"));
-    if (inside) f = f.replace("#include <envmap_physical_pars_fragment>", `#include <envmap_physical_pars_fragment>\n#define INSIDE_KIND ${inside.kind}\n#define INSIDE_CUT ${inside.cut ?? 0}\n${INSIDE_HEAD}`)
+    if (inside) f = f.replace("#include <envmap_physical_pars_fragment>", `#include <envmap_physical_pars_fragment>\n#define INSIDE_KIND ${inside.kind}\n#define INSIDE_CUT ${inside.cut ?? 0}\n#define INSIDE_LEVEL ${level}\n${INSIDE_HEAD}`)
       .replace("#include <opaque_fragment>", `float cover = max(smoothstep(0.4, 0.6, vPip), ${s.masks ? "masks.g" : "0.0"});${trim ? " cover = max(cover, trimV.x);" : ""} float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 5.0);
         if (cover < 0.98) outgoingLight = mix(insideOf()${inside.kind === 2 || inside.kind === 3 || inside.kind === 5 ? " * diffuseColor.g" : ""} * (1.0 - 0.6 * fr) * vColor.r + totalSpecular${s.clearcoat ? " + clearcoatSpecularDirect * material.clearcoat + clearcoatSpecularIndirect * material.clearcoat" : ""}, outgoingLight, cover);\n#include <opaque_fragment>`);
     if (s.film) f = f.replace("#include <opaque_fragment>", `float nv = saturate(dot(normal, normalize(vViewPosition))); vec3 film = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + 1.7 * (1.0 - nv) + 1.5 * dot(normal.xy, vec2(0.6, 0.8)) + 0.55 * dot(vObj, vec3(0.8, 0.6, -0.7)) + 0.27)); float keep = 1.0 - smoothstep(0.4, 0.6, vPip);${trim ? " keep *= 1.0 - trimV.x;" : ""} outgoingLight = mix(outgoingLight, outgoingLight * (0.72 + 0.62 * film) + 0.10 * film, ${s.film.toFixed(2)} * keep);\n#include <opaque_fragment>`);
     // enhanced levels: 2 = a gleam crosses the material now and then, 3 = it is stronger, carries the die's own light and kindles a hairline on the edges.
     // It brightens what is there instead of painting over it, so the material stays the same material; pips keep their contrast
-    if (aura && level > 1) f = f.replace("#include <opaque_fragment>", `{ vec3 ao3 = abs(vObj); float mx = max(ao3.x, max(ao3.y, ao3.z)), mn = min(ao3.x, min(ao3.y, ao3.z)), md = ao3.x + ao3.y + ao3.z - mx - mn;
+    if (aura && level > 1 && !grows) f = f.replace("#include <opaque_fragment>", `{ vec3 ao3 = abs(vObj); float mx = max(ao3.x, max(ao3.y, ao3.z)), mn = min(ao3.x, min(ao3.y, ao3.z)), md = ao3.x + ao3.y + ao3.z - mx - mn;
         float sweep = dot(vObj, vec3(0.62, 0.50, 0.60)) - mod(uTime * 0.55, 3.4) + 1.1; float gleam = exp(-sweep * sweep * ${level > 2 ? "42.0" : "90.0"}) * (1.0 - 0.8 * smoothstep(0.4, 0.6, vPip));
         outgoingLight *= 1.0 + gleam * ${level > 2 ? "0.7" : "0.5"}; outgoingLight += uAura * gleam * ${level > 2 ? "0.12" : "0.06"}; }\n#include <opaque_fragment>`);
     if (s.pillow) f = f.replace("#include <clearcoat_normal_fragment_begin>", `{ // a barely domed face: a dead flat one mirrors a single spot of the room and looks painted

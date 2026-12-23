@@ -54,7 +54,9 @@ def beginner():
 
 
 def one_more():
-    arrow_ring(en("#2f9bff"))
+    """다시 도는 화살표 안에 주사위: 화살표만으로는 새로고침 단추다"""
+    arrow_ring(en("#2f9bff"), 0.74, k=0.12)
+    die(0.62, (0, 0, 0.3), en("#fbf7ee"), en("#d8323c"))
 
 
 def sprout():
@@ -90,9 +92,13 @@ def stairs():
 
 
 def comeback():
-    m = en("#ff7a2e")
-    tube([(x, y, 0.2) for x, y in [(0.55, -0.80), (0.55, 0.18)] + [(0.05 + 0.5 * math.cos(math.radians(a)), 0.25 + 0.5 * math.sin(math.radians(a))) for a in range(0, 181, 12)]], 0.17, m)
-    puff([(-0.45, -0.72), (-0.02, -0.05), (-0.88, -0.05)], m, 0.24, 0.26, 0.10)
+    """바닥을 찍고 솟구치는 화살"""
+    tube([(-0.86, 0.42, 0.1), (-0.60, 0.05, 0.1), (-0.34, -0.42, 0.1), (-0.22, -0.52, 0.1)], 0.13, en("#7d8ba6"))
+    m = en("#ff8a1f")
+    tube([(-0.22, -0.52, 0.2), (-0.06, -0.48, 0.2), (0.16, -0.10, 0.2), (0.42, 0.30, 0.2)], 0.19, m)
+    puff([(0.90, 0.92), (0.80, 0.02), (0.02, 0.56)], m, 0.26, 0.26, 0.12)
+    for x, y in ((-0.62, -0.78), (0.18, -0.80)):
+        ball(0.09, (x, y, 0.1), en("#ffd23f"), seg=20)
 
 
 def ice():
@@ -229,8 +235,12 @@ def club310():
 
 
 def gems():
-    """큰 보석 하나와 곁의 작은 둘"""
-    gem("#ff2f6a", 0.44, 0.52, -0.52); gem("#1f7bff", 0.44, 0.52, 0.52); gem("#00a868", 0.74, -0.26, 0)
+    """진열장에 넣은 보석: 흩어진 돌이 아니라 모아 둔 것"""
+    g = gold()
+    box((1.72, 1.52, 0.24), (0, -0.04, -0.2), g, 0.12, 5)
+    box((1.42, 1.22, 0.12), (0, -0.04, -0.02), en("#f6e9d2", 0.6), 0.06, 4)
+    for c, x, y in (("#ff2f6a", -0.36, 0.26), ("#1f8bff", 0.36, 0.26), ("#00b86a", -0.36, -0.36), ("#ffb01f", 0.36, -0.36)):
+        ball(0.27, (x, y, 0.10), en(c, 0.12), (1, 0.86, 0.6), 40)
 
 
 def gem(c, r=0.9, y=0.0, x=0.0):
@@ -325,11 +335,11 @@ def tornado():
 
 
 def mountain():
-    m, s = en("#4d9a63", 0.5), en("#ffffff", 0.5)
-    for x, y, k, z in ((0.40, -0.80, 0.80, -0.1), (-0.18, -0.80, 1.18, 0.0)):
-        puff([(x - 0.72 * k, y), (x, y + 1.42 * k), (x + 0.72 * k, y)], m, 0.34 * k, 0.5 * k, z)
-        puff([(x, y + 1.42 * k), (x + 0.25 * k, y + 0.93 * k), (x + 0.10 * k, y + 1.02 * k), (x, y + 0.86 * k), (x - 0.12 * k, y + 1.02 * k), (x - 0.25 * k, y + 0.93 * k)], s, 0.22 * k, 0.3 * k, z + 0.10)
-    rod((-0.18, 0.80, 0.1), (-0.18, 1.0, 0.1), 0.03, en("#7a4a20"))
+    """꼭대기에 깃발을 꽂은 봉우리"""
+    puff([(-0.95, -0.86), (-0.14, 0.52), (0.95, -0.86)], en("#5f7fae", 0.5), 0.40, 0.55, 0.0)
+    puff([(-0.14, 0.52), (0.18, 0.11), (0.02, 0.17), (-0.10, -0.06), (-0.22, 0.15), (-0.39, 0.09)], en("#ffffff", 0.5), 0.26, 0.3, 0.12)
+    rod((-0.14, 0.45, 0.3), (-0.14, 1.0, 0.3), 0.045, gold())
+    puff([(-0.12, 1.0), (0.62, 0.78), (-0.12, 0.54)], en("#ff3b46"), 0.10, 0.14, 0.3)
 
 
 def compass():
@@ -352,10 +362,13 @@ def chick():
 
 
 def myth():
-    """빛나는 신화의 구슬"""
-    puff(ring_pts(8, 0.98, 0.56), gold(), 0.18, 0.2, -0.2)
-    ball(0.5, (0, 0, 0.16), P("orb", "#8a3cff", 0.08, coat=1, emit="#c04bff", emit_strength=0.45), seg=64)
-    shape(ring_pts(4, 0.30, 0.09), emissive("sp", "#fff3ff", 1.8), 0.01, 0.01, 0.66)
+    """금빛 날개를 단 보랏빛 보석"""
+    for k in (-1, 1):
+        for a, l in ((62, 1.0), (88, 0.86), (116, 0.66)):
+            a = math.radians(a) * k
+            pts = spline([(0, 0.12, 1), (0.15, 0.45), (0.07, 0.90), (-0.03, 1.0, 1), (-0.15, 0.5)])
+            puff([(k * x * math.cos(a) + l * y * math.sin(a), -k * x * math.sin(a) + l * y * math.cos(a) - 0.02) for x, y in pts], gold(), 0.12, 0.14, -0.25)
+    gem("#b03cff", 0.60, 0.04)
 
 
 def snow():
@@ -445,12 +458,21 @@ def special():
     panel(m, 0.4, 0, 0.12); panel(field("#38699f", "#173558"), 0.3, -0.22, 0.06, 0.03, 0.12)
 
 
+def hidden():
+    """숨은 업적의 칭호: 금테와 밤하늘색 바닥, 아래위 가운데의 금 장식"""
+    g = gold()
+    shape(cut(0.42, 0.06), g, 0.06, 0.18, 0, seg=8); shape(cut(0.36, -0.17), field("#3a2f63", "#120c2a"), 0.03, 0.08, 0.2, seg=8)
+    for sy in (-1, 1):
+        for sx in (-1, 1):
+            ball(0.17, (sx * (BW - 0.30), sy * (BH - 0.16), 0.22), g, seg=24)
+
+
 def frost():
     m = P("ice", "#cfefff", 0.12, coat=1, sss=0.5, emit="#8fd4ff", emit_strength=0.2)
     panel(m, 0.6, 0, 0.12); panel(field("#ffffff", "#d3ecfb"), 0.6, -0.19, 0.06, 0.03, 0.12)
 
 
-PLATE = dict(common=common, rare=rare, epic=epic, legendary=legendary, special=special, frost=frost)
+PLATE = dict(common=common, rare=rare, epic=epic, legendary=legendary, special=special, hidden=hidden, frost=frost)
 
 
 def light():
@@ -470,14 +492,19 @@ if __name__ == "__main__":
         from PIL import Image
         import json
         names, C, N = list(EMBLEM), 72, 7
-        sheet = Image.new("RGBA", (N * C, -(-len(names) // N) * C))
-        for i, n in enumerate(names):
-            sheet.paste(Image.open(f"{what}/{n}.png").convert("RGBa").resize((C, C), Image.LANCZOS).convert("RGBA"), (i % N * C, i // N * C))
         dst = sys.argv[4]
+        old = f"{dst}/emblems.webp"
+        sheet = Image.open(old).convert("RGBA") if os.path.exists(old) else Image.new("RGBA", (N * C, -(-len(names) // N) * C))
+        for i, n in enumerate(names):
+            if not os.path.exists(f"{what}/{n}.png"):
+                continue
+            sheet.paste(Image.open(f"{what}/{n}.png").convert("RGBa").resize((C, C), Image.LANCZOS).convert("RGBA"), (i % N * C, i // N * C))
         os.makedirs(dst, exist_ok=True)
         sheet.save(f"{dst}/emblems.webp", quality=88, method=6)
         json.dump(names, open(f"{dst}/emblems.json", "w"))
         for n in PLATE:
+            if not os.path.exists(f"{out}/{n}.png"):
+                continue  # 다시 구운 것만 바꾼다
             im = np.asarray(Image.open(f"{out}/{n}.png").convert("RGBA")).astype(np.float32)
             h, w = im.shape[:2]
             # 양 끝은 그대로, 결이 없는 가운데는 미리 길게 늘여 둔다. 화면에서는 왼쪽 절반과 오른쪽 절반을 겹쳐 보여 이음매가 없다. 그림자는 겹치면 짙어지므로 굽지 않고 화면에서 준다

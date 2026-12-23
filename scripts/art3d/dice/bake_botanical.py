@@ -199,8 +199,11 @@ def bloom(r):
             put(lila, x, y, -r.uniform(0.12, 0.18), r.uniform(0.75, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.4), r.uniform(0, 6.28))
 
 
+LV = 1  # 강화 단계. 이름에 "-2", "-3"을 붙이면 더 자란 모습
+
+
 def sakura(r):
-    """벚꽃: 옅은 분홍 물 위로 가지 하나가 한 모서리를 돌아 나가고 꽃은 가지에 모여 핀다"""
+    """2단계는 가지가 두 변을 따라 뻗고, 3단계는 맞은편에서도 가지가 자라 꽃이 면을 두른다. 1단계 벚꽃: 옅은 분홍 물 위로 가지 하나가 한 모서리를 돌아 나가고 꽃은 가지에 모여 핀다"""
     ground("#ffb3ca", "#ffe6ed", 0.7)
     bl = [flower(f"sk{i}", 5, 0.092, 0.080, a, b, "#d9557f", 0.13, 1, 0.22, notch=0.18, cup=0.18, tip=0.2, seed=i) for i, (a, b) in enumerate((("#ff5f95", "#ffb9cf"), ("#ff7fa8", "#ffcfdc"), ("#f34d86", "#ffa9c4")))]
     st = principled("st", "#fff1c4", 0.4)
@@ -209,26 +212,36 @@ def sakura(r):
     bark = principled("bark", "#4b2c26", 0.75, wear=0.1)
     # 가지: 빈 모서리(눈이 가장 먼 곳)를 끼고 돈다
     sx, sy = max(((i, j) for i in (-1, 1) for j in (-1, 1)), key=lambda q: min(((q[0] * 0.3 - a) ** 2 + (q[1] * 0.3 - b) ** 2 for a, b in HOLES), default=1) + r.uniform(0, 0.01))
+    ways = [(sx, sy)] if LV < 3 else [(sx, sy), (-sx, -sy)]
     pts = []
-    for i in range(27):
-        t = -0.25 + (math.pi / 2 + 0.5) * i / 26
-        R = 0.30 + 0.018 * math.sin(i * 0.9)
-        pts.append((sx * (0.43 - R * math.cos(t)), sy * (0.43 - R * math.sin(t)), -0.24))
-    cu = bpy.data.curves.new("br", "CURVE")
-    cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", 0.015, 4
-    sp = cu.splines.new("POLY")
-    sp.points.add(len(pts) - 1)
-    for i, p in enumerate(pts):
-        sp.points[i].co, sp.points[i].radius = (*p, 1), (1.25 - 0.6 * i / 26) * r.uniform(0.85, 1.12)
-    link(bpy.data.objects.new("br", cu), bark)
+    for sx, sy in ways:
+        one = []
+        for i in range(27):
+            t = -0.25 + (math.pi / 2 + 0.5) * i / 26
+            if LV > 1:  # 두 변을 따라 뻗어 마주 오는 가지와 만난다
+                q = 2 * (i / 26) - 1
+                R = 0.40 + 0.014 * math.sin(i * 0.9)
+                bend = 0.10 * math.exp(-((q / 0.30) ** 2))
+                one.append((sx * (R - bend if q < 0 else R - bend - 0.62 * q), sy * (R - bend + 0.62 * q if q < 0 else R - bend), -0.24))
+                continue
+            R = 0.30 + 0.018 * math.sin(i * 0.9)
+            one.append((sx * (0.43 - R * math.cos(t)), sy * (0.43 - R * math.sin(t)), -0.24))
+        cu = bpy.data.curves.new("br", "CURVE")
+        cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", 0.015, 4
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(one) - 1)
+        for i, p in enumerate(one):
+            sp.points[i].co, sp.points[i].radius = (*p, 1), (1.25 - 0.6 * i / 26) * r.uniform(0.85, 1.12)
+        link(bpy.data.objects.new("br", cu), bark)
+        pts += one
     for x, y in spread(r, 22, 0.12):
         if clear(x, y, 0.11):
             put(petal, x, y, -r.uniform(0.2, 0.31), r.uniform(0.6, 0.95), r.uniform(0, 6.28), r.uniform(0, 0.8), r.uniform(0, 6.28))
     for x, y, _ in pts[4::7]:
         put(leaf, x + r.uniform(-0.03, 0.03), y + r.uniform(-0.03, 0.03), -0.2, r.uniform(0.7, 1.0), r.uniform(0, 6.28), 0.2, r.uniform(0, 6.28))
-    for x, y in spread(r, 90, 0.110, 0.46):
+    for x, y in spread(r, (90, 130, 150)[LV - 1], (0.110, 0.098, 0.094)[LV - 1], 0.46):
         on = min((x - a) ** 2 + (y - b) ** 2 for a, b, _ in pts) ** 0.5
-        if not clear(x, y, 0.125) or (on > 0.10 and not (max(abs(x), abs(y)) > 0.36 and r.random() < 0.35)):
+        if not clear(x, y, 0.125) or (on > (0.10, 0.115, 0.125)[LV - 1] and not (max(abs(x), abs(y)) > 0.36 and r.random() < (0.35, 0.2, 0.6)[LV - 1])):
             continue
         z, s, rz, tl, d = -r.uniform(0.07, 0.17), r.uniform(0.8, 1.15), r.uniform(0, 6.28), r.uniform(0, 0.5), r.uniform(0, 6.28)
         put(r.choice(bl), x, y, z, s, rz, tl, d)
@@ -246,13 +259,14 @@ ZOOM = dict(meadow=0.72, flower=0.80, sakura=0.80)  # 손톱만 한 주사위에
 
 def shoot(name, k, n, samples, tmp):
     reset(samples, (n * 2, n * 2), False, look="AgX - Punchy", exposure=0.35, bounces=5, seed=k + 1)
-    c, e, p = SKY[name]
+    kind = name.partition("-")[0]
+    c, e, p = SKY[kind]
     world(c, e)
     from bake_dice import FACES, PIPS
-    HOLES[:] = [((px / 100 - 0.5) * ZOOM[name], (0.5 - py / 100) * ZOOM[name]) for px, py in PIPS[FACES[k][0]]]
-    WORLDS[name](random.Random(f"{name}{k}"))
+    HOLES[:] = [((px / 100 - 0.5) * ZOOM[kind], (0.5 - py / 100) * ZOOM[kind]) for px, py in PIPS[FACES[k][0]]]
+    WORLDS[kind](random.Random(f"{kind}{k}"))
     d = bpy.data.cameras.new("cam")
-    d.type, d.ortho_scale, d.clip_start, d.clip_end = "ORTHO", ZOOM[name], 0.1, 5
+    d.type, d.ortho_scale, d.clip_start, d.clip_end = "ORTHO", ZOOM[kind], 0.1, 5
     cam = bpy.data.objects.new("cam", d)
     S().collection.objects.link(cam)
     cam.location = (0, 0, 2)
@@ -288,7 +302,7 @@ def pack(name, n, tmp):
         c = lin(np.asarray(im, np.float32) / 255)
         z = np.asarray(Image.open(f"{tmp}/{k}z.png").convert("L").resize((n, n), Image.BOX), np.float32) / 255
         # 눈: 수지 표면에 얹은 테와 흰(또는 진홍) 법랑. 둘레를 어둡게 눌러 어떤 꽃 위에서도 읽힌다
-        if name == "sakura":
+        if name.startswith("sakura"):
             c = c * (1 + 0.35 * np.exp(-(((s.rho - PR) / 0.030) ** 2)) * (s.rho > PR))[..., None]
         else:
             c = c * (1 - 0.86 * step(0.075, 0.014, s.rho - PR) * (s.rho > PR - 0.02))[..., None]
@@ -303,6 +317,7 @@ def pack(name, n, tmp):
 if __name__ == "__main__":
     n, samples = int(sys.argv[2]) if len(sys.argv) > 2 else 320, int(sys.argv[3]) if len(sys.argv) > 3 else 48
     for name in WORLDS if sys.argv[1] == "all" else sys.argv[1].split(","):
+        LV = int(name.partition("-")[2] or 1)
         tmp = os.environ.get("KEEP") or tempfile.mkdtemp()
         os.makedirs(tmp + "/" + name, exist_ok=True)
         for k in range(6):

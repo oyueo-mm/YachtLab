@@ -10,6 +10,7 @@ from PIL import Image
 from yl3d import *
 from medals import shape, spline, puff, ball, rod, ring_pts, bez2, _mat_of
 
+LV = 1  # 강화 단계. 이름에 "-1", "-2", "-3"을 붙여 부른다: 1단계는 틀만, 2단계는 테마 장식 하나, 3단계는 맞은편 귀까지 채운다
 B, H, TAU = 2.7, 1.9, 2 * math.pi  # 몸체의 반폭·반높이: 바깥 9px은 그림자와 넘쳐 나온 장식의 자리
 P = principled
 enamel = lambda n, c, **k: P(n, c, 0.32, coat=1.0, coat_rough=0.04, **k)
@@ -51,6 +52,14 @@ def light():
         o.location = V(*pos)
         o.rotation_euler = (V(0, 0, 0) - V(*pos)).to_track_quat("-Z", "Y").to_euler()
     world("#dfe8ff", 0.62)
+
+
+def ring(pos, r0, k, mat, a0, a1, z=0.0):
+    tube([(pos[0] + r0 * math.cos(math.radians(a0 + (a1 - a0) * i / 24)), pos[1] + r0 * math.sin(math.radians(a0 + (a1 - a0) * i / 24)), z) for i in range(25)], k, mat)
+
+
+def heart(mat, pos, s, turn):
+    pf(spline([(0, -0.9, 1), (0.72, -0.12), (0.84, 0.42), (0.46, 0.78), (0, 0.42, 1), (-0.46, 0.78), (-0.84, 0.42), (-0.72, -0.12)]), mat, 0.42, 0.6, pos, s, turn)
 
 
 # ---------------------------------------------------------------- 말풍선
@@ -109,6 +118,17 @@ def peach():
 
 def cloud():
     """한 덩어리 구름: 크기가 다른 뭉치는 양 끝에만 있고 가운데는 매끈해서 옆으로 늘어나도 이음매가 없다"""
+    if LV > 1:  # 구름 뒤에서 나온 해
+        x, y = 2.42, 1.72
+        ball(0.62, (x, y, -0.02), P("sun", "#ffc02e", 0.3, coat=0.6, emit="#ff9a1c", emit_strength=0.4), (1, 1, 0.5), 48)
+        for i in range(12):
+            a = TAU * i / 12
+            pf(spline([(-0.26, -0.8), (0.26, -0.8), (0, 0.9, 1)]), P(f"ray{i}", "#ffd75a", 0.3, coat=0.5, emit="#ffb02a", emit_strength=0.3), 0.25, 0.3, (x + 0.86 * math.cos(a), y + 0.86 * math.sin(a), 0.0), 0.22, math.pi / 2 - a)
+    if LV > 2:  # 맞은편 귀의 무지개
+        for i, c in enumerate(("#ff5d6c", "#ffa63d", "#ffe04a", "#4fd07a", "#4aa8ff", "#9a6bff")):
+            ring((-2.32, 1.05), 1.02 - 0.105 * i, 0.063, enamel(f"rb{i}", c), 20, 190, 0.52)
+        for x, y, q in ((-2.98, 0.98, 0.34), (-2.62, 0.80, 0.30)):
+            ball(q, (x, y, 0.62), P("puffy", "#ffffff", 0.8, sss=0.4), (1.1, 0.85, 0.6), 40)
     m = P("cloud", "#ffffff", 0.8, sss=0.5, sss_color="#d8e8ff")
     parts = [panel(m, 1.5, -0.02, 0.5, 0.05)]
     for x, y, q in ((-2.02, 1.18, 1.10), (-2.62, 0.10, 0.88), (-2.18, -1.10, 0.86), (2.34, 1.12, 0.82), (1.62, 1.50, 0.62), (2.60, -0.30, 0.90), (1.98, -1.22, 0.80)):
@@ -171,6 +191,15 @@ def dots():
         pts += [(sx * (q - r + r * math.cos(a)), sy * (h - r + r * math.sin(a))) for sx in (-1, 1) for sy in (-1, 1)]
     for x, y in pts:
         ball(0.185, (x, y, 0.27), d, (1, 1, 0.5), 24)
+    if LV > 1:  # 리본
+        rb, x, y = P("bow", "#ff3f7d", 0.35, coat=0.8, sheen=0.4), 2.42, 1.70
+        for k in (-1, 1):
+            pf(spline([(0, 0.0, 1), (0.42, 0.52), (0.92, 0.50), (0.98, -0.1), (0.80, -0.42), (0.34, -0.36)][::1] if k > 0 else [(0, 0.0, 1), (-0.34, -0.36), (-0.80, -0.42), (-0.98, -0.1), (-0.92, 0.50), (-0.42, 0.52)]), rb, 0.42, 0.42, (x, y, 0.42), 0.92, 0.2)
+            pf(spline([(0, 0.1), (k * 0.30, -0.35), (k * 0.62, -0.95, 1), (k * 0.36, -0.82), (k * 0.20, -0.98, 1), (0, -0.35)][:: k]), rb, 0.18, 0.25, (x, y, 0.36), 0.95, 0.2)
+        ball(0.24, (x, y, 0.72), rb, (0.95, 1.1, 0.7), 32)
+    if LV > 2:  # 맞은편 귀의 하트
+        for x, y, q, t, c in ((-2.55, -1.42, 0.66, -0.25, "#ff3f7d"), (-1.72, -1.95, 0.40, 0.3, "#ff9ac0"), (-2.98, -0.52, 0.34, -0.1, "#ff9ac0")):
+            heart(enamel("h" + c, c), (x, y, 0.42), q, t)
 
 
 def frost():
@@ -188,11 +217,17 @@ def frost():
             for q in (0.35, 0.6, 0.85):
                 for s in (-1, 1):
                     grow(x + (x2 - x) * q, y + (y2 - y) * q, a + s * 0.95, L * 0.42 * (1.2 - q * 0.6), k * 0.7, depth - 1)
-    for sx, sy, base in ((1, 1, math.pi), (1, 1, 1.5 * math.pi), (-1, -1, 0.0), (-1, -1, 0.5 * math.pi)):
+    for sx, sy, base in () if LV < 2 else ((1, 1, math.pi), (1, 1, 1.5 * math.pi), (-1, -1, 0.0), (-1, -1, 0.5 * math.pi)):
         flat = abs(math.cos(base)) > 0.5
         for j in range(2):
             grow(sx * (2.05 if flat else 2.46), sy * (1.68 if flat else 1.25) - (0 if flat else sy * 0.1 * j), base + rr.uniform(-0.12, 0.12) + (j - 0.5) * 0.5, 0.80 if j else 0.62, 1.0, 1)
-    for cx, cy, s, turn in ((-2.45, 1.62, 1.16, 0.2), (2.62, -1.62, 0.74, 0.0)):  # 귀에 내려앉은 눈 결정
+    if LV > 2:  # 귀에 매달린 고드름과 모서리의 얼음 결정
+        ic = P("icicle", "#bfe8ff", 0.05, coat=1, sss=0.3, emit="#8fd4ff", emit_strength=0.12)
+        for x, L in ((-3.0, 0.50), (-2.62, 0.86), (-2.22, 0.62), (-1.82, 0.40)):
+            pf([(-0.30, 0.9), (0.30, 0.9), (0.20, 0.2), (0, -0.95), (-0.20, 0.2)], ic, 0.35, 0.3, (x, -1.72 - L * 0.55 + 0.1, 0.34), L)
+        for x, y, L, t in ((2.95, 1.35, 0.62, 0.95), (2.62, 1.82, 0.86, 0.55), (2.10, 2.02, 0.60, 0.1)):
+            pf([(-0.34, -0.9), (0.34, -0.9), (0.40, 0.35), (0, 0.95), (-0.40, 0.35)], ic, 0.40, 0.34, (x, y, 0.34), L, t)
+    for cx, cy, s, turn in ((), ((-2.45, 1.62, 1.16, 0.2),), ((-2.45, 1.62, 1.16, 0.2), (2.62, -1.62, 0.74, 0.0)))[LV - 1]:  # 귀에 내려앉은 눈 결정
         for i in range(6):
             a = turn + TAU * i / 6
             at = lambda q, o=0.0: (cx + s * (q * math.sin(a) + o * math.cos(a)), cy + s * (q * math.cos(a) - o * math.sin(a)), 0.46)
@@ -213,6 +248,16 @@ def neon():
     tube([(x, y, 0.24) for x, y in path], 0.17, P("glow", "#123a55", 0.3, emit="#1499d8", emit_strength=0.55), True, res=8)
     for x, y in ((-1.75, -h), (1.75, h)):  # 관을 잡는 금속 고리
         o = box((0.22, 0.46, 0.34), (x, y, 0.36), metal("clip", "#aeb8c8"), 0.05)
+    pk, pg = emissive("pink", "#ff5fc0", 8), P("pglow", "#55123a", 0.3, emit="#e01490", emit_strength=0.6)
+    if LV > 1:  # 바깥을 감싸는 분홍 관
+        for s in (-1, 1):
+            c = [(s * x, s * y) for x, y in [(1.35, 2.18), (2.0, 2.18)] + [(2.0 + 0.98 * math.sin(math.radians(a)), 1.20 + 0.98 * math.cos(math.radians(a))) for a in range(0, 91, 9)] + [(2.98, 0.55)]]
+            tube([(x, y, 0.30) for x, y in c], 0.085, pk, res=8); tube([(x, y, 0.16) for x, y in c], 0.19, pg, res=8)
+    if LV > 2:  # 귀에 켠 별 간판
+        st = [(-2.50 + px, 1.52 + py) for px, py in ring_pts(5, 0.95, 0.42)]
+        shape(st, bpy.data.materials["acr"], 0.05, 0.06, 0.42)
+        st = [(-2.50 + px, 1.52 + py) for px, py in ring_pts(5, 0.80, 0.36)]
+        tube([(x, y, 0.62) for x, y in st], 0.075, emissive("yel", "#ffe14a", 8), True, res=8); tube([(x, y, 0.52) for x, y in st], 0.15, P("yglow", "#4a3a08", 0.3, emit="#e0a010", emit_strength=0.6), True, res=8)
 
 
 def ramp_panel(name, stops, axis="Z", rough=0.35, coat=1.0):
@@ -232,15 +277,21 @@ def ramp_panel(name, stops, axis="Z", rough=0.35, coat=1.0):
 def sunset():
     panel(ramp_panel("dusk", [(0.0, "#7a2f7c"), (0.45, "#ee5f56"), (1.0, "#ffbf62")], "Y"), 1.2, 0, 0.18, 0.08)
     panel(ramp_panel("in", [(0.0, "#ffe3dc"), (1.0, "#fff6e2")], "Y", 0.7, 0.0), 1.2, -0.28, 0.05, 0.02, 0.2)
+    if LV < 2:
+        return
     x, y = 2.36, -1.42  # 구름 띠 뒤로 지는 해
     ball(0.80, (x, y, 0.30), P("sun", "#ffb02e", 0.3, coat=0.6, emit="#ff7a1c", emit_strength=0.45), (1, 1, 0.38), 64)
-    for i in range(9):
+    for i in range(9 if LV > 2 else 0):
         a = math.radians(-6 + 24 * i)
         pf(spline([(-0.24, -0.8), (0.24, -0.8), (0, 0.9, 1)]), P(f"ray{i}", "#ffd05a", 0.3, coat=0.5, emit="#ff9a2a", emit_strength=0.25), 0.25, 0.3, (x + 1.06 * math.cos(a), y + 1.06 * math.sin(a), 0.35), 0.17 if i % 2 else 0.24, math.pi / 2 - a)
-    for k, (c, row) in enumerate((("#ffb39a", ((-0.62, -0.52, 0.40), (0.20, -0.46, 0.50), (0.92, -0.58, 0.36))), ("#9a4a9c", ((-0.95, -0.86, 0.30), (-0.20, -0.82, 0.40), (0.62, -0.84, 0.36))))):
+    for k, (c, row) in enumerate((("#ffb39a", ((-0.56, -0.52, 0.40), (0.10, -0.46, 0.50), (0.70, -0.58, 0.34))), ("#9a4a9c", ((-0.70, -0.86, 0.30), (-0.12, -0.82, 0.40), (0.50, -0.84, 0.34))))):
         m = P(f"cl{k}", c, 0.55, coat=0.4, sss=0.3, sss_color=c)
         for dx, dy, q in row:
             ball(q, (x + dx, y + dy, 0.66 + 0.16 * k), m, (1.3, 0.72, 0.6), 40)
+    if LV > 2:  # 맞은편 귀의 노을 구름과 갈매기
+        for k, (c, row) in enumerate((("#ffb39a", ((-2.84, 1.50, 0.40), (-2.36, 1.86, 0.54), (-1.76, 1.66, 0.40))), ("#c35a9c", ((-2.94, 1.14, 0.30), (-2.40, 1.26, 0.38), (-1.86, 1.26, 0.28))))):
+            for dx, dy, q in row:
+                ball(q, (dx, dy, 0.42 + 0.2 * k), P(f"cm{k}", c, 0.55, coat=0.4, sss=0.3, sss_color=c), (1.25, 0.78, 0.6), 40)
 
 
 def aurora():
@@ -249,7 +300,12 @@ def aurora():
     m = P("in", "#0b1238", 1.0)
     m.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0
     panel(m, 1.3, -0.24, 0.05, 0.02, 0.26)
-    for x, y, s in ((2.42, -1.30, 0.26), (-2.30, 1.18, 0.20), (-1.66, -1.30, 0.13), (1.62, 1.26, 0.12)):
+    if LV > 2:  # 양쪽 아래 귀의 침엽수 숲
+        for x, q, c in ((-3.05, 0.62, "#0f5a52"), (-2.55, 0.92, "#14806a"), (-1.98, 0.66, "#0f5a52"), (2.10, 0.60, "#0f5a52"), (2.62, 0.86, "#14806a"), (3.08, 0.58, "#0f5a52")):
+            for j in range(3):
+                w = (0.62 - 0.15 * j) * q
+                pf([(-w, 0), (w, 0), (0, 0.86 * q)], P("fir" + c, c, 0.6, coat=0.3), 0.20, 0.2, (x, -2.34 + 0.50 * j * q, 0.36 + 0.07 * j))
+    for x, y, s in ((2.42, -1.30, 0.26), (-2.30, 1.18, 0.20), (-1.66, -1.30, 0.13), (1.62, 1.26, 0.12)) if LV < 3 else ((2.62, 1.50, 0.62), (1.86, 2.02, 0.34), (-2.72, 1.62, 0.40), (3.05, 0.72, 0.26)):
         shape([(x + px * s / 0.17, y + py * s / 0.17) for px, py in ring_pts(4, 0.17, 0.045)], emissive("star", "#fff4d0", 4), 0.01, 0.004, 0.34)
 
 
@@ -262,7 +318,7 @@ def curtain(im):
     lum = im[..., :3].sum(-1)
     inside = np.clip((np.minimum(np.minimum(x - 12, 60 - x), np.minimum(y - 12, 44 - y))) / 2.5, 0, 1) * (lum < 330)
     acc = im.copy()
-    for hem, h, amp, ph, k, c0, c1 in ((37, 26, 3.0, 0.0, 0.55, (30, 190, 150), (90, 60, 220)), (30, 20, -4.0, 0.9, 0.75, (70, 255, 175), (150, 90, 255))):
+    for hem, h, amp, ph, k, c0, c1 in ((37, 26, 3.0, 0.0, 0.55, (30, 190, 150), (90, 60, 220)), (30, 20, -4.0, 0.9, 0.75, (70, 255, 175), (150, 90, 255)))[:0 if LV < 2 else 1 if LV < 3 else 2]:
         line = hem + amp * np.sin(e * 0.30 + ph * np.sign(e) * (d > 0)) * np.clip(d / 6, 0, 1)
         up = (line - y) / h
         streak = 0.86 + 0.14 * np.sin(e * 2.1) * np.clip(d / 3, 0, 1)
@@ -292,7 +348,10 @@ def holo():
     b.inputs["Metallic"].default_value, b.inputs["Roughness"].default_value, b.inputs["Coat Weight"].default_value = 0.1, 0.16, 1
     panel(m, 1.2, 0, 0.30, 0.05)
     panel(P("in", "#fbf8ff", 0.4, coat=0.5), 1.2, -0.46, 0.06, 0.02, 0.36)
-    for x, y, s, n in ((2.52, 1.72, 0.92, 4), (1.80, 2.18, 0.46, 4), (-2.5, -1.62, 0.72, 4), (3.05, 1.02, 0.36, 4)):
+    HL = ((2.52, 1.72, 0.92, 4), (1.80, 2.18, 0.46, 4))
+    if LV > 2:  # 맞은편 귀의 홀로그램 하트와 별
+        heart(m, (-2.45, -1.45, 0.42), 0.95, -0.22); HL += ((3.05, 1.02, 0.42, 4), (-1.62, -2.05, 0.42, 4), (-3.10, -0.62, 0.36, 4), (-2.70, 1.66, 0.60, 4))
+    for x, y, s, n in HL if LV > 1 else ():
         pf([(px, py) for px, py in ring_pts(n, 0.95, 0.30)], m, 0.30, 0.30, (x, y, 0.34), s)
 
 
@@ -318,8 +377,15 @@ def gold():
     g, d = gilt("gold"), gilt("deep", 0.8)
     panel(d, 0.7, 0, 0.16, 0.08); rim(g, 0.7, 0.10, 0.13, 0.17); rim(g, 0.7, 0.46, 0.06, 0.24)
     panel(P("in", "#fff6dc", 0.55), 0.7, -0.50, 0.04, 0.02, 0.28)
-    for sx in (-1, 1):
+    if LV > 2:  # 위쪽 귀에 얹은 왕관
+        x, y = 2.36, 1.66
+        pf([(px * 0.95, py * 0.95) for px, py in ((-0.80, -0.55), (0.80, -0.55), (1.0, 0.62), (0.48, 0.10), (0, 0.86), (-0.48, 0.10), (-1.0, 0.62))], g, 0.30, 0.26, (x, y, 0.62), 0.95, 0.35)
+        for px, py, c in ((-0.95, 0.66, "#ff3a52"), (0, 0.90, "#3a8bff"), (0.95, 0.66, "#ff3a52"), (0, -0.22, "#ff3a52")):
+            ball(0.14, (x + 0.92 * (px * math.cos(0.35) + py * math.sin(0.35)), y + 0.92 * (-px * math.sin(0.35) + py * math.cos(0.35)), 0.92), P("j" + c, c, 0.05, coat=1), seg=24)
+    for sx in (-1, 1) if LV > 1 else ():
         for sy in (-1, 1):  # 귀마다 잎 셋과 보석 하나
+            if LV > 2 and sx > 0 and sy > 0:
+                continue
             c = (sx * 2.45, sy * 1.65)
             a0 = math.atan2(-sx, -sy)
             for t, s in ((0, 0.52), (0.78, 0.60), (-0.78, 0.60)):
@@ -351,6 +417,15 @@ def christmas():
         pf(pts, g, 0.24, 0.40, pos, s, a)
         up = (math.sin(a), math.cos(a))
         rod((pos[0] - up[0] * s * 0.8, pos[1] - up[1] * s * 0.8, pos[2] + 0.16 * s), (pos[0] + up[0] * s * 0.7, pos[1] + up[1] * s * 0.7, pos[2] + 0.2 * s), 0.035 * s, v, 0.012)
+    if LV < 2:
+        return
+    if LV > 2:  # 맞은편 귀의 금종과 리본
+        g2, x, y = gilt("bell"), -2.42, -1.30
+        for k in (-1, 1):
+            pf(spline([(0, -0.95, 1), (0.62, -0.72), (0.52, -0.1), (0.38, 0.45), (0, 0.72), (-0.38, 0.45), (-0.52, -0.1), (-0.62, -0.72)]), g2, 0.6, 0.6, (x + k * 0.42, y - 0.30, 0.46), 0.78, k * -0.42)
+            ball(0.15, (x + k * 0.76, y - 1.02, 0.52), P("clap", "#7a3d08", 0.3, 0.6), seg=20)
+            pf(spline([(0, 0.0, 1), (0.42, 0.52), (0.92, 0.50), (0.98, -0.1), (0.80, -0.42), (0.34, -0.36)] if k > 0 else [(0, 0.0, 1), (-0.34, -0.36), (-0.80, -0.42), (-0.98, -0.1), (-0.92, 0.50), (-0.42, 0.52)]), P("bow", "#e01f33", 0.35, coat=0.8), 0.40, 0.40, (x, y + 0.36, 0.86), 0.72, 0)
+        ball(0.18, (x, y + 0.36, 1.10), P("bow", "#e01f33", 0.35, coat=0.8), seg=24)
     hol((1.95, 1.86, 0.50), 0.86, -1.35); hol((2.74, 1.02, 0.50), 0.82, 2.85)
     r = P("berry", "#e01f33", 0.1, coat=1, sss=0.2, sss_color="#ff5a5a")
     for x, y in ((2.46, 1.98), (2.84, 1.84), (2.54, 1.60)):
@@ -361,17 +436,20 @@ ALL = dict(mint=mint, sky=sky, lemon=lemon, lavender=lavender, peach=peach, clou
 
 if __name__ == "__main__":
     what, out, spp = sys.argv[1], sys.argv[2], int(sys.argv[3])
-    for name in ALL if what == "all" else what.split(","):
+    LEVELLED = ("cloud", "dots", "frost", "neon", "sunset", "gold", "christmas", "aurora", "holo")
+    for name in [n for k in ALL for n in ([f"{k}-{i}" for i in (1, 2, 3)] if k in LEVELLED else [k])] if what == "all" else what.split(","):
+        kind, _, lv = name.partition("-")
+        LV = int(lv or 1)
         reset(spp, (288, 224), transparent=True, bounces=6)
         S().view_settings.view_transform, S().view_settings.look = "Standard", "None"
         light()
-        ALL[name]()
+        ALL[kind]()
         fl = box((40, 40, 0.02), (0, 0, -0.32), principled("floor", "#ffffff", 1.0), 0)
         fl.is_shadow_catcher = True
         camera((0, 0, 30), (0, 0, 0), 30, 5.6)
         render(f"{out}/{name}.png")
         im = np.asarray(Image.open(f"{out}/{name}.png").convert("RGBA")).astype(np.float32)
-        if name == "aurora":
+        if kind == "aurora":
             im = curtain(im)
         y, x = np.mgrid[0:224, 0:288]
         im[..., 3] *= np.clip((np.minimum(np.minimum(x, 287 - x), np.minimum(y, 223 - y)) + 0.5) / 12, 0, 1)  # 그림자가 그림 끝에서 잘려 보이지 않게

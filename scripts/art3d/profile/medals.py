@@ -280,7 +280,7 @@ def crystal():
 
 def golden_die():
     base(gold("rim", "#ffae33"), "#1fae7c", "#07432f", "laurel")
-    g, d = gold(r=0.17), principled("pip", "#2a0a08", 0.25, coat=1)
+    g, d = principled("die", "#ffcb3d", 0.26, 0.82, wear=0.05, emit="#ffb52e", emit_strength=0.16), principled("pip", "#3a1206", 0.25, coat=1)
     e = bpy.data.objects.new("e", None)
     S().collection.objects.link(e)
     parts = [box((0.74, 0.74, 0.74), (0, 0, 0), g, 0.12, 8)]
@@ -345,14 +345,18 @@ def blush(c="#ff9a94", x=0.34, y=-0.17, z=0.44):
 
 def cat():
     base(silver(), "#ffb25e", "#c4571e")
-    f, i = felt("fur", "#fff4e4"), felt("in", "#f79a9a")
+    f, i = principled("fur", "#fff6ea", 0.62, sss=0.12, sheen=0.35, emit="#fff0dc", emit_strength=0.13), felt("in", "#f79a9a")
     for s in (-1, 1):
         ear([(0.12, 0.22), (0.38, 0.62, 1), (0.52, 0.12)], f, i, s)
     head(f)
     o = felt("patch", "#e58b3c")
     for x, w in ((-0.09, 0.03), (0, 0.035), (0.09, 0.03)):
         ball(0.5, (x, 0.29, 0.40), o, (w * 2, 0.22 if x else 0.3, 0.14), 24)
-    eyes(0.21, -0.02)
+    ball(0.5, (0.215, -0.01, 0.43), o, (0.36, 0.42, 0.14), 48)  # 한쪽 눈가의 얼룩
+    for s in (-1, 1):
+        ball(0.5, (s * 0.21, -0.02, 0.50), principled("iris", "#7fc24a", 0.1, coat=1), (0.21, 0.25, 0.12), 48)
+        ball(0.5, (s * 0.20, -0.02, 0.552), principled("pupil", "#141012", 0.08, coat=1), (0.115, 0.205, 0.05), 32)
+        ball(0.024, (s * 0.21 - 0.03, 0.045, 0.578), emissive("spark", "#ffffff", 1.4), seg=12)
     muzzle(f, -0.2, 0.17, 0.11)
     nose(-0.13, "#f07f86", 0.57, 0.036)
     smile(-0.18, 0.575)
@@ -379,14 +383,14 @@ def dog():
 
 def panda():
     base(silver(), "#8fdc8a", "#23743f")
-    f, b = felt("fur", "#fbfaf6"), felt("black", "#26232b")
+    f, b = principled("fur", "#ffffff", 0.62, sss=0.12, sheen=0.35, emit="#fffaf4", emit_strength=0.16), felt("black", "#26232b")
     for s in (-1, 1):
         ball(0.175, (s * 0.40, 0.36, 0.14), b, (1, 1, 0.7), 48)
     head(f, 0.54, 0.47)
     for s in (-1, 1):
         o = ball(0.5, (s * 0.215, -0.02, 0.45), b, (0.25, 0.33, 0.16), 48)
-        o.rotation_euler = (0, s * 0.5, 0)
-    eyes(0.2, 0.0, 0.535, 0.058)
+        o.rotation_euler = (0, -s * 0.5, 0)  # 바깥이 처져야 순하다. 반대로 기울면 화난 눈이 된다
+    eyes(0.2, 0.0, 0.535, 0.078)
     muzzle(f, -0.21, 0.16, 0.12)
     nose(-0.155, "#26232b", 0.585, 0.05)
     smile(-0.2, 0.575, 0.075)
