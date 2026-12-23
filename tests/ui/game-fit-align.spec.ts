@@ -165,3 +165,14 @@ test("폰 320×568: 두 명 점수표의 긴 이름이 위아래 머리글에서
     await ctx.close();
   }
 });
+
+test("PC 1인 플레이 점수표의 총점 이름이 바탕색에 묻히지 않는다", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "데스크톱 프로젝트");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("#solo");
+  const total = page.locator(".game-grid .scoreboard .total-row th");
+  await expect(total).toContainText("총점");
+  const [ink, paper] = await total.evaluate((th) => { const s = getComputedStyle(th); return [s.color, s.backgroundColor]; });
+  expect(paper).toBe("rgb(255, 255, 255)");
+  expect(ink).toBe("rgb(32, 32, 32)");
+});
