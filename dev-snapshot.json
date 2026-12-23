@@ -2528,22 +2528,23 @@
    "thread": "Prototype heaven and hell themes",
    "branch": "claude/project-thread-06m3av",
    "prs": [
-    862
+    862,
+    866
    ],
    "head": null,
-   "updatedAt": "2026-12-23T15:38:42Z",
-   "lastStep": "#862 병합·사이트 반영(12-23 15:32Z). 천국 후보 2(누운 문) 최종판: PC 독립 평가 통과, 휴대전화 미통과로 반복 중단",
-   "nextStep": "후속 PR 독립 검증·병합",
-   "remaining": 5,
+   "updatedAt": "2026-12-23T16:55:00Z",
+   "lastStep": "휴대전화 새 판: 천국 누운 문(날개 없음) 독립 평가 통과, 지옥 둥근 제단은 용암 재질 하나로 미통과 뒤 수정(재평가 안 함). 반복 종료",
+   "nextStep": "휴대전화 새 판 PR 검증·병합",
+   "remaining": 4,
    "remainingFirst": [
-    "후속 PR(누운 문 최종판) 독립 검증·병합·Pages 배포(연구실 전용)",
-    "휴대전화용 날개 없는 안(문·빛·구름) 시도, 윤곽부터",
-    "OWNER가 연구실에서 후보 선택"
+    "휴대전화 새 판 PR 독립 검증·병합·Pages 배포(연구실 전용)",
+    "OWNER가 연구실에서 후보 선택",
+    "선택 뒤: 정지 그림·Canvas2D 폴백·품질 단계·실기기 GPU 성능"
    ],
    "dependsOn": [],
    "wait": {
     "kind": "ci",
-    "detail": "후속 PR 검증·병합",
+    "detail": "휴대전화 새 판 PR 검증·병합",
     "action": null,
     "since": null
    },
