@@ -55,6 +55,48 @@ const SPECS: Record<string, Spec> = {
 };
 /** Edge light of the plainer dice at Lv.2 and 3: the same idea at under half the strength, in the colour of the material. A level shows, a rank is not faked. */
 const SOFT: Record<string, number> = { mint: 0x9ff5d3, pastel_pink: 0xffb3cf, pastel_sky: 0xb4dcff, pastel_lemon: 0xffef9c, pastel_lavender: 0xd9c2ff, pastel_peach: 0xffcfae, ink: 0xc7402f, sunset: 0xffa24d, royal: 0xffd77a, wood_oak: 0xffd08a, wood_walnut: 0xe0a066, marble_white: 0xffffff, marble_black: 0xd8c7a0, carbon: 0xff8a3c, frost: 0xc8f0ff, cookie: 0xffd9e4, pebble: 0xb6d98a, ink_hanji: 0x8d8a86 };
+/**
+ * What a goldsmith adds at the enhanced levels. Lv.2: a domed wire let into every face; Lv.3: fittings over the eight corners as well. Both are lit metal, so a
+ * level is told apart in a still picture at table size. Fitting shapes: 0 clipped, 1 round, 2 petals, 3 book corner (runs out along the edges), 4 steps.
+ * rail = the material already has a frame of its own, so the wire sits on the rolled edges instead.
+ */
+type Trim = { metal: number; fit: 0 | 1 | 2 | 3 | 4; rail?: boolean; rough?: number };
+const GOLD = 0xffc65a, SILVER = 0xe6ecf5, ROSE = 0xffa98c, BRASS = 0xe0a94c, COPPER = 0xf08a55, STEEL = 0xa9b4c6;
+const TRIM: Record<string, Trim> = {
+  mint: { metal: SILVER, fit: 1 }, pastel_pink: { metal: ROSE, fit: 2 }, pastel_sky: { metal: SILVER, fit: 1 }, pastel_lemon: { metal: GOLD, fit: 2 }, pastel_lavender: { metal: SILVER, fit: 2 }, pastel_peach: { metal: ROSE, fit: 1 },
+  ink: { metal: GOLD, fit: 3, rail: true }, sunset: { metal: GOLD, fit: 1 }, royal: { metal: GOLD, fit: 3, rail: true }, wood_oak: { metal: 0xb87a3c, fit: 0, rough: 0.34 }, wood_walnut: { metal: BRASS, fit: 3, rough: 0.3 },
+  marble_white: { metal: GOLD, fit: 3 }, marble_black: { metal: GOLD, fit: 0 }, carbon: { metal: COPPER, fit: 0, rail: true }, gold: { metal: SILVER, fit: 0 }, silver: { metal: GOLD, fit: 3 }, bronze: { metal: SILVER, fit: 0 },
+  ruby: { metal: GOLD, fit: 3 }, sapphire: { metal: SILVER, fit: 0 }, emerald: { metal: GOLD, fit: 0 }, glass_blue: { metal: SILVER, fit: 1 }, glass_amber: { metal: SILVER, fit: 2 }, frost: { metal: 0x5b84cc, fit: 3 }, lava: { metal: 0x9aa2b0, fit: 0, rough: 0.3 }, galaxy: { metal: 0xcfc4ff, fit: 3 }, aurora: { metal: 0xc4f0e4, fit: 1 },
+  heaven_wing: { metal: GOLD, fit: 2, rail: true }, hell_ember: { metal: 0xe0a850, fit: 3, rail: true }, neon_pink: { metal: STEEL, fit: 0, rail: true }, neon_green: { metal: STEEL, fit: 0, rail: true }, neon_cyan: { metal: STEEL, fit: 0, rail: true }, hologram: { metal: 0x4c5270, fit: 0 }, thunder: { metal: STEEL, fit: 3 },
+  cookie: { metal: 0xfff0dd, fit: 2, rough: 0.42 }, pebble: { metal: BRASS, fit: 1, rough: 0.36 }, pixel_cube: { metal: SILVER, fit: 4, rail: true }, brass_parchment: { metal: BRASS, fit: 3, rail: true }, ink_hanji: { metal: 0xc8433a, fit: 3, rough: 0.4 }, gold_ruby: { metal: SILVER, fit: 3, rail: true }, sea_pearl: { metal: GOLD, fit: 2 },
+  meadow: { metal: GOLD, fit: 2 }, flower: { metal: ROSE, fit: 2 }, sakura: { metal: ROSE, fit: 2 }, abyss: { metal: 0x9fe6e0, fit: 1 }, christmas: { metal: SILVER, fit: 3, rail: true },
+};
+const TRIM_GLSL = `
+uniform vec3 uTrim;
+/** x = how much of the pixel is metal, y = 1 in the seam around it, zw = tilt of the domed surface along the middle and the small axis */
+vec4 trimOf(vec3 o){ vec3 a = abs(o); float mx = max(a.x, max(a.y, a.z)), mn = min(a.x, min(a.y, a.z)), md = a.x + a.y + a.z - mx - mn; float w = max(fwidth(md) + fwidth(mn), 1e-4) * 0.6; float d;
+#if TRIM_RAIL == 1
+  d = 0.449 - md;
+#else
+  { vec2 q = vec2(md, mn) - 0.305; float r = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.060; d = abs(r) - 0.0125; }
+#endif
+  vec2 tilt = vec2(TRIM_RAIL == 1 ? 0.0 : clamp(d / 0.0125 + 1.0, 0.0, 1.0) * 0.5, 0.0); float groove = 0.0;
+#if TRIM_FIT >= 0
+  vec2 e = max(0.5 - vec2(md, mn), 0.0); float c, l = length(e), t = atan(e.y, e.x);
+  #if TRIM_FIT == 0
+  c = (e.x + e.y - 0.30) * 0.7;
+  #elif TRIM_FIT == 1
+  c = l - 0.235;
+  #elif TRIM_FIT == 2
+  c = l - 0.200 - 0.050 * abs(cos(t * 3.0 - 2.356));
+  #elif TRIM_FIT == 3
+  c = (sqrt(e.x) + sqrt(e.y) - 0.72) * 0.42;
+  #else
+  { vec2 s = floor(e / 0.062); c = max(s.x + s.y - 3.0, -1.0) * 0.062 + 0.03; }
+  #endif
+  tilt = mix(tilt, vec2(0.45) * smoothstep(-0.016, 0.0, c), smoothstep(w, -w, c)); groove = smoothstep(0.006 + w, 0.002, abs(c + 0.034)); d = min(d, c); // an engraved line follows the rim of the fitting
+#endif
+  return vec4(smoothstep(w, -w, d) * (1.0 - 0.75 * groove), max(groove, smoothstep(0.016 + w, 0.004, d) * smoothstep(-w, w, d)), tilt); }`;
 export const NEXT_DICE = Object.keys(SPECS);
 
 /** Random lattice for the noise inside clear dice. One filtered fetch replaces eight hashes, with the same shape of noise. */
@@ -179,7 +221,7 @@ vec3 insideOf(){
 const PIPS: Record<string, string> = { sakura: "#3d0a1e" };
 /** One material for the whole die (one draw call; the current dice need six materials). */
 export async function loadDieMaterial(name: string, env: THREE.Texture, level = 1): Promise<{ material: THREE.MeshPhysicalMaterial; tick: (t: number) => void; /** fewer steps inside clear dice, same colours and pips: for a device that cannot keep up. Switches without a recompile */ lite: (on: boolean) => void; dispose: () => void }> {
-  const s = SPECS[name], aura = s.aura ?? SOFT[name] ?? 0; const url = (k: string) => FILES[`./assets/dice/${name}.${k}.webp`];
+  const s = SPECS[name], trim = level > 1 ? TRIM[name] : undefined, aura = s.aura ?? SOFT[name] ?? 0; const url = (k: string) => FILES[`./assets/dice/${name}.${k}.webp`];
   const [map, surf, mask] = await Promise.all([loadMap(url("c"), true, 1), loadMap(url("s"), false, 1), s.masks ? loadMap(url("m"), false, 1) : null]);
   // the sheets are stored top row first
   if (s.bed) surf.anisotropy = 1; // walked many times per pixel
@@ -187,7 +229,7 @@ export async function loadDieMaterial(name: string, env: THREE.Texture, level = 
   const time = { value: 0 }, lite = { value: 0 }; const m = new THREE.MeshPhysicalMaterial({ map, normalMap: s.bed ? null : surf, roughnessMap: s.bed ? null : surf, roughness: s.bed ? 0.6 : 1, metalness: s.masks ? 1 : 0, metalnessMap: mask, envMap: env, envMapIntensity: s.env, clearcoat: s.clearcoat ?? 0, clearcoatRoughness: s.coatRough ?? 0.1, vertexColors: true });
   const inside = s.inside, lattice = inside && inside.kind > 0 ? latticeTexture() : null;
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uTime: time, uLite: lite, uLattice: { value: lattice }, gLow: { value: new THREE.Color(s.glow?.low ?? 0) }, gHigh: { value: new THREE.Color(s.glow?.high ?? 0) }, gK: { value: (s.glow?.k ?? 0) * (level > 2 ? 1.35 : level > 1 ? 1.15 : 1) }, uAura: { value: new THREE.Color(aura).multiplyScalar(s.aura ? 1 : 0.42) }, inTint: { value: new THREE.Vector3(...(inside?.tint ?? [1, 1, 1])) }, inAbsorb: { value: new THREE.Vector3(...(inside?.absorb ?? [0, 0, 0])) }, inIor: { value: inside?.ior ?? 1.5 } });
+    Object.assign(sh.uniforms, { uTime: time, uLite: lite, uLattice: { value: lattice }, gLow: { value: new THREE.Color(s.glow?.low ?? 0) }, gHigh: { value: new THREE.Color(s.glow?.high ?? 0) }, gK: { value: (s.glow?.k ?? 0) * (level > 2 ? 1.35 : level > 1 ? 1.15 : 1) }, uAura: { value: new THREE.Color(aura).multiplyScalar(s.aura ? 1 : 0.42) }, uTrim: { value: new THREE.Color(trim?.metal ?? 0).multiplyScalar(1.15 / Math.min(1.15, s.env)) }, inTint: { value: new THREE.Vector3(...(inside?.tint ?? [1, 1, 1])) }, inAbsorb: { value: new THREE.Vector3(...(inside?.absorb ?? [0, 0, 0])) }, inIor: { value: inside?.ior ?? 1.5 } });
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aPip; varying vec3 vObj, vObjN, vObjEye, vWx, vWy, vWz; varying float vPip;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvObj = position; vObjN = normal; vObjEye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; vWx = modelMatrix[0].xyz; vWy = modelMatrix[1].xyz; vWz = modelMatrix[2].xyz; vPip = aPip;");
     let f = sh.fragmentShader;
@@ -210,22 +252,25 @@ vec2 cellUv(vec2 c, vec2 q){ q = 1.0 - abs(1.0 - mod(q, 2.0)); return (c + clamp
        
         diffuseColor.rgb *= mix(sc.rgb, vec3(${pip.r.toFixed(3)}, ${pip.g.toFixed(3)}, ${pip.b.toFixed(3)}), smoothstep(0.4, 0.6, vPip)); }`);
     }
+    if (trim) f = f.replace("#include <clearcoat_normal_fragment_begin>", `vec4 trimV = trimOf(vObj) * vec4(1.0 - smoothstep(0.02, 0.4, vPip)); // set into the material: a dark seam, then lit metal
+        { vec3 ta = abs(vObj); float tm = max(ta.x, max(ta.y, ta.z)), tn = min(ta.x, min(ta.y, ta.z)); vec3 mdA = step(tn + 1e-5, ta) * step(ta, vec3(tm - 1e-5)), mnA = step(ta, vec3(tn)); vec3 to = (mdA * trimV.z + mnA * trimV.w) * sign(vObj); vec3 tN = normalize(vObjN + to); vec3 tw = normalize(mat3(viewMatrix) * (vWx * tN.x + vWy * tN.y + vWz * tN.z));
+        normal = normalize(mix(normal, tw, trimV.x)); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.55 * trimV.y), uTrim, trimV.x); metalnessFactor = mix(metalnessFactor, 1.0, trimV.x); roughnessFactor = mix(roughnessFactor, ${(trim.rough ?? 0.22).toFixed(2)}, trimV.x); }\n#include <clearcoat_normal_fragment_begin>`);
     if (s.glow) f = f.replace("#include <common>", "#include <common>\nuniform vec3 gLow, gHigh; uniform float gK;")
-      .replace("#include <emissivemap_fragment>", "float gl = masks.g; gl *= 0.86 + 0.14 * sin(uTime * 1.7 + vObj.x * 5.0 + vObj.y * 4.0); totalEmissiveRadiance += gK * gl * mix(gLow, gHigh, smoothstep(0.25, 0.95, gl));");
+      .replace("#include <emissivemap_fragment>", "float gl = masks.g; gl *= 0.86 + 0.14 * sin(uTime * 1.7 + vObj.x * 5.0 + vObj.y * 4.0); totalEmissiveRadiance += gK * gl * mix(gLow, gHigh, smoothstep(0.25, 0.95, gl))" + (trim ? " * (1.0 - trimV.x);" : ";"));
     if (inside) f = f.replace("#include <envmap_physical_pars_fragment>", `#include <envmap_physical_pars_fragment>\n#define INSIDE_KIND ${inside.kind}\n#define INSIDE_CUT ${inside.cut ?? 0}\n${INSIDE_HEAD}`)
-      .replace("#include <opaque_fragment>", `float cover = max(smoothstep(0.4, 0.6, vPip), ${s.masks ? "masks.g" : "0.0"}); float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 5.0);
+      .replace("#include <opaque_fragment>", `float cover = max(smoothstep(0.4, 0.6, vPip), ${s.masks ? "masks.g" : "0.0"});${trim ? " cover = max(cover, trimV.x);" : ""} float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 5.0);
         if (cover < 0.98) outgoingLight = mix(insideOf()${inside.kind === 2 || inside.kind === 3 || inside.kind === 5 ? " * diffuseColor.g" : ""} * (1.0 - 0.6 * fr) * vColor.r + totalSpecular${s.clearcoat ? " + clearcoatSpecularDirect * material.clearcoat + clearcoatSpecularIndirect * material.clearcoat" : ""}, outgoingLight, cover);\n#include <opaque_fragment>`);
-    if (s.film) f = f.replace("#include <opaque_fragment>", `float nv = saturate(dot(normal, normalize(vViewPosition))); vec3 film = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + 1.7 * (1.0 - nv) + 1.5 * dot(normal.xy, vec2(0.6, 0.8)) + 0.55 * dot(vObj, vec3(0.8, 0.6, -0.7)) + 0.27)); float keep = 1.0 - smoothstep(0.4, 0.6, vPip); outgoingLight = mix(outgoingLight, outgoingLight * (0.72 + 0.62 * film) + 0.10 * film, ${s.film.toFixed(2)} * keep);\n#include <opaque_fragment>`);
+    if (s.film) f = f.replace("#include <opaque_fragment>", `float nv = saturate(dot(normal, normalize(vViewPosition))); vec3 film = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + 1.7 * (1.0 - nv) + 1.5 * dot(normal.xy, vec2(0.6, 0.8)) + 0.55 * dot(vObj, vec3(0.8, 0.6, -0.7)) + 0.27)); float keep = 1.0 - smoothstep(0.4, 0.6, vPip);${trim ? " keep *= 1.0 - trimV.x;" : ""} outgoingLight = mix(outgoingLight, outgoingLight * (0.72 + 0.62 * film) + 0.10 * film, ${s.film.toFixed(2)} * keep);\n#include <opaque_fragment>`);
     // enhanced levels: 2 = a gleam crosses the material now and then, 3 = it is stronger, carries the die's own light and kindles a hairline on the edges.
     // It brightens what is there instead of painting over it, so the material stays the same material; pips keep their contrast
     if (aura && level > 1) f = f.replace("#include <opaque_fragment>", `{ vec3 ao3 = abs(vObj); float mx = max(ao3.x, max(ao3.y, ao3.z)), mn = min(ao3.x, min(ao3.y, ao3.z)), md = ao3.x + ao3.y + ao3.z - mx - mn;
         float sweep = dot(vObj, vec3(0.62, 0.50, 0.60)) - mod(uTime * 0.55, 3.4) + 1.1; float gleam = exp(-sweep * sweep * ${level > 2 ? "42.0" : "90.0"}) * (1.0 - 0.8 * smoothstep(0.4, 0.6, vPip));
-        outgoingLight *= 1.0 + gleam * ${level > 2 ? "1.1" : "0.6"}; outgoingLight += uAura * gleam * ${level > 2 ? "0.30" : "0.10"};${level > 2 ? " float line = smoothstep(0.452, 0.478, md) * smoothstep(0.40, 0.44, mx); outgoingLight += uAura * line * (0.34 + 0.16 * sin(uTime * 1.6 + vObj.y * 3.0) + 0.9 * gleam);" : ""} }\n#include <opaque_fragment>`);
+        outgoingLight *= 1.0 + gleam * ${level > 2 ? "0.7" : "0.5"}; outgoingLight += uAura * gleam * ${level > 2 ? "0.12" : "0.06"}; }\n#include <opaque_fragment>`);
     if (s.pillow) f = f.replace("#include <clearcoat_normal_fragment_begin>", `{ // a barely domed face: a dead flat one mirrors a single spot of the room and looks painted
         vec3 ap = abs(vObj); vec3 tv = vObj * (1.0 - step(max(ap.x, max(ap.y, ap.z)) - 1e-4, ap)); normal = normalize(normal + mat3(viewMatrix) * (vWx * tv.x + vWy * tv.y + vWz * tv.z) * ${s.pillow.toFixed(2)}); }\n#include <clearcoat_normal_fragment_begin>`);
-    f = f.replace("#include <common>", "#include <common>\nuniform float uTime, uLite; uniform vec3 uAura; varying vec3 vObj, vObjN, vObjEye, vWx, vWy, vWz; varying float vPip;");
+    f = f.replace("#include <common>", "#include <common>\nuniform float uTime, uLite; uniform vec3 uAura; varying vec3 vObj, vObjN, vObjEye, vWx, vWy, vWz; varying float vPip;" + (trim ? `\n#define TRIM_RAIL ${trim.rail ? 1 : 0}\n#define TRIM_FIT ${level > 2 ? trim.fit : -1}\n${TRIM_GLSL}` : ""));
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => `die-${s.masks ? 1 : 0}-${s.glow ? 1 : 0}-${inside ? `${inside.kind}${inside.cut ?? 0}` : "x"}-${s.film ?? 0}-${s.pillow ?? 0}-${s.bed ? name : 0}-${aura ? level : 1}-${s.clearcoat ? 1 : 0}`;
+  m.customProgramCacheKey = () => `die-${s.masks ? 1 : 0}-${s.glow ? 1 : 0}-${inside ? `${inside.kind}${inside.cut ?? 0}` : "x"}-${s.film ?? 0}-${s.pillow ?? 0}-${s.bed ? name : 0}-${aura ? level : 1}-${trim ? `${trim.fit}${trim.rail ? 1 : 0}${trim.rough ?? 0}` : 0}-${s.clearcoat ? 1 : 0}`;
   return { material: m, tick: (t) => { time.value = t; }, lite: (on) => { lite.value = on ? 1 : 0; }, dispose: () => { m.dispose(); map.dispose(); surf.dispose(); mask?.dispose(); lattice?.dispose(); } };
 }
