@@ -11,7 +11,7 @@
 
 /* Buttons: one shape, one height; red is the act */
 :root:root:root :is(.update-notice, .invite-toast, .install-banner, .stats-consent, .mm-match) button:not(.icon-button, .update-notice-close) { min-height: 44px; border: 0; border-radius: 8px; background: var(--nt-fill); color: #fff; font-size: 14px; font-weight: 700; box-shadow: none; }
-:root:root:root :is(.update-notice .update-notice-reload, .invite-toast .primary, .install-banner .secondary, .stats-consent .secondary:last-child, .mm-match .primary):not(.x) { background: var(--red); }
+:root:root:root :is(.update-notice .update-notice-reload, .invite-toast .primary, .install-banner .secondary, .mm-match .primary):not(.x) { background: var(--red); }
 :root:root:root :is(.update-notice, .match-rewards, .install-banner, .ui1-notice, .mm-match) :is(.icon-button, .update-notice-close) { border: 0; border-radius: 8px; background: none; color: var(--nt-soft); box-shadow: none; }
 :root:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .mm-match, .ui1-notice) button:hover { filter: brightness(1.12); }
 :root:root:root :is(.update-notice, .invite-toast, .match-rewards, .install-banner, .stats-consent, .mm-match, .ui1-notice) button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

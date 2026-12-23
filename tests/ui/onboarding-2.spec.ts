@@ -368,6 +368,9 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
       const card = page.getByRole("dialog", { name: "이용 통계 보내기" });
       await expect(card).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      // both answers look alike: neither is pushed on the player
+      const looks = await card.locator(".stats-consent-actions button").evaluateAll((list) => list.map((b) => { const c = getComputedStyle(b); return [c.backgroundColor, c.color, c.fontWeight, c.fontSize].join(); }));
+      expect(new Set(looks).size).toBe(1);
       const lowest = await page.locator("main.page-home").evaluate((main) => Math.max(...[...main.querySelectorAll("a, button")].filter((e) => !e.closest(".stats-consent")).map((e) => e.getBoundingClientRect().bottom)));
       expect(lowest).toBeLessThanOrEqual((await card.boundingBox())!.y);
       await card.getByRole("button", { name: "동의 안 함" }).click();
