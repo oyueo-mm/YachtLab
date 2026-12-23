@@ -3,7 +3,7 @@ export const HELL_FLOOR_BODY = /* glsl */ `
 vec3 shadeFloor(vec2 p){
   vec3 rp = ripple(p);
   vec3 s = scene(vUv + rp.xy * .02);
-  float sh = diceShadow(p);
+  float sh = diceShadow(p); sh *= sh;                                   // narrow, dense contact shadow
   float near = smoothstep(.3, 1., p.y / uSize.y);
   vec3 col = s * mix(1., sh, mix(.88, .97, near));
   // a dark lip under every die so it sits on the ground, with a red reflection in the polished stone on the near floor
