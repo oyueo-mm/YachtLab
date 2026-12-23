@@ -153,8 +153,15 @@ export const PLANT_FS = `#version 300 es
 precision highp float;
 ${GLSL_COMMON}
 ${LIT}
+${SKIES}
 in vec3 vN; in vec3 vRest; in vec4 vC; in vec4 vU; in vec3 vTint; in float vStir; out vec4 o;
 void main(){
+#if uWorld == 11
+  { // painted, not lit: the skin's red is how wet the ink is, dry strokes let the paper through
+    float dry = vnoise(vec2(vU.y * 9. + vU.x * 3., vU.x * 46.) + vRest.xy * 30.), a = vC.r * (.72 + .5 * dry) * smoothstep(.0, .25, vC.r + dry * .5 - .12);
+    vec3 b = hanji(vRest.xy + vec2(0., vRest.z)); o = vec4(vC.g > vC.r * 1.5 ? mix(b, vec3(.74, .16, .10), vC.g) : wash(b, a * vTint.r), 1.); return;
+  }
+#endif
   vec3 n = normalize(vN); if (dot(n, uV) < 0.) n = -n;
   vec3 alb = vC.rgb * vTint;
   float sun = sunlit(vRest) * uCloud, ao = skylit(vRest), thin = vC.a; if (sun > .001) sun *= veil(vRest.xy - uSun * vRest.z);
@@ -228,6 +235,11 @@ void main(){
     float ice = 1. - texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).a; vec2 g = vec2(p.x, p.y / uCt); vec3 f = curtains(g, 0.);
     c = mix(c, c * .35 + pow(f / (f + .55), vec3(.6)) * .85, ice * .85); c *= 1. + .5 * (1. - ice) * (curtains(g, 1.) - .25);
   }
+#elif uWorld == 11
+  { // the mist goes on drifting through the picture, over the middle ground only
+    float m = fbm3(vec2(p.x * 1.6 - uT * .02, p.y * 4.5)), lie = smoothstep(.44, .70, m) * exp(-pow((p.y - .47) / .14, 2.)) * (1. - .6 * smoothstep(.25, .5, abs(vUv.x - .5))); c = mix(c, vec3(.935, .905, .835), .75 * lie);
+    vec2 w = fall(vec2(p.x, p.y), uT); c = mix(c, c * .25 + .75 * wash(vec3(.93, .90, .83), w.y * .55), w.x * (1. - lie));
+  }
 #elif uWorld == 10
   { // the clouds of dust breathe in the picture; the near stars pass over them
     float sky = 1. - texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).a;
@@ -263,12 +275,36 @@ void main(){
   float turn = uT * (.5 + c) + a * 40. + l.x * 3., face = cos(uT * (1.1 + b) + c * 30.); q = q * (6. + 3.5 * c); q.y *= .25 + .75 * abs(face); q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q;
   vK = .72 + .28 * face; vQ = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; gl_Position = vec4(p * 2. - 1. + q * uPx * 2. / uRes, 0., 1.); return;
 #endif
+#if uWorld == 11
+  // cranes: they cross the paper in a loose file, slow beats and long glides, and the air of a roll lifts them
+  float u = fract(.18 + id * .075 + uT * .011), big = (.043 + .016 * c) * (uA > 1.6 ? 1. : .84); p = vec2(u * 1.3 - .15, .80 + .05 * sin(id * 2.6) + .05 * sin(u * 5. + .6) + .006 * sin(uT * .7 + id)); l = textureLod(uLean, clamp(p, 0., 1.), 0.); p.y += .10 * length(l.xy);
+  float beat = uT * (2.1 + .5 * c) + id * 1.9 + l.w; vK = .22 + .72 * sin(beat) * (.35 + .65 * smoothstep(-.2, .5, sin(uT * .31 + id * 1.3))); q *= vec2(1.75, 1.6); vQ = q; gl_Position = vec4(p * 2. - 1. + q * big * vec2(1. / uA, 1.) * 2. + vec2(0., -.02 * vK), 0., 1.); return;
+#endif
   vQ = q; gl_Position = vec4(p * 2. - 1. + q * s * 2. / uRes, 0., 1.);
 }`;
 export const MOTE_FS = `#version 300 es
 precision highp float;
 in vec2 vQ; in float vK; out vec4 o; uniform vec3 uMote;
+#if uWorld == 11
+// one wing, from the shoulder: x along the span, y the depth behind the leading edge. Bare paper in front, black feathers behind and at the tip, slit like fingers
+void wing(vec2 q, float a, float L, float shade, inout vec4 c){
+  float up = a < 0. ? min(a, -.09) : max(a, .09); vec2 r = q - vec2(.20, .03); float s = r.y / (L * up), y = .10 * s * s - .46 * s * (1. - .35 * s) * step(0., s) - r.x; if (s < -.05 || s > 1.05) return;
+  float slit = .5 + .5 * cos(y * 44. + s * 6.), tip = smoothstep(.45, 1., s), chord = .46 * smoothstep(-.05, .05, s) * sqrt(max(0., 1. - pow(max(s, 0.), 3.))) * (1. - .16 * slit), px = .03;
+  float in_ = smoothstep(-px, px, y) * smoothstep(px, -px, y - chord) * (1. - tip * .75 * smoothstep(.55, 1., slit) * smoothstep(.75, .95, s)), black = smoothstep(.52, .62, y / max(chord, .01) + .75 * smoothstep(.70, .95, s) + .05 * slit), rim = smoothstep(.05, .01, y);
+  vec3 k = mix(vec3(.97, .95, .90) * shade, vec3(.10, .10, .11), max(black * (.80 + .20 * slit), rim * .65)); k = mix(k, k * .82, smoothstep(.7, 1., slit) * (1. - black)); c = mix(c, vec4(k, 1.), in_);
+}
+#endif
 void main(){
+#if uWorld == 11
+  { vec4 c = vec4(0.); vec2 q = mat2(.998, -.06, .06, .998) * vQ; float sn = sin(vK), cn = cos(vK) * .42; wing(q - vec2(.07, .02), sn + cn, 1.28, .84, c);   // seen from a little above: the far wing reaches up, the near one down
+    // legs, body, neck, head: long strokes
+    float legs = smoothstep(.035, .012, abs(q.y + .035 + .03 * q.x)) * step(-1.45, q.x) * step(q.x, -.4); c = mix(c, vec4(.12, .12, .13, 1.), legs);
+    float nx = clamp((q.x - .35) / .85, 0., 1.), ny = .10 * nx * nx + .03 * sin(nx * 5.), nk = smoothstep(.075 - .03 * nx, .03 - .02 * nx, abs(q.y - ny)) * step(.35, q.x) * step(q.x, 1.2); c = mix(c, vec4(.13, .13, .14, 1.), nk);
+    float b = length(vec2(q.x * 1.02 / .56, (q.y + .01 + .05 * q.x * q.x) / .15)); c = mix(c, vec4(mix(vec3(.97, .95, .90), vec3(.35), smoothstep(.72, 1., b) * step(q.y, .06)), 1.), smoothstep(1.08, .96, b));
+    float hd = length((q - vec2(1.20, .125)) * vec2(.8, 1.)); c = mix(c, vec4(mix(vec3(.93), vec3(.72, .13, .08), smoothstep(.0, .03, q.y - .13)), 1.), smoothstep(.075, .05, hd));
+    float bill = smoothstep(.03, .01, abs(q.y - .115 + .10 * (q.x - 1.25)) + .05 * max(0., q.x - 1.45)) * step(1.25, q.x) * step(q.x, 1.62); c = mix(c, vec4(.30, .29, .27, 1.), bill);
+    wing(q, sn - cn, 1.36, 1., c); o = vec4(c.rgb * c.a, c.a); return; }
+#endif
 #if uWorld == 7
   float w = .72 * sqrt(max(0., 1. - pow(abs(vQ.x * .98 - .08), 2.4))) * (.72 + .28 * vQ.x), k = smoothstep(w, w - .14, abs(vQ.y)) * smoothstep(.96, .82, vQ.x + .38 * (1. - min(1., abs(vQ.y) * 5.)));
   o = vec4(uMote * vK * mix(.82, 1.05, vQ.x * .5 + .5), 1.) * k; return;

@@ -61,6 +61,60 @@ vec3 heavens(vec2 p){
   if (r > 1. || rg.y < 0.) { float away = dot(w, vec2(.76, -.64)) / R, side = abs(dot(w, vec2(.64, .76))) / R, sh = r > 1. ? 1. - .92 * smoothstep(1.04, .92, side) * step(0., away) : 1.; c = mix(c, vec3(.62, .52, .42) * (.03 + .85 * sh), ring * .80); }
   return c;
 }
+#elif uWorld == 11
+const vec3 PAPER = vec3(.955, .925, .855), INK = vec3(.075, .078, .085);
+// mulberry paper: long fibres every way, a little cloudiness, darker to the edges
+vec3 hanji(vec2 p){
+  float f = 0.; for (int k = 0; k < 3; k++) { float a = float(k) * 1.1 + .3; mat2 R = mat2(cos(a), sin(a), -sin(a), cos(a)); vec2 q = R * p + .04 * fbm3(p * 5. + float(k) * 7.); f += smoothstep(.72, .95, vnoise(vec2(q.x * 7., q.y * 260.))) * .5; }
+  vec2 e = min(p * vec2(1., uCt), vec2(uA - p.x, 1. - p.y * uCt)); return PAPER * (.985 - .035 * f + .05 * (fbm3(p * 2.4) - .5) + .03 * (fbm3(p * 140.) - .5)) * (.90 + .10 * smoothstep(0., .25, min(e.x, e.y)));
+}
+vec3 wash(vec3 c, float ink){ return mix(c, INK, clamp(ink, 0., 1.) * .96); }
+// a skyline of steep, broken peaks: each stands on its own foot, some tall, most not
+float narrow(){ return uA > 1.6 ? 1. : .74; }
+// the two near masses are placed, not left to chance: a cliff on the right, split where the water comes down, and a shoulder on the left
+float massif(float x){
+  float n = narrow(), a = (uA - x) / n, b = x / n; vec2 r = vec2(.05 * (fbm3(vec2(x * 9., 2.)) - .5) + .018 * (vnoise(vec2(x * 60., 3.)) - .5), .03 * (vnoise(vec2(x * 23., 8.)) - .5));
+  float h = max(.50 * exp(-pow(abs(a - .13) * 5.2, 2.2)), .40 * exp(-pow(abs(a - .49) * 6.4, 1.8))); h = max(h, .25 * exp(-pow(abs(a - .32) * 3.4, 3.)));
+  h = max(h, max(.33 * exp(-pow(abs(b - .02) * 4.6, 1.8)), .15 * exp(-pow(abs(b - .34) * 5.2, 1.7)))); return h + (r.x + r.y) * smoothstep(.0, .12, h);
+}
+float fallX(float y){ return uA - narrow() * (.318 + .010 * sin(y * 23.)); }
+// falling water is bare paper with a few hair lines in it: how much of a point is the fall, and the ink on it
+vec2 fall(vec2 q, float t){
+  float x = q.x - fallX(q.y), w = .011 + .016 * smoothstep(.60, .36, q.y) + .003 * vnoise(vec2(q.y * 40., 1.)), m = smoothstep(w, w * .7, abs(x)) * smoothstep(.598, .585, q.y) * smoothstep(.30, .40, q.y);
+  return vec2(m, .5 * smoothstep(.60, .85, vnoise(vec2(x * 420., q.y * 11. + t * 2.6)))  + .5 * smoothstep(w * .55, w, abs(x)));
+}
+float skyline(float x, float s, float wide, float tall){
+  if (s > 8.) return massif(x);
+  float h = 0.; x = x / wide + s * 13.7;
+  for (int j = -1; j <= 1; j++) { float c = floor(x) + float(j); vec2 r = hash22(vec2(c, s * 7.)); float d = (x - c - .2 - .6 * r.x) * (1.15 + .5 * r.y); d += .16 * (vnoise(vec2(x * 3.1, s)) - .5); float w = mix(1.5, 3.1, r.y); h = max(h, tall * (.16 + .84 * r.y * r.y) * (1. - .22 * smoothstep(.0, .09, abs(d + .05)) * step(.5, r.x)) * exp(-pow(abs(d) * w, 1.35 + 1.1 * r.x))); }
+  return h + .035 * tall * (fbm3(vec2(x * 7., s * 3.)) - .5) * 4. + .02 * tall * abs(vnoise(vec2(x * 31., s)) - .5);
+}
+// one range: a loaded brush runs along the crest and lifts off, dry strokes hang down the rock with the slope, all of it sinks into the mist
+float range(vec2 q, float foot, float s, float wide, float tall, float dark){
+  float H = foot + skyline(q.x, s, wide, tall), d = H - q.y; if (d < -.03 * tall) return 0.;
+  float dx = (skyline(q.x + .01, s, wide, tall) - skyline(q.x - .01, s, wide, tall)) / .02, press = .3 + 1.3 * vnoise(vec2(q.x * 9. / wide, s * 5.));
+  float crest = smoothstep(-.002, .002, d) * exp(-max(d, 0.) / (.010 * press * (.4 + tall))) * (.35 + .65 * press);
+  vec2 w = vec2(q.x + d * clamp(dx, -2.2, 2.2) * .34 + .02 * fbm3(q * 9.), d); float cun = fbm3(vec2(w.x * 62. / (.5 + wide), w.y * 9. + s)) * .65 + .35 * vnoise(vec2(w.x * 190., w.y * 22.)), fold = smoothstep(.42, .70, fbm3(vec2(w.x * 7. / wide, w.y * 3. + s * 4.)));
+  float body = smoothstep(.0, .004, d) * (smoothstep(.50, .72, cun) * .85 * (.35 + fold) + .20 + .42 * fold), sink = exp(-max(d, 0.) / (tall * .60)) * smoothstep(foot - .02, foot + .34 * tall + .02, q.y + .05 * (fbm3(q * 6. + s) - .5));
+  // pines on the crest, small as they are from here
+  float cell = q.x * 95. / (.4 + wide) + 1.6 * vnoise(vec2(q.x * 21., s)), id = floor(cell); vec2 r = hash22(vec2(id, s * 3. + 1.)); float up = q.y - H + .004, t = up / (.010 + .020 * r.y) / (.4 + tall * 1.4), tree = step(.35, r.x) * smoothstep(.10, .25, (H - foot) / tall) * smoothstep(.50, .62, vnoise(vec2(q.x * 5. / wide, s * 9.))) * step(-.4, t) * smoothstep(1.05, .75, length(vec2((fract(cell) - .5) * 2.1, (t - .45) * 1.7)) + .5 * (vnoise(q * 420.) - .3));
+  return dark * max(max(crest, body) * sink, tree * .75 * smoothstep(.1, .5, sink + crest));
+}
+vec3 hide(vec3 c, vec3 paper, vec2 q, float foot, float s, float wide, float tall){ return mix(c, paper, .92 * smoothstep(-.001, .004, foot + skyline(q.x, s, wide, tall) - q.y) * smoothstep(foot - .04, foot + .10, q.y)); }
+vec3 landscape(vec2 p){
+  float t = uStill > .5 ? 0. : uT; vec3 c = hanji(p); vec2 q = vec2(p.x, p.y * uCt); float n = uA > 1.6 ? 1. : .72;
+  // the sun, one dab of cinnabar
+  float sun = length(q - vec2(uA * .70, .80)); c = mix(c, vec3(.74, .16, .10), .78 * smoothstep(.062, .056, sun + .006 * (fbm3(q * 30.) - .5)) * (.72 + .28 * fbm3(q * 22.)));
+  float mist = fbm(vec2(q.x * 1.3 - t * .018, q.y * 4.2) + 3.), open = smoothstep(.42, .62, mist);
+  vec3 paper = c; c = wash(c, range(q, .60, 1., .34 * n, .30, .30)); c = hide(c, paper, q, .54, 2., .50 * n, .36); c = wash(c, range(q, .54, 2., .50 * n, .36, .56) * (1. - .55 * open));
+  float side = smoothstep(.22, .50, abs(p.x / uA - .5));                  // the near masses stand at the sides and leave the middle to the mist
+  c = hide(c, paper, q, .33, 9., .34, .42); c = wash(c, range(q, .33, 9., .34, .42, 1.05) * (1. - .35 * open));
+  vec2 wf = fall(q, t); c = mix(c, wash(hanji(p) * 1.02, wf.y * .55), wf.x);
+  c = mix(c, hanji(p) * 1.015, 1. * smoothstep(.26, .52, mist) * exp(-pow((q.y - .46) / .13, 2.)) * (1. - .55 * side));
+  // still water at the foot: a few long strokes that come and go
+  float shore = .34 - .10 * side, wv = vnoise(vec2(q.x * 3.2 + t * .05, q.y * 46. - t * .06)) * vnoise(vec2(q.x * 11. - t * .08, q.y * 90.)); c = wash(c, smoothstep(.40, .62, wv) * .34 * smoothstep(shore, shore - .10, q.y) * (.4 + .6 * fbm3(q * 5.)));
+  return c;
+}
 #endif
 `;
 /** `stream` in JS: the same course without its ragged edge. */
@@ -127,6 +181,8 @@ export const GROUNDS = `
 #endif
     glow += vec3(1.1, 1.2, 1.3) * snow * smoothstep(.93, .99, hash22(floor(p.xy * 420.)).x) * pow(.5 + .5 * sin((uStill > .5 ? 0. : uT * 1.3) + 40. * hash22(floor(p.xy * 420.) + 7.).x), 8.);
   }
+#elif uWorld == 11
+  o = vec4(landscape(p.xy), 1.); return;
 #elif uWorld == 10
   glow = heavens(p.xy); alb = vec3(0.); gloss = 0.;
 #elif uWorld == 6

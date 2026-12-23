@@ -5,7 +5,7 @@ import { SPLAT_UNIFORMS } from "../../kit";
  * What the dice leave behind on ground that nothing grows on (Lv.3): furrows in sand, frost on ice, embers opening in a lava crust. One small field holds how
  * deep each spot is marked; it fades over some seconds. It is laid over the finished picture, so both tiers have it.
  */
-export const MARKED = new Set([3, 4, 5, 6, 9, 10]);
+export const MARKED = new Set([3, 4, 5, 6, 9, 10, 11]);
 
 export const MARK_STEP_FS = `#version 300 es
 precision highp float;
@@ -39,6 +39,10 @@ void main(){
   float s = 0.; for (int k = 0; k < 3; k++) { float t = float(k) * 1.0472 + .35; mat2 R = mat2(cos(t), sin(t), -sin(t), cos(t)); vec2 q = R * p; s = max(s, vnoise(vec2(q.x * 16., q.y * 150.) + fbm3(p * 14.) * 3.)); }
   float frost = smoothstep(1.02 - .75 * m, 1.12 - .62 * m, s + .22 * fbm3(p * 60.)) * smoothstep(.02, .25, m);
   o = vec4(vec3(.62, .72, .80) * frost * .62, 1. - frost * .55);
+#elif uWorld == 11
+  // a wet brush set down on paper: the ink creeps along the fibres and dries with a dark rim
+  vec2 w = p + .035 * (vec2(fbm3(p * 9.), fbm3(p * 9. + 5.)) - .5), u = mat2(.80, .60, -.60, .80) * w; float edge = m + .55 * (fbm3(w * 11.) - .5) + .22 * (fbm3(u * vec2(130., 38.)) - .5) + .12 * (fbm3(w * 90.) - .5), wet = smoothstep(.10, .55, edge), rim = smoothstep(.08, .16, edge) * smoothstep(.34, .18, edge);
+  float ink = clamp((.16 * wet + .20 * rim + .22 * smoothstep(.55, .95, edge)) * smoothstep(.01, .12, m), 0., .6); o = vec4(vec3(.075, .078, .085) * ink, 1. - ink);
 #elif uWorld == 10
   // the clear floor takes the blow as light: stardust stirred up under it, brightest at the rim of the wave, sinking back
   float rim = clamp(length(g) * 5., 0., 1.), spark = 0.; for (int k = 0; k < 2; k++) { vec2 q = p * (46. + 40. * float(k)), i = floor(q), h = hash22(i + float(k) * 9.); spark += step(.62, h.y) * smoothstep(.30, .0, length(q - i - .25 - .5 * h)) * (.4 + .6 * sin(uT * (2. + 4. * h.x) + 30. * h.y)); }
