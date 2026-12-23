@@ -1,0 +1,17 @@
+.gfxm-lab { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; min-width: 0; }
+.gfxm-dice { position: relative; height: min(56vh, 440px); min-height: 320px; border-radius: 12px; overflow: hidden; background: #1f4a45; touch-action: pan-y; }
+.gfxm-dice canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gfxm-dice .gfxm-over { width: 50%; right: auto; pointer-events: none; }
+.gfxm-dice:not([data-ready]) canvas { opacity: .35; }
+.gfxm-dice[data-view="close"] { cursor: grab; }
+.gfxm-tag { position: absolute; left: 12px; top: 10px; color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; }
+.gfxm-tag-b { left: calc(50% + 12px); }
+.gfxm-emotes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gfxm-emotes figure { margin: 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 12px; padding: 12px 4px 34px; border-radius: 12px; background: #e9edf4; }
+.gfxm-emotes figcaption { flex-basis: 100%; padding-left: 10px; font-size: 13px; font-weight: 700; color: #1d2947; }
+.gfxm-emotes figure > span { display: grid; place-items: center; flex: none; }
+/* narrow or portrait stage: DiceStage stacks the two pictures */
+@media (max-width: 540px) {
+  .gfxm-dice { height: 620px; } .gfxm-dice .gfxm-over { width: 100%; height: 50%; bottom: auto; } .gfxm-tag-b { left: 12px; top: calc(50% + 10px); }
+  .gfxm-emotes { gap: 6px; }
+}
