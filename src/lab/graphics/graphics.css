@@ -6,14 +6,9 @@
 .gfxm-dice[data-view="close"] { cursor: grab; }
 .gfxm-tag { position: absolute; left: 12px; top: 10px; color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; }
 .gfxm-tag-b { left: calc(50% + 12px); }
-.gfxm-emotes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.gfxm-emotes figure { margin: 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 12px; padding: 12px 4px 34px; border-radius: 12px; background: #e9edf4; }
-.gfxm-emotes figcaption { flex-basis: 100%; padding-left: 10px; font-size: 13px; font-weight: 700; color: #1d2947; }
-.gfxm-emotes figure > span { display: grid; place-items: center; flex: none; }
 /* narrow or portrait stage: DiceStage stacks the two pictures */
 @media (max-width: 540px) {
   .gfxm-dice { height: 620px; } .gfxm-dice .gfxm-over { width: 100%; height: 50%; bottom: auto; } .gfxm-tag-b { left: 12px; top: calc(50% + 10px); }
-  .gfxm-emotes { gap: 6px; }
 }
 .gfxm-gap { width: 1px; height: 22px; margin: 0 4px; background: var(--line); }
 .gfxm-dice:not([data-only="both"]) .gfxm-over { width: 100%; height: 100%; } .gfxm-dice[data-only="next"] .gfxm-over { display: none; }

@@ -2,10 +2,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentTyp
 import { itemById, lookAt } from "../../economy/live/catalog";
 import { TIERS } from "../../economy/live/config";
 import { tierLabel } from "../../shell/ItemViews";
-import { DieCArt } from "../../emote-art/die-c/DieCArt";
 import { CraneFail } from "../crane/CraneBoundary";
 import type { DiceStage, DiceView } from "./dice-stage";
-import { EMOTE_NEXT, EMOTE_SECONDS, EmoteSprite } from "./emote-next";
 import "./graphics.css";
 
 /**
@@ -62,25 +60,8 @@ function DiceCompareOnce({ retry }: { retry: () => void }) {
   );
 }
 
-/** The two pictures fill their boxes differently, so the current one is scaled until both dice are the same width. */
-function EmoteCompare() {
-  const [slug, setSlug] = useState(EMOTE_NEXT[0]), [turn, setTurn] = useState(0);
-  useEffect(() => { if (reduced()) return; const t = setInterval(() => setTurn((n) => n + 1), (EMOTE_SECONDS + 1.6) * 1000); return () => clearInterval(t); }, [slug]);
-  const pick = (s: string) => { setSlug(s); setTurn((n) => n + 1); };
-  return (
-    <>
-      <div className="line-buttons" role="group" aria-label="이모티콘">{EMOTE_NEXT.map((s) => <button key={s} type="button" aria-pressed={s === slug} onClick={() => pick(s)}>{nameOf("emote." + s)}</button>)}</div>
-      <div className="gfxm-emotes" data-testid="gfxm-emotes">
-        {(["현재", "후보"] as const).map((l, i) => <figure key={l}><figcaption>{l}</figcaption>
-          {([150, 90, 48] as const).map((px) => <span key={px} style={{ width: px, height: px, fontSize: px * 0.72 }}>{i ? <EmoteSprite key={slug + turn} slug={slug} px={px} /> : <DieCArt key={slug + turn} slug={slug} level={3} play />}</span>)}
-        </figure>)}
-      </div>
-    </>
-  );
-}
-
 const SpaceLab = lazy(() => import("./SpaceLab")), ProfileLab = lazy(() => import("./ProfileLab")), BubbleLab = lazy(() => import("./BubbleLab")), NameLab = lazy(() => import("./NameLab"));
-const TABS: { id: string; label: string; el: ComponentType }[] = [{ id: "space", label: "입체 공간", el: SpaceLab }, { id: "dice", label: "주사위", el: DiceCompare }, { id: "emote", label: "이모티콘", el: EmoteCompare }, { id: "bubble", label: "말풍선", el: BubbleLab }, { id: "profile", label: "프로필 장식", el: ProfileLab }, { id: "name", label: "닉네임·칭호", el: NameLab }];
+const TABS: { id: string; label: string; el: ComponentType }[] = [{ id: "space", label: "입체 공간", el: SpaceLab }, { id: "dice", label: "주사위", el: DiceCompare }, { id: "bubble", label: "말풍선", el: BubbleLab }, { id: "profile", label: "프로필 장식", el: ProfileLab }, { id: "name", label: "닉네임·칭호", el: NameLab }];
 
 export default function GraphicsLab() {
   const [tab, setTab] = useState<string | null>(null); const El = useMemo(() => TABS.find((t) => t.id === tab)?.el, [tab]);

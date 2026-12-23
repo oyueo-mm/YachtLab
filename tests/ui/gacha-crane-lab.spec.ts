@@ -179,7 +179,7 @@ fullOnly("10연 C: 캡슐을 하나 눌러 열면 그 상품만 단독 공개되
   await expect(page.locator(".crane-sum")).toContainText("NEW");
 });
 
-test("새 그래픽 비교: 주사위와 이모티콘의 현재·후보가 나란히 뜨고 넘치지 않는다", async ({ page }) => {
+test("새 그래픽 비교: 종류마다 현재·후보가 나란히 뜨고 넘치지 않는다", async ({ page }) => {
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e))); page.on("console", (m) => { if (m.type() === "error" && /shader|WebGL/i.test(m.text())) errors.push(m.text()); });
   const lab = page.getByTestId("gfxm-lab");
   await expect(lab.locator("canvas")).toHaveCount(0); // nothing loads before a press
@@ -190,8 +190,7 @@ test("새 그래픽 비교: 주사위와 이모티콘의 현재·후보가 나�
   await expect(lab.locator('[data-dlevel="3"]')).toHaveAttribute("aria-pressed", "true");
   await expect(lab.locator("[data-ready]")).toBeVisible({ timeout: 90000 });
   expect(errors).toEqual([]);
-  await tap(lab.getByRole("button", { name: "이모티콘" }));
-  await expect(lab.getByTestId("gfxm-emotes").locator("figure")).toHaveCount(2);
+  await expect(lab.getByRole("button", { name: "이모티콘" })).toHaveCount(0); // emotes keep their hand-drawn style (OWNER, 2026-12-23)
   await tap(lab.getByRole("button", { name: "프로필 장식" }));
   await expect(lab.getByTestId("gfxm-medals").locator("figure")).toHaveCount(16);
   await lab.locator('[data-gfxm="bubble"]').evaluate((e: HTMLElement) => e.click());
