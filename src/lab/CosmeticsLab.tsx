@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import { ITEMS, lookAt, publicLook, DEFAULT_LOADOUT, type ItemCategory, type ItemDef } from "../economy/live/catalog";
 import { SOCIAL_ITEMS } from "../social/catalog";
 import { QUICK_NARROW_MAX } from "../social/quick";
@@ -79,7 +79,21 @@ function QuickBarAudit({ chat }: { chat: ReturnType<typeof useTableChat> }) {
   );
 }
 
+/** LAB-UX-2: the lab's sections in three groups. A group that is not shown is only folded away (still in the page, inert), so what it holds keeps its state. */
+type LabTab = "now" | "parts" | "past";
+const LAB_TABS: { id: LabTab; name: string; note: string }[] = [
+  { id: "now", name: "새 후보 비교", note: "보드판·그래픽·디자인·뽑기" },
+  { id: "parts", name: "꾸미기 부품", note: "채팅·말풍선·이모티콘·효과" },
+  { id: "past", name: "지난 자료", note: "이전 뽑기·강화·화면 크기" },
+];
+function LabPanel({ id, tab, children }: { id: LabTab; tab: LabTab; children: ReactNode }) {
+  const on = id === tab;
+  return <div className="lab-panel" data-panel={id} data-folded={!on} {...(on ? {} : { inert: true })}>{children}</div>;
+}
+
 export default function CosmeticsLab() {
+  // a link can open a group directly: ?labtab=parts or ?labtab=past
+  const [tab, setTab] = useState<LabTab>(() => { const t = new URLSearchParams(window.location.search).get("labtab"); return LAB_TABS.some((x) => x.id === t) ? (t as LabTab) : "now"; });
   const chat = useTableChat("me", resolve);
   const bubbles = useMemo(() => byCat("bubble"), []);
   const names = useMemo(() => byCat("nameFx"), []);
@@ -130,12 +144,19 @@ export default function CosmeticsLab() {
   return (
     <section className="cosm-lab" aria-labelledby="cosm-title">
       <div className="lab-hub-heading"><h1 id="cosm-title">꾸미기 미리보기</h1></div>
-      <Suspense fallback={null}><DesignLab /></Suspense>
+      <nav className="lab-tabs" aria-label="연구실 분류">
+        {LAB_TABS.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} data-tab={t.id} onClick={() => setTab(t.id)}><b>{t.name}</b><small>{t.note}</small></button>)}
+      </nav>
 
-      <CraneBoundary><Suspense fallback={null}><GraphicsLab /></Suspense></CraneBoundary>
-      <CraneBoundary><Suspense fallback={null}><NextGfxLab /></Suspense></CraneBoundary>
-      <CraneBoundary><Suspense fallback={null}><ArtPackLab /></Suspense></CraneBoundary>
+      <LabPanel id="now" tab={tab}>
+        <CraneBoundary><Suspense fallback={null}><NextGfxLab /></Suspense></CraneBoundary>
+        <CraneBoundary><Suspense fallback={null}><GraphicsLab /></Suspense></CraneBoundary>
+        <Suspense fallback={null}><DesignLab /></Suspense>
+        <CraneBoundary><Suspense fallback={null}><CraneLab /></Suspense></CraneBoundary>
+        <CraneBoundary><Suspense fallback={null}><ArtPackLab /></Suspense></CraneBoundary>
+      </LabPanel>
 
+      <LabPanel id="parts" tab={tab}>
       <section aria-label="채팅 38종">
         <h2>채팅 <small>(테스트 fixture · 등급은 제안)</small></h2>
         <div className="stage" data-testid="chat-stage">
@@ -238,10 +259,13 @@ export default function CosmeticsLab() {
         </div>
         <button type="button" className="primary" onClick={() => { unlockAudio(); setFxKey((n) => n + 1); }}>재생</button>
       </section>
-      <GachaPreview />
-      <CraneBoundary><Suspense fallback={null}><CraneLab /></Suspense></CraneBoundary>
-      <UpgradePreview />
-      <ViewportCheck />
+      </LabPanel>
+
+      <LabPanel id="past" tab={tab}>
+        <GachaPreview />
+        <UpgradePreview />
+        <ViewportCheck />
+      </LabPanel>
     </section>
   );
 }

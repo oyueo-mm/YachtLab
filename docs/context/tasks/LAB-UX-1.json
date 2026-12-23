@@ -8,12 +8,19 @@
   "thread": "연구실 화면 간단하게 개편하기",
   "branch": "claude/project-thread-art4nj",
   "prs": [],
-  "last_success_step": "나란히 비교 경계를 어디서나 잡아 끌 수 있는 손잡이로 교체, PC·폰 화면 확인",
+  "last_success_step": "보드판 비교 개편(#855), 연구실 3분류(새 후보 비교·꾸미기 부품·지난 자료) 로컬 구현·관련 UI 시험 통과",
   "tests": [
-    { "name": "tests/ui/nextgfx-lab.spec.ts (경계 드래그 단언 추가)", "result": "not_run" }
+    {
+      "name": "tests/ui 연구실 관련 11개 spec (desktop)",
+      "result": "pass"
+    }
   ],
   "depends_on": [],
-  "remaining": ["연구실 UI/UX 개편(분류·검색, 접이식 기술 선택지)", "독립 검증", "병합"],
+  "remaining": [
+    "#855 병합 뒤 연구실 3분류 PR",
+    "독립 검증",
+    "병합"
+  ],
   "decisions": [
     {
       "what": "나란히 비교 결함 수정을 개편과 별도 PR로 먼저 낸다",
@@ -29,8 +36,14 @@
     "rationale": "연구실 전용 UI, 운영 화면·경제 불변",
     "verified": "unverifiable"
   },
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
   "updated_at": "2026-12-23T05:45:21Z",
   "head": "814d153",
-  "next_steps": ["PR CI 확인", "일반 검증 스레드에 독립 검증 요청"]
+  "next_steps": [
+    "PR CI 확인",
+    "일반 검증 스레드에 독립 검증 요청"
+  ]
 }

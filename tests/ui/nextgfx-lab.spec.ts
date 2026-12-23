@@ -375,3 +375,16 @@ test("보드판은 분류와 검색으로 고르고, 기술 설정은 접혀 있
   await tap(fold.getByRole("button", { name: /그래픽 설정·성능/ }));
   await expect(fold).toHaveAttribute("data-open", "true");
 });
+
+test("연구실은 새 후보 비교가 먼저 보이고, 꾸미기 부품과 지난 자료는 분류를 눌러 연다", async ({ page }) => {
+  await page.goto("?lab=1#cosmetics-lab");
+  await expect(page.getByTestId("ngx-lab-idle")).toBeVisible({ timeout: 40000 });
+  const nav = page.getByRole("navigation", { name: "연구실 분류" });
+  await expect(nav.locator("[data-tab=now]")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("region", { name: "채팅 선택창" })).toHaveCount(1);
+  await expect(page.locator("[data-panel=parts]")).toHaveAttribute("data-folded", "true");
+  await tap(nav.locator("[data-tab=parts]"));
+  await expect(page.locator("[data-panel=parts]")).toHaveAttribute("data-folded", "false");
+  await expect(page.locator("[data-panel=now]")).toHaveAttribute("data-folded", "true");
+  await expect(page.getByTestId("chat-stage")).toBeVisible();
+});

@@ -5,7 +5,7 @@ import { withMotion } from "./helpers";
 const open = async (page: Page) => {
   await page.route(/workers\.dev|\/api\//, (route) => route.abort());
   await page.addInitScript(() => localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ muted: true })));
-  await page.goto("?lab=1#cosmetics-lab");
+  await page.goto("?lab=1&labtab=parts#cosmetics-lab");
   await expect(page.locator(".cosm-lab")).toBeVisible();
 };
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
@@ -152,7 +152,7 @@ test("상단 보너스: 63점 도달 때 BONUS! +35점이 한 번만 나오고, 
 
 test("상단 보너스: 동작 줄이기에서는 입자 없이 정지한 BONUS! 표시만 나온다", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ muted: true, reducedEffects: true })));
-  await page.goto("?lab=1#cosmetics-lab");
+  await page.goto("?lab=1&labtab=parts#cosmetics-lab");
   await expect(page.locator(".cosm-lab")).toBeVisible();
   const sec = page.locator('[aria-label="상단 보너스"]');
   await sec.getByRole("button", { name: /63점/ }).click();

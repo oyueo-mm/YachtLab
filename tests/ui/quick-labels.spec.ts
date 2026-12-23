@@ -8,7 +8,7 @@ import { returningVisitorState } from "./visitor";
  */
 test.use({ storageState: returningVisitorState() });
 const open = async (page: Page, width: number) => {
-  await page.goto("?lab=1#cosmetics-lab");
+  await page.goto("?lab=1&labtab=parts#cosmetics-lab");
   await expect(page.getByTestId("quick-audit")).toBeVisible();
   await page.getByTestId("quick-audit-width").fill(String(width));
   await expect(page.locator(".quick-audit-dock .quick-bubble").first()).toBeVisible();
