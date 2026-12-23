@@ -24,7 +24,6 @@ import doorMidAngel from "./assets/courts/door_mid_angel.webp";
 import doorPhLit from "./assets/courts/door_ph_lit.webp";
 import doorPhAux from "./assets/courts/door_ph_aux.webp";
 import doorPhShade from "./assets/courts/door_ph_shade.webp";
-import doorPhAngel from "./assets/courts/door_ph_angel.webp";
 import clouds from "./assets/courts/clouds.webp";
 import cloudDeck from "./assets/courts/cloud_deck.webp";
 import hellPcLit from "./assets/courts/hell_pc_lit.webp";
@@ -54,14 +53,14 @@ type Shape = "pc" | "mid" | "phone";
 type Bake = { lit: string; aux: string; shade: string; angel?: string };
 const BAKES: Record<CourtTheme, Record<Shape, Bake>> = {
   heaven: { pc: { lit: heavenPcLit, aux: heavenPcAux, shade: heavenPcShade, angel: heavenPcAngel }, mid: { lit: heavenMidLit, aux: heavenMidAux, shade: heavenMidShade, angel: heavenMidAngel }, phone: { lit: heavenPhLit, aux: heavenPhAux, shade: heavenPhShade, angel: heavenPhAngel } },
-  door: { pc: { lit: doorPcLit, aux: doorPcAux, shade: doorPcShade, angel: doorPcAngel }, mid: { lit: doorMidLit, aux: doorMidAux, shade: doorMidShade, angel: doorMidAngel }, phone: { lit: doorPhLit, aux: doorPhAux, shade: doorPhShade, angel: doorPhAngel } },
+  door: { pc: { lit: doorPcLit, aux: doorPcAux, shade: doorPcShade, angel: doorPcAngel }, mid: { lit: doorMidLit, aux: doorMidAux, shade: doorMidShade, angel: doorMidAngel }, phone: { lit: doorPhLit, aux: doorPhAux, shade: doorPhShade } },
   hell: { pc: { lit: hellPcLit, aux: hellPcAux, shade: hellPcShade }, mid: { lit: hellMidLit, aux: hellMidAux, shade: hellMidShade }, phone: { lit: hellPhLit, aux: hellPhAux, shade: hellPhShade } },
 };
 /** The trays the pictures were laid out for: aspect of the picture and tray height in dice. */
 const SHAPES: Record<Shape, { aspect: number; th: number }> = { pc: { aspect: 1920 / 600, th: 300 / 52 }, mid: { aspect: 1280 / 760, th: 650 / 112 }, phone: { aspect: 720 / 760, th: 380 / 58 } };
 const TILT: Record<CourtTheme, number> = { heaven: 18, door: 18, hell: 23 };
 /** Centre (z) and radius of the emblem on the floor, as in the Blender scenes. */
-const EMBLEM: Record<CourtTheme, Record<Shape, [number, number]>> = { heaven: { pc: [-0.75, 1.9], mid: [-1.35, 1.75], phone: [-1.35, 1.75] }, door: { pc: [-0.35, 5.35], mid: [-1.74, 3.3], phone: [-1.97, 3.77] }, hell: { pc: [-0.8, 1.95], mid: [-1.45, 1.85], phone: [-1.45, 1.85] } };
+const EMBLEM: Record<CourtTheme, Record<Shape, [number, number]>> = { heaven: { pc: [-0.75, 1.9], mid: [-1.35, 1.75], phone: [-1.35, 1.75] }, door: { pc: [-0.35, 5.35], mid: [-1.74, 3.3], phone: [-1.97, 3.77] }, hell: { pc: [-0.8, 1.95], mid: [-1.45, 1.85], phone: [-1.7, 1.85] } };
 export type CourtLook = { gain: number; gate: number; sky: number; heat: number };
 const LOOK: Record<CourtTheme, CourtLook> = { heaven: { gain: 0.52, gate: 0.58, sky: 0.8, heat: 0 }, door: { gain: 0.5, gate: 0.85, sky: 0.8, heat: 0 }, hell: { gain: 1.0, gate: 0.85, sky: 1.0, heat: 1.0 } };
 
@@ -91,6 +90,9 @@ const FLOORS: Record<CourtTheme, string> = {
   hell: floorGlsl([0.5, 0.52], "vec3(.10, .05, .06)", 0.6, "vec3(1.4, .45, .12)", "vec3(1.6, .6, .2)",
     "for (int i = 0; i < 6; i++){ vec4 d = uDice[i]; if (d.z > .6) continue; float g = dieEdge(p - d.xy, uAxA[i], uAxB[i]); s *= mix(vec3(1.), vec3(.05, .03, .03), (1. - smoothstep(.01, .13, g)) * ground * (1. - d.z / .6)); }"),
 };
+/** The altar's dark stone: the dice stand in a hard black line, with a soft shadow close round them and the long one away from the light. */
+const ALTAR_FLOOR = floorGlsl([0.42, 0.5], "vec3(.09, .07, .085)", 0.86, "vec3(1.4, .45, .12)", "vec3(1.6, .6, .2)",
+  "for (int i = 0; i < 6; i++){ vec4 d = uDice[i]; if (d.z > .6) continue; float g = dieEdge(p - d.xy, uAxA[i], uAxB[i]), k = ground * (1. - d.z / .6); s *= mix(vec3(1.), vec3(.03, .02, .02), (1. - smoothstep(.015, .10, g)) * k) * mix(vec3(1.), vec3(.42, .38, .40), (1. - smoothstep(.03, .36, g)) * k); }");
 
 const COMMON = /* glsl */ `
 float hh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -114,8 +116,8 @@ const ANGELS: Record<Shape, Angel[]> = {
   mid: [{ at: [0, 0.75, 1.96], turn: 0.1, scale: 0.69 }], phone: [{ at: [0, 0.75, 2.16], turn: 0.1, scale: 0.76 }],
 };
 
-/** Heaven: the finished picture from its lights. G: place on the floor, S: place on the cloud sea far below. */
-const heavenGlsl = (door: boolean) => /* glsl */ `
+/** The figures that move on their own layer: two angels, or the wings of the door. */
+const WINGS = (door: boolean) => /* glsl */ `
 // How far a point of an angel has moved. l: its place on the figure, x to the side and y toward the feet, 0 between the shoulders; t: the beat.
 ${door ? `float side = 0.;                                                                // which wing: -1 left, 1 right
 vec2 sway(vec2 l, float t){                                                    // the wings alone: held fast along the frame they grow from, the long feathers follow late
@@ -130,13 +132,17 @@ vec2 sway(vec2 l, float t){                                                    /
 vec4 angels(vec2 uv){ vec4 c = vec4(0.);
   for (int i = 0; i < NA; i++){ vec2 q = uv - uAt[i].xy, l = vec2(dot(uInv[i].xy, q), dot(uInv[i].zw, q)); if (abs(l.x) > 4.6 || abs(l.y) > 4.4) continue;
     ${door ? "side = i == 0 ? -1. : 1.; if (side * (uv.x - .5) < 0.) continue;" : ""} vec2 d = sway(l, uT * 1.75 + float(i) * 1.9); d = sway(l - d, uT * 1.75 + float(i) * 1.9); vec2 w = uv - uFwd[i].xy * d.x - uFwd[i].zw * d.y; ${door ? "if (RIM < 5.) w = .5 + (w - .5) / 1.2; " : ""}c = w.y < .001 ? vec4(0.) : texture2D(uAngel, w); }
-  return c; }
+  return c; }`;
+
+/** Heaven: the finished picture from its lights. G: place on the floor, S: place on the cloud sea far below. */
+const heavenGlsl = (door: boolean, gate: boolean) => /* glsl */ `
+${gate ? "" : WINGS(door)}
 ${door ? `vec3 heap(vec4 t){ float a = smoothstep(.08, .58, t.r), b = smoothstep(.48, 1., t.r); a = max(a, (1. - smoothstep(.25, .80, t.a)) * smoothstep(.15, .50, t.r) * .9);                    // thin edges let the sun through
   return mix(mix(vec3(.085, .092, .265), vec3(.31, .245, .33), a), vec3(.78, .56, .32), b) * (.25 + .85 * t.g); }` : ""}
 vec3 puff(vec4 t, vec3 warm, vec3 cool){ float s = smoothstep(.30, .84, t.r); return cool * (.30 + .85 * t.g) * (.75 + .5 * t.b) + warm * s * (.80 + .35 * t.b); }
 vec3 court(vec2 uv, vec2 G, vec2 S, out float ground){
   vec4 key = texture2D(uLit, uv); ground = key.a; vec3 lit = lin(key.rgb) * GAIN;
-  float cs = smoothstep(.40, .64, fbm(G * .20 + vec2(uT * .34, uT * .12))); lit *= mix(vec3(1.08, 1.05, 1.), vec3(.62, .60, .78), cs * .80);          // the shadows of clouds pass over the court
+  float cs = ${gate ? "smoothstep(.40, .56, fbm(G * .26 + vec2(uT * .30, uT * .10)))" : "smoothstep(.40, .64, fbm(G * .20 + vec2(uT * .34, uT * .12)))"}; lit *= mix(vec3(1.08, 1.05, 1.), ${gate ? "vec3(.56, .50, .66)" : "vec3(.62, .60, .78)"}, cs * .80);          // the shadows of clouds pass over the court
   // the gate's light: breathes, and broad rays turn slowly through it
   float breath = ${door ? "1. + .34 * sin(uT * 1.05) + .05 * sin(uT * 2.6 + 1.)" : "1. + .20 * sin(uT * 1.25) + .07 * sin(uT * 2.9 + 1.)"} + uE * .8; ${door ? "vec2 D = normalize(G - vec2(0., EZ) + 1e-4); float an = D.x; float ray = mix(.5, vn(D * 5. + uT * .25) * .6 + vn(D * 13. - uT * .35) * .4, smoothstep(.8, 2.6, length(G - vec2(0., EZ))));" : "vec2 D = G - vec2(0., -13.); float an = D.x / D.y; float ray = vn(vec2(an * 13. + uT * .22, 1.)) * .6 + vn(vec2(an * 31. - uT * .30, 7.)) * .4;"}
   float gate = pow(texture2D(uAux, uv).r, 2.2); ${door ? "lit *= vec3(.87, .84, .80) * (1. - vec3(.50, .56, .58) * smoothstep(.0, .75, texture2D(uAux, uv).b));                    // the wings darken the stone they rest on\n  " : ""}lit += lit / max(max(lit.r, lit.g), .25) * gate * vec3(1.18, .70, .27) * GATE * breath * (.62 + .85 * smoothstep(.25, .8, ray));
@@ -149,10 +155,10 @@ ${door ? `  // the sky: cumulus with a sunlit, a middle and a violet side; a nea
   float gloom = smoothstep(.04, .85, texture2D(uShade, uv + vec2(-.045, .115)).r); sky *= SKY * mix(vec3(1.), vec3(.26, .25, .46), gloom);           // the door and the wings throw a broad soft shadow far down
   vec3 c = mix(sky, lit, key.a);
   // some of it stands close and laps over the lower edge of the frame
-  float out_ = length(G - vec2(0., CZ)) - RF; vec2 at = vec2(G.x, -G.y) / LAP.z + (G.x < 0. ? LAP.xy : LAP2) + vec2(RIM < 5. ? .085 * sin(uT * .48 - 2.) : .012 * sin(uT * .22), .006 * sin(uT * .31)); vec4 lap = texture2D(uClouds, at); lap.a *= smoothstep(.12, .34, texture2D(uClouds, at, 5.).a);                    // no crumbs on the stone
+  float out_ = length(G - vec2(0., CZ)) - RF; vec2 at = vec2(G.x, -G.y) / LAP.z + (G.x < 0. ? LAP.xy : LAP2) + vec2(RIM < 5. ? ${gate ? ".115" : ".085"} * sin(uT * .48 - 2.) : .012 * sin(uT * .22), .006 * sin(uT * .31)); vec4 lap = texture2D(uClouds, at); lap.a *= smoothstep(.12, .34, texture2D(uClouds, at, 5.).a);                    // no crumbs on the stone
   lap.a *= smoothstep(-.18, .02, out_ + (lap.b - .30) * .9) * smoothstep(1.1, 1.5, G.y); lap.rg *= 1. - .25 * smoothstep(.3, -.3, out_);
-  c = mix(c, heap(lap) * SKY * 1.05, lap.a); ground *= 1. - lap.a;
-` : `  // the sky: two decks of cumulus drift at their own pace over the deep blue, the upper one shading the lower
+  ${gate ? "lap.a *= smoothstep(-.06, -.01, at.x) * smoothstep(.41, .36, at.x);                    // one cloud below the seam; the right side stays open sky\n  vec2 af = vec2(G.x, -G.y) / 11. + vec2(.409 + .050 * sin(uT * .45 - 1.9), .775 + .006 * sin(uT * .37)); vec4 fold = texture2D(uClouds, af); vec3 lump = heap(fold); fold.a *= smoothstep(-.62, -.20, out_ + (fold.b - .30) * .9) * smoothstep(.343, .333, af.x);                    // a large one folds over the lower left of the frame, and shades the stone beside it\n  float by = texture2D(uClouds, af + vec2(-.022, .020), 3.).a * smoothstep(.40, .33, af.x) * smoothstep(-.9, -.3, out_); c *= mix(vec3(1.), vec3(.50, .43, .58), by * key.a);\n  " : ""}c = mix(c, heap(lap) * SKY * 1.05, lap.a); ground *= 1. - lap.a;${gate ? " c = mix(c, lump * SKY * 1.05, fold.a); ground *= 1. - fold.a; lap.r = mix(lap.r, fold.r, fold.a); lap.a = max(lap.a, fold.a);" : ""}
+${gate ? "  // the light of the seam leaks out under the rim and warms the cloud below it, in the shadow the door throws\n  float low = max(lap.a, (1. - key.a) * hi.a * .7), hang = G.y - (CZ + sqrt(max(RF * RF - G.x * G.x, 0.))); c *= mix(1., .50 + .50 * smoothstep(.1, 1.3, hang), (1. - key.a) * (1. - lap.a)); c += vec3(1.15, .62, .22) * exp(-G.x * G.x * .75) * exp(-max(hang, 0.) * 1.5) * low * (.35 + .65 * lap.r) * breath * .85;\n" : ""}` : `  // the sky: two decks of cumulus drift at their own pace over the deep blue, the upper one shading the lower
   vec2 cu = (vec2(vn(S * .22 + uT * .13), vn(S * .22 + 9. - uT * .11)) - .5) * .020, un = S / 25. + vec2(uT * .034, uT * .010) + cu, uf = S / 17. + vec2(uT * .017 + .37, uT * .004 + .21) - cu * .6;
   vec4 hi = texture2D(uClouds, un), lo = texture2D(uClouds, uf); float under = texture2D(uClouds, un + vec2(-.028, -.036)).a;
   float veil = smoothstep(.03, .42, texture2D(uShade, uv).r); hi.a *= 1. - .80 * veil; lo.a *= 1. - .45 * veil;                     // the clouds thin out behind whatever flies, so white wings stand on deep sky
@@ -163,8 +169,8 @@ ${door ? `  // the sky: cumulus with a sunlit, a middle and a violet side; a nea
   vec3 c = mix(sky, lit, key.a);
 `}  // shafts of sun between the clouds sweep slowly over court and sky
   float sx = G.x * .86 - G.y * .50, sh = pow(vn(vec2(sx * .55 - uT * .30, 2.)) * .65 + vn(vec2(sx * 1.5 - uT * .42, 5.)) * .35, 3.); c += c * vec3(1.25, .82, .38) * sh * 2.0 * (1. - cs * .7) + vec3(1., .66, .30) * sh * .10;
-  vec4 fig = angels(uv); ground *= 1. - fig.a; c = mix(c, lin(fig.rgb) * GAIN * 1.40 * mix(vec3(1.), vec3(1.25, 1.10, .85), sh * 1.6 + uE * .3), fig.a);
-  c += vec3(1., .66, .32) * .075 * ${door ? "(1.4 * exp(-abs(G.x) * 1.1) + 5. * exp(-abs(G.x) * 5.5)) * smoothstep(ER + 1., ER - .5, length(G - vec2(0., EZ))) * breath" : "smoothstep(.42, .85, vn(vec2(an * 6. + uT * .10, 3.))) * smoothstep(1.1, -.2, 1. - uv.y)"};           // air lit by the gate
+  ${gate ? "" : "vec4 fig = angels(uv); ground *= 1. - fig.a; c = mix(c, lin(fig.rgb) * GAIN * 1.40 * mix(vec3(1.), vec3(1.25, 1.10, .85), sh * 1.6 + uE * .3), fig.a);"}
+  c += vec3(1., .66, .32) * .075 * ${door ? "(1.4 * exp(-abs(G.x) * 1.1) + 5. * exp(-abs(G.x) * 5.5)) * smoothstep(ER + 1., ER - .5, length(G - vec2(0., EZ))) * breath" + (gate ? " * key.a * smoothstep(.0, -.5, out_)" : "") : "smoothstep(.42, .85, vn(vec2(an * 6. + uT * .10, 3.))) * smoothstep(1.1, -.2, 1. - uv.y)"};           // air lit by the gate
   return max(c, 0.);
 }`;
 
@@ -184,35 +190,47 @@ vec3 lavaSea(vec2 p){                                                           
   float t = smoothstep(wd * 2.4, 0., d + (grit - .5) * .09) * (.62 + .34 * open) + exp(-d * 9.) * (.22 + .16 * open) + smoothstep(.07, 0., d2) * .26 * (.4 + open) + (grit - .5) * .16;
   t *= RIM < 5. ? .42 + .98 * smoothstep(.30, .68, fbm(q * 1.2 - uT * vec2(.62, .18))) : .86 + .2 * sin(uT * .9 + q.x * 2.);          // in the narrow strip of a tall tray the joints keep their places and bright masses of melt run along them, all one way
   return ramp(t) + vec3(.050, .020, .016) * smoothstep(.42, .75, grit) * smoothstep(.02, .2, d); }
+vec3 river(vec2 p){                                                             // under a phone's altar a river of melt runs from left to right between cooled banks: rafts of black crust with hard edges, and the melt shows only in the gaps between them
+  vec2 w = vec2(fbm(p * .55), fbm(p * .55 + 7.)) - .5; float mid = p.y - (.55 + .15 * p.x + .8 * sin(p.x * .55 + 1.2)) + w.x * 1.6, bank = smoothstep(1.6, .4, abs(mid));
+  vec2 q = (p - vec2(1., .22) * uT * 1.1) * .95, u = vec2(fbm(q * 1.3), fbm(q * 1.3 + 5.)) - .5, v = q + u * .9; float grit = fbm(q * 7. + u * 3.), fine = fbm(q * 19.), open = smoothstep(.36, .66, fbm(q * .5 + 20.));
+  float d = plates(v) + (grit - .5) * .09 + (fine - .5) * .035, wd = mix(.035, .105, open) * mix(.55, 1., bank), crust = smoothstep(wd, wd + .022, d), heart = clamp(1. - d / wd, 0., 1.);
+  float d2 = plates(v * 2.6 + 9.) + (grit - .5) * .10, vein = smoothstep(.035, 0., d2) * smoothstep(.45, .02, d) * (.25 + .30 * bank);
+  vec3 melt = ramp(mix(.34, .46, bank) + .36 * pow(heart, 1.6) * mix(.6, 1., bank) + (grit - .5) * .16);
+  vec3 rock = vec3(.030, .017, .016) * (.35 + 1.7 * smoothstep(.30, .75, grit)) + vec3(.06, .02, .012) * smoothstep(wd + .07, wd + .02, d) * bank + ramp(vein + .16 * exp(-(d - wd) * 14.) * bank);      // the rafts: rough and nearly black, a little heat in their finest cracks and along their rims
+  return mix(melt, rock, crust); }
 vec3 court(vec2 uv, vec2 G, vec2 S, out float ground){
-  if (RIM < 5.){ float hang = max(1. - G.x * G.x / 1.7, 0.) * smoothstep(2.25, 2.55, G.y) * smoothstep(3.7, 3.3, G.y); uv += vec2(sin(uT * 1.05) * .009, sin(uT * 1.7 + 1.) * .013) * hang; }      // the chain between the towers swings
+  if (RIM < 5. && !ALTAR){ float hang = max(1. - G.x * G.x / 1.7, 0.) * smoothstep(2.25, 2.55, G.y) * smoothstep(3.7, 3.3, G.y); uv += vec2(sin(uT * 1.05) * .009, sin(uT * 1.7 + 1.) * .013) * hang; }      // the chain between the towers swings
   vec4 key = texture2D(uLit, uv); vec3 m = texture2D(uAux, uv).rgb; ground = key.a; vec2 d = G - vec2(0., EZ); float r = length(d);
-  float breath = 1. + .14 * sin(uT * 1.1) + uE * .7; bool floorArea = G.y < RIM && abs(G.x) < HX;
-  vec3 lit = lin(key.rgb) * GAIN; float gate = pow(m.r, 2.2), heat = pow(m.g, 2.2); if (RIM < 5. && !floorArea) heat *= mix(.22, 1.45, smoothstep(RIM + .28, RIM + .92, G.y));      // the melt's glow climbs the wall and dies before its crown
+  float breath = 1. + .14 * sin(uT * 1.1) + uE * .7; float deep = clamp((m.b - .275) / .275, 0., 1.); float ra = length(G - vec2(0., AC)); bool floorArea = ALTAR ? ra < AR : G.y < RIM && abs(G.x) < HX;
+  vec3 lit = lin(key.rgb) * GAIN; float gate = pow(m.r, 2.2), heat = pow(m.g, 2.2); if (ALTAR && !floorArea) heat *= mix(.10, 3., smoothstep(.2, 1., deep)) * (.5 + fbm(G * vec2(6., 3.)));                                 // the altar's flank: nearly black under its kerb, glowing toward the melt
+  else if (RIM < 5. && !floorArea) heat *= mix(.22, 1.45, smoothstep(RIM + .28, RIM + .92, G.y));      // the melt's glow climbs the wall and dies before its crown
  
   // the heat runs round the ring: one long bright front, and slow uneven patches
+  if (ALTAR) gate *= .20 + 1.9 * exp(-abs(r - ER) * 2.2);                                                                                   // one ring of fire on cold stone: its light falls off fast
   vec2 u = d / max(r, .01); float front = pow(.5 + .5 * dot(u, vec2(cos(uT * .75), sin(uT * .75))), 3.), patchy = fbm(u * 2.4 + vec2(uT * .10, 4.)), run = .42 + .95 * front + .75 * (patchy - .4);
   float inRing = smoothstep(.34, .15, abs(r - ER));
-  float fire = smoothstep(.25, .75, m.b);
-  if (floorArea) lit *= vec3(.92, .80, .80) * mix(vec3(1.), vec3(.80, .42, .38), smoothstep(.02, .40, gate));                                  // under the ring's light the stone turns deep red, not pink
+  float fire = ALTAR ? smoothstep(.36, .72, m.b) * step(ra, AR - .3) : smoothstep(.25, .75, m.b);
+  if (ALTAR) lit *= vec3(.95, .94, 1.); else if (floorArea) lit *= vec3(.92, .80, .80) * mix(vec3(1.), vec3(.80, .42, .38), smoothstep(.02, .40, gate));                                  // under the ring's light the stone turns deep red, not pink
   lit += gate * vec3(.95, .060, .014) * GATE * (floorArea ? .78 : 1.) * breath * (.7 + .5 * run * exp(-abs(r - ER) * .8));
   float flick = .82 + .18 * sin(uT * 3.1 + floor(S.x * .7) * 2.) * sin(uT * 1.7 + S.y);
-  lit += heat * (1. - fire) * (floorArea ? 1. - smoothstep(.02, .20, m.b) : .72) * mix(vec3(1.05, .12, .022), vec3(1., .20, .03), .3) * HEAT * mix(flick, breath * run * 1.5, step(r, ER + 1.6));
+  lit += heat * (1. - fire) * (floorArea ? ALTAR ? .8 : 1. - smoothstep(.02, .20, m.b) : .72) * mix(vec3(1.05, .12, .022), vec3(1., .20, .03), .3) * HEAT * mix(flick, breath * run * 1.5, step(r, ER + 1.6));
   // burning surfaces: the ring wears a cooling crust at its edges, joints glow by how near the ring's heat is, windows flicker
-  float e = 1. - abs(r - ER) / .19, cr = fbm(u * 9. + vec2(r * 6., uT * .16)), cr2 = rid(u * 11. + vec2(uT * .10, r * 5.)), ring = clamp(e * 1.25 - .15 + (cr - .5) * 1.3 - pow(1. - cr2, 3.) * .25, 0., 1.) * (.50 + .55 * run);
+  float e = 1. - abs(r - ER) / .19, cr = fbm(u * 9. + vec2(r * 6., uT * .16)), cr2 = rid(u * 11. + vec2(uT * .10, r * 5.)), ring; if (ALTAR){ float a = uT * .22; vec2 v = mat2(cos(a), -sin(a), sin(a), cos(a)) * d; cr = .5 * fbm(v * 3.4 + 3. * vn(v * 1.1)) + .5 * fbm(v * 9. + 4. * fbm(v * 2.)) + .02; cr2 = rid(v * 3.1 + fbm(v * 5.) * 1.2 + 7.); }                  // clots of crust of every size ride round the ring
+  ring = clamp(e * 1.25 - .15 + (cr - .5) * 1.3 - pow(1. - cr2, 3.) * .25, 0., 1.) * (.50 + .55 * run);
   vec3 burn = inRing > .5 && e > -.15 ? ramp(ring * 1.02 + .06) : vec3(0.);
   float rad = r - ER, pulse = pow(.5 + .5 * sin(abs(rad) * 2.4 - uT * 2.1 + patchy * 5.), 3.); float cool = smoothstep(.34, .66, fbm(G * 1.15 + vec2(uT * .10, 3.))), joint = m.g * (.40 + .75 * run) * mix(.55, 1.15, cool) + pulse * .22 * m.g; vec3 seam = ramp(clamp(joint * 1.05, 0., .94));
   vec3 win = vec3(1.5, .25, .020) * flick * (.30 + 1.1 * smoothstep(.30, .72, fbm(G * 2.6 + vec2(uT * .25, -uT * .18))));
   lit = mix(lit, inRing > .5 && e > -.15 ? burn : floorArea ? seam : win, fire);
   // the lava sea, smoke creeping over it
-  vec3 lava = key.a < .995 ? lavaSea(S) * SKY : vec3(0.); float sm = fbm(S * .13 + vec2(uT * .10, -uT * .07)); lava = mix(lava, vec3(.05, .008, .005), smoothstep(.42, .75, sm) * (RIM < 5. ? .40 : .75));
-  lava *= mix(vec3(1.), vec3(.20, .13, .12), RIM < 5. ? smoothstep(.30, .92, texture2D(uShade, uv).r) : smoothstep(.06, .55, texture2D(uShade, uv).r));      // the melt lies cooled under a dark crust close to the masonry, so its outline stands clear
-  if (RIM < 5.){ float away = smoothstep(ER * .9, ER + 2.6, r); lit *= floorArea ? mix(vec3(.62, .50, .48), vec3(.27, .23, .25), away) : mix(vec3(.56, .56, .62), vec3(1.15), smoothstep(RIM + .3, RIM + 1.1, G.y)); }      // tall tray: black basalt that darkens away from the ring; the wall's crown keeps its cold black
+  vec3 lava = key.a < .995 ? (ALTAR ? river(S) : lavaSea(S)) * SKY : vec3(0.); float sm = fbm(S * .13 + vec2(uT * .10, -uT * .07)); lava = mix(lava, vec3(.05, .008, .005), smoothstep(.42, .75, sm) * (RIM < 5. ? .40 : .75));
+  float under = ALTAR ? smoothstep(.0, .40, texture2D(uShade, uv + vec2(0., .035)).r) : 0.;                                                         // the altar's own shade on the melt: how high it hangs
+  lava *= ALTAR ? mix(vec3(1.), vec3(.05, .03, .03), under) : mix(vec3(1.), vec3(.20, .13, .12), RIM < 5. ? smoothstep(.30, .92, texture2D(uShade, uv).r) : smoothstep(.06, .55, texture2D(uShade, uv).r));      // the melt lies cooled under a dark crust close to the masonry, so its outline stands clear
+  if (ALTAR) lit *= floorArea ? mix(.66, .78, smoothstep(AR - .59, AR - .51, ra)) * mix(1., .84, smoothstep(ER + .6, ER + 2.4, r)) : mix(.42, .25, deep); else if (RIM < 5.){ float away = smoothstep(ER * .9, ER + 2.6, r); lit *= floorArea ? mix(vec3(.62, .50, .48), vec3(.27, .23, .25), away) : mix(vec3(.56, .56, .62), vec3(1.15), smoothstep(RIM + .3, RIM + 1.1, G.y)); }      // tall tray: black basalt that darkens away from the ring; the wall's crown keeps its cold black
   vec3 c = mix(lava, lit, key.a);
-  c += vec3(.20, .022, .006) * smoothstep(.45, .85, fbm(G * .32 + vec2(uT * .20, -uT * .28))) * .22 * (1. - key.a * .55);
+  c += vec3(.20, .022, .006) * smoothstep(.45, .85, fbm(G * .32 + vec2(uT * .20, -uT * .28))) * .22 * (1. - key.a * .55) * (1. - under);
   // smoke off the melt: it climbs past the walls, dark where thick, lit red from below where thin
-  float wall = VA > 2.1 ? smoothstep(4.6, 7.2, abs(G.x)) : smoothstep(.9, 2.2, G.y), pf = fbm(vec2(G.x * .55 + sin(uT * .3 + G.y) * .25, G.y * .42 + uT * .55) + fbm(G * .8 + uT * .15)); float puff = smoothstep(.62, .98, pf) * wall;
-  c = mix(c, vec3(.075, .016, .010), puff * (VA > 2.1 ? .60 - .42 * key.a : .30 - .22 * key.a)) + vec3(.34, .040, .008) * smoothstep(.52, .66, pf) * smoothstep(.86, .70, pf) * wall * (.30 - .24 * key.a);
+  float wall = VA > 2.1 ? smoothstep(4.6, 7.2, abs(G.x)) : smoothstep(.9, 2.2, G.y), pf = fbm(vec2(G.x * .55 + sin(uT * .3 + G.y) * .25, G.y * .42 + uT * .55) + fbm(G * .8 + uT * .15)); float puff = smoothstep(.62, .98, pf) * wall * (1. - under);
+  c = mix(c, vec3(.075, .016, .010), puff * (VA > 2.1 ? .60 - .42 * key.a : .30 - .22 * key.a)) + vec3(.34, .040, .008) * smoothstep(.52, .66, pf) * smoothstep(.86, .70, pf) * wall * (1. - under) * (.30 - .24 * key.a);
   return max(c, 0.);
 }`;
 
@@ -223,7 +241,7 @@ export function createCourt(theme: CourtTheme, w: number, h: number, dpr = 1, tw
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, w / h, 0.1, 400);
   cam.position.set(0, D * Math.cos(tilt), D * Math.sin(tilt)); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
   const e = cam.matrixWorld.elements, right = new THREE.Vector3(e[0], e[1], e[2]), up = new THREE.Vector3(e[4], e[5], e[6]), fwd = new THREE.Vector3(-e[8], -e[9], -e[10]);
-  const airy = theme !== "hell", figures = (theme === "door" ? HINGES : ANGELS)[shape];
+  const airy = theme !== "hell", gate = theme === "door" && shape === "phone", figures = gate ? [] : (theme === "door" ? HINGES : ANGELS)[shape];
   const textures: THREE.Texture[] = []; let loaded = 0;
   const ld = (url: string, tile = false) => { const t = new THREE.TextureLoader().load(url, () => { loaded++; }); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = tile; t.minFilter = tile ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; if (tile) t.wrapS = t.wrapT = THREE.RepeatWrapping; textures.push(t); return { value: t }; };
   const uT = { value: 3.2 }, uE = { value: 0 };
@@ -234,12 +252,12 @@ export function createCourt(theme: CourtTheme, w: number, h: number, dpr = 1, tw
   const frames = { uAt: { value: axes.map((q) => q.o) }, uFwd: { value: axes.map((q) => q.fwd) }, uInv: { value: axes.map((q) => q.inv) } };
   const mat = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, blending: THREE.NoBlending,
-    uniforms: { uLit: ld(bake.lit), uAux: ld(bake.aux), uShade: ld(bake.shade), ...(bake.angel ? { uAngel: ld(bake.angel), uClouds: ld(theme === "door" ? cloudDeck : clouds, true), ...frames } : {}), uT, uE },
+    uniforms: { uLit: ld(bake.lit), uAux: ld(bake.aux), uShade: ld(bake.shade), ...(bake.angel ? { uAngel: ld(bake.angel), ...frames } : {}), ...(airy ? { uClouds: ld(theme === "door" ? cloudDeck : clouds, true) } : {}), uT, uE },
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
-    fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D uLit, uAux, uShade; uniform float uT, uE;${airy ? ` const int NA = ${figures.length}; uniform sampler2D uAngel, uClouds; uniform vec2 uAt[NA]; uniform vec4 uInv[NA], uFwd[NA];` : ""}
+    fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D uLit, uAux, uShade; uniform float uT, uE;${airy ? ` uniform sampler2D uClouds;${gate ? "" : ` const int NA = ${figures.length}; uniform sampler2D uAngel; uniform vec2 uAt[NA]; uniform vec4 uInv[NA], uFwd[NA];`}` : ""}
       ${theme === "door" ? `const vec3 FC = vec3(${FRAME[shape].map(f).join(", ")}), LAP = vec3(${LAPS[shape].slice(0, 3).map(f).join(", ")}); const vec2 LAP2 = vec2(${LAPS[shape].slice(3).map(f).join(", ")}); const float CZ = ${f(FRAME[shape][1] + HINGES[shape][0].at[2])}, RF = FC.z;` : ""}
-      const float TA = ${f(aspect)}, VA = ${f(ratio)}, TF = ${f(Math.tan(Math.PI / 15))}, GAIN = ${f(L.gain)}, GATE = ${f(L.gate)}, SKY = ${f(L.sky)}, HEAT = ${f(L.heat)}, EZ = ${f(ez)}, ER = ${f(er)}, RIM = ${shape === "pc" ? "9." : "1.0"}, HX = ${shape === "pc" ? "5.7" : "9."}, DEEP = ${airy ? "-20." : "-8."};
-      ${COMMON}${airy ? heavenGlsl(theme === "door") : HELL}
+      const float TA = ${f(aspect)}, VA = ${f(ratio)}, TF = ${f(Math.tan(Math.PI / 15))}, GAIN = ${f(L.gain)}, GATE = ${f(L.gate)}, SKY = ${f(L.sky)}, HEAT = ${f(L.heat)}, EZ = ${f(ez)}, ER = ${f(er)}, RIM = ${shape === "pc" ? "9." : "1.0"}, HX = ${shape === "pc" ? "5.7" : "9."}, DEEP = ${airy ? "-20." : "-8."}; const float AR = 6.95, AC = -4.9; const bool ALTAR = ${theme === "hell" && shape === "phone"};
+      ${COMMON}${airy ? heavenGlsl(theme === "door", gate) : HELL}
       void main(){
         vec2 uv = VA <= TA ? vec2(.5 + (vUv.x - .5) * VA / TA, vUv.y) : vec2(vUv.x, 1. - (1. - vUv.y) * TA / VA);      // cover: the tray shows the middle of the picture; a wider tray loses some of the lower edge
         vec2 nd = uv * 2. - 1.; vec3 ray = ${v3(fwd)} + nd.x * TF * TA * ${v3(right)} + nd.y * TF * ${v3(up)}, C = ${v3(cam.position)};
@@ -260,7 +278,7 @@ export function createCourt(theme: CourtTheme, w: number, h: number, dpr = 1, tw
     const embers = new THREE.Points(mg, mm); embers.frustumCulled = false; scene.add(embers);
   }
   return {
-    scene, camera: cam, floor: FLOORS[theme], exposure: 1, bloom: theme === "hell" ? 0.32 : 0.16, W, H, size, w, h,
+    scene, camera: cam, floor: theme === "hell" && shape === "phone" ? ALTAR_FLOOR : FLOORS[theme], exposure: 1, bloom: theme === "hell" ? 0.32 : 0.16, W, H, size, w, h,
     /** True once every baked texture has arrived. */
     ready: () => loaded === textures.length,
     /** t stands still at Lv.1; at Lv.3 a landing die (energy) makes the gate or the ring flare. */

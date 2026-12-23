@@ -169,6 +169,8 @@ def passes(out, lights, under, near=-.3, far=-6.):
     def only(ls):
         for l in bpy.data.lights: l.energy = keep[l] if l in ls else 0.
         for m in fire: E(m).default_value = hot[m] if m in ls else 0.
+        for m in fire:                                                                          # a strength that is wired cannot be set; such a material goes dark by its colour when it asks for it
+            if "glow" in m: m.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (*(m["glow"] if m in ls else (0., 0., 0.)), 1.)
         for o in glow: o.hide_render = o not in ls
     only(sun); render(out + "_lit.png")
     if os.environ.get("ONLY") == "lit": return                                                 # a change of sun or sky needs no more than this
