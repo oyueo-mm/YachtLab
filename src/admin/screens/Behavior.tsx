@@ -34,7 +34,7 @@ export function Behavior({ ctx }: { ctx: Ctx }) {
         actions={<><PeriodPicker value={period} onChange={setPeriod} /><Button icon="refresh" loading={loading && !!data} onClick={reload}>새로고침</Button></>} />
       {error && !data ? <ErrorState message={error} onRetry={reload} />
         : !data ? <Loading rows={6} />
-        : data.status === "off" ? <EmptyState title="이용 통계 수집이 꺼져 있어요" body="기기 보고 이용 통계(PLAY_STATS)는 처리방침 공개와 동의 방식이 정해진 뒤에 켜져요. 켜지기 전에는 이 화면에 숫자가 없어요. Cloudflare 방문 통계는 ‘웹 통계’에서 볼 수 있어요." />
+        : data.status === "off" ? <EmptyState title="이용 통계 수집이 꺼져 있어요" body="서버 설정 PLAY_STATS가 꺼져 있어 보여 줄 숫자가 없어요. 방문 수는 ‘유입·마케팅’에서 볼 수 있어요." />
         : data.status === "failed" || !model ? <ErrorState message="이용 통계를 읽지 못했어요" onRetry={reload} />
         : (
           <>

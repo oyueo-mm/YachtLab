@@ -38,7 +38,7 @@ export function AudiencePanel({ ctx, audience, query, stats }: { ctx: Ctx; audie
             ? [
               { key: "m", header: "로그인", align: "right" as const, render: (x: (typeof shown)[number]) => <>{fmt(x.r, x.r.member)} <Badge tone="neutral">{BASIS[x.r.basis.member]}</Badge></> },
               { key: "g", header: "비로그인", align: "right" as const, render: (x: (typeof shown)[number]) => <>{fmt(x.r, x.r.guest)} <Badge tone="warn">{BASIS[x.r.basis.guest]}</Badge></> },
-              { key: "t", header: "전체", align: "right" as const, render: (x: (typeof shown)[number]) => (x.v === null ? "합산 안 함" : fmt(x.r, x.v)) },
+              { key: "t", header: "전체", align: "right" as const, nowrap: true, render: (x: (typeof shown)[number]) => (x.v === null ? "합산 안 함" : fmt(x.r, x.v)) },
             ]
             : [
               { key: "v", header: audience === "member" ? "로그인" : "비로그인", align: "right" as const, render: (x: (typeof shown)[number]) => <>{fmt(x.r, x.v)} <Badge tone={audience === "member" ? "neutral" : "warn"}>{BASIS[audience === "member" ? x.r.basis.member : x.r.basis.guest]}</Badge></> },
