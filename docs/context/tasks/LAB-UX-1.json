@@ -9,7 +9,8 @@
   "branch": "claude/project-thread-art4nj",
   "prs": [
     850,
-    855
+    855,
+    860
   ],
   "last_success_step": "#855 병합(671b0c64). 메뉴에서 고른 화면 하나만 보여 주는 구조와 나란히 비교 수정을 후속 PR로 제출",
   "tests": [
