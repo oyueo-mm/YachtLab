@@ -66,9 +66,11 @@ function Painted({ id, fx, kind, seed, share, onFail }: { id: string; fx: FxLook
       const ratio = Math.min(window.devicePixelRatio || 1, fxTierParams().canvas * 1.2);
       c.width = Math.max(1, Math.round(c.clientWidth * ratio));
       c.height = Math.max(1, Math.round(c.clientHeight * ratio));
-      const keep = m.keepClear(c), t0 = performance.now(), end = m.FX_SECONDS[kind];
+      const t0 = performance.now(); let keep = m.keepClear(c), measured = t0; const end = m.FX_SECONDS[kind];
       const step = (now: number) => {
         const t = Math.max(0, (now - t0) / 1000);
+        // the score counts up and grows wider while the moment plays
+        if (now - measured > 400) { measured = now; keep = m.keepClear(c); }
         draw(c, t); // past the end it leaves the canvas empty
         m.clear(c, keep);
         if (t < end) raf = requestAnimationFrame(step);

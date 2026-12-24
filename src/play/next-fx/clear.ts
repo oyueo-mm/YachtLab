@@ -4,7 +4,7 @@ const KEEP = ".a3-result-head h2, .a3-drama-ribbon, .a3-score, .a3-result-close,
 const STEPS = 5, TAKE = 0.8;
 
 /**
- * A mask of the places to keep readable, measured once when the moment starts. Drawing it over a finished frame (`clear`) thins the picture there and leaves the
+ * A mask of the places to keep readable, measured when the moment starts and again a few times while it plays. Drawing it over a finished frame (`clear`) thins the picture there and leaves the
  * rest alone. Null when nothing of the kind is on screen (shop preview).
  */
 export function keepClear(canvas: HTMLCanvasElement): HTMLCanvasElement | null {

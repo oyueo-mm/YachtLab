@@ -70,6 +70,18 @@
 .app-shell .table-v4 .seat-bar .seat-chip-main > .player-tag > span {
   margin-bottom: 0;
 }
+/* That margin also made the chip 50px tall on a PC and 46px on a phone, and the online board's minimum height
+   (`--fit-floor`, table-v4.css) and the phone tray size count on it: without this the board is 8px off the sheet. */
+@media (min-width: 761px) and (min-height: 600px) {
+  .app-shell .table-v4 .seat-bar .seat-chip-main {
+    min-height: 50px;
+  }
+}
+@media (max-width: 760px) and (min-height: 600px) {
+  .app-shell .table-v4 .seat-bar .seat-chip-main {
+    min-height: 46px;
+  }
+}
 .app-shell .table-v4 .seat-bar .seat-chip-main > strong {
   line-height: 1;
   margin-left: auto;
