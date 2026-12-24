@@ -74,3 +74,8 @@ describe("the chosen heaven and hell boards", () => {
     for (const p of [/^door_pc|^cloud/, /^door_ph|^cloud/, /^hell_pc/, /^hell_ph/]) { expect(kb(p)).toBeGreaterThan(50); expect(kb(p)).toBeLessThan(700); }
   });
 });
+
+it("only a scene that asks for it holds the first frame: an own field of an older board is never taken for the hook", () => {
+  for (const b of NEXT_BOARDS) expect((b.factory() as { picturesReady?: unknown }).picturesReady, b.id).toBeUndefined();
+  for (const b of LAB_COURT_BOARDS) expect(typeof b.factory().picturesReady, b.id).toBe("function");
+});

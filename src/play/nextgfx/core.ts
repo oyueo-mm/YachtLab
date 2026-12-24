@@ -57,7 +57,7 @@ export interface NextScene {
   update(rt: Rt, dt: number, n: number): void;
   draw(rt: Rt): void;
   /** False while the scene still waits for pictures it cannot do without: the first frame is held and the tray keeps the floor it had. Throws when they will not come. */
-  ready?(): boolean;
+  picturesReady?(): boolean;
   dispose(): void;
 }
 export type SceneFactory = () => NextScene;
@@ -377,9 +377,9 @@ export class NextGfx {
     if (gl.isContextLost()) { this.fail("The graphics context was lost."); return; }
     // the driver compiles the programs in parallel: hold the first frame (never longer than 10 s) instead of blocking the main thread on the link
     if (!this.shown && !programsReady(gl) && now - this.waitSince < 10000) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }
-    if (!this.shown && this.scene.ready) {
+    if (!this.shown && this.scene.picturesReady) {
       try {
-        if (!this.scene.ready()) {
+        if (!this.scene.picturesReady()) {
           if (now - this.waitSince > PICTURES_MS) this.fail("The board's pictures did not arrive in time.");
           else this.raf = requestAnimationFrame((t) => this.frame(t));
           return;

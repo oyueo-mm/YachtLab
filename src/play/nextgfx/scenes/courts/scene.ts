@@ -80,7 +80,7 @@ export class CourtScene implements NextScene {
   private drop(l: Look | null) { if (!l) return; l.plate.dispose(); l.main.dispose(); l.ember?.dispose(); l.pics?.free(); }
 
   /** The first frame waits for the pictures; until then the tray keeps the floor it had. */
-  ready() { if (this.failed && !this.look) throw new Error(this.failed); return !!this.look || !!this.coming?.pics; }
+  picturesReady() { if (this.failed && !this.look) throw new Error(this.failed); return !!this.look || !!this.coming?.pics; }
 
   resize(rt: Rt) {
     // a tray that is still being laid out can be a few pixels high: nothing is decided from that
