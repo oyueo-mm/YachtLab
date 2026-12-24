@@ -130,7 +130,7 @@ test("신고·제재와 이의제기: 상세 서랍, 무기한 표시, 최종 �
   await expect(page.getByText("3일 남음")).toBeVisible();
 
   await adminNav(page, "이의제기");
-  await page.getByRole("row", { name: /반복 욕설|이용 정지/ }).first().click();
+  await page.locator("#feed-appeals").getByRole("row", { name: /반복 욕설|이용 정지/ }).first().click(); // 같은 묶음의 신고·제재 화면도 이어져 있어요
   const ap = page.getByRole("dialog", { name: "이의제기 검토" });
   await expect(ap.getByRole("button", { name: "인용(제재 해제)" })).toBeDisabled(); // answer required first
   await ap.getByLabel(/답변/).fill("확인 결과 오인 신고였어요.");
