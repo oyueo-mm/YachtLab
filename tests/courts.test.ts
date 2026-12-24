@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { addFloorTable, claimFloor, floorTableMoved, type FloorTable } from "../src/dice3d/floor-dice";
 import { NEXT_BOARDS } from "../src/play/nextgfx/scenes";
-import { COURT_BOARDS } from "../src/play/nextgfx/scenes/courts";
+import { COURT_BOARDS, courtCap, courtDensity } from "../src/play/nextgfx/scenes/courts";
+import { updateSettings } from "../src/settings";
 import { LAB_PROTOTYPE_BOARDS } from "../src/play/nextgfx/scenes/lab-prototypes";
 import { cropOf, makeView, project, shapeOf } from "../src/play/nextgfx/scenes/courts/view";
 import { compositeFs, plateFs, type FloorLook } from "../src/play/nextgfx/scenes/courts/shader";
@@ -66,7 +67,17 @@ describe("the chosen heaven and hell boards", () => {
     for (const id of ["board.heaven.v2", "board.hell.v2"]) { expect(lab).toContain(id); expect(NEXT_BOARDS.map((x) => x.id)).not.toContain(id); }
   });
   it("draw fewer pixels on lower tiers and never more than two per CSS pixel", () => {
-    for (const { density } of COURT_BOARDS) for (const dpr of [1, 1.5, 2, 3]) { const d = [0, 1, 2].map((t) => density!(t, dpr)); expect(d[0]).toBeLessThanOrEqual(2); expect(d[0]).toBeGreaterThanOrEqual(d[1]); expect(d[1]).toBeGreaterThan(d[2]); }
+    for (const light of [true, false]) for (const dpr of [1, 1.5, 2, 3]) { const d = [0, 1, 2].map((t) => courtDensity(t, dpr, courtCap(light).px)); expect(d[0]).toBeLessThanOrEqual(2); expect(d[0]).toBeGreaterThanOrEqual(d[1]); expect(d[1]).toBeGreaterThan(d[2]); }
+  });
+  it("begin light on phones and small computers, unless the player asks for the high quality", () => {
+    expect(courtCap(true)).toEqual({ least: 1, px: 1.5 }); expect(courtCap(false)).toEqual({ least: 0, px: 2 });
+    const cores = (n: number, coarse: boolean) => { vi.stubGlobal("navigator", { hardwareConcurrency: n, deviceMemory: 8 }); vi.stubGlobal("matchMedia", () => ({ matches: coarse })); };
+    try {
+      const { density } = COURT_BOARDS[0];
+      cores(8, true); expect(density!(0, 3)).toBe(1.5);
+      cores(8, false); expect(density!(0, 3)).toBe(2);
+      cores(8, true); updateSettings({ fxQuality: "high" }); expect(density!(0, 3)).toBe(2);
+    } finally { updateSettings({ fxQuality: "auto" }); vi.unstubAllGlobals(); }
   });
   it("leave no hole in their shader sources", () => {
     const look: FloorLook = { light: [0.3, 0.5], tint: [0, 0, 0], k: 0.6, line: [0, 0, 0], lineW: [0, 0.1], soft: [1, 1, 1], softW: [0, 0.1], glow: [1, 1, 1], wave: [1, 1, 1], bloom: 0.2 };
