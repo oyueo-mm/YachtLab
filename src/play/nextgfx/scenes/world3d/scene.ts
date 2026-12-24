@@ -1,3 +1,4 @@
+import { startsLight } from "./start";
 import { FULLSCREEN_VS, Pingpong, Prog, drawFullscreen, freeTarget, makeTarget, probeCaps, type GL, type Target } from "../../gl";
 import type { NextScene, Rt } from "../../core";
 import { MAX_SPLATS, Splats, gridSize, runPass } from "../../kit";
@@ -77,7 +78,7 @@ export class WorldScene implements NextScene {
     this.lean = new Pingpong(rt.gl, w, h);
     if (this.mark) { this.mark.field?.dispose(); this.mark.field = new Pingpong(rt.gl, w, h); this.mark.field.clear(); this.mark.live = 0; }
     // a made thing (cloth, wood, metal) has nothing that bends: one careful picture of it is the whole of it, on every device
-    this.light = worldStats.force ? worldStats.force === "light" : this.world.place >= 16 || this.light || rt.q.blades < 0.5 || probeCaps().software;
+    this.light = worldStats.force ? worldStats.force === "light" : this.world.place >= 16 || this.light || rt.q.blades < 0.5 || startsLight() || probeCaps().software;
     this.unflat(rt.gl);
     // a tray that is still being laid out can be a few pixels high: a field for that shape would be a hundred thousand plants nobody sees
     if (rt.h < 24 || rt.w < 24) { this.cut(rt.gl); this.key = ""; return; }

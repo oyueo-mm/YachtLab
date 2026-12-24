@@ -1,3 +1,4 @@
+import { deepDensity, startsLight, worldDensity } from "../src/play/nextgfx/scenes/world3d/start";
 import { describe, expect, it } from "vitest";
 import { NEXT_BOARDS } from "../src/play/nextgfx/scenes";
 import { LAB_WORLD_BOARDS } from "../src/play/nextgfx/scenes/lab-prototypes";
@@ -87,5 +88,21 @@ describe("nature worlds", () => {
     let mid = 0, rim = 0;
     for (const p of stand(FLOWER_WORLD, A)) if (tall.has(p.sp.id) && p.x > 0 && p.x < W && p.y > 0 && p.y < H) { if (Math.abs(p.x / W - 0.5) < 0.2 && Math.abs(p.y / H - 0.48) < 0.2) mid++; else rim++; }
     expect(mid / 0.16).toBeLessThan((rim / 0.84) * 0.6);
+  });
+});
+
+describe("how a world starts (D-1734)", () => {
+  it("a touch or small device starts light unless the player asked for high quality", () => {
+    expect(startsLight(true, "auto")).toBe(true);
+    expect(startsLight(true, "low")).toBe(true);
+    expect(startsLight(true, "high")).toBe(false);
+    expect(startsLight(false, "auto")).toBe(false);
+  });
+  it("the deep sea draws at 1.5 pixels or less on a small device, and never above another world", () => {
+    for (const dpr of [1, 2, 3]) for (const tier of [0, 1, 2]) {
+      expect(deepDensity(tier, dpr, true)).toBeLessThanOrEqual(1.5);
+      expect(deepDensity(tier, dpr, true)).toBeLessThanOrEqual(worldDensity(tier, dpr));
+      expect(deepDensity(tier, dpr, false)).toBe(worldDensity(tier, dpr));
+    }
   });
 });
