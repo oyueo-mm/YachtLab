@@ -2532,24 +2532,20 @@
     862,
     866,
     868,
-    869
+    869,
+    875
    ],
    "head": null,
-   "updatedAt": "2026-12-24T07:05:00Z",
-   "lastStep": "운영 보드 교체 커밋(휴대전화는 가벼운 단계로 시작). 휴대전화 측정은 OWNER 지시로 기다리지 않음",
-   "nextStep": "운영 보드 교체 PR 검증·병합",
+   "updatedAt": "2026-12-24T09:35:00Z",
+   "lastStep": "3단계 출렁임 제거와 족보별 연출 구현, 실제 게임 화면으로 확인(가상 환경)",
+   "nextStep": "PR 독립 검증 → 병합 → 공식 사이트에서 두 보드 확인",
    "remaining": 2,
    "remainingFirst": [
-    "운영 보드 교체 PR 독립 검증·병합·Pages 배포",
-    "실기기 GPU 프레임·메모리·발열 미측정"
+    "독립 검증",
+    "병합·사이트 배포 확인"
    ],
    "dependsOn": [],
-   "wait": {
-    "kind": "ci",
-    "detail": "운영 보드 교체 PR 검증·병합",
-    "action": null,
-    "since": null
-   },
+   "wait": null,
    "blockedBy": null,
    "verification": {
     "status": "pending",
@@ -2557,12 +2553,12 @@
    },
    "merge": {
     "state": "waiting",
-    "blockedBy": "CI·독립 검증"
+    "blockedBy": "독립 검증"
    },
    "deploy": {
     "path": "pages",
     "state": "pending",
-    "liveCheck": "not_run",
+    "liveCheck": null,
     "blockedBy": null
    },
    "approvals": [
@@ -16600,7 +16596,7 @@
   ]
  },
  "decisions": {
-  "total": 738,
+  "total": 739,
   "latest": [
    {
     "n": 1734,
@@ -16679,6 +16675,12 @@
     "id": "D-1700",
     "title": "자연 보드 생물 3차는 그림 조각이 아니라 장면의 빛을 받는 실시간 3D 몸으로 만들고, 연구실에서만 켠다 (NATURE-CREATURES-3, OWNER 12-23)",
     "file": "docs/context/decisions/D-1700.md"
+   },
+   {
+    "n": 1695,
+    "id": "D-1695",
+    "title": "천국·지옥 3단계는 돌바닥을 움직이지 않고, 족보마다 다른 장면을 낸다",
+    "file": "docs/context/decisions/D-1695.md"
    },
    {
     "n": 1694,
@@ -16835,12 +16837,6 @@
     "id": "D-1555",
     "title": "홍보·검색 랜딩의 빠른 시작: #quick — 처음 온 방문자는 AI 게임 위에 환영 창 1회, 기존 이용자는 홈 (QUICK-START-1)",
     "file": "docs/context/decisions/D-1555.md"
-   },
-   {
-    "n": 1554,
-    "id": "D-1554",
-    "title": "성장 실험은 방법론 카탈로그·실험 백로그(EXPERIMENTS.json)로 운영하고, 예상은 잠그며 표본이 모자라면 결론을 보류한다",
-    "file": "docs/context/decisions/D-1554.md"
    }
   ],
   "legacyCount": 431
