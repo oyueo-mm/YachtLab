@@ -2533,12 +2533,13 @@
     866,
     868,
     869,
-    875
+    875,
+    883
    ],
    "head": null,
-   "updatedAt": "2026-12-24T09:35:00Z",
-   "lastStep": "3단계 출렁임 제거와 족보별 연출 구현, 실제 게임 화면으로 확인(가상 환경)",
-   "nextStep": "PR 독립 검증 → 병합 → 공식 사이트에서 두 보드 확인",
+   "updatedAt": "2026-12-24T12:15:00Z",
+   "lastStep": "족보 연출 세기 조절 구현, 실제 게임 화면으로 확인(가상 환경)",
+   "nextStep": "미측정으로 남긴 것: 실기기 GPU 프레임·메모리·발열",
    "remaining": 2,
    "remainingFirst": [
     "독립 검증",
@@ -16746,7 +16747,7 @@
   ]
  },
  "decisions": {
-  "total": 742,
+  "total": 743,
   "latest": [
    {
     "n": 1900,
@@ -16843,6 +16844,12 @@
     "id": "D-1700",
     "title": "자연 보드 생물 3차는 그림 조각이 아니라 장면의 빛을 받는 실시간 3D 몸으로 만들고, 연구실에서만 켠다 (NATURE-CREATURES-3, OWNER 12-23)",
     "file": "docs/context/decisions/D-1700.md"
+   },
+   {
+    "n": 1696,
+    "id": "D-1696",
+    "title": "천국·지옥 족보 연출의 세기를 낮춘다",
+    "file": "docs/context/decisions/D-1696.md"
    },
    {
     "n": 1695,
@@ -16981,12 +16988,6 @@
     "id": "D-1560",
     "title": "다국어는 영어를 첫 완성 언어로 하고, 로케일 9종 구조를 지금 정의하되 선택 가능한 언어(SELECTABLE_LOCALES)와 자동 감지(AUTO_DETECT_LOCALES)는 영어 출시 기준(LANGUAGE-ROLLOUT §3)을 충족할 때까지 꺼 둔다. 언어 선택기는 LANGUAG",
     "file": "docs/context/decisions/D-1560.md"
-   },
-   {
-    "n": 1558,
-    "id": "D-1558",
-    "title": "VOC-1: 경쟁 서비스 리뷰 마이닝을 마케팅 하네스의 한 트랙으로 둔다",
-    "file": "docs/context/decisions/D-1558.md"
    }
   ],
   "legacyCount": 431
