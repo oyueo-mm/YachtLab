@@ -3058,3 +3058,7 @@ input[type="range"],
 :root:lang(zh-Hans) { font-family: Inter, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif; }
 :root:lang(zh-Hant) { font-family: Inter, "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC", system-ui, sans-serif; }
 :root:lang(ja) body, :root:lang(zh-Hans) body, :root:lang(zh-Hant) body { line-break: strict; }
+/* 온라인 13칸 결과: 어떤 보드판 테마 위에서도 읽히는 자체 배경 */
+.g13-result { align-self: center; margin: 8px auto; padding: 12px 16px; border-radius: 14px; background: #fff; color: #1d1b1a; text-align: center; max-width: calc(100% - 24px); }
+.g13-result p { margin: 4px 0 8px; color: inherit; }
+.g13-result .text-button, .g13-result .rematch-status { color: inherit; }
