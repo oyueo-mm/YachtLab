@@ -220,8 +220,8 @@ async function call<T>(base: string, path: string, body?: unknown): Promise<T> {
   return data as T;
 }
 /** A friend room for 2..20 players (the host picks the size; 2 = the classic 1:1 room). */
-export const createRoom = (base: string, name: string, maxPlayers = 2, settings?: RoomSettings) => call<JoinResponse>(base, "/api/rooms", { name, maxPlayers, settings, ...guestSeat(base) });
-export const joinRoom = (base: string, code: string, name: string) => call<JoinResponse>(base, `/api/rooms/${code}/join`, { name, ...guestSeat(base) });
+export const createRoom = (base: string, name: string, maxPlayers = 2, settings?: RoomSettings) => call<JoinResponse>(base, "/api/rooms", { name, maxPlayers, settings, rules13: true, ...guestSeat(base) });
+export const joinRoom = (base: string, code: string, name: string) => call<JoinResponse>(base, `/api/rooms/${code}/join`, { name, rules13: true, ...guestSeat(base) });
 /**
  * GUEST-I: a signed-out player's seat proves this browser's guest key (request BODY only, never the URL), so the
  * server-verified result goes to the guest wallet. Sent only to a server that offers the guest wallet.
@@ -642,7 +642,7 @@ export class OnlineConnection {
     ws.onopen = () => {
       opened = true;
       this.failedOpens = 0;
-      ws.send(JSON.stringify(typeof this.token === "string" ? { t: "hello", token: this.token, since: this.since } : { t: "watch", key: this.token.watchKey, since: this.since }));
+      ws.send(JSON.stringify(typeof this.token === "string" ? { t: "hello", token: this.token, since: this.since, rules13: true } : { t: "watch", key: this.token.watchKey, since: this.since, rules13: true }));
     };
     ws.onmessage = (e) => {
       if (this.ws !== ws || this.stopped) return;

@@ -42,15 +42,15 @@ async function setup(opts: { allowMatch?: () => string | null; rules?: "yahtzee1
     allowMatch: opts.allowMatch,
     rule13: () => true,
   }, opts.rules ? { settings: { mode: "turns", timeoutMs: null, rules: opts.rules } } : undefined);
-  const ja = await room.join("민수");
-  const jb = await room.join("지민");
+  const ja = await room.join("민수", null, null, null, true);
+  const jb = await room.join("지민", null, null, null, true);
   if (!ja.ok || !jb.ok) throw Error("join");
   const a = new Conn(),
     b = new Conn();
   room.connect(a);
   room.connect(b);
-  await room.message(a, JSON.stringify({ t: "hello", token: ja.token }));
-  await room.message(b, JSON.stringify({ t: "hello", token: jb.token }));
+  await room.message(a, JSON.stringify({ t: "hello", token: ja.token, rules13: true }));
+  await room.message(b, JSON.stringify({ t: "hello", token: jb.token, rules13: true }));
   let n = 0;
   const cmd = async (c: Conn, action: object) => {
     clock.advance(50);
