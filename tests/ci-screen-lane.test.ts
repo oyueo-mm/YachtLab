@@ -56,6 +56,20 @@ describe("screen-only lane (DEVOPS-10)", () => {
     expect(screen({ filename: "src/play/a.tsx", patch: "+1", status: "modified" })).toBe(false); // text not read
     expect(evaluate({ pr: { ...pr, base: { ref: "dev" } }, files: [f("src/play/a.tsx")], checkRuns: green, comments: [] }).screen).toBe(false);
   });
+  it("reservation rows qualify; dropping a row, switching a screen test off or changing a unit test does not", () => {
+    const s = f("src/play/SoloGame.tsx");
+    const row = (a: string) => f("docs/context/POLICIES.md", a);
+    expect(screen(s, row("-| | | D-1 | X |\n+| | | D-1 | X, Y |"), f("tests/ui/solo.spec.ts", "-expect(a).toBe(1);\n+expect(a).toBe(2);"))).toBe(true);
+    for (const b of [
+      row("-| | | D-1 | X |"),
+      f("tests/ui/solo.spec.ts", '+test.skip("x", () => {});'), f("tests/ui/solo.spec.ts", "+test.fixme();"), f("tests/ui/solo.spec.ts", '+test.only("x", f);'),
+      f("tests/ui/solo.spec.ts", '+test["skip"]("x", f);'), f("tests/ui/solo.spec.ts", "+  return;"),
+      f("tests/ui/solo.spec.ts", "-  expect(a).toBe(1);\n+  // expect(a).toBe(1);"),
+      f("tests/ui/solo.spec.ts", "+1", "modified", 'import { x } from "../../src/economy/live/catalog";'),
+      f("tests/ui/solo.spec.ts", "+1", "modified", 'import { w } from "../helpers/wrangler";'),
+      f("tests/board-stills.test.ts"), f("tests/lab-gate-client.test.ts"), f("tests/engine.test.ts"), f("tests/helpers/wrangler.ts"),
+    ]) expect(screen(s, b), `${b.filename} ${b.patch} ${b.source}`).toBe(false);
+  });
   it("no file bundled into the Worker takes the screen path with a code change", async () => {
     const bundled: string[] = await workerInputs();
     expect(bundled.filter((p) => screen(f(p)))).toEqual([]);
