@@ -1,3 +1,4 @@
+import { FORCE } from "./force";
 import type { Theme } from "./shader";
 
 /**
@@ -8,6 +9,7 @@ import type { Theme } from "./shader";
  * uBigA: which hand (scenes/big.ts, 0 = none), its age in seconds, how much of it is left (1 to 0). `moment` gives what is added to the light on the stone (below 0: taken away) and adds the flames to `fire`.
  */
 const TOOLS = /* glsl */ `
+float force(float kind){ return kind < 1.5 ? FORCE[0] : kind < 2.5 ? FORCE[1] : kind < 3.5 ? FORCE[2] : kind < 4.5 ? FORCE[3] : kind < 5.5 ? FORCE[4] : FORCE[5]; }
 float turn(vec2 u){ return fract(atan(u.x, u.y) / 6.28318 + .5); }   // way round from the far side of the gate, 0..1
 float sweep(float at, float head, float tail){ float d = head - at; return smoothstep(0., .02, d) * mix(1., exp(-max(d, 0.) * 5.), tail); }   // lit once the head has passed
 float flames(vec2 u, float h, float len, float seed){ if (h < -.2 || h > len) return 0.;   // tongues that lick outward from a rim; h: how far beyond it
@@ -15,7 +17,7 @@ float flames(vec2 u, float h, float len, float seed){ if (h < -.2 || h > len) re
 
 const HEAVEN = /* glsl */ `
 vec3 moment(vec2 G, float ground, inout vec3 fire){
-  float kind = uBigA.x, age = uBigA.y, on = smoothstep(0., .22, age) * smoothstep(0., .40, uBigA.z); if (kind < .5 || on <= 0.) return vec3(0.);
+  float kind = uBigA.x, age = uBigA.y, on = smoothstep(0., .22, age) * smoothstep(0., .40, uBigA.z) * force(kind); if (kind < .5 || on <= 0.) return vec3(0.);
   vec2 d = G - vec2(0., EZ); float r = length(d); vec2 u = d / max(r, .02); float at = turn(u), inside = smoothstep(RF + .1, RF - .3, length(G - vec2(0., CZ)));
   float rim = exp(-abs(r - ER) * 3.2), ray = pow(.5 + .5 * cos(atan(d.y, d.x) * 16.), 5.), seam = exp(-abs(G.x) * 3.2) * inside; vec3 gold = vec3(1.55, 1.02, .42), l = vec3(0.);
   if (kind < 1.5){   // small straight: four rays of the sun wake one after the other
@@ -37,22 +39,22 @@ vec3 moment(vec2 G, float ground, inout vec3 fire){
 
 const HELL = /* glsl */ `
 vec3 moment(vec2 G, float ground, inout vec3 fire){
-  float kind = uBigA.x, age = uBigA.y, on = smoothstep(0., .22, age) * smoothstep(0., .40, uBigA.z); if (kind < .5 || on <= 0.) return vec3(0.);
+  float kind = uBigA.x, age = uBigA.y, on = smoothstep(0., .22, age) * smoothstep(0., .40, uBigA.z) * force(kind); if (kind < .5 || on <= 0.) return vec3(0.);
   vec2 d = G - vec2(0., EZ); float r = length(d), h = r - ER, near = exp(-abs(h) * 1.5); vec2 u = d / max(r, .02); float at = turn(u); vec3 red = vec3(3.2, .62, .14) * FLARE, l = vec3(0.); float f = 0.;
   if (kind < 1.5){   // small straight: fire takes two thirds of the ring
-    float s = sweep(at, min(age / .9, .67), .25) * smoothstep(0., .02, at); f = flames(u, h, .75, 3.) * s; l = red * near * s * .9;
+    float s = sweep(at, min(age / .9, .67), .25) * smoothstep(0., .02, at); f = flames(u, h, .55, 3.) * s; l = red * near * s * .9;
   } else if (kind < 2.5){   // large straight: fire runs all the way round and the ring stands in flames
-    float s = sweep(at, age / 1.0, .15); f = flames(u, h, .75 + .55 * smoothstep(.9, 1.3, age), 3.) * s; l = red * near * s * 1.3 + red * 1.6 * exp(-abs(at - age) * 24.) * near;
+    float s = sweep(at, age / 1.0, .15); f = flames(u, h, .62 + .38 * smoothstep(.9, 1.3, age), 3.) * s; l = red * near * s * 1.3 + red * 1.6 * exp(-abs(at - age) * 24.) * near;
   } else if (kind < 3.5){   // bonus: the heat leaves the ring and stays in the joints of the whole floor
     float up = smoothstep(0., 1.1, age) * 7.; l = red * (.95 * smoothstep(up, up - 2.5, r) + near * .8); f = flames(u, h, .55, 5.) * .8;
   } else if (kind < 4.5){   // full house: the ring burns, then a second one round it
-    float o = r - ER * 1.62, second = smoothstep(.45, .80, age); f = max(flames(u, h, .62, 3.), flames(u, o, .75, 11.) * second); l = red * (near + exp(-abs(o) * 1.6) * second) * 1.1;
+    float o = r - ER * 1.62, second = smoothstep(.45, .80, age); f = max(flames(u, h, .48, 3.), flames(u, o, .52, 11.) * second); l = red * (near + exp(-abs(o) * 1.6) * second) * 1.1;
   } else {   // yacht, win: five tongues (a win: a whole crown) burst from the ring and the ward stands in their light
-    float open = smoothstep(.05, .55, age), n = pow(.5 + .5 * cos(atan(d.y, d.x) * 5. + 1.5708), 2.5), len = kind < 5.5 ? .5 + 2.3 * n : 2.1; f = flames(u, h, len * open + .05, 7.); f = max(f, flames(u, -h, .9 * open + .05, 9.) * .8);
+    float open = smoothstep(.05, .55, age), n = pow(.5 + .5 * cos(atan(d.y, d.x) * 5. + 1.5708), 2.5), len = kind < 5.5 ? .5 + 2.3 * n : 1.6; f = flames(u, h, len * open + .05, 7.); f = max(f, flames(u, -h, .9 * open + .05, 9.) * .8);
     l = red * (near * 1.6 + .75 * exp(-r * .16)) * open; }
   fire += mix(vec3(1.7, .15, .012), vec3(3.0, 1.0, .13), smoothstep(.35, .95, f)) * smoothstep(0., .5, f) * on * (.35 + .65 * ground); return l * on * mix(.5, 1., ground); }`;
 
-export const momentGlsl = (theme: Theme) => TOOLS + (theme === "heaven" ? HEAVEN : HELL);
+export const momentGlsl = (theme: Theme) => TOOLS.replace(/FORCE\[(\d)\]/g, (_, i) => FORCE[theme][+i].toFixed(2)) + (theme === "heaven" ? HEAVEN : HELL);
 
 /**
  * What flies off: small sparks from a landing (heaven: gold dust, hell: embers) and the shower of a big hand (heaven: feathers and gold, hell: embers). One point each,
