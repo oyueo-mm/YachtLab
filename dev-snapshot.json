@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 290,
-  "active": 170,
+  "tasks": 291,
+  "active": 171,
   "byStage": {
    "done": 106,
-   "verify": 84,
+   "verify": 85,
    "deploy": 9,
    "dev": 61,
    "merge": 10,
@@ -12725,6 +12725,57 @@
     "값이 없으면 '—', 계산 중이면 '분석 중'. 임의 수치 없음. 단위·자릿수는 리뷰 화면과 동일(%p/점, 정확도 .1, 운 signed .2)",
     "공유 이미지는 가로 1200x630, 두 수치+브랜드·주소만. 이미지 저장 항상, 복사·네이티브 공유는 기능 감지 시에만",
     "기존 결과 공유(결과 카드)는 유지하고 보조 행으로 이동, 무료 횟수·패스 광고 표시 없음"
+   ]
+  },
+  {
+   "id": "RULE13-ONLINE-CLIENT-1",
+   "goal": "친구 방 온라인 13칸 (b-2)·(c): 로비 규칙 선택, 13칸 온라인 점수판, 13칸 전적 분리(이 기기). 플래그 RULE13_ONLINE·rule13은 켜지 않음",
+   "cycle": "OWNER-12-22",
+   "track": "게임 모드",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "친구 방에 온라인 13칸 추가하기",
+   "branch": "claude/project-thread-vxfpiw",
+   "prs": [
+    895
+   ],
+   "head": null,
+   "updatedAt": "2026-12-24T22:37:18Z",
+   "lastStep": "구현·단위 시험·13칸 화면 시험·기존 온라인 화면 시험 통과",
+   "nextStep": "PR·독립 검증 요청 후 병합 담당에게 넘기기",
+   "remaining": 4,
+   "remainingFirst": [
+    "독립 검증",
+    "공개(플래그 켜기) 전: 관리자 연구실 방 만들기·개발용 서버 경로가 RULE13_ONLINE을 보지 않는 것은 시험 경로로 둠. 공개할 때 다시 확인",
+    "공개 전: 옛 빌드를 연 화면이 13칸 방에 들어오면 12칸 표로 보임(새로고침 안내 필요 여부 확인)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "standard",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "13칸 경기는 인원과 무관하게 여러 명용 테이블(MultiTable)을 쓰고 점수판·진행 표시·결과만 분기",
+    "13칸 전적은 이 기기 전용 저장소(yachtlab.records13.v1), 내 기록의 별도 구역",
+    "13칸 결과는 승자·총점·재대결만(리뷰·보상·족보 연출 없음)"
    ]
   },
   {
