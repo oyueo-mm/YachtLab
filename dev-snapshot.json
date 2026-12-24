@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 284,
-  "active": 168,
+  "tasks": 285,
+  "active": 169,
   "byStage": {
    "done": 104,
-   "verify": 83,
+   "verify": 84,
    "deploy": 9,
    "dev": 60,
    "merge": 10,
@@ -6503,6 +6503,55 @@
     "공통 모듈은 src/feedback(cue·pulse·useCountUp·CSS)이고 기존 playSfx를 재사용한다",
     "전역 누름 반응은 :where() 낮은 우선순위 CSS(scale)로만 주고 기존 transform을 건드리지 않는다",
     "경제 동작 확정 반응은 useEconomy.act 한 곳, 퀘스트는 스냅샷 전이로만"
+   ]
+  },
+  {
+   "id": "FLAKY-E2E-1",
+   "goal": "가끔 실패하는 브라우저 시험(economy.spec 인벤토리 자동 저장, chat.spec 3인 방)의 원인을 고친다",
+   "cycle": "NEXT-1",
+   "track": "CI",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "가끔 실패하는 자동 시험 고치기",
+   "branch": "claude/project-thread-1yhq3n",
+   "prs": [
+    874
+   ],
+   "head": null,
+   "updatedAt": "2026-12-24T05:03:51Z",
+   "lastStep": "원인 재현·수정·로컬 반복 실행",
+   "nextStep": "독립 검증 요청 후 병합 스레드에 전달",
+   "remaining": 2,
+   "remainingFirst": [
+    "독립 검증",
+    "병합·배포"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 1,
+    "total": 3
+   },
+   "agent": {
+    "tier": "sonnet-medium",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "인벤토리 실패는 제품 결함으로 판정하고 useEconomy에 최신 스냅숏 ref를 둠",
+    "3인 방 실패는 시험 순서 결함으로 판정하고 전원 착석 뒤에 보냄"
    ]
   },
   {
