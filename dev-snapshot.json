@@ -7,8 +7,8 @@
    "done": 104,
    "verify": 84,
    "deploy": 9,
-   "dev": 61,
-   "merge": 9,
+   "dev": 60,
+   "merge": 10,
    "research": 12,
    "plan": 1,
    "live": 5,
@@ -9853,26 +9853,27 @@
   },
   {
    "id": "NATURE-WORLD-8",
-   "goal": "OWNER가 채택한 새 3D 배경을 휴대전화 측정 뒤 게임에 넣기(1단계: 측정 단추와 재평가, 2단계: 운영 교체)",
+   "goal": "OWNER가 채택한 새 3D 배경을 게임에 넣기(1단계: 측정 단추와 재평가, 2단계: 운영 교체)",
    "cycle": "NEXT-UX",
    "track": "ART",
    "status": "in_progress",
-   "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "stage": "merge",
+   "stageBasis": "delivery.merge.state=waiting",
    "priority": "P1",
    "risk": "medium",
    "thread": "보드판 생물 품질 올리기",
    "branch": "claude/project-thread-7nn5gy",
-   "prs": [],
+   "prs": [
+    872
+   ],
    "head": null,
-   "updatedAt": "2026-12-24T04:10:00Z",
-   "lastStep": "측정 단추 확장, 세 보드 재평가, 로컬 시험",
-   "nextStep": "#869 병합 뒤 1단계 PR 검증·병합",
-   "remaining": 3,
+   "updatedAt": "2026-12-24T07:30:00Z",
+   "lastStep": "보드 33종 교체, 휴대전화 시작값, 정지 그림 REV 3, 로컬 시험",
+   "nextStep": "#875 병합 뒤 2단계 PR 검증·병합",
+   "remaining": 2,
    "remainingFirst": [
-    "1단계 PR 병합·배포",
-    "OWNER 휴대전화 측정 1회(천국·지옥 스레드가 요청)",
-    "2단계 운영 교체 PR(보드 33종, 정지 그림, 옛 기기 대체, 복합 장착 성능)"
+    "2단계 PR 검증·병합·배포",
+    "배포 뒤 빌드 번호·콘솔 확인"
    ],
    "dependsOn": [
     "NATURE-WORLD-3",
@@ -9886,7 +9887,7 @@
    },
    "merge": {
     "state": "waiting",
-    "blockedBy": "#869"
+    "blockedBy": "#875"
    },
    "deploy": {
     "path": "pages",
@@ -9910,7 +9911,8 @@
    "targetDate": null,
    "decisions": [
     "브론즈·네온 시티는 이번 적용에서 뺌",
-    "측정을 천국·지옥 단추에 합침"
+    "측정을 천국·지옥 단추에 합침",
+    "휴대전화 측정을 기다리지 않고 가벼움 방식으로 시작"
    ]
   },
   {
@@ -16600,8 +16602,14 @@
   ]
  },
  "decisions": {
-  "total": 737,
+  "total": 738,
   "latest": [
+   {
+    "n": 1734,
+    "id": "D-1734",
+    "title": "보드 33종의 실시간 3D 배경을 게임에 넣고 이전 그림은 연구실에 남긴다 (NATURE-WORLD-8, OWNER 12-24)",
+    "file": "docs/context/decisions/D-1734.md"
+   },
    {
     "n": 1733,
     "id": "D-1733",
@@ -16835,12 +16843,6 @@
     "id": "D-1554",
     "title": "성장 실험은 방법론 카탈로그·실험 백로그(EXPERIMENTS.json)로 운영하고, 예상은 잠그며 표본이 모자라면 결론을 보류한다",
     "file": "docs/context/decisions/D-1554.md"
-   },
-   {
-    "n": 1553,
-    "id": "D-1553",
-    "title": "무료 채널 마케팅은 채널 등록부(CHANNELS.json)·하네스(scripts/marketing)·에지 UTM 집계로 운영하고, 채널 유입은 PLAY_STATS와 무관하게 등록 코드 합계만 읽으며(자유 문구·방문자 단위 정보 없음), PLAY_STATS 활성화는 처리방침 공개 뒤로 두",
-    "file": "docs/context/decisions/D-1553.md"
    }
   ],
   "legacyCount": 431
