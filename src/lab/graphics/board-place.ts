@@ -15,14 +15,17 @@ import { fxTier } from "../../fx-quality";
 const QUALITY: QualityName[] = ["high", "mid", "low"];
 const DENSITY = [1.25, 1, 0.8];
 
+/** Heaven's floor is nearly as pale as the dice: on this screen they stand in a wider dark line and a deeper shade than on the board that is played on. */
+const PALE = { k: 0.8, tint: [0.2, 0.15, 0.22] as [number, number, number], line: [0.1, 0.06, 0.06] as [number, number, number], lineW: [0.02, 0.14] as [number, number], soft: [0.46, 0.39, 0.41] as [number, number, number], softW: [0.05, 0.4] as [number, number] };
+
 /** The code of every scene, fetched ahead of the first reveal. */
 let code: Promise<{ core: typeof import("../../play/nextgfx/core"); art: typeof import("../../play/nextgfx/art"); caps: typeof import("../../play/nextgfx/gl"); find: (id: string) => { factory: () => import("../../play/nextgfx/core").NextScene; world: boolean } | null }> | null = null;
 export function loadPlaces() {
   void loadDiceTable();
-  return (code ??= Promise.all([import("../../play/nextgfx/core"), import("../../play/nextgfx/art"), import("../../play/nextgfx/gl"), import("../../play/nextgfx/scenes"), import("../../play/nextgfx/scenes/world3d"), import("../../play/nextgfx/scenes/courts"), import("../../play/nextgfx/creatures/live/layer")])
-    .then(([core, art, caps, now, world, courts, live]) => {
+  return (code ??= Promise.all([import("../../play/nextgfx/core"), import("../../play/nextgfx/art"), import("../../play/nextgfx/gl"), import("../../play/nextgfx/scenes"), import("../../play/nextgfx/scenes/world3d"), import("../../play/nextgfx/scenes/courts"), import("../../play/nextgfx/scenes/courts/scene"), import("../../play/nextgfx/creatures/live/layer")])
+    .then(([core, art, caps, now, world, courts, court, live]) => {
       registerLiveCreatures((seed) => new live.LiveLayer(seed));
-      return { core, art, caps, find: (id: string) => { const w = world.WORLD_BOARDS.find((b) => b.id === id + ".r3"), n = courts.COURT_BOARDS.find((b) => b.id === id + ".r7") ?? now.NEXT_BOARDS.find((b) => b.id === id); return w ? { factory: w.factory, world: true } : n ? { factory: n.factory, world: false } : null; } };
+      return { core, art, caps, find: (id: string) => { const w = world.WORLD_BOARDS.find((b) => b.id === id + ".r3"), n = id === "board.heaven" ? { factory: () => new court.CourtScene("board.heaven.r7", "heaven", PALE) } : courts.COURT_BOARDS.find((b) => b.id === id + ".r7") ?? now.NEXT_BOARDS.find((b) => b.id === id); return w ? { factory: w.factory, world: true } : n ? { factory: n.factory, world: false } : null; } };
     })
     .catch((e) => { code = null; throw e; }));
 }

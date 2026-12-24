@@ -23,9 +23,9 @@ export const SHAPES: Shape[] = [
 /** Boards whose picture has something in the middle no die should stand on: heaven's shaft of light (the throws leave a gap along it), hell's ring of lava (the dice stop inside it). */
 const OWN: Record<string, Partial<Shape>[]> = {
   heaven: [
-    { seed: 166, axis: 2.5, rest: [[0.81, 2.33], [1.51, 3.28], [1.21, 1.02], [3.57, 0.85], [3.47, 3.38]] },
-    { seed: 8, axis: 2.1, rest: [[1.08, 1.13], [1.05, 2.72], [3.09, 1.83], [4.69, 1.27], [4.13, 2.96]] },
-    { seed: 255, axis: 2.25, rest: [[1.17, 2.06], [0.74, 0.73], [3.29, 1.86], [3.94, 0.61], [4.75, 1.82]] },
+    { space: [4.7, 4.7], seed: 201, axis: 3.03, rest: [[0.66, 1.98], [1.41, 0.68], [1.75, 3.29], [3.94, 1.01], [4.05, 3.02]] },
+    { seed: 221, axis: 2.3, rest: [[1.36, 2.37], [0.96, 0.61], [3.27, 1.7], [4.61, 0.72], [4.65, 2.69]] },
+    { seed: 79, axis: 2.15, rest: [[1.21, 2.63], [0.77, 0.51], [3.11, 0.67], [3.42, 2.22], [4.6, 1.27]] },
   ],
   hell: [{ at: [0.5, 0.29] }, { at: [0.5, 0.215], die: 0.085 }],
 };

@@ -107,7 +107,7 @@
 @media (prefers-reduced-motion: reduce) { .crane-place[data-live] .crane-place-edge, .crane-place[data-live] .crane-place-inlay { animation: none; } }
 .crane-place-dice, .crane-place-dice canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .crane-place[data-live] ~ .crane-result { padding-top: 110px; background: linear-gradient(to top, rgba(2,6,14,.94) 0%, rgba(2,6,14,.8) 48%, rgba(2,6,14,.45) 74%, rgba(2,6,14,0) 100%); }
-.crane-place[data-live][data-board="heaven"] ~ .crane-result { background: linear-gradient(to top, rgba(26,16,52,.96) 0%, rgba(30,19,60,.86) 46%, rgba(48,30,84,.42) 74%, rgba(70,44,110,0) 100%); }
+.crane-place[data-live][data-board="heaven"] ~ .crane-result { background: linear-gradient(to top, rgba(16,9,36,.97) 0%, rgba(20,11,44,.92) 50%, rgba(34,20,64,.6) 76%, rgba(60,36,96,0) 100%); }
 .crane-place[data-short] ~ .crane-result { padding-top: 44px; gap: 2px; }
 .crane-place[data-live] ~ .crane-result { left: var(--fr); right: var(--fr); bottom: var(--fr); border-radius: 0 0 12px 12px; }
 /* low frames: rarity and name share one line, so the words stay below the dice */
