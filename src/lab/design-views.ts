@@ -9,7 +9,7 @@ const result = (id: string, name: string, scene: string): DesignView => ({ id, n
 
 export const VIEWS: readonly DesignView[] = [
   { id: "home", name: "홈", group: "주요 화면", hash: "home" },
-  { id: "table", name: "게임 화면", group: "주요 화면", hash: "play" },
+  { id: "table", name: "게임 화면", group: "주요 화면", hash: "play", b: "guide" },
   { id: "shop", name: "상점", group: "주요 화면", hash: "shop" },
   result("result", "1:1 승리", "comeback"),
   result("result-loss", "패배", "loss"),

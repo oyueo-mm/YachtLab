@@ -245,6 +245,7 @@ def light():
     g = Grain(rng, lo=4, hi=40, slope=0.8)
     dust = Specks(rng, 230, (0.5, 3.0), (0.55, 1.35), (0.55, 1.15), 0.24)
     rays = np.clip(0.5 + 0.5 * ang(rng, 7, 34, 0.15), 0, 1) ** 2.4
+    reachr = step(0, 1, 1 - RR / (0.62 + 0.26 * ang(rng, 4, 15, 0.3)))  # 빛살마다 길이가 다르다
     out = []
     for f in range(FR):
         q = f / FR
@@ -256,11 +257,11 @@ def light():
         ridge = np.clip(1 - np.abs(g()) * 1.5, 0, 1) ** 2  # 실처럼 가는 빛의 결
         wisp = np.maximum(D, 0) * (0.18 + 1.25 * ridge)
         ray = rays * np.exp(-RR * (2.2 + 3 * q)) * step(0.0, 0.12, q) * step(0.85, 0.2, q) * step(0.10, 0.24, RR)
-        rgb = ramp(wisp, [(0, (0, 0, 0)), (0.35, (0.55, 0.20, 0.025)), (0.9, (2.0, 0.98, 0.22)), (1.8, (4.0, 2.9, 1.5))]) + ray[..., None] * np.array([1.5, 0.66, 0.12]) * 0.8 * step(0.72, 0.30, RR)[..., None]
+        rgb = ramp(wisp, [(0, (0, 0, 0)), (0.35, (0.55, 0.20, 0.025)), (0.9, (2.0, 0.98, 0.22)), (1.8, (4.0, 2.9, 1.5))]) + ray[..., None] * np.array([1.5, 0.66, 0.12]) * 0.8 * reachr[..., None]
         s = dust.draw(0.012)
         rgb += s[..., None] * np.array([3.6, 2.3, 0.85])
         fade = step(1.0, 0.72, q)
-        out.append((rgb * fade, np.clip(wisp * 0.45 + ray * 0.30 * step(0.72, 0.30, RR), 0, 0.55) * fade))
+        out.append((rgb * fade, np.clip(wisp * 0.45 + ray * 0.30 * reachr, 0, 0.55) * fade))
     pack("light", out)
 
 
@@ -294,7 +295,147 @@ def nova():
     pack("nova", out)
 
 
-ALL = dict(fire=fire, frost=frost, light=light, nova=nova)
+def relief(h, k):
+    """높이판에 왼쪽 위 빛: (밝기, 반짝임)"""
+    gy, gx = np.gradient(h)
+    n = np.stack([-gx * k, -gy * k, np.ones_like(h)])
+    n /= np.linalg.norm(n, axis=0)
+    d = n[0] * -0.42 + n[1] * -0.55 + n[2] * 0.72
+    return np.clip(d, 0, 1), np.clip(n[0] * -0.25 + n[1] * -0.33 + n[2] * 0.91, 0, 1) ** 60
+
+
+def water():
+    """심해·바다: 물이 바깥으로 밀려가며 레이스 같은 거품을 남기고, 길쭉한 물방울이 튄다"""
+    rng = np.random.default_rng(12)
+    adv, advance, dt, vel = solve(rng, 5.0, 0.10, 1.9)
+    D = 1.9 * step(0.30, 0.16, RR - 0.05 * ang(rng, 3, 18, 0.6)) * (0.25 + 0.75 * step(0.05, 0.2, RR))
+    g, cell = Grain(rng, lo=9, hi=34, slope=0.3), Grain(rng, lo=4, hi=16, slope=0.4)
+    big, small = Specks(rng, 34, (2.2, 5.6), (0.45, 0.95), (1.6, 3.2)), Specks(rng, 120, (1.6, 5.0), (0.3, 0.8), (0.6, 1.1))
+    out = []
+    for f in range(FR):
+        q = f / FR
+        for _ in range(SUB):
+            advance(D * 1.8 * np.exp(-4 * q))
+            D = adv(D) * np.exp(-dt * 1.25)
+            g.move(adv), cell.move(adv)
+            big.move(vel(), dt, 4.0, 1.0), small.move(vel(), dt, 4.0, 1.5)
+        film = 1 - np.exp(-np.maximum(D, 0) * 1.5)
+        # 거품: 잡음이 0을 지나는 자리의 가는 그물. 물이 얇아질수록 끊어진다
+        lace = np.maximum(np.exp(-((g() / 0.09) ** 2)), np.exp(-((cell() / 0.07) ** 2)) * 0.8) * step(0.10, 0.45, film)
+        front = np.clip(np.hypot(*np.gradient(gaussian_filter(film, 1.5))) * 6, 0, 1) ** 1.6
+        foam = np.clip(lace * (0.75 - 0.5 * q) + front * (0.55 - 0.4 * q), 0, 1)
+        lit, spec = relief(gaussian_filter(film * 5 + foam * 1.2, 1.0), 0.7)
+        d = big.draw(0.022) * 0.75 + small.draw(0.012) * 0.8
+        a = np.clip(film * 0.46 + foam * 0.45 + d * 0.8, 0, 0.92)
+        rgb = film[..., None] * (np.array([0.002, 0.07, 0.17]) + (lit**2 * 0.5)[..., None] * np.array([0.02, 0.34, 0.62])) + (foam * (0.35 + 0.9 * lit))[..., None] * np.array([0.75, 1.15, 1.2]) + (spec * film * 0.5)[..., None] + d[..., None] * np.array([0.9, 1.6, 1.8])
+        fade = step(1.0, 0.70, q)
+        out.append((rgb * fade, a * fade))
+    pack("water", out)
+
+
+def petal():
+    """벚꽃·꽃밭: 바람에 밀려 도는 꽃잎. 그림자가 판에서 떨어졌다 붙어 높이가 읽힌다"""
+    rng = np.random.default_rng(8)
+    src = Image.open(os.path.join(OUT, "../fx-bits/petal.webp")).convert("RGBA")
+    c = 96
+    poses = [src.crop((x, y, x + c, y + c)) for y in range(0, src.height, c) for x in range(0, src.width, c)]
+    n = 34
+    a, far = np.arange(n) * 2.39996 + rng.normal(size=n) * 0.2, rng.uniform(0.34, 0.86, n)
+    size, turn, start, lift, first = rng.uniform(0.075, 0.135, n), rng.uniform(-260, 260, n), rng.uniform(0, 360, n), rng.uniform(0.05, 0.15, n), rng.integers(0, len(poses), n)
+    near = rng.uniform(0.04, 0.24, n)
+    out = []
+    for f in range(FR):
+        t = f / FR
+        col, al, sh = np.zeros((N, N, 3), np.float32), np.zeros((N, N), np.float32), np.zeros((N, N), np.float32)
+        e = 1 - np.exp(-4.2 * t)
+        for i in range(n):
+            z = lift[i] * np.sin(np.pi * min(1, t / 0.85)) ** 0.8
+            an = a[i] + 0.75 * e * (0.6 + far[i])  # 소용돌이를 그리며 흩어진다
+            d = near[i] + (far[i] - near[i]) * e
+            x, y = np.cos(an) * d, np.sin(an) * d
+            k = poses[first[i] // 12 * 12 + (first[i] + int(t * 9)) % 12]  # 앞뒤로 뒤집히며 돈다
+            s = int(size[i] * (1 + 2.2 * z) * N)
+            im = np.asarray(k.resize((s, s), Image.LANCZOS).rotate(start[i] + turn[i] * e, Image.BICUBIC), np.float32) / 255
+            for dx, dy, shadow in ((z * 0.7 + 0.012, z * 0.9 + 0.016, True), (0, 0, False)):
+                px, py = int((x + dx + 1) * N / 2) - s // 2, int((y + dy + 1) * N / 2) - s // 2
+                if px < 0 or py < 0 or px + s > N or py + s > N:
+                    continue
+                w = (slice(py, py + s), slice(px, px + s))
+                if shadow:
+                    sh[w] = np.maximum(sh[w], im[..., 3] * 0.34)
+                else:
+                    m = im[..., 3]
+                    col[w] = col[w] * (1 - m[..., None]) + im[..., :3] ** 2.2 * m[..., None]
+                    al[w] = al[w] * (1 - m) + m
+        sh = gaussian_filter(sh, 2.0)
+        fade = step(1.0, 0.70, t) * step(-0.02, 0.05, t)
+        # pack의 톤 곡선을 되돌려 꽃잎 색을 그대로 둔다
+        out.append((-np.log(1 - np.clip(col, 0, 0.97)) * fade, (al + sh * (1 - al)) * fade))
+    pack("petal", out)
+
+
+def bolt(rng, a, b, rough=0.16, depth=6):
+    """가운데를 반복해서 어긋나게 하는 번개 줄기"""
+    p = [np.array(a), np.array(b)]
+    for k in range(depth):
+        q = [p[0]]
+        for u, v in zip(p, p[1:]):
+            d = v - u
+            q += [(u + v) / 2 + np.array([-d[1], d[0]]) * rng.normal() * rough, v]
+        p = q
+    return np.array(p)
+
+
+def stroke(p, w0, w1):
+    im = np.zeros((N, N), np.float32)
+    q = np.concatenate([np.linspace(u, v, 5)[:-1] for u, v in zip(p, p[1:])])
+    for i, (x, y) in enumerate(q):
+        w = w0 + (w1 - w0) * i / len(q)
+        cx, cy = (x + 1) * N / 2, (y + 1) * N / 2
+        x0, y0 = int(cx) - 5, int(cy) - 5
+        if x0 < 0 or y0 < 0 or x0 + 11 > N or y0 + 11 > N:
+            continue
+        gx, gy = np.arange(x0, x0 + 11) - cx, np.arange(y0, y0 + 11) - cy
+        s = im[y0 : y0 + 11, x0 : x0 + 11]
+        np.maximum(s, np.exp(-(gx[None] ** 2 + gy[:, None] ** 2) / (w * 1.5) ** 2) * min(1, w), out=s)
+    return im
+
+
+def volt():
+    """번개: 판을 따라 뻗은 전류가 자리를 옮겨 가며 잦아들고, 지나간 길은 잠깐 보랏빛으로 남는다"""
+    rng = np.random.default_rng(17)
+    sp = Specks(rng, 60, (1.2, 4.2), (0.3, 0.8), (0.6, 1.1))
+    trail, out, arcs = np.zeros((N, N), np.float32), [], []
+    zero = np.zeros((2, N, N), np.float32)
+    for f in range(FR):
+        t = f / FR
+        for i in range(7 if f == 0 else (2 if f % 3 == 0 and t < 0.55 else 0)):
+            an = i * 0.8976 + rng.normal() * 0.2 if f == 0 else rng.uniform(0, 6.28)
+            L = rng.uniform(0.55, 0.86) * (1 - 0.35 * t)
+            p = bolt(rng, (np.cos(an) * 0.12, np.sin(an) * 0.12), (np.cos(an) * L, np.sin(an) * L))
+            im = stroke(p, 1.5, 0.45)
+            for _ in range(4):
+                j = rng.integers(10, 48)
+                b = an + rng.choice([-1, 1]) * rng.uniform(0.5, 1.0)
+                l = rng.uniform(0.12, 0.30)
+                im = np.maximum(im, stroke(bolt(rng, p[j], p[j] + l * np.array([np.cos(b), np.sin(b)]), depth=4), 0.75, 0.3))
+            arcs.append([im, 1.0])
+        hot = np.zeros_like(X)
+        for q in arcs:
+            hot = np.maximum(hot, q[0] * q[1])
+            q[1] *= 0.70  # 깜빡이지 않고 식는다
+        arcs = [q for q in arcs if q[1] > 0.03]
+        trail = np.maximum(trail * 0.90, hot)
+        for _ in range(SUB):
+            sp.move(zero, 1 / 30 / SUB, 3.0, 1.2)
+        wide = gaussian_filter(hot, 5) * 2.2 + gaussian_filter(hot, 16) * 2.6
+        rgb = hot[..., None] * np.array([3.4, 4.0, 5.0]) + trail[..., None] * np.array([0.42, 0.20, 1.25]) + wide[..., None] * np.array([0.22, 0.36, 1.35]) + sp.draw(0.014)[..., None] * np.array([2.2, 2.8, 4.2])
+        fade = step(1.0, 0.7, t)
+        out.append((rgb * fade, np.clip(hot * 0.9 + trail * 0.35 + wide * 0.18, 0, 0.9) * fade))
+    pack("volt", out)
+
+
+ALL = dict(fire=fire, frost=frost, light=light, nova=nova, water=water, petal=petal, volt=volt)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
 
