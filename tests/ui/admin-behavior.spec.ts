@@ -19,7 +19,7 @@ test("collection off: an explanation and no numbers", async ({ page }) => {
   await expect(page.getByText("방문(기기·날짜)")).toHaveCount(0);
 });
 
-test("collected: sample caveat, member/guest filter and the tabs", async ({ page }) => {
+test("collected: sample caveat, member/guest filter and the continuous sections", async ({ page }) => {
   await mockAdmin(page, { "/api/admin/stats/play": OK });
   await startAdmin(page, "이용 행동", "이용 행동");
   await expect(page.getByText("동의한 기기만 센 표본이에요")).toBeVisible();
@@ -27,22 +27,24 @@ test("collected: sample caveat, member/guest filter and the tabs", async ({ page
   await page.getByRole("radio", { name: "로그인", exact: true }).click();
   await expect(page.locator(".ui-stat", { hasText: "방문(기기·날짜)" })).toContainText("3");
   await page.getByRole("radio", { name: "전체", exact: true }).click();
-  await page.getByRole("tab", { name: "화면·이동" }).click();
-  await expect(page.getByText("home → play").first()).toBeVisible();
-  await page.getByRole("tab", { name: "게임 이용" }).click();
+  // all five groups are on one page; the bar only jumps. Screen names are Korean and the flow diagram is drawn.
+  await expect(page.getByRole("heading", { name: "튜토리얼·기능" })).toHaveCount(1);
+  await page.getByRole("button", { name: "화면·이동" }).click();
+  await expect(page.locator(".ui-barlist").getByText("홈 → 경기").first()).toBeVisible();
+  await expect(page.locator("svg.adm-flow")).toHaveCount(1);
+  await expect(page.getByText("home → play")).toHaveCount(0);
+  await page.getByRole("button", { name: "게임 이용" }).click();
   await expect(page.getByText("완료율 60.0%").first()).toBeVisible();
-  await page.getByRole("tab", { name: "튜토리얼·기능" }).click();
   await expect(page.getByText("완료율 25.0%").first()).toBeVisible();
-  await page.getByRole("tab", { name: "유입·전환" }).click();
   await expect(page.getByText("35.0%").first()).toBeVisible();
 });
 
-test("phone width: no horizontal overflow on any tab", async ({ page }) => {
+test("phone width: no horizontal overflow on any section", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await mockAdmin(page, { "/api/admin/stats/play": OK });
   await startAdmin(page, "이용 행동", "이용 행동");
   for (const name of ["방문·재방문", "화면·이동", "게임 이용", "튜토리얼·기능", "유입·전환"]) {
-    await page.getByRole("tab", { name }).click();
+    await page.getByRole("button", { name }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   }
 });
