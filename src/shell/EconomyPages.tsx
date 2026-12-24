@@ -32,6 +32,7 @@ import { Tooltip } from "../ui/Tooltip";
 import { motionLevel, useSettings } from "../settings";
 import { useNickname } from "../identity/display-name";
 import { nextDieOf } from "../dice3d/next/rollout";
+import { bubbleOf } from "../play/next-looks";
 import { DiceFace, ItemStage, ItemThumb, LevelTabs, categoryLabel, tierLabel } from "./ItemViews";
 import { PromoCarousel } from "./shop/PromoCarousel";
 import { EDITOR_PICKS, EMPTY_QUERY, PRICE_BANDS, SORTS, filterItems, isFiltered, matchesText, newRail, promoSlides, sortItems, themeProgress, type OwnFilter, type PriceFilter, type ShopQuery } from "./shop/curation";
@@ -1195,6 +1196,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   const synergy = draft ? synergyOf(draft.dice, draft.board) : null;
   const diceItem = draft ? itemById(draft.dice) : null;
   const boardItem = draft ? itemById(draft.board) : null;
+  const bubble = bubbleOf(draft ? lookAt(itemById(draft.bubble), shownLevel(itemById(draft.bubble)!)).css ?? "" : "");
   return (
     <section className="inventory-page" role="tabpanel" aria-label={tr("인벤토리")}>
       <Gate server={server} go={go}>
@@ -1218,7 +1220,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                   })()}
                   <div className="loadout-card">
                     <PlayerTag name={name} look={publicLook(draft, owned)} me />
-                    <span className={"feed-msg chat sample " + (lookAt(itemById(draft.bubble), shownLevel(itemById(draft.bubble)!)).css ?? "")}><b className="feed-from">{name}</b> {tr("좋은 경기 해요!")}</span>
+                    <span className={"feed-msg chat sample " + bubble.className} style={bubble.style}><b className="feed-from">{name}</b> {tr("좋은 경기 해요!")}</span>
                     <span className="loadout-emotes">{draft.emotes.map((id) => <span key={id} className="loadout-emote"><EmoteFace id={id} text={itemById(id)?.look.text ?? ""} /></span>)}</span>
                   </div>
                   <button type="button" className="secondary loadout-roll" onClick={() => setCombo(true)}><Dices size={15} aria-hidden="true" /> {tr("이 조합으로 굴려 보기")}</button>

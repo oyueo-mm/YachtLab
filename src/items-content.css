@@ -772,7 +772,7 @@
 .items-hub .item-card .item-thumb .emote-glyph.still { animation-play-state: running; }
 .feed-msg.sample {
   max-width: 100%;
-  animation: none;
+  animation: none !important; /* a sample stays: with reduced motion the chat's own fade-out (items.css) emptied it after 4 s */
   white-space: normal;
   height: auto;
   min-height: 34px;
