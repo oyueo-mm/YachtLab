@@ -7,7 +7,9 @@
   "status": "in_progress",
   "thread": "자동 시험과 배포 시간 줄이기",
   "branch": "claude/project-thread-hf8fc9",
-  "prs": [],
+  "prs": [
+    886
+  ],
   "head": null,
   "last_success_step": "screen 레인·병합 후 전체 시험·병합 도구·규칙 문서 구현, Vitest(ci·harness) 통과",
   "tests": [
@@ -32,7 +34,7 @@
       "why": "애매하면 기존 경로로 떨어지게 한다"
     }
   ],
-  "updated_at": "2026-12-24T11:56:00Z",
+  "updated_at": "2026-12-24T12:14:00Z",
   "next_steps": [
     "PR CI·독립 검증·병합",
     "strict 해제",
