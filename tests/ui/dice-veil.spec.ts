@@ -52,7 +52,7 @@ test("AI가 먼저인 경기: 3D 코드와 그림이 모두 늦어도 주사위�
     while (performance.now() - t0 < 25_000) {
       const veil = document.querySelector<HTMLCanvasElement>("canvas.dice-table-canvas")?.dataset.veil === "1";
       veiled ||= veil;
-      if (/굴렸습니다/.test(document.body.innerText)) return { veiled, rolledUnseen: veil };
+      if (/굴렸습니다/.test(document.body.textContent ?? "")) return { veiled, rolledUnseen: veil };
       await new Promise((done) => setTimeout(done, 30));
     }
     return { veiled, rolledUnseen: null };
