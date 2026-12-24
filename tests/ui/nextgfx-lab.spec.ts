@@ -122,7 +122,7 @@ test("생물 3차 시안은 자연 보드 5종에서 오류 없이 살아 움직
 });
 
 const WORLDS = ["심해", "숲", "초원", "꽃밭", "바다", "화산", "얼음", "사막", "벚꽃길", "오로라", "우주", "수묵 산수", "황금 보물창고", "디저트 카페 식탁보", "크리스마스", "폭풍", "초록 펠트", "파랑 펠트", "보라 펠트", "빨강 펠트", "모래 펠트", "네이비 벨벳", "오크 나무", "월넛 나무", "갈색 가죽", "검정 가죽", "대리석", "황금", "실버 플레이트", "브론즈 플레이트", "해도", "네온", "네온 시티", "아케이드", "가산수 정원"];
-for (const [k, boards] of parts(WORLDS, 18).entries()) test(`게임의 3D 배경과 후보 2종은 가벼운 방식에서 오류가 없다 (${k + 1}, ${boards[0]}부터)`, async ({ page }, info) => {
+for (const [k, boards] of parts(WORLDS, 18).entries()) test(`게임의 3D 배경과 후보 7종은 가벼운 방식에서 오류가 없다 (${k + 1}, ${boards[0]}부터)`, async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "viewport-independent");
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
@@ -135,7 +135,7 @@ for (const [k, boards] of parts(WORLDS, 18).entries()) test(`게임의 3D 배경
   await tap(lab.getByRole("button", { name: "Lv.3", exact: true }));
   for (const board of boards) {
     await tap(lab.getByRole("button", { name: board, exact: true }));
-    if (["네온 시티", "브론즈 플레이트"].includes(board)) await tap(page.getByTestId("ngx-world-new"));
+    if (["네온 시티", "브론즈 플레이트", "우주", "오로라", "아케이드", "화산", "황금"].includes(board)) await tap(page.getByTestId("ngx-world-new"));
     else await expect(page.getByTestId("ngx-world")).toHaveCount(0); // the board in use is the 3D place itself
     await expect(page.getByTestId("ngx-world-stats")).toContainText("가벼움", { timeout: 60000 });
     await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });

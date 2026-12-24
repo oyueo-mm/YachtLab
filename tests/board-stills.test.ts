@@ -11,7 +11,7 @@ describe("board stills", () => {
     expect(NEXT_BOARD_SCENES.length).toBeGreaterThan(30);
   });
   it("the key names the board, the level and the size, so a changed size or revision finds no old file", () => {
-    expect(boardStillKey("board.ocean")).toBe(`board:board.ocean:lv1:${BOARD_STILL_W}x${BOARD_STILL_H}:r3`);
+    expect(boardStillKey("board.ocean")).toBe(`board:board.ocean:lv1:${BOARD_STILL_W}x${BOARD_STILL_H}:r4`);
     expect(hasBoardStill("board.ocean")).toBe(true);
     expect(hasBoardStill("board.felt_default")).toBe(false);
     expect(hasBoardStill(null)).toBe(false);

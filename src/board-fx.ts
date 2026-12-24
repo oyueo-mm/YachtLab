@@ -139,7 +139,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.space": {
-    lv2: tr("성운이 천천히 일렁이고 별이 흘러가요"), lv3: tr("부딪힌 자리에서 별가루가 빛의 고리로 번져요"),
+    lv2: tr("행성이 궤도를 돌고 별이 반짝이며 가끔 유성이 지나가요"), lv3: tr("부딪힌 자리가 중력원이 되어 별빛이 휘고, 한 번에 던진 점들이 별자리로 이어져요"),
     // the scene (board-art/space.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "orbit" },
@@ -157,7 +157,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.aurora": {
-    lv2: tr("오로라가 천천히 흔들리며 얼음과 눈밭을 물들여요"), lv3: tr("부딪힌 자리에 서리 결정이 번져요"),
+    lv2: tr("빛 커튼이 유체처럼 일렁이고 얼음 위에 반사돼요"), lv3: tr("부딪힌 자리로 빛 커튼이 휘어 당겨지고 무지갯빛 고리가 퍼져요. 큰 족보는 하늘 전체의 색이 바뀌어요"),
     // the scene (board-art/aurora.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "shimmer" },
@@ -166,7 +166,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.gold_table": {
-    lv2: tr("반사광이 금속 위를 지나가고 세공 문양이 반짝여요"), lv3: tr("부딪힌 자리에서 금빛 잔물결이 퍼져요"),
+    lv2: tr("반사광이 금속 위를 지나가고 세공 문양이 반짝여요"), lv3: tr("부딪힌 자리가 눌렸다 올라오고, 족보를 만들면 문양이 열리며 금빛이 퍼져요"),
     // the scene (board-art/gold.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "gild" },
@@ -246,7 +246,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.volcano": {
-    lv2: tr("용암이 바위 사이를 흐르고 불티가 떠올라요"), lv3: tr("부딪힌 자리에 금이 가며 뜨거운 용암이 드러나요"),
+    lv2: tr("균열 속 용암과 아래쪽 용암 강의 지각 조각이 흐름을 타고 흘러요"), lv3: tr("부딪힌 자리에 분화구가 열려 용암 폭탄이 튀고, 강이 솟구쳐 지각이 깨져요"),
     react: {
       land: { sound: "fire" },
       hold: { burst: [e("ember", ["#ffb067"], 2, { speed: [15, 30], glow: true })] },
