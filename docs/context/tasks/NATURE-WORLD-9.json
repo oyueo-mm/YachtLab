@@ -8,7 +8,7 @@
   "thread": "보드판 생물 품질 올리기",
   "branch": "claude/project-thread-7nn5gy",
   "prs": [],
-  "head": "",
+  "head": null,
   "last_success_step": "단위 시험 전체 통과",
   "tests": [
     {
@@ -53,11 +53,13 @@
       "status": "pending"
     },
     "merge": {
-      "state": "none"
+      "state": "waiting",
+      "blocked_by": "CI와 독립 검증 대기"
     },
     "deploy": {
       "path": "pages",
-      "state": "none"
+      "state": "pending",
+      "blocked_by": "병합 전"
     },
     "integration": {
       "bundled": false
