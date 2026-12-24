@@ -1,0 +1,37 @@
+name: Runner benchmark (temporary)
+# Temporary: compares free x64 and arm64 runners on this project's own workload. This branch is never merged.
+on:
+  push:
+    branches: ['claude/runner-bench']
+permissions:
+  contents: read
+concurrency: runner-bench
+jobs:
+  bench:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        rep: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --no-audit --no-fund
+      - run: |
+          node -e 'const z=require("zlib"),f=require("fs");const m=require("./src/dp-manifest.json");f.writeFileSync("dp.f64",z.gunzipSync(f.readFileSync("public/ai/"+m.asset)))'
+          lscpu | grep -E '^(Model name|CPU\(s\)|Vendor)'
+          # Family 9099 is the registered smoke/debug family. Four shards at once, like four cores of real work.
+          for m in "v5-B3 v2" "v3 v2"; do
+            set -- $m
+            for s in 0 1 2 3; do npx tsx scripts/research-v5/bench.ts --a $1 --b $2 --family 9099 --shard $s --pairs 500 --out out 2>/dev/null | sed 's/^V5_SHARD/BENCH/' & done; wait
+          done
+      - name: Digest of every game score
+        run: node -e 'const z=require("zlib"),f=require("fs"),c=require("crypto");for(const x of f.readdirSync("out").sort())console.log("DIGEST",x,c.createHash("sha256").update(JSON.stringify(JSON.parse(z.gunzipSync(f.readFileSync("out/"+x))).raw)).digest("hex").slice(0,16))'
+      - name: Build
+        run: s=$(date +%s); npm run build >/dev/null 2>&1; echo "BENCH build exit $? $(( $(date +%s)-s ))s"
+      - name: Unit tests
+        run: s=$(date +%s); npm test > t.log 2>&1; echo "BENCH vitest exit $? $(( $(date +%s)-s ))s"; tail -12 t.log
