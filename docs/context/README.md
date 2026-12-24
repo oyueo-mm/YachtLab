@@ -76,6 +76,7 @@
 > **AI 승률 연구(Win DP v7, 상대 반응 정지가치)** → [V7-APEX-RESEARCH](./V7-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V7-1). v7-I1RO vs v6-P: 9531 50.091%(Holm 미달)·재현 9541 50.136%(유의).
 > **다인전(3·4인) AI 연구** → [AI-MULTI-1](./AI-MULTI-1.md) (연구 브랜치, 제품 AI 불변, D-570~573).
 > **AI 감정 표현(AI-SOCIAL-1·AI-PERSONALITY-1)** → [AI-SOCIAL-1](./AI-SOCIAL-1.md) (규칙 기반 프로토타입, 기본 꺼짐, D-815~817).
+> **외부 승률 최대화 AI와의 직접 대결(2026-12-24)** → [EXTERNAL-WIN-AI-2026-12](./EXTERNAL-WIN-AI-2026-12.md). v5-R·v6-P·v7-I1RO가 `Gemini-25/yacht`와 각 10,000판에서 사실상 동급(50.16·50.01·49.96%), v4-D는 미완료.
 > **AI 연구 현황(2026-11-26): 잠정 종료** — 매우 어려움 v4-D 유지, v5-R·I2RO1 교체 보류(D-V7-6). 최종 후보 I2RO1은 v4-D 대비 확증(50.55%), v5-R과는 대국상 동등. → [V7-APEX-RESEARCH](./V7-APEX-RESEARCH.md) §9–11, [V7-PRODUCT-HANDOFF](./V7-PRODUCT-HANDOFF.md).
 > **AI 제품 통합(v5-R·WASM 은행·분석 API v6)** → [V6-INTEGRATION-HANDOFF](./V6-INTEGRATION-HANDOFF.md).
 >
