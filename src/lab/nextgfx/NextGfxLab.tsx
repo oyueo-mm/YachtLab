@@ -6,7 +6,9 @@ import { emitFx } from "../../fx-bus";
 import { NextGfx, QUALITY, type Level, type QualityName, type Snapshot } from "../../play/nextgfx/core";
 import { probeCaps } from "../../play/nextgfx/gl";
 import { loadArt } from "../../play/nextgfx/art";
-import { NEXT_BOARDS as NEXT_SCENES, LAB_COMPARE_BOARDS } from "../../play/nextgfx/scenes";
+import { NEXT_BOARDS as NEXT_SCENES } from "../../play/nextgfx/scenes";
+import { LAB_COMPARE_BOARDS, PRIOR_BOARDS } from "../../play/nextgfx/scenes/prior";
+import { WORLD_BOARDS } from "../../play/nextgfx/scenes/world3d";
 import { LAB_PROPOSAL_BOARDS, LAB_PROTOTYPE_BOARDS, LAB_WORLD_BOARDS } from "../../play/nextgfx/scenes/lab-prototypes";
 import { BOARD_TEXT, WORLD_TEXT, MOMENT_VARIANT_TEXT, QUALITY_LABEL } from "./labtext";
 import { AFFINITY_LABEL, AFFINITY_NOTE, CELESTIAL_TEXT, CELESTIAL_VARIANT_TEXT } from "./celestial-text";
@@ -21,10 +23,18 @@ import { paintStats, registerLiveCreatures } from "../../play/nextgfx/creatures/
 import { worldStats } from "../../play/nextgfx/scenes/world3d/scene";
 import { LiveLayer } from "../../play/nextgfx/creatures/live/layer";
 
-const SCENES = [...NEXT_SCENES, ...LAB_COMPARE_BOARDS, ...LAB_PROTOTYPE_BOARDS, ...LAB_PROPOSAL_BOARDS, ...CELESTIAL_PACK_BOARDS];
-const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...(BOARD_TEXT[b.id] ?? CELESTIAL_TEXT[b.id]) }));
+const SCENES = [...NEXT_SCENES, ...PRIOR_BOARDS, ...LAB_COMPARE_BOARDS, ...LAB_PROTOTYPE_BOARDS, ...LAB_PROPOSAL_BOARDS, ...CELESTIAL_PACK_BOARDS];
+// the boards of the game that are real-time 3D places (D-1734); the scene each one replaced is its ".v2"
+const PLACES = new Set(WORLD_BOARDS.map((b) => b.id));
+const textOf = (id: string) => {
+  const was = id.endsWith(".v2") ? BOARD_TEXT[id.slice(0, -3)] : undefined;
+  if (was) return { ...was, name: `${was.name} (이전 그림)` };
+  const now = BOARD_TEXT[id] ?? CELESTIAL_TEXT[id];
+  return PLACES.has(id) ? { ...now, note: WORLD_TEXT[id] } : now;
+};
+const NEXT_BOARDS = SCENES.map((b) => ({ ...b, ...textOf(b.id) }));
 // the heaven and hell boards (product and first-pass drafts) get the lab dice chips, the collection chips and the Canvas2D twin
-// NATURE-WORLD-1: the real-time 3D twin of a nature board, by the id of the board in use
+// NATURE-WORLD-1: the real-time 3D candidate of a board, by the id of the board in use
 const WORLDS = new Map(LAB_WORLD_BOARDS.map((b) => [b.id.replace(/\.r3$/, ""), b]));
 // a draft ("board.heaven.r4", "board.neon.v1") is compared with the board in use that it was drawn for
 const inUse = (id: string) => { const base = id.replace(/(\.r\d+|[._]v\d+)$/, ""); return base === id ? undefined : NEXT_SCENES.find((b) => b.id === base); };
@@ -118,12 +128,12 @@ function NextGfxStage({ first }: { first?: BoardGroup }) {
   const [view, setView] = useState<View>(base ? "new" : "now");
   const compared = !!(twin || base);
   // the real-time 3D candidate is on the stage (alone or beside the board in use)
-  const world = !!twin && view !== "now";
+  const candidate3d = !!twin && view !== "now", world = candidate3d || PLACES.has(boardId);
   const board = useMemo(() => {
     const b = NEXT_BOARDS.find((x) => x.id === boardId) ?? NEXT_BOARDS[0];
-    if (world && twin) return { ...b, factory: twin.factory, note: WORLD_TEXT[boardId] };
+    if (candidate3d && twin) return { ...b, factory: twin.factory, note: WORLD_TEXT[boardId] };
     return base && view === "now" ? { ...b, factory: base.factory } : b;
-  }, [boardId, world, twin, base, view]);
+  }, [boardId, candidate3d, twin, base, view]);
   const pickBoard = (id: string) => {
     if (inUse(id)) setView((v) => (v === "now" ? "new" : v));
     else if (base) setView("now");
@@ -222,7 +232,7 @@ function NextGfxStage({ first }: { first?: BoardGroup }) {
     const host = wrap.current?.querySelector<HTMLElement>("section.fx-preview");
     if (!host || !wantFallback) return;
     return attachToTray(host, (tray) => {
-      const layer = mountCelestialFallback(tray, boardId, levelRef.current, variantRef.current);
+      const layer = mountCelestialFallback(tray, boardId, levelRef.current, variantRef.current, boardId === "board.heaven" || boardId === "board.hell");   // the boards in use: only what the game draws over their still
       fallback.current = layer;
       let dead = false;
       let seq = 0;
@@ -230,7 +240,7 @@ function NextGfxStage({ first }: { first?: BoardGroup }) {
       const run = (tries: number) => {
         const mine = seq, r = tray.getBoundingClientRect();
         // wait for a laid-out tray: a capture at the wrong aspect would be a different picture
-        if (r.width < 120 || r.height < 60) { if (tries < 20) timer = window.setTimeout(() => run(tries + 1), 100); return; }
+        if (r.width < 120 || r.height < 40) { if (tries < 20) timer = window.setTimeout(() => run(tries + 1), 100); return; }
         void captureStill(board.factory, r.width, r.height, Math.min(window.devicePixelRatio || 1, 2) * 0.9).then((c) => { if (!dead && mine === seq && c) layer?.setStill(c); });
       };
       recapture.current = () => {
@@ -286,7 +296,7 @@ function NextGfxStage({ first }: { first?: BoardGroup }) {
   const searching = query.trim() !== "";
   const shown = (b: (typeof NEXT_BOARDS)[number]) => (searching ? matchesQuery(b.name, query) : boardGroup(b.id) === group);
   const candidate = boardGroup(boardId) === "past" ? "지난 시안" : "새 후보";
-  const hasVariants = !!(twin || proto || (variantIds && variantText));
+  const hasVariants = !!(world || twin || proto || (variantIds && variantText));
 
   return (
     <section className="ngx-lab" aria-labelledby="ngx-title" data-testid="ngx-lab">
@@ -347,7 +357,7 @@ function NextGfxStage({ first }: { first?: BoardGroup }) {
 
       <Fold title="시안·연출" hint="3D 방식, 큰 순간, 주사위 조합, 생물" defaultOpen={hasVariants} testid="ngx-fold-variants">
         <div className="ngx-controls">
-          {twin && world && (
+          {world && (
             <>
               <div className="row chips" role="group" aria-label="그리기 방식">
                 {(Object.keys(TIER_LABEL) as (keyof typeof TIER_LABEL)[]).map((k) => <button key={k} type="button" aria-pressed={tier === k} data-testid={`ngx-tier-${k || "auto"}`} onClick={() => { worldStats.force = k; setTier(k); }}>{TIER_LABEL[k]}</button>)}
@@ -357,9 +367,11 @@ function NextGfxStage({ first }: { first?: BoardGroup }) {
               </div>
             </>
           )}
-          <div className="row chips" role="group" aria-label="생물 시안">
-            {([1, 2, 3] as const).map((v) => <button key={v} type="button" aria-pressed={cv === v} onClick={() => setCv(v)}>생물 {v}차 시안</button>)}
-          </div>
+          {!world && (
+            <div className="row chips" role="group" aria-label="생물 시안">
+              {([1, 2, 3] as const).map((v) => <button key={v} type="button" aria-pressed={cv === v} onClick={() => setCv(v)}>생물 {v}차 시안</button>)}
+            </div>
+          )}
         </div>
       {proto && (
         <div className="ngx-variants" data-testid="ngx-affinity">
@@ -373,15 +385,15 @@ function NextGfxStage({ first }: { first?: BoardGroup }) {
           <span className="ngx-hint">{AFFINITY_NOTE[boardId]?.[aff] || "주사위 컬렉션이 정해지기 전이라, 어떤 주사위가 놓였다고 보고 보드판이 어떻게 달라지는지만 보여 줘요(Lv.3)"}</span>
         </div>
       )}
-      {variantIds && variantText && (
+      {(proto || (variantIds && variantText)) && (
         <div className="ngx-variants" data-testid="ngx-variants">
-          <div className="row chips" role="group" aria-label="큰 순간 시안">
+          {variantIds && variantText && <div className="row chips" role="group" aria-label="큰 순간 시안">
             {variantIds.map((id) => <button key={id} type="button" aria-pressed={variant === id} data-testid={`ngx-variant-${id}`} onClick={() => setVariant(id)}>{variantText[id].name}</button>)}
-          </div>
+          </div>}
           <div className="row chips" role="group" aria-label="큰 순간 재생(Lv.3에서 보여요)">
             {([["small", "스몰 스트레이트"], ["straight", "라지 스트레이트"], ["full", "풀 하우스"], ["bonus", "보너스"], ["yacht", "요트"], ["win", "승리"]] as const).map(([k, label]) => <button key={k} type="button" data-testid={`ngx-moment-${k}`} onClick={() => { unlockAudio(); setLevel(3); emitFx({ type: k, strength: 1 }); }}>{label}</button>)}
           </div>
-          <span className="ngx-hint">{variantText[variant]?.note}</span>
+          {variantText?.[variant] && <span className="ngx-hint">{variantText[variant].note}</span>}
         </div>
       )}
       </Fold>
@@ -406,7 +418,7 @@ function NextGfxStage({ first }: { first?: BoardGroup }) {
           <dt>GPU 시간</dt><dd>{snap && nextOn ? (snap.gpuMs ? `평균 ${ms(snap.gpuMs.mean)}ms · p95 ${ms(snap.gpuMs.p95)}ms` : snap.gpuTimer ? "측정 중…" : "이 브라우저는 GPU 타이머를 주지 않아요") : "–"}</dd>
           <dt>그리기 해상도</dt><dd>{snap && nextOn ? `${snap.buffer} (해상도 ×${scale}, 품질 ${QUALITY_LABEL[quality]})` : "–"}</dd>
           <dt>생물 그림(이 탭)</dt><dd data-testid="ngx-paint">{paintStats.sheets ? `${paintStats.sheets}장 · 합계 ${paintStats.ms.toFixed(0)}ms · ${(paintStats.pixels * 4 / 1048576).toFixed(1)}MB(그림 원본)` : "–"}</dd>
-          {world && twin && nextOn && <><dt>3D 배경</dt><dd data-testid="ngx-world-stats">{`${worldStats.light ? "가벼움" : "고품질"} · 식물 ${worldStats.plants}그루 · 삼각형 ${Math.round(worldStats.tris / 1000)}천 개 · 준비 ${worldStats.buildMs.toFixed(0)}ms · 모양 데이터 ${(worldStats.bytes / 1048576).toFixed(1)}MB`}</dd></>}
+          {world && nextOn && <><dt>3D 배경</dt><dd data-testid="ngx-world-stats">{`${worldStats.light ? "가벼움" : "고품질"} · 식물 ${worldStats.plants}그루 · 삼각형 ${Math.round(worldStats.tris / 1000)}천 개 · 준비 ${worldStats.buildMs.toFixed(0)}ms · 모양 데이터 ${(worldStats.bytes / 1048576).toFixed(1)}MB`}</dd></>}
           <dt>그래픽 장치</dt><dd data-testid="ngx-renderer">{caps.renderer || "알 수 없음"}{caps.software ? " — 소프트웨어 렌더링: 수치가 실제 GPU를 대표하지 않아요" : ""}</dd>
         </dl>
         <div className="row">

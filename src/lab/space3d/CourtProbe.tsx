@@ -13,7 +13,7 @@ type Report = { when: string; renderer: string; software: boolean; dpr: number; 
 const PLAN: [Theme, Side, Draw?][] = [["heaven", "live"], ["heaven", "candidate"], ["hell", "live"], ["hell", "candidate"], ["deep_sea", "live"], ["deep_sea", "candidate", "full"], ["deep_sea", "candidate", "light"], ["aurora", "live"], ["aurora", "candidate", "full"], ["flower_field", "live"], ["flower_field", "candidate", "full"]];
 /** Seconds on each board: heaven and hell long enough to feel the heat, the others short. */
 const LONG = 24, SHORT = 13, isCourt = (t: Theme) => t === "heaven" || t === "hell";
-const NAME: Record<Theme, string> = { heaven: "천국", hell: "지옥", deep_sea: "심해", aurora: "오로라", flower_field: "꽃밭" }, SIDE: Record<Side, string> = { live: "현재", candidate: "새 보드", temple: "" };
+const NAME: Record<Theme, string> = { heaven: "천국", hell: "지옥", deep_sea: "심해", aurora: "오로라", flower_field: "꽃밭" };
 const read = (): Report | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? "null") as Report | null; } catch { return null; } };
 const at = (xs: number[], q: number) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : 0; };
 const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
@@ -24,7 +24,8 @@ const LINES: [string, (r: Row) => string][] = [
   ["GPU", (r) => ms(r.gpu)], ["화면이 뜰 때까지", (r) => `${Math.round(r.load)}ms`], ["품질", (r) => (r.light !== undefined ? (r.light ? "가벼움" : "고품질") : r.step === null ? "" : STEP[r.step])],
 ];
 
-const label = (r: { theme: Theme; side: Side; draw?: Draw }) => `${NAME[r.theme]} ${SIDE[r.side]}${r.draw === "light" ? " (가벼움)" : ""}`;
+/** Every board measured here is in the game (D-1694, D-1734); beside it stands the board it replaced. */
+const label = (r: { theme: Theme; side: Side; draw?: Draw }) => `${NAME[r.theme]} ${r.side === "live" ? "이전" : "현재"}${r.draw === "light" ? " (가벼움)" : ""}`;
 
 export default function CourtProbe({ stage, onStart, show }: { stage: RefObject<ProbeStage | null>; onStart: () => void; show: (t: Theme, s: Side, d: Draw) => void }) {
   const [busy, setBusy] = useState(""), [rep, setRep] = useState<Report | null>(read), [copied, setCopied] = useState(false);

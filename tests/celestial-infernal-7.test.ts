@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { NEXT_BOARDS } from "../src/play/nextgfx/scenes";
-import { LAB_PROPOSAL_BOARDS } from "../src/play/nextgfx/scenes/lab-prototypes";
+import { LAB_PROTOTYPE_BOARDS, LAB_PROPOSAL_BOARDS } from "../src/play/nextgfx/scenes/lab-prototypes";
 import { NEXT_BOARD_ROLLOUT, NEXT_BOARD_SCENES } from "../src/play/next-board-rollout";
 import { AFFINITY_NOTE, CELESTIAL_TEXT } from "../src/lab/nextgfx/celestial-text";
 
@@ -48,9 +48,9 @@ describe("the redrawn boards are new pictures, not a regrade or an old variant",
       expect(code, f).not.toMatch(/celestial2\/(heaven2|hell2|layout2)|celestial3|celestial4|celestial\/layout|grade4/);
     }
   });
-  it("the product shaders are unchanged by them", () => {
-    for (const id of ["board.heaven", "board.hell"]) {
-      const fs = (NEXT_BOARDS.find((b) => b.id === id)!.factory() as unknown as { drawFs: string }).drawFs;
+  it("the second-pass shaders are unchanged by them", () => {
+    for (const id of ["board.heaven.v2", "board.hell.v2"]) { // the second pass, the product until D-1694
+      const fs = (LAB_PROTOTYPE_BOARDS.find((b) => b.id === id)!.factory() as unknown as { drawFs: string }).drawFs;
       expect(fs).toContain("V = step(.5, uVar);");
     }
   });
