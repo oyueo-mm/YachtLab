@@ -4,6 +4,7 @@ import { drawItems, DRAW_TIERS, duplicateCoins, type DrawTier } from "../../econ
 import type { ItemDef } from "../../economy/live/catalog";
 import { tierLabel } from "../../shell/ItemViews";
 import { CraneEngine, type CraneSkin, type Phase } from "./engine";
+import PerfProbe from "./PerfProbe";
 import { CraneAudio, SOUND_LIST, type SoundId } from "./audio";
 import * as D from "./dsp";
 import type { RevealState } from "./reveal";
@@ -12,6 +13,7 @@ import { Fold } from "../Fold";
 import "./crane.css";
 
 const TenPull = lazy(() => import("./TenPull"));
+let skinLoad: Promise<CraneSkin> | null = null;
 
 /**
  * GACHA-CRANE research stage (admin lab only). A claw machine that hands you a sealed capsule; you press the capsule, it opens, the item is there.
@@ -77,11 +79,14 @@ export default function CraneLab() {
   /** GRAPHICS-METHOD-1: the same machine in its current look or the candidate look (loaded only when chosen). */
   const [look, setLook] = useState<"current" | "next">("current");
   const [skin, setSkin] = useState<CraneSkin | null>(null);
+  // The candidate files (1.8 MB) are fetched and parsed in an idle moment once the machine is on, so choosing "새 후보" later does not wait for them.
   useEffect(() => {
-    if (look !== "next" || skin) return; let live = true;
-    import("../graphics/crane-skin").then((m) => m.loadCraneSkin()).then((s) => { if (live) setSkin(() => s); }, (e) => { if (live) { setLook("current"); fail(e); } });
+    if (skin || (look !== "next" && !on)) return; let live = true; let t = 0;
+    const go = () => { skinLoad ??= import("../graphics/crane-skin").then((m) => m.loadCraneSkin()); skinLoad.then((s) => { if (live) setSkin(() => s); }, (e) => { skinLoad = null; if (live && look === "next") { setLook("current"); fail(e); } }); };
+    if (look === "next") go(); else { const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (h: number) => void };
+      if (w.requestIdleCallback) { t = w.requestIdleCallback(go, { timeout: 4000 }); return () => { live = false; w.cancelIdleCallback?.(t); }; } t = window.setTimeout(go, 1500); return () => { live = false; window.clearTimeout(t); }; }
     return () => { live = false; };
-  }, [look, skin, fail]);
+  }, [look, skin, on, fail]);
   const useSkin = look === "next" ? skin : null; const waiting = look === "next" && !skin;
   const [volume, setVolume] = useState(1);
   const [descent, setDescent] = useState(1);
@@ -158,10 +163,11 @@ export default function CraneLab() {
             {!reveal && phase === "caught" && null}
           </div>
         ) : (
-          <Suspense fallback={null}><TenPull key={mode + quality + size + run} onFail={fail} variant={mode} low={quality === "low"} pixelCap={quality === "std" ? 1.25 : 2} reduced={reduced} audio={audioRef.current!} height={sz.h} tier={tier} /></Suspense>
+          <Suspense fallback={null}>{waiting ? null : <TenPull skin={useSkin ?? undefined} key={mode + quality + size + run + look} onFail={fail} variant={mode} low={quality === "low"} pixelCap={quality === "std" ? 1.25 : 2} reduced={reduced} audio={audioRef.current!} height={sz.h} tier={tier} />}</Suspense>
         )}
       </div>
       {audioNote && <p className="crane-audio-note" role="status" data-testid="crane-audio-note">소리를 켤 수 없어 무음으로 동작해요. 기계는 그대로 쓸 수 있어요. <code>{audioNote.slice(0, 300)}</code> <button type="button" onClick={() => { setAudioNote(null); audioRef.current?.unlock(); }}>소리 다시 시도</button></p>}
+      {mode === "single" && on && !err && <PerfProbe key={look + quality + run} eng={eng} look={look} quality={quality} loadMs={null} />}
       <p className="cosm-hint" role="note">조작 위치·속도·시간은 결과와 확률에 영향을 주지 않아요.</p>
 
       <div className="row">
