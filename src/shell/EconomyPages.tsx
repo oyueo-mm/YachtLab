@@ -66,6 +66,10 @@ export function useEconomy(server: string | null) {
   // starts; a reply is shown only if no later-started request has already been shown (1-D review M-1).
   const seq = useRef(0);
   const shown = useRef(0);
+  // The snapshot shown last, readable before React has re-rendered with it: a tap that lands between a reply
+  // and that render must build on the reply, not on the snapshot its handler was drawn with.
+  const newest = useRef<Snapshot | null>(null);
+  const latestSnap = useCallback(() => newest.current, []);
   const begin = useCallback(() => ++seq.current, []);
   // GUEST-I: whether this server keeps a guest wallet for a signed-out browser (features.guestWallet)
   const [guestOn, setGuestOn] = useState(() => walletReady(server) && !signedIn());
@@ -83,9 +87,12 @@ export function useEconomy(server: string | null) {
   const commit = useCallback((n: number, s: Snapshot) => {
     if (n < shown.current) return false;
     shown.current = n;
+    newest.current = s;
     setSnap(s);
     return true;
   }, []);
+  /** A snapshot another panel already got from the server (draws): the newest one from now on. */
+  const replace = useCallback((s: Snapshot) => void commit(begin(), s), [begin, commit]);
   const load = useCallback(async (clearError = true) => {
     if (!server || !walletReady(server)) return;
     const n = begin();
@@ -114,7 +121,7 @@ export function useEconomy(server: string | null) {
       setBusy(false);
     }
   };
-  return { snap, error, busy, act, load, setSnap, begin, commit };
+  return { snap, error, busy, act, load, latestSnap, replace, begin, commit };
 }
 
 export function Gate({ server, go, children }: { server: string | null; go: Go; children: React.ReactNode }) {
@@ -471,7 +478,7 @@ export function ItemsPage({ server, go, route }: { server: string | null; go: Go
     <Coach label={tr("인벤토리")} steps={INVENTORY_STEPS} open={route === "inventory" && inventoryTour.open} onClose={inventoryTour.close} />
     <ShopPage server={server} go={go} economyState={economyState} active={route === "shop"} intent={intent?.route === "shop" ? intent.value : null} clearIntent={clearIntent} onIntent={onIntent} />
     {route === "draw" && (server && signedIn()
-      ? <DrawPanel server={server} onWallet={economyState.setSnap} />
+      ? <DrawPanel server={server} onWallet={economyState.replace} />
       : <GuestDraw server={server} go={go} />)}
     <InventoryPage server={server} go={go} economyState={economyState} active={route === "inventory"} intent={intent?.route === "inventory" ? intent.value : null} clearIntent={clearIntent} onIntent={onIntent} />
   </section>;
@@ -981,7 +988,7 @@ type InvView = "all" | "equipped" | "unequipped" | "upgradable" | "favorite";
 const SLOT_LABEL: Record<(typeof SINGLE_SLOTS)[number], string> = live(() => ({ dice: tr("주사위"), board: tr("보드판"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임 효과"), fx: tr("특수 연출"), title: tr("칭호") }));
 
 function InventoryPage({ server, go, economyState, active, intent, clearIntent, onIntent }: EconomyProps) {
-  const { snap, error, busy, act, load, begin, commit } = economyState;
+  const { snap, error, busy, act, load, latestSnap, begin, commit } = economyState;
   const [changes, setChanges] = useState<Loadout | null>(null);
   const draft = changes ?? snap?.loadout ?? null;
   const [saved, setSaved] = useState("");
@@ -1016,7 +1023,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   const saver = saverRef.current;
   /** Apply one change to the newest draft and queue it for saving. */
   const change = (fn: (d: Loadout) => Loadout) => {
-    const d = latest.current ?? snap?.loadout;
+    const d = latest.current ?? latestSnap()?.loadout;
     if (!d || !snap) return;
     const next = fn(d);
     if (next === d) return;

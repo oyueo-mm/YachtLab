@@ -4,6 +4,7 @@ import { MAX_SPLATS, Splats, gridSize, runPass } from "../../kit";
 import { BigPulse } from "../big";
 import { CreatureLayer } from "../../creatures/layer";
 import { CREATURE_SETS } from "../../creatures/sets";
+import { LiveLayer } from "../../creatures/live/layer";
 import { LIGHT, TILT } from "../../creatures/live/shader";
 import { VERTEX_BYTES, type Rgb } from "./build";
 import type { Species } from "./plants";
@@ -53,7 +54,7 @@ export class WorldScene implements NextScene {
   private kicks = new Splats(); private holds = new Splats(); private all = new Splats();
   private big = new BigPulse(); private gust = { x: -1, k: 0 };
   private cr: CreatureLayer | null;
-  constructor(private world: World) { this.id = world.id; this.cr = world.creatures ? new CreatureLayer(CREATURE_SETS[world.creatures]) : null; }
+  constructor(private world: World) { this.id = world.id; this.cr = world.creatures ? new CreatureLayer(CREATURE_SETS[world.creatures], (seed) => new LiveLayer(seed)) : null; }
 
   init(rt: Rt) {
     const gl = rt.gl;
@@ -227,9 +228,9 @@ export class WorldScene implements NextScene {
   private wind(P: Prog, rt: Rt, k = 1) { return P.f("uSt", ST).f("uA", rt.A).f("uCt", CT).f("uT", rt.t).f("uWind", this.world.wind * k).f("uGx", this.gust.x).f("uGs", this.gust.k * k).tex("uLean", 2, this.lean.read.tex); }
 
   /** The whole place, plant by plant, into whatever is bound. `still` leaves the wind and the dice out. */
-  private place(rt: Rt, still: boolean, cloud: number) {
+  private place(rt: Rt, still: boolean, cloud: number, W = rt.w, H = rt.h) {
     const gl = rt.gl, w = this.world;
-    gl.viewport(0, 0, rt.w, rt.h);
+    gl.viewport(0, 0, W, H);
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
     this.lights(this.pp, rt, cloud, still);
     this.wind(this.pp, rt, still ? 0 : 1);
@@ -244,15 +245,17 @@ export class WorldScene implements NextScene {
   private unflat(gl: GL) { const f = this.flat; if (!f) return; gl.deleteTexture(f.pic); gl.deleteFramebuffer(f.picFbo); freeTarget(gl, f.reach); this.flat = null; }
   /** Draws the place once for the light tier. */
   private flatten(rt: Rt) {
-    const gl = rt.gl, pic = gl.createTexture()!, picFbo = gl.createFramebuffer()!, fbo = gl.createFramebuffer()!, col = gl.createRenderbuffer()!, dep = gl.createRenderbuffer()!, W = rt.w, H = rt.h;
+    const gl = rt.gl, pic = gl.createTexture()!, picFbo = gl.createFramebuffer()!, fbo = gl.createFramebuffer()!, col = gl.createRenderbuffer()!, dep = gl.createRenderbuffer()!;
+    // made things carry engraving finer than a pixel: their one picture is drawn at twice the size and averaged down, which costs nothing per frame
+    const k = this.world.place >= 16 && rt.w * rt.h < 1.1e6 && rt.w < 2000 ? 2 : 1, W = rt.w * k, H = rt.h * k;
     gl.bindTexture(gl.TEXTURE_2D, pic); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, H);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.bindFramebuffer(gl.FRAMEBUFFER, picFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, pic, 0);
-    const n = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
+    const n = Math.min(k > 1 ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES) as number);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.bindRenderbuffer(gl.RENDERBUFFER, col); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA8, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, col);
     gl.bindRenderbuffer(gl.RENDERBUFFER, dep); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, dep);
-    this.place(rt, true, 1);
+    this.place(rt, true, 1, W, H);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, picFbo);
     gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     // how far each point reaches: small and blurred, so that neighbours move together and nothing tears
@@ -293,7 +296,7 @@ export class WorldScene implements NextScene {
     for (const d of rt.input.dice.values()) { if (n >= 8) break; this.seats.set([d.x, d.y, d.resting ? 1 : Math.max(0.3, 0.9 - d.speed * 0.25)], n++ * 3); }
     if (!n) return;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR);
-    this.sp.use().f("uFall", this.world.place >= 5 || this.world.place === 3 ? 0.42 : 0.72).v3("uDark", ...(this.world.place === 4 || this.world.place === 6 ? [0.2, 0.12, 0.08] : [0.1, 0.14, 0.2]) as Rgb).f("uA", rt.A).f("uR", halfDie(rt.A)); gl.uniform3fv(this.sp.u("uDie"), this.seats);
+    this.sp.use().f("uFall", this.world.place === 25 ? 0.8 : this.world.place >= 5 || this.world.place === 3 ? 0.42 : 0.72).f("uSeat", this.world.place === 11 ? 0.52 : this.world.place === 25 ? 0.95 : 0.66).f("uRun", this.world.place === 11 ? 0.35 : 1.5).v3("uDark", ...(this.world.place === 4 || this.world.place === 6 ? [0.2, 0.12, 0.08] : this.world.place === 25 ? [0.03, 0.03, 0.06] : [0.1, 0.14, 0.2]) as Rgb).f("uA", rt.A).f("uR", halfDie(rt.A)); gl.uniform3fv(this.sp.u("uDie"), this.seats);
     gl.bindVertexArray(rt.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
   }
