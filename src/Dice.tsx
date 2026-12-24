@@ -161,16 +161,20 @@ function SortableDie({
     }
     setAnimating(true);
     setVisibleFace(plan.tumbleFaces[0]?.face ?? value);
+    const animations: (Animation | undefined)[] = [];
     const timers = [
       ...plan.tumbleFaces.map(({ at, face }) => window.setTimeout(() => setVisibleFace(face), at)),
       window.setTimeout(() => setVisibleFace(value), plan.revealAt),
       window.setTimeout(() => {
         setVisibleFace(value);
         setAnimating(false);
+        // An animation starts with the next frame, so on a busy device it can still be running when this timer fires: end it here,
+        // so a die that no longer says it is rolling never keeps moving.
+        animations.forEach((a) => a?.finish());
       }, plan.endAt + 20),
     ];
     const options: KeyframeAnimationOptions = { duration: plan.duration, delay: plan.delay, fill: "backwards" };
-    const animations = [motion.current?.animate?.(plan.keyframes, options), shadow.current?.animate?.(plan.shadow, options)];
+    animations.push(motion.current?.animate?.(plan.keyframes, options), shadow.current?.animate?.(plan.shadow, options));
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
       animations.forEach((a) => a?.cancel());

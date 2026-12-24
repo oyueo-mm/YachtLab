@@ -15,6 +15,9 @@ const SIZES = arg("sizes", "152,192,108").split(",").map(Number);
 const LIMIT = Number(arg("limit", "0"));
 const PORT = Number(arg("port", "5197"));
 const BASE = arg("base", "/YachtLab/");
+// deploy.yml renders the set in two parallel jobs (--dice 0: boards and fallback floors only; --boards 0 --fallback 0: dice only), so that the
+// whole set fits inside each step's time limit; merge-stills.mjs joins the two folders.
+const DICE = arg("dice", "1") !== "0";
 const t0 = Date.now();
 
 const server = spawn("npx", ["vite", "--host", "127.0.0.1", "--port", String(PORT), "--strictPort"], { stdio: "ignore", env: { ...process.env, SITE_BASE: BASE } });
@@ -33,18 +36,26 @@ try {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   // A cold Vite dev server (CI) optimises its dependencies on the first visit and reloads the page, which destroys the
   // evaluation context. Load the page again and retry; the second visit finds the optimised cache.
-  const rows = await (async () => {
+  const loaded = async (work) => {
     for (let attempt = 1; ; attempt++) {
       try {
         await page.goto(`http://127.0.0.1:${PORT}${BASE}`, { waitUntil: "networkidle" }).catch(() => {});
         await page.waitForTimeout(2500);
-        return await run();
+        return await work();
       } catch (e) {
         if (attempt >= 4 || !/context was destroyed|navigation/i.test(String(e))) throw e;
         console.warn(`page reloaded while rendering (attempt ${attempt}); retrying`);
       }
     }
-  })();
+  };
+  // Without the dice pass the board pages would be the first to import the scenes: take that first visit (and its reload) here.
+  const rows = DICE ? await loaded(run) : await loaded(async () => {
+    await page.evaluate(async (base) => {
+      for (const m of ["nextgfx/core.ts", "nextgfx/scenes/index.ts", "nextgfx/art.ts", "nextgfx/creatures/layer.ts", "board-stills.ts", "board-fallback-floor.ts"]) await import(`${base}src/play/${m}`);
+    }, BASE);
+    await page.waitForTimeout(2500);
+    return { rows: [], total: 0 };
+  });
   async function run() { return page.evaluate(async ({ sizes, limit, base }) => {
     const cat = await import(`${base}src/economy/live/catalog.ts`);
     const th = await import(`${base}src/dice3d/thumbnail.ts`);

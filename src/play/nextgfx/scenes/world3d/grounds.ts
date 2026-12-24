@@ -17,6 +17,16 @@ vec3 ember(vec3 p, vec3 n){
 vec3 ember(vec3 p, vec3 n){ return vec3(0.); }
 #endif
 `;
+/** A stroke of lightning. Shared by the storm's sky and by the hands that call it down (feast.ts). */
+export const ARC = `
+float arc(vec2 p, vec2 a, vec2 b, float s){                 // a jagged line of light from a to b, with side branches
+  vec2 d = b - a; float L = length(d); d /= L; vec2 v = vec2(dot(p - a, d), dot(p - a, vec2(-d.y, d.x))); float u = v.x / L, in_ = smoothstep(-.02, .02, u) * smoothstep(1.02, .92, u);
+  float j = (vnoise(vec2(v.x * 9., s)) - .5) * .17 + (vnoise(vec2(v.x * 27., s + 4.)) - .5) * .065 + (vnoise(vec2(v.x * 80., s + 9.)) - .5) * .02; j *= smoothstep(0., .12, u) * smoothstep(1., .85, u) + .15;
+  float r = abs(v.y - j), w = mix(1., .45, u), o = (.0085 * w / (r + .0022) + .13 * exp(-r * 15.)) * in_;
+  for (int i = 0; i < 2; i++) { float at_ = .25 + .33 * float(i) + .1 * hash11(s + float(i)), x = v.x - at_ * L, sd = i == 0 ? 1. : -1., q = v.y - j * exp(-max(x, 0.) * 6.) - sd * x * .62 - (vnoise(vec2(x * 24., s + 20. + float(i))) - .5) * .06; o += .0015 / (abs(q) + .002) * step(0., x) * smoothstep(.24, .05, x); }
+  return o;
+}
+`;
 /** Skies that a floor shows: the northern lights mirrored in ice (9), and open space under a clear floor (10). Shared by the ground and by the light tier, which keeps them moving. */
 export const SKIES = `
 #if uWorld == 9
@@ -62,18 +72,48 @@ vec3 heavens(vec2 p){
   return c;
 }
 #elif uWorld == 15
-// rain on standing water: every cell drops on its own beat; the slope of all the rings at a point
-vec2 rings(vec2 p, float t){
-  vec2 s = vec2(0.); for (int L = 0; L < 2; L++) { float S = L == 0 ? 11. : 19.; vec2 g = p * S + float(L) * 5., c0 = floor(g);
-    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = c0 + vec2(i, j), h = hash22(c + 7.); float T = t * (.55 + .5 * h.x) + h.y * 9., k = floor(T), a = T - k; vec2 q = g - c - .2 - .6 * hash22(c + k * 3.7); float r = length(q), w = (r - a * .85) * 15.; s += q / max(r, .02) * cos(w) * exp(-w * w * .16) * (1. - a) * (1. - a) * step(.35, hash22(c + k).x); } }
-  return s;
+// a round floor of slate that hangs in the eye of a thunderstorm. q = place on it: 1 at the rim
+#define ROUND (uA > 1.6 ? 1.0 : max(uA * .54, .5 / uCt))
+vec2 dais(vec2 p){ return (p - vec2(uA, 1. / uCt) * .5) / ROUND; }   // a true circle, larger than the picture is high: the dice stand on stone and the storm shows at the corners
+float brink(vec2 q){ float a = atan(q.y, q.x) / 6.28318 + .5, k = floor(a * 34.), h = hash11(k + 3.); return .985 - .085 * h * h * h - .012 * vnoise(q * 14.); }
+// thunderheads from above: heaped, round-topped, lit from the upper left, wound slowly round the floor
+float heap(vec2 v){
+  float a = 0., k = .60; v += .55 * (vec2(vnoise(v * .9), vnoise(v * .9 + 5.)) - .5);
+  for (int o = 0; o < 3; o++) { float d = 9.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = floor(v) + vec2(i, j), h = c + .15 + .7 * hash22(c + float(o) * 9.) - v; d = min(d, dot(h, h)); } a += k * sqrt(max(0., 1. - d * 1.25)); k *= .48; v = v * 2.15 + 3.7; }
+  return a;
 }
-const vec3 LAMP = vec3(1., .43, .11);
-vec2 lamp(){ return uA > 1.6 ? vec2(uA * .925, .80 / uCt) : vec2(uA * .87, .90 / uCt); }
-// what the wet quay mirrors: torn cloud, and the lantern
-vec3 storm(vec2 p, vec2 n, float t){
-  vec2 q = p * vec2(1., 1.4) + n * .35; float a = fbm(q * 1.7 + vec2(t * .05, t * .02)), b = fbm3(q * 4.3 - vec2(t * .07, 0.)); vec3 c = mix(vec3(.018, .028, .045), vec3(.20, .255, .33), smoothstep(.40, .70, a * .75 + b * .25));
-  vec2 l = p - lamp() + n * .16 + vec2(0., .05); return c + LAMP * 1.5 * exp(-dot(l * vec2(1.7, .8), l * vec2(1.7, .8)) * 26.);
+vec3 clouds(vec2 p, float t){
+  vec2 c = p - vec2(uA, 1. / uCt) * .5; float l = length(dais(p)), w = .35 * log(l + .1) - t * .010; c = mat2(cos(w), sin(w), -sin(w), cos(w)) * c * 3.0 + 7.; vec2 e = vec2(-.085, .11);
+  float a = heap(c), b = heap(c + e), big = smoothstep(.30, .72, fbm3(c * .45 + 2.)), lit = clamp(.50 + (a - b) * 2.4, 0., 1.);
+  return mix(vec3(.006, .008, .020), mix(vec3(.010, .013, .040), vec3(.40, .47, .72), lit * lit * (.10 + 1.6 * big * big)), smoothstep(.25, .95, a + .35 * big));
+}
+// where lightning stands in the clouds at the moment: xy place on the ground plane, z strength (a stroke and its return, then dark)
+vec3 strike(float i, float t){
+  float T = t / (3.1 + .9 * i) + i * .37, k = floor(T), u = fract(T) * (3.1 + .9 * i), g = 6.28318 * hash11(k * 3.1 + i * 17.); float f = exp(-u * 5.) + .7 * step(.24, u) * exp(-(u - .24) * 3.2);
+  return vec3(vec2(uA, 1. / uCt) * .5 + vec2(cos(g), sin(g)) * (uA > 1.6 ? vec2(1.20, .62) : vec2(uA * .52, .52 / uCt)), f * smoothstep(0., .04, u));
+}
+${ARC}// all the lightning that is seen: the clouds glow from inside, and a bolt runs along the edge of the floor
+vec3 bolts(vec2 p, float t){
+  vec3 c = vec3(0.); for (int k = 0; k < 2; k++) { float i = float(k); vec3 z = strike(i, t); if (z.z < .01) continue; vec2 d = p - z.xy, C = vec2(uA, 1. / uCt) * .5, n = normalize(vec2(-(z.y - C.y), z.x - C.x)); float s = floor(t / (3.1 + .9 * i) + i * .37) * 3.7 + i * 11.;
+    c += z.z * (vec3(.30, .38, .95) * 1.1 * exp(-dot(d, d) * 7.) + (abs(d.x * n.y - d.y * n.x) > .30 ? vec3(0.) : vec3(.70, .80, 1.) * 2.2 * arc(p, z.xy - n * .50, z.xy + n * .55, s))); } return c;
+}
+// what a stroke throws on stone
+float shock(vec2 p, float t){ float f = 0.; for (int k = 0; k < 2; k++) { vec3 z = strike(float(k), t); vec2 d = p - z.xy; f += z.z / (1. + 7. * dot(d, d)); } return f; }
+// eight bolts broken into the stone, from the inner ring to the outer: x the light of a full one, y which of them
+vec2 cracks(float l, float a){
+  if (l < .225 || l > .64) return vec2(0.);
+  float b = a * 8., s = floor(b), v = (fract(b) - .5) / 8. * 6.28318 * l, jag = (vnoise(vec2(l * 13., s * 7. + 2.)) - .5) * .105 + (vnoise(vec2(l * 37., s * 7. + 9.)) - .5) * .040, r = abs(v - jag * smoothstep(.22, .34, l)), w = mix(.012, .003, smoothstep(.23, .62, l));
+  return vec2(smoothstep(.64, .60, l) * (smoothstep(w, w * .3, r) * 1.6 + .30 * exp(-r * 38.)), s);
+}
+float charge(float s, float l, float t){ return .42 + .58 * pow(.5 + .5 * sin(l * 9. - t * 1.7 + s * 2.4), 3.); }
+// silver let into the slate in fine lines, and the charge that runs in the broken lines between: x the metal, y the light
+vec2 inlay(vec2 p, float t){
+  vec2 q = dais(p); float l = length(q), a = atan(q.y, q.x) / 6.28318, R = ROUND, px = .0045 / R, m = 0.;
+#define LINE(x, w) smoothstep((w) + px, (w) - px, abs(x))
+  m = max(LINE(l - .640, .0055), LINE(l - .657, .0034)); m = max(m, max(LINE(l - .862, .0065), LINE(l - .840, .0034))); m = max(m, max(LINE(l - .212, .0050), LINE(l - .232, .0032)));
+  float k = floor(a * 32.), f = (fract(a * 32.) - .5) / 32. * 6.28318 * l, y = (l - .75) / .068; vec2 h = hash22(vec2(k, 4.));                 // letters of a lost alphabet: a stave and one or two broken arms
+  float in_ = step(abs(y), 1.), run_ = LINE(f, .0042) * in_; run_ = max(run_, LINE(f - .030 * (1. - abs(y - .35 + .5 * h.x) * 2.2), .0040) * step(0., f - .002) * in_ * step(abs(y - .35 + .5 * h.x), .45)); run_ = max(run_, LINE(f + .026 * (1. - abs(y + .45 * h.y) * 2.4), .0040) * step(f, .002) * step(.35, h.x) * step(abs(y + .45 * h.y), .42)); m = max(m, run_ * .85);
+  vec2 z = cracks(l, a); return vec2(m, z.x * charge(z.y, l, t) + run_ * .16 * (.5 + .5 * sin(a * 12.566 - t * .7)));
 }
 #elif uWorld == 11
 const vec3 PAPER = vec3(.955, .925, .855), INK = vec3(.075, .078, .085);
@@ -147,25 +187,24 @@ export const GROUNDS = `
     alb = mix(uG0, uG1, .35 + .65 * big) * (.74 + .30 * s * fade); alb = mix(alb, uG2, smoothstep(.74, .9, fbm3(p.xy * 130.)) * .55);
   }
 #elif uWorld == 4
-  {
-    float d = course(p.xy) + (fbm3(p.xy * 9.) - .5) * 1.1, heat = smoothstep(1.05, .55, d);
-    // ropy crust: folds dragged by the flow that made them
-    vec2 q = p.xy * 5. + vec2(fbm3(p.xy * 4. + 3.), fbm3(p.xy * 4. + 11.)) * 2.4; float fold = fbm3(q * 1.3);
-    float h = .6 * abs(sin(fold * 26.)) + .5 * fbm3(p.xy * 42.), e = .004;
-    vec2 qx = (p.xy + vec2(e, 0.)) * 5. + vec2(fbm3((p.xy + vec2(e, 0.)) * 4. + 3.), fbm3((p.xy + vec2(e, 0.)) * 4. + 11.)) * 2.4, qy = (p.xy + vec2(0., e)) * 5. + vec2(fbm3((p.xy + vec2(0., e)) * 4. + 3.), fbm3((p.xy + vec2(0., e)) * 4. + 11.)) * 2.4;
-    float hx = .6 * abs(sin(fbm3(qx * 1.3) * 26.)) + .5 * fbm3((p.xy + vec2(e, 0.)) * 42.), hy = .6 * abs(sin(fbm3(qy * 1.3) * 26.)) + .5 * fbm3((p.xy + vec2(0., e)) * 42.);
-    n = normalize(vec3(h - hx, h - hy, .010));
-    alb = mix(uG0, uG1, smoothstep(.2, 1., h)); alb = mix(alb, uG2, smoothstep(.62, .8, fbm3(p.xy * 5. + 20.)) * .45); gloss = .55;
-    // open cracks, only near the streams
-    float crack = smoothstep(.055, .0, abs(fbm3(p.xy * 7. + fold) - .5)) * smoothstep(3.4, 1.1, d);
-    glow = alb * ember(p, n) + vec3(5., .75, .06) * crack * crack * (.7 + .3 * sin(uT * .9 + p.x * 14.));
-    if (heat > .001) {                                 // the melt: a skin that tears and closes as it moves
-      vec2 f = p.xy * vec2(7., 15.) - vec2(uStill > .5 ? 0. : uT * .16, 0.); f += vec2(fbm3(f * .6), fbm3(f * .6 + 7.)) * 1.8;
-      float skin = fbm(f), core = smoothstep(1., .1, d), t = clamp(core * .52 + (skin - .5) * 2.1 + .10, 0., 1.);
-      float plate = smoothstep(.50, .62, fbm3(f * 1.7 + 30.)); t *= 1. - .72 * plate;      // rafts of dark skin ride on it
-      vec3 melt = mix(vec3(.10, .006, .001), vec3(2.6, .30, .015), smoothstep(.05, .45, t)); melt = mix(melt, vec3(7., 2.1, .22), smoothstep(.45, 1., t));
-      glow = mix(glow, melt, heat); alb *= 1. - heat * .9;
+  { // cooled basalt, split into broad flat slabs with straight edges; near the streams the joints stand open and the melt shows between them
+    float d = course(p.xy), warm = smoothstep(3.0, .8, d), e = max(.003, fwidth(p.y) * 1.2), H[3], id = 0., gap = 0.;
+    for (int k = 0; k < 3; k++) {
+      vec2 v = p.xy + (k == 1 ? vec2(e, 0.) : k == 2 ? vec2(0., e) : vec2(0.)), w = v * 3.6; vec2 ca = vec2(0.), cb = vec2(0.); float a = 9., b = 9.;
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = floor(w) + vec2(i, j), h = c + .08 + .84 * hash22(c + 3.); float l = length(h - w); if (l < a) { b = a; cb = ca; a = l; ca = h; } else if (l < b) { b = l; cb = h; } }
+      float g = dot(w - (ca + cb) * .5, normalize(ca - cb)) / 3.6 + .0035 * (vnoise(v * 60.) - .5); vec2 r = hash22(floor(ca) + 9.); if (k == 0) { id = r.x; gap = g; }
+      float width = .006 + .021 * warm * warm * r.y; H[k] = smoothstep(width - .003, width + .014, g) * (.040 + .022 * r.x + dot(v - ca / 3.6, r - .5) * .16 + .004 * smoothstep(.47, .53, fbm3(v * vec2(6., 9.) + r * 9.))) + .0035 * fbm3(v * 90.);
     }
+    float width = .006 + .021 * warm * warm, in_ = smoothstep(1.02, .80, d) , open = smoothstep(width + .006, width - .004, gap) * warm;
+    n = normalize(vec3((H[0] - H[1]) / e * .75, (H[0] - H[2]) / e * .75, 1.)); alb = mix(uG0, uG1, .20 + .55 * id + .35 * fbm3(p.xy * 30.)); alb = mix(alb, uG2, .30 * smoothstep(.55, .75, fbm3(p.xy * 3. + 20.))); { float k = smoothstep(e, e + .016, gap); alb *= mix(.04, 1., k); gloss = .35 * k; }      // the foot of a joint is dark: a flat floor there would glint in dashes
+    glow = alb * ember(p, n) * .9;
+    // the melt: hottest along the middle, wrinkled across by its own drag, with a dark red skin that thickens toward the banks and breaks into rafts
+    float t = uStill > .5 ? 0. : uT; vec2 f = vec2(p.x * 2.6 - t * .10, p.y * 9.); float core = smoothstep(1.0, .10, d + .30 * (fbm3(vec2(p.x * 4. - t * .10, p.y * 7.)) - .5)), run = fbm3(f + .8 * vnoise(f * 1.3)), grain = fbm3(vec2(p.x * 16. - t * .22, p.y * 60.));
+    vec3 melt = mix(vec3(.75, .045, .004), vec3(3.3, .42, .018), smoothstep(.10, .75, core * .8 + .5 * (run - .4))); melt = mix(melt, vec3(6.2, 1.65, .13), smoothstep(.62, 1.05, core * .75 + .75 * (grain - .15)) * core);
+    float wrinkle = .5 + .5 * sin(p.x * 70. - t * .9 + 9. * (1. - core) + 7. * vnoise(f * 2.)); melt *= .74 + .34 * wrinkle * (.4 + .6 * grain);
+    float raft = smoothstep(.50, .60, fbm3(vec2(p.x * 9. - t * .16, p.y * 17.) + 30.) + .13 * (1. - core)), lip = raft * (1. - smoothstep(.60, .72, fbm3(vec2(p.x * 9. - t * .16, p.y * 17.) + 30.) + .13 * (1. - core))); melt = mix(melt, vec3(.055, .012, .006) * (.6 + grain) + vec3(1.6, .16, .01) * lip, raft * .92);
+    glow = mix(glow, mix(vec3(.55, .035, .004), vec3(4.6, .95, .05), warm * warm * (.35 + .65 * smoothstep(width, 0., gap)) * smoothstep(2.6, 1.0, d + .8 * vnoise(p.xy * 26.))), open); alb *= 1. - open;
+    glow = mix(glow, melt, in_); alb *= 1. - in_; gloss *= 1. - in_;
   }
 #elif uWorld == 5 || uWorld == 9
   { // a frozen lake under wind-blown snow: the ice is clear, so its cracks and trapped air go down into the dark
@@ -198,20 +237,21 @@ export const GROUNDS = `
 #elif uWorld >= 16
   { vec4 made = craft(p, uG0, uG1, uG2); o = vec4(film(made.rgb * uCloud, p), uStill > .5 ? made.a : 1.); return; }
 #elif uWorld == 15
-  { // worn quay stones in courses; rain stands in the joints and in the hollow ones
-    float e = .003, H[3], id = 0., edge = 0.; vec2 P = p.xy;
+  { // slate laid in rings, silver let into it; past the broken rim there is only the storm
+    float e = max(.003, fwidth(p.y) * 1.2), H[3], id = 0., seam = 1.; vec2 q0 = dais(p.xy); float l0 = length(q0), rim = brink(q0);
     for (int k = 0; k < 3; k++) {
-      vec2 v = P + (k == 1 ? vec2(e, 0.) : k == 2 ? vec2(0., e) : vec2(0.)); v += (vec2(fbm3(v * 3.), fbm3(v * 3. + 8.)) - .5) * .05;
-      float row = floor(v.y * 3.7), y = fract(v.y * 3.7), x = v.x * 2.2 + hash11(row + 1.) * 7., c = floor(x), l = c + .28 * (hash22(vec2(c, row)).x - .5), r = c + 1. + .28 * (hash22(vec2(c + 1., row)).x - .5); if (x < l) { r = l; c -= 1.; l = c + .28 * (hash22(vec2(c, row)).x - .5); } else if (x > r) { l = r; c += 1.; r = c + 1. + .28 * (hash22(vec2(c + 1., row)).x - .5); }
-      vec2 d = vec2(min(x - l, r - x) / 2.2, min(y, 1. - y) / 3.7); float R = .030, sd = min(d.x, d.y); vec2 co = vec2(R) - d; if (min(co.x, co.y) > 0.) sd = R - length(co);   // rounded corners
-      vec2 h2 = hash22(vec2(c, row) + 5.); if (k == 0) { id = h2.x; edge = sd; }
-      float top = smoothstep(.001, .020, sd + .008 * (fbm3(v * 40.) - .5)); H[k] = top * (.034 + .012 * h2.y + (x - l - .5) * (h2.x - .5) * .012 + (y - .5) * (h2.y - .5) * .012) + .016 * (fbm(v * 11.) - .5) * top + .005 * fbm3(v * 70.) - .036 * smoothstep(.50, .74, fbm(v * 1.7 + 2.));
+      vec2 v = p.xy + (k == 1 ? vec2(e, 0.) : k == 2 ? vec2(0., e) : vec2(0.)), q = dais(v); q += (vec2(fbm3(v * 5.), fbm3(v * 5. + 8.)) - .5) * .012; float l = length(q), a = atan(q.y, q.x) / 6.28318 + .5, R = ROUND;
+      float ring = l < .235 ? 0. : l < .62 ? 1. : l < .88 ? 2. : 3., lo = ring < .5 ? -1. : ring < 1.5 ? .235 : ring < 2.5 ? .62 : .88, hi = ring < .5 ? .235 : ring < 1.5 ? .62 : ring < 2.5 ? .88 : 9., n_ = ring < .5 ? 1. : ring < 1.5 ? 8. : ring < 2.5 ? 14. : 34.;
+      float c = a * n_ + (ring == 1. ? .5 : 0.), h = hash21(vec2(floor(c), ring)), d = min(l - lo, hi - l) * R; if (ring > .5) d = min(d, (.5 - abs(fract(c) - .5)) / n_ * 6.28318 * l * R); if (k == 0) { id = h; seam = d; }
+      vec2 m = inlay(v, 0.); H[k] = smoothstep(.0, .010, d) * (.020 + .006 * h + .014 * (fbm3(v * 4. + h * 9.) - .5) + .004 * (fbm3(v * 17. + h * 9.) - .5)) + .0012 * fbm3(v * 90.) - .0035 * m.x - .006 * min(1., m.y);
     }
-    float hollow = smoothstep(.46, .60, fbm(P * 1.7 + 2.)), level = .0155, deep = smoothstep(-.002, .006, level - H[0]); vec2 rp = rings(P, uStill > .5 ? 0. : uT) * (uStill > .5 ? 0. : 1.);
-    vec3 sn = normalize(vec3((H[0] - H[1]) / e * .8, (H[0] - H[2]) / e * .8, 1.)); alb = mix(uG0, uG1, id * .7 + .5 * (fbm3(P * 24.) - .3)) * (.75 + .5 * fbm3(P * 130.)); alb = mix(alb, uG2, smoothstep(.018, .002, edge) * smoothstep(.35, .6, fbm3(P * 9.)) * .8); alb *= mix(1., .45, deep);
-    vec3 wn = normalize(vec3(-rp * .5, 1.)); n = mix(sn, wn, deep); gloss = mix(.55, 1.2, deep);
-    vec2 rf = mix(sn.xy * .8, rp * .55, deep); glow = storm(P, rf, uStill > .5 ? 0. : uT) * uCloud * mix(.20 * smoothstep(.2, .7, fbm3(P * 17.)) + .04, .10 + .75 * hollow, deep);
-    vec2 L = P - lamp(); float dl = dot(L, L) + .02; glow += alb * LAMP * .19 / dl * max(0., dot(n, normalize(vec3(-L, .22)))) * exp(-dl * 3.); pond = deep;
+    vec2 m = inlay(p.xy, uStill > .5 ? 2. : uT); float t = uStill > .5 ? 0. : uT, on = smoothstep(rim + .006, rim - .004, l0); n = normalize(vec3((H[0] - H[1]) / e, (H[0] - H[2]) / e, 1.));
+    alb = mix(uG0, uG1, id * .55 + .6 * (fbm3(p.xy * 6.) - .25)) * (.85 + .28 * fbm3(p.xy * 110.)); float foot = smoothstep(e, e + .010, seam); alb *= mix(.06, 1., foot); gloss = .8 * foot; alb = mix(alb, vec3(.30, .35, .44), m.x * .75);
+    float f = uStill > .5 ? 0. : shock(p.xy, t); vec2 to = normalize(vec2(uA, 1. / uCt) * .5 - p.xy + 1e-3); glow = vec3(.22, .55, 1.4) * m.y + vec3(1.2, 1.5, 1.8) * m.y * m.y * .6; glow += alb * vec3(1.6, 2.1, 3.6) * f * (.35 + 1.4 * max(0., dot(n.xy, -to)));
+    float lip = smoothstep(.035, .0, rim - l0); alb = mix(alb, uG1 * 1.5, lip * .6); glow += vec3(.03, .05, .10) * lip;
+    vec3 out_ = clouds(p.xy, t) * mix(.30, 1., smoothstep(rim, rim + .16, l0)); if (uStill < .5) out_ += bolts(p.xy, t) * smoothstep(rim - .02, rim + .03, l0);
+    if (uStill > .5 || on < .999) { for (int k = 1; k <= 20; k++) { float h = float(k) * .0055; vec2 q = dais(p.xy + vec2(0., h)); float under = smoothstep(.007, -.007, length(q) - brink(q)) * smoothstep(.10, -.22, q.y); if (under > .01) { float s_ = 1. - h / .115, a = atan(q.y, q.x); out_ = mix(out_, vec3(.060, .072, .110) * s_ * (.25 + .9 * smoothstep(.30, .62, vnoise(vec2(a * 9. + 2. * vnoise(p.xy * 9.), p.y * 34.))) + .3 * vnoise(p.xy * 60.)) + vec3(.05, .12, .34) * s_ * s_ * s_ * .35, smoothstep(0., .30, s_) * under); if (under > .99) break; } } }      // the floor is thick: its near side drops into the dark
+    if (on < .999) { glow = mix(out_, glow, on); alb *= on; gloss *= on; } pond = 1. - on;
   }
 #elif uWorld == 13
   { // a linen cloth laid a little askew over an oak table
