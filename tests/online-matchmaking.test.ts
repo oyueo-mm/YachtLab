@@ -401,6 +401,13 @@ describe("공개 관전 목록", () => {
     h.advance(HUB_LIMITS.publicTtlMs + 1);
     expect(h.hub().list()).toHaveLength(0);
   });
+  it("13칸 항목은 13라운드까지 유지하고, 그 밖의 값은 12라운드로 자른다", () => {
+    const h = harness();
+    const players = [{ name: "민수", score: 1, look: {} }, { name: "지민", score: 2, look: {} }];
+    h.hub().publish({ code: "ABCDEF", players, round: 13, rounds: 13, spectators: 0, max: 5 });
+    h.hub().publish({ code: "BCDEFG", players, round: 13, rounds: 99, spectators: 0, max: 5 });
+    expect(h.hub().list().map((e) => [e.round, e.rounds]).sort()).toEqual([[12, 12], [13, 13]]);
+  });
 });
 
 /* ------------------------------------------------- room side: matched rooms and the public entry ------------------------------------------------- */
