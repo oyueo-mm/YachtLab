@@ -36,18 +36,26 @@ try {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   // A cold Vite dev server (CI) optimises its dependencies on the first visit and reloads the page, which destroys the
   // evaluation context. Load the page again and retry; the second visit finds the optimised cache.
-  const rows = !DICE ? { rows: [], total: 0 } : await (async () => {
+  const loaded = async (work) => {
     for (let attempt = 1; ; attempt++) {
       try {
         await page.goto(`http://127.0.0.1:${PORT}${BASE}`, { waitUntil: "networkidle" }).catch(() => {});
         await page.waitForTimeout(2500);
-        return await run();
+        return await work();
       } catch (e) {
         if (attempt >= 4 || !/context was destroyed|navigation/i.test(String(e))) throw e;
         console.warn(`page reloaded while rendering (attempt ${attempt}); retrying`);
       }
     }
-  })();
+  };
+  // Without the dice pass the board pages would be the first to import the scenes: take that first visit (and its reload) here.
+  const rows = DICE ? await loaded(run) : await loaded(async () => {
+    await page.evaluate(async (base) => {
+      for (const m of ["nextgfx/core.ts", "nextgfx/scenes/index.ts", "nextgfx/art.ts", "nextgfx/creatures/layer.ts", "board-stills.ts", "board-fallback-floor.ts"]) await import(`${base}src/play/${m}`);
+    }, BASE);
+    await page.waitForTimeout(2500);
+    return { rows: [], total: 0 };
+  });
   async function run() { return page.evaluate(async ({ sizes, limit, base }) => {
     const cat = await import(`${base}src/economy/live/catalog.ts`);
     const th = await import(`${base}src/dice3d/thumbnail.ts`);
