@@ -13,7 +13,7 @@ export const NEXT_DICE_ROLLOUT: ReadonlySet<string> = new Set([
   "wood_oak", "wood_walnut", "marble_white", "marble_black", "frost", "glass_blue", "silver", "bronze",
   "aurora", "lava", "galaxy", "neon_pink", "neon_green", "hologram", "gold", "thunder",
   "sakura", "cookie", "pebble", "brass_parchment", "gold_ruby", "neon_cyan", "sea_pearl", "hell_ember",
-  "royal", "carbon", "ruby", "sapphire", "emerald", "glass_amber", "pastel_peach", "flower", "meadow", "abyss", "pixel_cube", "ink_hanji", "heaven_wing", "pastel_lavender",
+  "royal", "carbon", "ruby", "sapphire", "emerald", "glass_amber", "pastel_peach", "flower", "meadow", "abyss", "pixel_cube", "ink_hanji", "heaven_wing", "ach_gold", "pastel_lavender",
 ]);
 
 /** A look reaches the table without its item id (at Lv.1, and from another player), so a die is recognised by its face and pip colours, which no two dice share. */
@@ -62,6 +62,7 @@ export const LOOK_OF: Record<string, string> = {
   gold_ruby: "#e0b030#3d0210",
   neon_cyan: "#0b1620#6ff3ff",
   sea_pearl: "#f3fbfa#0f6f86",
+  ach_gold: "#f3d27a#3a2a05",
   heaven_wing: "#f3eee0#3a2f10",
   hell_ember: "#0d0912#ffb25a",
 };

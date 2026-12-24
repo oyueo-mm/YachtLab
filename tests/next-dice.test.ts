@@ -12,6 +12,9 @@ const dir = join(__dirname, "../src/dice3d/next/sheets"), files = readdirSync(di
 const kb = (stem: string) => files.filter((f) => f.startsWith(`${stem}.`)).reduce((n, f) => n + statSync(join(dir, f)).size, 0) / 1024;
 const dice = ITEMS.filter((i) => i.category === "dice" && i.look.dice);
 
+/** dice.ach.gold is kept on disk as ach_gold */
+const nameOf = (id: string) => id.slice(5).replace(".", "_");
+
 const store = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
 beforeEach(() => store.clear());
@@ -20,7 +23,7 @@ describe("baked dice in the game", () => {
   it("knows every die on sale by its colours, at every level", () => {
     localStorage.setItem("yachtlab.nextdice", "all");
     for (const it of dice) {
-      const name = it.id.slice(5);
+      const name = nameOf(it.id);
       if (!LOOK_OF[name]) { expect(NEXT_DICE, it.id).not.toContain(name); continue; }
       for (let lv = 1; lv <= it.maxLevel; lv++) expect(nextDieOf(lookAt(it, lv).dice!), `${it.id} Lv.${lv}`).toEqual({ name, level: lv });
     }
@@ -30,7 +33,7 @@ describe("baked dice in the game", () => {
   it("draws the plain die when nothing is equipped", () => expect(nextDieOf(CLASSIC_DICE)).toEqual({ name: "classic", level: 1 }));
   it("rolls out only dice whose pictures exist, each small enough to load in a match", () => {
     for (const name of NEXT_DICE_ROLLOUT) {
-      expect(itemById(`dice.${name}`), name).toBeTruthy();
+      expect(dice.map((i) => nameOf(i.id)), name).toContain(name);
       for (const k of ["c", "s"]) expect(files, name).toContain(`${name}.${k}.webp`);
     }
     for (const stem of new Set(files.map((f) => f.split(".")[0]))) {
@@ -40,7 +43,7 @@ describe("baked dice in the game", () => {
   });
   it("leaves the others, and everything when it is switched off, to the painted look", () => {
     const of = (id: string) => nextDieOf(lookAt(itemById(id)!, 1).dice!);
-    expect(of("dice.ach.gold")).toBeNull();
+    expect(of("dice.ach.gold")).toEqual({ name: "ach_gold", level: 1 });
     expect(of("dice.pastel_lavender")).toEqual({ name: "pastel_lavender", level: 1 });
     expect(of("dice.heaven_wing")).toEqual({ name: "heaven_wing", level: 1 });
     expect(of("dice.lava")).toEqual({ name: "lava", level: 1 });
