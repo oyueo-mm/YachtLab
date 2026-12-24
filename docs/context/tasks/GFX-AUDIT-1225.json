@@ -7,7 +7,7 @@
   "status": "in_progress",
   "thread": "새 그래픽 점검하고 버그 고치기",
   "branch": "claude/project-thread-4ao00w",
-  "prs": [],
+  "prs": [897],
   "head": null,
   "last_success_step": "뽑기 결과 화면 3건 수정, 로컬 빌드로 320·360·390 폭 재확인",
   "tests": [{ "name": "draw-crane 1회·10연 (mobile, CRANE_FULL=1)", "result": "pass" }, { "name": "draw-crane 코드 조각 실패 2건 (dev 서버)", "result": "fail" }],
