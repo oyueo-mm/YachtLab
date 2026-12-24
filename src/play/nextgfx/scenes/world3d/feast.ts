@@ -44,7 +44,7 @@ type Burst = { x: number; y: number; t: number; fig: number; n: number; pow: num
 export const FIGURE: Record<Big, { fig: number; n: number; life: number }> = {
   small: { fig: 1, n: 70, life: 2.4 }, straight: { fig: 2, n: 130, life: 3 }, bonus: { fig: 3, n: 110, life: 3.2 }, full: { fig: 4, n: 125, life: 3 }, yacht: { fig: 5, n: 280, life: 5.2 }, win: { fig: 5, n: 280, life: 5.2 },
 };
-const LANDING = { n: 16, life: 1.3 }, MOST = 7;
+const LANDING = { n: 16, life: 1.3 }, MOST = 6;
 
 const VS = `#version 300 es
 precision highp float;
@@ -160,6 +160,7 @@ export class Feast {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(rt.vao);
     this.bits.use().f("uA", rt.A).f("uHalf", half).f("uSize", 0.029 * (m.size ?? 1)).v3("uC0", ...m.cols[0]).v3("uC1", ...m.cols[1]).v3("uC2", ...m.cols[2]);
     for (const shade of solid ? [1, 0] : [0]) for (const b of this.live) {
+      if (shade && !b.fig && rt.q.detail < 3) continue;       // a small throw goes without its shadow on a modest device
       this.bits.f("uShade", shade).f("uAge", b.t).f("uSeed", b.seed).f("uPow", b.pow).f("uLife", b.life).v2("uAt", b.x, b.y).i("uFig", b.fig);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.max(6, Math.round(b.n * Math.max(0.45, rt.q.particles) * (b.fig ? Math.min(1.25, 0.6 + rt.A * 0.25) : 1))));
     }
