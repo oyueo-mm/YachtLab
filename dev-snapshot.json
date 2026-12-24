@@ -1,14 +1,14 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 286,
-  "active": 168,
+  "tasks": 287,
+  "active": 169,
   "byStage": {
    "done": 104,
    "verify": 84,
    "deploy": 9,
    "dev": 60,
-   "merge": 9,
+   "merge": 10,
    "research": 12,
    "plan": 1,
    "live": 6,
@@ -9910,6 +9910,69 @@
    ]
   },
   {
+   "id": "NATURE-WORLD-9",
+   "goal": "배포된 3D 배경에 대한 OWNER 의견 반영(출렁임, 족보 연출, 되돌리기, 분홍 꽃잎; 이어서 화산·황금·폭풍)",
+   "cycle": "NEXT-UX",
+   "track": "ART",
+   "status": "in_progress",
+   "stage": "merge",
+   "stageBasis": "delivery.merge.state=waiting",
+   "priority": "P1",
+   "risk": "medium",
+   "thread": "보드판 생물 품질 올리기",
+   "branch": "claude/project-thread-7nn5gy",
+   "prs": [
+    882
+   ],
+   "head": null,
+   "updatedAt": "2026-12-24T10:53:11Z",
+   "lastStep": "2차(화산·황금 테이블·폭풍) 구현, 단위 시험, 연구실 화면 시험, 시각 평가 3회",
+   "nextStep": "PR, 독립 검증, 병합, 운영 확인",
+   "remaining": 1,
+   "remainingFirst": [
+    "독립 검증·병합·운영 확인"
+   ],
+   "dependsOn": [
+    "NATURE-WORLD-8"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "CI와 독립 검증 대기"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": null,
+    "blockedBy": "병합 전"
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "unverifiable",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "3단계는 바닥을 밀지 않고 재료가 튀는 것으로",
+    "5종은 이전 그림으로 되돌림",
+    "화산·황금 테이블·폭풍을 새로 만들어 적용",
+    "연구실 측정표의 오로라를 폭풍 번개로 바꿈"
+   ]
+  },
+  {
    "id": "NEON-REBUILD-1",
    "goal": "OWNER 12-13 BOARD-ART-REBUILD-3 §3 네온(board.neon) 재설계: 검은 유리·발광 회로·입체 광원, Lv.1~3(에너지 흐름·충돌 지점에서 이어진 회로로 순차 전달), 아케이드와 차별화, 네온 주사위·컬렉션 색 조화. neon_grid 판매 재개 없음. 경제·ID·물리 불변",
    "cycle": "NEXT-UX",
@@ -16596,8 +16659,20 @@
   ]
  },
  "decisions": {
-  "total": 739,
+  "total": 741,
   "latest": [
+   {
+    "n": 1736,
+    "id": "D-1736",
+    "title": "화산·황금 테이블·폭풍 번개를 새로 만들어 적용 (12-24, NATURE-WORLD-9)",
+    "file": "docs/context/decisions/D-1736.md"
+   },
+   {
+    "n": 1735,
+    "id": "D-1735",
+    "title": "배포된 3D 배경에 대한 OWNER 의견 1차 반영 (12-24, NATURE-WORLD-9)",
+    "file": "docs/context/decisions/D-1735.md"
+   },
    {
     "n": 1734,
     "id": "D-1734",
@@ -16825,18 +16900,6 @@
     "id": "D-1557",
     "title": "도전장 링크를 /c/<번호>/<점수>/ 경로로 (X13, 재유입 집계)",
     "file": "docs/context/decisions/D-1557.md"
-   },
-   {
-    "n": 1556,
-    "id": "D-1556",
-    "title": "검색 콘텐츠 페이지의 대표 \"지금 플레이\"를 #quick으로 (QUICK-START-1 후속)",
-    "file": "docs/context/decisions/D-1556.md"
-   },
-   {
-    "n": 1555,
-    "id": "D-1555",
-    "title": "홍보·검색 랜딩의 빠른 시작: #quick — 처음 온 방문자는 AI 게임 위에 환영 창 1회, 기존 이용자는 홈 (QUICK-START-1)",
-    "file": "docs/context/decisions/D-1555.md"
    }
   ],
   "legacyCount": 431
