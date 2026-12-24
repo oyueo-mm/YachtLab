@@ -4,14 +4,15 @@
   "goal": "OWNER가 채택한 새 3D 배경을 게임에 넣기(1단계: 측정 단추와 재평가, 2단계: 운영 교체)",
   "cycle": "NEXT-UX",
   "track": "ART",
-  "status": "in_progress",
+  "status": "done",
   "thread": "보드판 생물 품질 올리기",
   "branch": "claude/project-thread-7nn5gy",
   "prs": [
-    872
+    872,
+    878
   ],
-  "head": null,
-  "last_success_step": "보드 33종 교체, 휴대전화 시작값, 정지 그림 REV 3, 로컬 시험",
+  "head": "697a5683",
+  "last_success_step": "#878 병합(445f2e1d)·사이트 배포·운영 화면 확인",
   "tests": [
     {
       "name": "단위 시험 전체",
@@ -26,10 +27,7 @@
     "NATURE-WORLD-3",
     "CELESTIAL-INFERNAL-1"
   ],
-  "remaining": [
-    "2단계 PR 검증·병합·배포",
-    "배포 뒤 빌드 번호·콘솔 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "브론즈·네온 시티는 이번 적용에서 뺌",
@@ -53,25 +51,24 @@
       "state": "not_needed"
     }
   ],
-  "next_steps": [
-    "#875 병합 뒤 2단계 PR 검증·병합",
-    "사이트 배포 확인"
-  ],
+  "next_steps": [],
   "delivery": {
     "priority": "P1",
     "risk": "medium",
     "verification": {
       "scope": "보드 33종 교체, 폴백, 상점 문구, 휴대전화 시작값",
-      "status": "pending"
+      "status": "passed",
+      "sha": "697a5683"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "#875"
+      "state": "merged",
+      "sha": "445f2e1d"
     },
     "deploy": {
       "path": "pages",
-      "state": "pending",
-      "live_check": "not_run"
+      "state": "deployed",
+      "live_check": "pass",
+      "sha": "445f2e1d"
     },
     "integration": {
       "bundled": false
@@ -89,5 +86,5 @@
     "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-24T07:30:00Z"
+  "updated_at": "2026-12-24T09:15:00Z"
 }
