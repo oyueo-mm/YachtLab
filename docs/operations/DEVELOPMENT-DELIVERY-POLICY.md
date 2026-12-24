@@ -45,6 +45,10 @@ YACHTLAB-VERIFY sha=<40자리 HEAD> risk=<low|medium|high> result=pass blockers=
 
 한계(자동화되지 않는 것): strict 검사 때문에 main이 움직이면 PR이 `behind`가 되어 자동 병합이 멈춘다. `merge-watch.mjs update-branch <PR>`(에이전트 본인 신원)로 갱신하면 CI가 다시 돈다. 예약 작업이 이를 대신하려면 워크플로를 시작하는 토큰이 필요하다(OWNER 선택지 §7). 병합 대기는 `delivery-report.yml`(2시간마다)과 `merge-watch.mjs report`가 구체적 코드와 함께 보고한다.
 
+### 3.1 화면 전용 빠른 경로 (DEVOPS-10, D-1900, OWNER 12-24)
+
+화면 전용 PR(`scripts/ci/screen-lane.mjs`)은 §1·§2의 검증 기록과 main 따라잡기 없이 `ci-result`(screen 레인) 통과 즉시 병합하고, 전체 시험은 `after-merge.yml`이 병합 뒤에 돌린다. 규칙 집합의 strict는 끄고, 일반 PR의 "최신 main에서 시험" 조건은 `merge-readiness`의 `behind`가 대신 강제한다. 남는 위험: 화면이 잠깐 깨진 채 배포될 수 있고 되돌려서 고친다. 일반 PR을 GitHub 화면에서 직접 병합하면 `behind` 검사를 거치지 않는다. 절차는 [merge-deploy.md](../../harness/rules/merge-deploy.md) §17.
+
 ## 4. 배포 경로: Pages와 Worker
 
 - Pages(프론트)는 `deploy.yml`의 main 푸시에서, Worker는 그 성공 뒤 `deploy-online-worker-auto.yml`에서 따로 배포된다. **Worker 수동 승인 대기는 Pages 배포를 막지 않는다**(이미 분리). 실측: 최근 병합 Pages 반영 중앙값 3.2분.

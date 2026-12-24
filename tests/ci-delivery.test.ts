@@ -45,7 +45,7 @@ describe("pr-risk", () => {
 const pr = (o = {}) => ({ number: 1, state: "open", draft: false, merged: false, mergeable: true, mergeable_state: "clean", head: { sha: SHA }, labels: [], ...o });
 const ci = (o = {}) => ({ name: "ci-result", status: "completed", conclusion: "success", started_at: "2026-11-30T10:00:00Z", completed_at: "2026-11-30T10:12:00Z", ...o });
 const verify = (o = "") => ({ author_association: "OWNER", created_at: "2026-11-30T10:20:00Z", body: `ok\nYACHTLAB-VERIFY sha=${SHA} risk=medium result=pass blockers=0 scope=ui${o}` });
-const feat = [{ filename: "src/play/SoloGame.tsx", patch: "+const a = 1;" }];
+const feat = [{ filename: "src/replay.ts", patch: "+const a = 1;" }]; // not screen-only (DEVOPS-10): the normal path
 const run = (o: Record<string, unknown> = {}) => evaluate({ pr: pr(), files: feat, checkRuns: [ci()], comments: [verify()], readyForReviewAt: null, ...o });
 
 describe("merge-readiness", () => {
