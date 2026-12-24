@@ -5,7 +5,7 @@ import { GLSL_COMMON } from "../../gl";
 import { SPLAT_UNIFORMS } from "../../kit";
 import { GROUNDS, LAVA, SKIES } from "./grounds";
 
-/** How the leaning blades and stems remember the dice: xy = lean, zw = its speed (a damped spring per cell, coupled to its neighbours). */
+/** How the leaning blades and stems remember the dice: xy = lean, zw = its speed (a spring per cell that settles without swinging: D-1735, nothing on the board bobs). */
 export const LEAN_FS = `#version 300 es
 precision highp float;
 ${SPLAT_UNIFORMS}
@@ -25,7 +25,7 @@ void main(){
     else kick += sb.yz * exp(-rr * rr * 1.2);
   }
   const float dt = 1. / 60.;
-  v += (-120. * (x - target) - 5.2 * v + 50. * (avg - x) + kick * 60.) * dt;
+  v += (-120. * (x - target) - 23. * v + 24. * (avg - x) + kick * 60.) * dt;
   x += v * dt;
   o = vec4(clamp(x, vec2(-1.3), vec2(1.3)), clamp(v, vec2(-30.), vec2(30.)));
 }`;
@@ -133,8 +133,10 @@ vec2 leanAt(vec2 b, float seed){
   float gust = smoothstep(.38, .78, fbm3(vec2(b.x * 1.1 - uT * .30, b.y * 1.5 + uT * .06)));
   vec2 D = vec2(.07 + .42 * gust, .05 * sin(uT * .8 + b.x * 4.)) * uWind;
   D += vec2(sin(uT * 2.1 + seed * 40.), cos(uT * 1.7 + seed * 27.)) * (.025 + .05 * gust) * uWind;
-  D.x += .8 * uGs * exp(-pow((b.x - uGx) / .22, 2.));
+#ifndef FLAT
+  D.x += .5 * uGs * exp(-pow((b.x - uGx) / .32, 2.));
   D += textureLod(uLean, vec2(b.x / uA, b.y), 0.).rg * vec2(1., 1. / uCt);
+#endif
   return D * min(1., 1.25 / max(length(D), 1e-3));
 }`;
 
@@ -186,7 +188,7 @@ void main(){
   if (vU.w > .87) {
     bool gem = vU.w < .97; float cut = 0., worn = fbm3(vRest.xy * 38. + vRest.z * 60.), R = gem ? .02 : thin > .5 ? .62 + .3 * worn : .10 + .20 * worn;
     if (!gem && thin > .5) { vec2 q = (vU.xy * 2. - 1.) * 1.12, e = dFdx(q) * -.55 + dFdy(q) * .83; e *= .035 / max(length(e), 1e-4); cut = (struck(q - e) - struck(q + e)) * smoothstep(.5, .1, length(fwidth(q))); alb *= .55 + .45 * smoothstep(.30, .55, worn); }   // tarnish sits in the low places
-    n = normalize(n + (vec3(vnoise(vRest.xy * 60.), vnoise(vRest.xy * 60. + 9.), .5) - .5) * (gem ? 0. : (thin > .5 ? .10 : .03) + .55 * vStir * sin(uT * 9. + vRest.x * 70.)));
+    n = normalize(n + (vec3(vnoise(vRest.xy * 60.), vnoise(vRest.xy * 60. + 9.), .5) - .5) * (gem ? 0. : (thin > .5 ? .10 : .03) + .16 * vStir));
     vec3 r = reflect(-uV, n); float face = max(0., dot(n, uV)), fr = pow(1. - face, 5.), shut = mix(.16, 1., ao) * (.45 + .55 * sun);
     vec3 c = gem ? alb * (.07 + 2.2 * pow(vnoise(n.xy * 5. + vRest.xy * 34.), 3.) + 1.3 * pow(max(0., dot(refract(-uV, n, .62), -uL)), 8.) * sun + .35 * room(normalize(vec3(-n.xy * 1.6, .7)), .1)) + room(r, .02) * mix(.09, 1., fr) * shut : mix(alb, vec3(1.), fr * .7) * room(r, R) * shut;
     float h = max(0., dot(n, normalize(uL + uV))); c += (gem ? vec3(1.) : alb * 1.4) * uSunC * sun * (pow(h, 240.) * 2.2 + (gem ? 0. : pow(h, 26.) * .32)); c *= 1. + .75 * cut; o = vec4(film(c * uCloud, vRest), 1.); return;
@@ -197,7 +199,7 @@ void main(){
   if (vU.w > .70) { float face = max(0., dot(n, uV)); glow = room(reflect(-uV, n), .04) * mix(.045, .8, pow(1. - face, 5.)) * (.4 + .6 * sun) * ao; }      // glaze and pearl
 #endif
 #if uWorld == 15
-  { vec2 L = vRest.xy - lamp(); vec3 T = vec3(-L, .24 - vRest.z); float dl = dot(L, L) + .02; if (thin > .9) { glow = alb * (5. + sin(uT * 7. + 2. * sin(uT * 3.1))); thin = 0.; } else glow += alb * LAMP * .17 / dl * max(0., dot(n, normalize(T))) * exp(-dl * 3.) + storm(vRest.xy, n.xy, uT) * pow(1. - max(0., dot(n, uV)), 3.) * .5; }
+  glow += alb * vec3(1.6, 2.1, 3.6) * (uStill > .5 ? 0. : shock(vRest.xy, uT)) * (.4 + .6 * n.z) + clouds(vRest.xy, 0.) * pow(1. - max(0., dot(n, uV)), 3.) * .4;
 #endif
 #if uWorld == 25
   if (vU.w > .38 && vU.w < .46) {                      // a facade or a roof: rows of windows, most of them dark
@@ -266,6 +268,7 @@ precision highp float;
 in float vMove; out vec4 o; void main(){ o = vec4(vMove * 4., 0., 0., 1.); }`;
 export const BEND_FS = `#version 300 es
 precision highp float;
+#define FLAT
 ${GLSL_COMMON}
 ${WIND}
 ${VEIL}
@@ -325,7 +328,7 @@ void main(){
 #elif uWorld == 12
   { // light travels over polished things: what is bright flares as the band goes by, and glitters where the dice have been
     float lum = dot(c, vec3(.3, .59, .11)), band = exp(-pow((p.x + p.y * .5 - fract(uT * .055) * (uA + 1.6) + .3) / .14, 2.)), st = min(1., length(textureLod(uLean, vUv, 0.).zw) * .10 + length(textureLod(uLean, vUv, 0.).xy) * .6);
-    vec2 g = floor(p * 90.); float tw = pow(.5 + .5 * sin(uT * (1.5 + 3. * hash22(g).x) + 40. * hash22(g + 5.).x), 12.); c += c * smoothstep(.45, .9, lum) * (.30 * band + .35 * tw * (.3 + st * 2.)); c *= 1. + .22 * st * sin(uT * 9. + p.x * 60. + p.y * 45.);
+    vec2 g = floor(p * 90.); float tw = pow(.5 + .5 * sin(uT * (1.5 + 3. * hash22(g).x) + 40. * hash22(g + 5.).x), 12.); c += c * smoothstep(.45, .9, lum) * (.30 * band + .35 * tw * (.3 + st * 2.)); c *= 1. + .30 * st;
   }
 #elif uWorld == 10
   { // the clouds of dust breathe in the picture; the near stars pass over them
@@ -338,9 +341,20 @@ void main(){
   }
 #endif
 #if uWorld == 15
-  { float w = 1. - texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).a; vec2 g = vec2(p.x, p.y / uCt); if (w > .08) { vec2 r = rings(g, uT);
-      c = mix(c, texture(uPic, clamp((q + r * .010) / vec2(uA, 1.), .001, .999)).rgb, w); float d = dot(r, vec2(-.45, .85)); c += w * (vec3(.30, .35, .42) * max(d, 0.) - .16 * max(-d, 0.)); }
-    c += c * (uCloud - uRefCloud) * .9 + vec3(.05, .07, .10) * max(0., uCloud - 1.1) * (.4 + w); float dl = length((g - lamp()) * vec2(1., 1.)); c *= 1. + .10 * exp(-dl * dl * 9.) * sin(uT * 7. + 2. * sin(uT * 3.1)); }
+  { // the clouds turn, lightning stands in them, and the charge runs round in the silver
+    float w = 1. - texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).a; vec2 g = vec2(p.x, p.y / uCt), z = dais(g); vec3 f = vec3(0.);
+    if (w > .5) { // two copies of the clouds slide round the floor in turn
+      float a = fract(uT * .05), b = fract(uT * .05 + .5); vec2 d = normalize(vec2(-(g.y - .5 / uCt), g.x - uA * .5)) * vec2(1. / uA, uCt) * .13; vec4 x = texture(uPic, clamp(vUv - d * (a - .5), .001, .999)), y = texture(uPic, clamp(vUv - d * (b - .5), .001, .999)); x.rgb = mix(c, x.rgb, step(x.a, .1)); y.rgb = mix(c, y.rgb, step(y.a, .1));
+      c = mix(c, mix(x.rgb, y.rgb, abs(a * 2. - 1.)), smoothstep(.10, .22, length(z) - .95)); }
+    if (w > .01) f = bolts(g, uT) * w;
+    if (w < .99) { float l = length(z), a = atan(z.y, z.x) / 6.28318; vec2 m = cracks(l, a); c += (vec3(.20, .50, 1.) * m.x * max(0., charge(m.y, l, uT) - charge(m.y, l, 2.)) * .8 + c * vec3(1.1, 1.5, 2.4) * shock(g, uT) + c * .14 * sin(a * 12.566 - uT * .7) * step(.68, l) * step(l, .82)) * (1. - w); } c += f * uExp * .75; c *= 1. + .25 * (uCloud - uRefCloud);
+  }
+#endif
+#if uWorld < 12
+  { // where a die lies or has just struck, the growth catches more light; the picture itself holds still
+    vec4 l = textureLod(uLean, vUv, 0.); float st = min(1., length(l.xy) * .7 + length(l.zw) * .10), lum = dot(c, vec3(.3, .59, .11));
+    c += c * st * (uWorld == 2 ? vec3(.5, 1.5, 1.7) * smoothstep(.03, .3, lum) * 1.3 : vec3(.30, .27, .20)) * (uWorld == 11 ? 0. : 1.);
+  }
 #endif
   if ((uWorld > 0 && uWorld < 4) || uWorld == 7) c *= mix(1., veil(vec2(p.x, p.y / uCt)) / .85, uWorld == 1 ? .6 : .45);
   o = vec4(c * (1. + (uCloud - uRefCloud) * .5), 1.);
@@ -368,8 +382,8 @@ void main(){
   vK = .72 + .28 * face; vQ = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; gl_Position = vec4(p * 2. - 1. + q * uPx * 2. / uRes, 0., 1.); return;
 #endif
 #if uWorld == 15
-  // rain, seen as it passes the lamp: short slanted strokes
-  p = fract(vec2(a, b) + vec2(-.42, -1.9) * uT * (.8 + .5 * c)) * 1.1 - .05; vK = (.35 + .65 * c) * (.5 + 1.3 * exp(-6. * dot((p - vec2(.92, .8)) * vec2(uA, 1.), (p - vec2(.92, .8)) * vec2(uA, 1.)))); vQ = q; q = vec2(q.x * .8 + q.y * 3.2 * .42 / 1.9 * uA, q.y * (9. + 7. * c)); gl_Position = vec4(p * 2. - 1. + q * uPx * 2. / uRes, 0., 1.); return;
+  // rain: short slanted strokes
+  p = fract(vec2(a, b) + vec2(-.42, -1.9) * uT * (.8 + .5 * c)) * 1.1 - .05; vK = (.35 + .65 * c) * .8; vQ = q; q = vec2(q.x * .8 + q.y * 3.2 * .42 / 1.9 * uA, q.y * (9. + 7. * c)); gl_Position = vec4(p * 2. - 1. + q * uPx * 2. / uRes, 0., 1.); return;
 #endif
 #if uWorld == 11
   // cranes: they cross the paper in a loose file, slow beats and long glides, and the air of a roll lifts them
