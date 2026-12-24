@@ -128,7 +128,7 @@ function SignIn({ server, canSignIn, error, setError, onAdmin }: { server: strin
     <Gate>
       <div className="ui-row ui-nowrap"><span className="adm-logo" aria-hidden>Y</span><b>YachtDiceLab 운영 콘솔</b></div>
       <h1>YachtDiceLab 관리자</h1>
-      <p>관리자 권한은 서버에 등록된 계정에만 있어요. 회원 로그인 후 이 기기의 관리자 패스키(지문·얼굴·PIN)로 한 번 더 확인해야 관리자 세션이 시작돼요(30분 미사용 또는 4시간 후 만료, 승인 등 고위험 작업은 재확인 10분 이내).</p>
+      <p>관리자 권한은 서버에 등록된 계정에만 있어요. 회원 로그인 후 이 기기의 관리자 패스키(지문·얼굴·PIN)로 한 번 더 확인해야 관리자 세션이 시작돼요(2시간 미사용 또는 12시간 후 만료, 승인 등 고위험 작업은 재확인 10분 이내).</p>
       <ol className="adm-gate-steps">
         <li className={member ? "done" : undefined}><Icon name={member ? "success" : "user"} size={18} />Google 회원 로그인{member ? " 완료" : ""}</li>
         <li><Icon name="passkeys" size={18} />관리자 패스키 확인</li>

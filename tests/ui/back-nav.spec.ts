@@ -8,7 +8,7 @@ import { startOnlineServer, type RunningOnlineServer } from "../../server/online
 const modes = (page: Page) => page.getByRole("navigation", { name: "게임 모드" });
 const home = async (page: Page) => {
   await expect(page).toHaveURL(/#home$|\/YachtLab\/(\?[^#]*)?$/);
-  await expect(page.locator(".lobby")).toBeVisible();
+  await expect(page.locator(".home-screen")).toBeVisible();
 };
 
 test("홈 → AI 대전·함께 플레이 설정: 화면의 뒤로와 브라우저 뒤로 모두 홈으로 간다", async ({ page }) => {

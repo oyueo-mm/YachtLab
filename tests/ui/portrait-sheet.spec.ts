@@ -113,7 +113,7 @@ test("세로 배치 설정: 경기 중 '주사위 크게'로 바꾸면 이전 �
   const diceLabels = () => page.evaluate(() => [...new Set([...document.querySelectorAll(".game-board [aria-label^='주사위 ']")].map((e) => e.getAttribute("aria-label")))].sort());
   const dice = await diceLabels();
   expect(dice.length).toBeGreaterThan(0);
-  await openSettings(page);
+  await openSettings(page, "게임");
   await page.getByRole("radiogroup", { name: "세로 화면 배치" }).getByText("주사위 크게", { exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "점수판 열기" })).toBeVisible();

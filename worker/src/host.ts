@@ -57,6 +57,8 @@ export type HostEvents = {
   onDeleted?: (code: string) => void | Promise<void>;
   /** A rematch wants to start: null = allowed (and counted), otherwise the reason it is not. */
   allowMatch?: (code: string, weight: number, matchNo: number, users: string[]) => Promise<string | null> | string | null;
+  /** Server flag RULE13_ONLINE: may rooms use the 13-category rules? */
+  rule13?: () => boolean;
   releaseMatch?: (code: string, matchNo: number) => void | Promise<void>;
   /** Make a spectate id resolve to this room (the directory). Throws when it cannot be stored. */
   registerSpectate?: (code: string, sid: string) => void | Promise<void>;
@@ -129,6 +131,7 @@ export class RoomHost {
         this.turnDeadline = at;
         this.rearm();
       },
+      rule13: () => this.events.rule13?.() === true,
       releaseMatch: (matchNo: number) => this.room ? this.events.releaseMatch?.(this.room.code, matchNo) : undefined,
       allowMatch: (weight: number, matchNo: number, users: string[]) => {
         const room = this.room;
