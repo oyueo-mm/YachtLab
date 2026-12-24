@@ -11,10 +11,11 @@
     862,
     866,
     868,
-    869
+    869,
+    875
   ],
   "head": null,
-  "last_success_step": "운영 보드 교체 커밋(휴대전화는 가벼운 단계로 시작). 휴대전화 측정은 OWNER 지시로 기다리지 않음",
+  "last_success_step": "3단계 출렁임 제거와 족보별 연출 구현, 실제 게임 화면으로 확인(가상 환경)",
   "tests": [
     {
       "name": "tsc --noEmit, npm run build",
@@ -31,8 +32,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "운영 보드 교체 PR 독립 검증·병합·Pages 배포",
-    "실기기 GPU 프레임·메모리·발열 미측정"
+    "독립 검증",
+    "병합·사이트 배포 확인"
   ],
   "decisions": [
     {
@@ -114,6 +115,11 @@
       "what": "휴대전화 측정을 기다리지 않고 교체한다. 터치·저사양 기기는 1단계(배경 초당 30번, 선명도 1.5)로 시작하고 느리면 자동으로 더 낮춘다",
       "why": "OWNER 12-24 06:53Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe7FPbzSPsoit5Pxe932NVAs",
       "ref": "D-1694"
+    },
+    {
+      "what": "3단계에서 바닥 그림을 밀던 물결을 없애고 닿은 자리에 남는 빛으로 바꾼다. 족보 여섯 가지에 각각 다른 장면을 준다",
+      "why": "OWNER 12-24 09:20Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe1ywb8y3bDamokrXZxmR1nU: 출렁임이 어색하고 족보 연출이 줄었다",
+      "ref": "D-1695"
     }
   ],
   "approvals": [
@@ -134,34 +140,28 @@
     }
   ],
   "next_steps": [
-    "운영 보드 교체 PR 검증·병합",
-    "사이트 반영 확인"
+    "PR 독립 검증 → 병합 → 공식 사이트에서 두 보드 확인",
+    "미측정으로 남긴 것: 실기기 GPU 프레임·메모리·발열"
   ],
   "delivery": {
     "priority": "P2",
     "risk": "medium",
     "verification": {
-      "scope": "교체 뒤 장면 연결·폴백·상점 정지 그림·문구 8개 언어·상대 성능",
-      "status": "pending",
-      "sha": null
+      "scope": "3단계 착지·족보 연출(3D와 폴백), 문구 8개 언어, 상대 성능",
+      "status": "pending"
     },
     "merge": {
       "state": "waiting",
-      "blocked_by": "CI·독립 검증"
+      "blocked_by": "독립 검증"
     },
     "deploy": {
       "path": "pages",
-      "state": "pending",
-      "live_check": "not_run"
+      "state": "pending"
     },
     "integration": {
       "bundled": false
     },
-    "checkpoint": "운영 보드 교체 PR"
-  },
-  "wait": {
-    "kind": "ci",
-    "detail": "운영 보드 교체 PR 검증·병합"
+    "checkpoint": "PR 준비"
   },
   "metrics": {
     "owner_questions": 1,
@@ -174,5 +174,5 @@
     "rationale": "디자인·그래픽은 Opus 5.6(OWNER 12-23 09:09Z)",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-24T07:05:00Z"
+  "updated_at": "2026-12-24T09:35:00Z"
 }
