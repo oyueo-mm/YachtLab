@@ -132,7 +132,7 @@ export default function CraneLab() {
   const use = () => { if (on) claimStage("crane"); };
 
   return (
-    <section aria-label="뽑기 기계 시제품" onPointerDownCapture={use} onKeyDownCapture={use} data-testid="crane-lab" data-phase={phase} data-reveal={reveal ?? ""}>
+    <section aria-label="뽑기 기계 시제품" onPointerDownCapture={use} onKeyDownCapture={use} data-testid="crane-lab" data-stage={mode === "single" ? look : "current"} data-phase={phase} data-reveal={reveal ?? ""}>
       <h2>뽑기 기계 시제품 <small>(관리자 전용 · 실제 뽑기·재화·기록과 무관)</small></h2>
       <div className="row chips" role="group" aria-label="희귀도">
         {DRAW_TIERS.map((t) => <button key={t} type="button" aria-pressed={tier === t} onClick={() => { setTier(t); setItemId(""); }}>{tierLabel(t)}</button>)}

@@ -21,7 +21,21 @@ const eio = (u: number) => { const x = clamp(u); return x < 0.5 ? 2 * x * x : 1 
 const damp = (cur: number, target: number, k: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-k * dt));
 
 export type RevealState = "sealed" | "opening" | "shown";
+/** GRAPHICS-METHOD-1 (admin lab): a candidate look for the same reveal. Staging, timing and input are untouched; without a skin nothing changes. */
+export type RevealSkin = {
+  /** A lit pedestal, light pools and the like, added to the scene once. `tint` is the item's colour. */
+  decorate?: (scene: THREE.Scene, tint: THREE.Color, rank: number, renderer: THREE.WebGLRenderer, lights: { key: THREE.SpotLight; rim: THREE.DirectionalLight; hemi: THREE.HemisphereLight }) => { tick: (t: number, show: number) => void; dispose: () => void };
+  /** 0..1: how much of the rank's glow, beam and flash is drawn (the plinth and the light already say the rank). Default 1. */
+  restraint?: number;
+  /** Per frame shape (width / height): the item's size factor, its hover height and what the camera looks at (defaults 1, 1.55, 1.35). */
+  frame?: (aspect: number) => { scale: number; hover: number; look: number; far?: number; board?: number };
+  /** the product's own picture for a board (its shop still), laid on the slab's face; null → the plain colour/floor as before */
+  boardFace?: (itemId: string) => Promise<CanvasImageSource | null>;
+  /** A replacement die (geometry + one material) for this item id, or null to keep the current one. */
+  die?: (itemId: string, env: THREE.Texture) => Promise<{ geometry: THREE.BufferGeometry; material: THREE.Material; tick: (t: number) => void; dispose: () => void } | null>;
+};
 export type RevealOpts = {
+  skin?: RevealSkin;
   renderer: THREE.WebGLRenderer; env: THREE.Texture; canvas: HTMLCanvasElement; kit: CapsuleKit; colorIndex: number;
   item: ItemDef; level?: number; rank: number; duplicate: boolean; refund: number;
   audio: CraneAudio | null; low: boolean; reduced: boolean; seed: number;
@@ -83,6 +97,7 @@ export class RevealStage {
   progress = 0;
   rendered = 0;
   private capsule: THREE.Group; private top: THREE.Object3D; private bottom: THREE.Object3D;
+  private deco: { tick: (t: number, show: number) => void; dispose: () => void } | null = null; private dieTick: ((t: number) => void) | null = null;
   private hero: THREE.Object3D | null = null; private heroDispose: { dispose: () => void }[] = [];
   private own: { dispose: () => void }[] = [];
   private key = new THREE.SpotLight(0xfff1dc, 260, 40, 0.5, 0.8, 1.2); private rim = new THREE.DirectionalLight(0xbcd0ff, 1.2);
@@ -127,6 +142,7 @@ export class RevealStage {
     const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     this.dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: rank >= 4 ? this.envInfo.color : TINT[rank], size: this.envInfo.kind === "fall" && rank >= 4 ? 0.16 : 0.09, map: gt, transparent: true, opacity: 0, depthWrite: false, blending: this.envInfo.kind === "fall" && rank >= 4 ? THREE.NormalBlending : THREE.AdditiveBlending, fog: false })); this.dust.frustumCulled = false; this.scene.add(this.dust);
     this.own.push(dg, this.dust.material as THREE.Material);
+    const deco = o.skin?.decorate?.(this.scene, new THREE.Color(this.envInfo.color), rank, o.renderer, { key: this.key, rim: this.rim, hemi: this.hemi }); if (deco) { this.deco = deco; this.own.push(deco); }
     this.buildHero(); this.layout();
     const c = o.canvas;
     c.addEventListener("pointerdown", this.onDown); c.addEventListener("pointermove", this.onMove); c.addEventListener("pointerup", this.onUp); c.addEventListener("pointercancel", this.onCancel); c.addEventListener("keydown", this.onKey);
@@ -139,18 +155,34 @@ export class RevealStage {
     if (item.category === "board") {
       this.boardReady = false; this.heroH = 1.5;
       void (async () => {
-        const floor = await boardFloorCanvas(item.id); if (this.disposed) return;
+        const photo = await this.o.skin?.boardFace?.(item.id).catch(() => null); const floor = photo ? null : await boardFloorCanvas(item.id); if (this.disposed) return;
         const W = 640, H = 400; const comp = document.createElement("canvas"); comp.width = W; comp.height = H; const g = comp.getContext("2d")!;
         const color = lookAt(item, level).board ?? "#24100a"; g.fillStyle = color; g.fillRect(0, 0, W, H); if (floor) g.drawImage(floor, 0, 0, W, H);
+        if (photo) { const pw = (photo as { width?: number; naturalWidth?: number }).naturalWidth ?? (photo as { width?: number }).width ?? W, ph = (photo as { height?: number; naturalHeight?: number }).naturalHeight ?? (photo as { height?: number }).height ?? H; const k = Math.max(W / pw, H / ph); g.drawImage(photo, (W - pw * k) / 2, (H - ph * k) / 2, pw * k, ph * k); }
         const tex = new THREE.CanvasTexture(comp); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = this.o.low ? 2 : 8;
-        const topM = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: 0xe6e6e6 });
+        const topM = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: photo ? 0xffffff : 0xe6e6e6 });
         const frameM = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.7), roughness: 0.4, metalness: 0.5, envMapIntensity: 0.9 });
-        const slabGeo = new RoundedBoxGeometry(3.4, 0.2, 2.2, 3, 0.04), faceGeo = new THREE.PlaneGeometry(3.2, 2.0);
+        const slabGeo = photo ? new RoundedBoxGeometry(3.4, 0.3, 2.2, 5, 0.1) : new RoundedBoxGeometry(3.4, 0.2, 2.2, 3, 0.04), faceGeo = photo ? new THREE.PlaneGeometry(3.12, 1.92) : new THREE.PlaneGeometry(3.2, 2.0);
         const slab = new THREE.Mesh(slabGeo, frameM); slab.castShadow = slab.receiveShadow = true;
-        const face = new THREE.Mesh(faceGeo, topM); face.rotation.x = -Math.PI / 2; face.position.y = 0.101; slab.add(face);
+        const face = new THREE.Mesh(faceGeo, topM); face.rotation.x = -Math.PI / 2; face.position.y = photo ? 0.151 : 0.101; slab.add(face);
         slab.visible = false; this.hero = slab; this.heroDispose.push(slabGeo, faceGeo, topM, frameM, tex); this.scene.add(slab); this.boardReady = true;
       })();
     } else {
+      if (this.o.skin?.die) {
+        this.boardReady = false;
+        void this.o.skin.die(item.id, this.o.env).catch(() => null).then((d) => { // a die that fails to load falls back to the current one
+          if (this.disposed) { d?.dispose(); return; }
+          if (d) { const die = new THREE.Mesh(d.geometry, d.material); die.castShadow = die.receiveShadow = true; die.visible = false; this.hero = die; this.dieTick = d.tick; this.heroDispose.push(d, d.geometry); this.scene.add(die); this.boardReady = true; }
+          else { this.buildCurrentDie(); this.boardReady = true; }
+        });
+        return;
+      }
+      this.buildCurrentDie();
+    }
+  }
+  private buildCurrentDie() {
+    const { item } = this.o; const level = this.o.level ?? 1;
+    {
       const look = lookAt(item, level).dice ?? CLASSIC_DICE; const spec = diceMaterialSpec(look, item.id);
       const phys = !this.o.low && (spec.clearcoat > 0 || spec.iridescence > 0 || spec.sheen > 0);
       const built = buildDieMaterials(look, spec, { physical: phys, anisotropy: this.o.low ? 2 : 8, env: () => this.o.env, flat: false });
@@ -270,15 +302,16 @@ export class RevealStage {
     if (hero) {
       const shown = this.state !== "sealed" && heroShow > 0.001 && this.boardReady; hero.visible = shown;
       if (shown) {
-        const sc0 = this.isBoard ? 0.5 : 1.45; const rise = eio(heroShow); const sc = sc0 * (0.72 + 0.28 * eo(heroShow));
+        const fr = this.o.skin?.frame?.(this.camera.aspect); const sc0 = (this.isBoard ? 0.5 * (fr?.board ?? 1) : 1.45) * (fr?.scale ?? 1); const rise = eio(heroShow); const sc = sc0 * (0.72 + 0.28 * eo(heroShow));
         hero.scale.setScalar(sc);
         // GACHA-CRANE-5: it comes up from below the open shell, slowly at first, and settles into a hover (no pop, no overshoot)
-        const hover = 1.55 + Math.sin(this.t * 1.4) * 0.05 * (this.ready ? 1 : 0);
+        const hover = (fr?.hover ?? 1.55) + Math.sin(this.t * 1.4) * 0.05 * (this.ready ? 1 : 0);
         hero.position.set(0, -0.35 + (hover + 0.35) * rise + (this.isBoard ? 0.1 : 0), 0);
         if (this.auto && this.ready && !this.o.reduced) this.yaw += dt * (rank >= 3 ? 0.45 : 0.7);
         else if (!this.auto) { this.yaw += this.vYaw * dt; this.vYaw *= Math.exp(-3.2 * dt); }
         const spinIn = (1 - eio(heroShow)) * 3.2;
-        if (this.isBoard) hero.rotation.set(0.85 + (this.pitch - 0.25) * 0.8, this.yaw * 0.35 + spinIn * 0.3, 0, "YXZ");
+        if (this.isBoard && fr?.board) hero.rotation.set(1.12 + (this.pitch - 0.25) * 0.5, Math.sin(this.yaw * 0.8) * 0.16 + spinIn * 0.3, 0, "YXZ"); // the picture stays facing the viewer and only sways
+        else if (this.isBoard) hero.rotation.set(0.85 + (this.pitch - 0.25) * 0.8, this.yaw * 0.35 + spinIn * 0.3, 0, "YXZ");
         else hero.rotation.set(0.5 + (this.pitch - 0.25), this.yaw + spinIn, 0.15, "YXZ");
       }
     }
@@ -295,10 +328,18 @@ export class RevealStage {
       pos.needsUpdate = true;
     }
     // ---- camera: orbits a little for the grand ones, pushes in for epic and above
-    const dist = this.dist * (1 - camPush); const az = orbit * (rank === 4 ? 1.1 : 0.4) + (this.state === "shown" ? 0 : 0);
+    const dist = this.dist * (1 - camPush) * (this.o.skin?.frame?.(this.camera.aspect).far ?? 1); const az = orbit * (rank === 4 ? 1.1 : 0.4) + (this.state === "shown" ? 0 : 0);
     const camAz = rank >= 3 ? az : 0; const cy = this.state === "sealed" ? 2.15 : 2.15 - (rank >= 3 ? 0.9 * eo(clamp(to / 1.2)) * (1 - 0.7 * this.progress) : 0);
-    this.camera.position.set(Math.sin(camAz) * dist, cy, Math.cos(camAz) * dist); this.camLook.set(0, 1.35, 0); this.camera.lookAt(this.camLook);
-    this.o.renderer.render(this.scene, this.camera); this.rendered++;
+    this.camera.position.set(Math.sin(camAz) * dist, cy, Math.cos(camAz) * dist); this.camLook.set(0, this.o.skin?.frame?.(this.camera.aspect).look ?? 1.35, 0); this.camera.lookAt(this.camLook);
+    this.deco?.tick(this.t, heroShow); this.dieTick?.(this.t);
+    const rs = this.o.skin?.restraint ?? 1;
+    if (rs < 1) {
+      // draw the rank's glow quieter for this frame only; the staging keeps working on its own values
+      const gm = this.glow.material as THREE.SpriteMaterial, bm = this.beam.material as THREE.SpriteMaterial, fm = this.flash.material as THREE.SpriteMaterial, gl = this.glowLight;
+      const sv = [gm.opacity, bm.opacity, fm.opacity, gl.intensity]; gm.opacity *= rs; bm.opacity *= rs; fm.opacity *= rs; gl.intensity *= rs;
+      this.o.renderer.render(this.scene, this.camera); [gm.opacity, bm.opacity, fm.opacity, gl.intensity] = sv;
+    } else this.o.renderer.render(this.scene, this.camera);
+    this.rendered++;
   }
 
   dispose() {
