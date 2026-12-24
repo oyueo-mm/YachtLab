@@ -408,4 +408,35 @@ def gem(cut, ink, metal):
     return make
 
 
-SCENES = dict(ruby=gem("brilliant", ("#6e0418", "#d0122f", "#ff5568"), "#f2c14e"), sapphire=gem("star", ("#081a66", "#1c4fd8", "#4f98f5"), "#b9c6da"), emerald=gem("step", ("#03401f", "#0f9150", "#4fd68a"), "#f2c14e"), flower=flower, meadow=meadow, pastel_lavender=lavender, pastel_peach=peach, royal=royal, carbon=carbon, glass_amber=amber, pixel_cube=pixel, ink_hanji=hanji, heaven_wing=heaven, abyss=abyss)
+def thousand(lv):
+    """천승 황금: 윤을 낸 둥근 금판을 월계관이 감싸고, 네 귀는 짙은 초록 칠보에 금별. 1000승 업적의 단 한 가지 모습"""
+    def f(s):
+        q, th = np.hypot(s.u, s.v), np.arctan2(s.v, s.u)
+        R = 0.405  # 귀퉁이 눈(가운데에서 0.31)까지 금판 안에 든다
+        spun = 0.5 + 0.5 * np.cos(q * 420)  # 선반으로 깎은 동심원 결
+        o = ground(s, mix(hexc("#e2ab3f"), hexc("#ffe08a"), step(0.42, 0.0, q)), 0.24, thin=False)
+        o["m"] = o["m"] + 1.0
+        o["r"] = o["r"] + 0.05 * spun
+        out = step(R - 0.002, R + 0.004, q)
+        paint(s, o, out, mix(hexc("#04382a"), hexc("#0c6b4a"), step(0.70, 0.42, q)), 0.10, 0.0, h=-0.010)
+        for side in (1, -1):  # 아래에서 갈라져 올라가는 두 가지
+            for i in range(11):
+                a0 = -np.pi / 2 + side * (0.16 + i * 0.262)
+                for lift, turn in ((0.004, 0.20), (0.040, 0.62)):
+                    x, y = (R + lift) * np.cos(a0), (R + lift) * np.sin(a0)
+                    m, v, d = leaf(*at(s, x, y, a0 + side * (np.pi / 2 - turn)), 0.105, 0.021)
+                    m = m * room(s, 0.004, 0.012)
+                    paint(s, o, m, mix(hexc("#b8741a"), hexc("#ffe49a"), d), 0.20, 1.0, h=0.016 * d)
+        for x, y in CORNERS:
+            x, y = x * 1.135, y * 1.135
+            a, b = at(s, x, y, np.arctan2(y, x))
+            rr, t = np.hypot(a, b), np.arctan2(b, a)
+            w = np.abs(((t / TAU * 5) % 1) - 0.5) * 2
+            star = rr / (0.024 + 0.030 * w ** 1.3)
+            paint(s, o, step(1.05, 0.93, star), "#ffe08a", 0.18, 1.0, h=0.012 * np.clip(1 - star * 0.8, 0, 1))
+        paint(s, o, step(0.022, 0.006, s.edge), "#ffd772", 0.18, 1.0)  # 닳아 드러난 금 모서리
+        return eyes(s, o, "#24170a", 0.30)
+    return f
+
+
+SCENES = dict(ruby=gem("brilliant", ("#6e0418", "#d0122f", "#ff5568"), "#f2c14e"), sapphire=gem("star", ("#081a66", "#1c4fd8", "#4f98f5"), "#b9c6da"), emerald=gem("step", ("#03401f", "#0f9150", "#4fd68a"), "#f2c14e"), flower=flower, meadow=meadow, pastel_lavender=lavender, pastel_peach=peach, royal=royal, carbon=carbon, glass_amber=amber, pixel_cube=pixel, ink_hanji=hanji, heaven_wing=heaven, abyss=abyss, ach_gold=thousand)
