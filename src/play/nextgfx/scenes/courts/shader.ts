@@ -211,12 +211,11 @@ float dieEdge(vec2 p, vec4 A, vec2 c){ vec2 a = A.xy, b = A.zw; float d = -9.;
 void main(){
   vec2 p = vec2(vUv.x, 1. - vUv.y) * uSize;
   vec3 spark = vec3(0.); float spot = 0.;
-  for (int i = 0; i < ${MAX_LANDINGS}; i++){ vec4 q = uRip[i]; if (q.z > 2.5) continue; vec2 v = p - q.xy; float d = length(v); spot += exp(-d * d * 1.1) * q.w * smoothstep(0., .06, q.z) * exp(-q.z * 2.4);   // light stays where the die came down and fades; the stone itself never moves
-    if (uAff > .5 && d < 3.){ float a = atan(v.y, v.x), on = q.w * exp(-q.z * 2.2) * smoothstep(3., .5, d);   // dice of the two collections: a star of light, or a crown of flame, where they come to rest
+  for (int i = 0; i < ${MAX_LANDINGS}; i++){ vec4 q = uRip[i]; if (q.w < .03) continue; vec2 v = p - q.xy; float dd = dot(v, v); if (dd > 9.) continue; float d = sqrt(dd); spot += exp(-dd * 1.1) * q.w;   // light stays where the die came down and fades; the stone itself never moves
+    if (uAff > .5 && d < 3.){ float a = atan(v.y, v.x), on = q.w * smoothstep(3., .5, d);   // dice of the two collections: a star of light, or a crown of flame, where they come to rest
       spark += uAff < 1.5 ? vec3(1.5, 1.05, .50) * on * (pow(.5 + .5 * cos(a * 12. + q.x), 6.) + .5 * pow(.5 + .5 * cos(a * 24. + q.y * 3.), 4.)) * exp(-d * .7) * 2.6 : vec3(2.1, .42, .05) * on * smoothstep(.30, .75, vn(vec2(a * 5.1 + 20., d * 1.6 - uT * 4.)) * .7 + vn(vec2(a * 11.5 + 60., d * 3. - uT * 7.)) * .4 - d * .10) * exp(-d * .6) * 3.2; } }
-  float ground = clamp(texture(uPlate, vUv).a, 0., 1.); vec3 c = texture(uPlate, vUv).rgb;
-  vec2 nd = (vUv * uCrop.xy + uCrop.zw) * 2. - 1.; vec3 ray = uFwdV + nd.x * uRight + nd.y * uUp, fire = vec3(0.), big = moment((uCam + ray * (-uCam.y / ray.y)).xz, ground, fire);
-  c += c * big + fire;
+  vec4 stone = texture(uPlate, vUv); float ground = clamp(stone.a, 0., 1.); vec3 c = stone.rgb;
+  if (uBigA.x > .5){ vec2 nd = (vUv * uCrop.xy + uCrop.zw) * 2. - 1.; vec3 ray = uFwdV + nd.x * uRight + nd.y * uUp, fire = vec3(0.), big = moment((uCam + ray * (-uCam.y / ray.y)).xz, ground, fire); c += c * big + fire; }
   float sh = 1.; vec3 dark = vec3(1.), warm = vec3(0.);
   for (int i = 0; i < uN; i++){ vec4 d = uDie[i]; vec2 v = p - d.xy; float q = dot(v, v); warm += GLOW * d.w / (1. + q * 3.5); if (q > 12.) continue; float up = d.z, g = dieEdge(v, uAxA[i], uAxB[i]), e = g;
     for (int j = 0; j < 4; j++) e = min(e, dieEdge(v - L * (up + float(j) * .26), uAxA[i], uAxB[i]) - .01 * float(j));

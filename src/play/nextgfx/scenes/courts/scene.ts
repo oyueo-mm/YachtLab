@@ -53,7 +53,7 @@ export class CourtScene implements NextScene {
   private seeds: { vao: WebGLVertexArrayObject; buf: WebGLBuffer } | null = null;
   private slow = { last: 0, t: 0, n: 0, bad: 0 }; private floorStep: Step = 0;
   private energy = 0; private big = new BigPulse();
-  private rip = new Float32Array(MAX_LANDINGS * 4).fill(99); private ripAt = 0;
+  private rip = new Float32Array(MAX_LANDINGS * 4).fill(99); private ripAt = 0; private spots = new Float32Array(MAX_LANDINGS * 4);
   private die = new Float32Array(MAX_DICE * 4); private axA = new Float32Array(MAX_DICE * 4); private axB = new Float32Array(MAX_DICE * 2); private n = 0;
   private claim: ReturnType<typeof claimFloor> | null = null;
   private offAff: (() => void) | null = null;
@@ -191,6 +191,12 @@ export class CourtScene implements NextScene {
     }
     gl.bindVertexArray(null); gl.disable(gl.BLEND);
   }
+  /** The landings as the shader wants them: place, age and what is left of the light (0 = nothing to draw). */
+  private fading() {
+    this.spots.set(this.rip);
+    for (let i = 3; i < this.spots.length; i += 4) { const t = this.rip[i - 1]; this.spots[i] = t > 2.5 ? 0 : this.rip[i] * Math.min(1, t / 0.06) * Math.exp(-2.3 * t); }
+    return this.spots;
+  }
   private landed() { for (let i = 0; i < MAX_LANDINGS; i++) if (this.rip[i * 4 + 2] < 1) return true; return false; }
 
   /** Draws the place and its bloom. */
@@ -230,7 +236,7 @@ export class CourtScene implements NextScene {
     if (this.stale || (rt.level > 1 && this.wait >= EVERY[s]) || (rt.level < 2 && this.at !== rt.t)) this.paint(rt, l);
     const c = COURTS[this.theme][l.shape], v = c.view, crop = cropOf(rt.A, v), lit = rt.level > 2 && this.big.active;
     const M = l.main.use(), aff = affinity.get();
-    M.tex("uPlate", 0, this.plate!.tex).tex("uBloom", 1, this.bloom[2].tex).v2("uSize", H * rt.A, H).v4a("uDie", this.die).v4a("uAxA", this.axA).v4a("uRip", this.rip).i("uN", this.n).f("uT", rt.t)
+    M.tex("uPlate", 0, this.plate!.tex).tex("uBloom", 1, this.bloom[2].tex).v2("uSize", H * rt.A, H).v4a("uDie", this.die).v4a("uAxA", this.axA).v4a("uRip", this.fading()).i("uN", this.n).f("uT", rt.t)
       .v3("uBigA", lit ? this.big.kind : 0, this.big.age, this.big.k).v4("uCrop", ...crop).v3("uCam", ...v.cam).v3("uRight", ...v.right).v3("uUp", ...v.up).v3("uFwdV", ...v.fwd)
       .f("uAff", rt.level > 2 ? aff : 0).f("uHeat", aff ? 0.3 : this.theme === "hell" ? 0.12 : 0).f("uLift", s === 3 ? 1 + this.energy * 0.5 + this.big.k * 0.4 : 1);
     gl.uniform2fv(M.u("uAxB"), this.axB);
