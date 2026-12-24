@@ -472,6 +472,8 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     if (list.length > 1) { setBatchReceipts(list); setPhase("idle"); }
     else { setReceipt(list[0]); setStep(tierShow(handTier(list[0].hand)).rank); setShowcase(true); setPhase("result"); }
   }, [craneReceipts]);
+  // the machine can break after the server answered and before its receipts reach the machine (the shortest charge is still running): they take the same way out
+  useEffect(() => { if (phase === "crane" && craneBroken && craneReceipts) craneFail(); }, [phase, craneBroken, craneReceipts, craneFail]);
   /** The hand lets go (or the player chose "throw for me"): the throw starts and the pending request is no longer needed. */
   const release = () => {
     if (phase !== "grab") return;
