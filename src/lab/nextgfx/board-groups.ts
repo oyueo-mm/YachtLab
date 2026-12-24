@@ -8,7 +8,7 @@ export const GROUP_ORDER: BoardGroup[] = ["nature", "heavenhell", "theme", "othe
 
 const NATURE = /^board\.(deep_sea|ocean|forest|meadow|flower_field|sakura|ice|desert|volcano|aurora|storm|space|zen_garden|ink_landscape)$/;
 const THEME = /^board\.(felt|felt_\w+|navy|christmas|wood_\w+|leather_\w+|gold_table|marble|silver_plate|bronze_plate|gold_vault|cafe|arcade_screen|neon|neon_grid|sea_chart)$/;
-const PAST = /(\.v1|_v1|\.r3)$/;
+const PAST = /(\.v[12]|_v1|\.r3)$/;
 
 export function boardGroup(id: string): BoardGroup {
   if (PAST.test(id)) return "past";

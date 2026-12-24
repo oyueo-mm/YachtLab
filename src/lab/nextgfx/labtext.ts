@@ -46,17 +46,17 @@ export const BOARD_TEXT: Record<string, { name: string; note: string }> = {
 };
 
 export const MOMENT_VARIANT_TEXT: Record<string, { name: string; note: string }[]> = {
-  "board.ink_landscape": [
+  "board.ink_landscape.v2": [
     { name: "2차 시안", note: "산의 입체감(바위 결), 새 학 날개, 오른쪽 소나무, 물가 바위가 더해진 지금의 수묵 산수" },
     { name: "1차 시안", note: "처음 올린 수묵 산수(전후 비교용, 고정)" },
   ],
-  "board.marble": [
+  "board.marble.v2": [
     { name: "현재", note: "넓은 빛 띠가 지나가고, 고리·폭발이 가운데에서 퍼지는 지금의 큰 순간" },
     { name: "A 금맥 따라 번지는 빛", note: "빛이 넓게 퍼지지 않고 대리석 결(금맥)만 따라 번져요. 스트레이트는 결을 타고 지나가고, 풀하우스는 결 종류별로 차례로 금빛이 채워지고, 요트·승리는 석재 세 곳에서 금빛이 결을 따라 터져 나가요" },
     { name: "B 광택 반사·반짝임", note: "돌 표면이 반사하는 가는 빛줄기와 금맥의 반짝임. 스트레이트는 가는 반사선이 지나가고, 풀하우스는 금맥이 반짝이고, 요트·승리는 반사선 세 줄과 전체 반짝임" },
   ],
 };
-/** NATURE-WORLD-1: the real-time 3D twin of each nature board (by the id of the board in use). */
+/** NATURE-WORLD-1: the real-time 3D place of each board (by the id of the board in use). */
 export const WORLD_TEXT: Record<string, string> = {
   "board.meadow": "풀잎과 꽃을 하나씩 세운 3D 초원. 바람이 풀밭을 지나가고, 주사위가 닿은 풀이 눕고 다시 일어나요",
   "board.flower_field": "양귀비·코스모스·라벤더·데이지가 꽃잎까지 입체로 피어요. 주사위가 떨어진 곳의 꽃봉오리가 열려요",

@@ -54,8 +54,10 @@ function Stage({ preset, theme, side, level, throws, hold, draw = "", testId, on
         const t = await import("./temple-stage");
         if (!dead) board = t.mountTemple(host, w, h, dpr, level, () => table);
       } else {
-        const [core, scenes, lab, art, court, world] = await Promise.all([import("../../play/nextgfx/core"), import("../../play/nextgfx/scenes"), import("../../play/nextgfx/scenes/lab-prototypes"), import("../../play/nextgfx/art"), import("../../play/nextgfx/scenes/courts/scene"), import("../../play/nextgfx/scenes/world3d/scene")]);
-        const next = side === "candidate", mine = [`board.${theme}.r7`, `board.${theme}.r3`], b = next ? [...lab.LAB_COURT_BOARDS, ...lab.LAB_WORLD_BOARDS].find((x) => mine.includes(x.id)) : scenes.NEXT_BOARDS.find((x) => x.id === `board.${theme}`);
+        const [core, scenes, lab, art, court, world, prior] = await Promise.all([import("../../play/nextgfx/core"), import("../../play/nextgfx/scenes"), import("../../play/nextgfx/scenes/lab-prototypes"), import("../../play/nextgfx/art"), import("../../play/nextgfx/scenes/courts/scene"), import("../../play/nextgfx/scenes/world3d/scene"), import("../../play/nextgfx/scenes/prior")]);
+        const next = side === "candidate", id = `board.${theme}`, isCourt = theme === "heaven" || theme === "hell";
+        // the nature boards are in the game now: the earlier scene is the one to compare them with
+        const b = isCourt ? (next ? lab.LAB_COURT_BOARDS.find((x) => x.id === `${id}.r7`) : scenes.NEXT_BOARDS.find((x) => x.id === id)) : next ? scenes.NEXT_BOARDS.find((x) => x.id === id) : prior.PRIOR_BOARDS.find((x) => x.id === `${id}.v2`);
         if (dead || !b) return;
         if (next) { court.courtStats.force = hold; world.worldStats.force = draw; }
         const density = b.density?.(tier, dpr) ?? OLD_DENSITY[tier];

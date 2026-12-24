@@ -24,7 +24,7 @@ const LINES: [string, (r: Row) => string][] = [
   ["GPU", (r) => ms(r.gpu)], ["화면이 뜰 때까지", (r) => `${Math.round(r.load)}ms`], ["품질", (r) => (r.light !== undefined ? (r.light ? "가벼움" : "고품질") : r.step === null ? "" : STEP[r.step])],
 ];
 
-const label = (r: { theme: Theme; side: Side; draw?: Draw }) => `${NAME[r.theme]} ${SIDE[r.side]}${r.draw === "light" ? " (가벼움)" : ""}`;
+const label = (r: { theme: Theme; side: Side; draw?: Draw }) => `${NAME[r.theme]} ${r.side === "live" && !isCourt(r.theme) ? "이전" : SIDE[r.side]}${r.draw === "light" ? " (가벼움)" : ""}`;
 
 export default function CourtProbe({ stage, onStart, show }: { stage: RefObject<ProbeStage | null>; onStart: () => void; show: (t: Theme, s: Side, d: Draw) => void }) {
   const [busy, setBusy] = useState(""), [rep, setRep] = useState<Report | null>(read), [copied, setCopied] = useState(false);

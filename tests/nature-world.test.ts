@@ -10,11 +10,13 @@ import { AURORA_WORLD, SPACE_WORLD } from "../src/play/nextgfx/scenes/world3d/ni
 import { VAULT_WORLD } from "../src/play/nextgfx/scenes/world3d/hoard";
 import { STORM_WORLD } from "../src/play/nextgfx/scenes/world3d/quay";
 import { CAFE_WORLD, XMAS_WORLD } from "../src/play/nextgfx/scenes/world3d/table";
+import { PRIOR_BOARDS } from "../src/play/nextgfx/scenes/prior";
+import { WORLD_BOARDS } from "../src/play/nextgfx/scenes/world3d";
 import { MADE_WORLDS } from "../src/play/nextgfx/scenes/world3d/made";
 import { WORK_WORLDS } from "../src/play/nextgfx/scenes/world3d/works";
 import { OCEAN_WORLD } from "../src/play/nextgfx/scenes/world3d/shore";
 import { WORLD_TEXT } from "../src/lab/nextgfx/labtext";
-import { unitFor, type World } from "../src/play/nextgfx/scenes/world3d/scene";
+import { unitFor, WorldScene, type World } from "../src/play/nextgfx/scenes/world3d/scene";
 import { DEEP_WORLD, FOREST_WORLD } from "../src/play/nextgfx/scenes/world3d/wilds";
 import { TILT } from "../src/play/nextgfx/creatures/live/shader";
 
@@ -33,9 +35,13 @@ function load(w: World, A: number, density = 1) {
 }
 
 describe("nature worlds", () => {
-  it("are lab only: the boards in use are not touched", () => {
-    const live = new Set(NEXT_BOARDS.map((b) => b.id));
-    expect(LAB_WORLD_BOARDS).toHaveLength(WORLDS.length);
+  it("are the boards of the game, except the two that did not pass the review", () => {
+    const live = new Map(NEXT_BOARDS.map((b) => [b.id, b]));
+    expect(LAB_WORLD_BOARDS.map((b) => b.id).sort()).toEqual(["board.bronze_plate.r3", "board.neon_grid.r3"]);
+    expect(WORLD_BOARDS).toHaveLength(WORLDS.length - 2);
+    for (const b of WORLD_BOARDS) { expect(live.get(b.id), b.id).toBe(b); expect(WORLD_TEXT[b.id], b.id).toBeTruthy(); expect(b.factory()).toBeInstanceOf(WorldScene); }
+    // the scene each board had before stays in the lab only
+    expect(PRIOR_BOARDS.map((b) => b.id).sort()).toEqual(WORLD_BOARDS.map((b) => `${b.id}.v2`).sort());
     for (const b of LAB_WORLD_BOARDS) { expect(live.has(b.id)).toBe(false); expect(live.has(b.id.replace(/\.r3$/, ""))).toBe(true); expect(WORLD_TEXT[b.id.replace(/\.r3$/, "")], b.id).toBeTruthy(); }
   });
 
