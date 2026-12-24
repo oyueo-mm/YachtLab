@@ -555,7 +555,7 @@ export class DiceTable {
   private veil(on: boolean) {
     window.clearTimeout(this.veilTimer);
     this.veilTimer = on ? window.setTimeout(() => { this.painted = this.wantedKey(); this.veil(false); }, [...this.meshes.values()].some((m) => m.visible) ? VEIL_MS : VEIL_EMPTY_MS) : 0;
-    this.canvas.style.opacity = on ? "0" : "";
+    this.canvas.style.visibility = on ? "hidden" : ""; // not opacity: fadeOut of the turn before writes and clears that
     this.canvas.dataset.veil = on ? "1" : "";
     floorTableMoved(this.floor); // boards that draw the shadows themselves follow
     if (on) return;

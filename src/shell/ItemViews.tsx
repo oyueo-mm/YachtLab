@@ -70,6 +70,9 @@ export function DiceFace({ item, level, size = 64, value = 5 }: { item: ItemDef;
   return <canvas ref={canvas} className={"dice-face-thumb" + (look?.glow ? " glow" : "") + (look?.anim ? " anim" : "")} style={{ width: size, height: size, ["--glow" as string]: look?.glow ?? "transparent" }} aria-hidden="true" />;
 }
 
+/** How long a dice card stays empty while its picture is on the way. */
+const STILL_WAIT_MS = 15_000;
+
 /** Small sample of an item for cards and lists (what other players will see). */
 export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level?: number; size?: number }) {
   const { ref, inView } = useInView<HTMLSpanElement>("240px");
@@ -89,8 +92,9 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
     if (!seen || !provider?.thumbnailAsync) return;
     let alive = true;
     setNoStill(false);
+    const late = window.setTimeout(() => alive && setNoStill(true), STILL_WAIT_MS); // a request that never ends must not leave the card empty
     provider.thumbnailAsync(item, level, px, () => !alive).then((url) => { if (alive) { if (url) setStill(url); else setNoStill(true); } }).catch(() => alive && setNoStill(true));
-    return () => { alive = false; };
+    return () => { alive = false; window.clearTimeout(late); };
   }, [seen, provider, item.id, level, px]);
   // ART-NEXT-GENERATION-1 §5.3: a redrawn board's card shows its build-time still (the real WebGL2 scene at Lv.1), not the older CSS picture.
   const [boardStill, setBoardStill] = useState<string | null>(null);

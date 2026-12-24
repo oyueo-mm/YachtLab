@@ -86,7 +86,8 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, upcomi
       window.clearTimeout(timeout);
       release();
     };
-  }, [want3d, failed, readyRenderer, renderer, firstRoll]);
+    // `mod`: the limit counts again once the code is here, so a slow download does not eat the time the first look may take
+  }, [want3d, failed, readyRenderer, renderer, firstRoll, mod]);
   useEffect(() => {
     if (!want3d || mod || failed) return;
     let active = true;

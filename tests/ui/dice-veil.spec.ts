@@ -16,12 +16,12 @@ const table = (page: Page) => page.locator("canvas.dice-table-canvas");
 test("새 주사위 그림이 늦게 와도 예전 그림이 먼저 보이지 않고, 준비되면 굴릴 수 있다", async ({ page }) => {
   await solo(page, 900);
   await expect(table(page)).toHaveAttribute("data-veil", "1", { timeout: 20_000 });
-  await expect(table(page)).toHaveCSS("opacity", "0");
+  await expect(table(page)).toHaveCSS("visibility", "hidden");
   const roll = page.locator(".roll-button:enabled").first();
   await expect(roll).toBeVisible({ timeout: 20_000 });
   await roll.click();
   await expect(table(page)).toHaveAttribute("data-next-die", "classic-1");
-  await expect(table(page)).toHaveCSS("opacity", "1");
+  await expect(table(page)).toHaveCSS("visibility", "visible");
 });
 
 test("그림이 오지 않으면 기다림을 끝내고 그려 둔 주사위로 굴린다", async ({ page }) => {
@@ -29,6 +29,6 @@ test("그림이 오지 않으면 기다림을 끝내고 그려 둔 주사위로 
   const roll = page.locator(".roll-button:enabled").first();
   await expect(roll).toBeVisible({ timeout: 20_000 });
   await roll.click();
-  await expect(table(page)).toHaveCSS("opacity", "1");
+  await expect(table(page)).toHaveCSS("visibility", "visible");
   await expect(table(page)).toHaveAttribute("data-next-die", "");
 });
