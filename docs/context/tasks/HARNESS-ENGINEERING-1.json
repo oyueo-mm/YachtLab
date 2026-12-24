@@ -143,6 +143,10 @@
     {
       "what": "D-1610: 모델 선택을 능력 등급(deep·standard·efficient·light)+레지스트리(harness/policy.json models)로 바꾸고 새 모델은 시험→outcome 기록→models compare→승격·복귀 절차로 도입(scripts/harness/models.mjs, 새 하네스 없음)",
       "why": "OWNER 12-21 21:00Z: 5.5→5.6 치환이 아닌 모델 독립 구조. 플랫폼 수단(OWNER 설정 기본 모델, start_thread effort만, Agent 별칭)만 쓰고 불가능한 자동 전환은 만들지 않음. 측정 전 개선율·절약률 주장 금지"
+    },
+    {
+      "what": "D-1611: OWNER 12-23 결정으로 Sonnet 5.6·Opus 5.6을 기본 모델(status default), 5.5는 복귀용 fallback. 레지스트리·compare 모니터링만 변경, 시험 중 모델의 고위험 제외 규칙은 신모델용으로 유지",
+      "why": "OWNER 12-23 06:16~09:36Z: 5.5 대신 5.6 사용. 공식 발표·릴리스 노트 2곳 확인(단가 동일, 제작사 수치는 우리 측정 아님). 근거는 측정이 아니라 OWNER 결정, 측정 전 개선율 주장 금지"
     }
   ],
   "approvals": [
@@ -175,7 +179,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-21T21:10:22Z",
+  "updated_at": "2026-12-23T09:37:59Z",
   "judgments": [
     {
       "id": "J-YT-1",

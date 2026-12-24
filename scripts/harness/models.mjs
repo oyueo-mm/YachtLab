@@ -104,7 +104,9 @@ export function modelMetrics(records, modelId, { classes = null, policy = loadPo
  */
 export function compare(records, candidate, baseline, policy = loadPolicy()) {
   const ev = cfg(policy).evaluation, reg = cfg(policy).registry, e = reg[candidate];
-  const base = baseline ?? Object.entries(reg).find(([id, x]) => x.status === "default" && x.family === e?.family)?.[0] ?? null;
+  // a default model that still has a fallback (promoted without or before a comparison) keeps being monitored against that fallback
+  const monitored = e?.status === "default" && !!e.fallback;
+  const base = baseline ?? (monitored ? e.fallback : null) ?? Object.entries(reg).find(([id, x]) => x.status === "default" && x.family === e?.family && id !== candidate)?.[0] ?? null;
   const classes = e?.trial?.classes ?? e?.classes ?? null;
   const c = modelMetrics(records, candidate, { classes, policy }), b = base ? modelMetrics(records, base, { classes, policy }) : null;
   const min = e?.trial?.minTasks ?? ev.minTasks;
@@ -117,7 +119,7 @@ export function compare(records, candidate, baseline, policy = loadPolicy()) {
   }
   let verdict, why;
   if (!e) { verdict = "unknown-model"; why = "레지스트리에 없다: 항목을 추가한다"; }
-  else if (e.status === "default") { verdict = "continue-default"; why = "이미 기본 모델"; }
+  else if (e.status === "default" && !monitored) { verdict = "continue-default"; why = "이미 기본 모델"; }
   else if (c.critical_incidents > 0) { verdict = "hold"; why = `보안·재화·인증 사건 ${c.critical_incidents}건이 이 모델 배정 작업에 기록됨: 표본과 무관하게 hold`; }
   else if (c.with_outcome >= ev.rollbackMinTasks && worse.length) { verdict = "rollback"; why = `기준 대비 나쁨: ${worse.join(", ")} (outcome ${c.with_outcome}건)`; }
   else if (c.closed < min) { verdict = "insufficient-data"; why = `완료·중단으로 끝난 확인된 작업 ${c.closed}건 < 최소 ${min}건: 시험 범위를 유지한다`; }
@@ -125,6 +127,8 @@ export function compare(records, candidate, baseline, policy = loadPolicy()) {
   else if (unmeasured.length) { verdict = "insufficient-data"; why = `측정되지 않은 지표가 있어 승격하지 않는다: ${unmeasured.join(", ")}`; }
   else if (worse.length) { verdict = "hold"; why = `기준보다 나쁨: ${worse.join(", ")}`; }
   else { verdict = "promote"; why = "표본 충분, 모든 지표가 측정됐고 실패·재작업·상향·완료율이 기준 대비 허용 범위 안"; }
+  if (monitored && verdict === "promote") { verdict = "continue-default"; why = `기본 모델 유지: ${why}`; }
+  if (monitored && verdict === "insufficient-data") why += " (기본 모델이므로 유지하며 outcome을 계속 기록한다. 이 승격은 측정이 아니라 OWNER 결정이다)";
   return { candidate: c, baseline: b, diffs, verdict, why, note: "작업 기록 기반 proxy, 같은 등급의 작업끼리만 비교. 공개 벤치마크는 승격 근거가 아니다. 토큰·시간은 outcome에 기록된 경우만 보고하고 승격 판정에는 쓰지 않는다." };
 }
 
