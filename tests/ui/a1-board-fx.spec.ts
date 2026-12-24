@@ -137,7 +137,7 @@ test("상점 보드 상세: Lv.1/2/3 탭이 실제 단계를 그리고, Lv.3을 
   await dialog.getByRole("tab", { name: /^Lv\.3/ }).click();
   await expect(dialog.locator(".board-fx-canvas")).toHaveAttribute("data-level", "3");
   await expect.poll(rolls, { timeout: 8000 }).toBeGreaterThan(before);
-  await expect(dialog.getByRole("tabpanel")).toContainText("금이 가고");
+  await expect(dialog.getByRole("tabpanel")).toContainText("서리 결정이 번져요");
 });
 
 test("화산 보드 Lv.2는 주사위 충돌에 열기·불씨로 반응하고(균열 없음), Lv.3은 충돌 지점에서 균열 빛이 번진다 (FX-2 §5.2)", async ({ page }) => {

@@ -33,12 +33,17 @@ const ONLY = arg("only", "");
 const OUT = arg("out", "");
 /** Ablation: CSS injected after load (e.g. `.board-fx-canvas{display:none}`) to see what a layer costs. */
 const CSS = arg("css", "");
+/** `--next`: draw the WebGL2 boards although the renderer is software (the game would show their Canvas2D twin here), to compare two WebGL2 scenes. */
+const NEXT = process.argv.includes("--next");
 /** FX-1: force a dice material tier (0 full · 1 standard · 2 flat) for the whole run; empty = the app decides. */
 const MAT = arg("mattier", "");
 const BASE = `http://127.0.0.1:${PORT}/YachtLab/`;
 
 export const COMBOS = {
   default: {},
+  // NATURE-WORLD-8: the real-time 3D places next to their dice
+  "flower-synergy": { dice: "dice.flower", diceLv: 3, board: "board.flower_field", boardLv: 3 },
+  "deepsea-synergy": { dice: "dice.abyss", diceLv: 3, board: "board.deep_sea", boardLv: 3 },
   "meadow-board-lv3": { board: "board.meadow", boardLv: 3 },
   "storm-board-lv3": { board: "board.storm", boardLv: 3 },
   "space-board-lv3": { board: "board.space", boardLv: 3 },
@@ -198,6 +203,7 @@ for (const key of keys) {
     const ctx = await browser.newContext(VIEW === "phone" ? { ...devices["Pixel 7"], reducedMotion: "no-preference" } : { viewport: { width: 1366, height: 800 }, reducedMotion: "no-preference" });
     await ctx.route(/workers\.dev|\/api\//, (r) => r.abort());
     await ctx.addInitScript(PROBE);
+    if (NEXT) await ctx.addInitScript(() => localStorage.setItem("yachtlab.nextgfx", "all"));
     await ctx.addInitScript((l) => {
       const u = "u_" + "a".repeat(22);
       localStorage.setItem("yachtlab.session.v1", "s1." + u + "." + "b".repeat(43));

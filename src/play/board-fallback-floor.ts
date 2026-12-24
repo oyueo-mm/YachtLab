@@ -17,6 +17,13 @@ export const hasFallbackFloor = (id?: string | null) => hasNextScene(id);
 /** Which shape fits a tray of this size (the scene lays itself out by aspect, so the nearer shape crops least). */
 export const fallbackShapeFor = (w: number, h: number): FallbackShape => (w / Math.max(1, h) >= 1.9 ? "wide" : "tall");
 
+/**
+ * Boards whose Canvas2D scene paints scenery of the earlier picture (a lava river, arcade invaders, flat fish and flowers): over the still of the real-time 3D
+ * place (D-1734) it would be a second, different drawing. With a still under them they keep the shared particles, rings and sounds only.
+ */
+const OWN_SCENERY = new Set(["board.arcade_screen", "board.volcano", "board.deep_sea", "board.ocean", "board.flower_field", "board.sakura", "board.cafe", "board.navy"]);
+export const fallbackHidesScene = (id?: string | null) => !!id && OWN_SCENERY.has(id);
+
 const cache = new Map<string, Promise<string | null>>();
 export function fallbackFloorUrl(id: string, shape: FallbackShape): Promise<string | null> {
   if (!hasFallbackFloor(id)) return Promise.resolve(null);

@@ -81,7 +81,8 @@ export class WorldScene implements NextScene {
     this.unflat(rt.gl);
     // a tray that is still being laid out can be a few pixels high: a field for that shape would be a hundred thousand plants nobody sees
     if (rt.h < 24 || rt.w < 24) { this.cut(rt.gl); this.key = ""; return; }
-    const key = `${rt.A.toFixed(2)}|${this.density(rt)}`;
+    // a drawn picture costs the same however full the field is: a lower quality there keeps the plants that stand, so a throw never waits for a new field
+    const key = this.light && this.key.startsWith(`${rt.A.toFixed(2)}|`) ? this.key : `${rt.A.toFixed(2)}|${this.density(rt)}`;
     if (key !== this.key) { this.key = key; this.grow(rt); }
     else for (const b of this.batches) this.rest(rt.gl, b);
   }

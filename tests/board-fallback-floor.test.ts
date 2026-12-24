@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FALLBACK_SHAPES, fallbackFloorKey, fallbackShapeFor, hasFallbackFloor, fallbackFloorUrl } from "../src/play/board-fallback-floor";
+import { FALLBACK_SHAPES, fallbackFloorKey, fallbackShapeFor, hasFallbackFloor, fallbackFloorUrl, fallbackHidesScene } from "../src/play/board-fallback-floor";
 import { boardStillKey } from "../src/play/board-stills";
 import { stillName } from "../src/dice3d/static-stills";
 import { NEXT_BOARD_SCENES } from "../src/play/next-board-rollout";
@@ -28,5 +28,15 @@ describe("board fallback floor", () => {
   it("without the stills flag nothing is found (the old floor stays)", async () => {
     expect(await fallbackFloorUrl("board.ice", "wide")).toBeNull();
     expect(await fallbackFloorUrl("board.unknown", "wide")).toBeNull();
+  });
+});
+
+describe("the Canvas2D scenery over a still", () => {
+  it("is left out only for boards that have a still to stand in for it", () => {
+    const hidden = NEXT_BOARD_SCENES.filter((id) => fallbackHidesScene(id));
+    expect(hidden).toHaveLength(8);
+    for (const id of hidden) expect(hasFallbackFloor(id), id).toBe(true);
+    expect(fallbackHidesScene("board.heaven")).toBe(false);
+    expect(fallbackHidesScene(null)).toBe(false);
   });
 });
