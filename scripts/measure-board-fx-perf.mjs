@@ -38,7 +38,7 @@ const NEXT = process.argv.includes("--next");
 /** FX-1: force a dice material tier (0 full · 1 standard · 2 flat) for the whole run; empty = the app decides. */
 const MAT = arg("mattier", "");
 /** D-1712: "off" measures the painted dice, "all" the baked ones, on the same build; empty = the app decides. */
-const NEXT = arg("nextdice", "");
+const NEXT_DICE = arg("nextdice", "");
 const BASE = `http://127.0.0.1:${PORT}/YachtLab/`;
 
 export const COMBOS = {
@@ -213,7 +213,7 @@ for (const key of keys) {
       localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ muted: true }));
       if (l.__mat !== "") sessionStorage.setItem("yachtlab.dice.material", l.__mat);
       if (l.__next) localStorage.setItem("yachtlab.nextdice", l.__next);
-    }, { ...look, __mat: MAT, __next: NEXT });
+    }, { ...look, __mat: MAT, __next: NEXT_DICE });
     const page = await ctx.newPage();
     const cdp = await ctx.newCDPSession(page);
     await cdp.send("Performance.enable");
