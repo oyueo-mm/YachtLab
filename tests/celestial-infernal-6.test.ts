@@ -40,7 +40,7 @@ describe("the quality candidates stay in the lab", () => {
     for (const id of ids) {
       expect(MOMENT_VARIANT_IDS[id]).toEqual([0, 1, 2, 3]);
       expect(CELESTIAL_VARIANT_TEXT[id]).toHaveLength(4);
-      expect(CELESTIAL_VARIANT_TEXT[id][0].name).toMatch(/운영/);
+      expect(CELESTIAL_VARIANT_TEXT[id][0].name).toBe("이전 상품");
       expect(CELESTIAL_TEXT[id].name).toMatch(/후보/);
       expect(AFFINITY_NOTE[id]).toHaveLength(3);
     }

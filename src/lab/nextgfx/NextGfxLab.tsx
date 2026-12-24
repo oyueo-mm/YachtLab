@@ -222,7 +222,7 @@ function NextGfxStage({ first }: { first?: BoardGroup }) {
     const host = wrap.current?.querySelector<HTMLElement>("section.fx-preview");
     if (!host || !wantFallback) return;
     return attachToTray(host, (tray) => {
-      const layer = mountCelestialFallback(tray, boardId, levelRef.current, variantRef.current);
+      const layer = mountCelestialFallback(tray, boardId, levelRef.current, variantRef.current, boardId === "board.heaven" || boardId === "board.hell");   // the boards in use: only what the game draws over their still
       fallback.current = layer;
       let dead = false;
       let seq = 0;
@@ -230,7 +230,7 @@ function NextGfxStage({ first }: { first?: BoardGroup }) {
       const run = (tries: number) => {
         const mine = seq, r = tray.getBoundingClientRect();
         // wait for a laid-out tray: a capture at the wrong aspect would be a different picture
-        if (r.width < 120 || r.height < 60) { if (tries < 20) timer = window.setTimeout(() => run(tries + 1), 100); return; }
+        if (r.width < 120 || r.height < 40) { if (tries < 20) timer = window.setTimeout(() => run(tries + 1), 100); return; }
         void captureStill(board.factory, r.width, r.height, Math.min(window.devicePixelRatio || 1, 2) * 0.9).then((c) => { if (!dead && mine === seq && c) layer?.setStill(c); });
       };
       recapture.current = () => {
@@ -373,15 +373,15 @@ function NextGfxStage({ first }: { first?: BoardGroup }) {
           <span className="ngx-hint">{AFFINITY_NOTE[boardId]?.[aff] || "주사위 컬렉션이 정해지기 전이라, 어떤 주사위가 놓였다고 보고 보드판이 어떻게 달라지는지만 보여 줘요(Lv.3)"}</span>
         </div>
       )}
-      {variantIds && variantText && (
+      {(proto || (variantIds && variantText)) && (
         <div className="ngx-variants" data-testid="ngx-variants">
-          <div className="row chips" role="group" aria-label="큰 순간 시안">
+          {variantIds && variantText && <div className="row chips" role="group" aria-label="큰 순간 시안">
             {variantIds.map((id) => <button key={id} type="button" aria-pressed={variant === id} data-testid={`ngx-variant-${id}`} onClick={() => setVariant(id)}>{variantText[id].name}</button>)}
-          </div>
+          </div>}
           <div className="row chips" role="group" aria-label="큰 순간 재생(Lv.3에서 보여요)">
             {([["small", "스몰 스트레이트"], ["straight", "라지 스트레이트"], ["full", "풀 하우스"], ["bonus", "보너스"], ["yacht", "요트"], ["win", "승리"]] as const).map(([k, label]) => <button key={k} type="button" data-testid={`ngx-moment-${k}`} onClick={() => { unlockAudio(); setLevel(3); emitFx({ type: k, strength: 1 }); }}>{label}</button>)}
           </div>
-          <span className="ngx-hint">{variantText[variant]?.note}</span>
+          {variantText?.[variant] && <span className="ngx-hint">{variantText[variant].note}</span>}
         </div>
       )}
       </Fold>

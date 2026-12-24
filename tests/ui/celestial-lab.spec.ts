@@ -7,8 +7,8 @@ const tap = (l: Locator) => l.evaluate((el) => (el as HTMLElement).click());
  * CELESTIAL-INFERNAL-1 (admin lab): technical checks only. Both prototypes draw at every level in both directions without a shader or context error, the dice
  * events and the dice affinity reach them, the Canvas2D twin paints when the WebGL2 layer is off, and nothing calls the economy. How it looks is the OWNER's call.
  */
-// CELESTIAL-INFERNAL-3: the second pass is the product boards "천국" and "지옥"; the first pass stays as ".v1" drafts
-const BOARDS = ["천국 1차 (시제품)", "지옥 1차 (시제품)", "천국", "지옥"];
+// D-1694: the first pass (".v1" drafts), the second pass the game drew until 12-24 (".v2"), and the boards in use, which have one direction only
+const DRAFTS = ["천국 1차 (시제품)", "지옥 1차 (시제품)", "천국 2차 (이전 상품)", "지옥 2차 (이전 상품)"], IN_USE = ["천국", "지옥"];
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(290000);
@@ -18,14 +18,14 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
 });
 
-test("천국·지옥 시제품은 Lv.1~3과 두 시안, 주사위 조합에서 오류 없이 그려지고 Canvas2D 폴백도 그려진다", async ({ page }) => {
+for (const [title, boards, variants] of [["시제품은 Lv.1~3과 두 시안,", DRAFTS, [1, 0]], ["현재 보드는 Lv.1~3,", IN_USE, [null]]] as const) test(`천국·지옥 ${title} 주사위 조합에서 오류 없이 그려지고 Canvas2D 폴백도 그려진다`, async ({ page }) => {
   await page.goto("?lab=1#cosmetics-lab");
   await tap(page.getByTestId("ngx-start"));
   const lab = page.getByTestId("ngx-lab");
   await expect(lab).toBeVisible({ timeout: 40000 });
   await tap(lab.getByRole("button", { name: "품질 낮음" }));
   await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
-  for (const board of BOARDS) {
+  for (const board of boards) {
     await tap(lab.getByRole("button", { name: board, exact: true }));
     await expect(page.getByTestId("ngx-affinity")).toBeVisible();
     for (const level of ["Lv.1", "Lv.2", "Lv.3"]) {
@@ -34,8 +34,9 @@ test("천국·지옥 시제품은 Lv.1~3과 두 시안, 주사위 조합에서 �
       await expect(page.getByTestId("ngx-error")).toHaveCount(0);
     }
     // the two directions and the dice affinity, with synthetic dice events and every big moment
-    for (const variant of [1, 0]) {
-      await tap(page.getByTestId(`ngx-variant-${variant}`));
+    if (variants[0] === null) await expect(page.locator("[data-testid^=ngx-variant-]")).toHaveCount(0);
+    for (const variant of variants) {
+      if (variant !== null) await tap(page.getByTestId(`ngx-variant-${variant}`));
       for (const aff of [1, 2, 0]) {
         await tap(page.getByTestId(`ngx-aff-${aff}`));
         await page.evaluate(() => {
@@ -121,7 +122,7 @@ test("천국·지옥 3차 개선안은 Lv.1~3, 세 시안, 주사위 조합, 모
   }
 });
 
-test("천국·지옥 품질 후보(.r4)는 네 시안·Lv.1~3·주사위 조합에서 오류 없이 그려지고, 0번은 운영 그림과 같다", async ({ page }) => {
+test("천국·지옥 품질 후보(.r4)는 네 시안·Lv.1~3·주사위 조합에서 오류 없이 그려지고, 0번은 이전 상품 그림과 같다", async ({ page }) => {
   await page.goto("?lab=1#cosmetics-lab");
   await tap(page.getByTestId("ngx-start"));
   const lab = page.getByTestId("ngx-lab");
@@ -150,18 +151,18 @@ test("천국·지옥 품질 후보(.r4)는 네 시안·Lv.1~3·주사위 조합�
     return n / ((W - 6) * (H - 6));
   }, [a.toString("base64"), b.toString("base64")] as const);
   const still = async () => { await tap(lab.getByRole("button", { name: "Lv.1", exact: true })); await expect(canvas).toBeVisible({ timeout: 60000 }); await page.waitForTimeout(1200); return canvas.screenshot(); };
-  for (const [product, candidates] of [["천국", "천국 품질 후보 (운영 그림 + 조명·재질·깊이)"], ["지옥", "지옥 품질 후보 (운영 그림 + 조명·재질·깊이)"]] as const) {
+  for (const [product, candidates] of [["천국 2차 (이전 상품)", "천국 품질 후보 (이전 그림 + 조명·재질·깊이)"], ["지옥 2차 (이전 상품)", "지옥 품질 후보 (이전 그림 + 조명·재질·깊이)"]] as const) {
     await tap(lab.getByRole("button", { name: "해상도 ×1", exact: true }));
     await tap(lab.getByRole("button", { name: product, exact: true }));
     const prod = await still();
     await tap(lab.getByRole("button", { name: candidates, exact: true }));
     await expect(page.locator("[data-testid^=ngx-variant-]")).toHaveCount(4);
     await tap(page.getByTestId("ngx-variant-0"));
-    if (pixels) expect(await differing(await still(), prod), `${product}: 0번 시안은 운영 그림과 같아야 해요`).toBeLessThan(0.002);
+    if (pixels) expect(await differing(await still(), prod), `${product}: 0번 시안은 이전 그림과 같아야 해요`).toBeLessThan(0.002);
     for (const variant of [3, 2, 1]) {
       await tap(lab.getByRole("button", { name: "해상도 ×1", exact: true }));
       await tap(page.getByTestId(`ngx-variant-${variant}`));
-      if (pixels) expect(await differing(await still(), prod), `${product}: ${variant}번 시안은 운영 그림과 달라야 해요`).toBeGreaterThan(0.01);
+      if (pixels) expect(await differing(await still(), prod), `${product}: ${variant}번 시안은 이전 그림과 달라야 해요`).toBeGreaterThan(0.01);
       await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
       for (const level of ["Lv.1", "Lv.2", "Lv.3"]) {
         await tap(lab.getByRole("button", { name: level, exact: true }));

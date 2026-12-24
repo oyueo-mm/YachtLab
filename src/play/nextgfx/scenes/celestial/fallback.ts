@@ -370,4 +370,4 @@ export class CelestialCanvas {
   }
 }
 export const mountCelestialFallback = (tray: HTMLElement, id: string, level: number, variant: number, overlay = false) =>
-  id === "board.heaven" || id === "board.hell" || id === "board.heaven.v1" || id === "board.hell.v1" ? new CelestialCanvas(tray, id, level, variant, overlay) : null;
+  /^board\.(heaven|hell)(\.v[12])?$/.test(id) ? new CelestialCanvas(tray, id, level, variant, overlay) : null;
