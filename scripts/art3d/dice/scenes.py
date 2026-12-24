@@ -89,17 +89,17 @@ def meadow(lv):
 def lavender(lv):
     """라벤더 들: 면 전체가 지평선으로 모이는 꽃이랑. 옅은 새벽 들 → 한낮의 보랏빛 이랑과 초록 고랑 → 노을 아래 짙은 들"""
     def f(s):
-        far = 0.27  # 지평선
-        top, low = (("#e9ddff", "#f8f1ff"), ("#8fc4f2", "#e4f2ff"), ("#4f2470", "#d9604f"))[lv - 1]
+        far = 0.375  # 지평선. 맨 윗줄 눈(가운데 0.22)보다 위라서 눈은 모두 꽃밭 위에 놓인다
+        top, low = (("#bfe0fb", "#eaf5ff"), ("#8fc4f2", "#e4f2ff"), ("#4f2470", "#d9604f"))[lv - 1]
         air = [(0, low), (1, top)] if lv < 3 else [(0, "#ff9a56"), (0.30, "#f2607a"), (0.62, "#a53f9c"), (1, "#4a2583")]
-        o = ground(s, ramp(np.clip((s.v - far) / 0.23, 0, 1), air), 0.18, thin=False)
+        o = ground(s, ramp(np.clip((s.v - far) / (0.5 - far), 0, 1), air), 0.18, thin=False)
         if lv == 3:  # 해가 막 넘어간 자리의 빛. 둥근 해는 눈 하나로 잘못 세게 되어 그리지 않는다
-            paint(s, o, np.exp(-(s.u / 0.20) ** 2 - ((s.v - far) / 0.075) ** 2) * 0.85, "#ffc062", 0.2)
-        depth = np.clip((far - s.v) / 0.77, 0, 1)
+            paint(s, o, np.exp(-(s.u / 0.20) ** 2 - ((s.v - far) / 0.05) ** 2) * 0.85, "#ffc062", 0.2)
+        depth = np.clip((far - s.v) / (0.5 + far), 0, 1)
         q = s.u / (0.075 + 0.92 * depth) * (2.4, 2.2, 2.2)[lv - 1] + 0.5  # 소실점에서 퍼지는 이랑
         k = np.floor(q)
         across = np.abs(q - k - 0.5) * 2
-        soil, lo, hi = (("#b49be6", "#9068da", "#d3bcff"), ("#5f9a54", "#7440cf", "#bd96ff"), ("#2a1b5c", "#5a2cb4", "#b07cf5"))[lv - 1]
+        soil, lo, hi = (("#9279d2", "#bda2f4", "#eadfff"), ("#7fb377", "#8f5bea", "#c9a2ff"), ("#2a1b5c", "#5a2cb4", "#b07cf5"))[lv - 1]
         z = np.log(depth + 0.06) * 13  # 멀수록 촘촘한 포기
         wander = fbm(np.dstack([q * 0.9, z * 0.45, np.full_like(q, 3.0 + s.k * 5.0)]), 2)
         tuft = 0.5 + 0.5 * np.cos(z * TAU / 3.4 + k * 2.4 + 3.0 * wander)  # 간격이 고르지 않은 꽃 무더기
@@ -109,12 +109,14 @@ def lavender(lv):
         dome = np.sqrt(np.clip(1 - (across / half) ** 2, 0, 1))
         paint(s, o, (s.v < far) * 1.0, soil, 0.35)
         c = mix(hexc(lo), hexc(hi), np.clip(dome * 0.50 + 0.42 * tuft + 0.62 * (speck - 0.5) + 0.08 - 0.25 * (q - k - 0.5), 0, 1))
-        paint(s, o, crop, c, 0.30, h=0.032 * dome * (0.35 + 0.65 * tuft) * np.clip(depth * 3, 0.15, 1))
-        bloom = step(0.62, 0.80, fbm(np.dstack([q * 9.0, z * 5.0, np.full_like(q, 9.0 + s.k)]), 2)) * crop * tuft * step(0.10, 0.45, depth)
+        paint(s, o, crop, c, 0.55, h=0.009 * dome * (0.35 + 0.65 * tuft) * np.clip(depth * 3, 0.15, 1))
+        bloom = step(0.62, 0.80, fbm(np.dstack([q * 9.0, z * 5.0, np.full_like(q, 9.0 + s.k)]), 2)) * crop * tuft * step(0.25, 0.60, depth)
         paint(s, o, bloom * 0.75, ("#f0e4ff", "#e3d0ff", "#ffb7d8")[lv - 1], 0.3)  # 앞쪽 꽃송이
         paint(s, o, np.exp(-np.abs(s.v - far) / (0.020 if lv < 3 else 0.010)) * 0.75, ("#f6eeff", "#d9e9c8", "#ffb070")[lv - 1], 0.3)  # 지평선의 빛
         o["c"] = mix(o["c"], hexc("#fffaff"), 0.40 * step(0.05, 0.005, s.edge))
-        return eyes(s, o, "#2f1766" if lv < 3 else "#fff4dc")
+        if lv < 3:
+            paint(s, o, step(PIP + 0.060, PIP + 0.010, s.rho) * 0.70, ("#efe6ff", "#ecdfff")[lv - 1], 0.4)  # 어두운 눈 둘레는 밝게 비운다
+        return eyes(s, o, "#24104f" if lv < 3 else "#fff4dc")
     return f
 
 

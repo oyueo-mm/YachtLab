@@ -40,7 +40,8 @@ describe("baked dice in the game", () => {
   });
   it("leaves the others, and everything when it is switched off, to the painted look", () => {
     const of = (id: string) => nextDieOf(lookAt(itemById(id)!, 1).dice!);
-    expect(of("dice.pastel_lavender")).toBeNull();
+    expect(of("dice.ach.gold")).toBeNull();
+    expect(of("dice.pastel_lavender")).toEqual({ name: "pastel_lavender", level: 1 });
     expect(of("dice.heaven_wing")).toEqual({ name: "heaven_wing", level: 1 });
     expect(of("dice.lava")).toEqual({ name: "lava", level: 1 });
     localStorage.setItem("yachtlab.nextdice", "off");
