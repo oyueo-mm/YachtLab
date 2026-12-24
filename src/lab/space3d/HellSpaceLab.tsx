@@ -11,7 +11,7 @@ import { trayDie } from "./tray";
  */
 type Preset = "phone" | "small" | "pc" | "wide";
 /** The nature boards (NATURE-WORLD-1) come on this stage only while the measurement runs; NextGfxLab is where they are looked at. */
-export type Theme = "hell" | "heaven" | "deep_sea" | "aurora" | "flower_field";
+export type Theme = "hell" | "heaven" | "deep_sea" | "storm" | "flower_field";
 /** How a nature board is drawn while it is measured: every frame anew, or one picture that is bent. */
 export type Draw = "" | "full" | "light";
 export type Side = "candidate" | "temple" | "live";
