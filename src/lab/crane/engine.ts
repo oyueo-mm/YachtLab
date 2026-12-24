@@ -157,7 +157,7 @@ export class CraneEngine {
     if (on) { this.releaseAll(); this.opts.audio?.silence(); if (this.phase !== "intro") this.resetClaw(); } else { this.touched = false; this.opts.audio?.power(); }
   }
   /** Lend the renderer, environment, capsule kit and canvas to the ten-capsule tray (no second WebGL context, no second environment map). */
-  lend() { this.renderer.toneMappingExposure = 1; this.paused = true; this.releaseAll(); this.opts.audio?.silence(); return { renderer: this.renderer, env: this.env, kit: this.kit, canvas: this.opts.canvas }; }
+  lend() { this.renderer.toneMappingExposure = 1; this.paused = true; this.releaseAll(); this.opts.audio?.silence(); return { renderer: this.renderer, env: this.env, kit: this.skin?.hero ?? this.kit, reveal: this.skin?.reveal, light: this.skin?.trayLight, canvas: this.opts.canvas }; }
   get canvasEl() { return this.opts.canvas; }
   reclaim() { this.renderer.toneMappingExposure = this.skin?.exposure ?? 1.05; this.paused = false; this.last = 0; this.resize(); this.resetClaw(); }
   /** Power on, then wait for the player. */

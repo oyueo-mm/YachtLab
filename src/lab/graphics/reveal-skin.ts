@@ -77,12 +77,12 @@ function stage(scene: THREE.Scene, tint: THREE.Color, rank: number, r: THREE.Web
   };
 }
 
-export const makeRevealSkin = (): RevealSkin => ({
+export const makeRevealSkin = (gameDice = false): RevealSkin => ({
   restraint: 0.22, boardFace, boardPlace,
   // portrait is the reference frame; a wide frame has less height, so the item is smaller and held higher and the camera looks lower: the whole plinth shows and the caption stays clear
   frame: (a) => (a < 0.95 ? { scale: 1, hover: 1.55, look: 0.8, far: 1.22, board: 2.1 } : a < 1.5 ? { scale: 0.8, hover: 1.1, look: 0.1, far: 1.3, board: 1.6 } : { scale: 0.75, hover: 0.95, look: -0.15, far: 1.55, board: 1.35 }),
   decorate: (scene, tint, rank, renderer, lights) => stage(scene, tint, rank, renderer, lights),
-  die: async (itemId, env) => {
+  die: gameDice ? undefined : async (itemId, env) => {
     const name = itemId.replace(/^dice\./, ""); if (!itemId.startsWith("dice.") || !NEXT_DICE.includes(name)) return null;
     const d = await loadDieMaterial(name, env); return { geometry: dieGeometry("high"), material: d.material, tick: d.tick, dispose: d.dispose };
   },

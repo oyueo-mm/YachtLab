@@ -39,7 +39,8 @@
 .crane-bar button { padding: 7px 16px; border-radius: 99px; border: 0; font-weight: 700; background: rgba(255,255,255,.92); color: #10141f; cursor: pointer; }
 .crane-grid { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: grid; grid-template-columns: repeat(5, auto); gap: 6px; padding: 8px; border-radius: 14px; background: rgba(5,8,18,.72); backdrop-filter: blur(6px); z-index: 2; max-width: calc(100% - 16px); }
 .crane-grid.wide { grid-template-columns: repeat(10, auto); gap: 4px; padding: 6px; }
-.crane-tile { position: relative; width: 62px; height: 62px; border-radius: 10px; border: 2px solid #6a768c; background: #121a2c; padding: 0; display: grid; place-items: center; cursor: pointer; animation: crane-tile .45s cubic-bezier(.2,.9,.3,1.3) both; animation-delay: var(--d, 0ms); color: #fff; }
+.crane-tile { position: relative; width: 62px; height: 62px; border-radius: 10px; border: 2px solid #6a768c; background: #121a2c; padding: 0; display: grid; grid-template: 100% / 100%; place-items: center; cursor: pointer; animation: crane-tile .45s cubic-bezier(.2,.9,.3,1.3) both; animation-delay: var(--d, 0ms); color: #fff; }
+.crane-tile .item-thumb { height: 100%; grid-template: 100% / 100%; overflow: hidden; border-radius: 8px; }
 .crane-grid.wide .crane-tile { width: 54px; height: 54px; }
 .crane-tile.empty { border-style: dashed; border-color: rgba(255,255,255,.15); background: transparent; animation: none; cursor: default; }
 .crane-tile[data-tier="rare"] { border-color: #8fd0ff; } .crane-tile[data-tier="epic"] { border-color: #b99bff; box-shadow: 0 0 10px rgba(185,155,255,.55); }
@@ -88,6 +89,8 @@
 .crane-place { position: absolute; inset: 0; overflow: hidden; pointer-events: none; clip-path: circle(0); touch-action: none; }
 .crane-place[data-live] { pointer-events: auto; cursor: grab; }
 .crane-place canvas { position: absolute; inset: 0; display: block; }
+.crane-place-view { position: absolute; inset: 0; } .crane-place-view[data-part] { bottom: auto; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.crane-place:has(> .crane-place-view[data-part]) { background: #140b2c; }
 .crane-place, .crane-place-rim { --tc: #cfe6f2; }
 .crane-place[data-rank="1"], .crane-place-rim[data-rank="1"] { --tc: #8fd0ff; } .crane-place[data-rank="2"], .crane-place-rim[data-rank="2"] { --tc: #b99bff; }
 .crane-place[data-rank="3"], .crane-place-rim[data-rank="3"] { --tc: #ffc84a; } .crane-place[data-rank="4"], .crane-place-rim[data-rank="4"] { --tc: #ff6f8e; }

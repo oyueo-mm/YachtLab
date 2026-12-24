@@ -4,3 +4,4 @@
 .crane-shop .crane-ten { min-height: 420px; }
 .crane-shop-hint { margin: 6px 0 0; text-align: center; font-size: .85rem; opacity: .75; }
 @media (max-height: 520px) { .crane-shop { --crane-shop-h: 88vh; } .crane-shop .crane-host, .crane-shop-host { min-height: 300px; } }
+.crane-shop-host .crane-shop-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; margin: 0; text-align: center; }
