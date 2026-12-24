@@ -93,6 +93,7 @@ AI 연구는 잠정 종료 상태다(D-V7-6). RNG/seed를 읽어 미래 눈을 �
 PR·병합·배포·승인 요청을 다루기 전에 [harness/rules/merge-deploy.md](harness/rules/merge-deploy.md)를 **반드시** 읽는다. 상세 정책은 [DEVELOPMENT-DELIVERY-POLICY](docs/operations/DEVELOPMENT-DELIVERY-POLICY.md). 언제나 적용:
 
 - 위험도는 변경 내용으로 정한다(`scripts/ci/pr-risk.mjs`): low는 CI만, medium·high는 대상 커밋의 독립 검증 기록(PR 댓글 `YACHTLAB-VERIFY sha=… risk=… result=pass blockers=0`)이 필요하다. 확인할 수 없으면 병합하지 않는다.
+- **화면 전용 PR**(그래픽·화면·문구, D-1900)은 짧은 검사 뒤 바로 병합하고 전체 시험은 병합 뒤에 돌려 실패하면 되돌린다. 코인·로그인·관리자·개인정보·서버 변경은 위 규칙 그대로. 판정·절차는 merge-deploy.md §17.
 - **검증 완료 즉시 병합**(통합 PR은 예외). 제품 작업의 완료는 운영 반영·기술 검증까지다(§13).
 - 필수 CI·독립 검증·브랜치 보호·수동 Worker 승인·비상 정지·잠금·롤백·Workers Free 한도는 우회하지 않는다. 자동화되지 않은 것을 자동화된 것처럼 보고하지 않는다.
 - 수동 Worker 릴리스가 필요한 PR이 `src/`·`public/`도 바꾸면 PR 설명에 `Release-order: gated|server-compatible`을 적는다(D-1349).

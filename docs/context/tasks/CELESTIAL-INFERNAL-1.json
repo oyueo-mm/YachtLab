@@ -12,10 +12,11 @@
     866,
     868,
     869,
-    875
+    875,
+    883
   ],
   "head": null,
-  "last_success_step": "3단계 출렁임 제거와 족보별 연출 구현, 실제 게임 화면으로 확인(가상 환경)",
+  "last_success_step": "족보 연출 세기 조절 구현, 실제 게임 화면으로 확인(가상 환경)",
   "tests": [
     {
       "name": "tsc --noEmit, npm run build",
@@ -120,6 +121,11 @@
       "what": "3단계에서 바닥 그림을 밀던 물결을 없애고 닿은 자리에 남는 빛으로 바꾼다. 족보 여섯 가지에 각각 다른 장면을 준다",
       "why": "OWNER 12-24 09:20Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe1ywb8y3bDamokrXZxmR1nU: 출렁임이 어색하고 족보 연출이 줄었다",
       "ref": "D-1695"
+    },
+    {
+      "what": "족보 연출의 세기를 족보별로 낮춘다. 요트가 가장 크고 자주 나오는 족보는 차분하게",
+      "why": "OWNER 12-24 11:59Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeEEyFonbmRUg6JLuHjhMPQP: 좀 과하지만 나쁘지 않다",
+      "ref": "D-1696"
     }
   ],
   "approvals": [
@@ -140,14 +146,13 @@
     }
   ],
   "next_steps": [
-    "PR 독립 검증 → 병합 → 공식 사이트에서 두 보드 확인",
     "미측정으로 남긴 것: 실기기 GPU 프레임·메모리·발열"
   ],
   "delivery": {
     "priority": "P2",
     "risk": "medium",
     "verification": {
-      "scope": "3단계 착지·족보 연출(3D와 폴백), 문구 8개 언어, 상대 성능",
+      "scope": "족보 연출 세기(3D와 폴백)",
       "status": "pending"
     },
     "merge": {
@@ -174,5 +179,5 @@
     "rationale": "디자인·그래픽은 Opus 5.6(OWNER 12-23 09:09Z)",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-24T09:35:00Z"
+  "updated_at": "2026-12-24T12:15:00Z"
 }
