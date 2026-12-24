@@ -7,7 +7,7 @@
   "status": "review",
   "thread": "가끔 실패하는 자동 시험 고치기",
   "branch": "claude/project-thread-1yhq3n",
-  "prs": [],
+  "prs": [874],
   "head": null,
   "last_success_step": "원인 재현·수정·로컬 반복 실행",
   "tests": [
