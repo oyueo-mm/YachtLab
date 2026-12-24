@@ -10,7 +10,7 @@
 import { SFX_HEADROOM, mixInput, sharedAudio, unlockAudio, volumeCurve } from "../../sound";
 import { getSettings, sfxAudible, subscribeSettings } from "../../settings";
 import * as D from "./dsp";
-import { loadSamples, sampleClip, sampleState } from "./samples";
+import { loadSamples, sampleClip, samplesPending, sampleState } from "./samples";
 
 export type SoundId =
   | "power" | "stick" | "stickBack" | "gantryX" | "gantryZ" | "stop" | "endStop" | "buttonDown" | "buttonUp" | "clawOpen" | "winchDown" | "clawClamp" | "winchUp"
@@ -116,8 +116,8 @@ export class CraneAudio {
 
   private note(id: string, a?: number, b?: number, c?: number) { if (this.log.length < 20000) this.log.push({ t: this.clock(), id, a, b, c }); }
 
-  /** Fetch and decode the recordings ahead of the first draw. Needs no gesture. */
-  prepare() { void loadSamples(); }
+  /** Fetch and decode the recordings ahead of the first draw. Needs no gesture. With effects off nothing is downloaded; the first sound after they are turned on asks for them. */
+  prepare() { if (sfxAudible(getSettings())) void loadSamples(); }
   /** Call from a user gesture. Safe to call repeatedly. */
   unlock() {
     unlockAudio();
@@ -189,8 +189,8 @@ export class CraneAudio {
     if (from > 0) src.start(0, from); else src.start();
     return src;
   }
-  /** The recordings are on their way: stay quiet rather than play the synthesised set and then change over in the middle of a draw. */
-  private waiting() { if (sampleState() === "idle") void loadSamples(); return sampleState() === "loading"; }
+  /** The recordings are on their way: stay quiet for a moment rather than change sets in the middle of a draw (SAMPLE_WAIT_MS, then the synthesised set plays). */
+  private waiting() { if (sampleState() === "idle") this.prepare(); return samplesPending(); }
   /** Fade a sound out over a few hundredths of a second (a cut-off chord clicks). */
   private fade(src: AudioBufferSourceNode, seconds = 0.03) {
     const g = this.sources.get(src); const t = this.ctx?.currentTime ?? 0; this.sources.delete(src);

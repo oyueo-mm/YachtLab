@@ -1,6 +1,6 @@
 /**
  * The draw's recorded sounds: two MP3 sprites built by scripts/crane/build-samples.py from CC0 recordings (Kenney; VSCO 2 CE by Versilian Studios).
- * They are fetched and decoded once per page. Until they are there nothing plays; if they cannot be had, `CraneAudio` falls back to the synthesised sounds.
+ * They are fetched and decoded once per page. For the first few seconds of the wait nothing plays; if they take longer or cannot be had, `CraneAudio` plays the synthesised sounds.
  */
 import { assetBlob } from "../../dice3d/next/load-map";
 import machineUrl from "./sounds/machine.mp3?url";
@@ -34,12 +34,16 @@ function cut(src: AudioBuffer, table: Record<string, Row>, into: Map<string, Cli
 export type SampleState = "idle" | "loading" | "ready" | "failed";
 let state: SampleState = "idle"; let clips = new Map<string, Clip>(); let job: Promise<void> | null = null;
 export const sampleState = () => state;
+/** How long the machine stays silent for its recordings. A slow or hanging download must not leave the draw without sound: after this the synthesised ones play until they arrive. */
+export const SAMPLE_WAIT_MS = 3000;
+let since = 0;
+export const samplesPending = (now = performance.now()) => state === "loading" && now - since < SAMPLE_WAIT_MS;
 export const sampleClip = (key: string): Clip | undefined => clips.get(clipName(key));
 /** Decoding needs no running audio context (so it can be done before the first tap); a failed load may be tried again on the next visit. */
 export function loadSamples(): Promise<void> {
   if (job) return job;
   if (typeof OfflineAudioContext === "undefined" || typeof fetch === "undefined") { state = "failed"; return Promise.resolve(); }
-  state = "loading";
+  state = "loading"; since = performance.now();
   job = (async () => {
     const next = new Map<string, Clip>(); const ctx = new OfflineAudioContext(2, 1, 44100);
     await Promise.all(([["machine", machineUrl], ["arrival", arrivalUrl]] as const).map(async ([name, url]) => cut(await ctx.decodeAudioData(await (await assetBlob(url)).arrayBuffer()), TABLES[name], next)));
