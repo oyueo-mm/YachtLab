@@ -47,6 +47,10 @@ describe("빌드 시 정적 주사위 썸네일", () => {
     expect(deploy).toContain("needs: [scope, ci-result, stills]");
     expect(deploy.slice(0, deploy.indexOf("steps:"))).not.toContain("needs.stills.result");
     expect(deploy.indexOf("merge-stills.mjs")).toBeLessThan(deploy.indexOf("uses: actions/deploy-pages@v5"));
+    // one half alone arrives without a folder of its own; neither an upload nor a missing picture may stop the publish
+    expect(deploy).toContain('"$RUNNER_TEMP/stills-parts" "$RUNNER_TEMP"/stills-parts/*/');
+    const upload = deploy.slice(deploy.lastIndexOf("- uses:", deploy.indexOf("name: site-stills")), deploy.indexOf("name: site-stills"));
+    expect(upload).toContain("continue-on-error: true");
     // the test build (npm run build with LEGAL_PREVIEW) never sets the flag, so tests never look for stills
     expect(yml.split('VITE_DICE_STILLS: "1"').length).toBe(2);
   });

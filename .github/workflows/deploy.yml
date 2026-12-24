@@ -271,6 +271,7 @@ jobs:
         with:
           name: stills-part-${{ matrix.part }}
           path: stills-part
+          overwrite: true
           retention-days: 1
           if-no-files-found: ignore
 
@@ -482,26 +483,30 @@ jobs:
           path: ${{ runner.temp }}/stills-parts
       - name: Add the stills to the build
         continue-on-error: true
-        run: node scripts/perf/merge-stills.mjs --out "$RUNNER_TEMP/site/stills" "$RUNNER_TEMP"/stills-parts/*
+        # download-artifact puts a single matching artifact straight into `path` (no folder of its own), so that folder is a part too.
+        run: node scripts/perf/merge-stills.mjs --out "$RUNNER_TEMP/site/stills" "$RUNNER_TEMP/stills-parts" "$RUNNER_TEMP"/stills-parts/*/
       # PAGES-DECOUPLE-1: the official site's release (deploy-site.yml) reuses these stills of the same commit; a partial or missing
       # set is rejected there (check-stills-dir.mjs) and rendered again. Kept apart from the GitHub Pages artifact.
       - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request'
+        continue-on-error: true
         with:
           name: site-stills
+          overwrite: true
           path: ${{ runner.temp }}/site/stills
           retention-days: 3
           if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v5
         with:
-          name: github-pages-final
+          # one per attempt: a re-run of this job cannot upload the same artifact name twice
+          name: github-pages-final-${{ github.run_attempt }}
           path: ${{ runner.temp }}/site
           include-hidden-files: true
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
         with:
-          artifact_name: github-pages-final
+          artifact_name: github-pages-final-${{ github.run_attempt }}
       - name: Verify - the live site and the live servers (H-016)
         id: verify
         continue-on-error: true
