@@ -51,11 +51,11 @@ describe("SEC-1 · admin session separation and re-authentication", () => {
     const w = world({ ADMIN_ACCOUNTS: ADMINS, ADMIN_WRITES: "on", ADMIN_REWARD_POLICY: "test-policy" });
     const a = await login(w, w.account(A).session);
     expect(a).toMatch(/^a1\.[A-Za-z0-9_-]{43}$/);
-    for (let i = 0; i < 8; i++) {
-      w.advance(29 * 60_000);
+    for (let i = 0; i < 6; i++) {
+      w.advance(115 * 60_000);
       expect((await route(w, "/api/admin/me", a)).status).toBe(200);
     }
-    w.advance(29 * 60_000); // > 4 h absolute
+    w.advance(115 * 60_000); // > 12 h absolute
     expect((await route(w, "/api/admin/me", a)).status).toBe(404);
     const b = await login(w, w.account(B).session);
     const fresh = await login(w, w.account(A).session);

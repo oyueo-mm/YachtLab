@@ -4,17 +4,17 @@ import { scatter } from "./fields";
 import type { Plant, World } from "./scene";
 
 /** Stone, bark and coral do not bend: their plant height is set far above them. */
-const STIFF = 60;
+export const STIFF = 60;
 const wander = (r: () => number, p: V3, d: V3, n: number, step: number, wob: number, lift = 0): V3[] => {
   const P: V3[] = [p]; let q = d;
   for (let i = 0; i < n; i++) { q = norm([q[0] + (r() - 0.5) * wob, q[1] + (r() - 0.5) * wob, q[2] + (r() - 0.5) * wob + lift]); const l = P[P.length - 1]; P.push([l[0] + q[0] * step, l[1] + q[1] * step, l[2] + q[2] * step]); }
   return P;
 };
-const rough = (seed: number, k: number) => (d: V3) => 1 + k * ((field(d[0] * 1.2 + d[2], d[1] * 1.2 - d[2] * 0.7, 1.1, seed) - 0.5) * 1.7 + (field(d[0] * 2.8 + d[2], d[1] * 2.8 - d[2], 1, seed + 5) - 0.5) * 0.8);
-const rock = (id: string, c: Rgb): Species => ({ id, forms: 4, spread: 1, make: (seed, d) => { const r = rand(seed), m = new PlantMesh(STIFF, r); m.lump([1, 0.85, 0.62], rough(seed % 40, 0.42), { paint: () => c, gloss: 0 }, d < 0.7 ? 9 : 13); return m; } });
+export const rough = (seed: number, k: number) => (d: V3) => 1 + k * ((field(d[0] * 1.2 + d[2], d[1] * 1.2 - d[2] * 0.7, 1.1, seed) - 0.5) * 1.7 + (field(d[0] * 2.8 + d[2], d[1] * 2.8 - d[2], 1, seed + 5) - 0.5) * 0.8);
+export const rock = (id: string, c: Rgb): Species => ({ id, forms: 4, spread: 1, make: (seed, d) => { const r = rand(seed), m = new PlantMesh(STIFF, r); m.lump([1, 0.85, 0.62], rough(seed % 40, 0.42), { paint: () => c, gloss: 0 }, d < 0.7 ? 9 : 13); return m; } });
 
 // ---- the forest floor
-const MOSS: Species = { id: "moss", forms: 5, spread: 0.3, make: (seed, d) => {
+export const MOSS: Species = { id: "moss", forms: 5, spread: 0.3, make: (seed, d) => {
   const r = rand(seed), m = new PlantMesh(1.1, r), c = along([0, [0.012, 0.035, 0.008]], [0.5, [0.055, 0.14, 0.018]], [1, [0.2, 0.33, 0.05]]), n = Math.round(46 * Math.max(0.6, d));
   m.lump([0.25, 0.25, 0.1], rough(seed % 30, 0.3), { paint: () => [0.03, 0.075, 0.014], gloss: 0.02 }, 4);
   for (let i = 0; i < n; i++) { const q = Math.sqrt((i + r()) / n), a = i * 2.4 + r(); m.blade([q * 0.26 * Math.cos(a), q * 0.26 * Math.sin(a), 0.1 * (1 - q * q) - 0.01], 0.1 + 0.07 * r(), 0.017, a + (r() - 0.5), 0.25 + q * 0.7 * r(), 0.5 * r(), { paint: c, thin: 0.4, gloss: 0.12 }, 2); }
@@ -92,7 +92,7 @@ export const FOREST_WORLD: World = {
 
 // ---- the deep reef
 const grown = (a: Rgb, b: Rgb): Paint => along([0, a], [0.7, mixRgb(a, b, 0.55)], [1, b]);
-function coral(id: string, a: Rgb, b: Rgb, spread: number, thick: number): Species {
+export function coral(id: string, a: Rgb, b: Rgb, spread: number, thick: number): Species {
   return { id, forms: 3, spread: 0.8, make: (seed, d) => {
     const r = rand(seed), m = new PlantMesh(6, r), s = { paint: grown(a, b), thin: 1, gloss: 0.18 }, D = d < 0.7 ? 4 : 5;
     const go = (p: V3, q: V3, k: number) => {
@@ -107,13 +107,13 @@ function coral(id: string, a: Rgb, b: Rgb, spread: number, thick: number): Speci
     return m;
   } };
 }
-const anemone = (id: string, a: Rgb, b: Rgb): Species => ({ id, forms: 3, spread: 0.5, make: (seed, d) => {
+export const anemone = (id: string, a: Rgb, b: Rgb): Species => ({ id, forms: 3, spread: 0.5, make: (seed, d) => {
   const r = rand(seed), m = new PlantMesh(0.62, r), s = { paint: grown(a, b), thin: 0.9, gloss: 0.4 }, n = Math.round(34 * Math.max(0.6, d));
   m.lump([0.24, 0.24, 0.13], () => 1, { paint: () => a, gloss: 0.1 }, 5);
   for (let i = 0; i < n; i++) { const q = Math.sqrt(i / n), t = i * 2.4, P = wander(r, [q * 0.22 * Math.cos(t), q * 0.22 * Math.sin(t), 0.11 * (1 - q)], norm([Math.cos(t) * q, Math.sin(t) * q, 1.15 - q * 0.7]), 3, 0.14, 0.5, -0.03); m.tube(P, (k) => 0.03 - 0.008 * k, s, 4); m.stud(P[3], 0.022, 0.03, { ...s, paint: () => b }); }
   return m;
 } });
-const sponge = (id: string, a: Rgb, b: Rgb): Species => ({ id, forms: 3, spread: 0.5, make: (seed) => {
+export const sponge = (id: string, a: Rgb, b: Rgb): Species => ({ id, forms: 3, spread: 0.5, make: (seed) => {
   const r = rand(seed), m = new PlantMesh(9, r);
   for (let i = 0; i < 5; i++) {
     const t = i * 1.3 + r(), q = i ? 0.17 : 0, h = 0.4 + 0.45 * r(), R = 0.075 + 0.03 * r(), at = (z: number): V3 => [q * Math.cos(t) * (1 + z), q * Math.sin(t) * (1 + z), h * z];
@@ -122,7 +122,7 @@ const sponge = (id: string, a: Rgb, b: Rgb): Species => ({ id, forms: 3, spread:
   }
   return m;
 } });
-const fan = (id: string, a: Rgb, b: Rgb): Species => ({ id, forms: 3, spread: 0.9, make: (seed, d) => {
+export const fan = (id: string, a: Rgb, b: Rgb): Species => ({ id, forms: 3, spread: 0.9, make: (seed, d) => {
   const r = rand(seed), m = new PlantMesh(1.35, r), s = { paint: grown(a, b), thin: 0.8, gloss: 0.12 }, D = d < 0.7 ? 6 : 7;
   const go = (p: V3, t: number, k: number) => {
     const L = 0.18 * Math.pow(0.93, k), q: V3 = [p[0] + Math.sin(t) * L, p[1] + (r() - 0.5) * 0.03, p[2] + Math.cos(t) * L];
@@ -132,12 +132,12 @@ const fan = (id: string, a: Rgb, b: Rgb): Species => ({ id, forms: 3, spread: 0.
   for (const t of [-0.5, 0, 0.5]) go([0, 0, 0], t, 0);
   return m;
 } });
-const brain = (id: string, c: Rgb): Species => ({ id, forms: 2, spread: 1, make: (seed) => {
+export const brain = (id: string, c: Rgb): Species => ({ id, forms: 2, spread: 1, make: (seed) => {
   const r = rand(seed), m = new PlantMesh(STIFF, r), f = (d: V3) => Math.sin(d[0] * 17 + 5 * field(d[0], d[1], 3, seed % 9)) * Math.sin(d[1] * 15 + 5 * field(d[1], d[2], 3, 4));
   m.lump([1, 0.95, 0.72], (d) => 1 + 0.045 * smooth(-0.3, 0.3, f(d)), { paint: () => c, gloss: 0.1 }, 14);
   return m;
 } });
-const GRASS: Species = { id: "seagrass", forms: 4, spread: 0.6, make: (seed) => {
+export const GRASS: Species = { id: "seagrass", forms: 4, spread: 0.6, make: (seed) => {
   const r = rand(seed), m = new PlantMesh(1.2, r), s = { paint: along([0, [0.01, 0.05, 0.04]], [0.5, [0.03, 0.15, 0.1]], [1, [0.14, 0.34, 0.15]]), thin: 0.1, gloss: 0.3 };
   for (let i = 0; i < 16; i++) m.blade([(r() - 0.5) * 0.3, (r() - 0.5) * 0.3, -0.02], 0.7 + 0.7 * r(), 0.034, r() * 6.28, 0.15 + 0.3 * r(), 0.2 + 0.8 * r(), s, 5);
   return m;

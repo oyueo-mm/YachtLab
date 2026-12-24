@@ -29,7 +29,7 @@
 재현(요약): `npm ci` → `npx vite --port 5173` → `node scripts/promo/scenarios.mjs last-die --out /tmp/raw --dsf 3` → EDL 작성(문서 03) → `python3 scripts/promo/edit.py <edl>` → `python3 scripts/promo/sound.py <edl>` → `python3 scripts/promo/qc.py <mp4> --edl <edl>`. 글꼴: `npm pack pretendard@1.3.9`(OFL)로 받아 `PROMO_FONT_DIR`에 둔다. 영상 파일은 저장소에 넣지 않고 `/mnt/project-files/promo-2/`에 둔다.
 
 ## 하네스 연결(미래 에이전트가 같은 기준을 쓰도록)
-- `.claude/skills/promo-video-craft/SKILL.md` — 홍보 영상·마케팅 소재 작업을 시작할 때 이 폴더와 품질표를 먼저 읽게 한다.
+- `.claude/skills/promo-video-craft/` — 공통 방법(`SKILL.md`·`references/patterns.md`)과 우리 서비스 정보(`references/yachtdicelab.md`)를 나눴다(D-1541). 홍보 영상·마케팅 소재 작업을 시작할 때 이 폴더와 품질표를 먼저 읽게 한다.
 - `CONTEXT.md` 문서 지도에 진입점 한 줄.
 - 이 변경은 `.claude/`·`CONTEXT.md` 경로를 건드려 high 위험(독립 검증 필요). 권한 확대·규칙 약화·신규 비용은 없다.
 

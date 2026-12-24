@@ -10,7 +10,7 @@
 |---|---|---|---|
 | A1 | 서버 측 관리자 역할 검사 | `handleAdminRoute`가 요청마다 `ADMIN_ACCOUNTS`를 다시 읽는지, 역할을 바꾸거나 삭제하면 열린 세션도 바로 막히는지 | feedback "checks the role…", sec1 A |
 | A2 | 읽기·쓰기 권한 분리 | `roles.ts`의 권한 표, 각 라우트의 `need()`, 확장 라우트의 `permission`·`write` | sec1 "support…", followup §8 |
-| A3 | 관리자 세션 분리·보호 | `a1.` 세션(해시 저장, 30분 유휴·4시간 절대 만료, sessionStorage), 로그아웃 시 서버 삭제, 회원 `s1.` 토큰 거부 | sec1 session |
+| A3 | 관리자 세션 분리·보호 | `a1.` 세션(해시 저장, 2시간 유휴·12시간 절대 만료, sessionStorage), 로그아웃 시 서버 삭제, 회원 `s1.` 토큰 거부 | sec1 session |
 | A4 | 민감 행위 재인증 | **실제 Google 재인증**(B1 항목) | followup §1, E2E |
 | A5 | 일반 사용자의 관리자 API 접근 차단 | 비관리자, 세션 없음, 잘못된 토큰, 미등록 경로가 모두 같은 404인지 | sec1, E2E |
 | A6 | 모든 관리자 쓰기 감사 | 쓰기 라우트마다 audit 행, 감사 표에 UPDATE·DELETE 경로 없음, 확장 쓰기 감사, 레거시 토큰 감사 | sec1 audit, followup §8, E2E |

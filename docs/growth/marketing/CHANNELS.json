@@ -170,7 +170,7 @@
       "region": "Global",
       "kind": "short-video",
       "cost": 0,
-      "status": "approved",
+      "status": "measuring",
       "source": "youtube",
       "medium": "video",
       "campaign": "c002",
@@ -189,8 +189,8 @@
         5,
         6
       ],
-      "posted_at": null,
-      "notes": "같은 공식 채널의 영어 영상. 링크는 /go/youtube-shorts-en/<k###>/ 이 ?lang=en을 붙여 영어 화면으로 연다(자동 감지는 꺼져 있음). Shorts 설명 링크는 클릭 불가라 채널 프로필에 영어 링크(k038)를 따로 둔다. 영상 속 게임 화면은 한국어라 설명에 '화면은 한국어' 고지.",
+      "posted_at": "2026-12-22",
+      "notes": "같은 공식 채널의 영어 영상. 링크는 /go/youtube-shorts-en/<k###>/ 이 ?lang=en을 붙여 영어 화면으로 연다(자동 감지는 꺼져 있음). Shorts 설명 링크는 클릭 불가라 채널 프로필에 영어 링크(k038)를 따로 둔다. 영상 속 게임 화면은 한국어라 설명에 '화면은 한국어' 고지. 12-22 첫 영어 영상 ai_en(https://www.youtube.com/watch?v=Px8nb8bVHyM) 공개. 같은 날 다른 스레드가 k029 링크를 배포 확인용으로 1회 열었음(시험 요청 1건, 12-22 집계에서 제외 해석).",
       "link": "go",
       "contents": [
         "k029",

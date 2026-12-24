@@ -75,14 +75,18 @@ import { MAX_PLAYERS, ROUND_LIMITS, TURN_LIMITS } from "./wire";
 
 const SAVE_FAILED = "서버에서 저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
 export { MAX_PLAYERS, ROUND_LIMITS, TURN_LIMITS };
-export type RoomSettings = { mode: "turns" | "simultaneous"; timeoutMs: number | null; /** 2:2 팀전: 4인 방·순서대로 진행에서만. 점수 계산은 개인 그대로이고 팀 합산은 화면이 한다. */ team?: boolean };
+export type RoomSettings = { mode: "turns" | "simultaneous"; timeoutMs: number | null; /** 2:2 팀전: 4인 방·순서대로 진행에서만. 점수 계산은 개인 그대로이고 팀 합산은 화면이 한다. */ team?: boolean; /** 13칸(미국식) 규칙: 순서대로 진행·친구 방에서만, 팀전과 함께 쓸 수 없다. 없으면 12칸. */ rules?: "yahtzee13" };
 
 export function parseRoomSettings(value: unknown): RoomSettings | null {
   if (!isRecord(value)) return null;
   const { mode, timeoutMs } = value;
   const team = (value as Record<string, unknown>).team === true;
+  const rules = (value as Record<string, unknown>).rules;
+  if (rules !== undefined && rules !== "yahtzee13") return null;
+  const rule13 = rules === "yahtzee13";
+  if (rule13 && (team || mode !== "turns")) return null;
   if (mode === "simultaneous" && typeof timeoutMs === "number" && ROUND_LIMITS.includes(timeoutMs)) return { mode, timeoutMs };
-  if (mode === "turns" && (timeoutMs === null || typeof timeoutMs === "number") && TURN_LIMITS.includes(timeoutMs)) return { mode, timeoutMs, ...(team ? { team } : {}) };
+  if (mode === "turns" && (timeoutMs === null || typeof timeoutMs === "number") && TURN_LIMITS.includes(timeoutMs)) return { mode, timeoutMs, ...(team ? { team } : {}), ...(rule13 ? { rules: "yahtzee13" as const } : {}) };
   return null;
 }
 
@@ -186,6 +190,8 @@ export type RoomDeps = {
    * players. The Durable Object host counts it toward the daily cap (rooms + rematches).
    */
   releaseMatch?: (matchNo: number) => void | Promise<void>;
+  /** Is the 13-category rule set open for new rooms (server flag RULE13_ONLINE)? Unset = closed. */
+  rule13?: () => boolean;
   allowMatch?: (weight: number, matchNo: number, users: string[]) => Promise<string | null> | string | null;
   /** Make a spectate id resolvable to this room (Worker: directory row). Must succeed before links are shown. */
   registerSpectate?: (sid: string) => void | Promise<void>;
@@ -340,7 +346,7 @@ export class OnlineRoom {
     const now = deps.now();
     const seats = Math.max(2, Math.min(MAX_PLAYERS, Math.floor(options.seats ?? 2)));
     // Every match has its own random id (records, rematches); the room code is only the address.
-    const state = createOnlineMatch({ matchId: newMatchId(deps.random), seats, turnTimeoutMs: options.turnTimeoutMs ?? null }, now);
+    const state = createOnlineMatch({ matchId: newMatchId(deps.random), seats, turnTimeoutMs: options.turnTimeoutMs ?? null, ...(options.settings?.rules ? { rules: options.settings.rules } : {}) }, now);
     const record: RoomRecord = { wire: WIRE_VERSION, code, createdAt: now, touchedAt: now, credentials: {}, log: state.log, matchNo: 1, capacity: seats, ...(options.settings ? { settings: options.settings } : {}) };
     return new OnlineRoom(record, deps, state);
   }
@@ -917,6 +923,7 @@ export class OnlineRoom {
       next = { ...this.record, ready: { ...(this.record.ready ?? {}), [playerId]: want === "ready" }, watch: want === "watch" ? [...watch, playerId] : watch };
     } else if (msg.t === "settings") {
       const settings = parseRoomSettings(msg);
+      if (settings?.rules && this.deps.rule13?.() !== true) return fail("The 13-category rules are not open yet.");
       if (!settings) return fail(msg.mode === "simultaneous" ? "동시 진행은 라운드 제한 시간이 필요해요." : "지원하지 않는 제한 시간이에요.");
       next = { ...this.record, settings };
     } else {
@@ -942,7 +949,7 @@ export class OnlineRoom {
     const players = [...this.state.players].sort((a, b) => a.seat - b.seat);
     if (this.state.status !== "lobby" || !Number.isInteger(n) || n < Math.max(2, players.length) || n > MAX_PLAYERS) return fail("인원을 확인해 주세요.");
     if (n === this.capacity() && n === this.state.seats) return conn.send({ t: "lobby", lobby: this.lobbyState() });
-    let next = createOnlineMatch({ matchId: this.state.matchId, seats: n, turnTimeoutMs: this.state.turnTimeoutMs, ...(this.state.mode === "simultaneous" ? { mode: "simultaneous" as const } : {}) }, now);
+    let next = createOnlineMatch({ matchId: this.state.matchId, seats: n, turnTimeoutMs: this.state.turnTimeoutMs, ...(this.state.mode === "simultaneous" ? { mode: "simultaneous" as const } : {}), ...(this.settings().rules ? { rules: this.settings().rules } : {}) }, now);
     for (const [i, p] of players.entries()) {
       const joined = applyCommand(next, { commandId: `resize-${this.lobbyOps}-join-${i}`, playerId: p.playerId, action: { type: "join", name: p.name } }, { now, dice: this.dice });
       if (!joined.ok) return fail(joined.error.message);
@@ -1023,7 +1030,7 @@ export class OnlineRoom {
     const now = this.deps.now();
     const { mode, timeoutMs } = this.settings();
     // FRIEND-ROOM-1: the match has exactly its players' seats (a 1:1 match in a larger room is a 1:1 match).
-    let next = createOnlineMatch({ matchId: newMatchId(this.random), seats: Math.max(2, order.length), turnTimeoutMs: timeoutMs, ...(mode === "simultaneous" ? { mode } : {}) }, now);
+    let next = createOnlineMatch({ matchId: newMatchId(this.random), seats: Math.max(2, order.length), turnTimeoutMs: timeoutMs, ...(mode === "simultaneous" ? { mode } : {}), ...(this.settings().rules ? { rules: this.settings().rules } : {}) }, now);
     const ctx = { now, dice: this.dice };
     for (const [i, p] of order.entries()) {
       const joined = applyCommand(next, { commandId: `${prefix}-join-${i}`, playerId: p.playerId, action: { type: "join", name: p.name } }, ctx);
@@ -1280,6 +1287,8 @@ export class OnlineRoom {
 
   /** The official result of a finished match for each signed-in seat, from the engine's own state. */
   private accountRecords(state: OnlineMatchState): { userId: string; record: MatchRecord }[] {
+    // 13-category matches make no 12-category record (their own records come later; rewards never apply).
+    if (state.rules === "yahtzee13") return [];
     const ids = this.record.identities ?? {};
     const guestIds = this.record.guests ?? {};
     const started = state.log.find((e) => e.type === "matchStarted")?.at ?? state.log[0]?.at ?? this.deps.now();
@@ -1584,7 +1593,7 @@ export class OnlineRoom {
     const now = this.deps.now();
     // FRIEND-ROOM-1: the waiting room opens again with the room's size (the finished match had only its players' seats).
     const capacity = Math.min(MAX_PLAYERS, Math.max(this.capacity(), stay.length, 2));
-    let next = createOnlineMatch({ matchId: newMatchId(this.random), seats: capacity, turnTimeoutMs: this.settings().timeoutMs }, now);
+    let next = createOnlineMatch({ matchId: newMatchId(this.random), seats: capacity, turnTimeoutMs: this.settings().timeoutMs, ...(this.settings().rules ? { rules: this.settings().rules } : {}) }, now);
     for (const [i, id] of stay.entries()) {
       const joined = applyCommand(next, { commandId: `lobby-${matchNo}-join-${i}`, playerId: id, action: { type: "join", name: all[id].name } }, { now, dice: this.dice });
       if (!joined.ok) return fail(joined.error.message);

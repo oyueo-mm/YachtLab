@@ -5,6 +5,12 @@ import { mulberry32, hashSeed } from "../../artpack/actors";
  * bodies that keep a place near a leader and away from each other. World: x 0..A, y 0..1 (up).
  */
 export type Gait = "swim" | "glide" | "drift" | "bird" | "flutter" | "buzz" | "crawl" | "hop";
+/** Manners of flight: wingbeats a second, seconds of beating and of resting between, how far the wings close while resting, rise and fall, weaving, tilt in a turn. */
+const FLIGHT: Record<"bound" | "sweep" | "row", { hz: number; beat: [number, number]; rest: [number, number]; close: number; bob: number; weave: number; tilt: number }> = {
+  bound: { hz: 7.4, beat: [0.45, 0.95], rest: [0.22, 0.42], close: 1, bob: 0.022, weave: 0.18, tilt: 0.4 },
+  sweep: { hz: 5.4, beat: [0.4, 0.9], rest: [0.6, 1.4], close: 0.3, bob: 0.014, weave: 0.6, tilt: 0.55 },
+  row: { hz: 4.3, beat: [1.4, 2.8], rest: [0.5, 0.9], close: 0.08, bob: 0.01, weave: 0.12, tilt: 0.42 },
+};
 export type Kind = {
   id: string; body: string; gait: Gait;
   /** Body length in tray heights, and how much it varies. */
@@ -21,6 +27,8 @@ export type Kind = {
   depth?: [number, number]; height: [number, number];
   /** Seconds off the board between visits. */
   rest?: [number, number];
+  /** Birds: the manner of flight. */
+  wing?: keyof typeof FLIGHT;
   /** Dice within this distance send it away (Lv.3). */
   shy?: number;
   /** How strongly it keeps to the rim of the tray: the middle is where the dice rest and would cover it. */
@@ -130,7 +138,7 @@ export class LiveSim {
       gx = c + ex / (k.size * 1.6); gy = s + ey / (k.size * 1.6);
       sp = a.v * clamp(1 + (along / (k.size * 1.5)) * 0.6, 0.55, 1.9);
       const room = (k.gap ?? 1) * k.size * 0.5;
-      for (let j = 0; j < g.b.length; j++) if (j !== i) { const q = g.b[j], dx = b.x - q.x, dy = (b.y - q.y) * 1.3, d = Math.hypot(dx, dy); if (d < room && d > 1e-5) { const f = (1 - d / room) * 1.1; gx += (dx / d) * f; gy += (dy / d) * f; } }
+      for (let j = 0; j < g.b.length; j++) if (j !== i) { const q = g.b[j], dx = b.x - q.x, dy = (b.y - q.y) * 1.3, d = Math.hypot(dx, dy); if (d < room && d > 1e-5) { const f = (1 - d / room) * (k.gait === "bird" ? 3 : 1.1); gx += (dx / d) * f; gy += (dy / d) * f; } }
     }
     else for (const q of this.groups) if (q !== g && !q.done && q.b[0]) {
       // groups give each other room, so that the board does not gather everything in one corner
@@ -173,13 +181,18 @@ export class LiveSim {
         break;
       }
       case "bird": {
-        if (b.clock <= 0) { b.mode = b.mode ? 0 : 1; b.clock = b.mode ? this.range(0.5, 1.3) : this.range(0.9, 2); }   // flap, then glide
-        b.glide += ((b.mode ? 1 : 0) - b.glide) * Math.min(1, dt * 7);
-        this.steer(b, want + 0.25 * Math.sin(t * 0.8 + b.seed), dt, agile, 2.4);
-        b.v += (sp * (1 + 0.7 * fear) - b.v) * Math.min(1, dt * 2);
-        b.phase += dt * 6.283 * (k.size > 0.22 ? 3.6 : 4.8); b.amp = 1;
-        b.bank += (clamp(b.w * 0.75, -0.75, 0.75) - b.bank) * Math.min(1, dt * 4); b.bend = clamp(b.w, -1, 1);
-        b.z = b.zt + 0.02 * Math.sin(t * 1.3 + b.seed) - 0.012 * b.glide;
+        // how it crosses the air tells the kind: small ones beat in bursts and shoot on with closed wings, rising and falling; swallows sweep and tilt; doves row steadily
+        const f = FLIGHT[k.wing ?? "bound"], still = b.mode === 1 && fear < 0.2;
+        if (b.clock <= 0) { b.mode = b.mode ? 0 : 1; b.clock = b.mode ? this.range(...f.rest) : this.range(...f.beat); }
+        b.glide += ((still ? 1 : 0) - b.glide) * Math.min(1, dt * 11);
+        b.open += ((still ? f.close : 0) - b.open) * Math.min(1, dt * (still ? 12 : 16));
+        this.steer(b, want + f.weave * Math.sin(t * 1.15 + b.seed) * (0.6 + 0.4 * Math.sin(t * 0.43 + b.seed * 2)), dt, agile, 3.2);
+        b.v += (sp * (still ? 0.94 : 1.05) * (1 + 0.45 * fear) - b.v) * Math.min(1, dt * 2);
+        if (!still) b.phase += dt * 6.283 * f.hz * (1 + 0.2 * fear) * (0.94 + 0.12 * ((b.seed * 7.3) % 1));
+        b.amp += ((still ? 0.6 : 1) - b.amp) * Math.min(1, dt * 8);
+        b.bank += (clamp(-b.w * f.tilt, -0.85, 0.85) - b.bank) * Math.min(1, dt * 6); b.bend = clamp(b.w * 0.6, -1, 1);   // leans into the turn
+        const z0 = b.z; b.z += (b.zt + (still ? -f.bob : f.bob) - b.z) * Math.min(1, dt * 2.6);
+        b.pitch += (clamp(((b.z - z0) / Math.max(dt, 1e-3) / Math.max(b.v, 0.05)) * 0.9, -0.35, 0.35) - b.pitch) * Math.min(1, dt * 6);
         break;
       }
       case "flutter": {

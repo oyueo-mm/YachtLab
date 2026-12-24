@@ -9,6 +9,7 @@ import { CraneAudio, SOUND_LIST, type SoundId } from "./audio";
 import * as D from "./dsp";
 import type { RevealState } from "./reveal";
 import { CraneFail } from "./CraneBoundary";
+import { Fold } from "../Fold";
 import "./crane.css";
 
 const TenPull = lazy(() => import("./TenPull"));
@@ -142,10 +143,6 @@ export default function CraneLab() {
       </div>
       <div className="row chips" role="group" aria-label="방식">
         {([["single", "1회"], ["A", "10연 A"], ["B", "10연 B"], ["C", "10연 C"]] as const).map(([id, l]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setOn(true); setErr(null); setMode(id); }}>{l}</button>)}
-        <span className="crane-sep" />
-        {SIZES.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label}</button>)}
-        <span className="crane-sep" />
-        {QUALITY.map((q) => <button key={q.id} type="button" aria-pressed={quality === q.id} onClick={() => setQuality(q.id)}>{q.label}</button>)}
       </div>
 
       <div className="row chips" role="group" aria-label="기계 외형">
@@ -178,6 +175,13 @@ export default function CraneLab() {
         <button type="button" onClick={() => { if (mode === "single" && on) startReveal(); }}>캡슐 화면으로 바로</button>
         <label>소리 <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} aria-label="시제품 소리 크기" /></label>
       </div>
+      <Fold title="크기·품질·소리" hint="화면 크기, 그래픽 품질, 효과음" testid="crane-fold">
+      <div className="row chips" role="group" aria-label="화면 크기">
+        {SIZES.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label}</button>)}
+      </div>
+      <div className="row chips" role="group" aria-label="그래픽 품질">
+        {QUALITY.map((q) => <button key={q.id} type="button" aria-pressed={quality === q.id} onClick={() => setQuality(q.id)}>{q.label}</button>)}
+      </div>
       <div className="crane-descent" role="group" aria-label="집게 하강음 비교" data-testid="crane-descent">
         <strong>집게 하강음 비교</strong>
         <div className="row chips">
@@ -191,6 +195,7 @@ export default function CraneLab() {
           {SOUND_LIST.map((s) => <SoundButton key={s.id} id={s.id} label={s.label} hint={s.hint} loop={s.loop} audio={audioRef.current!} />)}
         </div>
       </details>
+      </Fold>
     </section>
   );
 }

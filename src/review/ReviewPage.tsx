@@ -1,6 +1,6 @@
 import { reportMission } from "../economy/onboarding/report";
 import { localeTag } from "../i18n/locale";
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useBgmScene } from "../audio/useBgm";
 import { ArrowLeft } from "lucide-react";
 import { grades } from "./quality";
@@ -18,12 +18,10 @@ import { FlowPanel, SceneDistribution, SceneList, ScenePlayer, useScenePlayer, t
 import { useReviewTour } from "./edu/ReviewTour";
 import { TermHelp } from "./edu/TermHelp";
 import { Breakdown } from "./summary/Breakdown";
-import { designOn } from "../design/variant";
 import "./review.css";
 import { tr } from "../i18n/tm";
 
 /** DESIGN-REVIEW-1: review of candidate C, only on a comparison page of the admin lab. */
-const ReviewC = designOn("c-review") ? lazy(() => import("../design/c/ReviewC")) : null;
 
 const fmt = (value: number) => value.toFixed(2);
 
@@ -119,7 +117,6 @@ function MatchAnalysis({ match, position }: { match: ReviewMatch; position: { cu
     <p>{tr("분석할 확정 행동이 없어요.")}</p>
   </>;
 
-  if (ReviewC && !solo) return report && values ? <Suspense fallback={null}><ReviewC match={match} seats={seats} report={report} values={values} selected={player.selected} move={player.move} /></Suspense> : statusBar;
 
   const { selected, quiz } = player;
   const row = byIndex.get(selected);

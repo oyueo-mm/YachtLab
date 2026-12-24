@@ -4,12 +4,14 @@
   "goal": "심해·숲·초원·꽃밭 배경을 실시간 3D 공간으로 만들고 연구실에서 현재 배경과 비교(운영 유지)",
   "cycle": "NEXT-UX",
   "track": "ART",
-  "status": "review",
+  "status": "done",
   "thread": "보드판 생물 품질 올리기",
   "branch": "claude/project-thread-7nn5gy",
-  "prs": [],
+  "prs": [
+    847
+  ],
   "head": null,
-  "last_success_step": "구현, 단위 시험, 연구실 화면 시험, PC·폰 에뮬레이션 비교 측정",
+  "last_success_step": "PR #847 병합(12-23 04:46Z, 48d68cc8)",
   "tests": [
     {
       "name": "vitest 전체 2분할(3370 통과, 1건은 부하 중 실패 뒤 단독 재실행 83/83 통과)",
@@ -27,12 +29,7 @@
   "depends_on": [
     "NATURE-CREATURES-3"
   ],
-  "remaining": [
-    "ci-result",
-    "독립 검증(medium)",
-    "OWNER 연구실 비교·선택",
-    "채택 전 실기기 프레임·발열·메모리 측정"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "그림 배경 대신 코드로 만든 3D 식물, 고품질·가벼움 두 방식",
@@ -46,21 +43,17 @@
       "state": "not_needed"
     }
   ],
-  "next_steps": [
-    "PR 생성",
-    "독립 검증 요청",
-    "OWNER 선택 반영"
-  ],
+  "next_steps": [],
   "delivery": {
     "priority": "P2",
     "risk": "medium",
     "verification": {
       "scope": "4개 장면 렌더·자동 전환·성능 예산·운영 번들 불변",
-      "status": "pending"
+      "status": "passed",
+      "sha": "dc39ab652544f1a0e72d4a4e61b6c5b6e533ef03"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "ci-result·독립 검증(medium)"
+      "state": "merged"
     },
     "deploy": {
       "path": "pages",
@@ -70,7 +63,7 @@
     "integration": {
       "bundled": false
     },
-    "checkpoint": "로컬 작업, 사본 /mnt/project-files/creatures-3/world3d/"
+    "checkpoint": "main 48d68cc8. OWNER 선택과 실기기 측정은 NATURE-WORLD-2 기록에서 이어감"
   },
   "metrics": {
     "owner_questions": 0,

@@ -1,0 +1,24 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "CONTEXT-DIET-1",
+  "goal": "새 스레드가 시작할 때 저장소 지침 때문에 싣는 양을 줄인다(규칙은 그대로, 작업 유형별로 필요할 때 읽기)",
+  "cycle": "DEV-EFFICIENCY-1",
+  "track": "CONTEXT",
+  "status": "review",
+  "thread": "새 스레드 시작 맥락 줄이기",
+  "branch": "claude/project-thread-yqpcjd",
+  "prs": [],
+  "head": null,
+  "last_success_step": "문서 분리·시작 브리핑 compact 적용",
+  "tests": [],
+  "depends_on": [],
+  "remaining": ["독립 검증(high)", "병합", "병합 뒤 새 스레드 첫 호출 크기를 전후 비교"],
+  "decisions": [
+    {"what": "상세 규칙은 harness/rules/*.md로 원문 그대로 옮김", "why": "docs/로 옮기면 보호 경로가 아니게 되어 규칙이 약해진다. harness/는 AGENTS.md와 같은 high 위험"},
+    {"what": "시작 때 CONTEXT·STATUS·POLICIES·LESSONS 전부 읽기를 작업 유형별 읽기로 바꿈", "why": "OWNER DEV-EFFICIENCY-1 ②(Progressive Disclosure)"}
+  ],
+  "approvals": [{"item": "OWNER 승인 게이트", "state": "not_needed"}],
+  "next_steps": ["검증 스레드에 요청"],
+  "metrics": {"owner_questions": 0, "manual_interventions": 0},
+  "updated_at": "2026-12-23T09:58:27Z"
+}

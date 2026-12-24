@@ -17,7 +17,7 @@ test("WebGL을 만들 수 없으면 앱은 그대로 두고 뽑기 패널에 안
       return (orig as (...a: unknown[]) => unknown).call(this, type, ...rest) as never;
     } as typeof orig;
   });
-  await page.goto("?lab=1#cosmetics-lab");
+  await page.goto("?lab=1&labitem=crane#cosmetics-lab");
   const lab = page.getByTestId("crane-lab");
   await expect(lab).toBeVisible({ timeout: 40000 });
   await lab.getByRole("button", { name: "낮음" }).evaluate((el) => (el as HTMLElement).click());
@@ -39,7 +39,7 @@ test("뽑기 기계 chunk를 못 불러와도(배포 직후 옛 페이지) 앱�
   await page.route(/workers\.dev|\/api\//, (route) => route.abort());
   await page.route(/CraneLab(\.tsx|-[\w-]+\.js)/, (route) => { loads++; return route.fulfill({ status: 404, body: "not found" }); });
   await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
-  await page.goto("?lab=1#cosmetics-lab");
+  await page.goto("?lab=1&labitem=crane#cosmetics-lab");
   await expect(page.getByTestId("crane-fail")).toBeVisible({ timeout: 60000 });
   await expect(page.getByRole("heading", { name: "꾸미기 미리보기" })).toBeVisible();
   expect(loads).toBeGreaterThanOrEqual(1);
@@ -55,7 +55,7 @@ const forceRate = (rate: number) => (page: import("@playwright/test").Page) => p
 const startMachine = async (page: import("@playwright/test").Page) => {
   await page.route(/workers\.dev|\/api\//, (route) => route.abort());
   await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
-  await page.goto("?lab=1#cosmetics-lab");
+  await page.goto("?lab=1&labitem=crane#cosmetics-lab");
   const lab = page.getByTestId("crane-lab");
   await expect(lab).toBeVisible({ timeout: 40000 });
   await lab.getByRole("button", { name: "낮음" }).evaluate((el) => (el as HTMLElement).click());
