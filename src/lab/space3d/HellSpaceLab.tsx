@@ -40,6 +40,7 @@ function Stage({ preset, theme, side, level, throws, hold, testId, onInfo, onRea
     const host = hostRef.current;
     if (!host) return;
     const P = PRESETS[preset], w = Math.min(P.w, Math.max(240, host.parentElement!.clientWidth)), h = Math.round((P.h * w) / P.w), size = trayDie(w, h), W = w / size, H = h / size;
+    info.current?.(""); // cleared before the board starts: a board can give up before the dice are there
     host.innerHTML = "";
     host.style.cssText = `position:relative;width:${w}px;height:${h}px;background:#000;overflow:hidden`;
     let dead = false, rolling = false, stopPlay: (() => void) | null = null, table: DiceTable | null = null, board: { setLevel: (l: 1 | 2 | 3) => void; dispose: () => void } | null = null, gfx: NextGfx | null = null;
@@ -116,7 +117,7 @@ export default function HellSpaceLab() {
           <span data-testid="s3d-info" style={{ opacity: 0.7, alignSelf: "center" }}>{info}</span>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, minWidth: 0, margin: "8px 0" }}>
-          <Stage {...stage} side={side} testId="s3d-host" onInfo={setInfo} onReady={(s) => { probe.current = s; setInfo(""); }} />
+          <Stage {...stage} side={side} testId="s3d-host" onInfo={setInfo} onReady={(s) => { probe.current = s; }} />
           {pair && side !== "live" && <Stage {...stage} side="live" testId="s3d-host-live" />}
         </div>
         {pick((Object.keys(PRESETS) as Preset[]).map((p) => [p, PRESETS[p].name] as const), preset, setPreset, "s3d-size")}
