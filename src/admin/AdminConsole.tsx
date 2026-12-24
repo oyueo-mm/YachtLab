@@ -3,6 +3,7 @@ import { completeSignIn, session, signInAvailable, startSignIn } from "./admin-a
 import { PasskeyMissing, adminApi, adminPasskeyEnroll, adminPasskeySignIn, adminSession, adminSignIn, adminSignOut, passkeySupported, takeReauthResult, type AdminSession } from "./admin-client";
 import { CtxContext, STEP_UP_RESUME_MS, type Ctx, type StepUpPending } from "./core";
 import { Shell, type Counts } from "./shell/Shell";
+import { GroupFeed, feedMenus } from "./shell/GroupFeed";
 import { menuById, parseRoute, visibleMenus, type Menu } from "./shell/nav";
 import { Button, Callout, Field, TextInput, ToastProvider } from "./ui/components";
 import { Icon } from "./ui/icons";
@@ -171,6 +172,9 @@ function Signed({ server, admin, setAdmin }: { server: string; admin: AdminSessi
     document.getElementById("adm-main")?.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }, []);
+  const feed = useMemo(() => feedMenus(menu, items), [menu, items]);
+  // the screen in view while scrolling a group: the sidebar, address and title follow it without adding a history entry
+  const onActive = useCallback((m: Menu) => { history.replaceState(null, "", `#/${m}`); setRoute([m, undefined]); }, []);
   useEffect(() => { document.title = `${menuById(menu)?.label ?? "관리자"} · YachtDiceLab 관리자`; }, [menu]);
 
   // queue counts for the sidebar and the dashboard: loaded once, and again after any action (bump) — never polled
@@ -229,7 +233,9 @@ function Signed({ server, admin, setAdmin }: { server: string; admin: AdminSessi
             {stepUp.message} 계속을 누르면 패스키 확인 뒤 같은 작업을 한 번 실행해요. 입력을 바꿨다면 실행하지 않아요.
           </Callout>
         )}
-        <Screen key={menu} menu={menu} param={param} ctx={ctx} />
+        {param || feed.length === 0
+          ? <Screen key={menu} menu={menu} param={param} ctx={ctx} />
+          : <GroupFeed key={feed[0]!.group} menu={menu} list={feed} onActive={onActive} render={(m) => <Screen menu={m} ctx={ctx} />} />}
       </Shell>
     </CtxContext.Provider>
   );

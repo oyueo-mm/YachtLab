@@ -49,6 +49,25 @@ test("phone width: no horizontal overflow on any section", async ({ page }) => {
   }
 });
 
+test("group feed: the next menu of the group follows only after scrolling; sidebar, address and other groups stay put", async ({ page }) => {
+  await mockAdmin(page, { "/api/admin/stats/play": OK, "/api/admin/web-analytics": { data: null }, "/api/admin/seo": { fetchedAt: Date.now(), data: null } });
+  const calls: string[] = [];
+  page.on("request", (r) => { const u = new URL(r.url()); if (u.pathname.startsWith("/api/admin/")) calls.push(u.pathname); });
+  await startAdmin(page, "이용 행동", "이용 행동");
+  // opening one menu loads only that menu; neighbours are placeholders
+  expect(calls.some((c) => c.includes("web-analytics"))).toBe(false);
+  await expect(page.locator("#feed-web.adm-feed-ph")).toHaveCount(1);
+  // our own jump right after opening does not count as scrolling; keep scrolling like a reader until the neighbour arrives
+  await page.locator("#adm-main").hover();
+  await expect.poll(async () => { await page.mouse.wheel(0, 20000); return page.locator("#feed-web.adm-feed-ph").count(); }).toBe(0);
+  await expect.poll(() => calls.some((c) => c.includes("web-analytics"))).toBe(true);
+  // the group stays in the group: a menu of another group is never mounted by scrolling
+  await expect(page.locator("#feed-economy")).toHaveCount(0);
+  await page.mouse.wheel(0, 20000);
+  await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/#\/(web|users|reports|appeals|suggestions)/);
+  await expect.poll(() => page.title()).not.toContain("이용 행동"); // the title follows the screen in view too
+});
+
 test("overview card: collection on shows headline counts and opens 이용 행동", async ({ page }) => {
   await mockAdmin(page, { "/api/admin/stats/play": OK });
   await page.goto("http://127.0.0.1:8799/admin/");
