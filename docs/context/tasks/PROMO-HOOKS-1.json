@@ -1,0 +1,52 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PROMO-HOOKS-1",
+  "goal": "새 그래픽으로 첫 문장만 다른 홍보 영상 초안 4편",
+  "cycle": "GROWTH",
+  "track": "MARKETING",
+  "status": "in_progress",
+  "thread": "새 그래픽으로 홍보 영상 초안 만들기",
+  "branch": "claude/project-thread-g9mo0n",
+  "prs": [],
+  "last_success_step": "초안 4편 제작, qc.py 통과, 게시 안 함",
+  "tests": [
+    {
+      "name": "scripts/promo/qc.py 4편",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "OWNER가 보고 고르기",
+    "고른 것만 다듬어 게시"
+  ],
+  "decisions": [
+    {
+      "what": "친구 문장은 제외하고 4편",
+      "why": "1인 화면과 맞지 않음",
+      "ref": "docs/growth/PROMO-HOOKS-1.md"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "영상 게시",
+      "state": "pending"
+    }
+  ],
+  "model_assignment": {
+    "tier": "opus-medium",
+    "effort": "medium",
+    "model": "claude-opus-5-6",
+    "verified": "confirmed",
+    "rationale": "OWNER 12-23: 디자인·그래픽 계열은 Opus 5.6"
+  },
+  "updated_at": "2026-12-24T22:34:00Z",
+  "head": null,
+  "next_steps": [
+    "OWNER 의견 대기"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  }
+}

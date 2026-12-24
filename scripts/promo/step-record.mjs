@@ -35,12 +35,12 @@ const SYNC_ANIMATIONS = () => {
  * @param {(rig:Rig)=>Promise<void>} script  rig: { page, shoot, skip, mark, press, click, settle }
  */
 export async function stepFilm(o, script) {
-  const { name, outDir, fmt = PORTRAIT, dsf = 3, look, seed, settings, hash = "#solo", fps = 30, quality = 90, clip, ready = ".roll-button", prepare, warmMs = 2500 } = o; // ready: 준비 완료를 알리는 선택자, prepare(page): 접속 전 준비(서버 모의 등), warmMs: 첫 렌더를 기다리는 실시간(ms) // clip: 화면 일부만 찍을 때 CSS px 사각형 {x,y,width,height}
+  const { name, outDir, fmt = PORTRAIT, dsf = 3, look, seed, settings, hash = "#solo", fps = 30, quality = 90, clip, ready = ".roll-button", prepare, warmMs = 2500, asGpu = false } = o; // asGpu: GPU 기기와 같은 그림으로 찍기(가상 시계를 접속 전에 멈춰 느린 렌더가 품질을 낮추지 않게 한다) // ready: 준비 완료를 알리는 선택자, prepare(page): 접속 전 준비(서버 모의 등), warmMs: 첫 렌더를 기다리는 실시간(ms) // clip: 화면 일부만 찍을 때 CSS px 사각형 {x,y,width,height}
   const dir = `${outDir}/${name}`;
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const browser = await launch();
-  const { ctx, page } = await session(browser, fmt, { look, seed, settings, dsf });
+  const { ctx, page } = await session(browser, fmt, { look, seed, settings, dsf, asGpu });
   // 게임이 알리는 충돌·착지·굴림 이벤트의 가상 시각을 기록한다(오디오 동기화용).
   await page.addInitScript(() => {
     const log = [];
@@ -50,13 +50,21 @@ export async function stepFilm(o, script) {
     window.__yachtlabFxEvents = ev;
   });
   if (prepare) await prepare(page);
-  await page.goto(`${BASE}${hash}`);
-  await page.locator(ready).first().waitFor({ state: "visible", timeout: 60000 });
-  await page.locator(".nextgfx-canvas, .board-fx-canvas").first().waitFor({ state: "attached", timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(warmMs); // 첫 렌더(실시간)
-  await page.clock.install();
-  const d0 = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(d0 + 100);
+  if (asGpu) {
+    await page.clock.install();
+    await page.goto(`${BASE}${hash}`);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+    for (let i = 0; i < 80 && !(await page.locator(ready).first().isVisible()); i++) { await page.clock.runFor(100); await page.waitForTimeout(100); }
+    for (let i = 0; i < 20; i++) { await page.clock.runFor(66); await page.waitForTimeout(warmMs / 20); } // 첫 렌더와 그림 내려받기(실시간 대기, 가상 시계는 조금만)
+  } else {
+    await page.goto(`${BASE}${hash}`);
+    await page.locator(ready).first().waitFor({ state: "visible", timeout: 60000 });
+    await page.locator(".nextgfx-canvas, .board-fx-canvas").first().waitFor({ state: "attached", timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(warmMs); // 첫 렌더(실시간)
+    await page.clock.install();
+    const d0 = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(d0 + 100);
+  }
 
   const stepMs = 1000 / fps;
   const frames = []; // 프레임 i = 출력 i/fps초. v = 촬영 시작 기준 가상 시각(ms)
