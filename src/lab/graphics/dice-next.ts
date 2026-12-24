@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { loadMap } from "./baked";
 
 const FILES = import.meta.glob("./assets/dice/*.webp", { query: "?url", import: "default", eager: true }) as Record<string, string>;
-type Inside = { /** 0 cut stone, 1 ice, 2 deep space, 3 aurora, 4 cast glass, 5 deep sea */ kind: 0 | 1 | 2 | 3 | 4 | 5; /** cut of a stone: 0 square steps, 1 brilliant (facets fan out), 2 emerald cut (long steps, a garden of inclusions) */ cut?: 0 | 1 | 2; tint: [number, number, number]; absorb: [number, number, number]; ior: number };
+type Inside = { /** 0 cut stone, 1 ice, 2 deep space, 3 aurora, 4 cast glass, 5 deep sea */ kind: 0 | 1 | 2 | 3 | 4 | 5; /** cut of a stone: 0 square steps, 1 brilliant (facets fan out), 2 emerald cut (long steps, a garden of inclusions) */ cut?: 0 | 1 | 2; tint: [number, number, number]; absorb: [number, number, number]; ior: number; /** the two colours that flash in the stone at Lv.2 and 3 (glass: the ribbons drawn through it) */ fire?: [number, number] };
 type Spec = { clearcoat?: number; coatRough?: number; env: number; masks?: boolean; glow?: { low: number; high: number; k: number }; inside?: Inside; /** plants or coral cast in clear resin: the colour sheet is a view from above, red of the second sheet its height. See bake_botanical.py */ bed?: number; /** how much the flat faces are domed for reflections */ pillow?: number; /** thin-film colour: strength */ film?: number; /** light of the enhanced levels */ aura?: number };
 const GLAZE: Spec = { pillow: 0.12, env: 0.6, clearcoat: 0.9, coatRough: 0.06 };
 const SPECS: Record<string, Spec> = {
@@ -14,7 +14,7 @@ const SPECS: Record<string, Spec> = {
   wood_walnut: { env: 0.4, clearcoat: 0.35, coatRough: 0.3 },
   marble_black: { env: 0.75, clearcoat: 0.8, coatRough: 0.05 },
   gold: { pillow: 0.62, env: 1.9, masks: true, aura: 0xffd75e },
-  ruby: { env: 1.0, clearcoat: 1, coatRough: 0.03, aura: 0xff5c7a, inside: { kind: 0, cut: 1, tint: [1.6, 0.21, 0.29], absorb: [0.18, 2.4, 1.9], ior: 1.76 } },
+  ruby: { env: 1.0, clearcoat: 1, coatRough: 0.03, aura: 0xff5c7a, inside: { kind: 0, cut: 1, tint: [1.6, 0.21, 0.29], absorb: [0.18, 2.4, 1.9], ior: 1.76, fire: [0xff7a1e, 0xff3fb4] } },
   frost: { env: 1.0, masks: true, inside: { kind: 1, tint: [0.80, 0.95, 1.0], absorb: [1.25, 0.42, 0.16], ior: 1.31 } },
   lava: { env: 0.3, masks: true, aura: 0xff7a2a, glow: { low: 0xd01800, high: 0xffc24a, k: 1.5 } },
   galaxy: { env: 0.9, clearcoat: 1, coatRough: 0.03, aura: 0xa48cff, inside: { kind: 2, tint: [0.42, 0.30, 1.0], absorb: [1, 1, 1], ior: 1.45 } },
@@ -27,9 +27,9 @@ const SPECS: Record<string, Spec> = {
   wood_oak: { env: 0.4, clearcoat: 0.3, coatRough: 0.3 },
   marble_white: { env: 0.6, clearcoat: 0.8, coatRough: 0.05 },
   carbon: { env: 1.0, clearcoat: 1, coatRough: 0.04, masks: true },
-  sapphire: { env: 1.0, clearcoat: 1, coatRough: 0.03, aura: 0x6f96ff, inside: { kind: 0, tint: [0.40, 0.62, 1.55], absorb: [2.6, 1.35, 0.12], ior: 1.76 } },
-  emerald: { env: 1.0, clearcoat: 1, coatRough: 0.03, aura: 0x5fe3a4, inside: { kind: 0, cut: 2, tint: [0.42, 1.32, 0.80], absorb: [2.7, 0.22, 1.3], ior: 1.58 } },
-  glass_blue: { env: 1.0, clearcoat: 1, coatRough: 0.02, aura: 0x9fd0ff, inside: { kind: 4, tint: [1.5, 1.9, 2.3], absorb: [2.3, 0.80, 0.10], ior: 1.5 } },
+  sapphire: { env: 1.0, clearcoat: 1, coatRough: 0.03, aura: 0x6f96ff, inside: { kind: 0, tint: [0.40, 0.62, 1.55], absorb: [2.6, 1.35, 0.12], ior: 1.76, fire: [0x2ff0ff, 0x9a5cff] } },
+  emerald: { env: 1.0, clearcoat: 1, coatRough: 0.03, aura: 0x5fe3a4, inside: { kind: 0, cut: 2, tint: [0.42, 1.32, 0.80], absorb: [2.7, 0.22, 1.3], ior: 1.58, fire: [0xd8ff3a, 0x18e8d8] } },
+  glass_blue: { env: 1.0, clearcoat: 1, coatRough: 0.02, aura: 0x9fd0ff, inside: { kind: 4, cut: 1, tint: [1.5, 1.9, 2.3], absorb: [2.3, 0.80, 0.10], ior: 1.5, fire: [0x0a24b4, 0x1fa8cc] } },
   glass_amber: { env: 1.0, clearcoat: 1, coatRough: 0.02, aura: 0xffc066, inside: { kind: 4, tint: [2.2, 1.8, 1.3], absorb: [0.10, 0.95, 3.4], ior: 1.5 } },
   silver: { pillow: 0.24, env: 1.7, masks: true, aura: 0xe8f0ff },
   bronze: { pillow: 0.24, env: 1.6, masks: true, aura: 0xffb46b },
@@ -61,20 +61,19 @@ const SOFT: Record<string, number> = { mint: 0x9ff5d3, pastel_pink: 0xffb3cf, pa
  * rail = the material already has a frame of its own, so the wire sits on the rolled edges instead.
  */
 type Trim = { metal: number; fit: -2 | -1 | 0 | 1 | 2 | 4; rail?: boolean; rough?: number; bold?: boolean };
-const GOLD = 0xffc65a, SILVER = 0xe6ecf5, ROSE = 0xffa98c, BRASS = 0xe0a94c, COPPER = 0xf08a55, STEEL = 0xa9b4c6;
+const GOLD = 0xffc65a, SILVER = 0xe6ecf5, BRASS = 0xe0a94c;
 const TRIM: Record<string, Trim> = {
-  mint: { metal: SILVER, fit: 1 }, pastel_pink: { metal: ROSE, fit: 2 }, pastel_sky: { metal: SILVER, fit: 1 }, pastel_lemon: { metal: GOLD, fit: 2 }, pastel_lavender: { metal: SILVER, fit: 2 }, pastel_peach: { metal: ROSE, fit: 1 },
-  ink: { metal: GOLD, fit: 1, rail: true }, sunset: { metal: GOLD, fit: 1 }, royal: { metal: GOLD, fit: 1, rail: true }, wood_oak: { metal: 0x9c4a1c, fit: -2, rough: 0.34 }, wood_walnut: { metal: BRASS, fit: -2, rough: 0.3 },
-  marble_white: { metal: GOLD, fit: -1 }, marble_black: { metal: GOLD, fit: -1 }, carbon: { metal: COPPER, fit: 0, rail: true }, bronze: { metal: SILVER, fit: 0, bold: true },
-  ruby: { metal: GOLD, fit: 0 }, sapphire: { metal: SILVER, fit: 0 }, emerald: { metal: GOLD, fit: 0 }, glass_blue: { metal: SILVER, fit: 1 }, glass_amber: { metal: SILVER, fit: 2 }, frost: { metal: 0x5b84cc, fit: 1 }, galaxy: { metal: 0xcfc4ff, fit: 1 }, 
-  heaven_wing: { metal: GOLD, fit: 2, rail: true }, hell_ember: { metal: 0xe0a850, fit: 0, rail: true }, neon_pink: { metal: STEEL, fit: 0, rail: true }, neon_green: { metal: STEEL, fit: 0, rail: true }, neon_cyan: { metal: STEEL, fit: 0, rail: true }, hologram: { metal: 0x4c5270, fit: 0 }, thunder: { metal: STEEL, fit: 0 },
-  cookie: { metal: 0xfff0dd, fit: 2, rough: 0.42 }, pebble: { metal: BRASS, fit: 1, rough: 0.36 }, pixel_cube: { metal: SILVER, fit: 4, rail: true }, brass_parchment: { metal: BRASS, fit: 1, rail: true }, ink_hanji: { metal: 0xc8433a, fit: 0, rough: 0.4 }, gold_ruby: { metal: SILVER, fit: 1, rail: true }, sea_pearl: { metal: GOLD, fit: 2 },
-  meadow: { metal: GOLD, fit: 2 }, flower: { metal: ROSE, fit: 2 }, abyss: { metal: 0x9fe6e0, fit: 1 }, christmas: { metal: SILVER, fit: 2, rail: true },
+  wood_oak: { metal: 0x9c4a1c, fit: -2, rough: 0.34 },
+  wood_walnut: { metal: BRASS, fit: -2, rough: 0.3 },
+  marble_white: { metal: GOLD, fit: -1 },
+  marble_black: { metal: GOLD, fit: -1 },
+  pixel_cube: { metal: SILVER, fit: 4, rail: true },
+  brass_parchment: { metal: BRASS, fit: 1, rail: true },
 };
 /** Dice whose own material grows with the level instead of being trimmed with metal: lava splits open, a cherry branch reaches along the edges, the aurora deepens. */
-const GROWS = new Set(["lava", "sakura", "meadow", "flower", "aurora", "galaxy", "abyss", "frost", "thunder", "neon_pink", "neon_green", "neon_cyan", "hell_ember", "heaven_wing", "cookie", "pebble", "ink_hanji", "sea_pearl", "gold", "silver"]);
+const GROWS = new Set(["lava", "sakura", "meadow", "flower", "aurora", "galaxy", "abyss", "frost", "thunder", "neon_pink", "neon_green", "neon_cyan", "hell_ember", "heaven_wing", "cookie", "pebble", "ink_hanji", "sea_pearl", "gold", "silver", "mint", "pastel_pink", "pastel_sky", "pastel_lemon", "pastel_lavender", "pastel_peach", "ink", "sunset", "royal", "carbon", "bronze", "ruby", "sapphire", "emerald", "glass_blue", "glass_amber", "hologram", "gold_ruby", "christmas"]);
 /** Second light of the grown sheets, painted where their mask has blue. */
-const SECOND: Record<string, number> = { neon_pink: 0x08b4ff, neon_green: 0xffb020, neon_cyan: 0xff1fae, thunder: 0xb43cff };
+const SECOND: Record<string, number> = { neon_pink: 0x08b4ff, neon_green: 0xff7a10, neon_cyan: 0xff1fae, thunder: 0xb43cff };
 /** Stone and wood keep their one inlaid line; at Lv.3 their own veins fill with metal around it (fit -1), or a band of marquetry baked into the sheet takes its place (fit -2). */
 const TRIM_GLSL = `
 uniform vec3 uTrim;
@@ -120,7 +119,8 @@ function latticeTexture(): THREE.Data3DTexture {
 }
 
 const INSIDE_HEAD = /* glsl */ `
-uniform vec3 inTint, inAbsorb; uniform float inIor;
+#define CUT_W (INSIDE_LEVEL == 3 ? 14.0 : 8.0) // the finest stone has the most facets
+uniform vec3 inTint, inAbsorb, inFireA, inFireB; uniform float inIor;
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 uniform mediump sampler3D uLattice;
 vec4 vn4(vec3 p){ vec3 i = floor(p), f = fract(p); return texture(uLattice, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 32.0); }
@@ -138,7 +138,7 @@ vec3 seen(vec3 d){ vec3 c = studio(d, 0.06); return c * (0.25 + 2.6 * dot(c, vec
 vec3 seen(vec3 d){ return studio(d, 0.42); }
 #endif
 vec3 insideOf(){
-  vec3 I = normalize(vObj - vObjEye), N = normalize(vObjN); vec3 d = refract(I, N, 1.0 / inIor); vec3 p = vObj * 0.985; vec3 n; vec3 sum = vec3(0.0); float len = 0.0;
+  vec3 I = normalize(vObj - vObjEye), N = normalize(vObjN); vec3 d = refract(I, N, 1.0 / inIor); vec3 p = vObj * 0.985; vec3 n; vec3 sum = vec3(0.0); float len = 0.0; vec3 fire = vec3(0.0);
 #if INSIDE_KIND == 2
   // deep space held in resin: a spiral galaxy hangs in the middle of the die, faint gas around it, stars of every size in front and behind
   float t = min(exitBox(p, d, n), 1.3); vec3 a = vec3(0.004, 0.005, 0.022);
@@ -191,11 +191,11 @@ vec3 insideOf(){
     vec3 w = p * (1.0 - abs(n)); vec3 aw = abs(w); float mx = max(aw.x, max(aw.y, aw.z)); vec3 lean = sign(w) * step(vec3(mx - 1e-5), aw);
     #if INSIDE_CUT == 1
     // brilliant: eight wedges turn round the middle of each wall and split again further out, no two leaning alike
-    vec2 b = abs(n.x) > 0.5 ? w.yz : abs(n.y) > 0.5 ? w.zx : w.xy; float br = length(b), wedge = floor((atan(b.y, b.x) / 6.2832 + 0.5) * (br < 0.24 ? 8.0 : 16.0) + (br < 0.24 ? 0.0 : 0.5)); float az = (wedge + (br < 0.24 ? 0.5 : 0.0)) / (br < 0.24 ? 8.0 : 16.0) * 6.2832 - 3.1416;
+    vec2 b = abs(n.x) > 0.5 ? w.yz : abs(n.y) > 0.5 ? w.zx : w.xy; float br = length(b), wedge = floor((atan(b.y, b.x) / 6.2832 + 0.5) * (br < 0.24 ? CUT_W : 2.0 * CUT_W) + (br < 0.24 ? 0.0 : 0.5)); float az = (wedge + (br < 0.24 ? 0.5 : 0.0)) / (br < 0.24 ? CUT_W : 2.0 * CUT_W) * 6.2832 - 3.1416;
     vec2 tilt = vec2(cos(az), sin(az)) * (br < 0.09 ? 0.05 : br < 0.24 ? 0.52 : 0.30 + 0.30 * mod(wedge, 2.0)); vec3 fn = normalize(n + (abs(n.x) > 0.5 ? vec3(0.0, tilt) : abs(n.y) > 0.5 ? vec3(tilt.y, 0.0, tilt.x) : vec3(tilt, 0.0)));
     #elif INSIDE_CUT == 2
     // emerald cut: a long table with narrow steps falling away on its long sides, corners cut off
-    vec2 b = abs(n.x) > 0.5 ? w.zy : abs(n.y) > 0.5 ? w.xz : w.xy; vec2 ab = abs(b) - vec2(0.0, 0.14); float cut = max(max(ab.x, ab.y), (ab.x + ab.y) * 0.74); float st = floor(max(0.0, cut) * 11.0); vec2 dir = ab.x + ab.y > 1.5 * max(ab.x, ab.y) ? sign(b) * 0.7 : ab.x > ab.y ? vec2(sign(b.x), 0.0) : vec2(0.0, sign(b.y));
+    vec2 b = abs(n.x) > 0.5 ? w.zy : abs(n.y) > 0.5 ? w.xz : w.xy; vec2 ab = abs(b) - vec2(0.0, 0.14); float cut = max(max(ab.x, ab.y), (ab.x + ab.y) * 0.74); float st = floor(max(0.0, cut) * (INSIDE_LEVEL == 3 ? 17.0 : 11.0)); vec2 dir = ab.x + ab.y > 1.5 * max(ab.x, ab.y) ? sign(b) * 0.7 : ab.x > ab.y ? vec2(sign(b.x), 0.0) : vec2(0.0, sign(b.y));
     vec2 tilt = dir * (st < 1.0 ? 0.0 : 0.20 + 0.13 * st); vec3 fn = normalize(n + (abs(n.x) > 0.5 ? vec3(0.0, tilt.y, tilt.x) : abs(n.y) > 0.5 ? vec3(tilt.x, 0.0, tilt.y) : vec3(tilt, 0.0)));
     #else
     float ring = floor(mx * 8.0); vec3 fn = normalize(n + lean * (0.26 + 0.44 * mod(ring, 2.0) + 0.06 * ring));
@@ -211,16 +211,38 @@ vec3 insideOf(){
     sum += amp * tr * mix(0.10 * seen(reflect(d, fn)), leak * seen(dot(o, o) > 0.01 ? o : d), smoothstep(0.06, 0.30, leak));
   #else
     float leak = dot(o, o) > 0.01 ? 0.75 : 0.06;
-    sum += amp * leak * tr * seen(leak > 0.1 ? o : reflect(d, fn));
+    vec3 view = seen(leak > 0.1 ? o : reflect(d, fn)); if (INSIDE_CUT == 2) view = min(view, vec3(1.1)); sum += amp * leak * tr * view;
+    #if INSIDE_KIND == 0 && INSIDE_LEVEL > 1
+    // dispersion: some facets throw their light back in another colour, more of them the higher the level
+    float fh = h31(floor(fn * 9.0) + floor(p * 1.7 + 0.5) * 0.37); fire += amp * (0.20 + dot(view, vec3(0.333))) * mix(inFireA, inFireB, step(0.5, fract(fh * 13.0))) * step(INSIDE_LEVEL == 2 ? 0.74 : INSIDE_CUT == 0 ? 0.70 : INSIDE_CUT == 2 ? 0.74 : 0.72, fh);
+    #endif
   #endif
     amp *= 1.0 - leak * 0.8; d = reflect(d, fn); p -= n * 0.002;
   }
   sum += amp * exp(-inAbsorb * len) * (INSIDE_KIND == 0 ? 0.10 : 0.35);
+  #if INSIDE_KIND == 0 && INSIDE_LEVEL > 1
+  { // the lit heart of the stone: a soft glow deep in the middle that moves against the facets
+    vec3 e = refract(I, N, 1.0 / inIor); vec3 c = vObj - e * dot(vObj, e); fire += mix(inFireA, inFireB, 0.5 + 0.5 * sin(vObj.x * 5.0 + vObj.y * 4.0)) * exp(-dot(c, c) * 16.0) * (INSIDE_LEVEL == 2 ? 0.10 : INSIDE_CUT == 0 ? 0.0 : 0.18); }
+  #if INSIDE_CUT == 0 && INSIDE_LEVEL == 3
+  { // star stone: silk in the crystal gathers the lamp into six rays that glide under the surface as the die turns; the middle stays dark, or it would count as a pip
+    vec3 a3 = abs(vObj); vec2 b = a3.x > a3.y && a3.x > a3.z ? vObj.zy : a3.y > a3.z ? vObj.xz : vObj.xy; vec2 lean = a3.x > a3.y && a3.x > a3.z ? I.zy : a3.y > a3.z ? I.xz : I.xy; b += lean * 0.12; float br = length(b), ba = atan(b.y, b.x) + 0.26; float off = abs(fract(ba / 1.0472 + 0.5) - 0.5) * 1.0472 * br;
+    float ray = smoothstep(0.020 - 0.022 * br, 0.0, off) * smoothstep(0.54, 0.10, br) * smoothstep(0.02, 0.17, br); fire += vec3(0.42, 0.66, 1.0) * ray * 1.15 + inFireA * 0.10 * exp(-off * 26.0) * smoothstep(0.5, 0.1, br); }
+  #endif
+  return sum * inTint + fire * (INSIDE_LEVEL == 2 ? 0.42 : 0.85);
+  #endif
   #if INSIDE_KIND == 4
   // molten colour left standing in the glass, and the light it gathers low on the far side. The panes seen through the walls stay faint behind it
   { vec3 e = refract(I, N, 1.0 / inIor); float T = exitBox(vObj * 0.985, e, n), dens = 0.0, w0 = 0.0; for (int k = 0; k < 4; k++) { vec3 q = vObj + e * T * (float(k) + 0.5) / 4.0; vec4 w = vn4(q * 2.2 + 2.0); float v = vn(vec3(q.x * 3.0, q.y * 7.0, q.z * 3.0) + w.gba * 3.4); dens += v; w0 += exp(-dot(q - vec3(0.10, -0.24, 0.10), q - vec3(0.10, -0.24, 0.10)) * 9.0); }
     dens = smoothstep(0.30, 0.70, dens / 4.0); vec3 a3 = abs(vObj); float rim = smoothstep(0.30, 0.49, a3.x + a3.y + a3.z - max(a3.x, max(a3.y, a3.z)) - min(a3.x, min(a3.y, a3.z))); // thick glass is darkest where it curves away
     vec3 body = exp(-inAbsorb * (0.50 + 0.18 * dens + 0.85 * rim)) * (0.24 + 0.50 * w0); sum = mix(sum * 1.15, body, 0.50); }
+  #if INSIDE_CUT == 1 && INSIDE_LEVEL > 1
+  // ribbons of coloured glass folded through the clear one, as a glassblower pulls them; at Lv.3 a thread of gold runs with them
+  { vec3 e = refract(I, N, 1.0 / inIor); float T = exitBox(vObj * 0.985, e, n), see = 1.0; vec3 a = vec3(0.0); for (int k = 0; k < 7; k++) { vec3 q = vObj + e * T * (float(k) + 0.3) / 7.0; vec4 w = vn4(q * 1.9 + 7.0); float f = vn(vec3(q.x * 1.6 + q.y * 1.4, q.y * 1.2 - q.z * 1.5, q.z * 1.4) + w.gba * 1.9 + 3.0);
+      float g = abs(f - 0.50), r1 = smoothstep(INSIDE_LEVEL == 2 ? 0.055 : 0.085, 0.01, g); vec3 hue = mix(inFireA, inFireB, smoothstep(0.35, 0.65, w.r)); a += see * r1 * hue * (0.95 - 0.09 * float(k)); see *= 1.0 - 0.62 * r1;
+      if (INSIDE_LEVEL == 3 && k < 2) { float lane = (dot(q, vec3(1.0, 1.35, -0.8)) + 0.75 * (w.r - 0.5) + 0.30 * float(k)) * 1.75; float wide = 0.055 * smoothstep(0.30, 0.62, w.g) + 0.012; float leaf = smoothstep(wide, wide * 0.5, abs(fract(lane) - 0.5)) * smoothstep(0.02, 0.035, wide); // sheets swept one way, so the thread flows across the face and never closes into a ring
+        a += see * leaf * vec3(1.0, 0.60, 0.16) * (0.50 + 1.2 * smoothstep(0.32, 0.72, w.b)); see *= 1.0 - 0.92 * leaf; } }
+    sum = sum * see + a / inTint; }
+  #endif
   // cast glass is never empty: small round bubbles hang at a few depths, each with a dark rim and a bright spot
   { vec3 e = refract(I, N, 1.0 / inIor); for (int k = 0; k < 3; k++) { vec3 s = (vObj + e * (0.12 + 0.2 * float(k))) * (5.0 + float(k)); vec3 i = floor(s); float h = h31(i + 3.0); if (h > 0.72) { vec3 r = i + 0.5 + 0.25 * (vec3(h31(i + 1.0), h31(i + 2.0), h31(i + 5.0)) - 0.5) - s; r -= e * dot(r, e); float q = length(r) / (0.07 + 0.12 * fract(h * 37.0)); float in1 = smoothstep(1.0, 0.86, q), low = dot(r, vec3(0.35, 0.65, 0.35)) / (0.07 + 0.12 * fract(h * 37.0)); sum *= 1.0 + in1 * (0.55 * low - 0.30 * q * q); sum += in1 * vec3(0.55) * smoothstep(0.42, 0.10, length(r / (0.07 + 0.12 * fract(h * 37.0)) + vec3(0.30, -0.38, -0.30))); } } }
   #endif
@@ -237,20 +259,20 @@ vec3 insideOf(){
 const PIPS: Record<string, string> = { sakura: "#3d0a1e" };
 /** One material for the whole die (one draw call; the current dice need six materials). */
 export async function loadDieMaterial(name: string, env: THREE.Texture, level = 1): Promise<{ material: THREE.MeshPhysicalMaterial; tick: (t: number) => void; /** fewer steps inside clear dice, same colours and pips: for a device that cannot keep up. Switches without a recompile */ lite: (on: boolean) => void; dispose: () => void }> {
-  const s = SPECS[name], trim = level > 1 && !GROWS.has(name) && !(level > 2 && TRIM[name]?.fit === -2) ? TRIM[name] : undefined, aura = s.aura ?? SOFT[name] ?? 0; const grows = level > 1 && GROWS.has(name), second = grows ? SECOND[name] ?? 0 : 0; const url = (k: string) => (level > 1 && FILES[`./assets/dice/${name}-${level}.${k}.webp`]) || FILES[`./assets/dice/${name}.${k}.webp`];
-  const [map, surf, mask] = await Promise.all([loadMap(url("c"), true, 1), loadMap(url("s"), false, 1), s.masks ? loadMap(url("m"), false, 1) : null]);
+  const s = SPECS[name], trim = level > 1 && !GROWS.has(name) && !(level > 2 && TRIM[name]?.fit === -2) ? TRIM[name] : undefined, aura = s.aura ?? SOFT[name] ?? 0; const grows = level > 1 && GROWS.has(name), second = grows ? SECOND[name] ?? 0 : 0; const url = (k: string) => (level > 1 && FILES[`./assets/dice/${name}-${level}.${k}.webp`]) || FILES[`./assets/dice/${name}.${k}.webp`]; const masks = s.masks || !!url("m"); // a plain material can gain metal or carving at a level
+  const [map, surf, mask] = await Promise.all([loadMap(url("c"), true, 1), loadMap(url("s"), false, 1), masks ? loadMap(url("m"), false, 1) : null]);
   // the sheets are stored top row first
   if (s.bed) surf.anisotropy = 1; // walked many times per pixel
   for (const t of [map, surf, mask]) if (t) { t.repeat.set(1, -1); t.offset.set(0, 1); }
-  const time = { value: 0 }, lite = { value: 0 }; const m = new THREE.MeshPhysicalMaterial({ map, normalMap: s.bed ? null : surf, roughnessMap: s.bed ? null : surf, roughness: s.bed ? 0.6 : 1, metalness: s.masks ? 1 : 0, metalnessMap: mask, envMap: env, envMapIntensity: s.env, clearcoat: s.clearcoat ?? 0, clearcoatRoughness: s.coatRough ?? 0.1, vertexColors: true });
+  const time = { value: 0 }, lite = { value: 0 }; const m = new THREE.MeshPhysicalMaterial({ map, normalMap: s.bed ? null : surf, roughnessMap: s.bed ? null : surf, roughness: s.bed ? 0.6 : 1, metalness: masks ? 1 : 0, metalnessMap: mask, envMap: env, envMapIntensity: s.env, clearcoat: s.clearcoat ?? 0, clearcoatRoughness: s.coatRough ?? 0.1, vertexColors: true });
   const inside = s.inside, lattice = inside && inside.kind > 0 ? latticeTexture() : null;
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uTime: time, uLite: lite, uLattice: { value: lattice }, gLow: { value: new THREE.Color(s.glow?.low ?? 0) }, gHigh: { value: new THREE.Color(s.glow?.high ?? 0) }, gSecond: { value: new THREE.Color(second) }, gK: { value: (s.glow?.k ?? 0) * (level > 2 ? 1.35 : level > 1 ? 1.15 : 1) }, uAura: { value: new THREE.Color(aura).multiplyScalar(s.aura ? 1 : 0.42) }, uTrim: { value: new THREE.Color(trim?.metal ?? 0).multiplyScalar(1.15 / Math.min(1.15, s.env)) }, inTint: { value: new THREE.Vector3(...(inside?.tint ?? [1, 1, 1])) }, inAbsorb: { value: new THREE.Vector3(...(inside?.absorb ?? [0, 0, 0])) }, inIor: { value: inside?.ior ?? 1.5 } });
+    Object.assign(sh.uniforms, { uTime: time, uLite: lite, uLattice: { value: lattice }, gLow: { value: new THREE.Color(s.glow?.low ?? 0) }, gHigh: { value: new THREE.Color(s.glow?.high ?? 0) }, gSecond: { value: new THREE.Color(second) }, gK: { value: (s.glow?.k ?? 0) * (level > 2 ? 1.35 : level > 1 ? 1.15 : 1) }, uAura: { value: new THREE.Color(aura).multiplyScalar(s.aura ? 1 : 0.42) }, uTrim: { value: new THREE.Color(trim?.metal ?? 0).multiplyScalar(1.15 / Math.min(1.15, s.env)) }, inTint: { value: new THREE.Vector3(...(inside?.tint ?? [1, 1, 1])) }, inAbsorb: { value: new THREE.Vector3(...(inside?.absorb ?? [0, 0, 0])) }, inIor: { value: inside?.ior ?? 1.5 }, inFireA: { value: new THREE.Color(inside?.fire?.[0] ?? 0) }, inFireB: { value: new THREE.Color(inside?.fire?.[1] ?? 0) } });
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aPip; varying vec3 vObj, vObjN, vObjEye, vWx, vWy, vWz; varying float vPip;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvObj = position; vObjN = normal; vObjEye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; vWx = modelMatrix[0].xyz; vWy = modelMatrix[1].xyz; vWz = modelMatrix[2].xyz; vPip = aPip;");
     let f = sh.fragmentShader;
     // surface sheet: r, g = normal, b = roughness; mask sheet: r = metal, g = glow or frost cover
-    f = f.replace("#include <roughnessmap_fragment>", s.bed ? "float roughnessFactor = roughness;" : "float roughnessFactor = roughness * texture2D(roughnessMap, vRoughnessMapUv).b;").replace("#include <metalnessmap_fragment>", s.masks ? "vec3 masks = texture2D(metalnessMap, vMetalnessMapUv).rgb; float metalnessFactor = masks.r;" : "float metalnessFactor = 0.0;")
+    f = f.replace("#include <roughnessmap_fragment>", s.bed ? "float roughnessFactor = roughness;" : "float roughnessFactor = roughness * texture2D(roughnessMap, vRoughnessMapUv).b;").replace("#include <metalnessmap_fragment>", masks ? "vec3 masks = texture2D(metalnessMap, vMetalnessMapUv).rgb; float metalnessFactor = masks.r;" : "float metalnessFactor = 0.0;")
       .replace("#include <normal_fragment_maps>", THREE.ShaderChunk.normal_fragment_maps.replace("vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;", "vec3 mapN; mapN.xy = texture2D( normalMap, vNormalMapUv ).xy * 2.0 - 1.0; mapN.z = sqrt(max(0.0, 1.0 - dot(mapN.xy, mapN.xy)));"));
     if (s.bed) {
       sh.uniforms.uBed = { value: surf }; const pip = new THREE.Color(PIPS[name] ?? "#fffdf2");
@@ -274,7 +296,7 @@ vec2 cellUv(vec2 c, vec2 q){ q = 1.0 - abs(1.0 - mod(q, 2.0)); return (c + clamp
     if (s.glow) f = f.replace("#include <common>", "#include <common>\nuniform vec3 gLow, gHigh, gSecond; uniform float gK;")
       .replace("#include <emissivemap_fragment>", "float gl = masks.g; gl *= 0.86 + 0.14 * sin(uTime * 1.7 + vObj.x * 5.0 + vObj.y * 4.0); vec3 gc = mix(gLow, gHigh, smoothstep(0.25, 0.95, gl));" + (second ? " gc = mix(gc, mix(gSecond, vec3(1.0), 0.35 * smoothstep(0.45, 0.95, gl)), masks.b * (1.0 - smoothstep(0.4, 0.6, vPip)));" : "") + " totalEmissiveRadiance += gK * gl * gc" + (trim ? " * (1.0 - trimV.x);" : ";"));
     if (inside) f = f.replace("#include <envmap_physical_pars_fragment>", `#include <envmap_physical_pars_fragment>\n#define INSIDE_KIND ${inside.kind}\n#define INSIDE_CUT ${inside.cut ?? 0}\n#define INSIDE_LEVEL ${level}\n${INSIDE_HEAD}`)
-      .replace("#include <opaque_fragment>", `float cover = max(smoothstep(0.4, 0.6, vPip), ${s.masks ? "masks.g" : "0.0"});${trim ? " cover = max(cover, trimV.x);" : ""} float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 5.0);
+      .replace("#include <opaque_fragment>", `float cover = max(smoothstep(0.4, 0.6, vPip), ${masks ? "masks.g" : "0.0"});${trim ? " cover = max(cover, trimV.x);" : ""} float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 5.0);
         if (cover < 0.98) outgoingLight = mix(insideOf()${inside.kind === 2 || inside.kind === 3 || inside.kind === 5 ? " * diffuseColor.g" : ""} * (1.0 - 0.6 * fr) * vColor.r + totalSpecular${s.clearcoat ? " + clearcoatSpecularDirect * material.clearcoat + clearcoatSpecularIndirect * material.clearcoat" : ""}, outgoingLight, cover);\n#include <opaque_fragment>`);
     if (s.film) f = f.replace("#include <opaque_fragment>", `float nv = saturate(dot(normal, normalize(vViewPosition))); vec3 film = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + 1.7 * (1.0 - nv) + 1.5 * dot(normal.xy, vec2(0.6, 0.8)) + 0.55 * dot(vObj, vec3(0.8, 0.6, -0.7)) + 0.27)); float keep = 1.0 - smoothstep(0.4, 0.6, vPip);${trim ? " keep *= 1.0 - trimV.x;" : ""} outgoingLight = mix(outgoingLight, outgoingLight * (0.72 + 0.62 * film) + 0.10 * film, ${s.film.toFixed(2)} * keep);\n#include <opaque_fragment>`);
     // enhanced levels: 2 = a gleam crosses the material now and then, 3 = it is stronger, carries the die's own light and kindles a hairline on the edges.
@@ -287,6 +309,6 @@ vec2 cellUv(vec2 c, vec2 q){ q = 1.0 - abs(1.0 - mod(q, 2.0)); return (c + clamp
     f = f.replace("#include <common>", "#include <common>\nuniform float uTime, uLite; uniform vec3 uAura; varying vec3 vObj, vObjN, vObjEye, vWx, vWy, vWz; varying float vPip;" + (trim ? `\n#define TRIM_RAIL ${trim.rail ? 1 : 0}\n#define TRIM_W ${trim.bold ? "0.0185" : "0.0125"}\n#define TRIM_FIT ${level > 2 ? trim.fit : -1}\n${TRIM_GLSL}` : ""));
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => `die-${s.masks ? 1 : 0}-${s.glow ? (second ? 2 : 1) : 0}-${inside ? `${inside.kind}${inside.cut ?? 0}` : "x"}-${s.film ?? 0}-${s.pillow ?? 0}-${s.bed ? name : 0}-${aura ? level : 1}${grows ? "g" : ""}-${trim ? `${trim.fit}${trim.rail ? 1 : 0}${trim.rough ?? 0}` : 0}-${s.clearcoat ? 1 : 0}`;
+  m.customProgramCacheKey = () => `die-${masks ? 1 : 0}-${s.glow ? (second ? 2 : 1) : 0}-${inside ? `${inside.kind}${inside.cut ?? 0}` : "x"}-${s.film ?? 0}-${s.pillow ?? 0}-${s.bed ? name : 0}-${aura ? level : 1}${grows ? "g" : ""}-${trim ? `${trim.fit}${trim.rail ? 1 : 0}${trim.rough ?? 0}` : 0}-${s.clearcoat ? 1 : 0}`;
   return { material: m, tick: (t) => { time.value = t; }, lite: (on) => { lite.value = on ? 1 : 0; }, dispose: () => { m.dispose(); map.dispose(); surf.dispose(); mask?.dispose(); lattice?.dispose(); } };
 }
