@@ -220,25 +220,6 @@ jobs:
           npx vite preview --host 127.0.0.1 --outDir dist-pages --port 4174 --strictPort > /tmp/seo-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4174/YachtLab/ > /dev/null && break; sleep 1; done
           node scripts/seo/verify-site.mjs --base http://127.0.0.1:4174/YachtLab/
-      # MOBILE-PERF-3 (D-1281): the shop's dice thumbnails are rendered here once per deploy (a material change regenerates them, no manual step)
-      # and published under stills/. Optional on purpose: if this step fails the page renders the thumbnails itself, as before. Not run for pull
-      # requests (nothing is published there, and it would sit on the critical path of every PR run).
-      - name: Dice stills (build-time shop thumbnails)
-        if: github.event_name != 'pull_request'
-        continue-on-error: true
-        timeout-minutes: 6
-        run: |
-          npx playwright install --only-shell chromium
-          node scripts/perf/build-dice-stills.mjs --out dist-pages/stills
-      # PAGES-DECOUPLE-1: the official site's release (deploy-site.yml) reuses these stills of the same commit; a partial or missing
-      # set is rejected there (check-stills-dir.mjs) and rendered again. Kept apart from the GitHub Pages artifact.
-      - uses: actions/upload-artifact@v7
-        if: github.event_name != 'pull_request'
-        with:
-          name: site-stills
-          path: dist-pages/stills
-          retention-days: 3
-          if-no-files-found: ignore
       # D-067: keep recent deployments' hashed assets so a crawler (or an open tab) holding older HTML does
       # not get 404 for its CSS/JS after this deploy. Network problems only warn.
       - name: Retain previous deployments' assets
@@ -254,6 +235,44 @@ jobs:
           path: dist-pages
           # v4+ skips dotfiles by default; public/.well-known/security.txt must be published.
           include-hidden-files: true
+
+  # MOBILE-PERF-3 (D-1281): the shop's dice thumbnails and the Canvas2D fallback floors are rendered once per deploy (a material change regenerates
+  # them, no manual step) and published under stills/. DEVOPS-9 (12-24): this runs beside build/browser instead of inside build (it put ~5 min in
+  # front of the browser jobs on main), split in two so that each half finishes inside its own limits: one half used to run out of its time budget,
+  # deploy-site.yml then rejected the incomplete set and rendered everything a second time. Optional on purpose: if a half fails the page renders
+  # those pictures itself. Not run for pull requests (nothing is published there).
+  stills:
+    needs: scope
+    if: needs.scope.outputs.mode != 'docs' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: dice
+            args: --boards 0 --fallback 0
+          - part: boards
+            args: --dice 0 --fallback-budget 220
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Dice stills (build-time shop thumbnails)
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          npx playwright install --only-shell chromium
+          node scripts/perf/build-dice-stills.mjs --out stills-part ${{ matrix.args }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: stills-part-${{ matrix.part }}
+          path: stills-part
+          retention-days: 1
+          if-no-files-found: ignore
 
   browser:
     needs: [scope, build]
@@ -409,7 +428,8 @@ jobs:
           retention-days: 14
 
   deploy:
-    needs: [scope, ci-result]
+    # `stills` is only waited for, never required: the deploy goes on without them (the page renders its own pictures).
+    needs: [scope, ci-result, stills]
     if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.ci-result.result == 'success' && needs.scope.outputs.mode != 'docs'
     runs-on: ubuntu-latest
     permissions:
@@ -438,6 +458,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             scripts/ci/compat-probe.mjs
+            scripts/perf/merge-stills.mjs
             harness/server-compat.json
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8
@@ -453,9 +474,34 @@ jobs:
         run: |
           set -o pipefail
           node scripts/ci/compat-probe.mjs gate --dir "$RUNNER_TEMP/site" | tee -a "$GITHUB_STEP_SUMMARY"
+      # The stills of the two parallel halves join the judged build (which stays as it was gated: these are extra pictures under stills/).
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: stills-part-*
+          path: ${{ runner.temp }}/stills-parts
+      - name: Add the stills to the build
+        continue-on-error: true
+        run: node scripts/perf/merge-stills.mjs --out "$RUNNER_TEMP/site/stills" "$RUNNER_TEMP"/stills-parts/*
+      # PAGES-DECOUPLE-1: the official site's release (deploy-site.yml) reuses these stills of the same commit; a partial or missing
+      # set is rejected there (check-stills-dir.mjs) and rendered again. Kept apart from the GitHub Pages artifact.
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: site-stills
+          path: ${{ runner.temp }}/site/stills
+          retention-days: 3
+          if-no-files-found: ignore
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-final
+          path: ${{ runner.temp }}/site
+          include-hidden-files: true
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-final
       - name: Verify - the live site and the live servers (H-016)
         id: verify
         continue-on-error: true
@@ -466,7 +512,8 @@ jobs:
         if: steps.verify.outcome == 'success'
         run: |
           if head -1 "$RUNNER_TEMP/verify.txt" | grep -qx "compat-probe: compatible"; then
-            mkdir -p "$RUNNER_TEMP/last-good" && cp "$RUNNER_TEMP/pages-tar/artifact.tar" "$RUNNER_TEMP/last-good/artifact.tar"
+            # upload-pages-artifact leaves the archive it uploaded (build + stills) at $RUNNER_TEMP/artifact.tar: that is what was published.
+            mkdir -p "$RUNNER_TEMP/last-good" && cp "$RUNNER_TEMP/artifact.tar" "$RUNNER_TEMP/last-good/artifact.tar"
             echo "keep=yes" >> "$GITHUB_ENV"
           else
             echo "Not kept as last verified build: the probe could not decide."

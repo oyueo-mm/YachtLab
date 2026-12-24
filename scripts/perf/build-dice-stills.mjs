@@ -15,6 +15,9 @@ const SIZES = arg("sizes", "152,192,108").split(",").map(Number);
 const LIMIT = Number(arg("limit", "0"));
 const PORT = Number(arg("port", "5197"));
 const BASE = arg("base", "/YachtLab/");
+// deploy.yml renders the set in two parallel jobs (--dice 0: boards and fallback floors only; --boards 0 --fallback 0: dice only), so that the
+// whole set fits inside each step's time limit; merge-stills.mjs joins the two folders.
+const DICE = arg("dice", "1") !== "0";
 const t0 = Date.now();
 
 const server = spawn("npx", ["vite", "--host", "127.0.0.1", "--port", String(PORT), "--strictPort"], { stdio: "ignore", env: { ...process.env, SITE_BASE: BASE } });
@@ -33,7 +36,7 @@ try {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   // A cold Vite dev server (CI) optimises its dependencies on the first visit and reloads the page, which destroys the
   // evaluation context. Load the page again and retry; the second visit finds the optimised cache.
-  const rows = await (async () => {
+  const rows = !DICE ? { rows: [], total: 0 } : await (async () => {
     for (let attempt = 1; ; attempt++) {
       try {
         await page.goto(`http://127.0.0.1:${PORT}${BASE}`, { waitUntil: "networkidle" }).catch(() => {});
