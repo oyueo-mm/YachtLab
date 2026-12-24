@@ -44,6 +44,9 @@ async function mock(page: Page, auditCalls: string[]) {
       return json(200, { entries: [entry(1, "session.create", "ok"), entry(2, "denied", "forbidden", { need: "approve" }, "/api/admin/actions"), entry(3, "code.create", "failed", { note: "=HYPERLINK(\"http://x\")" }, "=1+1")], next: 3 });
     }
     if (["/api/admin/actions", "/api/admin/reports", "/api/admin/appeals", "/api/admin/suggestions"].includes(p)) return json(200, { actions: [], reports: [], appeals: [], items: [] });
+    // The continuous scroll preloads neighbouring screens whose reads are not mocked here. The server's "없는 주소입니다."
+    // 404 is also how a lost admin session is answered (admin-client.ts), so it would sign this page out mid-test.
+    if (p.startsWith("/api/admin/")) return json(503, { error: { code: "NOT_MOCKED", message: "시험 목에 없는 응답입니다." } });
     return json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
   });
 }
