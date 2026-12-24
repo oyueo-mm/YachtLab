@@ -81,6 +81,15 @@ function stage(scene: THREE.Scene, tint: THREE.Color, rank: number, r: THREE.Web
   };
 }
 
+/** The die's pictures start with the sealed capsule; past this the painted die takes the stage, so the plinth is never left empty. */
+export const DIE_WAIT_MS = 2000;
+/** `p`, or null once `ms` have gone by; what arrives after that goes to `late`. */
+export function inTime<T>(p: Promise<T>, ms: number, late: (v: T) => void): Promise<T | null> {
+  return new Promise((resolve, reject) => {
+    let over = false; const timer = setTimeout(() => { over = true; resolve(null); }, ms);
+    p.then((v) => { clearTimeout(timer); if (over) late(v); else resolve(v); }, (e) => { clearTimeout(timer); if (!over) reject(e); });
+  });
+}
 /**
  * The won die as the game's own table draws it (D-1712): the same list, level and fallbacks (switched off, a failed picture or shader, a software renderer: the painted die).
  * null = the painted die.
@@ -91,7 +100,9 @@ const dieOfGame: NonNullable<RevealSkin["die"]> = async (itemId, _env, o) => {
   // the table's own studio light: the machine's teal cloth and blue arcade would turn gold green
   const pm = new THREE.PMREMGenerator(o.renderer), room = studioScene(), light = pm.fromScene(room.scene, 0.03); room.dispose(); pm.dispose();
   try {
-    const d = await loadDieMaterial(ref.name, light.texture, ref.level); d.lite(o.low); const before = o.renderer.debug.onShaderError;
+    const d = await inTime(loadDieMaterial(ref.name, light.texture, ref.level), DIE_WAIT_MS, (late) => late.dispose());
+    if (!d) { light.dispose(); return null; } // a slow line, not a broken die: the next one may still have it
+    d.lite(o.low); const before = o.renderer.debug.onShaderError;
     // programs of this renderer other than the die's keep the handler they had
     o.renderer.debug.onShaderError = (gl, program, vs, fs) => {
       if (!gl.getShaderSource(fs)?.includes("vPip")) return before?.(gl, program, vs, fs);
