@@ -2,7 +2,11 @@ import { useEffect, useRef } from "react";
 import { crossSynergyOf, synergyOf } from "../economy/live/collections";
 import { fxBudget, useSettings } from "../settings";
 import { SynergyLayer } from "./board-synergy";
+import { NextSynergyLayer, synergySheet } from "./next-synergy/layer";
 import { attachToTray } from "./tray-attach";
+
+/** The new things on the board (D-1716). localStorage `yachtlab.nextlooks` = "off" goes back to the earlier strokes in this browser. */
+const nextOn = () => { try { return localStorage.getItem("yachtlab.nextlooks") !== "off"; } catch { return true; } };
 
 /** Mounts the theme synergy canvas inside the tray (lazy chunk; see SynergyFx in BoardFx.tsx). */
 export default function SynergyFxLayer({ dice, board, level, host, sound = true }: { dice?: string; board?: string; level: number; host: React.RefObject<HTMLElement | null>; sound?: boolean }) {
@@ -21,8 +25,14 @@ export default function SynergyFxLayer({ dice, board, level, host, sound = true 
     if (!kind || budget <= 0 || !section) return;
     section.dataset.synergy = crossed ? `${kind}-cross` : kind;
     // Level 1 → a lighter synergy, both items at Lv.3 → the full one.
-    const detach = attachToTray(section, (tray) => new SynergyLayer(tray, kind, 0.65 + 0.175 * (Math.min(3, Math.max(1, level)) - 1), budget, () => soundRef.current, tone, crossed));
+    const power = 0.65 + 0.175 * (Math.min(3, Math.max(1, level)) - 1), hears = () => soundRef.current;
+    let detach = () => {}, gone = false;
+    const attach = (create: (tray: HTMLElement) => { dispose(): void }) => { if (!gone) detach = attachToTray(section, create); };
+    const earlier = () => attach((tray) => new SynergyLayer(tray, kind, power, budget, hears, tone, crossed));
+    if (!nextOn()) earlier();
+    else synergySheet(kind).then((img) => attach((tray) => new NextSynergyLayer(tray, kind, power, budget, hears, crossed, img)), earlier);
     return () => {
+      gone = true;
       detach();
       delete section.dataset.synergy;
     };

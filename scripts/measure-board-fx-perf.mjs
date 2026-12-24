@@ -33,12 +33,21 @@ const ONLY = arg("only", "");
 const OUT = arg("out", "");
 /** Ablation: CSS injected after load (e.g. `.board-fx-canvas{display:none}`) to see what a layer costs. */
 const CSS = arg("css", "");
+/** `--next`: draw the WebGL2 boards although the renderer is software (the game would show their Canvas2D twin here), to compare two WebGL2 scenes. */
+const NEXT = process.argv.includes("--next");
 /** FX-1: force a dice material tier (0 full · 1 standard · 2 flat) for the whole run; empty = the app decides. */
 const MAT = arg("mattier", "");
+/** D-1712: "off" measures the painted dice, "all" the baked ones, on the same build; empty = the app decides. */
+const NEXT_DICE = arg("nextdice", "");
+/** D-1714..1716: "off" measures the earlier effects and synergies on the same build. */
+const NEXT_LOOKS = arg("nextlooks", "");
 const BASE = `http://127.0.0.1:${PORT}/YachtLab/`;
 
 export const COMBOS = {
   default: {},
+  // NATURE-WORLD-8: the real-time 3D places next to their dice
+  "flower-synergy": { dice: "dice.flower", diceLv: 3, board: "board.flower_field", boardLv: 3 },
+  "deepsea-synergy": { dice: "dice.abyss", diceLv: 3, board: "board.deep_sea", boardLv: 3 },
   "meadow-board-lv3": { board: "board.meadow", boardLv: 3 },
   "storm-board-lv3": { board: "board.storm", boardLv: 3 },
   "space-board-lv3": { board: "board.space", boardLv: 3 },
@@ -52,6 +61,7 @@ export const COMBOS = {
   "aurora-board-lv3": { board: "board.aurora", boardLv: 3 },
   "deepsea-board-lv3": { board: "board.deep_sea", boardLv: 3 },
   "lava-synergy": { dice: "dice.lava", diceLv: 3, board: "board.volcano", boardLv: 3 },
+  "hell-synergy": { dice: "dice.hell_ember", board: "board.hell" }, // D-1716
   "thunder-synergy": { dice: "dice.thunder", diceLv: 3, board: "board.storm", boardLv: 3 },
   "meadow-synergy": { dice: "dice.meadow", diceLv: 3, board: "board.meadow", boardLv: 3 },
   // BOARD-ART-1: the redrawn boards at each level
@@ -141,6 +151,10 @@ export const COMBOS = {
   "gold-lv1": { dice: "dice.gold", diceLv: 1 },
   "hologram-lv3": { dice: "dice.hologram", diceLv: 3 },
   "glass_blue-lv3": { dice: "dice.glass_blue", diceLv: 3 },
+  // D-1713: the second batch of baked dice (faceted gem, engraved lacquer, deep water) on their heaviest boards
+  "d1713-ruby": { dice: "dice.ruby", diceLv: 3 },
+  "d1713-royal+volcano": { dice: "dice.royal", diceLv: 3, board: "board.volcano", boardLv: 3 },
+  "d1713-abyss+deepsea": { dice: "dice.abyss", diceLv: 3, board: "board.deep_sea", boardLv: 3 },
 };
 
 const preview = await startPreview(DIST, PORT);
@@ -198,13 +212,16 @@ for (const key of keys) {
     const ctx = await browser.newContext(VIEW === "phone" ? { ...devices["Pixel 7"], reducedMotion: "no-preference" } : { viewport: { width: 1366, height: 800 }, reducedMotion: "no-preference" });
     await ctx.route(/workers\.dev|\/api\//, (r) => r.abort());
     await ctx.addInitScript(PROBE);
+    if (NEXT_LOOKS) await ctx.addInitScript((v) => localStorage.setItem("yachtlab.nextlooks", v), NEXT_LOOKS);
+    if (NEXT) await ctx.addInitScript(() => localStorage.setItem("yachtlab.nextgfx", "all"));
     await ctx.addInitScript((l) => {
       const u = "u_" + "a".repeat(22);
       localStorage.setItem("yachtlab.session.v1", "s1." + u + "." + "b".repeat(43));
       localStorage.setItem("yachtlab.own-look.v1", JSON.stringify({ account: u, look: { emotes: [], chats: [], ...l } }));
       localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ muted: true }));
       if (l.__mat !== "") sessionStorage.setItem("yachtlab.dice.material", l.__mat);
-    }, { ...look, __mat: MAT });
+      if (l.__next) localStorage.setItem("yachtlab.nextdice", l.__next);
+    }, { ...look, __mat: MAT, __next: NEXT_DICE });
     const page = await ctx.newPage();
     const cdp = await ctx.newCDPSession(page);
     await cdp.send("Performance.enable");

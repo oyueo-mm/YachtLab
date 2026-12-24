@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { pickOption, openSettings, dicePortrait } from "./helpers";
+import { openSettings, settingsGroup, dicePortrait } from "./helpers";
 import { SEEDS, fixSeed, withMotion } from "./helpers";
 
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) <= 760;
@@ -71,7 +71,7 @@ test("홈 → 상세 설정 → 사람 vs AI / 사람 vs 사람 진입과 홈 �
   await expect(page.getByRole("combobox", { name: "상대 AI" })).toHaveCount(0);
   await expect(page.locator(".sidebar")).toHaveCount(0);
   await page.getByRole("button", { name: "홈으로" }).click();
-  await expect(page.locator(".lobby")).toBeVisible();
+  await expect(page.locator(".home-screen")).toBeVisible();
   await page.getByRole("button", { name: /함께 플레이/ }).click();
   await expect(page).toHaveURL(/#pvp-setup$/);
   await page.getByRole("button", { name: "게임 시작" }).click();
@@ -84,10 +84,10 @@ test("홈 → 상세 설정 → 사람 vs AI / 사람 vs 사람 진입과 홈 �
 test("서버 주소가 없는 빌드에서 온라인 대전은 연결 안내만 보여 주고 실제 대전처럼 보이지 않는다", async ({ page }) => {
   await page.goto("");
   // Home does not offer online play it cannot start (no quick-match card, no friend card).
-  await expect(page.locator(".lobby")).toBeVisible();
-  await expect(page.locator(".home-quick")).toHaveCount(0);
+  await expect(page.locator(".home-screen")).toBeVisible();
+  await expect(page.locator(".lobby-quick-button")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /친구 대전/ })).toHaveCount(0);
-  await expect(page.locator(".lobby")).not.toContainText("준비 중");
+  await expect(page.locator(".home-screen")).not.toContainText("준비 중");
   // An old #online link still opens the connection notice.
   await page.goto("#online");
   await expect(page.getByRole("heading", { name: "온라인 서버에 연결되어 있지 않아요" })).toBeVisible();
@@ -131,12 +131,13 @@ test("설정: 음소거·음량·애니메이션 품질·모션 간단히가 브
   const dialog = page.getByRole("dialog", { name: "설정" });
   // In a game only presentation settings are offered (rules/difficulty live in the setup screen).
   await expect(dialog.getByRole("button", { name: /내 기록|연구실/ })).toHaveCount(0);
-  await expect(dialog).toContainText("설정 변경");
-  await dialog.getByRole("slider", { name: "효과음 음량" }).fill("30");
-  await pickOption(dialog, "주사위 애니메이션 품질", "간단 (2.5D)");
+  await dialog.getByRole("slider", { name: "효과음" }).fill("30");
+  await settingsGroup(page, "화면");
+  await dialog.getByRole("radiogroup", { name: "주사위 애니메이션 품질" }).getByRole("radio", { name: "간단 (2.5D)" }).click();
   await dialog.getByRole("switch", { name: "모션 간단히" }).check();
+  await settingsGroup(page, "사운드");
   await dialog.getByRole("switch", { name: "효과음" }).uncheck();
-  await expect(dialog.getByRole("slider", { name: "효과음 음량" })).toBeDisabled();
+  await expect(dialog.getByRole("slider", { name: "효과음" })).toBeDisabled();
   await dialog.getByRole("button", { name: "설정 닫기" }).click();
   await openSettings(page);
   await expect(page.getByRole("switch", { name: "효과음", exact: true })).not.toBeChecked();
@@ -145,9 +146,10 @@ test("설정: 음소거·음량·애니메이션 품질·모션 간단히가 브
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("yachtlab.settings.v1")!))).toEqual({ muted: false, sfx: false, volume: 0.3, bgm: true, bgmVolume: 0.3, fxQuality: "auto", shortcuts: true, reducedEffects: true, diceQuality: "2.5d", opponentFx: true, portraitLayout: "sheet", usageStats: false, aiReactions: "normal" });
   await openSettings(page);
   await expect(page.getByRole("switch", { name: "효과음" })).not.toBeChecked();
-  await expect(page.getByRole("slider", { name: "효과음 음량" })).toHaveValue("30");
+  await expect(page.getByRole("slider", { name: "효과음" })).toHaveValue("30");
+  await settingsGroup(page, "화면");
   await expect(page.getByRole("switch", { name: "모션 간단히" })).toBeChecked();
-  await expect(page.getByRole("combobox", { name: "주사위 애니메이션 품질" })).toHaveText("간단 (2.5D)");
+  await expect(page.getByRole("radio", { name: "간단 (2.5D)" })).toBeChecked();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "설정" })).toHaveCount(0);
   // Broken storage must not break the game.
@@ -185,6 +187,25 @@ test("2.5D 주사위: 연출 후 엔진 결과와 같은 눈에서 멈추고 고
   await expect(held).toHaveAttribute("aria-label", heldLabel!);
   await expect(page.locator(".dice-animating")).toHaveCount(0, { timeout: 1500 });
   for (const die of await faces()) expect(die.shown).toBe(die.engine);
+});
+
+test("2.5D 주사위: 애니메이션이 늦게 시작해도 굴림 표시가 끝나면 주사위는 움직이지 않는다", async ({ page }) => {
+  // A busy device starts an animation a frame or more after the code that asked for it; here every one starts 150 ms late.
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (keyframes, options) {
+      const animation = animate.call(this, keyframes, options);
+      animation.pause();
+      setTimeout(() => animation.playState === "paused" && animation.play(), 150);
+      return animation;
+    };
+  });
+  await withMotion(page, "2.5d");
+  await page.goto("#play");
+  await page.getByRole("button", { name: "주사위 굴리기" }).click();
+  await expect(page.locator(".die-button.dice-animating")).toHaveCount(5);
+  await expect(page.locator(".dice-animating")).toHaveCount(0, { timeout: 1500 });
+  expect(await page.locator(".die-motion").evaluateAll((nodes) => nodes.map((n) => n.getAnimations().length))).toEqual([0, 0, 0, 0, 0]);
 });
 
 test("주사위: 굴리는 중에는 입력을 받지 않아 다른 주사위로 잘못 전달되지 않고, 멈춘 뒤 누른 주사위만 고정된다", async ({ page }) => {

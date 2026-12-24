@@ -1,0 +1,96 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DESIGN-REVIEW-1",
+  "goal": "전 화면 디자인·UI/UX 점검, 주요 변경은 연구실에서 현재/후보 비교 후 화면별 채택 (OWNER 12-22)",
+  "cycle": "OWNER-12-22",
+  "track": "UI",
+  "status": "in_progress",
+  "thread": "Audit and improve overall design",
+  "branch": "claude/project-thread-d3lase",
+  "prs": [
+    824,
+    828,
+    829,
+    832,
+    834,
+    837,
+    856,
+    861
+  ],
+  "last_success_step": "홈·점수표 정렬 PR #861 병합·배포(b5fb3a23), 라이브 화면 확인",
+  "tests": [
+    {
+      "name": "vitest 전체, 영향 Playwright(desktop·mobile) 로컬",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "실기기 프레임·복합 장착 성능(에뮬레이션만 측정)",
+    "테마 추천 표시(#825)"
+  ],
+  "decisions": [
+    {
+      "what": "새 연구실 경로 대신 꾸미기 미리보기 안에 비교 화면(D-1680)",
+      "why": "Worker·관리자 인증 변경 없이 기존 토큰을 그대로 사용"
+    },
+    {
+      "what": "비교 화면은 저장소 분리·네트워크 차단",
+      "why": "실제 계정·기보·매칭에 닿지 않게"
+    },
+    {
+      "what": "홈·게임·결과는 B안 방향 채택, 상점은 배너만 채택하고 등급 색 유지. 운영 적용은 OWNER가 연구실에서 화면별로 정한 뒤",
+      "why": "OWNER 12-22 17:33Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeMmTmvvR3Ym4gjq9qtj51fx"
+    },
+    {
+      "what": "C안은 국제 신호기를 화면 언어로 쓰고 홈·게임·결과·상점·인벤토리·기록·대기실·복기는 구조부터 다시 짬(D-1681)",
+      "why": "OWNER가 그림자·라운드 조정이 아닌 정보 구조·위계·색·타이포·인터랙션 재설계를 요청"
+    },
+    {
+      "what": "새 버전 알림의 경기 중 노출은 디자인 선택을 기다리지 않고 운영에 고침, 알림 11종 B·C안은 비교 화면에만 둠",
+      "why": "OWNER 12-22 18:38Z: 경기 진행 중 새로고침으로 플레이가 중단되지 않게, 알림 디자인 통일"
+    },
+    {
+      "what": "개발 이력 문구는 운영에서 바로 제거(#828), 반복 설명은 B·C안에서만 숨기고(src/design/copy.css) 채택 때 코드·번역에서 삭제",
+      "why": "OWNER 12-22 19:05Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeLBpDTkxgwPZKc3F2kyqC78"
+    },
+    {
+      "what": "설정은 여섯 묶음을 한 번에 하나씩 보이는 B·C안(src/design/SettingsNext.tsx)",
+      "why": "OWNER 12-22 19:14Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe1dmZTBiL5aJTWq6XJjH3s4"
+    },
+    {
+      "what": "B안으로 확정하고 비교 화면의 모든 화면을 하나의 B안으로 연결, C안은 참고용으로 꺼 둠(D-1682)",
+      "why": "OWNER 12-22 21:11Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeR5oskaxDWwZXFShGXRaD4E"
+    },
+    {
+      "what": "관리자 콘솔은 B안 채택·운영 적용(D-1683), 이용자 화면은 연구실 확인 뒤 결정. 폰 상점 카테고리는 두 줄에 모두 보이고 3명 이상 결과 그래프는 참가자별 선(최대 네 개)",
+      "why": "OWNER 12-22 22:18Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe4M4gCBS6c2HuaujXNattrE"
+    },
+    {
+      "what": "이용자 화면 전체에 최종 B안 채택·운영 적용, 홈에 출석·오늘의 요트·업적을 첫 화면에 배치(D-1684)",
+      "why": "OWNER 12-23 09:13Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeJKqufm3t5KAZj9Rpi9Tfib"
+    },
+    {
+      "what": "홈 활동 다섯 항목은 상자 없는 한 줄, 휴대전화 점수표 위아래 반쪽 정렬(D-1685)",
+      "why": "OWNER 12-23 13:23Z 지적, 13:45Z 승인 cmsg_012b5mPN1bhJJ1JNbsYDmRxe9RXycRtFmhczui3oeKgr3A"
+    }
+  ],
+  "approvals": [],
+  "model_assignment": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "low",
+    "risk": "medium",
+    "rationale": "OWNER가 시각 판단에 이 모델을 지정",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-23T16:25:00Z",
+  "next_steps": [
+    "PC 총점 이름 색 PR 병합·배포 뒤 라이브 확인"
+  ],
+  "head": null
+}

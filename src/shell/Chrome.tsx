@@ -1,18 +1,9 @@
-import { LANGUAGE_PICKER_PUBLIC, LOCALE_NAMES, SELECTABLE_LOCALES, chooseLocale, getLocale, localeTag, type Locale } from "../i18n/locale";
+import { localeTag } from "../i18n/locale";
 import { t } from "../i18n";
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useCountUp } from "../feedback/feedback";
 import { Backpack, Coins, Dices, Gem, Globe, History, ListChecks, LogIn, LogOut, Maximize, Menu, Minimize, Settings, Store, UserRound, UsersRound, X } from "lucide-react";
 import { WalletSheet } from "./wallet/WalletSheet";
-import { diceRenderer, sfxAudible, updateSettings, useSettings, webglAvailable, type DiceQuality, type FxQuality, type Settings as AppSettings } from "../settings";
-import { clearAttribution } from "../analytics/attribution";
-import { statsSwitchOn, writeConsent } from "../analytics/consent";
-import { readAdConsent, subscribeAdConsent, writeAdConsent } from "../ads/consent";
-import { adManager } from "../ads/runtime";
-import { Segmented, Select, Sheet, Slider, Switch } from "../ui/kit";
-import { openShortcutHelp } from "../ui/shortcuts";
-import { resetAllSplits } from "../ui/board-split";
-import { playSfx, unlockAudio } from "../sound";
 import { labTools, routes, type Route } from "../routes";
 import { signOut } from "../identity/account-client";
 import { useNickname } from "../identity/display-name";
@@ -25,16 +16,11 @@ import "./header-ui3.css";
 import "./header-fit.css";
 import { useHeaderFit } from "./header-fit";
 import { useInbox } from "./Friends";
-import { LegalNav } from "../legal/LegalNav";
 import { FriendsButton, FriendsPanel } from "./FriendsPanel";
 import { asRoute, mailboxAvailable, useServerFeatures, visibleEntries, type Entry } from "./entries";
 import { useMailboxBadge } from "../engagement/mailbox-client";
 import { Bell, CalendarCheck, Download, Inbox, Lightbulb, Sun } from "lucide-react";
 import { requestInstall } from "../pwa/install";
-import { OPEN_SERVICE_INTRO_EVENT } from "../play/service-intro-event";
-import { requestGuide } from "../ui/Coach";
-import { HELP_GUIDES } from "../ui/help-guides";
-import { resumePlayStats, setServerEnabled } from "../analytics/play-stats";
 import { useInstallOffer } from "../pwa/InstallGuide";
 
 export function FullscreenToggle() {
@@ -60,175 +46,6 @@ export function FullscreenToggle() {
     >
       {active ? <Minimize size={19} /> : <Maximize size={19} />}
     </button>
-  );
-}
-
-const qualityLabel = (): Record<DiceQuality, string> => ({ auto: t("shell.opt.auto"), "3d-high": t("shell.quality.high"), "3d": t("shell.quality.perf"), "2.5d": t("shell.quality.simple") });
-const fxLabel = (): Record<FxQuality, string> => ({ auto: t("shell.opt.auto"), high: t("shell.fx.high"), low: t("shell.fx.low") });
-const percent = (v: number) => `${Math.round(v)}%`;
-
-function Row({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
-  return (
-    <div className="settings-row">
-      <span>
-        <strong>{title}</strong>
-        {note && <small>{note}</small>}
-      </span>
-      {children}
-    </div>
-  );
-}
-
-/**
- * Settings (2026-11-26): a centred modal on PC, a bottom sheet on phones. Changes save at once (this
- * browser only). Sound effects and music have separate switches and volumes under one master mute.
- */
-export function SettingsDialog({ open, onClose, inGame = false }: { open: boolean; onClose: () => void; inGame?: boolean }) {
-  const settings = useSettings();
-  const adsOn = useSyncExternalStore(subscribeAdConsent, () => readAdConsent() === "granted", () => false);
-  const systemReduced = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const canRender3d = !open || webglAvailable();
-  const [splitReset, setSplitReset] = useState(false);
-  const renderer = diceRenderer(settings);
-  const installOffer = useInstallOffer();
-  const coarse = typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches && !window.matchMedia?.("(any-pointer: fine)").matches;
-  const set = (patch: Partial<AppSettings>) => {
-    updateSettings(patch);
-    unlockAudio();
-  };
-  return (
-    <Sheet open={open} onClose={onClose} title={t("shell.settings")} className="settings-dialog">
-      <div className="settings-content" role="region" aria-label={t("shell.settings.items")} tabIndex={0} data-select-viewport>
-        <section className="settings-group" aria-labelledby="settings-sound">
-          <h3 id="settings-sound">{t("shell.sound")}</h3>
-          <Row title={t("shell.mute")} note={t("shell.mute.note")}>
-            <Switch label={t("shell.mute")} checked={settings.muted} onChange={(v) => set({ muted: v })} />
-          </Row>
-          <Row title={t("shell.sfx")}>
-            <Switch label={t("shell.sfx")} checked={settings.sfx} disabled={settings.muted} onChange={(v) => set({ sfx: v })} />
-          </Row>
-          <Row title={t("shell.sfx.volume")}>
-            <Slider label={t("shell.sfx.volume")} value={Math.round(settings.volume * 100)} step={5} format={percent}
-              disabled={settings.muted || !settings.sfx} onChange={(v) => set({ volume: v / 100 })} />
-          </Row>
-          <Row title={t("shell.bgm")} note={t("shell.bgm.note")}>
-            <Switch label={t("shell.bgm")} checked={settings.bgm} disabled={settings.muted} onChange={(v) => set({ bgm: v })} />
-          </Row>
-          <Row title={t("shell.bgm.volume")}>
-            <Slider label={t("shell.bgm.volume")} value={Math.round(settings.bgmVolume * 100)} step={5} format={percent}
-              disabled={settings.muted || !settings.bgm} onChange={(v) => set({ bgmVolume: v / 100 })} />
-          </Row>
-          <button type="button" className="secondary settings-preview" disabled={!sfxAudible(settings)}
-            onClick={() => {
-              unlockAudio();
-              playSfx("throw");
-              playSfx("impact", { delay: 0.16, intensity: 0.9 });
-              playSfx("impact", { delay: 0.3, intensity: 0.45 });
-              playSfx("settle", { delay: 0.42, intensity: 0.4 });
-            }}>
-            {t("shell.sfx.preview")}
-          </button>
-        </section>
-        <section className="settings-group" aria-labelledby="settings-screen">
-          <h3 id="settings-screen">{t("shell.screen")}</h3>
-          <Row title={t("shell.dice.quality")} note={canRender3d ? undefined : t("shell.dice.no3d")}>
-            <Select label={t("shell.dice.quality")} value={settings.diceQuality} onChange={(v) => updateSettings({ diceQuality: v })}
-              options={(Object.keys(qualityLabel()) as DiceQuality[]).map((q) => ({ value: q, label: qualityLabel()[q], disabled: q.startsWith("3d") && !canRender3d }))} />
-          </Row>
-          <Row title={t("shell.fx.quality")} note={t("shell.fx.note")}>
-            <Segmented label={t("shell.fx.quality")} value={settings.fxQuality} onChange={(v) => updateSettings({ fxQuality: v })}
-              options={(Object.keys(fxLabel()) as FxQuality[]).map((q) => ({ value: q, label: fxLabel()[q] }))} />
-          </Row>
-          <Row title={t("shell.motion")} note={t("shell.motion.note")}>
-            <Switch label={t("shell.motion")} checked={settings.reducedEffects} onChange={(v) => updateSettings({ reducedEffects: v })} />
-          </Row>
-          <Row title={t("shell.portrait")} note={t("shell.portrait.note")}>
-            <Segmented label={t("shell.portrait")} value={settings.portraitLayout} onChange={(v) => updateSettings({ portraitLayout: v })}
-              options={[{ value: "sheet", label: t("shell.portrait.sheet") }, { value: "dice", label: t("shell.portrait.dice") }]} />
-          </Row>
-          {(LANGUAGE_PICKER_PUBLIC || getLocale() !== "ko") && (
-            <Row title={t("settings.language.title")} note={t("settings.language.note")}>
-              <Select label={t("settings.language.title")} value={getLocale()} onChange={(v) => chooseLocale(v as Locale)}
-                options={SELECTABLE_LOCALES.map((l) => ({ value: l, label: LOCALE_NAMES[l] }))} />
-            </Row>
-          )}
-          <Row title={t("settings.aiReactions.title")} note={t("settings.aiReactions.note")}>
-            <Segmented label={t("settings.aiReactions.title")} value={settings.aiReactions} onChange={(v) => updateSettings({ aiReactions: v })}
-              options={[{ value: "off", label: t("settings.aiReactions.off") }, { value: "few", label: t("settings.aiReactions.few") }, { value: "normal", label: t("settings.aiReactions.normal") }]} />
-          </Row>
-          <Row title={t("split.reset.title")} note={t("split.reset.note")}>
-            <button type="button" className="secondary" onClick={() => { resetAllSplits(); setSplitReset(true); }}>
-              {splitReset ? t("split.reset.done") : t("split.reset.button")}
-            </button>
-          </Row>
-          <Row title={t("shell.opponentFx")} note={t("shell.opponentFx.note")}>
-            <Switch label={t("shell.opponentFx")} checked={settings.opponentFx} onChange={(v) => updateSettings({ opponentFx: v })} />
-          </Row>
-          <p className="settings-note" data-renderer={renderer}>
-            {systemReduced
-              ? t("shell.render.sysReduced")
-              : renderer === "2.5d"
-                ? t("shell.render.25d")
-                : renderer === "3d-high"
-                  ? settings.diceQuality === "auto"
-                    ? t("shell.render.autoHigh")
-                    : t("shell.render.high")
-                  : t("shell.render.perf")}
-          </p>
-        </section>
-        <section className="settings-group" aria-labelledby="settings-privacy">
-          <h3 id="settings-privacy">{t("shell.privacy")}</h3>
-          <Row title={t("shell.stats")} note={t("shell.stats.note")}>
-            <Switch label={t("shell.stats")} checked={statsSwitchOn(settings.usageStats)} onChange={(v) => { writeConsent(v ? "granted" : "declined"); updateSettings({ usageStats: v }); if (!v) { setServerEnabled(false); clearAttribution(); } else void resumePlayStats(); }} />
-          </Row>
-          {adManager.configured && (
-            <Row title={t("ads.settings.title")} note={t("ads.settings.note")}>
-              <Switch label={t("ads.settings.title")} checked={adsOn} onChange={(v) => writeAdConsent(v ? "granted" : "declined")} />
-            </Row>
-          )}
-          <LegalNav className="settings-legal" onNavigate={onClose} />
-        </section>
-        {!coarse && (
-          <section className="settings-group" aria-labelledby="settings-keys">
-            <h3 id="settings-keys">{t("shell.controls")}</h3>
-            <Row title={t("shell.shortcuts")} note={t("shell.shortcuts.note")}>
-              <Switch label={t("shell.shortcuts")} checked={settings.shortcuts} onChange={(v) => updateSettings({ shortcuts: v })} />
-            </Row>
-          </section>
-        )}
-        {installOffer && (
-          <section className="settings-group" aria-labelledby="settings-app">
-            <h3 id="settings-app">{t("shell.app")}</h3>
-            <Row title={t("shell.app.install")} note={t("shell.app.note")}>
-              <button type="button" className="secondary" onClick={() => { onClose(); requestInstall(); }}>
-                <Download size={16} aria-hidden="true" /> {t("shell.install")}
-              </button>
-            </Row>
-          </section>
-        )}
-        <section className="settings-group" aria-labelledby="settings-help">
-          <h3 id="settings-help">{t("shell.help")}</h3>
-          {/* ONBOARDING-2: the rules lesson (goal, turn, keep, 12 categories, bonus, winning) with a practice turn. */}
-          <button type="button" className="text-button" onClick={() => { onClose(); window.dispatchEvent(new Event(OPEN_SERVICE_INTRO_EVENT)); }}>{t("help.intro")}</button>
-          <button type="button" className="text-button" onClick={() => { onClose(); location.hash = "learn"; }}>{t("help.learn")}</button>
-          {/* ONBOARDING-3: each page's 사용법 again (the page opens its own guide; nothing is forced on anyone) */}
-          {!inGame && <>
-            <p className="settings-note">{t("help.pages")}</p>
-            <div className="settings-help-guides">
-              {HELP_GUIDES.map((guide) => (
-                <button key={guide.id} type="button" className="secondary" onClick={() => { requestGuide(guide.id); onClose(); location.hash = guide.route; }}>{t(guide.title)}</button>
-              ))}
-            </div>
-          </>}
-          {!coarse && <button type="button" className="text-button" onClick={() => { onClose(); openShortcutHelp(); }}>{t("shell.shortcuts.all")}</button>}
-          {inGame && <>
-            <p className="settings-note settings-game-note">{t("shell.game.note")}</p>
-            <FullscreenToggle />
-          </>}
-          <p className="settings-footnote">{t("shell.footnote")}</p>
-        </section>
-      </div>
-    </Sheet>
   );
 }
 
@@ -398,11 +215,11 @@ function ProfileMenu({ route, server, profile, navigate, openSettings }: { route
 function BalanceChip({ kind, label, value, Icon, compact }: { kind: "coin" | "gem"; label: string; value: number | undefined; Icon: typeof Coins; compact: Intl.NumberFormat }) {
   const { shown, gain, key } = useCountUp(value);
   return (
-    <span className={kind + (gain ? " fb-balance-up" : "")} title={`${label} ${value?.toLocaleString() ?? "–"}`}>
+    <span className={kind + (gain ? " fb-balance-up" : "")} title={`${label} ${value?.toLocaleString(localeTag()) ?? "–"}`}>
       <Icon size={15} aria-hidden="true" />
-      <b aria-hidden="true" className="balance-full" data-testid={kind === "coin" ? "coins" : "gems"} data-value={value}>{shown?.toLocaleString() ?? "–"}</b>
+      <b aria-hidden="true" className="balance-full" data-testid={kind === "coin" ? "coins" : "gems"} data-value={value}>{shown?.toLocaleString(localeTag()) ?? "–"}</b>
       <b aria-hidden="true" className="balance-compact">{shown === undefined ? "–" : compact.format(shown)}</b>
-      {gain > 0 && <i key={key} className="fb-gain" aria-hidden="true">+{gain.toLocaleString()}</i>}
+      {gain > 0 && <i key={key} className="fb-gain" aria-hidden="true">+{gain.toLocaleString(localeTag())}</i>}
     </span>
   );
 }

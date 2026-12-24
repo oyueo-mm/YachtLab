@@ -1,0 +1,14 @@
+/* The picker is a tool of the lab, not part of a design: it lies in the middle of the page, away from the edges the notices use. */
+.notice-picker { position: fixed; z-index: 90; left: 50%; top: 50%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: min(460px, calc(100vw - 32px)); padding: 10px; transform: translate(-50%, -50%); border-radius: 12px; background: #16181be6; }
+.notice-picker button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: #2d3136; color: #fff; font-size: 13px; font-weight: 650; cursor: pointer; }
+.notice-picker button[aria-pressed="true"] { background: #fff; color: #16181b; }
+.notice-picker[data-page="play"] { top: auto; bottom: 84px; transform: translateX(-50%); }
+/* a phone has no room for a block of buttons: one row that scrolls sideways */
+@media (max-width: 760px) { .notice-picker { top: 46%; flex-wrap: nowrap; justify-content: flex-start; width: calc(100vw - 16px); padding: 6px; overflow-x: auto; } .notice-picker button { flex: none; } .notice-picker[data-page="play"] { top: 64px; bottom: auto; } }
+@media (max-height: 520px) and (orientation: landscape) { .notice-picker { left: 12px; width: 330px; transform: translateY(-40%); gap: 4px; padding: 6px; } .notice-picker button { min-height: 36px; padding: 0 9px; font-size: 12px; } .notice-picker[data-page="play"] { left: auto; right: 12px; top: auto; bottom: 8px; transform: none; } }
+.notice-slot { display: contents; }
+/* where the online table places it (src/table-v4.css): the example game behind is not an online one */
+.notice-slot .board-banner { position: absolute; z-index: 8; top: 58px; left: 50%; width: max-content; max-width: calc(100% - 24px); transform: translateX(-50%); }
+.notice-slot .board-banner .online-banner { margin: 0; }
+.page-home.main:has(> .notice-slot) { flex-wrap: wrap; align-content: flex-start; }
+.page-home.main:has(> .notice-slot) :is(.ui1-notice, .home-screen) { flex: 1 0 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }

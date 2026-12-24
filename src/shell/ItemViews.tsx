@@ -10,7 +10,9 @@ import { EmoteGlyph } from "../play/EmoteGlyph";
 import { CATEGORIES, itemById, lookAt, publicLook, DEFAULT_LOADOUT, type ItemDef, type PublicLook } from "../economy/live/catalog";
 import { TIERS } from "../economy/live/config";
 import { paintFace } from "../dice3d/face-paint";
+import { nextDieOf } from "../dice3d/next/rollout";
 import { boardTheme, DefaultAvatar, PlayerTag } from "../play/Looks";
+import { bubbleOf, Medal, medalOf, NameLook, TitleLook } from "../play/next-looks";
 import { FxBurst, GLYPH, type FxKind } from "../play/FxBurst";
 import { ChatMessage } from "../play/ChatMessage";
 import { useOwnLook } from "../play/own-look";
@@ -25,6 +27,8 @@ import { ExperienceStage } from "./shop/ExperienceStage";
 // INT-1 (UI-2 §6.4): dice cards upgrade to FX-1 static 3D stills (one shared offscreen renderer).
 import "./shop/fx1-stills";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * Item visuals for the shop and the inventory (E/F/G, 2026-11-25).
@@ -66,6 +70,9 @@ export function DiceFace({ item, level, size = 64, value = 5 }: { item: ItemDef;
   return <canvas ref={canvas} className={"dice-face-thumb" + (look?.glow ? " glow" : "") + (look?.anim ? " anim" : "")} style={{ width: size, height: size, ["--glow" as string]: look?.glow ?? "transparent" }} aria-hidden="true" />;
 }
 
+/** How long a dice card stays empty while its picture is on the way. */
+const STILL_WAIT_MS = 15_000;
+
 /** Small sample of an item for cards and lists (what other players will see). */
 export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level?: number; size?: number }) {
   const { ref, inView } = useInView<HTMLSpanElement>("240px");
@@ -76,13 +83,18 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
   const look = lookAt(item, level);
   const provider = previewProvider(item.category);
   const [still, setStill] = useState<string | null>(null);
+  // Dice with a baked look have no 2D picture of it: the card waits for the still instead of showing the older painted face first.
+  const [noStill, setNoStill] = useState(false);
+  const waits = item.category === "dice" && !noStill && !!provider?.thumbnailAsync && !!look.dice && !!nextDieOf(look.dice);
   const px = Math.round(size * 2);
   useEffect(() => {
-    // Async stills (FX-1): requested once the card is on screen; the 2D image stays until then.
+    // Async stills (FX-1): requested once the card is on screen; the 2D image stays until then (see `waits`).
     if (!seen || !provider?.thumbnailAsync) return;
     let alive = true;
-    provider.thumbnailAsync(item, level, px, () => !alive).then((url) => alive && url && setStill(url)).catch(() => {});
-    return () => { alive = false; };
+    setNoStill(false);
+    const late = window.setTimeout(() => alive && setNoStill(true), STILL_WAIT_MS); // a request that never ends must not leave the card empty
+    provider.thumbnailAsync(item, level, px, () => !alive).then((url) => { if (alive) { if (url) setStill(url); else setNoStill(true); } }).catch(() => alive && setNoStill(true));
+    return () => { alive = false; window.clearTimeout(late); };
   }, [seen, provider, item.id, level, px]);
   // ART-NEXT-GENERATION-1 §5.3: a redrawn board's card shows its build-time still (the real WebGL2 scene at Lv.1), not the older CSS picture.
   const [boardStill, setBoardStill] = useState<string | null>(null);
@@ -98,7 +110,7 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
   const image = candidate && candidate !== failedSrc ? candidate : null;
   let body: React.ReactNode = null;
   if (image) body = seen ? <img className="item-thumb-still" src={image} alt="" width={size} height={size} decoding="async" onError={() => setFailedSrc(image)} /> : null;
-  else if (item.category === "dice") body = seen ? <DiceFace item={item} level={level} size={size} /> : null;
+  else if (item.category === "dice") body = !seen ? null : waits && !failedSrc ? <span className="item-thumb-wait" style={{ width: size, height: size }} /> : <DiceFace item={item} level={level} size={size} />;
   else if (item.category === "board") {
     const theme = boardTheme(item, level, false);
     body = (
@@ -109,14 +121,19 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
     );
   } else if (item.category === "emote") body = <span className="emote-sample"><EmoteGlyph id={item.id} text={look.text ?? ""} level={Math.min(level, 2)} still /></span>;
   else if (item.category === "chat") body = <span className="feed-msg chat sample">{look.text}</span>;
-  else if (item.category === "bubble")
+  else if (item.category === "bubble") {
+    const bubble = bubbleOf(look.css ?? "");
     body = (
-      <span className={"feed-msg chat sample " + (look.css ?? "")}>
+      <span className={"feed-msg chat sample " + bubble.className} style={bubble.style}>
         <b className="feed-from">{tr("친구")}</b> {tr("안녕하세요!")}
       </span>
     );
-  else if (item.category === "profile") body = <span className={"player-icon big " + (look.text ? "" : "is-default ") + (look.css ?? "")}>{look.text || <DefaultAvatar />}</span>;
-  else if (item.category === "nameFx") body = <span className={`player-name ${look.css ?? ""} fx-lv${level}`} data-text="닉네임">{tr("닉네임")}</span>;
+  } else if (item.category === "profile") {
+    const medal = medalOf(item, level);
+    body = medal ? <span className="player-icon big next"><Medal medal={medal}>{look.text}</Medal></span>
+      : <span className={"player-icon big " + (look.text ? "" : "is-default ") + (look.css ?? "")}>{look.text || <DefaultAvatar />}</span>;
+  }
+  else if (item.category === "nameFx") body = <NameLook name={tr("닉네임")} css={look.css} level={level} />;
   else if (item.category === "fx")
     // The default effect ("기본 연출") has no particles: it used to dereference `look.fx` and crash the whole
     // inventory's 특수 연출 tab (UI-2). It now shows a plain "no extra effect" sample.
@@ -129,7 +146,7 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
         ))}
       </span>
     ) : <span className="fx-sample fx-none">{tr("기본")}</span>;
-  else if (item.category === "title") body = look.text ? <span className={"player-title " + (look.css ?? "")}>{look.text}</span> : <span className="item-none">{tr("없음")}</span>;
+  else if (item.category === "title") body = look.text ? <TitleLook item={item} /> : <span className="item-none">{tr("없음")}</span>;
   return (
     <span ref={ref} className={"item-thumb cat-" + item.category + (inView ? "" : " offscreen")}>
       {body}
@@ -156,7 +173,7 @@ function lookWith(item: ItemDef, level: number, equipped?: PublicLook | null): P
 }
 
 /** Sample lines for the bubble preview: one calm, one cheering, one questioning (never the live catalog). */
-const BUBBLE_LINES = [tr("안녕하세요!"), tr("대단해요!"), tr("정말요?")].map((text, i) => ({ id: "chat.hello", item: { id: "preview.line." + i, kind: "chat" as const, text, label: text, tier: "basic" as const, style: "default" as const } }));
+const BUBBLE_LINES = live(() => ([tr("안녕하세요!"), tr("대단해요!"), tr("정말요?")].map((text, i) => ({ id: "chat.hello", item: { id: "preview.line." + i, kind: "chat" as const, text, label: text, tier: "basic" as const, style: "default" as const } }))));
 
 
 /**
@@ -382,10 +399,10 @@ export function ItemStage({ item, level, name = tr("내 닉네임"), partnerId, 
 }
 
 /** Short words for levels that have no own description (boards and emotes share one ladder). */
-const LEVEL_FALLBACK: Partial<Record<ItemDef["category"], readonly string[]>> = {
+const LEVEL_FALLBACK: Partial<Record<ItemDef["category"], readonly string[]>> = live(() => ({
   board: [tr("정적 표면"), tr("움직이는 조명"), tr("굴림·킵·족보 반응")],
   emote: [tr("기본 이모티콘"), tr("애니메이션"), tr("강화 애니메이션과 빛")],
-};
+}));
 
 /**
  * Level picker for upgradable items, right under the preview: compact Lv.1~3 tabs and the chosen level's

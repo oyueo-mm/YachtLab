@@ -38,7 +38,7 @@ for (const [name, dice, board, kind] of [
     expect((await probe(page)).canvases).toBe(1);
     await page.goBack();
     await page.getByRole("button", { name: "나가기" }).click();
-    await expect(page.locator(".lobby")).toBeVisible();
+    await expect(page.locator(".home-screen")).toBeVisible();
     await expect(page.locator(".game-board")).toHaveCount(0);
     await expect.poll(() => probe(page), { timeout: 5000 }).toMatchObject({ layers: 0, canvases: 0, subs: 0 });
   });

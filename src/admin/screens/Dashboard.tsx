@@ -8,6 +8,7 @@ import { useZone } from "../ui/prefs";
 import { addDays, inRange, kstToday, MAX_DAYS, periodLabel, periodQuery, previous, spanDays, usePeriod } from "../ui/period";
 import { daySeries, firstDay, measuredDays, sumPoints, trimPre, type Point } from "../ui/series";
 import { menuById, type Badge, type Menu } from "../shell/nav";
+import { buildModel, type StatRow } from "./behavior-model";
 import "./screens.css";
 
 type Activity = { timezone: string; since: string | null; indexedMembers: number; days: { day: string; dau: number; wau: number; mau: number; signups: number; deleted: number; returns: Record<string, number> }[] };
@@ -105,6 +106,8 @@ export function Dashboard({ ctx }: { ctx: Ctx }) {
             <StatCard label="동시 접속자" icon="users" value={num(data.concurrent?.total)} state={data.concurrent ? "ok" : "unsupported"}
               help={data.concurrent ? `게임 서버 연결 기준 · 경기방 ${num(data.concurrent.players)} · 관전 ${num(data.concurrent.spectators)} · 매칭 대기 ${num(data.concurrent.waiting)} (메뉴만 보는 방문자는 제외)` : "방 정보가 아직 다 모이지 않았어요(배포 직후)"} />
           </StatGrid>
+          {ctx.can("behavior") && <PlayStatsCard ctx={ctx} query={periodQuery(period)} label={label} />}
+          {ctx.can("economy") && <EconomyCard ctx={ctx} query={periodQuery(period)} label={label} />}
           <div className="adm-dash-row adm-dash-now">
             <Queues />
             <CollapsibleCard id="dash.usage" title="서버 사용량" description="오늘(UTC 0시 초기화) 사용량과 한도"
@@ -128,6 +131,49 @@ export function Dashboard({ ctx }: { ctx: Ctx }) {
         </>
       )}
     </>
+  );
+}
+
+type EconomyReply = { economy?: { issued: { coins: number; gems: number }; spent: { coins: number; gems: number } | null; spentSince: string | null } };
+/** 재화 발행·소비 요약: the 경제 통계 server counters for the same period. 소비는 집계 시작 전이면 0이 아니라 "집계 전". */
+function EconomyCard({ ctx, query, label }: { ctx: Ctx; query: string; label: string }) {
+  const { data, error, reload } = useLoad<EconomyReply>(ctx, `/api/admin/stats?${query}&tz=kst`);
+  const e = data?.economy;
+  const spentState = e?.spent ? "ok" : "pre";
+  return (
+    <Card title="재화 발행·소비" description={`${label} · 서버 카운터`} actions={<Button size="sm" variant="ghost" iconRight="chevronRight" onClick={() => ctx.go("economy")}>경제 통계 열기</Button>}>
+      {error ? <ErrorState message={error} onRetry={reload} compact /> : !data ? <Loading rows={2} /> : !e ? <p className="ui-muted">재화 통계를 읽지 못했어요.</p> : (
+        <StatGrid dense fill>
+          <StatCard label="코인 발행" icon="economy" value={num(e.issued.coins)} onOpen={() => ctx.go("economy")} openLabel="경제 통계 열기" />
+          <StatCard label="코인 소비" value={num(e.spent?.coins)} state={spentState} hint={e.spent ? undefined : "소비 집계 시작 전"} />
+          <StatCard label="보석 발행" value={num(e.issued.gems)} />
+          <StatCard label="보석 소비" value={num(e.spent?.gems)} state={spentState} hint={e.spent ? undefined : "소비 집계 시작 전"} />
+        </StatGrid>
+      )}
+    </Card>
+  );
+}
+
+/** 이용 행동(PLAY_STATS) summary so the operator finds it from the first screen: off → says so, on → headline counts + link. */
+function PlayStatsCard({ ctx, query, label }: { ctx: Ctx; query: string; label: string }) {
+  const { data, error, reload } = useLoad<{ status: "off" | "failed" | "ok"; rows?: StatRow[] }>(ctx, `/api/admin/stats/play?${query}`);
+  const m = useMemo(() => (data?.status === "ok" ? buildModel(data.rows ?? [], "all") : null), [data]);
+  const open = <Button size="sm" variant="ghost" iconRight="chevronRight" onClick={() => ctx.go("behavior")}>이용 행동 열기</Button>;
+  return (
+    <Card title="이용 행동" description={`${label} · 이용 통계를 켠 기기의 합계(표본)`} actions={open}>
+      {error ? <ErrorState message={error} onRetry={reload} compact />
+        : !data ? <Loading rows={2} />
+        : data.status === "off" ? <p className="ui-muted">이용 통계 수집이 꺼져 있어요. 켜지면 방문·첫 경기·튜토리얼 요약이 여기에 나와요.</p>
+        : !m ? <p className="ui-muted">이용 통계를 읽지 못했어요. 이용 행동 화면에서 다시 시도해 주세요.</p>
+        : (
+          <StatGrid dense fill>
+            <StatCard label="방문" value={num(m.visits)} hint={`신규 ${num(m.newVisits)} · 재방문 ${num(m.returnVisits)}`} onOpen={() => ctx.go("behavior")} openLabel="이용 행동 열기" />
+            <StatCard label="세션" value={num(m.sessions)} />
+            <StatCard label="게임 시작" value={num(m.starts)} hint={`종료 ${num(m.finishes)} · 중도 포기 ${num(m.abandons)}`} />
+            <StatCard label="튜토리얼" value={num(m.tutStart)} hint={`완료 ${num(m.tutFinish)}`} help="튜토리얼 시작 수와 완료 수예요." />
+          </StatGrid>
+        )}
+    </Card>
   );
 }
 

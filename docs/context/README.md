@@ -76,6 +76,7 @@
 > **AI 승률 연구(Win DP v7, 상대 반응 정지가치)** → [V7-APEX-RESEARCH](./V7-APEX-RESEARCH.md) (연구 브랜치, 기본 AI 불변, D-V7-1). v7-I1RO vs v6-P: 9531 50.091%(Holm 미달)·재현 9541 50.136%(유의).
 > **다인전(3·4인) AI 연구** → [AI-MULTI-1](./AI-MULTI-1.md) (연구 브랜치, 제품 AI 불변, D-570~573).
 > **AI 감정 표현(AI-SOCIAL-1·AI-PERSONALITY-1)** → [AI-SOCIAL-1](./AI-SOCIAL-1.md) (규칙 기반 프로토타입, 기본 꺼짐, D-815~817).
+> **외부 승률 최대화 AI와의 직접 대결(2026-12-24)** → [EXTERNAL-WIN-AI-2026-12](./EXTERNAL-WIN-AI-2026-12.md). v5-R·v6-P·v7-I1RO가 `Gemini-25/yacht`와 각 10,000판에서 사실상 동급(50.16·50.01·49.96%), v4-D는 미완료.
 > **AI 연구 현황(2026-11-26): 잠정 종료** — 매우 어려움 v4-D 유지, v5-R·I2RO1 교체 보류(D-V7-6). 최종 후보 I2RO1은 v4-D 대비 확증(50.55%), v5-R과는 대국상 동등. → [V7-APEX-RESEARCH](./V7-APEX-RESEARCH.md) §9–11, [V7-PRODUCT-HANDOFF](./V7-PRODUCT-HANDOFF.md).
 > **AI 제품 통합(v5-R·WASM 은행·분석 API v6)** → [V6-INTEGRATION-HANDOFF](./V6-INTEGRATION-HANDOFF.md).
 >
@@ -115,7 +116,7 @@
 
 **천국·지옥 신규 테마 시제품(CELESTIAL-INFERNAL-1, 연구실 전용·운영 변경 없음):** [기획·시제품·컬렉션 제안](../design/CELESTIAL-INFERNAL-1.md) · 결정 D-1420·D-1421.
 
-**보드판 아트 제작 체계(ART-RESET-1, 연구실 전용·운영 변경 없음):** [연구](../art/ART-RESET-1-RESEARCH.md) · [아트 팩 규격](../art/ART-PACK-SPEC.md) · [에셋 제작 요청서](../art/ART-PACK-REQUEST-SHEET.md) · [기존 보드판 Lv 전수 조사](../art/ART-NEXT-GEN-AUDIT.md) · [테마 일괄 요청서](../art/ART-NEXT-GEN-REQUEST-SHEET.md) · 결정 D-1310~D-1312 · [트랙 B 상태표](../art/ART-TRACK-B-STATUS.md). **아트 제작 자동화(ART-PIPELINE-1):** [설계·도구 비교·런북](../art/ART-PIPELINE-1.md) · 결정 D-1330~D-1332.
+**보드판 아트 제작 체계(ART-RESET-1, 연구실 전용·운영 변경 없음):** [연구](../art/ART-RESET-1-RESEARCH.md) · [아트 팩 규격](../art/ART-PACK-SPEC.md) · [에셋 제작 요청서](../art/ART-PACK-REQUEST-SHEET.md) · [기존 보드판 Lv 전수 조사](../art/ART-NEXT-GEN-AUDIT.md) · [테마 일괄 요청서](../art/ART-NEXT-GEN-REQUEST-SHEET.md) · 결정 D-1310~D-1312 · [트랙 B 상태표](../art/ART-TRACK-B-STATUS.md). **아트 제작 자동화(ART-PIPELINE-1):** [설계·도구 비교·런북](../art/ART-PIPELINE-1.md) · 결정 D-1330~D-1332. **그래픽 제작 방식·3D 파이프라인:** [비교표·품질 기준·예산](../art/GRAPHICS-METHOD-1.md) · 결정 D-1710. **아트 디렉션·품질 기준선·독립 평가(모든 그래픽 작업의 시작점):** [아트 디렉션](../art/ART-DIRECTION.md) · [그래픽 전수 목록·우선순위](../art/GRAPHICS-INVENTORY.md) · [기준선 그림](../art/baseline/README.md) · [사례](../art/cases/README.md) · 결정 D-1720. **실시간 입체 공간:** [엔진 비교·구조·품질 조절](../art/SPACE-ENGINE-1.md) · 결정 D-1711.
 
 **경제(재화·퀘스트·업적·가격) 연구:** [경제 연구 보고서](../economy/ECONOMY-RESEARCH.md) · [1차 결과](../economy/RESULTS-GENERATED.md) · [2차 추가 검증](../economy/FOLLOWUP-GENERATED.md) · [온라인 매칭·관전방 계획](../online/MATCHMAKING-SPECTATE-PLAN.md) · [저장 쓰기·AI 대전 보안](../online/STORAGE-AND-AI-MATCH-SECURITY.md) · 결정 D-029~D-037. 지급 확대 패키지 비교(NEXT-2): [ECONOMY-2 연구](../economy/ECONOMY-2-RESEARCH.md)(D-330~D-335, 2026-11-29 BAL 채택·운영). 보석 역할·뽑기·가격·목표 도달 시간(MASTER-ROADMAP ECONOMY-3·DRAW-2·ECON-SIM·SHOP-3): [ECONOMY-3 연구](../economy/ECONOMY-3-RESEARCH.md) · [표](../economy/ECONOMY-3-TABLES.md)(D-560~D-569, OWNER 결정 대기).
 
@@ -176,7 +177,11 @@
 - 실제 워크플로: [배포](../../.github/workflows/deploy.yml), [리그](../../.github/workflows/integrated-research.yml), [대규모 확증](../../.github/workflows/confirm-v2.yml)
 - AI 모델·Effort 배정·사용량 정책(DEVOPS-4): [AI-RESOURCE-POLICY](../operations/AI-RESOURCE-POLICY.md)
 - 전략 퍼즐 화면·정답 연출·결과 화면 개편(PUZZLE-UX-2): [PUZZLE-UX-2](../operations/PUZZLE-UX-2.md)
+- 자연 보드 생물 3차(NATURE-CREATURES-3): [NATURE-CREATURES-3](../design/NATURE-CREATURES-3.md)
+- 자연 보드 실시간 3D 배경(NATURE-WORLD-1): [NATURE-WORLD-1](../design/NATURE-WORLD-1.md)
+- 전 화면 디자인 점검·연구실 비교 후보(DESIGN-REVIEW-1): [DESIGN-REVIEW-1](../design/DESIGN-REVIEW-1.md)
 - UI 품질 영구 정책·레이아웃 자동 검증(VISUAL-QA-1): [UI-QUALITY-POLICY](../operations/UI-QUALITY-POLICY.md)
+- 뽑기 기계 소리(CC0 녹음, 출처·조건·재현·측정, DRAW-SOUND-1): [DRAW-SOUND-1](../operations/DRAW-SOUND-1.md)
 
 ## 문서 정확성 규칙
 

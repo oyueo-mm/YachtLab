@@ -66,7 +66,7 @@ test("admin5: KPI tile opens its statistics screen; six menu groups", async ({ p
   const drawer = page.getByRole("button", { name: "메뉴 열기" });
   const narrow = await drawer.isVisible();
   if (narrow) await drawer.click();
-  for (const g of ["사용자 분석", "게임 분석", "경제 및 수익", "서비스 운영", "시스템 및 보안"]) await expect(page.locator(".adm-nav-group-title", { hasText: g })).toBeVisible();
+  for (const g of ["사용자·성장", "게임·콘텐츠", "경제·수익", "개발·품질", "설정"]) await expect(page.locator(".adm-nav-group-title", { hasText: g })).toBeVisible();
   await expect(page.locator(".adm-nav-group-title", { hasText: "대시보드" })).toHaveCount(0);
   if (narrow) await page.keyboard.press("Escape");
   await page.locator(".ui-stat-primary", { hasText: "종료 경기" }).getByRole("button").first().click();
@@ -120,4 +120,39 @@ test("admin5: KST match days — 오늘 and 7일 are full windows between 00:00 
   await page.getByRole("radio", { name: "오늘" }).click();
   await expect(tile).toContainText("2");
   await expect(tile).not.toContainText("집계 시작 전");
+});
+
+test("admin9: sidebar scrolls on its own, the last menu stays reachable above the footer on a short window", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await open(page);
+  const nav = page.locator(".adm-side .adm-nav");
+  if (!(await nav.isVisible())) test.skip(true, "narrow project uses the drawer");
+  const scrolls = await nav.evaluate((el) => el.scrollHeight > el.clientHeight);
+  expect(scrolls).toBe(true);
+  await nav.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  const last = page.locator(".adm-nav-link").last();
+  const [a, b] = await Promise.all([last.boundingBox(), page.locator(".adm-side-foot").boundingBox()]);
+  expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y + 1);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0); // body did not scroll with it
+  const top = await nav.evaluate((el) => el.scrollTop);
+  await adminNav(page, "감사 로그");
+  await expect(page).toHaveURL(/#\/audit$/);
+  await expect.poll(() => nav.evaluate((el) => el.scrollTop)).toBe(top);
+});
+
+test("admin9: 이용 행동 summary is on the overview and opens the screen", async ({ page }) => {
+  await open(page);
+  const card = page.locator("section", { has: page.getByRole("heading", { name: "이용 행동" }) });
+  await expect(card.getByText("이용 통계 수집이 꺼져 있어요")).toBeVisible();
+  await card.getByRole("button", { name: "이용 행동 열기" }).click();
+  await expect(page).toHaveURL(/#\/behavior$/);
+});
+
+test("admin9: overview shows 재화 발행·소비 for the period; 소비 before its counter began is 집계 전, not 0", async ({ page }) => {
+  await open(page);
+  const card = page.locator("section", { has: page.getByRole("heading", { name: "재화 발행·소비" }) });
+  await expect(card.locator(".ui-stat", { hasText: "코인 발행" })).toBeVisible();
+  await expect(card.locator(".ui-stat", { hasText: "코인 소비" })).toBeVisible();
+  await card.getByRole("button", { name: "경제 통계 열기" }).first().click();
+  await expect(page).toHaveURL(/#\/economy$/);
 });

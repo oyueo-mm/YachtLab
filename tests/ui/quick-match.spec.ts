@@ -46,11 +46,11 @@ test("빠른 대전: 두 기기가 자동으로 매칭되어 경기 화면으로
   const b = await device(browser, "phone");
   await b.setViewportSize({ width: 320, height: 700 });
   await quick(a, "민수", true);
-  await expect(a.getByText("상대를 찾는 중이에요")).toBeVisible();
+  await expect(a.getByRole("complementary", { name: "빠른 대전 상태" }).getByRole("status")).toHaveText("상대를 찾는 중");
   await expect(a.getByRole("timer", { name: "매칭 경과 시간" })).toHaveText(/0:0[1-9]/);
   // refresh while waiting: the wait continues with the same ticket
   await a.reload();
-  await expect(a.getByText("상대를 찾는 중이에요")).toBeVisible();
+  await expect(a.getByRole("complementary", { name: "빠른 대전 상태" }).getByRole("status")).toHaveText("상대를 찾는 중");
   await quick(b, "지민", true);
   await Promise.all([a, b].map(async (page) => {
     const intro = page.getByRole("status", { name: "빠른 대전 매칭 완료" });
@@ -152,6 +152,21 @@ test("닉네임은 프로필에서만 바꾸고, 온라인 화면에는 입력�
 });
 
 
+test("새 버전 알림: 상대를 만나 경기가 시작되면 새로고침 단추가 경기 위에 남지 않는다", async ({ browser }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "두 기기를 한 테스트에서 직접 만든다");
+  const a = await device(browser, "desktop");
+  const b = await device(browser, "phone");
+  for (const p of [a, b]) await p.route("**/version.json*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: "newer-build" }) }));
+  await a.goto(entry());
+  await expect(a.locator(".update-notice")).toBeVisible(); // a newer build really is offered outside a game
+  await quick(a, "민수", true);
+  await quick(b, "지민", true);
+  await Promise.all([a, b].map(async (page) => {
+    await expect(page.locator(".roll-button")).toBeVisible();
+    await expect(page.locator(".update-notice")).toHaveCount(0);
+  }));
+});
+
 test("사이트에서 이동해도 한 번만 대기하고, 자동 입장 실패 뒤 1인 게임이 그대로 돌아온다", async ({ browser }, testInfo) => {
   test.skip(testInfo.project.name === "mobile", "두 기기를 테스트에서 직접 만든다");
   const a = await device(browser, "desktop");
@@ -159,8 +174,7 @@ test("사이트에서 이동해도 한 번만 대기하고, 자동 입장 실패
   let queueSockets = 0;
   a.on("websocket", (ws) => { if (ws.url().endsWith("/ws/match")) queueSockets++; });
   await quick(a, "계속대기", true);
-  await expect(a.getByText("상대를 찾는 중이에요")).toBeVisible();
-  await a.getByRole("button", { name: "최소화" }).click();
+  await expect(a.getByRole("complementary", { name: "빠른 대전 상태" }).getByRole("status")).toHaveText("상대를 찾는 중");
   for (const route of ["shop", "inventory", "quests", "achievements", "records", "solo"]) {
     await a.evaluate((to) => { location.hash = to; }, route);
     await expect(a.locator(`main.page-${route}`)).toBeVisible();
@@ -190,7 +204,7 @@ test("구버전 기능 응답에서는 기존 큐로 전역 대기하며 신규 
     }));
   }
   await quick(a, "호환대기", true);
-  await expect(a.getByText("상대를 찾는 중이에요")).toBeVisible();
+  await expect(a.getByRole("complementary", { name: "빠른 대전 상태" }).getByRole("status")).toHaveText("상대를 찾는 중");
   await a.getByRole("tab", { name: "관전방" }).click();
   await expect(a.getByText(/지금 공개된 경기가 없어요|라운드/).first()).toBeVisible();
   await quick(b, "호환상대", true);

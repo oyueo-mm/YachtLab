@@ -175,7 +175,7 @@ test("상점: 강화형 상품은 사기 전에 Lv.1~3 차이를 미리 보고, 
   await page.getByRole("button", { name: "오로라 자세히", exact: true }).click();
   const nf = page.getByRole("dialog", { name: "오로라 상세" });
   await nf.getByRole("tab", { name: /^Lv\.2/ }).click();
-  await expect(nf.locator(".profile-card-sample .player-name")).toHaveClass(/namefx-aurora fx-lv2/);
+  await expect(nf.locator(".profile-card-sample .player-name .namenext")).toHaveClass(/namenext-aurora nn-lv2/);
   await nf.getByRole("button", { name: "같은 등급 상품 보기" }).click();
   await expect(page.getByRole("combobox", { name: "등급" })).not.toHaveText("전체 등급");
   await expect(page.getByRole("list", { name: "닉네임 효과 상품" })).toBeVisible();
@@ -350,6 +350,31 @@ test("인벤토리 자동 저장: 빠르게 여러 번 바꿔도 마지막 선�
   await expect(page.locator(".inventory-page").getByRole("alert")).toHaveCount(0);
 });
 
+test("인벤토리 자동 저장: 저장 응답이 화면에 반영되기 직전에 누른 다음 변경이 앞 변경을 되살리지 않는다", async ({ page }) => {
+  const acc = await open(page, "inventory");
+  await page.getByRole("tab", { name: /^채팅/ }).click();
+  await expect(page.getByText("장착 10/10")).toBeVisible();
+  // the second tap runs right after the first save's reply is read, before React has re-rendered with it
+  await page.evaluate(() => {
+    const tap = (label: string) => document.querySelector<HTMLButtonElement>(`[aria-label="${label} 해제"]`)!.click();
+    const json = Response.prototype.json;
+    Response.prototype.json = async function (this: Response) {
+      const body = await json.call(this);
+      if (this.url.endsWith("/api/me/loadout")) {
+        Response.prototype.json = json;
+        setTimeout(() => tap("대단해요!"), 0);
+      }
+      return body;
+    };
+    tap("화이팅!");
+  });
+  await expect.poll(() => acc.requests.filter((r) => r.path === "/api/me/loadout").length).toBe(2);
+  await expect(page.locator(".loadout-save")).toContainText("저장됨");
+  await expect(page.getByText("장착 8/10")).toBeVisible();
+  expect(acc.snap.loadout.chats).not.toContain("chat.fighting");
+  expect(acc.snap.loadout.chats).not.toContain("chat.great");
+});
+
 test("인벤토리 자동 저장: 늦게 도착한 이전 조회 응답이 방금 저장한 장착을 되돌리지 않는다 (검증 M-1)", async ({ page }) => {
   const acc = await open(page, "inventory");
   await page.getByRole("tab", { name: /^채팅/ }).click();
@@ -391,7 +416,7 @@ test("퀘스트: 진행도·보상·초기화 시각·하루 1회 교체·탭 �
   await expect(card.getByRole("progressbar", { name: "경기 3회 완료 진행도" })).toHaveAttribute("aria-valuenow", "2");
   await expect(panel.locator(".quest-card.done", { hasText: "1승" }).getByText("완료")).toBeVisible();
   await expect(panel.getByText(/뒤 초기화$/)).toBeVisible();
-  await expect(panel.getByText("매일 00:00(한국 시간)에 새 퀘스트로 바뀌어요.")).toBeVisible();
+  await expect(panel.locator(".quest-chip")).toHaveAttribute("title", "매일 00:00(한국 시간) 초기화");
   await expect(panel.locator(".quest-progress")).toContainText("1 / 3 완료");
   await expect(panel.locator(".quest-bonus")).toContainText("모두 완료 보너스");
   await expect(panel.locator(".quest-bonus")).toContainText("2개 남음");
@@ -410,7 +435,7 @@ test("퀘스트: 진행도·보상·초기화 시각·하루 1회 교체·탭 �
   await tabs.getByRole("tab", { name: /일일/ }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tabpanel", { name: "주간" })).toBeVisible();
-  await expect(page.getByRole("tabpanel", { name: "주간" }).getByText("매주 월요일 00:00(한국 시간)에 새 퀘스트로 바뀌어요.")).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "주간" }).locator(".quest-chip")).toHaveAttribute("title", "매주 월요일 00:00(한국 시간) 초기화");
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#achievements`);
   await expect(page.getByText("달성 3 /")).toBeVisible();
   await expect(page.getByText("???").first()).toBeVisible();
@@ -478,7 +503,7 @@ test("회원 홈에서 서버가 반환한 잔액과 장착 외형을 보여 준
   await expect(account.getByRole("button", { name: "계정 설정" })).toBeVisible();
   await expect(account.getByRole("button", { name: "로그아웃" })).toBeVisible();
   await expect(account.locator(".player-icon")).toBeVisible();
-  await expect(account.locator(".player-name")).toHaveClass(/namefx-aurora fx-lv2/);
+  await expect(account.locator(".player-name .namenext")).toHaveClass(/namenext-aurora nn-lv2/);
   await expect(account.locator(".player-title")).toBeVisible();
 });
 

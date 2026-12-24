@@ -1,0 +1,64 @@
+/* 관리자 콘솔 B안: 테두리 대신 면과 간격, 핵심 수치는 한 띠로 */
+:root:root{--bg:#f5f3f1;--surface:#fff;--surface-2:#f5f3f1;--surface-3:#e9e5e1;--border:#ece8e4;--border-strong:#d8d2cc;--text:#26211f;--text-2:#4a4340;--text-3:#6d6663;--accent:#312d30;--accent-hover:#1d1a1c;--accent-soft:#ece8e4;--accent-text:#26211f;--shadow-card:none;--r-lg:18px;--r-md:11px;--series-1:#c92a27;--series-2:#312d30;--series-3:#d99a1c}
+.adm-side.adm-side{border-right:0;background:#26211f;color:#fff}
+.adm-side .adm-logo{background:#d3302c;color:#fff}
+.adm-side :is(.adm-brand-text small,.adm-session-text small,.adm-nav-group-title){color:#b3aaa5}
+.adm-side .adm-nav-link{color:#e6e0dc;min-height:38px;font-size:14.5px}
+.adm-side .adm-nav-link:hover{background:#38312e;color:#fff}
+.adm-side .adm-nav-link[aria-current=page]{background:#fff;color:#26211f}
+.adm-side .ui-input{background:#38312e;color:#fff}.adm-side .ui-input::placeholder{color:#b3aaa5}
+.adm-side kbd.kbd,.adm-nav-search kbd{border:0;background:#4a413d;color:#e6e0dc}
+.adm-side .adm-side-foot{border-color:#3d3531}.adm-side .adm-avatar{background:#38312e;color:#fff}
+.adm-side .ui-btn{border-color:transparent;background:#38312e;color:#fff}.adm-side .ui-iconbtn{color:#e6e0dc}
+.adm-top.adm-top{border-bottom:0;background:var(--bg)}
+.ui-page-head.ui-page-head h1{font-size:25px;font-weight:800;letter-spacing:-.03em}
+.ui-card.ui-card,.ui-chart.ui-chart,.ui-stat.ui-stat{border:0}
+.ui-stats:not(.ui-stats-dense){gap:1px;border-radius:18px;overflow:hidden;background:#ece8e4}
+.ui-stats:not(.ui-stats-dense)>.ui-stat{border-radius:0}
+.ui-stat-primary.ui-stat-primary .ui-stat-value{font-size:40px;font-weight:800;letter-spacing:-.045em}
+.ui-stats-dense.ui-stats-dense{gap:0;border-radius:18px;overflow:hidden}
+.ui-stats-dense>.ui-stat{border-radius:0;background:#ece8e4}
+.ui-stats-dense .ui-stat-value{font-size:21px;font-weight:750}
+.ui-stat .ui-stat-label>.ui-icon,.ui-stat-go{display:none}
+.ui-card-head.ui-card-head h2{font-size:18px;font-weight:750}
+.ui-seg.ui-seg{border:0;background:#ece8e4}
+.ui-btn-primary.ui-btn-primary{background:#c92a27;border-color:#c92a27}
+.ui-stats .ui-stat.ui-stat-link{padding:0}
+/* 최종 B안: 수치는 한 줄, 단위는 작게, 표는 숫자끼리 같은 자릿수로 */
+.ui-stat .ui-stat-value{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ui-page-head.ui-page-head{margin-bottom:16px}
+.ui-table.ui-table td{font-size:14px}
+.ui-table.ui-table td:first-child{font-weight:650}
+.ui-table.ui-table td:nth-child(4){white-space:nowrap}
+.ui-table-wrap.ui-table-wrap{border:0;border-radius:12px}
+.ui-table.ui-table .ui-badge{border-color:transparent;font-size:11.5px}
+.ui-callout.ui-callout{border:0;padding:10px 14px}
+/* 폰: 제목은 위 막대에 이미 있으므로 기간과 새로고침을 한 줄로 올리고, 표는 행마다 묶음으로 풀어 옆으로 밀지 않음.
+   칸 이름(data-label)은 채택할 때 표 부품(src/admin/ui/components.tsx)의 td에 머리글을 넣는다. */
+@media(max-width:767px){
+.ui-page-head.ui-page-head{display:block;margin-bottom:12px}
+.ui-page-head.ui-page-head h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ui-page-head.ui-page-head p{margin:0;font-size:13px}
+.ui-page-head .ui-updated{display:block;font-size:12px;line-height:1.45}.ui-page-head .ui-updated>span{display:inline}
+.ui-page-actions.ui-page-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.ui-page-actions .ui-seg button{padding-inline:9px}
+.ui-page-actions>:not(.ui-seg,.ui-btn,.ui-iconbtn){display:contents}.ui-page-actions>:not(.ui-btn)>:not(.ui-seg){order:9;width:100%}
+.ui-page-actions>.ui-btn:last-child{width:40px;min-width:40px;padding:0;gap:0;font-size:0;justify-content:center}
+.adm-content.adm-content{padding-top:8px}
+.ui-table-wrap.ui-table-wrap{padding-inline:12px}.ui-card-body .ui-table-wrap{padding-inline:0}
+.ui-stat-primary.ui-stat-primary .ui-stat-value{font-size:32px}
+.ui-stats-dense .ui-stat:not(.ui-stat-link),.ui-stats-dense .ui-stat-btn.ui-stat-btn{padding:10px 14px}
+.ui-stats:not(.ui-stats-dense)>.ui-stat-link .ui-stat-btn{padding:12px 14px}
+.ui-card.ui-card .ui-card-body{padding-inline:14px}
+.ui-table.ui-table,.ui-table.ui-table tbody{display:block}
+.ui-table.ui-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ui-table.ui-table tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;padding:12px 4px;border-top:1px solid var(--border)}
+.ui-table.ui-table tr:first-child{border-top:0}
+.ui-table.ui-table td{display:block;min-width:0;padding:0;border:0;text-align:left!important;background:none!important}
+.ui-table.ui-table td:first-child{grid-column:1/-1;font-size:15px}
+.ui-table.ui-table td:not(:first-child)::before{content:attr(data-label);display:block;margin-bottom:2px;color:var(--text-3);font-size:12px;font-weight:500}
+.ui-table.ui-table td:empty{display:none}
+.ui-table.ui-table td[data-label="비고"]{grid-column:1/-1;color:var(--text-3);font-size:12.5px}
+.ui-table.ui-table td[data-label="비고"]::before{display:none}
+.ui-table.ui-table td *{max-width:100%;white-space:normal;text-align:left;justify-content:flex-start;justify-items:start}
+}

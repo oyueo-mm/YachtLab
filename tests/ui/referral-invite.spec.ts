@@ -10,7 +10,7 @@ const SESSION = "s1.u_" + "a".repeat(22) + "." + "b".repeat(43);
 const H = { "access-control-allow-origin": "*" };
 const json = (status: number, body: unknown) => ({ status, headers: { ...H, "content-type": "application/json" }, body: JSON.stringify(body) });
 
-async function open(page: Page, referral: "on" | "off") {
+async function open(page: Page, referral: "on" | "off", extra: Record<string, unknown> = {}) {
   const hits: string[] = [];
   await page.route(SERVER + "/**", async (route: Route) => {
     const url = new URL(route.request().url());
@@ -19,7 +19,7 @@ async function open(page: Page, referral: "on" | "off") {
     if (url.pathname === "/api/me/friends") return route.fulfill(json(200, { me: { code: "YL12345678", nickname: "앨리스" }, friends: [], incoming: [], outgoing: [], blocked: [], presence: "v2" }));
     if (url.pathname === "/api/me/referral") {
       if (referral === "off") return route.fulfill(json(404, { error: { code: "REFERRAL_OFF", message: "off" } }));
-      return route.fulfill(json(200, { ok: true, enabled: true, inviteeCoins: 500, code: "r1.u_" + "a".repeat(22) + "." + "b".repeat(22), stats: { paidCount: 2, paidCoins: 1000, todayCount: 1, nextAmount: 500 }, link: { state: "pending" } }));
+      return route.fulfill(json(200, { ok: true, enabled: true, inviteeCoins: 500, code: "r1.u_" + "a".repeat(22) + "." + "b".repeat(22), stats: { paidCount: 2, paidCoins: 1000, todayCount: 1, nextAmount: 500 }, link: { state: "pending" }, ...extra }));
     }
     if (url.pathname === "/api/me/inbox") return route.fulfill(json(200, { requests: 0, invites: [] }));
     return route.fulfill(json(404, { error: { code: "NOT_FOUND", message: "없음" } }));
@@ -51,4 +51,12 @@ test("보상이 꺼진 Worker에서는 새 친구 초대가 보이지 않는다"
   await open(page, "off");
   await expect(page.locator(".friend-code strong")).toHaveText("YL12345678");
   await expect(page.getByTestId("referral-invite")).toHaveCount(0);
+});
+
+test("초대자 자격이 모자라면 남은 조건을 펼쳐 보여 준다", async ({ page }) => {
+  await open(page, "on", { eligibility: { eligible: false, daysLeft: 2, matchesLeft: 1 }, link: { state: "pending", wait: "inviter-eligibility" } });
+  const box = page.getByTestId("referral-invite");
+  await expect(box).toContainText("보상 자격 준비 중");
+  await expect(box).toContainText("남은 조건: 2일 · 정상 경기 1회");
+  await expect(box).toContainText("초대한 친구의 보상 자격이 갖춰지면 500코인이 지급돼요.");
 });

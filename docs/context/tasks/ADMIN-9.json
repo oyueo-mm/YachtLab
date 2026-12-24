@@ -1,0 +1,51 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "ADMIN-9",
+  "goal": "관리자 콘솔 §9(OWNER 12-22): 1단계 사이드바 독립 스크롤·푸터 압축·스크롤 위치 유지와 6그룹 메뉴(대시보드·사용자·성장·게임·콘텐츠·경제·수익·개발·품질·설정). id·라우트·권한·패스키 정책 불변",
+  "cycle": "UNIFIED-1222",
+  "track": "ADMIN",
+  "status": "review",
+  "thread": "Streamline admin console and dashboard",
+  "branch": "claude/project-thread-beak3i",
+  "prs": [
+    792,
+    807
+  ],
+  "last_success_step": "#792·#807 병합. 개요에 이용 행동(켜짐 상태 시험 포함)·재화 발행·소비 카드 PR",
+  "tests": [
+    {
+      "name": "vitest 전체 3241 pass",
+      "result": "pass"
+    },
+    {
+      "name": "Playwright admin5·dev-dashboard·admin-insights·admin9 신규 스크롤 시험",
+      "result": "pass"
+    },
+    {
+      "name": "admin-feedback:79·admin-passkey:94·profile-admin-entry는 main에서도 실패(이 PR 무관)",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "신규 미션·추천 지급 건수는 서버 카운터를 /api/admin/stats에 노출해야 해서(지급 구현 파일 영향 가능) 보류, 현재는 통계 내보내기에만 있음",
+    "운영 액션 센터"
+  ],
+  "decisions": [
+    {
+      "what": "메뉴 id·라우트 유지, 그룹만 재편(분석 종합→데이터 출처·수집 상태는 설정)",
+      "why": "연구실 통합 스레드가 같은 라우트를 이어 쓰므로 선병합 필요, 북마크·시험 호환"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "PR 병합 후 연구실 스레드에 알림",
+    "2단계 착수"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-22T12:27:00Z",
+  "head": "d87de9a"
+}

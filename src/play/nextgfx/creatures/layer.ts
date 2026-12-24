@@ -4,7 +4,7 @@ import { ActorSim, type DieNow, type Env } from "../artpack/actors";
 import type { ActorDef } from "../artpack/manifest";
 import * as V2 from "./paint";
 import * as V1 from "./paint1";
-import { creatureVariant } from "./variant";
+import { creatureVariant, type CreatureVariant } from "./variant";
 
 const SPECIES = V2.SPECIES;   // ids, sizes and frame counts are the same in both variants (v1 is the same set, painted the first way)
 
@@ -62,8 +62,8 @@ void main(){
 const sheets = new Map<string, HTMLCanvasElement>();
 /** Paint timing of this page (ms and count), for the lab and the load check. */
 export const paintStats = { ms: 0, sheets: 0, pixels: 0 };
-export function sheetOf(id: string): HTMLCanvasElement | null {
-  const v = creatureVariant(), key = v + ":" + id;
+export function sheetOf(id: string, v: CreatureVariant = creatureVariant()): HTMLCanvasElement | null {
+  const key = v + ":" + id;
   let s = sheets.get(key);
   if (!s) {
     const lib = v === 1 ? V1 : V2, sp = lib.SPECIES[id];
@@ -126,6 +126,14 @@ export function creatureDefs(set: CreatureSet, level: number, A: number, has: (i
 
 type Plant = { def: PlantDef; lean: number };
 
+/**
+ * NATURE-CREATURES-3: another way of drawing the living layer (./live: lit bodies instead of pictures). The lab registers it when it loads, so the game's own
+ * bundle does not carry it; without it variant 3 falls back to the second pass.
+ */
+export interface LiveCreatures { init(rt: Rt): void; update(rt: Rt, dt: number): void; draw(rt: Rt): void; draws(A: number): { x: number; y: number; w: number; opacity: number }[]; dispose(): void }
+let liveFactory: ((seed: string) => LiveCreatures) | null = null;
+export const registerLiveCreatures = (f: typeof liveFactory) => { liveFactory = f; };
+
 /** Build-time fallback floors (scripts/perf/build-dice-stills.mjs) are drawn without the living layer: the Canvas2D fallback paints its own creatures over them. */
 export const creatureLayerSwitch = { off: false };
 
@@ -138,11 +146,17 @@ export class CreatureLayer {
   private plants: Plant[] = [];
   private clock = 0;
   private gl: GL | null = null;
-  constructor(private set: CreatureSet) {}
+  private live: LiveCreatures | null = null;
+  /** The set in force when the board was built: sheets are painted later, and the lab can hold two boards with different sets at once. */
+  private variant = creatureVariant();
+  /** `bodies`: the scene brings the lit bodies itself (the 3D places); otherwise the variant in force decides. */
+  constructor(private set: CreatureSet, private bodies: ((seed: string) => LiveCreatures) | null = null) {}
 
   init(rt: Rt) {
     const gl = rt.gl;
     this.gl = gl;
+    const make = this.bodies ?? (this.variant === 3 ? liveFactory : null);
+    if (make) { this.live = make(this.set.seed); this.live.init(rt); return; }
     this.prog = new Prog(gl, VS, FS, "creatures.sprite");
     // plants are on the board from Lv.1; each creature's sheet is painted and uploaded when its level is first shown (a Lv.1 board paints nothing else)
     for (const p of this.set.plants ?? []) this.ensure(p.image);
@@ -151,7 +165,7 @@ export class CreatureLayer {
 
   private ensure(id: string): boolean {
     if (this.tex.has(id)) return true;
-    const gl = this.gl, cv = gl && sheetOf(id);
+    const gl = this.gl, cv = gl && sheetOf(id, this.variant);
     if (!gl || !cv) return false;
     this.tex.set(id, upload(gl, cv));
     this.aspect.set(id, SPECIES[id].w / SPECIES[id].h);
@@ -169,6 +183,7 @@ export class CreatureLayer {
   private track = { t: 0, vis: 0, gap: 0, maxGap: 0, now: 0 };
 
   update(rt: Rt, dt: number) {
+    if (this.live) { this.live.update(rt, dt); this.publish(rt, this.live.draws(rt.A), rt.level < 2 ? 0 : dt); return; }
     if (!this.prog) return;
     if (rt.level < 2) {
       if (!this.still || Math.abs(this.stillA - rt.A) > 0.03) {
@@ -212,6 +227,7 @@ export class CreatureLayer {
   }
 
   draw(rt: Rt) {
+    if (this.live) { if (!creatureLayerSwitch.off) this.live.draw(rt); return; }
     const P = this.prog;
     if (!P || creatureLayerSwitch.off) return;
     const gl = rt.gl;
@@ -259,6 +275,8 @@ export class CreatureLayer {
 
   dispose() {
     const gl = this.gl;
+    this.live?.dispose();
+    this.live = null;
     this.prog?.dispose();
     this.prog = null;
     if (gl) for (const t of this.tex.values()) gl.deleteTexture(t);

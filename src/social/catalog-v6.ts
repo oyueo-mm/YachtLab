@@ -1,5 +1,7 @@
 import { t, type MessageKey } from "../i18n/messages";
 import type { Emotion, SocialItem, SocialTier } from "./catalog";
+import { live } from "../i18n/live";
+
 
 /**
  * DIE-DESIGN-3 (catalog revision 6): the second series of the "다이" character, 12 shop emotes. Chosen from 16 candidates:
@@ -22,11 +24,11 @@ const ROWS: Row[] = [
   ["dice_frenzy", "legendary", "fun", "🎲"], ["luck_burst", "legendary", "joy", "🍀"],
 ];
 const key = (slug: string, suffix = "") => `social.emote.${slug}${suffix}` as MessageKey;
-export const DIE_SERIES2_ITEMS: readonly SocialItem[] = ROWS.map(([slug, tier, emotion, fallback]) => ({
+export const DIE_SERIES2_ITEMS: readonly SocialItem[] = live(() => (ROWS.map(([slug, tier, emotion, fallback]) => ({
   id: "emote." + slug, kind: "emote", text: fallback, label: t(key(slug)), tier, acquisition: "shop", style: "default", emotion, textKey: key(slug), rev: DIE_SERIES2_REV,
-}));
+}))));
 export const DIE_SERIES2_SHOP_IDS: ReadonlySet<string> = new Set(DIE_SERIES2_ITEMS.map((i) => i.id));
 /** What Lv.2 / Lv.3 add (shop level comparison). */
-export const DIE_SERIES2_LEVEL_TEXT: Record<string, [string, string]> = Object.fromEntries(
+export const DIE_SERIES2_LEVEL_TEXT: Record<string, [string, string]> = live(() => (Object.fromEntries(
   ROWS.map(([slug]) => ["emote." + slug, [t(key(slug, ".lv2")), t(key(slug, ".lv3"))] as [string, string]]),
-);
+)));

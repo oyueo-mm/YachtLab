@@ -16,7 +16,7 @@ import { affinity, onAffinity } from "../src/play/nextgfx/scenes/celestial/affin
  */
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 const src = join(__dirname, "../src");
-const drafts = ["board.heaven.v1", "board.hell.v1"];
+const drafts = ["board.heaven.v1", "board.hell.v1", "board.heaven.v2", "board.hell.v2"]; // ".v2" was the product until D-1694
 const products = ["board.heaven", "board.hell"];
 
 describe("the first-pass drafts stay in the lab; the product boards are registered", () => {
@@ -28,11 +28,11 @@ describe("the first-pass drafts stay in the lab; the product boards are register
       expect(NEXT_BOARD_ROLLOUT.has(id)).toBe(false);
     }
     const allowed = ["src/play/nextgfx/scenes/celestial/", "src/play/nextgfx/scenes/celestial2/", "src/lab/nextgfx/", "src/play/nextgfx/scenes/lab-prototypes.ts", "src/play/nextgfx/variants.ts"];
-    const users = walk(src).filter((f) => /\.(ts|tsx|css)$/.test(f) && /board\.(heaven|hell)\.v1\b/.test(readFileSync(f, "utf8"))).map((f) => relative(join(src, ".."), f));
+    const users = walk(src).filter((f) => /\.(ts|tsx|css)$/.test(f) && /board\.(heaven|hell)\.v[12]\b/.test(readFileSync(f, "utf8"))).map((f) => relative(join(src, ".."), f));
     for (const u of users) expect(allowed.some((a) => u.startsWith(a) || u === a), u).toBe(true);
     // the worker (economy, draw pools, shop) never names them either
     const worker = join(__dirname, "../worker/src");
-    for (const f of walk(worker).filter((x) => /\.ts$/.test(x))) expect(readFileSync(f, "utf8"), f).not.toMatch(/board\.(heaven|hell)\.v1\b/);
+    for (const f of walk(worker).filter((x) => /\.ts$/.test(x))) expect(readFileSync(f, "utf8"), f).not.toMatch(/board\.(heaven|hell)\.v[12]\b/);
   });
   it("the product boards are in the registry and the rollout, each factory builds the scene of its own id, and the lab keeps the two directions", () => {
     for (const id of products) {
@@ -40,15 +40,14 @@ describe("the first-pass drafts stay in the lab; the product boards are register
       expect(NEXT_BOARD_SCENES).toContain(id);
       expect(NEXT_BOARD_ROLLOUT.has(id)).toBe(true);
       expect(NEXT_BOARDS.find((b) => b.id === id)!.factory().id).toBe(id);
-      expect(MOMENT_VARIANT_IDS[id]).toEqual([0, 1]);
-      expect(CELESTIAL_VARIANT_TEXT[id]).toHaveLength(2);
+      expect(MOMENT_VARIANT_IDS[id]).toBeUndefined(); // one direction, chosen by the OWNER (D-1694)
       expect(CELESTIAL_TEXT[id].name).not.toMatch(/시제품/);
     }
     for (const b of LAB_PROTOTYPE_BOARDS) {
       expect(b.factory().id).toBe(b.id);
       expect(MOMENT_VARIANT_IDS[b.id]).toEqual([0, 1]);
       expect(CELESTIAL_VARIANT_TEXT[b.id]).toHaveLength(2);
-      expect(CELESTIAL_TEXT[b.id].name).toMatch(/시제품/);
+      expect(CELESTIAL_TEXT[b.id].name).toMatch(/시제품|이전 상품/);
     }
   });
 });
@@ -105,9 +104,10 @@ describe("second pass (CELESTIAL-INFERNAL-2) and the prototype dice stay in the 
     for (const d of PROTO_DICE) for (let v = 1; v <= 6; v++) expect(() => paintFace(g as never, v, 128, d.look)).not.toThrow();
     expect(calls.length).toBeGreaterThan(200);
   });
-  it("keeps the first-pass drafts out of the live board chunk (the product scenes of the second pass are in it)", () => {
+  it("keeps the first two passes out of the live board chunk (the product scenes, the courts, are in it)", () => {
     const index = readFileSync(join(src, "play/nextgfx/scenes/index.ts"), "utf8");
-    expect(index).toMatch(/from "\.\/celestial2"/);
+    expect(index).toMatch(/from "\.\/courts"/);
+    expect(index).not.toMatch(/from "\.\/celestial2"/);
     expect(index).not.toMatch(/from "\.\/celestial"/);
     expect(readFileSync(join(src, "play/nextgfx/scenes/lab-prototypes.ts"), "utf8")).toMatch(/from "\.\/celestial"/);
   });

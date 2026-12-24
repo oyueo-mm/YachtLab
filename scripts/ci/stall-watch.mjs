@@ -156,6 +156,20 @@ export function deployChain(merged, runs, { now = Date.now(), th = {} } = {}) {
   return out;
 }
 
+/**
+ * DEVOPS-10: screen-only PRs merge on a short gate and the full suite runs afterwards (after-merge.yml), so a red run there is the
+ * signal to revert. A push that needed no run here skips every test job and still concludes "success", so only a run that
+ * really ran the browser tests (`ran_tests`) clears an earlier failure. Pure. `runs` = its workflow runs on main.
+ */
+export function afterMergeRed(runs) {
+  const done = [...(runs ?? [])].filter((r) => r.status === "completed" && !["cancelled", "skipped"].includes(r.conclusion)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  for (const r of done) {
+    if (r.conclusion !== "success") return { sha: r.head_sha, url: r.html_url ?? null };
+    if (r.ran_tests) return null;
+  }
+  return null;
+}
+
 /** Pure: has the retry cap for this PR been reached? `commits` = [{message, date}] of the PR. */
 export function retryCapReached(commits, now = Date.now(), th = {}) {
   const t = { ...DEFAULTS, ...th };
@@ -208,6 +222,21 @@ async function collectionRuns(repo) {
   } catch { return null; } // unreadable: "미측정", never "정상"
 }
 
+async function afterMergeRuns(repo) {
+  try {
+    const r = await ghGetAsync(`repos/${repo}/actions/workflows/after-merge.yml/runs?branch=main&per_page=20`, { maxPages: 1 });
+    const runs = r.workflow_runs ?? [];
+    // only needed to clear a failure: which of the newer successes really ran the tests
+    const bad = runs.findIndex((x) => x.status === "completed" && ["failure", "timed_out"].includes(x.conclusion));
+    for (const x of runs.slice(0, Math.max(bad, 0))) {
+      if (x.conclusion !== "success") continue;
+      const jobs = await ghGetAsync(`repos/${repo}/actions/runs/${x.id}/jobs?per_page=30`, { maxPages: 1 });
+      x.ran_tests = (jobs.jobs ?? []).some((j) => j.name.startsWith("browser") && j.conclusion === "success");
+    }
+    return runs;
+  } catch { return null; } // unreadable (or not on main yet): "미측정", never "통과"
+}
+
 async function mainRuns(repo) {
   try {
     const r = await ghGetAsync(`repos/${repo}/actions/runs?branch=main&event=push&per_page=50`, { maxPages: 1 });
@@ -233,17 +262,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const approvals = wRuns ? pendingApprovals(wRuns, { now, th }) : [];
   const cRuns = await collectionRuns(repo);
   const coll = cRuns ? collectionStatus(cRuns, { now }) : null;
+  const aRuns = await afterMergeRuns(repo);
+  const red = aRuns ? afterMergeRed(aRuns) : null;
 
   if (cmd === "check") {
     const collBad = coll !== null && coll.state !== "ok";
-    if (args.includes("--json")) console.log(JSON.stringify({ ...d, deploy: chain, deployChecked: runs !== null, approvals, approvalsChecked: wRuns !== null, collection: coll }, null, 2));
-    else { const text = render(d, chain, approvals) + (runs === null ? "\n- 배포 실행 조회 불가: 배포 연결은 미측정" : "") + (wRuns === null ? "\n- 승인 대기 실행 조회 불가: 미측정" : "") + "\n" + (coll ? renderCollection(coll) : "- 웹 통계 수집 실행 조회 불가: 미측정"); console.log(text); if (process.env.GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + "\n"); }
+    if (args.includes("--json")) console.log(JSON.stringify({ ...d, deploy: chain, deployChecked: runs !== null, approvals, approvalsChecked: wRuns !== null, collection: coll, afterMergeRed: red, afterMergeChecked: aRuns !== null }, null, 2));
+    else { const text = render(d, chain, approvals) + (runs === null ? "\n- 배포 실행 조회 불가: 배포 연결은 미측정" : "") + (wRuns === null ? "\n- 승인 대기 실행 조회 불가: 미측정" : "") + "\n" + (coll ? renderCollection(coll) : "- 웹 통계 수집 실행 조회 불가: 미측정") + (aRuns === null ? "\n- 병합 후 전체 시험 조회 불가: 미측정" : red ? `\n- **병합 후 전체 시험 실패** ${String(red.sha).slice(0, 7)} → 원인 PR 되돌리기(harness/rules/merge-deploy.md §17) ${red.url ?? ""}` : ""); console.log(text); if (process.env.GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + "\n"); }
     for (const s of d.stalled) console.log(`::error::병합 정체 #${s.number} ${s.kind} ${s.minutes ?? "?"}분`);
     for (const c of chain) console.log(`::error::배포 이상 #${c.number} ${c.kind}`);
     const lateApprovals = approvals.filter((a) => a.late);
     for (const a of lateApprovals) console.log(`::error::OWNER 승인 대기 ${a.name} ${a.minutes}분 ${a.url ?? ""}`);
+    if (red) console.log(`::error::병합 후 전체 시험 실패 ${String(red.sha).slice(0, 7)} ${red.url ?? ""}`);
     if (collBad) console.log(`::error::웹 통계 수집 ${coll.state} ${coll.note}`);
-    process.exit(d.stalled.length || chain.length || collBad || lateApprovals.length ? 1 : 0);
+    process.exit(d.stalled.length || chain.length || collBad || lateApprovals.length || red ? 1 : 0);
   } else if (cmd === "recover") {
     const apply = args.includes("--apply");
     if (coll?.recoverable) {

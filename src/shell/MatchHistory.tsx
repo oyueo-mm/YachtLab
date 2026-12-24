@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerRecords } from "../match-result/account-refresh";
 import { session } from "../identity/account-client";
 import { localRecords } from "../identity/local";
-import { computeStats, type MatchRecord, type RecordMode } from "../identity/records";
+import { computeStats, shownOutcome, type MatchRecord, type RecordMode } from "../identity/records";
 import { mergeAccountRecords } from "../identity/account-records";
 import ReviewLauncher from "../review/ReviewLauncher";
 import { matchRecordReview } from "../review/record-review";
@@ -12,10 +12,12 @@ import { useScrollMemory } from "./scroll-memory";
 import { names } from "../engine";
 import { aiDisplayName, aiSeatName, legacyServerAiName } from "../ai-display";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 1000) / 10}%`);
 const num = (x: number | null, digits = 0) => (x === null ? "—" : x.toFixed(digits));
-const outcomeText = { win: tr("승"), loss: tr("패"), draw: tr("무") } as const;
+const outcomeText = live(() => ({ win: tr("승"), loss: tr("패"), draw: tr("무") } as const));
 
 /** Small trend line of the last scores (no chart library; drawn only with ≥ 2 games). */
 function Trend({ scores }: { scores: number[] }) {
@@ -165,13 +167,13 @@ export default function MatchHistory({ server }: { server: string | null }) {
               .sort((a, b) => b.endedAt - a.endedAt)
               .slice(0, 10)
               .map((r) => (
-                <li key={r.recordId} className={"result-" + r.outcome}>
-                  <strong>{outcomeText[r.outcome]}</strong>
+                <li key={r.recordId} className={"result-" + shownOutcome(r)}>
+                  <strong>{outcomeText[shownOutcome(r)]}</strong>
                   <span className="profile-recent-vs">
                     {r.mode === "ai" ? aiDisplayName(r.aiLevel ?? r.opponent.aiLevel) : r.opponent.kind === "ai" || r.opponent.name === legacyServerAiName ? aiSeatName(r.opponent.name) : r.opponent.name}
                     <small>
                       {r.mode === "online" ? tr("온라인") : "AI"} · {new Date(r.endedAt).toLocaleDateString(localeTag())}
-                      {r.verification === "server-verified" ? tr(" · 서버 확인") : tr(" · 기기 기록")}
+                      {r.verification !== "server-verified" && tr(" · 기기 기록")}
                       {endReasonText(r) ? " · " + endReasonText(r) : ""}
                     </small>
                   </span>

@@ -1,3 +1,4 @@
+import { conditionLayer, layerOptionsFor } from "./lightlayer";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Codec } from "./codec";
@@ -7,7 +8,7 @@ import { LimitError, Meter, QuotaExhaustedError, type Limits } from "./limits";
 import { borderOpaque, cutBackground } from "./bg";
 import { evaluateFrames, loopFrames, registerFrames } from "./frames";
 import { buildManifest, packSheet, type MapFiles, type Produced } from "./pack";
-import { alphaBounds, blankRgba, chromaKey, colorTransfer, coverCrop, crop, deriveMaps, dominantPalette, fitBox, hexToRgb, makeSeamless, MAP_SIDE, paste, unionTrim } from "./pixels";
+import { alphaBounds, blankRgba, chromaKey, colorTransfer, coverCrop, crop, deriveMaps, dominantPalette, fitBox, hexToRgb, MAP_SIDE, paste, unionTrim } from "./pixels";
 import { buildPrompt, keyOf, posePrompt, recommendDirections, refineHints, seedFor } from "./prompts";
 import { estimate } from "./providers";
 import { validatePack } from "./validate";
@@ -268,9 +269,9 @@ export class Runner {
           });
           if (shareOverlay) this.shared.set(spec.id, img);
           let o = await codec.resize(img, spec.size[0], spec.size[1]);
-          if (spec.tile) o = makeSeamless(o);
-          o = colorTransfer(o, c.image, refsOk ? 0.25 : 0.5);
-          evals.push(evaluateAsset("overlay", o, { direction: c.direction, tile: spec.tile, anchor: anchorPal }));
+          // a layer carries only light, shade or wisps (design review 12-22): the model's whole picture would bleach the board and show its own edges
+          o = conditionLayer(o, layerOptionsFor(spec));
+          evals.push(evaluateAsset("overlay", o, { direction: c.direction, tile: spec.tile }));
           items.push({ spec, file: await save(spec.id, o, "art"), w: o.w, h: o.h });
           thumbs.push(o);
         } else if (spec.kind === "actor") {

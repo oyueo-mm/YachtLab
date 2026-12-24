@@ -30,10 +30,12 @@ import { APPEAR_S, STAGE_MS } from "./draw/reveal3d/reveal-plan";
 import "./draw/draw-stage.css";
 import "./draw/draw-ux3.css";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /** `cost`: the draw cost shown when the player confirmed (PRICE-SNAP: quoted as is, never re-read at send time). */
 type Pending = { pool: DrawPool; requestId: string; cost?: number };
-const format = new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
+const format = live(() => (new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" })));
 const order = [0, 1, 2, 3, 4];
 /** GACHA-FUN-1 C: a 10-draw is ten ordinary single draws (same price, odds and refund), sent one after another. */
 const BATCH = 10;
@@ -470,6 +472,8 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
     if (list.length > 1) { setBatchReceipts(list); setPhase("idle"); }
     else { setReceipt(list[0]); setStep(tierShow(handTier(list[0].hand)).rank); setShowcase(true); setPhase("result"); }
   }, [craneReceipts]);
+  // the machine can break after the server answered and before its receipts reach the machine (the shortest charge is still running): they take the same way out
+  useEffect(() => { if (phase === "crane" && craneBroken && craneReceipts) craneFail(); }, [phase, craneBroken, craneReceipts, craneFail]);
   /** The hand lets go (or the player chose "throw for me"): the throw starts and the pending request is no longer needed. */
   const release = () => {
     if (phase !== "grab") return;
@@ -509,7 +513,7 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
       {craneStage ? <LoadBoundary onFail={craneFail}><Suspense fallback={<p role="status" className="econ-note"><BrandMark /> {tr("뽑기 기계를 불러오는 중…")}</p>}>
         <CraneShopStage receipts={phase === "crane" ? craneReceipts : null} low={renderer3d === "3d"} pixelCap={renderer3d === "3d" ? 1.25 : 2} reduced={stillMode()} handle={craneHandle}
           onClose={closeCrane} onFail={craneFail} equipFor={equipFor}
-          onAgain={craneTen ? craneAgainTen : craneAgainSingle} againNote={craneTen ? tr("{p0}코인 차감", { p0: batchCost.toLocaleString("ko-KR") }) : tr("{p0}코인 차감", { p0: unit.toLocaleString("ko-KR") })}
+          onAgain={craneTen ? craneAgainTen : craneAgainSingle} againNote={craneTen ? tr("{p0}코인 차감", { p0: batchCost.toLocaleString(localeTag()) }) : tr("{p0}코인 차감", { p0: unit.toLocaleString(localeTag()) })}
           againDisabled={!readyAgain || (craneTen ? !(legacyLeft === null && (snapshot?.wallet.coins ?? 0) >= batchCost) : !((legacyLeft === null || legacyLeft > 0) && (snapshot?.wallet.coins ?? 0) >= unit))} />
         {phase === "charge" && <span className="draw-charge-label crane-charge" role="status">{batchIds && busy ? t("draw.batch.mixing", { done: batchDone, total: BATCH }) : tr("뽑는 중…")}</span>}
       </Suspense></LoadBoundary> : batchReceipts ? <DrawBatch receipts={batchReceipts} still={stillMode()} canRepeat={canBatch} repeatLabel={t("draw.batch.again", { cost: batchCost })} onRepeat={() => { setBatchReceipts(null); setCount(BATCH); setConfirm10(true); }} onClose={closeBatch} /> : <section ref={stageRef} tabIndex={skippable ? 0 : -1}
@@ -555,8 +559,8 @@ export default function DrawPanel({ server, onWallet }: { server: string; onWall
         extra={<div className="draw-aux">{status && <DrawHistoryButton history={status.history} />}</div>} />
       <DrawOddsCard pool={pool} previousPool={shownOdds.previous ?? shownOdds.previousPool} now={status?.now} />
     </div>
-    <ConfirmDialog open={confirm10} title={tr("10회 뽑기를 진행할까요?")} message={t("draw.batch.confirm", { total: batchCost, pool: season?.name ?? tr("일반 뽑기"), cost: unit }) + tr(" 실행 후 {p0}코인이 남아요.", { p0: (quote.coins - batchCost).toLocaleString("ko-KR") })}
-      confirmLabel={tr("{p0}코인 사용", { p0: batchCost.toLocaleString("ko-KR") })} cancelLabel={tr("취소")} confirmDisabled={quote.blocked !== null && quote.blocked !== "busy"} onCancel={() => setConfirm10(false)}
+    <ConfirmDialog open={confirm10} title={tr("10회 뽑기를 진행할까요?")} message={t("draw.batch.confirm", { total: batchCost, pool: season?.name ?? tr("일반 뽑기"), cost: unit }) + tr(" 실행 후 {p0}코인이 남아요.", { p0: (quote.coins - batchCost).toLocaleString(localeTag()) })}
+      confirmLabel={tr("{p0}코인 사용", { p0: batchCost.toLocaleString(localeTag()) })} cancelLabel={tr("취소")} confirmDisabled={quote.blocked !== null && quote.blocked !== "busy"} onCancel={() => setConfirm10(false)}
       onConfirm={() => { setConfirm10(false); void drawBatch(null, unit); }} />
   </section>;
 }

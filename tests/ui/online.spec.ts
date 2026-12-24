@@ -15,7 +15,7 @@ import {
   type RunningOnlineServer,
 } from "../../server/online/server";
 import { startLocalWorker } from "../helpers/wrangler";
-import { scoreCategory, nick, quickSend, quickFirstEmote } from "./helpers";
+import { scoreCategory, openSettings, nick, quickSend, quickFirstEmote } from "./helpers";
 
 /**
  * Online play with two separate browser contexts (= two devices with their own storage), against both
@@ -155,6 +155,43 @@ for (const kind of ["node", "workers"] as const) {
     () => {
       test.beforeEach(({}, testInfo) => {
         if (testInfo.project.name !== "mobile") active = backends[kind]!;
+      });
+
+      // LANG-LIVE-1: the language switches without a reload, so the socket, the turn, the dice and the score are untouched.
+      test("온라인 경기 중 언어를 바꿔도 연결·차례·주사위·점수가 유지된다", async ({ browser }, testInfo) => {
+        test.skip(testInfo.project.name === "mobile", "두 기기(데스크톱+모바일)를 한 테스트에서 직접 만든다");
+        test.setTimeout(120_000);
+        const { a, b } = await createAndJoin(browser);
+        await a.getByRole("button", { name: "게임 시작" }).click();
+        await expect(a.locator(".turn-indicator")).toContainText("나의 차례");
+        await a.locator(".roll-button").click();
+        await expect(a.locator(".board-top b")).toHaveText("1");
+        await a.locator(".die-button").nth(1).click();
+        await expect(b.locator(".die-button").nth(1)).toHaveAttribute("aria-pressed", "true");
+        const dice = (p: Page) => p.locator(".die-button").evaluateAll((els) => els.map((e) => ({ key: e.getAttribute("data-key"), pressed: e.getAttribute("aria-pressed"), value: (e.getAttribute("aria-label") ?? "").replace(/[^\d,]/g, "") })));
+        const before = await dice(a);
+        let newSockets = 0; // a reload or a re-created screen would open a new connection
+        a.on("websocket", () => newSockets++);
+        await a.evaluate(() => { (window as unknown as { __board: Element | null }).__board = document.querySelector(".game-board"); });
+
+        await openSettings(a, "언어");
+        await a.getByRole("radio", { name: "English", exact: true }).click();
+        await expect(a.locator("html")).toHaveAttribute("lang", "en");
+        await a.keyboard.press("Escape");
+
+        expect(await dice(a)).toEqual(before); // dice, held dice, rolls left
+        await expect(a.locator(".board-top b")).toHaveText("1");
+        expect(await a.evaluate(() => (window as unknown as { __board: Element | null }).__board === document.querySelector(".game-board"))).toBe(true);
+        expect(newSockets).toBe(0);
+        await expect(a.locator(".turn-indicator")).toContainText("Your turn"); // the connection and the turn are alive, now in English
+        await expect(b.locator(".roll-button")).toBeDisabled();
+        // The same connection keeps playing: a re-roll reaches the opponent, the held die stays.
+        await a.locator(".roll-button").click();
+        await expect(a.locator(".board-top b")).toHaveText("2");
+        await expect(b.locator(".board-top b")).toHaveText("2");
+        await expect(b.locator(".die-button").nth(1)).toHaveAttribute("aria-pressed", "true");
+        // The opponent's own language is not touched.
+        expect(await b.locator("html").getAttribute("lang")).toBe("ko");
       });
 
       test("두 브라우저가 초대 코드로 입장해 실시간으로 12라운드를 완주한다(고정·재굴림·점수·종료)", async ({
@@ -468,6 +505,14 @@ for (const kind of ["node", "workers"] as const) {
         await expect(
           a.getByText("연결이 끊어졌어요. 다시 연결하는 중이에요"),
         ).toBeVisible({ timeout: 15000 });
+        // On a wide screen the notice sits in the header, off the dice and off every button.
+        expect(await a.locator(".board-banner").evaluate((banner) => {
+          const n = banner.getBoundingClientRect();
+          return [...document.querySelectorAll("button, a")].filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.width > 0 && Math.min(r.right, n.right) - Math.max(r.left, n.left) > 1 && Math.min(r.bottom, n.bottom) - Math.max(r.top, n.top) > 1;
+          }).map((e) => e.getAttribute("aria-label") ?? e.textContent);
+        })).toEqual([]);
         await restarted;
         await expect(b.locator(".roll-button")).toBeEnabled({ timeout: 20000 });
         await b.locator(".roll-button").click();

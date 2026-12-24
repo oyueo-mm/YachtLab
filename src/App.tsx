@@ -30,9 +30,11 @@ import { findResume, type ResumeKind } from "./online/resume";
 import { setRouteSource, trackScreen } from "./analytics/screen-stats";
 import { currentRoute, researchToolsEnabled, routes, type Route } from "./routes";
 import { exchangeTicket, pendingTicket } from "./lab/lab-gate";
+import { FRAME_BLOCKED_TEXT, frameAllows } from "./lab/lab-frame";
 import LabGuard from "./lab/LabGuard";
 import { useProfileEconomy } from "./shell/profile-economy";
-import { LabNav, SettingsDialog, TopBar } from "./shell/Chrome";
+import { LabNav, TopBar } from "./shell/Chrome";
+import { SettingsDialog } from "./shell/SettingsDialog";
 import { OPEN_SETTINGS_EVENT } from "./shell/settings-open";
 import InstallBanner from "./shell/InstallBanner";
 import InAppNotice from "./shell/InAppNotice";
@@ -45,13 +47,13 @@ import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { installAudioUnlock } from "./sound";
 import { installBgm, type BgmScene } from "./audio/bgm";
 import { useBgmScene } from "./audio/useBgm";
-import { ToastHost } from "./ui/kit";
+import { ToastHost, toast } from "./ui/kit";
 import { installShortcuts, ShortcutHelpHost } from "./ui/shortcuts";
 import { useUpdateAvailable } from "./version";
 import { LEGAL_VISIBLE, POLICY_ROUTES, type PolicyRoute } from "./legal/release";
 import { UpdateNotice } from "./shell/UpdateNotice";
 import { preloadScreensWhenIdle } from "./screen-preload";
-import { ScreenBoundary, ScreenFailure, loadScreen, loadWithRetry, reloadOnceWhenOnline } from "./screen-recovery";
+import { ScreenBoundary, ScreenFailure, holdReload, loadScreen, loadWithRetry, reloadOnceWhenOnline } from "./screen-recovery";
 import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
 import { rule13Enabled, teamModeEnabled } from "./rules/team-flag";
@@ -121,6 +123,7 @@ const LicensesPage = lazy(() => import("./legal/LicensesPage"));
 // Draft policy texts: a production build without LEGAL_RELEASED does not contain this chunk at all.
 const LegalPage = LEGAL_VISIBLE ? lazy(() => import("./legal/LegalPage")) : null;
 const isPolicy = (page: Route): page is PolicyRoute => (POLICY_ROUTES as readonly string[]).includes(page);
+/** DESIGN-REVIEW-1: profile and records of candidate C, only on a comparison page of the admin lab. */
 const LabScreen = lazy(() => import("./lab/LabScreen"));
 const ItemsPage = lazy(() => import("./shell/EconomyPages").then((module) => ({ default: module.ItemsPage })));
 // D-451: the admin console is NOT part of this site (shared github.io origin); it lives on the Worker's own /admin/.
@@ -296,6 +299,7 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const inProgress = useRef(false);
+  const [, redraw] = useState(0);
   const [leaveTo, setLeaveTo] = useState<Route | null>(null);
   // Browser history: every in-app move pushes an entry tagged with an index, so back/forward can be
   // told apart and undone exactly (no duplicate entries) when the player cancels leaving a game.
@@ -310,8 +314,15 @@ export default function App() {
   const pendingHistory = useRef<{ idx: number; undo: () => void } | null>(null);
   const historyKey = () => location.href + ":" + history.state?.idx;
   const handledHistory = useRef("");
+  const frameLab = useRef<Route>(routes[pageRef.current].tier === "lab" ? pageRef.current : "lab");
   /** Switch screens without touching the URL (the URL already says where we are). */
   const enter = (p: Route) => {
+    // LAB-INTEGRATED-1: inside the admin console only the labs and offline practice open; anything else goes back to the lab.
+    if (!frameAllows(p)) {
+      p = frameLab.current;
+      history.replaceState(history.state, "", location.pathname + location.search + "#" + p);
+      toast(FRAME_BLOCKED_TEXT, 2400);
+    } else if (routes[p].tier === "lab") frameLab.current = p;
     if (p === "online" || p === "online-room") setOnlineCode(roomFromUrl());
     else if (new URLSearchParams(location.search).has("room")) setRoomInUrl(null);
     if (suspendedRef.current?.route === p) {
@@ -599,8 +610,13 @@ export default function App() {
   const updateAvailable = useUpdateAvailable(page);
   // NEXT-1 1-H: a floating notice, held back while a game runs or a quick match waits (a reload drops it).
   const matchBusy = match.state.phase !== "idle" && match.state.phase !== "error" && match.state.phase !== "elsewhere";
-  const updateNoticeVisible = updateAvailable && !matchBusy && !(page === "online-room" && inProgress.current) && (page === "online" || page === "online-room" || page === "spectate" || page === "home");
+  // A game set aside for a quick match lives only in this page's memory, so a reload anywhere would throw it away.
+  const gameHeld = inProgress.current || !!suspended?.inProgress;
+  useEffect(() => holdReload(gameHeld), [gameHeld]);
+  const updateNoticeVisible = updateAvailable && !matchBusy && !gameHeld && (page === "online" || page === "online-room" || page === "spectate" || page === "home");
   const progress = (value: boolean) => {
+    // A game that starts or ends redraws the shell, so the new-version notice leaves (or returns) at once.
+    if (inProgress.current !== value) redraw((n) => n + 1);
     inProgress.current = value;
   };
   return (

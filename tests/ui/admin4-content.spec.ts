@@ -32,6 +32,8 @@ async function mock(page: Page, writes: boolean, posts: { path: string; body: un
       return json(200, { ok: true });
     }
     if (p === "/api/admin/overview") return json(200, { activity: { timezone: "UTC", since: "2026-11-28", indexedMembers: 3, days: [{ day: "2026-11-28", dau: 2, wau: 2, mau: 2, signups: 1, deleted: 0, returns: {} }] }, live: { waiting: 0, playing: { random: 0, friend: 0, ai: 0 } }, usage: { roomsToday: 4, dailyRoomLimit: 300 }, flags: { adminWrites: writes, feedback: true }, concurrentVisitors: null });
+    if (p === "/api/admin/stats") return json(200, { days: 30, economy: { issued: { coins: 0, gems: 0 }, spent: null, spentSince: null, daily: [] } });
+    if (p === "/api/admin/stats/play") return json(200, { status: "off", trust: "client-reported" });
     if (p === "/api/admin/audit") return json(200, { entries: [], next: null });
     if (p === "/api/me") return json(200, { profile: { userId: "u_AAAAAAAAAAAAAAAAAAAAAA", provider: "google", nickname: "운영자", createdAt: Date.UTC(2026, 10, 1) } });
     if (p === "/api/admin/actions") return json(200, { actions: [] });
@@ -128,7 +130,7 @@ test("신고·제재와 이의제기: 상세 서랍, 무기한 표시, 최종 �
   await expect(page.getByText("3일 남음")).toBeVisible();
 
   await adminNav(page, "이의제기");
-  await page.getByRole("row", { name: /반복 욕설|이용 정지/ }).first().click();
+  await page.locator("#feed-appeals").getByRole("row", { name: /반복 욕설|이용 정지/ }).first().click(); // 같은 묶음의 신고·제재 화면도 이어져 있어요
   const ap = page.getByRole("dialog", { name: "이의제기 검토" });
   await expect(ap.getByRole("button", { name: "인용(제재 해제)" })).toBeDisabled(); // answer required first
   await ap.getByLabel(/답변/).fill("확인 결과 오인 신고였어요.");

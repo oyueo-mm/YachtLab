@@ -27,6 +27,8 @@ async function mock(page: Page, auditCalls: string[]) {
     if (p === "/api/admin/passkey/login-options") return json(200, { enrolled: false, enrollOpen: false });
     if (p === "/api/admin/session") return json(200, { token: ADMIN, role: "owner", permissions: ["stats.read", "audit.read"], writes: false, selfApprove: false, freshMs: 600000 });
     if (p === "/api/admin/overview") return json(200, { activity: { timezone: "KST", since: null, indexedMembers: 0, days: [] }, live: null, usage: null });
+    if (p === "/api/admin/stats") return json(200, { days: 30, economy: { issued: { coins: 0, gems: 0 }, spent: null, spentSince: null, daily: [] } });
+    if (p === "/api/admin/stats/play") return json(200, { status: "off", trust: "client-reported" });
     if (p === "/api/admin/system") return json(200, {
       worker: { ok: true, at: NOW },
       flags: { signIn: true, economy: true, diceDraw: false, adminWrites: true, approval: "single-operator", feedback: true, attachments: false, friendResidueCleanup: "dry-run" },
@@ -42,6 +44,9 @@ async function mock(page: Page, auditCalls: string[]) {
       return json(200, { entries: [entry(1, "session.create", "ok"), entry(2, "denied", "forbidden", { need: "approve" }, "/api/admin/actions"), entry(3, "code.create", "failed", { note: "=HYPERLINK(\"http://x\")" }, "=1+1")], next: 3 });
     }
     if (["/api/admin/actions", "/api/admin/reports", "/api/admin/appeals", "/api/admin/suggestions"].includes(p)) return json(200, { actions: [], reports: [], appeals: [], items: [] });
+    // The continuous scroll preloads neighbouring screens whose reads are not mocked here. The server's "없는 주소입니다."
+    // 404 is also how a lost admin session is answered (admin-client.ts), so it would sign this page out mid-test.
+    if (p.startsWith("/api/admin/")) return json(503, { error: { code: "NOT_MOCKED", message: "시험 목에 없는 응답입니다." } });
     return json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
   });
 }

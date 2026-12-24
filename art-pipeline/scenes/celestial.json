@@ -1,0 +1,36 @@
+{
+  "format": "yachtlab-scene-prompts/1",
+  "_comment": "CELESTIAL-INFERNAL-7 (D-1690). Wide scene pictures for the heaven and hell boards, made with FLUX.2 klein 4B (free quota, Apache-2.0 model licence). Read by scripts/art/scene-gen.ts. Light comes from the upper left, shadows fall to the lower right (shared with the creature thread).",
+  "size": [
+    1536,
+    768
+  ],
+  "heaven": {
+    "A": {
+      "name": "천상의 문",
+      "prompt": "The gate of heaven. A colossal ring-shaped gate of golden light stands at the top of a monumental white marble staircase that climbs through a sea of clouds; two enormous sculpted marble angel wings open on both sides of the gate; perfectly symmetrical composition, the gate exactly in the centre of the picture; god rays fan out from the gate; distant slender white spires and floating islands fade into warm haze; sacred, majestic, awe-inspiring, deep sense of space. Cinematic fantasy matte painting for a premium game, painterly with rich detail, soft atmospheric perspective, volumetric light, cohesive single illustration, no outlines, not cartoon, not flat vector art. The bottom third of the image is a calm, clean, nearly empty polished stone terrace seen in one-point perspective, with no objects on it, so game dice can lie there and stay readable."
+    },
+    "B": {
+      "name": "구름 위 대성당",
+      "prompt": "A colossal open-air cathedral of white marble above the clouds: two rows of immense fluted columns recede in deep one-point perspective toward a blazing golden light at the far end, clouds drift between the columns, shafts of sunlight pour down through the vaults, tiny flying birds, perfectly symmetrical, sacred and majestic. Cinematic fantasy matte painting for a premium game, painterly with rich detail, soft atmospheric perspective, volumetric light, cohesive single illustration, no outlines, not cartoon, not flat vector art. The bottom third of the image is a calm, clean, nearly empty polished stone terrace seen in one-point perspective, with no objects on it, so game dice can lie there and stay readable."
+    },
+    "C": {
+      "name": "하늘 계단과 후광",
+      "prompt": "A monumental stairway of white and gold marble rises through a vast sea of clouds toward a gigantic radiant halo of light in the sky, framed by two towering marble statues of angels with folded wings, floating islands with small temples far away, golden hour, perfectly symmetrical, solemn and majestic, deep layered space. Cinematic fantasy matte painting for a premium game, painterly with rich detail, soft atmospheric perspective, volumetric light, cohesive single illustration, no outlines, not cartoon, not flat vector art. The bottom third of the image is a calm, clean, nearly empty polished stone terrace seen in one-point perspective, with no objects on it, so game dice can lie there and stay readable."
+    }
+  },
+  "hell": {
+    "A": {
+      "name": "블러드문 성채",
+      "prompt": "A vast gothic fortress of black stone with tall pointed towers stands on an obsidian cliff above a river of glowing lava, in front of an enormous dark blood-red eclipse; heavy iron chains hang across the sky; red embers rise through smoke; symmetrical central composition; oppressive, grand, ominous, deep atmospheric depth. Dark fantasy cinematic matte painting for a premium game, painterly and richly detailed, heavy atmosphere, volumetric smoke and ember light, grand and ominous, cohesive single illustration, no outlines, not cartoon, not flat vector art, not bright. The bottom third of the image is a calm dark obsidian basalt floor seen in one-point perspective with only faint red cracks, nothing on it, so game dice can lie there and stay readable."
+    },
+    "B": {
+      "name": "뼈의 성문",
+      "prompt": "A colossal gate carved from black rock and giant bones, shaped like the open maw of an immense horned beast, glowing with deep orange fire inside; a river of lava pours from it toward the viewer; towering jagged cliffs and bone ribs arch on both sides; a huge blood-red moon behind; smoke and falling embers; symmetrical central composition; dark, grand, terrifying, realistic painterly detail. Dark fantasy cinematic matte painting for a premium game, painterly and richly detailed, heavy atmosphere, volumetric smoke and ember light, grand and ominous, cohesive single illustration, no outlines, not cartoon, not flat vector art, not bright. The bottom third of the image is a calm dark obsidian basalt floor seen in one-point perspective with only faint red cracks, nothing on it, so game dice can lie there and stay readable."
+    },
+    "C": {
+      "name": "용암 바다의 흑요석 도시",
+      "prompt": "An infernal citadel of obsidian spires and bridges rising from a sea of lava under a black sky with a huge dim crimson sun, enormous chains spanning the spires, lava falls pouring from cliffs, ash clouds lit from below by orange fire, symmetrical central composition, ominous grandeur, deep layers of atmospheric haze. Dark fantasy cinematic matte painting for a premium game, painterly and richly detailed, heavy atmosphere, volumetric smoke and ember light, grand and ominous, cohesive single illustration, no outlines, not cartoon, not flat vector art, not bright. The bottom third of the image is a calm dark obsidian basalt floor seen in one-point perspective with only faint red cracks, nothing on it, so game dice can lie there and stay readable."
+    }
+  }
+}

@@ -15,6 +15,7 @@ import { deleteAccount, importRecords, me, serverRecords, session, setNickname a
 import { saveName } from "../online/client";
 import { useNickname } from "../identity/display-name";
 import { ProfileAvatar } from "../play/Looks";
+import { NameLook, TitleLook } from "../play/next-looks";
 import type { Snapshot } from "../identity/economy-client";
 import { ConfirmDialog, type PendingAction } from "../ui/ConfirmDialog";
 import { GUEST_LOOK, itemById } from "../economy/live/catalog";
@@ -110,9 +111,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
   const { pins, toggle: togglePin, synced: pinsSynced, error: pinsError } = usePinnedAchievements(earned, undefined, remotePins);
   const titleItem = snapshot ? itemById(snapshot.look.title) : null;
   const titleText = titleItem && titleItem.acquisition !== "default" ? titleItem.look.text ?? titleItem.name : "";
-  const titleCss = titleItem?.look.css ?? "";
   const nameFxItem = snapshot ? itemById(snapshot.look.nameFx) : null;
-  const nameFx = nameFxItem?.look.css ? `${nameFxItem.look.css} fx-lv${snapshot?.look.nameFxLv ?? 1}` : "";
 
   const saveNick = async () => {
     const v = validateNickname(draft);
@@ -171,7 +170,7 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
             </form>
           ) : (
             <h1 id="profile-title">
-              <span className="profile-name">{nameFx ? <span className={"player-name " + nameFx} data-text={shownName}>{shownName}</span> : shownName}</span>
+              <span className="profile-name">{nameFxItem?.look.css ? <NameLook name={shownName} css={nameFxItem.look.css} level={snapshot?.look.nameFxLv ?? 1} /> : shownName}</span>
               <button
                 type="button"
                 className="icon-button"
@@ -185,9 +184,8 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
               </button>
             </h1>
           )}
-          {titleText && <p className={"profile-title-line player-title" + (titleCss ? " " + titleCss : "")}>{titleText}</p>}
+          {titleText && <p className="profile-title-line"><TitleLook item={titleItem!} /></p>}
           <p className="profile-meta">
-            <span className="profile-nick-note">{signedIn ? tr("계정 닉네임 · 모든 대전에 쓰여요") : tr("이 기기 닉네임 · 모든 대전에 쓰여요")}</span>
             {Number.isFinite(firstPlay) && <span>{signedIn ? tr("가입") : tr("처음 플레이")} {date(firstPlay)}</span>}
           </p>
           {!accountSettings && <PinnedAchievements pins={pins} compact />}

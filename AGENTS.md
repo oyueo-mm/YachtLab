@@ -18,15 +18,23 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 
 ## 2. 시작 전에 읽을 것
 
-0. **`node scripts/harness/start.mjs`**(또는 harness-start skill) — 영구 원칙·진행 작업·열린 사건. 시작·재개·압축 직후 한 번(§16)
-1. [CONTEXT.md](CONTEXT.md) — 진입점과 문서 지도
-2. [STATUS](docs/context/STATUS.md) — 현재 운영 상태·진행 중 작업·차단 항목
-3. [POLICIES](docs/context/POLICIES.md) — 현행 정책 색인(원문은 DECISIONS)
-4. [LESSONS](docs/context/LESSONS.md) — 반복 실패와 재발 방지
-5. 이어받는 작업이면 `node scripts/context/task-state.mjs remote`로 [작업 상태 기록](docs/context/tasks/README.md) 확인
-6. 작업 분야의 주제 문서([맥락 허브](docs/context/README.md)의 색인)
+0. **`node scripts/harness/start.mjs --compact`**(또는 harness-start skill) — 진행 작업·열린 사건. 시작·재개·압축 직후 한 번(§16). 원칙 전문은 §16에 있어 다시 출력하지 않는다
+1. 제품 작업이면 [STATUS](docs/context/STATUS.md)(현재 운영 상태·진행 중 작업·차단 항목)
+2. 이어받는 작업이면 `node scripts/context/task-state.mjs remote`로 [작업 상태 기록](docs/context/tasks/README.md) 확인
+3. 아래 표에서 **내 작업에 해당하는 것만** 작업 전에 읽는다. 해당하면 건너뛰지 않는다
 
-문서와 실제가 다르면 **최신 main 코드, 성공한 CI·실험 결과, API로 확인한 운영 상태**가 우선한다. 불일치는 STATUS나 해당 문서에 고쳐 적는다. 대화의 추측을 검증된 사실처럼 적지 않는다.
+| 작업 | 먼저 읽을 것 |
+|---|---|
+| 정책·경제·보안·보상 판단, 결정 번호 예약 | [POLICIES](docs/context/POLICIES.md)에서 해당 주제(번호 예약 §3) |
+| 버그 수정·배포·시험·온라인 | [LESSONS](docs/context/LESSONS.md)에서 해당 분야 |
+| PR·병합·배포·승인 요청·병합 대기열 | [harness/rules/merge-deploy.md](harness/rules/merge-deploy.md) (§8·§9) |
+| CI·시험 구성·`scripts/ci/**` | [harness/rules/ci.md](harness/rules/ci.md) (§14) |
+| 화면·레이아웃·그래픽·문구 | [harness/rules/ui.md](harness/rules/ui.md) (§10·§12) |
+| 주사위 AI·모델 연구 | [harness/rules/ai-research.md](harness/rules/ai-research.md) (§6) |
+| 정책·권한·Hook, 권한 확대·OWNER 요청, '불가능' 판단, 마케팅·게시 | [harness/rules/harness-ops.md](harness/rules/harness-ops.md) (§16) |
+| 그 밖의 분야 | [CONTEXT.md](CONTEXT.md) → [맥락 허브](docs/context/README.md) 색인에서 해당 주제 문서 |
+
+문서와 실제가 다르면 **최신 main 코드, 성공한 CI·실험 결과, API로 확인한 운영 상태**가 우선한다. 불일치는 STATUS나 해당 문서에 고쳐 적는다. 대화의 추측을 검증된 사실처럼 적지 않는다. 긴 문서는 전체를 읽지 않고 필요한 구간을 찾아 읽는다(§11).
 
 ## 3. 자율 실행과 승인
 
@@ -68,11 +76,7 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 
 ## 6. AI 연구 규칙 (연구 재개 시)
 
-- 게임은 12칸 Nintendo-style Yacht Dice. 미국식 13칸 Yahtzee 수치와 섞지 않는다.
-- 단독 기대점수와 1:1 승리점수율은 다른 목표다. DP Expert는 기대점수 기준선, Win DP 계열은 승률 목적이다.
-- 기존 모델·가중치·DP 테이블을 보존하고 새 후보는 별도 이름으로 추가한다. RNG/seed를 읽어 미래 눈을 예측하는 것은 금지(D-004).
-- 성능 보고: 상대, 모델 커밋, 평가 시드, 승리점수율(무승부 0.5), 선후공, 신뢰구간, 평균 점수, 실행 비용. 개발·선택에 쓴 시드를 최종 홀드아웃이라 부르지 않는다.
-- AI 연구는 잠정 종료 상태다(D-V7-6, "매우 어려움" = v4-D).
+AI 연구는 잠정 종료 상태다(D-V7-6). RNG/seed를 읽어 미래 눈을 예측하는 것은 금지(D-004). 연구를 다루면 [harness/rules/ai-research.md](harness/rules/ai-research.md)를 먼저 읽는다.
 
 ## 7. AI 자원 관리 (DEVOPS-4, 영구)
 
@@ -86,39 +90,22 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 
 ## 8. 개발 생산성·지속적 배포 (DEVOPS-5, 영구)
 
-사용량 초기화·압축·새 스레드·재개·총괄 교체 뒤에도 §7과 함께 적용한다. 상세는 [DEVELOPMENT-DELIVERY-POLICY](docs/operations/DEVELOPMENT-DELIVERY-POLICY.md).
+PR·병합·배포·승인 요청을 다루기 전에 [harness/rules/merge-deploy.md](harness/rules/merge-deploy.md)를 **반드시** 읽는다. 상세 정책은 [DEVELOPMENT-DELIVERY-POLICY](docs/operations/DEVELOPMENT-DELIVERY-POLICY.md). 언제나 적용:
 
-- 병렬 개발 → 위험도에 맞는 검증 → **검증 완료 즉시 병합**(다른 작업·통합 PR을 기다리지 않음) → 가능한 한 자동 배포 → 기술적 실서비스 검증(§13). 제품 작업의 완료는 운영 반영·기술 검증까지다. 배포 성공과 운영 검증 성공은 따로 기록한다.
-- 위험도는 변경 내용으로 정한다(`scripts/ci/pr-risk.mjs`): low는 CI만, medium·high는 대상 커밋에 대한 독립 검증 기록(PR 댓글 `YACHTLAB-VERIFY sha=… risk=… result=pass blockers=0`)이 필요하다. 병합 적격은 `node scripts/ci/merge-readiness.mjs <PR>`, 자동 병합은 `merge-watch.mjs enable <PR>`(merge 방식, `merge-guard.yml`이 조건이 깨지면 끈다). 확인할 수 없으면 병합하지 않는다.
-- 통합 PR은 기본이 아니다. 직접 의존·실질 충돌·호환성·데이터 무결성·수동 Worker 승인 묶음이 실익일 때만 쓰고 사유를 `delivery.integration.reason`에 남긴다.
-- 긴급 버그(진행 불가·주사위 소실·온라인·점수·재접속·버튼 조작 불가·로그인·재화 오류·보안·어뷰징)는 다른 작업을 기다리지 않는다. 일반 UI는 합리적 초기안을 빨리 배포하고 피드백으로 개선한다.
-- 병합·배포 대기에는 구체적 차단 사유(코드)를 `delivery.merge.blocked_by`·`delivery.deploy.blocked_by`에 적고, 풀리면 즉시 다음 단계로 간다.
-- 시작·재개 때 `node scripts/context/task-state.mjs resume <ID>`로 우선순위·위험도·모델(§7)·검증 범위·병합 조건·배포 경로·차단·체크포인트·다음 단계를 복원한다.
-- 지표는 스크립트로 잰다(`delivery-metrics.mjs`, `delivery-report.yml`). 잴 수 없는 항목은 미측정이다. PR·커밋 수는 생산성 지표가 아니다.
-- **상태 동기화(D-678):** 병합·배포·승인 상태가 바뀌면 관련 작업 기록(`status`·`approvals`)과 스레드를 같은 날 갱신한다. 대기는 `wait.kind`(외부 회신·CI·의존 작업·OWNER 조작)로 구분하고, 이미 승인·완료된 것은 다시 요청하지 않으며, OWNER에게는 OWNER 조작 대기만 총괄이 취합해 한 번에 보고한다(`task-state.mjs waiting`·`reconcile`).
+- 위험도는 변경 내용으로 정한다(`scripts/ci/pr-risk.mjs`): low는 CI만, medium·high는 대상 커밋의 독립 검증 기록(PR 댓글 `YACHTLAB-VERIFY sha=… risk=… result=pass blockers=0`)이 필요하다. 확인할 수 없으면 병합하지 않는다.
+- **화면 전용 PR**(그래픽·화면·문구, D-1900)은 짧은 검사 뒤 바로 병합하고 전체 시험은 병합 뒤에 돌려 실패하면 되돌린다. 코인·로그인·관리자·개인정보·서버 변경은 위 규칙 그대로. 판정·절차는 merge-deploy.md §17.
+- **검증 완료 즉시 병합**(통합 PR은 예외). 제품 작업의 완료는 운영 반영·기술 검증까지다(§13).
 - 필수 CI·독립 검증·브랜치 보호·수동 Worker 승인·비상 정지·잠금·롤백·Workers Free 한도는 우회하지 않는다. 자동화되지 않은 것을 자동화된 것처럼 보고하지 않는다.
+- 수동 Worker 릴리스가 필요한 PR이 `src/`·`public/`도 바꾸면 PR 설명에 `Release-order: gated|server-compatible`을 적는다(D-1349).
+- 병합·배포·승인 상태가 바뀌면 작업 기록을 같은 날 갱신한다(D-678). 시작·재개는 `node scripts/context/task-state.mjs resume <ID>`.
 
 ## 9. 처리량·병렬 파이프라인 (DEVOPS-6, 영구)
 
-§7·§8과 함께 적용한다(초기화·압축·새 스레드·재개·총괄 교체 뒤에도). 상세·근거는 [DEVOPS-6-THROUGHPUT](docs/operations/DEVOPS-6-THROUGHPUT.md), 결정 D-830~D-835.
-
-- 병목은 에이전트 수가 아니라 strict main의 **직렬 병합 단계**(시간당 약 5건)다. 병합 전담은 `node scripts/ci/merge-watch.mjs plan`으로 큐를 보고 `drain --apply --loop 180`(background)으로 **현재 PR 1개만** 갱신·병합한다. 나머지 PR은 갱신하지 않는다(갱신하면 CI가 헛돈다). 수동 Worker 승인 PR은 맨 뒤.
-- 문서·작업 기록만 바꾸는 PR을 건건이 열지 않는다. 같은 스레드의 제품 PR에 문서 커밋으로 넣거나 종료 때 한 PR로 낸다. 제품 코드 PR은 문서 PR을 기다리지 않는다.
-- 동시 구현 스레드는 8개 내외가 기본. `plan`의 큐가 ≤3건·예상 ≤45분일 때만 늘리고(10~12개는 PR을 적게 만드는 연구·감사·독립 모듈), 큐 >6건이거나 검증 필요 ≥4건이면 6개로 줄인다. 사용량 70% 이상은 확장하지 않는다. 에이전트 수 증가는 성과가 아니다.
-- 구현 스레드는 PR 뒤 유휴하지 않고 파일이 겹치지 않는 다음 작업을 한다. 독립 검증은 Ready(전체 CI 시작)와 동시에 시작한다. 시작 때 변경 파일·선행 작업을 정해 같은 파일을 3개 이상 PR이 바꾸지 않게 한다.
-- UI/UX 작업은 구현 전에 변경 목표·완료 조건·조작 흐름·상태별 화면·모바일 뷰포트·성능 예산을 적고, 검증은 완료 조건을 실제 화면으로 대조한다.
-- 지표는 `delivery-metrics.mjs`로 잰다. 측정하지 못한 값과 추정은 그렇게 표시한다. strict 해제·새 토큰·유료 Runner·보호 완화는 OWNER 승인 없이 하지 않는다.
+병합은 직렬이며 병합 전담이 [harness/rules/merge-deploy.md](harness/rules/merge-deploy.md) §9대로 한다. 문서·작업 기록만 바꾸는 PR을 건건이 열지 않는다. 구현 스레드는 시작 때 변경 파일·선행 작업을 정해 겹침을 피한다. strict 해제·새 토큰·유료 Runner·보호 완화는 OWNER 승인 없이 하지 않는다.
 
 ## 10. UI 품질 영구 원칙 (D-851, OWNER 12-02)
 
-화면을 바꾸는 모든 작업에 적용한다(초기화·압축·새 스레드·재개·총괄 교체 뒤에도).
-
-- 화면 품질은 **기능 + 시각 품질**이다. 최소 크기·클릭 가능 여부만 통과하고 비율·여백·균형이 나쁘면 완료가 아니다.
-- 공간을 효율적으로 쓴다. 핵심 영역(예: 주사위 트레이)의 몫을 쓰고, 빈 공간이 남으면 그 영역에 돌려준다. 보드 높이만 키우는 것은 해결이 아니다.
-- 작은 화면(320×568~375×667)과 가로 모드를 항상 함께 본다. 회전 뒤 canvas·레이아웃이 다시 계산되는지 확인한다.
-- 여러 변경이 같은 공간을 쓰면(보드 열의 퀵바·트레이·굴리기 영역 등) **통합 뒤에 다시 잰다.** 개별 PR 통과가 합쳐진 화면의 통과가 아니다. 공유 공간을 바꾸는 PR은 통합 배치 시험(트레이 몫·빈 공간·턴 전환 이동·회전)을 함께 갱신한다. 계약: 보드 열에 부품을 더하면 `--pt-board-extra`에 그 높이를 지정한다(D-811).
-- **에뮬레이션과 실기기를 따로 보고한다.** 에뮬레이션 수치를 실기기 확인으로 쓰지 않는다.
-- 사용자가 보고한 화면 회귀는 재현 뒤 **자동 시험으로 고정**한다(`tests/ui/online-tray-phone.spec.ts` 등).
+화면·그래픽을 만들거나 바꾸기 전에 [harness/rules/ui.md](harness/rules/ui.md)를 **반드시** 읽는다. 언제나 적용: 화면 품질은 기능 + 시각 품질이다. 에뮬레이션과 실기기를 따로 보고한다. 그래픽 작업은 `artwork-craft` skill을 먼저 읽고, 구현·시험 통과만으로 완료로 적지 않으며, OWNER 채택 전에는 운영 그래픽을 바꾸지 않는다.
 
 ## 11. 토큰 효율 (TOKEN-EFFICIENCY-1, D-920, 영구)
 
@@ -131,13 +118,7 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 
 ## 12. 사용자 화면 문구 (COPY-STYLE-1, D-770, 영구)
 
-신규 기능과 다국어 현지화에도 같은 기준을 쓴다. 상세는 [D-770](docs/context/decisions/D-770.md).
-
-- UI로 이해되는 정보는 글로 반복하지 않는다. 간결하고 자연스러운 한국어를 쓴다.
-- 과도한 안심 문구("현금 결제는 없어요"), 당연한 설명, 부정형 설명, 개발자 관점 설명(서버·해시 등)을 일반 화면에 두지 않는다. 긴 설명은 도움말·툴팁·상세 화면으로 보낸다.
-- 법적 필수 고지, 확률, 구매 조건, 오류·보안 경고, 분석 해석에 필요한 정확도 정보는 지우지 않고 적절한 위치로 옮겨 간결히 쓴다.
-- 문구를 지우면 여백·정렬·카드 크기·모바일 스크롤 길이도 함께 고친다.
-- 꾸미기 상품을 추가·변경하면 보드판+주사위 복합 장착 성능을 검증한다.
+사용자 문구를 추가·변경할 때 [harness/rules/ui.md](harness/rules/ui.md) §12를 따른다. UI로 이해되는 것은 글로 반복하지 않되, 법적 고지·확률·구매 조건·오류·보안 경고는 지우지 않는다.
 
 ## 13. 검증 분담 (VERIFY-SPLIT, D-1180, OWNER 12-07, 영구)
 
@@ -148,14 +129,7 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 
 ## 14. CI·시험·병합 비용 (DEVOPS-7, D-1200~D-1203, 영구)
 
-§8·§9와 함께 적용한다(초기화·압축·새 스레드·재개·총괄 교체 뒤에도). 실측·근거는 [DEVOPS-7-CI-PIPELINE](docs/operations/DEVOPS-7-CI-PIPELINE.md).
-
-- 비용은 추측하지 않고 `node scripts/ci/ci-baseline.mjs`로 잰다(wall·Runner 분·샤드 불균형·브랜치당 전체 실행 수). 측정하지 못한 값은 미측정으로 적는다. CI 변경은 전후를 같은 도구로 비교한다.
-- 브라우저 스위트는 CI 비용의 대부분이다. 문서·작업 기록·`tests/*.test.ts`만 바뀐 후속 커밋·갱신은 `inputs` 레인(Vitest·빌드 전체 + 스모크)이라 전체 실행이 다시 돌지 않는다(`scripts/ci/inputs-reuse.mjs`). 이 허용 목록을 넓히려면 그 경로를 브라우저 시험과 빌드가 읽지 않는다는 증명과 독립 검증이 필요하다.
-- 샤드 시간표는 낡지 않게 하네스가 본다(D-1207): 시작 브리핑이 등록 비율·측정 시점을 보여 주고, 매주 `Delivery report`의 `shard-health` 잡이 실제 실행으로 불균형(p50 3분 초과)·등록 비율·spec 증가를 판정하며, `node scripts/ci/shard-health.mjs check|compare`로 직접 본다. 갱신이 필요하면 `node scripts/ci/shard-health.mjs refresh --apply`(보호 장치 통과 시에만 씀, 최근 9회 중앙값)를 **다음 제품 PR에 묶는다.** 정기 데이터 PR은 병합 큐를 막으므로 만들지 않는다. 갱신 PR은 `scripts/ci/**`·시간표 변경이라 high 위험이고, 병합 뒤 `compare`로 전후를 확인한다.
-- 영향도 기반 정식 병합 검사는 하지 않는다(공용 번들 69%, D-1202). 재개 조건은 D-1202.
-- 시험 최적화는 검증 의미를 유지한다: 타임아웃 확대·assertion 삭제·실패 무시 금지, 대기는 이벤트 기반으로, AI 대전 시험은 연출 시점을 단언하지 않을 때만 설정의 "AI 행동 속도: 빠르게"를 쓴다.
-- `deploy.yml`·`scripts/ci/**`·`playwright-timings.json` 변경은 high 위험(독립 검증). Merge Queue·strict 해제·유료 Runner·투기 브랜치용 쓰기 권한은 OWNER 승인 없이 도입하지 않는다(D-1203).
+CI·시험 구성을 바꾸기 전에 [harness/rules/ci.md](harness/rules/ci.md)를 **반드시** 읽는다. 언제나 적용: 타임아웃 확대·assertion 삭제·실패 무시 금지. `deploy.yml`·`scripts/ci/**`·`playwright-timings.json` 변경은 high(독립 검증). Merge Queue·strict 해제·유료 Runner·투기 브랜치용 쓰기 권한은 OWNER 승인 없이 도입하지 않는다(D-1203).
 
 ## 16. 하네스 엔지니어링 (HARNESS-ENGINEERING-1, D-1340~D-1349, OWNER 12-12, 영구)
 
@@ -179,16 +153,11 @@ Codex는 SEO·GEO 범위에서 전용 브랜치와 PR을 사용한다. Claude는
 15. `judgment-quality` — 조사·판단·문제 해결 품질(OWNER 12-17 11:24Z, 출발 사례 H-021 YouTube API 정책 오판): 작업을 '불가능'이라 판단하거나 OWNER에게 넘기거나 API·정책·한도·가격처럼 변하는 사실에 기대기 전에 판단 기록(judgment)을 쓴다. ① 사실·추정·가정을 구분해 적는다. ② 근거마다 출처·날짜·읽은 시각을 적고, 변하는 사실은 공식 문서의 현재 내용과 변경 이력(revision history·릴리스 노트)을 직접 읽어 확인한다(기억·검색 요약·날짜 없는 도움말은 약한 근거). ③ 독립된 출처 2곳 이상으로 교차 확인하고, 어긋나면 더 새롭고 1차인 쪽을 따르며 어긋남을 적는다. ④ 대체 도구·경로를 3개 이상 실제로 시도하거나 불가 이유를 적는다. ⑤ '불가능' 판단은 작성자가 아닌 다른 스레드·검증자의 독립 재검토를 받는다. ⑥ 틀린 판단은 원인을 분류해 사건(wrong_stop·stale_evidence)으로 기록하고 같은 유형을 회귀 시험 묶음에 넣는다. 특정 사례의 예외 규칙을 늘리지 않고 이 절차를 모든 작업에 적용한다. 검사는 `node scripts/harness/policy.mjs judgment check <파일>`, 측정은 metrics `problem_solving`(기록 기반 대리 지표, 미측정 항목은 그렇게 표시).
 <!-- harness:principles:end -->
 
-- **위험 등급**: low는 자동, medium은 정책 검사와 독립 검증 뒤 진행, high는 플랫폼·보안 정책의 필수 승인을 지킨다. 판정 도구: `node scripts/harness/policy.mjs command|edit|pr`. 같은 엔진이 Hook(Hook이 도는 세션), `pr-risk`·`merge-readiness`(CI·병합 단계)에서 쓰인다.
-- **Hook은 Project 스레드에서 돌지 않는다**: Project 클라우드 스레드는 저장소의 `CLAUDE.md`·skills·agents만 불러오고 `.claude/settings.json`의 Hook·권한 규칙은 적용하지 않는다(Claude Code 공식 문서). 그래서 강제는 ① 시작 skill(`harness-start`) ② CI·병합 검사 ③ 시험이 맡고, Hook은 CLI·Remote Control·단독 클라우드 세션의 추가 방어선이다. 적용 여부를 확인하지 않고 "강제된다"고 보고하지 않는다.
-- **정책 자기보호**: `harness/`·`scripts/harness/`·`.claude/`·`AGENTS.md`·`CLAUDE.md`·`.github/CODEOWNERS` 변경은 high(독립 검증). 권한 확대·승인 규칙 약화·신규 비용 가능성은 OWNER 승인 표식 `YACHTLAB-OWNER-APPROVAL sha=<head> gate=<게이트> ref=<OWNER 메시지 id>`(OWNER·협업자 댓글)가 없으면 `merge-readiness`가 `owner-approval-missing`으로 대기시킨다. 게이트: 권한 확대, 규칙 약화(권한·보호 경로·규칙·시험 assertion·CODEOWNERS 축소, 보호 파일 삭제, 엔진·Hook 기존 코드 변경), 신규 비용. **한계**: 표식 작성자는 `author_association`으로만 판정하므로 에이전트가 OWNER 계정으로 쓴 댓글도 통과한다. "정책을 고친 스레드가 스스로 승인하지 않는다"는 규칙이지 기술적으로 강제되는 것이 아니다(기술적 강제는 Ruleset의 Code Owners 리뷰 필수화, 제안 대기). 표식의 `ref`에 실제 OWNER 메시지 id를 적고 만들어 쓰지 않는다.
-- **병합 순서와 OWNER 승인(D-1346)**: 승인은 한 head에 묶이므로 OWNER 승인이 필요한 PR은 병합 큐 맨 뒤에 두고, 최종 head(검증·CI·최신 main 확정)에서만 OWNER에게 요청한다(`merge-readiness`의 `ownerRequestReady`). 요청이 열린 동안 늦게 온 PR은 갱신·병합하지 않는다(`merge-watch.mjs plan`의 승인 창). 최신 head 검증·보안 검사는 생략하지 않는다. GitHub Merge Queue는 개인 계정 저장소라 쓸 수 없다(D-1203).
-- **병합 정체 감시(D-1347)**: 병합 담당은 채팅 세션이라 턴이 끝나면 백그라운드 `drain`도 멈춘다. 큐가 비기 전에 턴을 끝낼 때는 **주 예약과 백업 예약 한 쌍**을 건다(D-1348): 주 예약은 자기 세션에 `send_later`(15→30→60→120분, 변화 없으면 늘림), 백업은 그보다 25분 뒤 **새 세션**을 여는 예약 작업이며 주 예약이 깨어나 점검을 끝내면 백업을 삭제하고 다음 쌍을 건다(건강하면 백업은 돌지 않아 비용 0, 세션이 사라지면 백업이 큐를 이어받는다). 쌍은 `node scripts/ci/merge-rearm.mjs plan`이 만들고, 누락·중복·지연은 `list_triggers` 결과를 저장해 `merge-rearm.mjs audit --triggers <파일>`로 점검한다. GitHub `schedule`은 이 저장소에서 하루 1~2회만 돌아 안전망이 못 된다(실측). **준비된 OWNER 승인(D-1539, 사건 H-022)**: `stall-watch check`가 `status=waiting` 실행(수동 Worker 배포의 `worker-production-approval` 등)을 `OWNER 승인 대기` 줄로 링크와 함께 보이고, 30분을 넘으면 정체로 취급한다. 그 줄을 본 병합 점검은 링크를 즉시 코디네이터에 보내고 코디네이터는 OWNER에게 바로 전한다. "묶어서 전달"은 그 시점에 준비된 건을 한 메시지로 보내는 뜻이지 새 건을 기다리거나 OWNER 부재를 이유로 준비된 승인을 30분 넘게 보류하는 뜻이 아니다(OWNER가 방해 금지를 명시한 경우만 예외이고 그때도 다음 전달 시각을 적는다). 깨어나면 `merge-watch.mjs plan`과 `node scripts/ci/stall-watch.mjs check`를 먼저 본다. 정체 복구는 `stall-watch.mjs recover --apply`(head의 갱신·자동 병합 켜기 한 단계, 시간당 상한)만 쓰고 OWNER 승인·검증·CI는 우회하지 않는다. 30분 간격 스케줄 `Delivery report`의 `stall` 잡이 정체·배포 이상을 실패 실행으로 알린다.
-- **호환 게이트·자동 롤백(D-1530, 사건 H-016, OWNER 12-15)**: Pages 배포(`deploy.yml`, 구주소 이전용)와 공식 도메인 배포(`deploy-site.yml`, D-1531)는 둘 다 빌드의 `public/client-contract.json`(서버에 요구하는 것: `credentialedCors`, `feature:<이름>`)과 기본 검사(`/healthz`·CORS 사전요청·`/api/features`: signIn·quickMatch 켜짐, ads 꺼짐, 기대값은 `harness/server-compat.json`)를 라이브 Worker에 읽기 전용으로 대조한다. 명백한 비호환이면 배포 전에 멈추고, 배포 뒤 라이브 빌드를 확인해 어긋나면 마지막 검증 빌드로 복원한다(Pages는 `pages-last-good`, 공식 사이트는 `site-last-good`; 네트워크·5xx는 inconclusive라 막지 않음). 서버 요구를 켜는 클라이언트 변경(기본 꺼짐 플래그 켜기 포함)은 계약에 토큰을 추가하고 `gated`로 선언한다. 판 전체 검사는 Worker 릴리스 뒤에만 돈다. 상세 [HARNESS-ENGINEERING-2 §12](docs/operations/HARNESS-ENGINEERING-2.md).
-- **읽기 전용 우선 판정(D-1532, 사건 H-018, OWNER 12-16)**: 승인을 요청하기 전에 `node scripts/harness/policy.mjs access classify '<요청>'`로 OWNER 판단 몫인지 가른다(본인 인증·민감 정보·외부 게시·비용·운영 변경·실기기만 `ask-owner`, 권한 우회 요청은 `refuse`). 읽기가 막히면 `access after-block`으로 승인 프롬프트가 필요 없는 다음 도구(WebSearch → WebFetch → 공식 API → 저장소 자료)를 고르거나 출처를 건너뛰고 다른 작업을 이어간다. OWNER 대기 중인 작업 기록은 이어갈 `next_steps`를 둔다(`access audit`·시작 브리핑이 불필요한 승인·이어갈 작업 없음·오래된 대기를 표시). 호스트·네트워크 허용 요청은 읽기 문장이어도 `ask-owner [permission]`(양식 `permission-request.mjs`)이고, 스레드 목록은 `access threads <목록.json>`으로 조용한 working 스레드(`idle-working`)와 `blocked`를 가려 깨우거나 점검한다(D-1533). 규칙 원본은 `harness/policy.json`의 `access`. **마케팅 포괄 위임(D-1534, OWNER 12-17)**: 마케팅·홍보·사용자 확보·시장 조사의 계정 생성·프로필·콘텐츠 게시·예약·수정·무료 플랫폼 등록·커뮤니티 홍보·경쟁사·공개 리뷰 조사·SEO·GEO·실험은 `classify`가 `delegated`로 판정하는 사전 승인 업무라 게시물 단위로 묻지 않고 공식 계정으로 실행한다. 비용·계약·법적 책임·민감 정보·계정 소유권·보안·본인 인증·네트워크 허용은 마케팅 문장이어도 `ask-owner`, 스팸·가짜 리뷰·개인 계정 대리·중복 계정·참여 조작은 `refuse`다. 상세 [HARNESS-ENGINEERING-2 §13](docs/operations/HARNESS-ENGINEERING-2.md) 보완(D-1535): 약관 위반·저작권 침해·크롤링 봇·비방 문구는 `refuse`, 마케팅 행위가 도구(예: 파일 업로드)에 막히면 `access after-block`이 사다리(공식 API → 플랫폼 예약·초안 → 허용된 브라우저 도구 → 로컬 장치 도구 → OWNER 보조 한 단계)의 다음 단계를 고르고 다른 작업을 이어간다. 실행 환경(클라우드·공개 읽기 도구·OWNER 로컬 장치·Claude in Chrome·OWNER 직접)은 작업 유형으로 `access env '<작업>'`가 가르고(D-1536), 컴퓨터 제어 허용은 승인 면제가 아니라 도구 사용 허가다. 업로드가 파일 창에서 막히면(D-1537, H-020) OWNER에게 넘기기 전에 `access after-block`의 업로드 사다리(파일 직접 전달 → 지원되는 브라우저 자동화 → 공식 API → 예약·초안 → 컴퓨터 제어)를 실제로 시도하고, OWNER 요청에는 단계별 시도 근거(`--attempts`)를 붙인다.
-- **조사·판단 품질(D-1538, 사건 H-021, OWNER 12-17)**: 불가능 선언·OWNER 요청·변하는 사실(API·쿼터·정책·가격)에 기댄 판단 전에 판단 기록을 쓰고 `node scripts/harness/policy.mjs judgment check <파일>`로 검사한다(양식 `judgment template`). 불가능 판단은 날짜 있는 1차 근거·공식 변경 이력·3일 이내 읽기·독립 도메인 2곳·경로 3개·다른 스레드의 독립 재검토가 있어야 중단·OWNER 요청의 근거가 된다. `access after-block --judgment <파일>`이 OWNER 요청 직전에 이를 검사하고, 틀린 판단은 `incident.mjs add`(`wrong_stop`·`stale_evidence`)로 기록한다. 측정은 metrics `problem_solving`(proxy). 상세 [HARNESS-ENGINEERING-2 §17](docs/operations/HARNESS-ENGINEERING-2.md).
-- **최소 권한 확대(D-1348, OWNER 12-14)**: 네트워크·환경·시크릿·저장소 권한 확대는 기존 권한의 대체 경로를 먼저 시도하고, 불가할 때만 구체 호스트·읽기 전용·기간·영향·복구 방법·시도한 대체 경로를 적어 요청한다(`node scripts/harness/permission-request.mjs check <파일>`가 양식을 검사). 전체 인터넷 허용·샌드박스 해제·불필요한 파일·시크릿·저장소 권한은 요청하지 않는다. `.claude/settings*.json`의 허용 도메인·샌드박스 변경은 `permission-expansion` 게이트다. **승인 증거(D-1343)**: 현재 모드는 `check-only`라 표식 댓글은 증거가 아니고 보호된 승인 채널(Actions의 'Harness owner approval' 실행 → Environment 승인 → 체크 런)이 증거다.
-- **릴리스 순서(D-1349, 사건 H-015)**: 수동 Worker 릴리스가 필요한 PR이 Pages로 배포되는 클라이언트(`src/`·`public/`)도 바꾸면 PR 설명에 `Release-order: gated`(새 클라이언트 동작은 기본 꺼짐, Worker 릴리스 뒤 후속 PR에서 켬) 또는 `Release-order: server-compatible`(구·신 어느 순서로 나가도 동작)을 적는다. 없으면 `merge-readiness`가 `release-order-missing`으로 대기시키고, `credentials: "include"`·쿠키·CORS 헤더 가정처럼 새 서버에서만 동작하는 변경은 `gated`만 허용한다. Pages 배포는 수동 Worker 승인 때문에 보류하지 않는다(AGENTS §8).
-- **자체 개선**: 불필요한 승인·수동 작업·Chrome 우선 누락·중복·반복 실패·미검증 완료 보고는 `node scripts/harness/incident.mjs add`로 기록(harness-retro skill)하고 시험·스크립트·규칙·Hook·문서로 재발을 막는다. 권한 확대·규칙 약화는 자체 개선 명목으로 적용하지 않는다.
-- **측정**: `node scripts/harness/metrics.mjs --md`. 측정하지 못한 값은 미측정으로 적고, 대리 지표는 proxy로 표시한다.
+상세 규칙은 [harness/rules/harness-ops.md](harness/rules/harness-ops.md)·[merge-deploy.md](harness/rules/merge-deploy.md)에 있고 해당 작업 전에 **반드시** 읽는다. 언제나 적용:
 
+- **위험 등급**: low는 자동, medium은 정책 검사와 독립 검증 뒤, high는 필수 승인을 지킨다. 판정: `node scripts/harness/policy.mjs command|edit|pr`.
+- **Hook은 Project 스레드에서 돌지 않는다**: 적용 여부를 확인하지 않고 "강제된다"고 보고하지 않는다.
+- **정책 자기보호**: `harness/`·`scripts/harness/`·`.claude/`·`AGENTS.md`·`CLAUDE.md`·`.github/CODEOWNERS` 변경은 high(독립 검증). 권한 확대·규칙 약화·신규 비용은 OWNER 승인이 필요하고, 승인 증거는 보호된 승인 채널(Actions 'Harness owner approval')이며 표식 댓글을 만들어 쓰지 않는다.
+- **요청 전 판정**: OWNER에게 승인·조작을 요청하기 전 `policy.mjs access classify '<요청>'`. '불가능' 판단·OWNER 넘기기 전 판단 기록(`policy.mjs judgment template|check`).
+- **준비된 OWNER 승인**(수동 Worker 링크 등)은 30분 넘게 보류하지 않고 바로 전한다(D-1539).
+- **실수 기록**: `node scripts/harness/incident.mjs add`(harness-retro skill). 권한 확대·규칙 약화는 자체 개선 명목으로 적용하지 않는다. 측정하지 못한 값은 미측정으로 적는다.

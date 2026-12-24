@@ -1,0 +1,20 @@
+{
+  "schema": "yachtlab-art-recommendations/1",
+  "asOf": "2026-12-22",
+  "source": "Opus 하위 에이전트 시각 평가(자기 보고 모델 ID claude-opus-5-6, PC 렌더 스크린샷만, 모바일·움직임·실기기 미평가). 점수는 주관 의견이며 선택은 OWNER. 채택 전에는 운영에 등록하지 않는다. 점수는 오버레이 재처리 전 값이고 괄호 없는 후보는 재처리 후 재평가 전이다.",
+  "themes": [
+    { "theme": "deep_sea", "label": "심해", "pick": "r001-A1", "level": "조건부", "reason": "방향은 맞지만 주사위 아래 생물 형태가 일그러짐. 오버레이는 재생성 예정", "scores": { "r001-A1": 5, "r001-B1": 3, "r001-C1": 3 }, "round2": true },
+    { "theme": "sea", "label": "바다", "pick": "r001-B1", "level": "조건부", "reason": "Lv.1 수면 그림이 가장 좋음. 재처리로 탈색 해소(2→6), caustic 선이 주사위 근처에서 강해 재생성 예정", "scores": { "r001-A1": 2, "r001-B1": 6, "r001-C1": 3 }, "round2": true },
+    { "theme": "volcano", "label": "화산", "pick": "r001-B1", "level": "추천", "reason": "A 그룹 중 운영 후보에 가장 가까움. 재처리 후 회색 안개가 사라져 8점", "scores": { "r001-A1": 8, "r001-B1": 8, "r001-C1": 5 }, "round2": false },
+    { "theme": "arcade", "label": "아케이드", "pick": null, "level": "없음", "reason": "세 후보 모두 기준 미달. 기존 픽셀 보드판이 더 개성 있음. 시점도 옆 풍경이라 주사위와 어긋남(DESIGN-REVIEW-1 제안)", "scores": { "r001-A1": 4, "r001-B1": 5, "r001-C1": 4.5 }, "round2": true },
+    { "theme": "ink_landscape", "label": "수묵 산수", "pick": "r001-C1", "level": "추천", "reason": "먹빛과 여백이 살아 있고 재처리 후 유령 산이 사라져 8점. A1은 가짜 한자가 보임", "scores": { "r001-A1": 4, "r001-B1": 6, "r001-C1": 8 }, "round2": false },
+    { "theme": "bronze", "label": "브론즈", "pick": "r001-A1", "level": "조건부", "reason": "차분한 청동 질감으로 좁게 앞섬(C1과 동률 6). 후보 간 차이가 작아 OWNER 취향 판단", "scores": { "r001-A1": 6, "r001-B1": 5, "r001-C1": 6 }, "round2": false },
+    { "theme": "silver", "label": "실버", "pick": "r001-B1", "level": "조건부", "reason": "방향만 맞음. 은빛 쟁반(은 세공) 방향으로 보강 필요, 기준 미달에 가까움", "scores": { "r001-A1": 4, "r001-B1": 6, "r001-C1": 2 }, "round2": true },
+    { "theme": "dessert_cafe", "label": "디저트 카페", "pick": "r001-C1", "level": "추천", "reason": "품질 기준 최고. 컵 손잡이가 두 개인 결함은 수정 필요", "scores": { "r001-A1": 4, "r001-B1": 6, "r001-C1": 7 }, "round2": false },
+    { "theme": "forest", "label": "숲", "pick": "r001-B1", "level": "추천", "reason": "세 후보 중 가장 안정적(재처리 후 8점). 붙여 넣은 듯한 주황 버섯과 가장자리 검정은 개선 여지", "scores": { "r001-A1": 7, "r001-B1": 8, "r001-C1": 6.5 }, "round2": false },
+    { "theme": "meadow", "label": "초원", "pick": null, "level": "없음", "reason": "기준 미달. A1이 2회차의 가장 좋은 바탕(짧은 풀의 열린 초원으로 꽃밭과 구분)", "scores": { "r001-A1": 6, "r001-B1": 5, "r001-C1": 4.5 }, "round2": true },
+    { "theme": "flower_field", "label": "꽃밭", "pick": "r001-A1", "level": "추천", "reason": "9개 중 최고. 작은 나비 제거와 꽃 윤곽 정리 필요. 라벤더 B1이 대안", "scores": { "r001-A1": 8, "r001-B1": 7.5, "r001-C1": 5.5 }, "round2": false },
+    { "theme": "heaven", "label": "천국", "pick": "r6-A2", "level": "OWNER 지정", "reason": "OWNER 12-23이 B안(대리석 날개의 문)을 중심으로 지정. 평가 점수 없음", "scores": {}, "round2": false },
+    { "theme": "hell", "label": "지옥", "pick": "r6-A1", "level": "OWNER 지정", "reason": "OWNER 12-23이 A안(붉은 고리 앞 성채)을 중심으로 지정. 평가 점수 없음", "scores": {}, "round2": false }
+  ]
+}

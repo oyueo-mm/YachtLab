@@ -2,6 +2,7 @@ import { diceMaterial } from "../sound-packs";
 import { itemById, lookAt, type ItemDef, type PublicLook } from "../economy/live/catalog";
 import { useRef, type CSSProperties } from "react";
 import { motionLevel, useSettings } from "../settings";
+import { Medal, medalOf, NameLook, TitleLook } from "./next-looks";
 
 /**
  * How a player's equipped items look on other screens: profile icon (with frame), nickname effect,
@@ -34,13 +35,15 @@ export function DefaultAvatar() {
  */
 export function ProfileAvatar({ look, me = false, tone, size }: { look?: PublicLook | null; me?: boolean; tone?: PlayerTone; size?: number }) {
   const { opponentFx } = useSettings();
-  const profile = lookAt(itemById(look?.profile), look?.profileLv ?? 1);
+  const item = itemById(look?.profile), level = look?.profileLv ?? 1;
+  const profile = lookAt(item, level);
   const icon = profile.text ?? "";
   const showFx = me || opponentFx;
+  const medal = medalOf(item, showFx ? level : 1);
   const style = size ? ({ fontSize: size * 0.62, width: size, height: size } as CSSProperties) : undefined;
   return (
-    <span className={"player-icon" + (icon ? "" : " is-default") + (showFx && profile.css ? " " + profile.css : "") + (tone ? " tone-" + tone : "")} style={style} aria-hidden="true">
-      {icon || <DefaultAvatar />}
+    <span className={"player-icon" + (icon ? "" : " is-default") + (medal ? " next" : showFx && profile.css ? " " + profile.css : "") + (tone ? " tone-" + tone : "")} style={style} aria-hidden="true">
+      {medal ? <Medal medal={medal}>{icon}</Medal> : icon || <DefaultAvatar />}
     </span>
   );
 }
@@ -55,8 +58,8 @@ export function PlayerTag({ name, look, me = false, compact = false, tone }: { n
   return (
     <span className={"player-tag" + (compact ? " compact" : "") + (tone ? " tone-" + tone : "")}>
       <ProfileAvatar look={look} me={me} tone={tone} />
-      <span className={"player-name" + (fx && showFx ? ` ${fx} fx-lv${lv}` : "")} data-text={name}>{name}</span>
-      {title && !compact && <span className={"player-title" + (titleItem?.look.css ? " " + titleItem.look.css : "")} data-title={titleItem?.id}>{title}</span>}
+      <NameLook name={name} css={showFx ? fx : ""} level={lv} />
+      {title && !compact && <TitleLook item={titleItem!} />}
     </span>
   );
 }

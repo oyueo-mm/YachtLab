@@ -16,10 +16,11 @@ fs.mkdirSync(outDir, { recursive: true });
   const page = await (await b.newContext({ viewport: { width: +W, height: +H + 360 }, deviceScaleFactor: 1 })).newPage();
   const errs = []; page.on("pageerror", (e) => errs.push(String(e).slice(0, 300))); page.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 300)); });
   await page.addInitScript(() => { window.__craneManual = true; window.__craneSimT = 0; });
-  await page.goto("http://127.0.0.1:5173/YachtLab/#cosmetics-lab");
+  await page.goto("http://127.0.0.1:5173/YachtLab/?lab=1&labitem=crane#cosmetics-lab");
   await page.waitForSelector("[data-testid=crane-lab] canvas", { timeout: 40000 });
   const lab = page.locator("[data-testid=crane-lab]"); await lab.scrollIntoViewIfNeeded();
   await page.addStyleTag({ content: "nav,header,.tabs{position:static !important}" });
+  if (process.env.LOOK === "next") { await lab.locator("button[data-look=next]").click(); await page.waitForTimeout(2500); }
   const host = () => page.locator(".crane-host, [data-testid=ten-host]").first();
   let n = 0; let simT = 0;
   const tickFn = (dt) => page.evaluate((d) => { window.__craneSimT += d; (window.__ten?.stage ? window.__ten.tick : (x) => window.__crane.tick(x))(d); }, dt);
@@ -60,7 +61,7 @@ fs.mkdirSync(outDir, { recursive: true });
       const r = await bb();
       if (v === "A") { await page.mouse.click(r.x + r.width / 2, r.y + r.height * 0.42); await run(4.5); }
       if (v === "B") { await page.getByRole("button", { name: "뽑기 시작" }).click(); await run(6.5); await page.getByRole("button", { name: "모두 열기" }).click(); await run(4.5); }
-      if (v === "C") { await page.mouse.click(r.x + r.width * 0.5, r.y + r.height * 0.55); await run(1.4); await page.getByRole("button", { name: "모두 열기" }).click(); await run(4.5); }
+      if (v === "C") { await run(1.4); await page.getByRole("button", { name: "모두 열기" }).click(); await run(4.5); }
     }
   }
   const log = await page.evaluate(() => window.__craneAudio?.log ?? []);

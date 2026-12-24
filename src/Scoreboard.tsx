@@ -19,6 +19,7 @@ import { CategoryGuide, CategoryHelp } from "./CategoryHelp";
 import type { PlayerTone } from "./play/Looks";
 import { Tooltip } from "./ui/Tooltip";
 import { tr } from "./i18n/tm";
+
 export function BonusProgress({ card }: { card: Card }) {
   const points = upper(card), remaining = Math.max(0, 63 - points), achieved = bonus(card) > 0, finished = categories.slice(0, 6).every((c) => card[c] !== undefined);
   // The cell and its bar light up for a moment when this card earns the bonus while the sheet is open.
@@ -242,7 +243,7 @@ function Rows({
             <td key={i} className={(state.player===i&&!state.done?"current-score-cell":"")+tone(i)}>
               {can ? (
                 <button
-                  className="score-option"
+                  className={"score-option" + (score(state.dice.map((d) => d.value), c) === 0 ? " is-zero" : "")}
                   aria-pressed={selected === c}
                   onClick={() => select?.(c)}
                   aria-label={tr("{p0} {p1}점 {p2}", { p0: names[c], p1: score(

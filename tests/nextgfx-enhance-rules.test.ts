@@ -43,9 +43,9 @@ describe("lab-only moment proposals", () => {
       expect(momentVariant(id)).toBe(0);
       expect(MOMENT_VARIANT_IDS[id][0]).toBe(0);
     }
-    setMomentVariant("board.marble", 2);
-    expect(momentVariant("board.marble")).toBe(2);
-    setMomentVariant("board.marble", 0);
-    expect(momentVariant("board.marble")).toBe(0);
+    setMomentVariant("board.marble.v2", 2);
+    expect(momentVariant("board.marble.v2")).toBe(2);
+    setMomentVariant("board.marble.v2", 0);
+    expect(momentVariant("board.marble.v2")).toBe(0);
   });
 });

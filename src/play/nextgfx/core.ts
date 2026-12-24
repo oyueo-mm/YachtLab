@@ -45,6 +45,10 @@ export type Rt = {
   input: DiceInput;
   /** A baked floor from the legacy board art, as a canvas (null when it cannot be made). */
   art: (key: string) => Promise<HTMLCanvasElement | null>;
+  /** Edge of a die in tray heights, where the dice on this tray are not the size the game's table gives them. */
+  die?: number;
+  /** Spots a scene leaves free of tall growth, [x 0..A, y 0..1 from the bottom, radius in tray heights]; asked for whenever the scene is laid out. */
+  clear?: () => [number, number, number][];
   /** Marks the still frame stale (artwork arrived, level changed). */
   invalidate: () => void;
 };
@@ -56,12 +60,16 @@ export interface NextScene {
   /** `n` fixed steps of 1/60 s are due (0..3); `dt` is the frame time (clamped). */
   update(rt: Rt, dt: number, n: number): void;
   draw(rt: Rt): void;
+  /** False while the scene still waits for pictures it cannot do without: the first frame is held and the tray keeps the floor it had. Throws when they will not come. */
+  picturesReady?(): boolean;
   dispose(): void;
 }
 export type SceneFactory = () => NextScene;
 
 export const STEP = 1 / 60;
 export const STILL_T = 3.2;
+/** How long a board may wait for its pictures before the tray falls back (a slow line; the tray shows its floor meanwhile). */
+const PICTURES_MS = 20000;
 
 export type Stat = { mean: number; p50: number; p95: number; p99: number; max: number };
 const stat = (xs: number[]): Stat => {
@@ -227,6 +235,8 @@ export type NextGfxOptions = {
   scale: number;
   art: Rt["art"];
   onLost?: (why: string) => void;
+  /** See `Rt.clear`. */
+  clear?: Rt["clear"];
 };
 
 export class NextGfx {
@@ -271,7 +281,7 @@ export class NextGfx {
     this.input = new DiceInput(o.tray, () => this.wake());
     this.rt = {
       gl, canvas: this.canvas, vao: got.slot.vao, w: 1, h: 1, A: 1, level: o.level, q, t: STILL_T, input: this.input,
-      art: o.art, invalidate: () => { this.dirty = true; this.wake(); },
+      art: o.art, clear: o.clear, invalidate: () => { this.dirty = true; this.wake(); },
     };
     this.canvas.addEventListener("webglcontextlost", this.onCtxLost);
     o.tray.prepend(this.canvas);
@@ -295,6 +305,9 @@ export class NextGfx {
     document.addEventListener("visibilitychange", this.onVis);
     this.wake();
   }
+
+  /** Tells the scene how large the dice on it are (edge in CSS pixels). */
+  setDie(px: number) { this.rt.die = px / Math.max(1, this.canvas.clientHeight || 1); }
 
   /** A quality change in place (the effect tier moved): same context, same programs; only the simulation grids, counts and buffer density follow. */
   setQuality(quality: QualityName, scale: number): boolean {
@@ -360,8 +373,13 @@ export class NextGfx {
     };
   }
 
+  private held = false;
+  /** Draws the scene's first frame and then rests on it, whatever the level, until it is let go (a scene waiting behind something else costs nothing). */
+  hold(on: boolean) { this.held = on; if (!on) this.wake(); }
+
   private wake() {
     if (this.raf || this.disposed) return;
+    if (this.held && this.shown && !this.dirty) return;
     if (!this.visible || document.hidden) return;
     this.raf = requestAnimationFrame((t) => this.frame(t));
   }
@@ -373,6 +391,15 @@ export class NextGfx {
     if (gl.isContextLost()) { this.fail("The graphics context was lost."); return; }
     // the driver compiles the programs in parallel: hold the first frame (never longer than 10 s) instead of blocking the main thread on the link
     if (!this.shown && !programsReady(gl) && now - this.waitSince < 10000) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }
+    if (!this.shown && this.scene.picturesReady) {
+      try {
+        if (!this.scene.picturesReady()) {
+          if (now - this.waitSince > PICTURES_MS) this.fail("The board's pictures did not arrive in time.");
+          else this.raf = requestAnimationFrame((t) => this.frame(t));
+          return;
+        }
+      } catch (e) { this.fail(e instanceof Error ? e.message : String(e)); return; }
+    }
     const moving = this.rt.level >= 2;
     const dtRaw = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
     this.last = now;
@@ -406,7 +433,7 @@ export class NextGfx {
     }
     if (this.measuring) this.cpu.push(performance.now() - a);
     this.dirty = false;
-    if (moving) this.raf = requestAnimationFrame((t) => this.frame(t));
+    if (moving && !this.held) this.raf = requestAnimationFrame((t) => this.frame(t));
     else this.last = 0;
   }
 

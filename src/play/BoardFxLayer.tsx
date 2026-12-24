@@ -11,7 +11,7 @@ import { createScene, SCENE_IDS, strengthOf, type Scene } from "./board-scene";
 import { hasCreatures } from "./creature-scene";
 import { isArtBoard } from "./board-art/index";
 import { hasNextScene } from "./board-scene-def";
-import { attachFallbackFloor } from "./board-fallback-floor";
+import { attachFallbackFloor, fallbackFloorUrl, fallbackHidesScene } from "./board-fallback-floor";
 import { addFxLoad, fxTierParams, onFxTier } from "../fx-quality";
 import { TrayCanvas, type TrayPainter } from "./tray-canvas";
 import { hasCelestialOverlay, mountCelestialOverlay } from "./celestial-overlay";
@@ -61,7 +61,14 @@ export default function BoardFxLayer({ itemId, level, host, sound = true, legacy
     section.dataset.boardFx = `lv${shownRef.current}`;
     const detach = attachToTray(section, (tray) => {
       if (!next) {
-        const own = new BoardLayer(tray, itemId, profile, shownRef.current, Math.max(budget, 0.5), () => soundRef.current);
+        const canvas2d = (scene: boolean) => new BoardLayer(tray, itemId, profile, shownRef.current, Math.max(budget, 0.5), () => soundRef.current, scene);
+        // the still of the new picture carries the scenery; without one, the Canvas2D scene stands on its own floor as before
+        if (!legacy && fallbackHidesScene(itemId)) {
+          let layer = canvas2d(false), left = false;
+          void fallbackFloorUrl(itemId, "tall").then((url) => { if (left || url) return; layer.dispose(); layer = canvas2d(true); });
+          return { dispose() { left = true; layer.dispose(); } };
+        }
+        const own = canvas2d(true);
         // CELESTIAL-INFERNAL-3: heaven and hell keep their living parts on the Canvas2D path too (over the build-time still floor, D-1430)
         if (legacy || shownRef.current < 2 || !hasCelestialOverlay(itemId)) return own;
         let gone = false;

@@ -50,6 +50,8 @@ async function mock(page: Page, state: { enrolled: boolean; cancel?: boolean }) 
     if (p === "/api/admin/passkeys") return json(200, { passkeys: [{ id: "Y3JlZDE", name: "내 휴대폰", alg: "ES256", createdAt: Date.now(), lastUsed: Date.now() }], enrollOpen: true });
     if (p === "/api/admin/audit") return json(200, { entries: [], next: null });
     if (p === "/api/admin/overview") return json(200, { activity: { days: [] }, live: null, usage: {}, flags: {}, concurrentVisitors: null });
+    if (p === "/api/admin/stats") return json(200, { days: 30, economy: { issued: { coins: 0, gems: 0 }, spent: null, spentSince: null, daily: [] } });
+    if (p === "/api/admin/stats/play") return json(200, { status: "off", trust: "client-reported" });
     return json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
   });
   return calls;

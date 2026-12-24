@@ -6,9 +6,11 @@ import { AccountError, matchReward, session } from "../identity/account-client";
 import { combineReceipts, markWalletShown, type PendingNotice } from "../match-result/reward-notices";
 import { AchievementGrantIcon, useAchievementChime } from "../engagement/AchievementUnlock";
 import { t } from "../i18n";
+import { keepNoticeSpace } from "../ui/notice-space";
 import "./match-rewards.css";
 import { tr } from "../i18n/tm";
 
+import { localeTag } from "../i18n/locale";
 export type PendingReward = { matchId: string; account: string };
 
 /** RESULT-LATENCY-1: pending = the server has not delivered the receipt yet; delayed = it did not within the retries; done = read. */
@@ -78,8 +80,8 @@ export function MatchRewardSummary({ server, matchId }: { server: string; matchI
   if (!(coins > 0 || gems > 0)) return receipt.limit ? <p className="match-reward-limit" role="note">{REWARD_LIMIT_NOTE[receipt.limit]}</p> : null;
   markWalletShown(matchId);
   return <section className="match-reward-wallet" aria-label={tr("이번 경기 보상")}>
-    {coins > 0 && <span><Coins size={16} aria-hidden="true" /> +{coins.toLocaleString()}{tr("코인")}</span>}
-    {gems > 0 && <span><Gem size={16} aria-hidden="true" /> +{gems.toLocaleString()}{tr("보석")}</span>}
+    {coins > 0 && <span><Coins size={16} aria-hidden="true" /> +{coins.toLocaleString(localeTag())}{tr("코인")}</span>}
+    {gems > 0 && <span><Gem size={16} aria-hidden="true" /> +{gems.toLocaleString(localeTag())}{tr("보석")}</span>}
   </section>;
 }
 
@@ -172,20 +174,20 @@ export default function MatchRewards({ server, pending, consume }: { server: str
   const last = receipts[ready.at(-1)!.matchId]!;
   const first = receipts[ready[0].matchId]!;
   // Balance after the newest settled match; the count-up starts from before the oldest one shown.
-  const balance = (currency: "coins" | "gems") => Math.round(first.before[currency] + (last.after[currency] - first.before[currency]) * ratio).toLocaleString();
+  const balance = (currency: "coins" | "gems") => Math.round(first.before[currency] + (last.after[currency] - first.before[currency]) * ratio).toLocaleString(localeTag());
   const showWallet = coins > 0 || gems > 0;
   const grants = combined.grants;
   if (!showWallet && combined.quests.length === 0 && grants.length === 0) return null;
   return (
-    <section className="match-rewards" aria-live="polite" aria-label={ready.length > 1 ? tr("최근 {p0}경기 보상", { p0: ready.length }) : tr("이번 경기 보상")} onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+    <section ref={keepNoticeSpace} className="match-rewards" aria-live="polite" aria-label={ready.length > 1 ? tr("최근 {p0}경기 보상", { p0: ready.length }) : tr("이번 경기 보상")} onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <header>
         <h2><Trophy size={18} aria-hidden="true" /> {ready.length > 1 ? tr("최근 {p0}경기 보상", { p0: ready.length }) : tr("이번 경기 보상")}</h2>
         <button type="button" className="icon-button" aria-label={tr("보상 알림 닫기")} onClick={() => close.current()}><X size={18} aria-hidden="true" /></button>
       </header>
       {showWallet && (
         <div className="match-reward-wallet">
-          {coins > 0 && <span><Coins size={16} aria-hidden="true" /> +{coins.toLocaleString()}{tr("코인")}</span>}
-          {gems > 0 && <span><Gem size={16} aria-hidden="true" /> +{gems.toLocaleString()}{tr("보석")}</span>}
+          {coins > 0 && <span><Coins size={16} aria-hidden="true" /> +{coins.toLocaleString(localeTag())}{tr("코인")}</span>}
+          {gems > 0 && <span><Gem size={16} aria-hidden="true" /> +{gems.toLocaleString(localeTag())}{tr("보석")}</span>}
           <small>{tr("경기 직후 잔액")} <span aria-hidden="true">{balance("coins")}{tr("코인 ·")} {balance("gems")}{tr("보석")}</span><span className="sr-only">{last.after.coins}{tr("코인 ·")} {last.after.gems}{tr("보석")}</span></small>
         </div>
       )}

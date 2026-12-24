@@ -17,7 +17,7 @@ import type { StageTone } from "./dice3d/table";
 import { HAND_RELEASE_WAIT_MS, handClusterTargets, handReleaseLaunch, type HandSample } from "./dice3d/hand-throw";
 import type { DebugRoll } from "./Dice";
 import { scatterSpots } from "./dice3d/scatter";
-import { hitOffset, hitSize, hitSpread } from "./dice3d/hit";
+import { hitLayout, hitSize } from "./dice3d/hit";
 import { tr } from "./i18n/tm";
 
 type Pose = { x: number; y: number; z: number; quat: [number, number, number, number] };
@@ -69,6 +69,7 @@ export function PhysicalDice({
   onFailure,
   onReady,
   colors = null,
+  upcoming,
   material = "plastic",
   soundEnabled = true,
   rateAt,
@@ -98,6 +99,8 @@ export function PhysicalDice({
   soundEnabled?: boolean;
   /** Dice theme (online: the current turn's player). */
   colors?: DiceLook | null;
+  /** The dice of the players after this one, prepared ahead of their turns (null: the plain dice). */
+  upcoming?: readonly (DiceLook | null)[];
   module: DiceTableModule;
   quality: "3d" | "3d-high";
   state: Pick<Game, "dice" | "order" | "rolls">;
@@ -203,9 +206,19 @@ export function PhysicalDice({
   }, []);
 
   const { reducedEffects } = useSettings();
+  /** Set by the first layout: `onReady` is still to be told. */
+  const announce = useRef(false);
   useEffect(() => {
-    table.current?.setColors(colors && reducedEffects ? { ...colors, anim: undefined, trail: undefined, landing: undefined, fx: undefined, fxLevel: undefined } : colors);
+    table.current?.setColors(colors && reducedEffects ? { ...colors, anim: undefined, trail: undefined, landing: undefined, fx: undefined, fxLevel: undefined } : colors, colors);
+    // The table is ready once its dice have their look (bounded by the table): the first throw never starts with a stand-in.
+    if (announce.current) {
+      announce.current = false;
+      table.current?.whenDressed(() => onReady?.());
+    }
   }, [JSON.stringify(colors), reducedEffects, dims]);
+  useEffect(() => {
+    if (upcoming) table.current?.expect(upcoming as Parameters<Table["expect"]>[0]);
+  }, [JSON.stringify(upcoming), dims]);
 
   useEffect(
     () => () => {
@@ -288,15 +301,12 @@ export function PhysicalDice({
       drawnPose.current.set(id, { x: p.x, z: p.z });
       // transform, not left/top: moving five buttons every frame must not dirty layout (A1.1)
       const hit = hitSize(d.size);
-      for (const [oid, el] of hitEls.current) {
-        const me = drawnPose.current.get(oid);
-        if (!me) continue;
-        const others: { x: number; z: number }[] = [];
-        for (const [k, q] of drawnPose.current) if (k !== oid && hitEls.current.has(k)) others.push(q);
-        const o = hitSpread(me, others, d.size, hit);
-        const tf = `translate3d(${hitOffset(me.x * d.size + o.x, hit, d.w)}px, ${hitOffset(me.z * d.size + o.z, hit, d.h)}px, 0)`;
+      const shown = [...hitEls.current].flatMap(([oid, el]) => { const at = drawnPose.current.get(oid); return at ? [{ el, at }] : []; });
+      const spots = hitLayout(shown.map((s) => s.at), d.size, hit, d.w, d.h);
+      shown.forEach(({ el }, i) => {
+        const tf = `translate3d(${spots[i].x}px, ${spots[i].y}px, 0)`;
         if (el.style.transform !== tf) el.style.transform = tf;
-      }
+      });
     };
     table.current.layout(dims.w, dims.h, dims.size);
     // A throw in flight was simulated for the previous tray: when the tray's size in die edges changed (the phone turned, a bar slid
@@ -311,7 +321,7 @@ export function PhysicalDice({
       tray.current.set(id, { ...p, ...freeSpot(Math.min(p.x, dims.W - 0.65), Math.min(p.z, dims.trayH - 0.65), id) });
     }
     table.current.setPoses(poses());
-    if (firstLayout) onReady?.();
+    if (firstLayout) announce.current = true;
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dims, quality]);
@@ -978,6 +988,7 @@ export function PhysicalDice({
         return p ? [{ id: d.id, d, cx: p.x * dims.size, cy: p.z * dims.size }] : [];
       })
     : [];
+  const targetSpots = new Map(dims ? hitLayout(targets.map((t) => ({ x: t.cx / dims.size, z: t.cy / dims.size })), dims.size, hitSize(dims.size), dims.w, dims.h).map((spot, i) => [targets[i].id, spot]) : []);
   const busy = flying.size > 0;
   /** The die whose centre is nearest to a point (px within the table), if within reach. */
   const nearest = (clientX: number, clientY: number, reach: number) => {
@@ -1057,7 +1068,7 @@ export function PhysicalDice({
               data-die-id={id}
               data-key={id + 1}
               data-zone={d.held ? "hold" : "tray"}
-              style={t ? { transform: `translate3d(${hitOffset(t.cx, hitSize(dims.size), dims.w)}px, ${hitOffset(t.cy, hitSize(dims.size), dims.h)}px, 0)`, width: hitSize(dims.size), height: hitSize(dims.size) } : { display: "none" }}
+              style={t ? { transform: `translate3d(${targetSpots.get(id)!.x}px, ${targetSpots.get(id)!.y}px, 0)`, width: hitSize(dims.size), height: hitSize(dims.size) } : { display: "none" }}
               disabled={!interactive || busy || !state.rolls || (focusDie !== undefined && id !== focusDie)}
               aria-pressed={d.held}
               aria-label={tr("주사위 {p0}, {value}, {p2}", { p0: id + 1, value: d.value, p2: d.held ? tr("고정됨") : tr("고정 안 됨") })}

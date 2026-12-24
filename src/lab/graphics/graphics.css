@@ -1,0 +1,70 @@
+.gfxm-lab { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; min-width: 0; }
+.gfxm-dice { position: relative; height: min(56vh, 440px); min-height: 320px; border-radius: 12px; overflow: hidden; background: #1f4a45; touch-action: pan-y; }
+.gfxm-dice canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gfxm-dice .gfxm-over { width: 50%; right: auto; pointer-events: none; }
+.gfxm-dice:not([data-ready]) canvas { opacity: .35; }
+.gfxm-dice[data-view="close"] { cursor: grab; }
+.gfxm-tag { position: absolute; left: 12px; top: 10px; color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; }
+.gfxm-tag-b { left: calc(50% + 12px); }
+/* narrow or portrait stage: DiceStage stacks the two pictures */
+@media (max-width: 540px) {
+  .gfxm-dice { height: 620px; } .gfxm-dice .gfxm-over { width: 100%; height: 50%; bottom: auto; } .gfxm-tag-b { left: 12px; top: calc(50% + 10px); }
+}
+.gfxm-gap { width: 1px; height: 22px; margin: 0 4px; background: var(--line); }
+.gfxm-dice:not([data-only="both"]) .gfxm-over { width: 100%; height: 100%; } .gfxm-dice[data-only="next"] .gfxm-over { display: none; }
+.gfxm-dice[data-only="next"] .gfxm-tag-b { left: 12px; top: 10px; }
+@media (max-width: 540px) { .gfxm-dice:not([data-only="both"]) { height: 380px; } }
+.gfxm-space.ngx-stage { height: clamp(300px, 52vh, 460px); margin: 10px 0; background: #b9acb8; }
+.gfxm-probe { margin-top: 12px; overflow-x: auto; } .gfxm-probe .row { align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.gfxm-probe table { border-collapse: collapse; margin: 8px 0; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; } .gfxm-probe :is(th, td) { padding: 4px 10px 4px 0; text-align: left; font-weight: 400; } .gfxm-probe tbody th { font-weight: 600; }
+/* profile medals: a glint crosses the metal, moved by transform only */
+.gfxm-medals { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.gfxm-medals figure { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.gfxm-medals figcaption { font-weight: 700; margin-bottom: 4px; }
+.gfxm-medals figure > div { display: flex; align-items: center; gap: 10px; min-height: 104px; }
+.gfxm-medals small { width: 2.2em; opacity: .7; }
+/* the wreath picture spans 1.42 medal radii, the medal picture 1.137: both are sized from the slot so the whole stays inside it */
+/* the wreath grows outward: the subject keeps its size at every level */
+
+/* speech bubbles: a rendered frame cut into nine; the corners keep their size and the plain band follows the text */
+.gfxm-bubbles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+.gfxm-bubbles figure { margin: 0; padding: 10px 12px 14px; border-radius: 10px; background: #1f4a40; color: #fff; min-width: 0; }
+.gfxm-bubbles figcaption { font-weight: 700; }
+.gfxm-bubbles figure > div { display: flex; gap: 10px; min-height: 58px; align-items: center; }
+.gfxm-bubbles figure small { opacity: .8; flex: none; }
+.gfxm-bubbles figure > div > span { display: flex; flex-wrap: wrap; gap: 14px 22px; padding: 10px 8px; min-width: 0; }
+.gfxm-bubbles .feed-msg { opacity: 1; max-width: 100%; }
+/* samples stay up: without motion nothing would bring them back after the chat's own fade-out */
+.gfxm-bubbles .feed-msg.static { animation: none !important; }
+/* the paper colour lies under the frame, so the joints between the nine pieces never show at fractional pixel sizes */
+/* what lies behind the frame has the colour of the frame, so the joins of the nine slices stay invisible on a 150% screen */
+/* Lv.2: light runs once in a while along the frame only (the ring has no middle, so the text is never covered) */
+/* Lv.3: each theme answers in its own way, always outside the text; only opacity and transform move */
+
+/* nickname effects: contour (::before) < letters cut from the baked strip (b) < light crossing them (b::after) < what surrounds the name (i) */
+.gfxm-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; }
+.gfxm-names figure { margin: 0; padding: 10px; border: 1px solid var(--line, #dfe3e8); border-radius: 10px; } .gfxm-names figcaption { font-weight: 700; margin-bottom: 4px; }
+.gfxm-names figure > div { display: grid; grid-template-columns: 1fr 1fr 1.5fr; align-items: center; gap: 6px; min-height: 44px; }
+.gfxm-n-dark, .gfxm-n-light { display: flex; align-items: center; justify-content: center; min-width: 0; height: 38px; border-radius: 8px; font-size: 14px; font-weight: 700; } .gfxm-n-dark { background: #1d2733; color: #fff; } .gfxm-n-light { background: #f7f8fa; } .gfxm-n-big { font-size: 22px; }
+
+/* titles: a long rendered plate seen through two halves (both ends keep their size, no seam) with a small rendered emblem over its left end */
+.gfxm-titles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 6px 14px; } .gfxm-titles figure { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0; }
+
+/* around the name: Lv.2 one thing that belongs to the theme, Lv.3 it moves and gives off light */
+/* forest: a sprout at the end; at Lv.3 it sways and lets leaves go */
+/* gold: a glint that never goes out */
+/* ocean: a rendered surf under the name; at Lv.3 the name rides it */
+/* aurora: a curtain standing on the name */
+/* ember: hot coals under the name; at Lv.3 sparks leave them */
+/* rainbow: the arc always stands; at Lv.3 light runs along it */
+/* each level has to read as its own picture when nothing moves */
+/* sunset: the letters are the evening sky; beside them, never behind them, the sun stands on a horizon that runs under the name. At Lv.3 its light lies on the water */
+/* hologram: a foil sticker. Lv.2 foil strip under the name; Lv.3 the die-cut border around every letter is foil too. Strokes stay clean, nothing is doubled */
+/* neon: the sign plate is always there, only its tube flickers */
+.gfxm-fx { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.gfxm-fx figure { margin: 0; min-width: 0; }
+.gfxm-fx figcaption { font-weight: 700; padding: 0 2px 6px; }
+.gfxm-fx figure > div { position: relative; overflow: hidden; height: 300px; border-radius: 12px; display: grid; place-items: center; background: #1f4a40; color: #fff; }
+.gfxm-fx[data-kind="win"] figure > div { background: #faf8f3; color: #2a2620; box-shadow: inset 0 0 0 1px #0002; }
+.gfxm-fx strong { font-size: 26px; }
+.gfxm-fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

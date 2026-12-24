@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { serverFeatures, type Features } from "../online/client";
 import { isRoute, type Route } from "../routes";
 import { tr } from "../i18n/tm";
+import { live } from "../i18n/live";
+
 
 /**
  * UI-1 entry registry for features owned by other tracks (2026-11-28). An entry is shown only when
@@ -16,7 +18,7 @@ export type EntryId = "daily" | "rewards" | "mailbox" | "suggestions";
 export type FeatureFlag = "daily" | "retention" | "mailbox" | "feedback";
 export type Entry = { id: EntryId; title: string; group: "게임" | "활동" | "소식"; flag: FeatureFlag; member: boolean; home?: string };
 
-export const ENTRIES: readonly Entry[] = [
+export const ENTRIES: readonly Entry[] = live(() => ([
   // LIVE-1 #142 — features.daily (DAILY flag + secret + sign-in on the Worker)
   { id: "daily", title: tr("오늘의 요트"), group: "게임", flag: "daily", member: false, home: tr("오늘의 요트 · 퍼즐") },
   // C5 #140 — attendance, activity streak, weekly streak, reward inbox, codes. Needs features.retention (requested).
@@ -25,7 +27,7 @@ export const ENTRIES: readonly Entry[] = [
   // FEEDBACK-1 #141 — 제안 및 건의 (NEXT-2 §8.5). Needs features.feedback. Not members-only: signed-out
   // visitors read the board and can send a private bug report (D-356).
   { id: "suggestions", title: tr("제안 및 건의"), group: "소식", flag: "feedback", member: false },
-];
+]));
 
 type FlagSource = Partial<Record<FeatureFlag, unknown>>;
 export function visibleEntries(features: FlagSource | null, signedIn: boolean, has: (id: string) => boolean = isRoute): Entry[] {

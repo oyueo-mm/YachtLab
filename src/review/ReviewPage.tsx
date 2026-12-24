@@ -21,6 +21,8 @@ import { Breakdown } from "./summary/Breakdown";
 import "./review.css";
 import { tr } from "../i18n/tm";
 
+/** DESIGN-REVIEW-1: review of candidate C, only on a comparison page of the admin lab. */
+
 const fmt = (value: number) => value.toFixed(2);
 
 
@@ -114,6 +116,7 @@ function MatchAnalysis({ match, position }: { match: ReviewMatch; position: { cu
     {statusBar}
     <p>{tr("분석할 확정 행동이 없어요.")}</p>
   </>;
+
 
   const { selected, quiz } = player;
   const row = byIndex.get(selected);
