@@ -417,12 +417,12 @@ def thousand(lv):
         o["m"] = o["m"] + 1.0
         o["r"] = o["r"] + 0.05 * (0.5 + 0.5 * np.cos(q * 420))  # 선반으로 깎은 동심원 결
         # 네모에 가까운 둥근 길: 귀퉁이로 갈수록 바깥으로 나가 귀퉁이 눈과 닿지 않는다
-        path = lambda t: 0.412 / (np.abs(np.cos(t)) ** 3 + np.abs(np.sin(t)) ** 3) ** (1 / 3)
+        path = lambda t: 0.418 / (np.abs(np.cos(t)) ** 4.5 + np.abs(np.sin(t)) ** 4.5) ** (1 / 4.5)
         th = np.abs(np.arctan2(s.u, -s.v))  # 아래 가운데에서 잰 각
         stem = step(0.0105, 0.0065, np.abs(q - path(np.arctan2(s.v, s.u)))) * step(2.02, 1.96, th)
         paint(s, o, stem * room(s, 0.004, 0.012), "#043d27", 0.42, 0.0, h=0.004)
         for side in (1, -1):  # 아래 매듭에서 갈라져 올라가 위에서 열린 두 가지. 잎은 아래가 크고 끝으로 갈수록 작다
-            for deg, L, w in ((-68, 0.215, 0.050), (-40, 0.225, 0.056), (-11, 0.195, 0.046), (14, 0.165, 0.038), (35, 0.135, 0.030)):
+            for deg, L, w in ((-69, 0.210, 0.042), (-43, 0.215, 0.050), (-14, 0.190, 0.042), (12, 0.170, 0.038), (33, 0.150, 0.034)):
                 t = np.radians(deg)
                 x, y = path(t) * np.cos(t), path(t) * np.sin(t)
                 x2, y2 = path(t + 0.05) * np.cos(t + 0.05), path(t + 0.05) * np.sin(t + 0.05)
@@ -430,7 +430,7 @@ def thousand(lv):
                 a, b = at(s, side * x, y, turn if side > 0 else np.pi - turn)
                 m, v, d = leaf(a + L / 2, b, L, w)
                 rim = leaf(a + L / 2 + 0.012, b, L + 0.024, w + 0.012)[0]
-                paint(s, o, rim * room(s, 0.004, 0.012), "#7a4a0c", 0.35, 1.0, h=-0.006)  # 잎을 두른 새김 선
+                paint(s, o, rim * room(s, 0.004, 0.012), "#ffe39a", 0.20, 1.0, h=0.006)  # 칠보를 가두는 금선
                 paint(s, o, m * room(s, 0.008, 0.016), mix(hexc("#01271a"), hexc("#06603c"), d), 0.42, 0.0, h=0.007 * d)
         knot = np.hypot(s.u / 0.040, (s.v + 0.412) / 0.030)
         paint(s, o, step(1.35, 1.25, knot), "#7a4a0c", 0.35, 1.0, h=-0.004)
