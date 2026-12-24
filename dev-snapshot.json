@@ -2,16 +2,16 @@
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
   "tasks": 286,
-  "active": 169,
+  "active": 168,
   "byStage": {
    "done": 104,
    "verify": 84,
    "deploy": 9,
    "dev": 60,
-   "merge": 10,
+   "merge": 9,
    "research": 12,
    "plan": 1,
-   "live": 5,
+   "live": 6,
    "abandoned": 1
   }
  },
@@ -9856,25 +9856,23 @@
    "goal": "OWNER가 채택한 새 3D 배경을 게임에 넣기(1단계: 측정 단추와 재평가, 2단계: 운영 교체)",
    "cycle": "NEXT-UX",
    "track": "ART",
-   "status": "in_progress",
-   "stage": "merge",
-   "stageBasis": "delivery.merge.state=waiting",
+   "status": "done",
+   "stage": "live",
+   "stageBasis": "delivery.deploy.live_check=pass",
    "priority": "P1",
    "risk": "medium",
    "thread": "보드판 생물 품질 올리기",
    "branch": "claude/project-thread-7nn5gy",
    "prs": [
-    872
+    872,
+    878
    ],
-   "head": null,
-   "updatedAt": "2026-12-24T07:30:00Z",
-   "lastStep": "보드 33종 교체, 휴대전화 시작값, 정지 그림 REV 3, 로컬 시험",
-   "nextStep": "#875 병합 뒤 2단계 PR 검증·병합",
-   "remaining": 2,
-   "remainingFirst": [
-    "2단계 PR 검증·병합·배포",
-    "배포 뒤 빌드 번호·콘솔 확인"
-   ],
+   "head": "697a5683",
+   "updatedAt": "2026-12-24T09:15:00Z",
+   "lastStep": "#878 병합(445f2e1d)·사이트 배포·운영 화면 확인",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [
     "NATURE-WORLD-3",
     "CELESTIAL-INFERNAL-1"
@@ -9882,17 +9880,17 @@
    "wait": null,
    "blockedBy": null,
    "verification": {
-    "status": "pending",
-    "sha": null
+    "status": "passed",
+    "sha": "697a5683"
    },
    "merge": {
-    "state": "waiting",
-    "blockedBy": "#875"
+    "state": "merged",
+    "blockedBy": null
    },
    "deploy": {
     "path": "pages",
-    "state": "pending",
-    "liveCheck": "not_run",
+    "state": "deployed",
+    "liveCheck": "pass",
     "blockedBy": null
    },
    "approvals": [],
