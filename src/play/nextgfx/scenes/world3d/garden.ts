@@ -12,7 +12,7 @@ const FLAGS: Species[] = [0.95, 1.16, 1.37, 1.58, 1.79, 2].map((wide, i) => ({ i
   m.grid(P, { paint: () => [0.2, 0.185, 0.19], gloss: 0 }, undefined, 1);
   return m;
 } }));
-const BLUSH: Rgb = [0.9, 0.42, 0.55], WHITE: Rgb = [0.95, 0.7, 0.76], DEEP: Rgb = [0.6, 0.07, 0.2];
+const BLUSH: Rgb = [0.93, 0.22, 0.42], WHITE: Rgb = [0.97, 0.42, 0.58], DEEP: Rgb = [0.66, 0.05, 0.22];
 const tip = (u: number) => Math.pow(Math.sin(Math.PI * Math.min(0.985, u * 0.72 + 0.1)), 0.75);
 /** One fallen petal, curled a little and notched at the tip. */
 const PETAL: Species = { id: "petal", forms: 8, spread: 0.1, make: (seed) => {
@@ -44,7 +44,7 @@ const CHERRY: Species = { id: "cherry", forms: 4, spread: 2.4, make: (seed, d) =
 } };
 /** 벚꽃길: worn flagstones set in moss, under cherry boughs. The petals that have come down gather against the stones and in the moss. */
 export const SAKURA_WORLD: World = {
-  id: "board.sakura.r3", place: 7, grow: [0.15, 0.13, 0.13], motes: { n: 26, c: [0.96, 0.66, 0.73], petals: true },
+  id: "board.sakura.r3", place: 7, grow: [0.15, 0.13, 0.13], motes: { n: 26, c: [0.99, 0.55, 0.69], petals: true },
   ground: [[0.02, 0.018, 0.012], [0.05, 0.05, 0.022], [0.09, 0.11, 0.035]], sun: [2.9, 2.35, 1.95], sky: [0.5, 0.48, 0.62], bounce: [0.26, 0.17, 0.17], exposure: 0.62, wind: 0.5,
   plants: (w, h, density) => {
     const r = rand(71), out: Plant[] = [], add = (sp: Species, x: number, y: number, s: number, e: Partial<Plant> = {}) => { const k = 0.85 + 0.3 * r(); out.push({ sp, x, y, s, turn: r() * 6.283, seed: r(), tint: [k, k, k], stiff: 1, ...e }); };

@@ -10,10 +10,10 @@ export type ProbeStage = { side: Side; gfx: NextGfx | null; roll: () => void };
 const KEY = "yachtlab.lab.court-probe", EVERY = 3500, MIN = 2;
 type Row = { theme: Theme; side: Side; frames: number; p50: number; p95: number; slow: number; early: number; late: number; gpu: number | null; step: number | null; buffer: string; load: number; draw?: Draw; light?: boolean };
 type Report = { when: string; renderer: string; software: boolean; dpr: number; screen: string; rows: Row[] };
-const PLAN: [Theme, Side, Draw?][] = [["heaven", "live"], ["heaven", "candidate"], ["hell", "live"], ["hell", "candidate"], ["deep_sea", "live"], ["deep_sea", "candidate", "full"], ["deep_sea", "candidate", "light"], ["aurora", "live"], ["aurora", "candidate", "full"], ["flower_field", "live"], ["flower_field", "candidate", "full"]];
+const PLAN: [Theme, Side, Draw?][] = [["heaven", "live"], ["heaven", "candidate"], ["hell", "live"], ["hell", "candidate"], ["deep_sea", "live"], ["deep_sea", "candidate", "full"], ["deep_sea", "candidate", "light"], ["storm", "live"], ["storm", "candidate", "full"], ["flower_field", "live"], ["flower_field", "candidate", "full"]];
 /** Seconds on each board: heaven and hell long enough to feel the heat, the others short. */
 const LONG = 24, SHORT = 13, isCourt = (t: Theme) => t === "heaven" || t === "hell";
-const NAME: Record<Theme, string> = { heaven: "천국", hell: "지옥", deep_sea: "심해", aurora: "오로라", flower_field: "꽃밭" };
+const NAME: Record<Theme, string> = { heaven: "천국", hell: "지옥", deep_sea: "심해", storm: "폭풍 번개", flower_field: "꽃밭" };
 const read = (): Report | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? "null") as Report | null; } catch { return null; } };
 const at = (xs: number[], q: number) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : 0; };
 const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));

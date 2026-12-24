@@ -8,6 +8,7 @@ import { updateSettings } from "../src/settings";
 import { LAB_PROTOTYPE_BOARDS } from "../src/play/nextgfx/scenes/lab-prototypes";
 import { cropOf, makeView, project, shapeOf } from "../src/play/nextgfx/scenes/courts/view";
 import { compositeFs, plateFs, type FloorLook } from "../src/play/nextgfx/scenes/courts/shader";
+import { momentGlsl } from "../src/play/nextgfx/scenes/courts/moments";
 
 /** CELESTIAL-INFERNAL-9 (D-1693): the heaven and hell boards on the game's board engine. */
 const table = (host: HTMLElement) => { const t = { host, depth: null as number | null, view: () => ({ size: 50, distance: 14, cx: 3, cz: 3 }), each: () => undefined, setBoardFloor(d: number | null) { t.depth = d; } }; return t satisfies FloorTable; };
@@ -60,6 +61,7 @@ describe("which part of the picture a tray shows", () => {
 });
 
 describe("the chosen heaven and hell boards", () => {
+  const look: FloorLook = { light: [0.3, 0.5], tint: [0, 0, 0], k: 0.6, line: [0, 0, 0], lineW: [0, 0.1], soft: [1, 1, 1], softW: [0, 0.1], glow: [1, 1, 1], spot: [1, 1, 1], bloom: 0.2 };
   it("are the product boards, and the pictures they replaced stay in the lab only", () => {
     expect(COURT_BOARDS.map((b) => b.id)).toEqual(["board.heaven", "board.hell"]);
     for (const b of COURT_BOARDS) { expect(b.factory().id).toBe(b.id); expect(NEXT_BOARDS.find((x) => x.id === b.id)).toBe(b); }
@@ -80,8 +82,16 @@ describe("the chosen heaven and hell boards", () => {
     } finally { updateSettings({ fxQuality: "auto" }); vi.unstubAllGlobals(); }
   });
   it("leave no hole in their shader sources", () => {
-    const look: FloorLook = { light: [0.3, 0.5], tint: [0, 0, 0], k: 0.6, line: [0, 0, 0], lineW: [0, 0.1], soft: [1, 1, 1], softW: [0, 0.1], glow: [1, 1, 1], wave: [1, 1, 1], bloom: 0.2 };
-    for (const src of [plateFs("heaven", "tall", { A: 1 }), plateFs("heaven", "wide", { A: 1 }), plateFs("hell", "tall", { A: 1 }), compositeFs(look)]) { expect(src.startsWith("#version 300 es\n")).toBe(true); expect(src).not.toMatch(/undefined|NaN|\[object|texture2D|\$\{/); }
+    for (const src of [plateFs("heaven", "tall", { A: 1 }), plateFs("heaven", "wide", { A: 1 }), plateFs("hell", "tall", { A: 1 }), compositeFs(look, "heaven", { A: 1 }), compositeFs(look, "hell", { A: 1 })]) { expect(src.startsWith("#version 300 es\n")).toBe(true); expect(src).not.toMatch(/undefined|NaN|\[object|texture2D|\$\{/); }
+  });
+  it("keep the stone still at Lv.3: the plate is read where it lies, whatever landed", () => {
+    for (const theme of ["heaven", "hell"] as const) { const reads = [...compositeFs(look, theme, { A: 1 }).matchAll(/texture\(uPlate,\s*([^)]*)\)/g)].map((m) => m[1]); expect(reads.length).toBeGreaterThan(0); expect(new Set(reads)).toEqual(new Set(["vUv"])); }
+  });
+  it("give every hand a scene of its own", () => {
+    for (const theme of ["heaven", "hell"] as const) {
+      const body = momentGlsl(theme), scenes = body.slice(body.indexOf("if (kind < 1.5)")).split(/\} else (?:if \(kind < \d\.5\))?\{/);
+      expect(scenes).toHaveLength(5); expect(new Set(scenes.map((x) => x.replace(/\/\/.*/g, "").trim())).size).toBe(5); expect(scenes[4]).toMatch(/kind < 5\.5 \?/);   // the last one draws a yacht and a win, told apart inside
+    }
   });
   it("fetch at most 700 KB of pictures for one tray", () => {
     const dir = join(__dirname, "../src/play/nextgfx/scenes/courts/pictures"), files = readdirSync(dir), kb = (p: RegExp) => files.filter((f) => p.test(f)).reduce((s, f) => s + readFileSync(join(dir, f)).length, 0) / 1024;
