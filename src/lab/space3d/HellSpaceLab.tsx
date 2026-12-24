@@ -10,12 +10,15 @@ import { trayDie } from "./tray";
  * sizes the tray has in the game. The third heaven candidate (the temple), which was not chosen, stays for comparison. Admin lab only; nothing is sent.
  */
 type Preset = "phone" | "small" | "pc" | "wide";
-export type Theme = "hell" | "heaven";
+/** The nature boards (NATURE-WORLD-1) come on this stage only while the measurement runs; NextGfxLab is where they are looked at. */
+export type Theme = "hell" | "heaven" | "deep_sea" | "aurora" | "flower_field";
+/** How a nature board is drawn while it is measured: every frame anew, or one picture that is bent. */
+export type Draw = "" | "full" | "light";
 export type Side = "candidate" | "temple" | "live";
 type Aff = 0 | 1 | 2;
 /** Which low-spec step draws the chosen boards; -1 leaves it to the device. */
 type Hold = -1 | 0 | 1 | 2 | 3;
-const SIDES: Record<Theme, [Side, string][]> = {
+const SIDES: Record<"hell" | "heaven", [Side, string][]> = {
   hell: [["candidate", "새 보드: 용암 위 성채"], ["live", "현재 보드"]],
   heaven: [["candidate", "새 보드: 누운 문"], ["live", "현재 보드"], ["temple", "지난 후보: 하늘 신전"]],
 };
@@ -27,10 +30,10 @@ const REST: [number, number][] = [[0.2, 0.28], [0.43, 0.58], [0.6, 0.27], [0.82,
 const TIER = ["high", "mid", "low"] as const, OLD_DENSITY = [1.25, 1, 0.8];
 const affOf = (a: Aff) => import("../../play/board-affinity").then((m) => m.affinity.set(a));
 
-type StageProps = { preset: Preset; theme: Theme; side: Side; level: 1 | 2 | 3; throws: number; hold: Hold; testId: string; onInfo?: (text: string) => void; onReady?: (s: ProbeStage | null) => void };
+type StageProps = { preset: Preset; theme: Theme; side: Side; level: 1 | 2 | 3; throws: number; hold: Hold; draw?: Draw; testId: string; onInfo?: (text: string) => void; onReady?: (s: ProbeStage | null) => void };
 
 /** One tray with one board under it and the dice over it. `throws` counts the presses of the roll button. */
-function Stage({ preset, theme, side, level, throws, hold, testId, onInfo, onReady }: StageProps) {
+function Stage({ preset, theme, side, level, throws, hold, draw = "", testId, onInfo, onReady }: StageProps) {
   const hostRef = useRef<HTMLDivElement>(null), info = useRef(onInfo), ready = useRef(onReady);
   info.current = onInfo; ready.current = onReady;
   const api = useRef<{ roll: () => void; setLevel: (l: 1 | 2 | 3) => void } | null>(null);
@@ -51,13 +54,13 @@ function Stage({ preset, theme, side, level, throws, hold, testId, onInfo, onRea
         const t = await import("./temple-stage");
         if (!dead) board = t.mountTemple(host, w, h, dpr, level, () => table);
       } else {
-        const [core, scenes, lab, art, court] = await Promise.all([import("../../play/nextgfx/core"), import("../../play/nextgfx/scenes"), import("../../play/nextgfx/scenes/lab-prototypes"), import("../../play/nextgfx/art"), import("../../play/nextgfx/scenes/courts/scene")]);
-        const next = side === "candidate", b = (next ? lab.LAB_COURT_BOARDS : scenes.NEXT_BOARDS).find((x) => x.id === (next ? `board.${theme}.r7` : `board.${theme}`));
+        const [core, scenes, lab, art, court, world] = await Promise.all([import("../../play/nextgfx/core"), import("../../play/nextgfx/scenes"), import("../../play/nextgfx/scenes/lab-prototypes"), import("../../play/nextgfx/art"), import("../../play/nextgfx/scenes/courts/scene"), import("../../play/nextgfx/scenes/world3d/scene")]);
+        const next = side === "candidate", mine = [`board.${theme}.r7`, `board.${theme}.r3`], b = next ? [...lab.LAB_COURT_BOARDS, ...lab.LAB_WORLD_BOARDS].find((x) => mine.includes(x.id)) : scenes.NEXT_BOARDS.find((x) => x.id === `board.${theme}`);
         if (dead || !b) return;
-        if (next) court.courtStats.force = hold;
+        if (next) { court.courtStats.force = hold; world.worldStats.force = draw; }
         const density = b.density?.(tier, dpr) ?? OLD_DENSITY[tier];
         gfx = new core.NextGfx({ tray: host, level, quality: TIER[tier], scale: density / dpr, art: art.loadArt, factory: b.factory, onLost: (why) => info.current?.(`이 기기에서는 이 보드를 그릴 수 없습니다. ${why}`) });
-        board = { setLevel: (l) => gfx?.setLevel(l), dispose: () => { gfx?.dispose(); gfx = null; if (next) court.courtStats.force = -1; } };
+        board = { setLevel: (l) => gfx?.setLevel(l), dispose: () => { gfx?.dispose(); gfx = null; if (next) { court.courtStats.force = -1; world.worldStats.force = ""; } } };
       }
       const { DiceTable: Table } = await import("../../dice3d/table");
       if (dead) return;
@@ -80,7 +83,7 @@ function Stage({ preset, theme, side, level, throws, hold, testId, onInfo, onRea
     return () => { dead = true; ready.current?.(null); stopPlay?.(); table?.dispose(); board?.dispose(); host.innerHTML = ""; api.current = null; };
     // level changes are applied through the handle, not by rebuilding the space
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preset, theme, side, hold]);
+  }, [preset, theme, side, hold, draw]);
 
   useEffect(() => { api.current?.setLevel(level); }, [level]);
   useEffect(() => { if (throws) api.current?.roll(); }, [throws]);
@@ -96,11 +99,12 @@ export default function HellSpaceLab() {
   const [hold, setHold] = useState<Hold>(-1);
   const [aff, setAff] = useState<Aff>(0);
   const [pair, setPair] = useState(false);
+  const [draw, setDraw] = useState<Draw>("");
   const [throws, setThrows] = useState(0);
   const [info, setInfo] = useState("");
   const probe = useRef<ProbeStage | null>(null);
   useEffect(() => { void affOf(aff); return () => { void affOf(0); }; }, [aff]);
-  const stage = { preset, theme, level, throws, hold };
+  const stage = { preset, theme, level, throws, hold, draw }, sides = SIDES[theme === "heaven" ? "heaven" : "hell"];
   const pick = <T extends string | number>(items: readonly (readonly [T, string])[], now: T, set: (v: T) => void, id: string) => <div className="row chips" role="group">{items.map(([v, name]) => <button key={v} type="button" data-testid={`${id}-${v}`} aria-pressed={now === v} onClick={() => set(v)}>{name}</button>)}</div>;
 
   return (
@@ -109,7 +113,7 @@ export default function HellSpaceLab() {
       <div className="row chips"><button type="button" data-testid="s3d-toggle" onClick={() => setOpen((v) => !v)}>{open ? "끄기" : "켜기"}</button></div>
       {open && <>
         {pick([["hell", "지옥"], ["heaven", "천국"]] as const, theme, (v) => { setTheme(v); setSide("candidate"); }, "s3d-theme")}
-        {pick(SIDES[theme], side, setSide, "s3d-side")}
+        {pick(sides, side, setSide, "s3d-side")}
         {pick([[1, "Lv.1"], [2, "Lv.2"], [3, "Lv.3"]] as const, level, setLevel, "s3d-lv")}
         <div className="row chips">
           <button type="button" data-testid="s3d-roll" onClick={() => setThrows((n) => n + 1)}>굴리기</button>
@@ -123,7 +127,7 @@ export default function HellSpaceLab() {
         {pick((Object.keys(PRESETS) as Preset[]).map((p) => [p, PRESETS[p].name] as const), preset, setPreset, "s3d-size")}
         {pick([[0, "기본 주사위"], [1, "천사 주사위"], [2, "악마 주사위"]] as const, aff, setAff, "s3d-aff")}
         {side === "candidate" && pick(HOLDS, hold, setHold, "s3d-step")}
-        <CourtProbe stage={probe} onStart={() => { setPair(false); setLevel(3); setHold(-1); setAff(0); }} show={(t, s) => { setTheme(t); setSide(s); }} />
+        <CourtProbe stage={probe} onStart={() => { setPair(false); setLevel(3); setHold(-1); setAff(0); }} show={(t, s, d) => { setTheme(t); setSide(s); setDraw(d); }} />
       </>}
     </section>
   );

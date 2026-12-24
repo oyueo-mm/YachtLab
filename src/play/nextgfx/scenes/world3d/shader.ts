@@ -201,9 +201,24 @@ void main(){
 #endif
 #if uWorld == 25
   if (vU.w > .38 && vU.w < .46) {                      // a facade or a roof: rows of windows, most of them dark
-    if (n.z < .6) { vec2 w = vec2((vRest.x + vRest.y) * 118., vRest.z * 92.), i = floor(w), f = fract(w), h = hash22(i + floor(vRest.xy * 5.)); float in_ = step(.18, f.x) * step(f.x, .82) * step(.22, f.y) * step(f.y, .80); alb = mix(alb * .55, vec3(.006, .008, .014), in_); glow = in_ * step(.88 - .50 * step(.80, hash11(i.y * 1.7 + floor((vRest.x + vRest.y) * 9.) * 5.1)), h.x) * .8 * (h.y > .80 ? vec3(.10, .62, 1.) : h.y > .68 ? vec3(1., .12, .55) : vec3(1., .56, .20)) * (.35 + .9 * h.y) * .85; }
-    else { vec2 g = vRest.xy * 150.; alb *= .75 + .5 * vnoise(g); }
+    if (n.z < .6) { vec2 w = vec2((vRest.x + vRest.y) * 118., vRest.z * 92.), i = floor(w), f = fract(w), h = hash22(i + floor(vRest.xy * 5.)); float in_ = step(.18, f.x) * step(f.x, .82) * step(.22, f.y) * step(f.y, .80); alb = mix(alb * .55, vec3(.006, .008, .014), in_); float street = exp(-vRest.z * 26.), k_ = fbm3(vRest.xy * 5.2 + 3.); alb += vec3(.020, .021, .034); glow = 1.25 * (mix(vec3(.07, .34, .52), vec3(.46, .10, .34), smoothstep(.40, .60, k_)) * (.035 + .16 * street)) * (1. - in_ * .6) + .10 * vec3(.5, .55, .8) * smoothstep(.93, .99, f.y) * step(.5, fract(i.y * .25)); glow += in_ * step(.88 - .50 * step(.80, hash11(i.y * 1.7 + floor((vRest.x + vRest.y) * 9.) * 5.1)), h.x) * .8 * (h.y > .80 ? vec3(.10, .62, 1.) : h.y > .68 ? vec3(1., .12, .55) : vec3(1., .56, .20)) * (.35 + .9 * h.y) * .85; }
+    else {                                              // roofs: sheets of seamed metal, strips of felt lapped one over the next, pale slabs, gravel, told apart by the block they lie on
+      vec2 g = vRest.xy; float kind = fract(alb.r * 61.7 + alb.b * 23.1), j = 0.; vec3 base = alb;
+      if (kind < .3) { float w = abs(fract(g.x * 74.) - .5); alb = base * 1.5 + vec3(.012, .016, .024); n = normalize(n + vec3((fract(g.x * 74.) - .5) * smoothstep(.36, .5, w) * 2.4, 0., 0.)); alb *= .8 + .4 * smoothstep(.30, .5, w); glow += vec3(.05, .07, .11) * smoothstep(.40, .5, w); }
+      else if (kind < .55) { float s_ = abs(fract(g.y * 26. + .25 * step(.5, fract(g.x * 5.))) - .5), l_ = smoothstep(.40, .47, s_); alb = (base * 1.15 + vec3(.010, .014, .026)) * (.85 + .25 * vnoise(g * 260.)) * (.86 + .28 * hash11(floor(g.y * 26.) + 3.)); alb = mix(alb, base * .45, l_); glow += vec3(.030, .040, .062) * smoothstep(.34, .40, s_) * (1. - l_); }
+      else if (kind < .8) { vec2 t = abs(fract(g * 30.) - .5); j = smoothstep(.45, .49, max(t.x, t.y)); alb = (base * 1.3 + vec3(.040, .037, .034)) * (.78 + .30 * hash22(floor(g * 30.)).x + .25 * (fbm3(g * 40.) - .5)) * (1. - .6 * j); }
+      else alb = base * (.55 + 1.0 * smoothstep(.35, .8, vnoise(g * 330.)));
+      alb *= .74; float s1 = smoothstep(.46, .74, fbm3(vec2(g.x * 3.4, g.y * 3.0) + 3.)), s2 = smoothstep(.46, .74, fbm3(vec2(g.x * 3.4, g.y * 3.0) + 17.)), s3 = smoothstep(.52, .76, fbm3(vec2(g.x * 4., g.y * 3.4) + 31.));
+      vec3 spill = vec3(.05, .62, .95) * s1 + vec3(.95, .08, .52) * s2 + vec3(1., .42, .12) * s3 * .6; glow += spill * (alb * 1.5 + .012) * (.65 + .7 * max(0., dot(n, normalize(vec3(-.5, .6, .5))))) * exp(-max(0., vRest.z - .16) * 5.);   // signs all round tint the roofs that lie among them
+    }
   }
+#endif
+#if uWorld == 25
+  if (vU.w > .83 && vU.w < .87) {                      // the station: ribs over panes, lit from the hall below
+    vec2 g = vRest.xy; float rib = smoothstep(.36, .42, abs(fract(g.x * 46.) - .5)), purlin = smoothstep(.40, .45, abs(fract(vRest.z * 95.) - .5)); vec2 pane = floor(vec2(g.x * 46. + .5, vRest.z * 95. + .5)); vec3 inside = vec3(1., .56, .22);
+    glow = glow * .30 + inside * (.05 + .22 * pow(hash22(pane).x, 2.)) * (1. - max(rib, purlin * .7)) + vec3(.10, .11, .14) * rib * n.z; alb *= .6;
+  }
+  if (vU.w > .60 && vU.w < .64) { vec2 w = abs(fract(vRest.xy * vec2(84., 84.)) - .5); float bar = smoothstep(.36, .42, max(w.x, w.y)); glow = alb * (.55 + 1.5 * pow(hash22(floor(vRest.xy * 84.)).x, 2.)) * (1. - .92 * bar); alb = vec3(.02); thin = 0.; }   // a skylight: panes over a lit stair
 #endif
 #if uWorld >= 16
   if (thin > .9) { float face = max(0., dot(n, uV)); glow = mix(alb * 1.15, vec3(1.), .62 * pow(face, 3.) * step(vU.w, .35)) * (uWorld == 24 ? 1.7 : 1.5); alb *= .05; thin = 0.; }   // lit glass: white-hot along the middle
@@ -264,6 +279,9 @@ void main(){
   vec2 e = min(vUv, 1. - vUv); D *= smoothstep(0., .05, min(e.x * uA, e.y));      // nothing to pull in from outside the picture
   for (int i = 0; i < 3; i++) q = p - D * texture(uReach, q / vec2(uA, 1.)).r * .25;
 #endif
+#if uWorld == 11
+  { float low = smoothstep(.30, .16, p.y) * smoothstep(0., .03, p.y); low *= smoothstep(.34, .16, abs(p.x - uA * .66)); q += low * vec2(.0052 * sin(uT * .9 + p.y * 26.) + .012 * sin(uT * .33), .0046 * sin(uT * .75 + p.x * 3.1)); }      // the shallows slide, the skiff rides on them
+#endif
   vec3 c = texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).rgb;      // from 12 on nothing on the board bends
 #if uWorld == 4
   { // the melt goes on flowing in the picture: two copies slide along the stream and take turns, each fading out before it jumps back
@@ -295,14 +313,14 @@ void main(){
 #if uWorld == 24
     float s = fract((g.x + g.y * .8) * 1.5 - uT * .32), s2 = fract((g.x - g.y * .8) * 1.1 + uT * .23 + .4); c += c * w * (1.5 * exp(-s * 9.) + 1.1 * exp(-s2 * 9.) - .22);
 #elif uWorld == 25
-    vec2 m_ = vec2(uA, 1. / uCt), a = (g - m_ * .5) / .30 + .5, f = (fract(a) - .5) * .30, e = .15 - abs(f); bool ax = e.y < e.x; float lane = ax ? f.y : f.x, side = sign(lane), row = floor((ax ? g.y - m_.y * .5 : g.x - m_.x * .5) / .30 + 1.), t = (ax ? g.x : -g.y) * side * 3.2 - uT * .34 * (.7 + .6 * hash11(row + side * 3. + (ax ? 7. : 0.))) + hash11(row * 3. + side); float k = floor(t), z = fract(t); float car = step(.45, hash11(k + row * 9.)) * smoothstep(.0, .012, z - .5) * exp(-(z - .5) * 14.); if (w > .02 && w < .52) c += w * 2. * car * (side > 0. ? vec3(1., .86, .62) : vec3(1., .10, .06)) * .95; else c *= 1. + w * .30 * sin(uT * 1.3);
+    vec2 m_ = vec2(uA, 1. / uCt), a = (g - m_ * .5) / .30 + .5, f = (fract(a) - .5) * .30, e = .15 - abs(f); bool ax = e.y < e.x; float lane = ax ? f.y : f.x, side = sign(lane), row = floor((ax ? g.y - m_.y * .5 : g.x - m_.x * .5) / .30 + 1.), t = (ax ? g.x : -g.y) * side * 3.2 - uT * .62 * (.7 + .6 * hash11(row + side * 3. + (ax ? 7. : 0.))) + hash11(row * 3. + side); float k = floor(t), z = fract(t); float car = step(.30, hash11(k + row * 9.)) * smoothstep(.0, .012, z - .5) * exp(-(z - .5) * 7.); if (w > .02 && w < .52) c += w * 2. * car * (side > 0. ? vec3(1., .86, .62) : vec3(1., .10, .06)) * 2.1; else c *= 1. + w * (.10 + .55 * pow(.5 + .5 * sin(atan(g.y - m_.y * .5, g.x - m_.x * .5) - uT * 1.3), 4.));
 #else
     vec2 i = floor(vec2(g.x * 8. / .052, g.y * 8. / .052)); float tw = step(.93, fract(hash22(vec2(i.x, i.y + floor(uT * 2.))).x + uT * .1)); c += w * tw * vec3(.55, .30, .32) * .8;
 #endif
   }
 #elif uWorld >= 16
   { // the light over the table wanders a little, and a slow sheen crosses what is polished
-    float lum = dot(c, vec3(.3, .59, .11)), band = exp(-pow((p.x + p.y * .45 - fract(uT * .045) * (uA + 1.8) + .4) / .20, 2.)); c *= 1. + band * (uWorld == 16 ? .10 : uWorld == 18 ? .16 : .08 + .30 * smoothstep(.25, .8, lum)) + .05 * sin(uT * .5 + p.x * 1.7);
+    float lum = dot(c, vec3(.3, .59, .11)), along_ = p.x + p.y * .45, band = uWorld == 22 ? pow(.5 + .5 * cos((along_ - uT * .42) * 3.1), 10.) : exp(-pow((along_ - fract(uT * .045) * (uA + 1.8) + .4) / .20, 2.)); c *= 1. + band * (uWorld == 16 ? .10 : uWorld == 18 ? .16 : uWorld == 22 ? .22 + 1.1 * smoothstep(.10, .42, c.r - c.g) : .08 + .30 * smoothstep(.25, .8, lum)) + .05 * sin(uT * .5 + p.x * 1.7);
   }
 #elif uWorld == 12
   { // light travels over polished things: what is bright flares as the band goes by, and glitters where the dice have been
@@ -399,13 +417,13 @@ uniform vec3 uDie[8]; uniform float uA, uR; out vec2 vP; out float vK;
 void main(){ vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; vec3 d = uDie[gl_InstanceID]; vP = q * 2.6; vK = d.z; vec2 p = d.xy + vP * uR; gl_Position = vec4(p.x / uA * 2. - 1., p.y * 2. - 1., 0., 1.); }`;
 export const SEAT_FS = `#version 300 es
 precision highp float;
-uniform float uFall; uniform vec3 uDark; in vec2 vP; in float vK; out vec4 o;
+uniform float uFall, uSeat, uRun; uniform vec3 uDark; in vec2 vP; in float vK; out vec4 o;
 float box(vec2 p, float r){ vec2 q = abs(p) - r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.); }
 void main(){
   // lengths in half dice: the seat hugs the die (rounded, since a die may lie at any angle), the shadow falls to the lower right and softens as it goes
   float seat = smoothstep(.20, -.12, box(vP - vec2(.10, -.14), .46) - .46), fall = 0.;
-  for (int i = 0; i < 4; i++) { float k = float(i) / 3.; fall = max(fall, smoothstep(.16 + .34 * k, -.16, box(vP - vec2(.26, -.38) * (.8 + 1.5 * k), .40) - .46) * (1. - .35 * k)); }
-  float s = max(seat * .66, fall * uFall) * vK * smoothstep(2.6, 2., max(abs(vP.x), abs(vP.y)));
+  for (int i = 0; i < 9; i++) { float k = float(i) / 8.; fall = max(fall, smoothstep(.16 + .34 * k, -.16, box(vP - vec2(.26, -.38) * (.8 + uRun * k), .40) - .46) * (1. - .35 * k)); }
+  float s = max(seat * uSeat, fall * uFall) * vK * smoothstep(2.6, 2., max(abs(vP.x), abs(vP.y)));
   o = vec4(mix(vec3(1.), uDark, s), 1.);
 }`;
 
