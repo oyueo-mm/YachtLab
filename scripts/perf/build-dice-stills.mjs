@@ -83,6 +83,8 @@ try {
     const bpage = await (await browser.newContext({ viewport: { width: 420, height: 300 }, deviceScaleFactor: 1 })).newPage();
     await bpage.addInitScript(() => { try { localStorage.setItem("yachtlab.nextgfx", "all"); } catch { /* ignore */ } });
     await bpage.goto(`http://127.0.0.1:${PORT}${BASE}`);
+    // the board fades in over a third of a second: a still taken inside that would be a dark one
+    await bpage.addStyleTag({ content: ".nextgfx-canvas { animation: none !important; }" });
     await bpage.waitForTimeout(1500);
     const ids = await bpage.evaluate(async (base) => (await import(`${base}src/play/next-board-rollout.ts`)).NEXT_BOARD_SCENES, BASE);
     const meta = await bpage.evaluate(async (base) => {
@@ -143,11 +145,13 @@ try {
 
   // D-1430: low-spec fallback floors. The same real WebGL2 scene at Lv.1, without the living layer (the Canvas2D fallback paints its own creatures), in the two
   // tray shapes of src/play/board-fallback-floor.ts. Own budget; the stills above are already on disk, so a budget can only cost fallback floors.
-  const FB_BUDGET_MS = Number(arg("fallback-budget", "100")) * 1000;
+  const FB_BUDGET_MS = Number(arg("fallback-budget", "180")) * 1000;
   if (arg("fallback", "1") !== "0") {
     const fpage = await (await browser.newContext({ viewport: { width: 760, height: 420 }, deviceScaleFactor: 1 })).newPage();
     await fpage.addInitScript(() => { try { localStorage.setItem("yachtlab.nextgfx", "all"); } catch { /* ignore */ } });
     await fpage.goto(`http://127.0.0.1:${PORT}${BASE}`);
+    // the board fades in over a third of a second: a still taken inside that would be a dark one
+    await fpage.addStyleTag({ content: ".nextgfx-canvas { animation: none !important; }" });
     await fpage.waitForTimeout(1500);
     const fmeta = await fpage.evaluate(async (base) => {
       const f = await import(`${base}src/play/board-fallback-floor.ts`);
@@ -178,7 +182,7 @@ try {
             while (gfx.canvas.style.visibility === "hidden" && performance.now() < until) await new Promise((r) => requestAnimationFrame(() => r(null)));
             for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(() => r(null)));
             // scenes that take a baked floor from the legacy art (rt.art) get it a moment after the first frame
-            if (["board.deep_sea", "board.ink_landscape", "board.silver_plate", "board.bronze_plate", "board.sakura", "board.volcano"].includes(id)) await new Promise((r) => setTimeout(r, 2500));
+            if (["board.bronze_plate"].includes(id)) await new Promise((r) => setTimeout(r, 2500));
             for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(() => r(null)));
             window.__stillGfx = gfx;
             return gfx.canvas.style.visibility !== "hidden";
