@@ -2531,22 +2531,22 @@
    "prs": [
     862,
     866,
-    868
+    868,
+    869
    ],
    "head": null,
-   "updatedAt": "2026-12-24T02:54:44Z",
-   "lastStep": "OWNER 채택(누운 문 + 용암 위 성채) 뒤 두 보드를 게임 보드 엔진으로 이식: 저사양 4단계, 주사위 그림자, Lv.3·시너지, 실제 판 크기 구도, 연구실 2분 측정",
-   "nextStep": "엔진 이식 PR 검증·병합",
-   "remaining": 4,
+   "updatedAt": "2026-12-24T07:05:00Z",
+   "lastStep": "운영 보드 교체 커밋(휴대전화는 가벼운 단계로 시작). 휴대전화 측정은 OWNER 지시로 기다리지 않음",
+   "nextStep": "운영 보드 교체 PR 검증·병합",
+   "remaining": 2,
    "remainingFirst": [
-    "엔진 이식 PR 독립 검증·병합·Pages 배포(운영 보드 불변)",
-    "OWNER 휴대전화에서 연구실 2분 측정 1회",
-    "운영 보드 교체 PR: NEXT_BOARDS 연결, 폴백·상점 정지 그림, 복합 장착 성능표"
+    "운영 보드 교체 PR 독립 검증·병합·Pages 배포",
+    "실기기 GPU 프레임·메모리·발열 미측정"
    ],
    "dependsOn": [],
    "wait": {
     "kind": "ci",
-    "detail": "엔진 이식 PR 검증·병합",
+    "detail": "운영 보드 교체 PR 검증·병합",
     "action": null,
     "since": null
    },
@@ -2557,7 +2557,7 @@
    },
    "merge": {
     "state": "waiting",
-    "blockedBy": "독립 검증 대기"
+    "blockedBy": "CI·독립 검증"
    },
    "deploy": {
     "path": "pages",
@@ -16600,7 +16600,7 @@
   ]
  },
  "decisions": {
-  "total": 736,
+  "total": 737,
   "latest": [
    {
     "n": 1733,
@@ -16673,6 +16673,12 @@
     "id": "D-1700",
     "title": "자연 보드 생물 3차는 그림 조각이 아니라 장면의 빛을 받는 실시간 3D 몸으로 만들고, 연구실에서만 켠다 (NATURE-CREATURES-3, OWNER 12-23)",
     "file": "docs/context/decisions/D-1700.md"
+   },
+   {
+    "n": 1694,
+    "id": "D-1694",
+    "title": "CELESTIAL-INFERNAL-9: 천국·지옥 보드를 누운 문과 용암 위 성채로 바꾼다",
+    "file": "docs/context/decisions/D-1694.md"
    },
    {
     "n": 1693,
@@ -16835,12 +16841,6 @@
     "id": "D-1553",
     "title": "무료 채널 마케팅은 채널 등록부(CHANNELS.json)·하네스(scripts/marketing)·에지 UTM 집계로 운영하고, 채널 유입은 PLAY_STATS와 무관하게 등록 코드 합계만 읽으며(자유 문구·방문자 단위 정보 없음), PLAY_STATS 활성화는 처리방침 공개 뒤로 두",
     "file": "docs/context/decisions/D-1553.md"
-   },
-   {
-    "n": 1552,
-    "id": "D-1552",
-    "title": "웹게임 포털은 플랫폼 규정을 우회하지 않고 \"공식 사이트 유입용\"이 아닌 별도 제품 실험으로만 평가하며(라이트 빌드는 설계·측정만, 제작은 OWNER 결정 뒤), 앱인토스는 게임위 회신 뒤 착수하고, 공식 사이트 공유 루프는 X06b(가입 없이 같은 주사위 도전장, 보상·기록·순위와 분",
-    "file": "docs/context/decisions/D-1552.md"
    }
   ],
   "legacyCount": 431
