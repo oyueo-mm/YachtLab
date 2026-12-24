@@ -61,7 +61,7 @@ export type RevealOpts = {
 /** Per-rank staging. `appear`: when the item is fully there; the rest is read by `frame`. */
 export const RANK_NAMES = ["일반", "고급", "영웅", "전설", "신화"] as const;
 /** GACHA-CRANE-5: the item now rises slowly out of the open capsule instead of popping, so every rank takes about a second longer to be fully there. */
-const APPEAR = [1.6, 1.9, 2.3, 2.9, 3.6];
+const APPEAR = [1.6, 1.9, 2.3, 2.9, 3.6]; const LAND = 0.8;
 /** The board's place spreads over the screen in this long (grander ranks take their time); it starts just after the shells part. */
 const SPREAD = [0.75, 0.85, 0.95, 1.1, 1.3], SPREAD_AT = 0.14, PLACE_WAIT = 1.6;
 const TINT = [0xdfe6f2, 0x8fd0ff, 0xb99bff, 0xffc84a, 0xff6f8e];
@@ -259,7 +259,10 @@ export class RevealStage {
   private noPlace = false;
   private dropPlace() { this.place = null; this.noPlace = true; this.buildHero(); }
   /** Jump to the end of the arrival (tap while it plays, or reduced motion). */
-  skip() { if (this.state === "opening") this.tOpen = Math.min(this.tOpen, this.t - APPEAR[this.o.rank] - 0.2); }
+  skip() {
+    if (this.state !== "opening") return; this.tOpen = Math.min(this.tOpen, this.t - APPEAR[this.o.rank] - 0.2);
+    if (this.appearPlayed && !this.ready) this.o.audio?.appear(this.o.rank, 0); // the build-up was playing: on to its chord, with the item
+  }
 
   /* --------------------------------------------------------------------------------------------------- layout */
   layout() {
@@ -294,7 +297,7 @@ export class RevealStage {
       for (const k of ["top", "bottom"] as const) {
         const h = this.halves[k]; const obj = k === "top" ? this.top : this.bottom;
         h.v.y -= 22 * dt; h.p.addScaledVector(h.v, dt); h.r.addScaledVector(h.w, dt);
-        const floorY = -1.45 + (this.place ? 1.12 : 0.52); if (h.p.y < floorY && h.v.y < 0) { h.p.y = floorY; h.v.y *= -0.32; h.v.x *= 0.7; h.v.z *= 0.7; h.w.multiplyScalar(0.55); }
+        const floorY = -1.45 + (this.place ? 1.12 : 0.52); if (h.p.y < floorY && h.v.y < 0) { if (h.v.y < -2.5 && h.s > 0.3 && !this.o.instant && !this.ready) this.o.audio?.shell(-h.v.y, h.p.x); h.p.y = floorY; h.v.y *= -0.32; h.v.x *= 0.7; h.v.z *= 0.7; h.w.multiplyScalar(0.55); }
         const away = clamp((to - 1.4) / 0.6); h.s = 1 - eo(away) * (k === "top" ? 1 : 0.0) - (k === "bottom" ? eo(clamp((to - 0.8) / 0.5)) : 0); if (this.place) h.s = 1 - eio(clamp((to - 0.22) / 0.3));
         obj.position.copy(h.p).multiplyScalar(1 / 2.7); obj.rotation.set(h.r.x, h.r.y, h.r.z); obj.scale.setScalar(Math.max(0.001, h.s)); obj.visible = h.s > 0.01;
       }
@@ -302,7 +305,7 @@ export class RevealStage {
       const tShow = 0.34; const u = clamp((to - tShow) / Math.max(0.2, A - tShow)); heroShow = u;
       // flash at the pop
       this.flash.material.opacity = this.o.instant ? 0 : Math.max(0, 1 - to * 2.6) * (rank >= 2 ? 0.9 : 0.55); this.flash.scale.setScalar(2 + to * 7);
-      if (to >= tShow && !this.appearPlayed) { this.appearPlayed = true; this.o.audio?.appear(rank); }
+      if (to >= tShow && !this.appearPlayed) { this.appearPlayed = true; this.o.audio?.appear(rank, (A - to) * LAND); } // eased: at 80% of the way it already reads as arrived
       if (u >= 1 && !this.ready) { this.ready = true; this.tReady = this.t; this.state = "shown"; this.progress = 1; mark("reveal:shown"); this.o.onState?.("shown"); if (this.o.duplicate && !this.coinsPlayed) { this.coinsPlayed = true; setTimeout(() => this.o.audio?.coins(this.o.refund), 260); } }
       this.progress = clamp(u);
       // ---- rank-specific staging (different tools, not just more of the same)

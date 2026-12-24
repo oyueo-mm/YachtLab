@@ -120,6 +120,7 @@ test("실제 사이트와 같은 보안 헤더(CSP) 아래에서도 새 외형�
   // The preview server sends no policy, the site does: 12-24 a small picture packed into the script was refused there only, and the old machine opened.
   const refused: string[] = [];
   page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) refused.push(m.text().slice(0, 300)); });
+  const sounds = new Set<string>(); page.on("response", (r) => { const m = /(machine|arrival)[^/]*\.mp3/.exec(r.url()); if (m && r.ok()) sounds.add(m[1]); });
   await useMachine(page);
   await page.route("**/*", async (route) => {
     if (!route.request().isNavigationRequest()) return route.fallback();
@@ -131,6 +132,7 @@ test("실제 사이트와 같은 보안 헤더(CSP) 아래에서도 새 외형�
   const opened = await page.goto(url);
   expect(opened!.headers()["content-security-policy"]).toContain("connect-src 'self'");
   await expect(page.getByTestId("crane-shop-host")).toHaveAttribute("data-look", "next", { timeout: 60000 });
+  await expect.poll(() => [...sounds].sort(), { timeout: 30000 }).toEqual(["arrival", "machine"]); // the recorded sounds come with the machine
   expect(refused).toEqual([]);
 });
 
