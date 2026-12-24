@@ -1,24 +1,22 @@
 /**
- * DESIGN-REVIEW-1: design candidates the OWNER compares with the live screens in the admin lab (src/lab/DesignLab.tsx).
+ * DESIGN-REVIEW-1: the pages the admin lab shows in a frame (src/lab/DesignLab.tsx). `?design=current` is the live design with example data;
+ * `?design=<word>` turns on a candidate that is still being compared. This works only while the labs are open (a lab token from the admin
+ * console, or a test build). For every other visitor the parameter does nothing: nothing is loaded and no attribute is set. Such a page has
+ * its own storage and never reaches a server (src/design/frame.ts, started by boot.ts).
  *
- * `?design=current` (A, the live design), `?design=home,table` (B, the improved design) or `?design=c-home` (C, the redesign) makes this
- * page load one side of the comparison, only while the labs are open (a lab token from the admin console, or a test build). For every other visitor the parameter does nothing: nothing is loaded and no
- * attribute is set. A comparison page has its own storage and never reaches a server (src/design/frame.ts, started by boot.ts).
- *
- * A chosen candidate moves into the normal style sheets screen by screen; nothing here decides that.
+ * The final B of every player screen was adopted on 2026-12-23 and lives in the normal sheets; its words are gone from here.
  */
 import { labOpen } from "../lab/lab-gate";
 
-/** `tutorial` and `c-tutorial` belong to the rules lesson (src/play/lesson-design.ts), `guide` to the in-game rules help (src/CategoryHelp.tsx); the others have a sheet in this folder. */
-export const DESIGN_SCREENS = ["home", "table", "result", "shop", "pages", "room", "review", "notices", "settings", "tutorial", "guide"] as const;
-export const DESIGN_C = ["c-home", "c-table", "c-result", "c-shop", "c-inventory", "c-pages", "c-room", "c-review", "c-notices", "c-settings", "c-tutorial"] as const;
-export type DesignScreen = (typeof DESIGN_SCREENS)[number] | (typeof DESIGN_C)[number];
+/** Candidates being compared: `tutorial` and `c-tutorial` belong to the rules lesson (src/play/lesson-design.ts), `guide` to the category guide. */
+export const DESIGN_SCREENS = ["tutorial", "c-tutorial", "guide"] as const;
+export type DesignScreen = (typeof DESIGN_SCREENS)[number];
 
 export function parseDesign(search: string, open: boolean): { frame: boolean; on: DesignScreen[] } {
   const raw = new URLSearchParams(search).get("design");
   if (!open || raw === null) return { frame: false, on: [] };
   const asked = raw.split(",");
-  return { frame: true, on: [...DESIGN_SCREENS, ...DESIGN_C].filter((s) => asked.includes(s)) };
+  return { frame: true, on: DESIGN_SCREENS.filter((s) => asked.includes(s)) };
 }
 
 // Decided once per page load, before boot.ts replaces the storage the lab token lives in.

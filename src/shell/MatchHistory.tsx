@@ -173,7 +173,7 @@ export default function MatchHistory({ server }: { server: string | null }) {
                     {r.mode === "ai" ? aiDisplayName(r.aiLevel ?? r.opponent.aiLevel) : r.opponent.kind === "ai" || r.opponent.name === legacyServerAiName ? aiSeatName(r.opponent.name) : r.opponent.name}
                     <small>
                       {r.mode === "online" ? tr("온라인") : "AI"} · {new Date(r.endedAt).toLocaleDateString(localeTag())}
-                      {r.verification === "server-verified" ? tr(" · 서버 확인") : tr(" · 기기 기록")}
+                      {r.verification !== "server-verified" && tr(" · 기기 기록")}
                       {endReasonText(r) ? " · " + endReasonText(r) : ""}
                     </small>
                   </span>

@@ -3,7 +3,7 @@
 :where(button:not(:disabled), [role="button"], .fb-press) {
   transition: scale 90ms ease-out;
 }
-:where(button.primary, button.secondary, button.icon-button, .fb-press, .mode-card, .ui-tabs button, .ui-segmented button):active:not(:disabled) {
+:where(button.primary, button.secondary, button.icon-button, .fb-press, .ui-tabs button, .ui-segmented button):active:not(:disabled) {
   scale: 0.97;
 }
 
@@ -26,7 +26,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   :where(button:not(:disabled), [role="button"], .fb-press) { transition: none; }
-  :where(button.primary, button.secondary, button.icon-button, .fb-press, .mode-card, .ui-tabs button, .ui-segmented button):active:not(:disabled) { scale: 1; }
+  :where(button.primary, button.secondary, button.icon-button, .fb-press, .ui-tabs button, .ui-segmented button):active:not(:disabled) { scale: 1; }
   .fb-select, .fb-confirm, .fb-error, .fb-reward, .fb-special { animation: none; }
   .fb-gain { animation: none; opacity: 1; }
 }

@@ -1,0 +1,130 @@
+{
+ "format": "yachtlab-art-pack/1",
+ "id": "heaven.r6-A0",
+ "theme": "heaven",
+ "name": "천국 A 황금 날개의 문 (AI 장면)",
+ "license": "AI 생성 시안(Cloudflare Workers AI · FLUX.2 klein 4B, 2026-12-23). FLUX.2 klein 4B: Apache-2.0 model licence (Black Forest Labs). OWNER 선택 전 후보이며 운영 보드판에는 연결하지 않음",
+ "credit": "CELESTIAL-INFERNAL-7 (D-1690)",
+ "aspect": 2.909,
+ "images": {
+  "base": "base.webp",
+  "depth": "depth.png",
+  "roughness": "roughness.png",
+  "emissive": "emissive.png",
+  "interact": "interact.png",
+  "mist": "mist.png",
+  "shafts": "shafts.png",
+  "mote": "mote.png",
+  "feather": "feather.png"
+ },
+ "base": "base",
+ "maps": {
+  "depth": "depth",
+  "roughness": "roughness",
+  "emissive": "emissive",
+  "interact": "interact",
+  "interactDefault": 0
+ },
+ "lighting": {
+  "strength": 0.3,
+  "ambient": 1.0,
+  "specular": 0.2,
+  "emissive": 0.45,
+  "key": {
+   "angle": 135,
+   "height": 0.7,
+   "intensity": 0.3,
+   "color": [
+    1,
+    0.88,
+    0.7
+   ],
+   "drift": 0.08
+  }
+ },
+ "reactions": {
+  "ripple": {
+   "amplitude": 0.004,
+   "speed": 0.4,
+   "wavelength": 0.09,
+   "decay": 2
+  },
+  "glow": 1.1
+ },
+ "overlays": [
+  {
+   "id": "shafts",
+   "image": "shafts",
+   "blend": "add",
+   "opacity": 0.05,
+   "scroll": [
+    0.002,
+    0
+   ],
+   "scale": 1.2,
+   "tile": true,
+   "minLevel": 2
+  },
+  {
+   "id": "mist",
+   "image": "mist",
+   "blend": "screen",
+   "opacity": 0.04,
+   "scroll": [
+    0.004,
+    -0.002
+   ],
+   "scale": 1.7,
+   "tile": true,
+   "minLevel": 2
+  }
+ ],
+ "emitters": [
+  {
+   "id": "mote",
+   "image": "mote",
+   "kind": "rise",
+   "count": 30,
+   "size": 0.006,
+   "speed": 0.03,
+   "area": [
+    0,
+    0.1,
+    1,
+    1
+   ],
+   "sway": 0.02,
+   "opacity": 0.8,
+   "minLevel": 2,
+   "blend": "add"
+  },
+  {
+   "id": "feather",
+   "image": "feather",
+   "kind": "fall",
+   "count": 9,
+   "size": 0.018,
+   "speed": 0.03,
+   "area": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "sway": 0.04,
+   "spin": 0.4,
+   "opacity": 0.75,
+   "minLevel": 2
+  }
+ ],
+ "moments": {
+  "yacht": {
+   "duration": 4,
+   "glow": 1.5
+  },
+  "win": {
+   "duration": 5,
+   "glow": 1.5
+  }
+ }
+}
