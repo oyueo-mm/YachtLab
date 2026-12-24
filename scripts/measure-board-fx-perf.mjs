@@ -61,6 +61,7 @@ export const COMBOS = {
   "aurora-board-lv3": { board: "board.aurora", boardLv: 3 },
   "deepsea-board-lv3": { board: "board.deep_sea", boardLv: 3 },
   "lava-synergy": { dice: "dice.lava", diceLv: 3, board: "board.volcano", boardLv: 3 },
+  "hell-synergy": { dice: "dice.hell_ember", board: "board.hell" }, // D-1716
   "thunder-synergy": { dice: "dice.thunder", diceLv: 3, board: "board.storm", boardLv: 3 },
   "meadow-synergy": { dice: "dice.meadow", diceLv: 3, board: "board.meadow", boardLv: 3 },
   // BOARD-ART-1: the redrawn boards at each level

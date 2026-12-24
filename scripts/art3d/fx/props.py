@@ -274,6 +274,15 @@ def silver_leaf(c):
     ball(0.13, (0, -0.52, 0.10), m, seg=24)
 
 
+def silver_sprig(c):
+    """은: 떨어진 월계 잎 한 장"""
+    m, v = P("sl", "#eef3f8", 0.20, 1.0, wear=0.05), P("sv", "#8f9cab", 0.4, 1.0)
+    a = 0.9
+    puff(spline(turned([(0, -0.80, 1), (0.30, -0.42), (0.40, 0.04), (0.24, 0.54), (0.06, 0.92, 1), (-0.16, 0.58), (-0.34, 0.08), (-0.28, -0.40)], a, 0.92)), m, 0.18, 0.30, 0.0)
+    q = turned([(0, -1.0), (0.02, 0.62)], a, 0.92)
+    rod((*q[0], 0.06), (*q[1], 0.20), 0.034, v, 0.012)
+
+
 def chip(c):
     m, t, b = _mat_of("mb")
     n, r = t.nodes.new("ShaderNodeTexNoise"), t.nodes.new("ShaderNodeValToRGB")
@@ -284,7 +293,17 @@ def chip(c):
     q = r.color_ramp.elements.new(0.515); q.color = srgb(vein)
     t.links.new(n.outputs[0], r.inputs[0]); t.links.new(r.outputs[0], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value, b.inputs["Coat Weight"].default_value = 0.16, 1
-    shape([(-0.72, -0.30), (-0.30, -0.70), (0.46, -0.60), (0.84, 0.02), (0.40, 0.66), (-0.40, 0.56)], m, 0.12, 0.12, 0.0, seg=1)
+    # 얇게 떨어져 나온 판: 패인 자리가 있는 깨진 가장자리, 대리석 주사위와 같은 금 이음 자국
+    if c == "#f4f2ee":
+        edge = [(-0.86, -0.22), (-0.62, -0.44), (-0.40, -0.40), (-0.14, -0.66), (0.22, -0.58), (0.36, -0.36), (0.70, -0.30), (0.92, 0.10), (0.62, 0.26), (0.56, 0.52), (0.18, 0.46), (-0.06, 0.70), (-0.38, 0.40), (-0.70, 0.34), (-0.66, 0.06)]
+        seam = [(-0.70, -0.04), (-0.34, 0.06), (-0.12, -0.14), (0.24, 0.04), (0.44, -0.06), (0.78, 0.10)]
+    else:
+        edge = [(-0.40, -0.84), (-0.06, -0.62), (0.26, -0.70), (0.44, -0.30), (0.34, -0.06), (0.56, 0.24), (0.28, 0.44), (0.22, 0.86), (-0.12, 0.66), (-0.22, 0.34), (-0.50, 0.18), (-0.36, -0.16), (-0.58, -0.46)]
+        seam = [(-0.20, -0.66), (-0.04, -0.28), (-0.18, 0.02), (0.10, 0.30), (0.08, 0.68)]
+    shape(edge, m, 0.10, 0.025, 0.0, seg=1)
+    au = P("mbg", "#e0a52e", 0.22, 1.0)
+    for p, q in zip(seam, seam[1:]):
+        rod((*p, 0.13), (*q, 0.13), 0.032, au, 0.01)
 
 
 def ice(c):
@@ -339,7 +358,7 @@ PROPS = dict(
     feather=[lambda c: feather("#ffffff"), lambda c: feather("#ffd873")],
     gear=[lambda c: gear("#a8622c"), lambda c: nut("#94501f")],
     gold=[lambda c: ingot("#ffc83a"), lambda c: flat_coin("#ffc83a")],
-    silver=[silver_leaf],
+    silver=[silver_leaf, silver_sprig],
     marble=[lambda c: chip("#f4f2ee"), lambda c: chip("#23252b")],
     ice=[ice],
     voxel=[lambda c: voxel("#ffcf2e"), lambda c: voxel("#ff2e93"), lambda c: voxel("#35f0ff")],

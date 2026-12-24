@@ -86,7 +86,7 @@ describe("the machine's new look (D-1198)", () => {
     const gl = { RENDERER: 1, getExtension: () => null, getParameter: () => "Google SwiftShader" };
     const o = { renderer: { getContext: () => gl, debug: { onShaderError: null } } as never, low: false, level: 1, broken: () => {} };
     for (const i of ITEMS.filter((x) => x.category === "dice")) {
-      const ref = nextDieOf(lookAt(i, 1).dice!); expect(!!ref, i.id).toBe(NEXT_DICE_ROLLOUT.has(i.id.slice(5)));
+      const ref = nextDieOf(lookAt(i, 1).dice!); expect(!!ref, i.id).toBe(NEXT_DICE_ROLLOUT.has(i.id.slice(5).replace(".", "_")));
       expect(await die(i.id, null as never, o), i.id).toBeNull();
     }
   });

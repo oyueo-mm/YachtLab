@@ -111,7 +111,7 @@ export class NextSynergyLayer implements TrayPainter {
     const rest = [...this.rest].sort((a, b) => a.x - b.x), key = rest.map((p) => `${p.x | 0},${p.y | 0}`).join(); if (rest.length < 2 || key === this.linkKey) return; this.linkKey = key;
     const old = this.links; this.links = []; const edge = this.u * 0.75;
     for (let i = 1; i < rest.length; i++) {
-      const a = rest[i - 1], b = rest[i], d = Math.hypot(b.x - a.x, b.y - a.y); if (d < this.u * 2.9) continue;
+      const a = rest[i - 1], b = rest[i], d = Math.hypot(b.x - a.x, b.y - a.y); if (d < this.u * 2.4) continue;
       const sag = Math.min(d * 0.18, this.u * 1.3) * (i % 2 ? 1 : -1), mx = (a.x + b.x) / 2 - ((b.y - a.y) / d) * sag, my = (a.y + b.y) / 2 + ((b.x - a.x) / d) * sag, pts: Pt[] = [];
       for (let k = 0; k <= 24; k++) { const f = k / 24, x = (1 - f) ** 2 * a.x + 2 * f * (1 - f) * mx + f * f * b.x, y = (1 - f) ** 2 * a.y + 2 * f * (1 - f) * my + f * f * b.y; if (Math.hypot(x - a.x, y - a.y) > edge && Math.hypot(x - b.x, y - b.y) > edge) pts.push({ x, y, t: 0 }); }
       if (pts.length < 3) continue; const same = old.find((l) => Math.hypot(l.pts[0].x - pts[0].x, l.pts[0].y - pts[0].y) < 2 && Math.hypot(l.pts[l.pts.length - 1].x - pts[pts.length - 1].x, l.pts[l.pts.length - 1].y - pts[pts.length - 1].y) < 2);
@@ -148,10 +148,10 @@ export class NextSynergyLayer implements TrayPainter {
 
   private string(g: CanvasRenderingContext2D, l: { pts: Pt[] }, way: Way[], q: number, a: number) {
     const th = this.theme; if (th.form !== "props") return; const c = th.cord, now = performance.now();
-    if (th.furrow) this.rake(g, way, 0.8); else if (c) this.cord(g, c, th.crack ? crack(way, this.u) : way);
+    if (th.furrow) this.rake(g, way, 1.45); else if (c) this.cord(g, c, th.crack ? crack(way, this.u) : way);
     if (!this.img || th.bare) return; const main = th.small?.[th.link[0]] ?? 1, size = this.u * 1.12 * th.size * main, full = even(l.pts.map((p) => ({ x: p.x, y: p.y, a: 1 })), size * (c ? 0.98 : 0.86));
     full.forEach((p, i) => { const at = 0.10 + 0.5 * (i / Math.max(1, full.length)), f = clamp((q - at) / 0.26); if (f <= 0) return; if (this.rest.some((r) => Math.hypot(r.x - p.x, r.y - p.y) < this.u * 1.3)) return; const seed = ((i * 0.618 + this.links.indexOf(l as (typeof this.links)[number]) * 0.37) % 1 + 1) % 1, side = c && !c.dash ? (i % 2 ? 1 : -1) * size * 0.20 : 0, hop = this.flare > 0 ? Math.max(0, Math.sin(this.flare * 9 + i * 0.7)) * this.u * 0.35 * this.flare : 0;
-      const row = this.rowOf(th.link, i), rel = (th.small?.[row] ?? 1) / main; if (this.kind === "nautical" && i % 3 !== 1) return; this.stamp(g, p.x + p.nx * side, p.y + p.ny * side, hop + (this.kind === "nautical" ? Math.sin(now / 300 + i) : 0), size * rel * (0.9 + 0.2 * seed) * (f < 1 ? ease(f) * (1 + 0.25 * Math.sin(f * Math.PI)) : 1), row, th.grid || this.kind === "nautical" ? 0 : Math.floor(seed * YAWS), a, seed, now); });
+      const row = this.rowOf(th.link, i), rel = (th.small?.[row] ?? 1) / main; if ((this.kind === "nautical" && i % 3 !== 1) || (this.kind === "silver" && i % 2)) return; this.stamp(g, p.x + p.nx * side, p.y + p.ny * side, hop + (this.kind === "nautical" ? Math.sin(now / 300 + i) : 0), size * rel * (0.9 + 0.2 * seed) * (f < 1 ? ease(f) * (1 + 0.25 * Math.sin(f * Math.PI)) : 1), row, th.grid || this.kind === "nautical" ? 0 : Math.floor(seed * YAWS), a, seed, now); });
   }
   /** A cord with a shadow, a dark side, a body and a lit side; each stretch fades with its age. */
   private cord(g: CanvasRenderingContext2D, c: NonNullable<PropTheme["cord"]>, way: Way[]) {

@@ -45,6 +45,27 @@ function molten(g: G, way: Way[], u: number, now: number, c: LightTheme["colors"
   }
 }
 
+/** The floor split open: a jagged gap between broken slabs with the fire below showing through, its light on the stone around it, hair cracks running off at the bends. */
+function fissure(g: G, way: Way[], u: number, now: number, c: LightTheme["colors"], link: boolean) {
+  const pts = even(way, u * 0.42), n = pts.length; if (n < 3) return;
+  const at = (p: { s: number }, k: number) => hash(Math.round(p.s / (u * 0.42)) * 2.3 + k), end = (i: number) => clamp(Math.min(i + 0.4, n - 1 - i + 0.4) / 2.4);
+  // bends are sharp and uneven; both banks follow the same line, so the gap stays a gap and never swells into a thorn
+  const mid = pts.map((p, i) => { const o = (i % 2 ? 1 : -1) * u * (0.05 + 0.15 * at(p, 1)) * end(i); return { x: p.x + p.nx * o + p.ny * u * 0.12 * (at(p, 5) - 0.5), y: p.y + p.ny * o - p.nx * u * 0.12 * (at(p, 5) - 0.5), a: p.a, nx: p.nx, ny: p.ny, w: u * (link ? 0.17 : 0.13) * (0.65 + 0.6 * at(p, 9)) * (0.45 + 0.55 * end(i)) * clamp(p.a * 2.5) }; });
+  const gap = (k: number, dx = 0, dy = 0) => { g.beginPath(); mid.forEach((p) => g.lineTo(p.x + p.nx * p.w * k + dx, p.y + p.ny * p.w * k + dy)); for (let i = n - 1; i >= 0; i--) { const p = mid[i]; g.lineTo(p.x - p.nx * p.w * k + dx, p.y - p.ny * p.w * k + dy); } g.closePath(); };
+  const beat = (i: number) => 0.82 + 0.18 * Math.sin(now / 300 - i * 0.8), fade = clamp(mid[n - 1].a * 2.5);
+  g.globalCompositeOperation = "lighter"; const lit = glowOf(c[1]);
+  mid.forEach((p, i) => { const r = u * 1.15; g.globalAlpha = 0.24 * p.a * beat(i); g.drawImage(lit, p.x - r, p.y - r, r * 2, r * 2); });
+  g.globalCompositeOperation = "source-over"; g.lineJoin = "miter"; g.miterLimit = 3; g.lineCap = "butt";
+  mid.forEach((p, i) => { // hair cracks
+    if (i < 1 || i > n - 2 || at(pts[i], 13) < 0.45) return; const side = i % 2 ? 1 : -1; let x = p.x, y = p.y; g.beginPath(); g.moveTo(x, y);
+    for (let q = 0; q < 3; q++) { x += (p.nx * side + p.ny * (at(pts[i], q) - 0.5) * 1.8) * u * 0.21; y += (p.ny * side - p.nx * (at(pts[i], q) - 0.5) * 1.8) * u * 0.21; g.lineTo(x, y); }
+    g.globalAlpha = 0.85 * clamp(p.a * 2.5); g.strokeStyle = "#140605"; g.lineWidth = u * 0.085; g.stroke(); g.strokeStyle = c[1]; g.lineWidth = Math.max(0.6, u * 0.03); g.stroke();
+  });
+  g.globalAlpha = 0.9 * fade; g.fillStyle = "#120504"; gap(2.1); g.fill(); // the depth of the slab, seen on the far bank
+  g.globalAlpha = 0.55 * fade; g.strokeStyle = "#e8906a"; g.lineWidth = Math.max(0.6, u * 0.035); g.beginPath(); mid.forEach((p) => { const s = p.nx * 0.5 + p.ny > 0 ? 2.2 : -2.2; g.lineTo(p.x + p.nx * p.w * s, p.y + p.ny * p.w * s); }); g.stroke(); // the edge the fire catches
+  g.globalAlpha = fade; g.fillStyle = c[2]; gap(1.15); g.fill(); g.fillStyle = c[1]; gap(0.85); g.fill(); g.fillStyle = c[0]; g.globalAlpha = 0.95 * fade * beat(0); gap(0.30); g.fill();
+}
+
 function bolt(g: G, way: Way[], u: number, now: number, c: LightTheme["colors"], link: boolean) {
   if (way.length < 2) return;
   const beat = Math.floor(now / 70), pts = even(way, u * 0.34), n = pts.length; if (n < 2) return;
@@ -114,7 +135,7 @@ function brush(g: G, way: Way[], u: number, c: LightTheme["colors"], link: boole
 
 export function light(g: G, t: LightTheme, way: Way[], u: number, now: number, link: boolean, no: number) {
   if (way.length < 2) return; g.save();
-  if (t.form === "molten") molten(g, way, u, now, t.colors, link); else if (t.form === "bolt") bolt(g, way, u, now, t.colors, link); else if (t.form === "stars") stars(g, way, u, now, t.colors, link);
+  if (t.form === "molten") molten(g, way, u, now, t.colors, link); else if (t.form === "fissure") fissure(g, way, u, now, t.colors, link); else if (t.form === "bolt") bolt(g, way, u, now, t.colors, link); else if (t.form === "stars") stars(g, way, u, now, t.colors, link);
   else if (t.form === "curtain") curtain(g, way, u, now, t.colors, link); else if (t.form === "tube") tube(g, way, u, now, t.colors, link, no); else brush(g, way, u, t.colors, link);
   g.restore();
 }
