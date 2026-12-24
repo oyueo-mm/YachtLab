@@ -19,16 +19,16 @@ const DENSITY = [1.25, 1, 0.8];
 let code: Promise<{ core: typeof import("../../play/nextgfx/core"); art: typeof import("../../play/nextgfx/art"); caps: typeof import("../../play/nextgfx/gl"); find: (id: string) => { factory: () => import("../../play/nextgfx/core").NextScene; world: boolean } | null }> | null = null;
 export function loadPlaces() {
   void loadDiceTable();
-  return (code ??= Promise.all([import("../../play/nextgfx/core"), import("../../play/nextgfx/art"), import("../../play/nextgfx/gl"), import("../../play/nextgfx/scenes"), import("../../play/nextgfx/scenes/world3d"), import("../../play/nextgfx/creatures/live/layer")])
-    .then(([core, art, caps, now, world, live]) => {
+  return (code ??= Promise.all([import("../../play/nextgfx/core"), import("../../play/nextgfx/art"), import("../../play/nextgfx/gl"), import("../../play/nextgfx/scenes"), import("../../play/nextgfx/scenes/world3d"), import("../../play/nextgfx/scenes/courts"), import("../../play/nextgfx/creatures/live/layer")])
+    .then(([core, art, caps, now, world, courts, live]) => {
       registerLiveCreatures((seed) => new live.LiveLayer(seed));
-      return { core, art, caps, find: (id: string) => { const w = world.WORLD_BOARDS.find((b) => b.id === id + ".r3"), n = now.NEXT_BOARDS.find((b) => b.id === id); return w ? { factory: w.factory, world: true } : n ? { factory: n.factory, world: false } : null; } };
+      return { core, art, caps, find: (id: string) => { const w = world.WORLD_BOARDS.find((b) => b.id === id + ".r3"), n = courts.COURT_BOARDS.find((b) => b.id === id + ".r7") ?? now.NEXT_BOARDS.find((b) => b.id === id); return w ? { factory: w.factory, world: true } : n ? { factory: n.factory, world: false } : null; } };
     })
     .catch((e) => { code = null; throw e; }));
 }
 
 export function boardPlace(canvas: HTMLCanvasElement, id: string, o: { low: boolean; reduced: boolean; rank: number }): BoardPlace {
-  const box = document.createElement("div"); box.className = "crane-place"; box.dataset.testid = "crane-place"; box.setAttribute("aria-hidden", "true"); box.dataset.rank = String(o.rank);
+  const box = document.createElement("div"); box.className = "crane-place"; box.dataset.testid = "crane-place"; box.setAttribute("aria-hidden", "true"); box.dataset.rank = String(o.rank); const theme = id.replace(/^board\.|_/g, ""); box.dataset.board = theme;
   const rim = document.createElement("div"); rim.className = "crane-place-rim"; rim.dataset.rank = String(o.rank);
   const edge = document.createElement("div"); edge.className = "crane-place-edge";
   const inlay = document.createElement("div"); inlay.className = "crane-place-inlay";
@@ -42,10 +42,10 @@ export function boardPlace(canvas: HTMLCanvasElement, id: string, o: { low: bool
     const tier = o.low ? 2 : fxTier();
     // the 3D places come with their lit creatures; the layer picks its set while the scene starts, so the choice is put back right after
     const was = creatureVariant(); if (board.world) setCreatureVariant(3);
-    try { gfx = new core.NextGfx({ tray: box, factory: board.factory, level: still ? 1 : 3, quality: QUALITY[tier], scale: DENSITY[tier] / Math.min(window.devicePixelRatio || 1, 2), art: art.loadArt, onLost: fail, clear: () => restSpots(box.clientWidth || 1, box.clientHeight || 1) }); gfx.hold(true); }
+    try { gfx = new core.NextGfx({ tray: box, factory: board.factory, level: still ? 1 : 3, quality: QUALITY[tier], scale: DENSITY[tier] / Math.min(window.devicePixelRatio || 1, 2), art: art.loadArt, onLost: fail, clear: () => restSpots(box.clientWidth || 1, box.clientHeight || 1, theme) }); gfx.hold(true); }
     finally { setCreatureVariant(was); }
     // the dice wait off the screen; without them the place still stands
-    void boardDice(table, id.replace(/^board\.|_/g, ""), o.low, (px) => gfx?.setDie(px)).then((d) => { if (gone || failed) d?.dispose(); else { dice = d; if (still) d?.rest(); else if (live) d?.roll(); } }, () => {});
+    void boardDice(table, theme, o.low, (px) => gfx?.setDie(px)).then((d) => { if (gone || failed) d?.dispose(); else { dice = d; if (still) d?.rest(); else if (live) d?.roll(); } }, () => {});
   }).catch(fail);
   // a finger drawn over the scene stirs it the way a rolling die does
   const stir = (e: PointerEvent) => { if (live && e.pointerId === drag) emitFx({ type: "trail", id: 900, x: e.clientX, y: e.clientY }); };

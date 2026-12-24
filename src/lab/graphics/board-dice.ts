@@ -14,18 +14,29 @@ const FACES = [5, 2, 6, 3, 3], IDS = [0, 1, 2, 3, 4];
  * apart from each other, near the middle, and none leans on its edge for long before it drops flat. A changed space needs a new pick. `rest` is where that throw ends (tests/board-dice.test.ts holds the two together),
  * so the scene can leave those spots free before the throw is planned.
  */
-export const SHAPES: { upTo: number; at: [number, number]; die: number; space: [number, number]; seed: number; rest: [number, number][] }[] = [
+export type Shape = { upTo: number; at: [number, number]; die: number; space: [number, number]; seed: number; rest: [number, number][]; /** which x of the throw's space lies on `at` (its middle when absent) */ axis?: number };
+export const SHAPES: Shape[] = [
   { upTo: 0.8, at: [0.5, 0.56], die: 1, space: [4.2, 4.7], seed: 47, rest: [[0.57, 3.2], [1.27, 1.11], [1.89, 2.57], [2.78, 1], [3.68, 2.81]] },
   { upTo: 1.5, at: [0.5, 0.47], die: 0.115, space: [5.28, 3.74], seed: 109, rest: [[0.82, 3], [1.5, 0.65], [3.09, 1.39], [4.55, 0.91], [4.53, 2.6]] },
   { upTo: Infinity, at: [0.51, 0.435], die: 0.14, space: [5.3, 3.36], seed: 2, rest: [[1.5, 1.82], [3.02, 1.16], [2.99, 2.68], [4.43, 0.59], [4.72, 2.22]] },
 ];
-const place = (w: number, h: number) => {
-  const sh = SHAPES.find((q) => w / h < q.upTo) ?? SHAPES[2], die = Math.max(40, Math.min(h * sh.die, w * 0.145, 92));
-  return { sh, die, ox: (sh.at[0] * w) / die - sh.space[0] / 2, oz: (sh.at[1] * h) / die - sh.space[1] / 2 };
+/** Boards whose picture has something in the middle no die should stand on: heaven's shaft of light (the throws leave a gap along it), hell's ring of lava (the dice stop inside it). */
+const OWN: Record<string, Partial<Shape>[]> = {
+  heaven: [
+    { seed: 166, axis: 2.5, rest: [[0.81, 2.33], [1.51, 3.28], [1.21, 1.02], [3.57, 0.85], [3.47, 3.38]] },
+    { seed: 8, axis: 2.1, rest: [[1.08, 1.13], [1.05, 2.72], [3.09, 1.83], [4.69, 1.27], [4.13, 2.96]] },
+    { seed: 255, axis: 2.25, rest: [[1.17, 2.06], [0.74, 0.73], [3.29, 1.86], [3.94, 0.61], [4.75, 1.82]] },
+  ],
+  hell: [{ at: [0.5, 0.29] }, { at: [0.5, 0.215], die: 0.085 }],
+};
+export const shapesOf = (theme: string): Shape[] => SHAPES.map((s, i) => ({ ...s, ...OWN[theme]?.[i] }));
+const place = (w: number, h: number, theme: string) => {
+  const all = shapesOf(theme), sh = all.find((q) => w / h < q.upTo) ?? all[2], die = Math.max(40, Math.min(h * sh.die, w * 0.145, 92));
+  return { sh, die, ox: (sh.at[0] * w) / die - (sh.axis ?? sh.space[0] / 2), oz: (sh.at[1] * h) / die - sh.space[1] / 2 };
 };
 /** Where the dice will lie on a frame of this size, for the scene under them (see `Rt.clear`). */
-export const restSpots = (w: number, h: number): [number, number, number][] => { const { sh, die, ox, oz } = place(w, h); return sh.rest.map(([x, z]) => [((ox + x) * die) / h, 1 - ((oz + z) * die) / h, (0.62 * die) / h]); };
-export const throwFor = (sh: (typeof SHAPES)[number]): SimInput => ({ width: sh.space[0], height: sh.space[1], direction: 1, seed: sh.seed, qualityTries: 1, landing: "free", dice: IDS.map((id) => ({ id, value: FACES[id], held: false, x: sh.space[0] / 2, z: sh.space[1] / 2 })) });
+export const restSpots = (w: number, h: number, theme = ""): [number, number, number][] => { const { sh, die, ox, oz } = place(w, h, theme); return sh.rest.map(([x, z]) => [((ox + x) * die) / h, 1 - ((oz + z) * die) / h, (0.62 * die) / h]); };
+export const throwFor = (sh: Shape): SimInput => ({ width: sh.space[0], height: sh.space[1], direction: 1, seed: sh.seed, qualityTries: 1, landing: "free", dice: IDS.map((id) => ({ id, value: FACES[id], held: false, x: sh.space[0] / 2, z: sh.space[1] / 2 })) });
 /** Frames over which a die comes in from outside the screen. */
 const COME = 20;
 
@@ -37,7 +48,7 @@ export async function boardDice(host: HTMLElement, theme: string, low: boolean, 
   t.setBoardLight(boardLightOf("bd-" + theme));
   let gone = false, stop: (() => void) | null = null, plan = make();
   function make() {
-    const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), { sh, die, ox, oz } = place(w, h);
+    const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), { sh, die, ox, oz } = place(w, h, theme);
     t.layout(w, h, die); sized(die);
     const sim = mod!.simulateThrow(throwFor(sh));
     // planned inside the clear middle, then set there; the first frames are pulled back along the way in, so the dice arrive from beyond the frame's edge
