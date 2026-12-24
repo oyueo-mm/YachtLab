@@ -159,7 +159,7 @@ export default function CraneLab() {
         ) : mode === "single" ? (
           <div className="crane-host" style={{ height: sz.h }} ref={host} data-testid="crane-host">
             {reveal === "sealed" && <button type="button" className="crane-sr" onClick={() => stage?.open()}>캡슐 열기</button>}
-            {reveal === "shown" && item && <ResultCard item={item} tier={tier} dup={dup} onBack={again} onAgain={playAgain} costNote="연구실 · 차감 없음" />}
+            {reveal === "shown" && item && <ResultCard item={item} tier={tier} dup={dup} onBack={again} onAgain={playAgain} costNote="연구실 · 차감 없음" kind={look === "next" && item.category === "board" ? "보드판" : undefined} />}
             {!reveal && phase === "caught" && null}
           </div>
         ) : (
@@ -227,7 +227,7 @@ function EquipButton({ equip }: { equip: EquipControl }) {
     </span>
   );
 }
-export function ResultCard({ item, tier, dup, refund, onBack, onAgain, againDisabled, backLabel = "돌아가기", costNote, equip }: { equip?: EquipControl; item: ItemDef; tier: DrawTier; dup: boolean; /** The refund the server paid (the lab computes it from the rarity). */ refund?: number; onBack: () => void; onAgain?: () => void; againDisabled?: boolean; backLabel?: string; costNote?: string }) {
+export function ResultCard({ item, tier, dup, refund, onBack, onAgain, againDisabled, backLabel = "돌아가기", costNote, equip, kind }: { /** What sort of item it is, next to its rarity, where the picture alone does not say it. */ kind?: string; equip?: EquipControl; item: ItemDef; tier: DrawTier; dup: boolean; /** The refund the server paid (the lab computes it from the rarity). */ refund?: number; onBack: () => void; onAgain?: () => void; againDisabled?: boolean; backLabel?: string; costNote?: string }) {
   const coins = refund ?? duplicateCoins(tier);
   const [skip, setSkip] = useState(false);
   useEffect(() => {
@@ -237,7 +237,8 @@ export function ResultCard({ item, tier, dup, refund, onBack, onAgain, againDisa
   return (
     <div className="crane-result" data-tier={tier} data-skip={skip ? 1 : undefined} role="group" aria-label={`${tierLabel(tier)} ${item.name} ${dup ? `중복 환급 ${coins}코인` : "새 상품"}`} onPointerDown={() => setSkip(true)}>
       <div className="crane-r-info" role="status" aria-live="polite">
-        <span className="crane-r-tier">{tierLabel(tier)}</span>
+        {kind && <span className="crane-r-steps" aria-hidden>{DRAW_TIERS.map((t, i) => <b key={t} data-on={i <= DRAW_TIERS.indexOf(tier) || undefined} />)}</span>}
+        <span className="crane-r-tier">{tierLabel(tier)}{kind && <i>{kind}</i>}</span>
         <div className="crane-r-name"><strong>{item.name}</strong>{!dup && <span className="crane-r-new" aria-label="새 상품">NEW</span>}</div>
         {dup && <div className="crane-refund">
           <span className="crane-coins" aria-hidden>{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</span>+{coins} 코인<span className="crane-r-dupnote"> · 중복 환급</span>

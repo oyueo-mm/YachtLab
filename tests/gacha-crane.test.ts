@@ -150,7 +150,7 @@ describe("crane isolation", () => {
   it("only the lab, the shop's machine stage (src/shell/draw/crane/) and the draw panel (timeline marks only) touch the crane", () => {
     const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
     const users = walk(join(__dirname, "../src")).filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("/lab/crane/") && /(\.\/crane\/|lab\/crane\/)/.test(readFileSync(f, "utf8"))).map((f) => f.replace(/.*\/src\//, "src/"));
-    expect(users.sort()).toEqual(["src/lab/CosmeticsLab.tsx", "src/lab/graphics/GraphicsLab.tsx", "src/lab/graphics/SpaceLab.tsx", "src/lab/graphics/crane-skin.ts", "src/lab/graphics/reveal-skin.ts", "src/shell/DrawPanel.tsx", "src/shell/draw/crane/CraneShopStage.tsx", "src/shell/draw/crane/crane-flow.ts"]);
+    expect(users.sort()).toEqual(["src/lab/CosmeticsLab.tsx", "src/lab/graphics/GraphicsLab.tsx", "src/lab/graphics/SpaceLab.tsx", "src/lab/graphics/board-place.ts", "src/lab/graphics/crane-skin.ts", "src/lab/graphics/reveal-skin.ts", "src/shell/DrawPanel.tsx", "src/shell/draw/crane/CraneShopStage.tsx", "src/shell/draw/crane/crane-flow.ts"]);
   });
 });
 

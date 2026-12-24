@@ -21,6 +21,18 @@ const eio = (u: number) => { const x = clamp(u); return x < 0.5 ? 2 * x * x : 1 
 const damp = (cur: number, target: number, k: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-k * dt));
 
 export type RevealState = "sealed" | "opening" | "shown";
+/** The board's own live scene over the whole result screen, opened out of the capsule. Drawn on its own canvas, right above the reveal's. */
+export type BoardPlace = {
+  /** its first frame is there */
+  readonly ready: boolean;
+  /** it cannot run here: the reveal shows the board as an object instead */
+  readonly failed: boolean;
+  /** 0 closed … 1 the whole screen, spreading from (x, y) in 0..1 of the frame */
+  iris: (u: number, x: number, y: number) => void;
+  /** the screen is its own now: it may move and answer the finger */
+  enter: () => void;
+  dispose: () => void;
+};
 /** GRAPHICS-METHOD-1 (admin lab): a candidate look for the same reveal. Staging, timing and input are untouched; without a skin nothing changes. */
 export type RevealSkin = {
   /** A lit pedestal, light pools and the like, added to the scene once. `tint` is the item's colour. */
@@ -29,6 +41,8 @@ export type RevealSkin = {
   restraint?: number;
   /** Per frame shape (width / height): the item's size factor, its hover height and what the camera looks at (defaults 1, 1.55, 1.35). */
   frame?: (aspect: number) => { scale: number; hover: number; look: number; far?: number; board?: number };
+  /** shows a won board as the place itself instead of an object on the stage */
+  boardPlace?: (canvas: HTMLCanvasElement, itemId: string, o: { low: boolean; reduced: boolean; rank: number }) => BoardPlace;
   /** the product's own picture for a board (its shop still), laid on the slab's face; null → the plain colour/floor as before */
   boardFace?: (itemId: string) => Promise<CanvasImageSource | null>;
   /** A replacement die (geometry + one material) for this item id, or null to keep the current one. */
@@ -48,6 +62,8 @@ export type RevealOpts = {
 export const RANK_NAMES = ["일반", "고급", "영웅", "전설", "신화"] as const;
 /** GACHA-CRANE-5: the item now rises slowly out of the open capsule instead of popping, so every rank takes about a second longer to be fully there. */
 const APPEAR = [1.6, 1.9, 2.3, 2.9, 3.6];
+/** The board's place spreads over the screen in this long (grander ranks take their time); it starts just after the shells part. */
+const SPREAD = [0.75, 0.85, 0.95, 1.1, 1.3], SPREAD_AT = 0.14, PLACE_WAIT = 1.6;
 const TINT = [0xdfe6f2, 0x8fd0ff, 0xb99bff, 0xffc84a, 0xff6f8e];
 
 type Env = { color: number; kind: "rise" | "fall" | "drift"; bg: [string, string] };
@@ -111,6 +127,9 @@ export class RevealStage {
   private camBase = new THREE.Vector3(0, 2.15, 7.6); private camLook = new THREE.Vector3(0, 1.3, 0); private dist = 7.6;
   private heroH = 1.35; private disposed = false; private opened = false; private boardReady = true; private appearPlayed = false; private coinsPlayed = false; private ready = false;
   exposure = 1;
+  /** The board's place covers the screen: the stage behind it is not drawn any more. */
+  covered = false;
+  private place: BoardPlace | null = null; private wantOpen = -1;
 
   constructor(private o: RevealOpts) {
     const { rank } = o; this.envInfo = envOf(o.item, rank);
@@ -152,6 +171,7 @@ export class RevealStage {
   /* ----------------------------------------------------------------------------------------------------- item */
   private buildHero() {
     const { item } = this.o; const level = this.o.level ?? 1;
+    if (item.category === "board" && this.o.skin?.boardPlace && !this.noPlace) { this.place = this.o.skin.boardPlace(this.o.canvas, item.id, { low: this.o.low, reduced: this.o.reduced, rank: this.o.rank }); return; }
     if (item.category === "board") {
       this.boardReady = false; this.heroH = 1.5;
       void (async () => {
@@ -227,11 +247,17 @@ export class RevealStage {
   /** The capsule is opened (by a press, Enter/Space, or the screen-reader button). */
   open() {
     if (this.state !== "sealed") return;
+    // a board's place that is still loading holds the capsule shut (it shakes) for a moment rather than opening on nothing
+    if (this.place && !this.place.ready && !this.place.failed && (this.wantOpen < 0 || this.t - this.wantOpen < PLACE_WAIT)) { if (this.wantOpen < 0) this.wantOpen = this.t; return; }
+    if (this.place && !this.place.ready) { this.place.dispose(); this.dropPlace(); }
     mark("reveal:open"); this.state = "opening"; this.tOpen = this.t; this.pressed = 0; this.o.onState?.("opening"); if (!this.o.instant) this.o.audio?.capsuleOpen();
     const h = this.halves; const a = this.capsule.rotation;
     h.top.p.set(0, 0, 0); h.top.v.set(0.9, 5.2, 0.6); h.top.w.set(2.2, 1.4, -3.4); h.top.r.set(0, 0, 0);
-    h.bottom.p.set(0, 0, 0); h.bottom.v.set(-0.8, 1.6, 1.0); h.bottom.w.set(-1.6, 0.6, 2.2); h.bottom.r.set(0, 0, 0); void a;
+    h.bottom.p.set(0, 0, 0); h.bottom.v.set(-0.8, 1.6, 1.0); h.bottom.w.set(-1.6, 0.6, 2.2); h.bottom.r.set(0, 0, 0); void a; if (this.o.instant) this.skip();
   }
+  /** No place for this board here: it comes as an object, as before. */
+  private noPlace = false;
+  private dropPlace() { this.place = null; this.noPlace = true; this.buildHero(); }
   /** Jump to the end of the arrival (tap while it plays, or reduced motion). */
   skip() { if (this.state === "opening") this.tOpen = Math.min(this.tOpen, this.t - APPEAR[this.o.rank] - 0.2); }
 
@@ -247,12 +273,12 @@ export class RevealStage {
 
   /* ---------------------------------------------------------------------------------------------------- frame */
   update(dtRaw: number) {
-    if (this.disposed) return; const dt = clamp(dtRaw, 0.001, 1 / 20); this.t += dt; const { rank } = this.o; const to = this.state === "sealed" ? -1 : this.t - this.tOpen;
-    const A = this.o.reduced ? 0.2 : APPEAR[rank];
+    if (this.disposed || this.covered) return; const dt = clamp(dtRaw, 0.001, 1 / 20); this.t += dt; const { rank } = this.o; if (this.wantOpen >= 0 && this.state === "sealed") this.open(); const to = this.state === "sealed" ? -1 : this.t - this.tOpen;
+    const A = this.o.reduced ? 0.2 : this.place ? SPREAD_AT + SPREAD[rank] : APPEAR[rank];
     // ---- sealed: idle hint (a jiggle now and then), squash while pressed, a soft pulse
     if (this.state === "sealed") {
       this.jiggleT -= dt; if (this.jiggleT < -0.9) this.jiggleT = 2.4;
-      const j = this.jiggleT < 0 && !this.o.reduced ? Math.sin(-this.jiggleT * 34) * Math.exp(this.jiggleT * 3.6) * 0.1 : 0;
+      const j = this.o.reduced ? 0 : this.wantOpen >= 0 ? Math.sin(this.t * 46) * 0.05 : this.jiggleT < 0 ? Math.sin(-this.jiggleT * 34) * Math.exp(this.jiggleT * 3.6) * 0.1 : 0;
       const sq = 1 - 0.07 * (this.pressed ? eo((this.t - this.pressT) * 9) : 0);
       this.capsule.rotation.set(0.18 + Math.sin(this.t * 0.7) * 0.03, 0.4 + Math.sin(this.t * 0.45) * 0.1 + j * 1.4, -0.3 + j);
       this.capsule.scale.set(2.7 / Math.sqrt(sq), 2.7 * sq, 2.7 / Math.sqrt(sq));
@@ -268,8 +294,8 @@ export class RevealStage {
       for (const k of ["top", "bottom"] as const) {
         const h = this.halves[k]; const obj = k === "top" ? this.top : this.bottom;
         h.v.y -= 22 * dt; h.p.addScaledVector(h.v, dt); h.r.addScaledVector(h.w, dt);
-        const floorY = -1.45 + 0.52 * 1; if (h.p.y < floorY && h.v.y < 0) { h.p.y = floorY; h.v.y *= -0.32; h.v.x *= 0.7; h.v.z *= 0.7; h.w.multiplyScalar(0.55); }
-        const away = clamp((to - 1.4) / 0.6); h.s = 1 - eo(away) * (k === "top" ? 1 : 0.0) - (k === "bottom" ? eo(clamp((to - 0.8) / 0.5)) : 0);
+        const floorY = -1.45 + (this.place ? 1.12 : 0.52); if (h.p.y < floorY && h.v.y < 0) { h.p.y = floorY; h.v.y *= -0.32; h.v.x *= 0.7; h.v.z *= 0.7; h.w.multiplyScalar(0.55); }
+        const away = clamp((to - 1.4) / 0.6); h.s = 1 - eo(away) * (k === "top" ? 1 : 0.0) - (k === "bottom" ? eo(clamp((to - 0.8) / 0.5)) : 0); if (this.place) h.s = 1 - eio(clamp((to - 0.22) / 0.3));
         obj.position.copy(h.p).multiplyScalar(1 / 2.7); obj.rotation.set(h.r.x, h.r.y, h.r.z); obj.scale.setScalar(Math.max(0.001, h.s)); obj.visible = h.s > 0.01;
       }
       this.capsule.rotation.set(0.18, 0.4, -0.3); this.capsule.scale.setScalar(2.7); this.capsule.position.y = 1.45;
@@ -296,6 +322,12 @@ export class RevealStage {
       }
       if (rank <= 2) { L.color.setHex(TINT[rank]); }
       (this.dust.material as THREE.PointsMaterial).opacity = Math.min(1, heroShow * 1.4) * (rank >= 3 ? 0.9 : 0.6) * (rank === 0 ? 0.6 : 1);
+    }
+    // ---- the board's place spreads out of the open capsule; once it covers the screen this stage rests
+    if (this.place && this.state !== "sealed") {
+      const v = this.o.reduced ? clamp(to / 0.2) : clamp((to - SPREAD_AT) / SPREAD[rank]); const p = this.capsule.position.clone().project(this.camera);
+      this.place.iris(v < 0.5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2, (p.x + 1) / 2, (1 - p.y) / 2);
+      if (this.ready && v >= 1) { this.covered = true; this.place.enter(); return; }
     }
     // ---- hero placement
     const hero = this.hero;
@@ -345,7 +377,7 @@ export class RevealStage {
   dispose() {
     this.disposed = true; const c = this.o.canvas;
     c.removeEventListener("pointerdown", this.onDown); c.removeEventListener("pointermove", this.onMove); c.removeEventListener("pointerup", this.onUp); c.removeEventListener("pointercancel", this.onCancel); c.removeEventListener("keydown", this.onKey);
-    this.scene.remove(this.capsule);
+    this.place?.dispose(); this.scene.remove(this.capsule);
     for (const d of this.heroDispose) d.dispose(); this.heroDispose = []; for (const d of this.own) d.dispose();
     this.key.shadow.map?.dispose();
   }

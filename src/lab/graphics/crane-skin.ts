@@ -7,6 +7,7 @@ import { DIM, DECK_TILT, deckY, type Cabinet, type CapsuleKit, type Claw, type C
 import type { CraneSkin, CraneSkinParts } from "../crane/engine";
 import type { Mats } from "../crane/materials";
 import { makeRevealSkin } from "./reveal-skin";
+import { loadPlaces } from "./board-place";
 import { applyBakedLight, clearShell, loadGlb, loadMap, loadPanorama, specularOnlyEnv } from "./baked";
 import bodyUrl from "./assets/crane/body.glb?url";
 import partsUrl from "./assets/crane/parts.glb?url";
@@ -19,6 +20,7 @@ import envInUrl from "./assets/crane/env-in.webp?url";
 import envOutUrl from "./assets/crane/env-out.webp?url";
 
 export async function loadCraneSkin(): Promise<CraneSkin> {
+  void loadPlaces().catch(() => {}); // the boards' scenes come along quietly; a reveal that needs one asks again
   const [body, parts, pile, hero, light, ao, panIn, panOut, backdrop] = await Promise.all([loadGlb(bodyUrl), loadGlb(partsUrl), loadGlb(pileUrl), loadGlb(heroUrl), loadMap(lightUrl, true, 1), loadMap(aoUrl, false, 1), loadPanorama(envInUrl), loadPanorama(envOutUrl), loadMap(backdropUrl, true)]);
   return (renderer, pm, low) => build(renderer, pm, low, { body: body.clone(true), parts: parts.clone(true), pile: pile.clone(true), hero: hero.clone(true), light, ao, panIn, panOut, backdrop });
 }
