@@ -56,6 +56,18 @@ describe("screen-only lane (DEVOPS-10)", () => {
     expect(screen({ filename: "src/play/a.tsx", patch: "+1", status: "modified" })).toBe(false); // text not read
     expect(evaluate({ pr: { ...pr, base: { ref: "dev" } }, files: [f("src/play/a.tsx")], checkRuns: green, comments: [] }).screen).toBe(false);
   });
+  it("reservation rows and screen unit tests qualify; dropping a row, switching a test off or testing money code does not", () => {
+    const s = f("src/play/SoloGame.tsx");
+    const row = (a: string) => f("docs/context/POLICIES.md", a);
+    expect(screen(s, row("-| | | D-1 | X |\n+| | | D-1 | X, Y |"), f("tests/board-stills.test.ts", "-expect(a).toBe(1);\n+expect(a).toBe(2);"))).toBe(true);
+    for (const b of [
+      row("-| | | D-1 | X |"),
+      f("tests/board-stills.test.ts", '+it.skip("x", () => {});'), f("tests/ui/solo.spec.ts", "+test.fixme();"), f("tests/board-stills.test.ts", '+it.only("x", f);'),
+      f("tests/board-stills.test.ts", "+1", "modified", 'import { x } from "../src/economy/live/catalog";'),
+      f("tests/board-stills.test.ts", "+1", "modified", 'import { x } from "../scripts/ci/pr-risk.mjs";'),
+      f("tests/ci-screen-lane.test.ts"), f("tests/economy-ledger.test.ts"), f("tests/worker-routes.test.ts"),
+    ]) expect(screen(s, b), `${b.filename} ${b.patch} ${b.source}`).toBe(false);
+  });
   it("no file bundled into the Worker takes the screen path with a code change", async () => {
     const bundled: string[] = await workerInputs();
     expect(bundled.filter((p) => screen(f(p)))).toEqual([]);

@@ -11,7 +11,7 @@
     886
   ],
   "head": null,
-  "last_success_step": "screen 레인·병합 후 전체 시험·병합 도구·규칙 문서 구현, Vitest(ci·harness) 통과",
+  "last_success_step": "#886 병합(13:25Z). 후속: 예약 행·화면 단위 시험 허용, skip/only 거부",
   "tests": [
     {
       "name": "vitest tests/ci-*.test.ts tests/harness*.test.ts",
@@ -22,11 +22,9 @@
     "DEVOPS-9"
   ],
   "remaining": [
-    "PR CI·독립 검증(high)·병합",
-    "규칙 집합 strict 해제",
-    "병합 담당에 새 절차 전달",
-    "첫 화면 PR의 병합 시간 실측",
-    "#879 병합 뒤 main 배포·deploy-site 시간 실측"
+    "후속 PR 검증·병합",
+    "규칙 집합 strict 해제(OWNER 화면 조작)",
+    "병합 후 전체 시험·첫 화면 PR 시간 확인"
   ],
   "decisions": [
     {
@@ -34,11 +32,9 @@
       "why": "애매하면 기존 경로로 떨어지게 한다"
     }
   ],
-  "updated_at": "2026-12-24T12:14:00Z",
+  "updated_at": "2026-12-24T13:32:00Z",
   "next_steps": [
-    "PR CI·독립 검증·병합",
-    "strict 해제",
-    "병합 담당에 전달"
+    "후속 PR CI·독립 검증·병합"
   ],
   "approvals": [],
   "metrics": {
