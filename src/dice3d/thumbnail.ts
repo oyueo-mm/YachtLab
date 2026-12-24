@@ -5,6 +5,7 @@ import { buildDieMaterials } from "./die-materials";
 import { studioScene } from "./studio-env";
 import { CLASSIC_DICE, type DiceColors } from "./stage";
 import { BUILD_ID } from "../version";
+import { isDiceBusy, waitForDice } from "../dice-motion";
 import { staticStill } from "./static-stills";
 import { loadDieMaterial } from "./next/material";
 import { dieGeometry } from "./next/geometry";
@@ -37,6 +38,8 @@ function loadSession() {
     /* private mode */
   }
 }
+/** Never while dice are in the air: a still is one long task (the draw and its readback), and a throw drawn over it stands still and then jumps. */
+const calm = (): Promise<void> => waitForDice().then(yieldToMain).then((): void | Promise<void> => (isDiceBusy() ? calm() : undefined));
 /** Waits for an idle moment (at most 400 ms), so a still's render (a long task) does not land in the middle of a tap, a dialog opening or a tab switch. */
 const yieldToMain = () =>
   new Promise<void>((done) => {
@@ -178,7 +181,7 @@ export function diceThumbnail(look: DiceColors | null | undefined, px = 128, opt
   const render1 = () => {
     // A card that left the screen while it waited (another shop tab, a closed dialog) is not rendered: its still would only delay the
     // cards that are on screen now (each render is a long task). The next card to ask for it renders it then.
-    const job = chain.then(() => yieldToMain()).then(() => cache.get(key) ?? (opts.cancelled?.() ? null : render(l, px, physical, key)));
+    const job = chain.then(() => calm()).then(() => cache.get(key) ?? (opts.cancelled?.() ? null : render(l, px, physical, key)));
     chain = job.catch(() => null);
     return job;
   };
@@ -213,6 +216,7 @@ async function render(look: DiceColors, px: number, physical: boolean, key: stri
     };
     const ref = nextDieOf(look);
     const next = ref ? await loadDieMaterial(ref.name, environment(), ref.level).catch((e) => void markNextDieFailed(ref.name, e)) : null;
+    if (next) await calm(); // the pictures took a while: a throw may have started meanwhile
     r.setSize(px, px, false);
     const paint = () => {
       const raw = diceMaterialSpec(look, look.fx);
