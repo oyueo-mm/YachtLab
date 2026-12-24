@@ -18,7 +18,7 @@ const SPECS: Record<string, Spec> = {
   frost: { env: 1.0, inside: { kind: 1, tint: [0.80, 0.95, 1.0], absorb: [1.25, 0.42, 0.16], ior: 1.31 } },
   lava: { env: 0.3, aura: 0xff7a2a, glow: { low: 0xd01800, high: 0xffc24a, k: 1.5 } },
   galaxy: { env: 0.9, clearcoat: 1, coatRough: 0.03, aura: 0xa48cff, inside: { kind: 2, tint: [0.42, 0.30, 1.0], absorb: [1, 1, 1], ior: 1.45 } },
-  ach_gold: { env: 1.7, aura: 0xffd75e },
+  ach_gold: { pillow: 0.5, env: 1.9, aura: 0xffd75e },
   heaven_wing: { pillow: 0.12, env: 0.7, clearcoat: 0.6, coatRough: 0.06 },
   hell_ember: { env: 0.9, clearcoat: 0.9, coatRough: 0.05, aura: 0xff5a2a, glow: { low: 0xc01400, high: 0xffb03c, k: 1.35 } },
   mint: GLAZE, pastel_pink: GLAZE, pastel_sky: GLAZE, pastel_lemon: GLAZE, pastel_lavender: GLAZE, pastel_peach: GLAZE, meadow: GLAZE, flower: GLAZE,

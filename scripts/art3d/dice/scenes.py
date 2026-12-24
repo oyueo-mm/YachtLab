@@ -409,33 +409,33 @@ def gem(cut, ink, metal):
 
 
 def thousand(lv):
-    """천승 황금: 윤을 낸 둥근 금판을 월계관이 감싸고, 네 귀는 짙은 초록 칠보에 금별. 1000승 업적의 단 한 가지 모습"""
+    """천승 황금: 윤을 낸 통금에 초록 칠보로 상감한 월계관. 1000승 업적의 단 한 가지 모습.
+    금 잎을 초록 바탕에 놓으면 탁자 크기에서 희끗한 점으로 부서지므로, 금 바탕에 짙은 잎을 크고 적게 놓는다"""
     def f(s):
-        q, th = np.hypot(s.u, s.v), np.arctan2(s.v, s.u)
-        R = 0.405  # 귀퉁이 눈(가운데에서 0.31)까지 금판 안에 든다
-        spun = 0.5 + 0.5 * np.cos(q * 420)  # 선반으로 깎은 동심원 결
-        o = ground(s, mix(hexc("#e2ab3f"), hexc("#ffe08a"), step(0.42, 0.0, q)), 0.24, thin=False)
+        q = np.hypot(s.u, s.v)
+        o = ground(s, mix(hexc("#dca032"), hexc("#ffdc80"), step(0.52, 0.0, q)), 0.22, thin=False)
         o["m"] = o["m"] + 1.0
-        o["r"] = o["r"] + 0.05 * spun
-        out = step(R - 0.002, R + 0.004, q)
-        paint(s, o, out, mix(hexc("#04382a"), hexc("#0c6b4a"), step(0.70, 0.42, q)), 0.10, 0.0, h=-0.010)
-        for side in (1, -1):  # 아래에서 갈라져 올라가는 두 가지
-            for i in range(11):
-                a0 = -np.pi / 2 + side * (0.16 + i * 0.262)
-                for lift, turn in ((0.004, 0.20), (0.040, 0.62)):
-                    x, y = (R + lift) * np.cos(a0), (R + lift) * np.sin(a0)
-                    m, v, d = leaf(*at(s, x, y, a0 + side * (np.pi / 2 - turn)), 0.105, 0.021)
-                    m = m * room(s, 0.004, 0.012)
-                    paint(s, o, m, mix(hexc("#b8741a"), hexc("#ffe49a"), d), 0.20, 1.0, h=0.016 * d)
-        for x, y in CORNERS:
-            x, y = x * 1.135, y * 1.135
-            a, b = at(s, x, y, np.arctan2(y, x))
-            rr, t = np.hypot(a, b), np.arctan2(b, a)
-            w = np.abs(((t / TAU * 5) % 1) - 0.5) * 2
-            star = rr / (0.024 + 0.030 * w ** 1.3)
-            paint(s, o, step(1.05, 0.93, star), "#ffe08a", 0.18, 1.0, h=0.012 * np.clip(1 - star * 0.8, 0, 1))
-        paint(s, o, step(0.022, 0.006, s.edge), "#ffd772", 0.18, 1.0)  # 닳아 드러난 금 모서리
-        return eyes(s, o, "#24170a", 0.30)
+        o["r"] = o["r"] + 0.05 * (0.5 + 0.5 * np.cos(q * 420))  # 선반으로 깎은 동심원 결
+        # 네모에 가까운 둥근 길: 귀퉁이로 갈수록 바깥으로 나가 귀퉁이 눈과 닿지 않는다
+        path = lambda t: 0.412 / (np.abs(np.cos(t)) ** 3 + np.abs(np.sin(t)) ** 3) ** (1 / 3)
+        th = np.abs(np.arctan2(s.u, -s.v))  # 아래 가운데에서 잰 각
+        stem = step(0.0105, 0.0065, np.abs(q - path(np.arctan2(s.v, s.u)))) * step(2.02, 1.96, th)
+        paint(s, o, stem * room(s, 0.004, 0.012), "#043d27", 0.42, 0.0, h=0.004)
+        for side in (1, -1):  # 아래 매듭에서 갈라져 올라가 위에서 열린 두 가지. 잎은 아래가 크고 끝으로 갈수록 작다
+            for deg, L, w in ((-68, 0.215, 0.050), (-40, 0.225, 0.056), (-11, 0.195, 0.046), (14, 0.165, 0.038), (35, 0.135, 0.030)):
+                t = np.radians(deg)
+                x, y = path(t) * np.cos(t), path(t) * np.sin(t)
+                x2, y2 = path(t + 0.05) * np.cos(t + 0.05), path(t + 0.05) * np.sin(t + 0.05)
+                turn = np.arctan2(y2 - y, x2 - x) - 0.10
+                a, b = at(s, side * x, y, turn if side > 0 else np.pi - turn)
+                m, v, d = leaf(a + L / 2, b, L, w)
+                rim = leaf(a + L / 2 + 0.012, b, L + 0.024, w + 0.012)[0]
+                paint(s, o, rim * room(s, 0.004, 0.012), "#7a4a0c", 0.35, 1.0, h=-0.006)  # 잎을 두른 새김 선
+                paint(s, o, m * room(s, 0.008, 0.016), mix(hexc("#01271a"), hexc("#06603c"), d), 0.42, 0.0, h=0.007 * d)
+        knot = np.hypot(s.u / 0.040, (s.v + 0.412) / 0.030)
+        paint(s, o, step(1.35, 1.25, knot), "#7a4a0c", 0.35, 1.0, h=-0.004)
+        paint(s, o, step(1.05, 0.90, knot), "#ffe9a6", 0.18, 1.0, h=0.012 * np.sqrt(np.clip(1 - knot ** 2, 0, 1)))  # 두 가지를 묶은 금 매듭
+        return eyes(s, o, "#050302", 0.55)
     return f
 
 
