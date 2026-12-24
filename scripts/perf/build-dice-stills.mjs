@@ -15,6 +15,9 @@ const SIZES = arg("sizes", "152,192,108").split(",").map(Number);
 const LIMIT = Number(arg("limit", "0"));
 const PORT = Number(arg("port", "5197"));
 const BASE = arg("base", "/YachtLab/");
+// deploy.yml renders the set in two parallel jobs (--dice 0: boards and fallback floors only; --boards 0 --fallback 0: dice only), so that the
+// whole set fits inside each step's time limit; merge-stills.mjs joins the two folders.
+const DICE = arg("dice", "1") !== "0";
 const t0 = Date.now();
 
 const server = spawn("npx", ["vite", "--host", "127.0.0.1", "--port", String(PORT), "--strictPort"], { stdio: "ignore", env: { ...process.env, SITE_BASE: BASE } });
@@ -33,18 +36,26 @@ try {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   // A cold Vite dev server (CI) optimises its dependencies on the first visit and reloads the page, which destroys the
   // evaluation context. Load the page again and retry; the second visit finds the optimised cache.
-  const rows = await (async () => {
+  const loaded = async (work) => {
     for (let attempt = 1; ; attempt++) {
       try {
         await page.goto(`http://127.0.0.1:${PORT}${BASE}`, { waitUntil: "networkidle" }).catch(() => {});
         await page.waitForTimeout(2500);
-        return await run();
+        return await work();
       } catch (e) {
         if (attempt >= 4 || !/context was destroyed|navigation/i.test(String(e))) throw e;
         console.warn(`page reloaded while rendering (attempt ${attempt}); retrying`);
       }
     }
-  })();
+  };
+  // Without the dice pass the board pages would be the first to import the scenes: take that first visit (and its reload) here.
+  const rows = DICE ? await loaded(run) : await loaded(async () => {
+    await page.evaluate(async (base) => {
+      for (const m of ["nextgfx/core.ts", "nextgfx/scenes/index.ts", "nextgfx/art.ts", "nextgfx/creatures/layer.ts", "board-stills.ts", "board-fallback-floor.ts"]) await import(`${base}src/play/${m}`);
+    }, BASE);
+    await page.waitForTimeout(2500);
+    return { rows: [], total: 0 };
+  });
   async function run() { return page.evaluate(async ({ sizes, limit, base }) => {
     const cat = await import(`${base}src/economy/live/catalog.ts`);
     const th = await import(`${base}src/dice3d/thumbnail.ts`);
@@ -83,6 +94,8 @@ try {
     const bpage = await (await browser.newContext({ viewport: { width: 420, height: 300 }, deviceScaleFactor: 1 })).newPage();
     await bpage.addInitScript(() => { try { localStorage.setItem("yachtlab.nextgfx", "all"); } catch { /* ignore */ } });
     await bpage.goto(`http://127.0.0.1:${PORT}${BASE}`);
+    // the board fades in over a third of a second: a still taken inside that would be a dark one
+    await bpage.addStyleTag({ content: ".nextgfx-canvas { animation: none !important; }" });
     await bpage.waitForTimeout(1500);
     const ids = await bpage.evaluate(async (base) => (await import(`${base}src/play/next-board-rollout.ts`)).NEXT_BOARD_SCENES, BASE);
     const meta = await bpage.evaluate(async (base) => {
@@ -143,11 +156,13 @@ try {
 
   // D-1430: low-spec fallback floors. The same real WebGL2 scene at Lv.1, without the living layer (the Canvas2D fallback paints its own creatures), in the two
   // tray shapes of src/play/board-fallback-floor.ts. Own budget; the stills above are already on disk, so a budget can only cost fallback floors.
-  const FB_BUDGET_MS = Number(arg("fallback-budget", "100")) * 1000;
+  const FB_BUDGET_MS = Number(arg("fallback-budget", "180")) * 1000;
   if (arg("fallback", "1") !== "0") {
     const fpage = await (await browser.newContext({ viewport: { width: 760, height: 420 }, deviceScaleFactor: 1 })).newPage();
     await fpage.addInitScript(() => { try { localStorage.setItem("yachtlab.nextgfx", "all"); } catch { /* ignore */ } });
     await fpage.goto(`http://127.0.0.1:${PORT}${BASE}`);
+    // the board fades in over a third of a second: a still taken inside that would be a dark one
+    await fpage.addStyleTag({ content: ".nextgfx-canvas { animation: none !important; }" });
     await fpage.waitForTimeout(1500);
     const fmeta = await fpage.evaluate(async (base) => {
       const f = await import(`${base}src/play/board-fallback-floor.ts`);
@@ -178,7 +193,7 @@ try {
             while (gfx.canvas.style.visibility === "hidden" && performance.now() < until) await new Promise((r) => requestAnimationFrame(() => r(null)));
             for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(() => r(null)));
             // scenes that take a baked floor from the legacy art (rt.art) get it a moment after the first frame
-            if (["board.deep_sea", "board.ink_landscape", "board.silver_plate", "board.bronze_plate", "board.sakura", "board.volcano"].includes(id)) await new Promise((r) => setTimeout(r, 2500));
+            if (["board.bronze_plate"].includes(id)) await new Promise((r) => setTimeout(r, 2500));
             for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(() => r(null)));
             window.__stillGfx = gfx;
             return gfx.canvas.style.visibility !== "hidden";

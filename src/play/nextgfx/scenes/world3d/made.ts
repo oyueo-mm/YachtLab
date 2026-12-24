@@ -25,11 +25,10 @@ const nail = (id: string, c: Rgb, R = 0.075): Species => ({ id, forms: 1, spread
 const BUTTON: Species = { id: "button", forms: 1, spread: 0.2, make: (seed, d) => { const m = new PlantMesh(STIFF, rand(seed)); m.lathe(O, UP, [[0.001, 0.05], [0.05, 0.047], [0.08, 0.03], [0.092, 0.008], [0.09, 0]], { paint: () => [0.03, 0.028, 0.03], gloss: 0.6 }, d < 0.7 ? 12 : 20); return m; } };
 /** A dovetail key let into two boards. */
 const KEY: Species = { id: "key", forms: 1, spread: 0.4, make: (seed, d) => { const m = new PlantMesh(STIFF, rand(seed)), P: V3[][] = [], n = d < 0.7 ? 8 : 14; for (let i = 0; i <= n; i++) { const t = (i / n) * 2 - 1, w = 0.055 + 0.075 * Math.abs(t); P.push([[-w, t * 0.26, 0], [-w + 0.008, t * 0.252, 0.012], [w - 0.008, t * 0.252, 0.012], [w, t * 0.26, 0]]); } m.grid(P.map((q) => [[q[0][0] - 0.013, q[0][1] * 1.05, 0.002], [q[3][0] + 0.013, q[3][1] * 1.05, 0.002]] as V3[]), { paint: () => [0.012, 0.005, 0.002], gloss: 0 }, undefined, 1); m.grid(P.map((q) => q.map((v, i) => [v[0], v[1], i === 1 || i === 2 ? 0.03 : 0.004] as V3)), { paint: (u, v) => { const k = 0.72 + 0.22 * Math.sin(v * 31 + 2.4 * Math.sin(u * 5)) + 0.16 * Math.sin(v * 83 + u * 3); return v < 0.34 || v > 0.66 ? [0.20 * k, 0.095 * k, 0.045 * k] : [0.115 * k, 0.050 * k, 0.022 * k]; }, gloss: 0.3 }, undefined, 1); return m; } };
-/** Laurel: a spray of leaves and berries, laid head to tail into a wreath. */
-const LAUREL: Species = { id: "laurel", forms: 1, spread: 0.6, make: (seed, d) => {
-  const r = rand(seed), m = new PlantMesh(STIFF, r); m.tube([[-0.4, 0, 0.03], [0, 0.015, 0.05], [0.4, 0, 0.03]], () => 0.018, metal(GOLD), 7);
-  for (let i = 0; i < 5; i++) for (const g of [-1, 1]) m.petal({ at: [-0.34 + i * 0.16, 0, 0.04], az: g * 0.62, len: 0.34, wide: 0.07, shape: (u) => Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.04)), rise: 0.35, droop: 0.55, cup: -0.35, nu: d < 0.7 ? 6 : 8, nv: 4 }, metal(GOLD));
-  for (const [x, y] of [[-0.18, 0.15], [0.12, -0.16], [0.3, 0.14]] as const) m.ball([x, y, 0.07], 0.035, metal(GOLD), 7); return m;
+/** A stepped fan for the corners of the gold table: three straight-sided tiers and a clear stone. */
+const DECO: Species = { id: "deco", forms: 1, spread: 1.2, make: (seed) => {
+  const m = new PlantMesh(STIFF, rand(seed)), G = metal(GOLD), tier = (R: number, z: number, k: number) => { const P: V3[][] = [[], [], []]; for (let i = 0; i <= k; i++) { const a = (i / k) * 1.5708, q = R / Math.max(Math.cos((0.5 * 1.5708) / k), 0.5), c: [number, number] = [Math.cos(a) * q, Math.sin(a) * q]; P[0].push([0, 0, z]); P[1].push([c[0] * 0.96, c[1] * 0.96, z]); P[2].push([c[0], c[1], 0]); } m.grid(P, G, undefined, 1); };
+  tier(1.02, 0.07, 5); tier(0.72, 0.15, 5); tier(0.42, 0.23, 5); cutStone(m, [0.2, 0.2, 0.24], UP, 0.1, [0.02, 0.10, 0.55]); return m;
 } };
 /** Silver vine: a scroll that rolls up on itself, throwing off leaves and tendrils. */
 const VINE: Species = { id: "vine", forms: 1, spread: 1.6, make: (seed, d) => {
@@ -44,7 +43,6 @@ const VINER: Species = { id: "viner", forms: 1, spread: 1.6, make: (seed, d) => 
 const BEAD = nail("bead", SILVER, 0.05);
 /** Bronze boss: the "nipple" studs of an old bell, in a ring of cord. */
 const BOSS: Species = { id: "boss", forms: 1, spread: 0.4, make: (seed, d) => { const r = rand(seed), m = new PlantMesh(STIFF, r), B = metal(BRONZE); m.lathe(O, UP, [[0.001, 0.2], [0.05, 0.19], [0.085, 0.15], [0.1, 0.1], [0.15, 0.06], [0.165, 0.03], [0.2, 0.045], [0.23, 0.035], [0.24, 0]], B, d < 0.7 ? 18 : 26, (a, i) => (i === 6 || i === 7 ? 1 + 0.025 * Math.cos(a * 18) : 1)); return m; } };
-const ROSETTE: Species = { id: "rosette", forms: 1, spread: 0.6, make: (seed) => { const r = rand(seed), m = new PlantMesh(STIFF, r), G = metal(GOLD); for (let k = 0; k < 2; k++) for (let i = 0; i < 8; i++) m.petal({ at: [0, 0, 0.04 + 0.03 * k], az: (i + k * 0.5) * 0.7854, len: 0.36 - 0.12 * k, wide: 0.12, shape: (u) => Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1)), rise: 0.35, droop: 0.6, cup: 0.35, nu: 7, nv: 4 }, G); cutStone(m, [0, 0, 0.1], UP, 0.1, [0.75, 0.02, 0.05]); return m; } };
 
 export type Put = (sp: Species, x: number, y: number, s: number, turn?: number, e?: Partial<Plant>) => void;
 export const build = (fill: (put: Put, w: number, h: number) => void): World["plants"] => (w, h) => { const out: Plant[] = [], r = rand(5); fill((sp, x, y, s, turn = 0, e = {}) => { out.push({ sp, x, y, s, turn, seed: r(), tint: [1, 1, 1], stiff: 1, ...e }); }, w, h); return out; };
@@ -69,9 +67,9 @@ export const MADE_WORLDS: World[] = [
     const U = h * Math.cos(TILT), k = 3.3, c = Math.SQRT1_2; for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) { const a = (i + 0.0) / k, b = (j + 0.0) / k, x = c * a + c * b, y = (-c * a + c * b) / 0.82, X = w / 2 + x * U, Y = h / 2 + y * U; if (X > 0.75 && X < w - 0.75 && Y > 0.75 && Y < h - 0.75) put(BUTTON, X, Y, 1); }
   })),
   board("marble", 19, [[0.30, 0.31, 0.33], [0.72, 0.70, 0.67], [0.80, 0.48, 0.14]], 0.29, build((put, w, h) => { corners(put, mount("mountg", GOLD), w, h, -0.03, 0.8); hem(put, nail("goldstud", GOLD, 0.06), w, h, 0.17, 1.2); })),
-  board("gold_table", 20, [[0.84, 0.44, 0.10], [0.93, 0.58, 0.19], [0, 0, 0]], 0.78, build((put, w, h) => {
-    const n = w > 1.6 * h ? 34 : 22, a = w * 0.40, b = h * 0.375; for (let i = 0; i < n; i++) { const t = ((i + 0.5) / n) * 6.28318; put(LAUREL, w / 2 + Math.cos(t) * a, h / 2 + Math.sin(t) * b, ((w > 1.6 * h ? 1.1 : 0.9)), Math.atan2(Math.cos(t) * b, -Math.sin(t) * a)); }
-    corners(put, ROSETTE, w, h, 0.42, 1.1); hem(put, nail("goldbead", GOLD, 0.045), w, h, 0.13, 0.2);
+  board("gold_table", 20, [[0.84, 0.44, 0.10], [0.95, 0.53, 0.13], [0, 0, 0]], 0.84, build((put, w, h) => {
+corners(put, DECO, w, h, 0.02, 1); hem(put, nail("goldbead", GOLD, 0.045), w, h, 0.13, 0.2);
+    
   })),
   board("silver_plate", 21, [[0.72, 0.73, 0.74], [0.77, 0.77, 0.77], [0, 0, 0]], 0.86, build((put, w, h) => { const s = w > 1.6 * h ? 1 : 0.72; put(VINE, 0.2, 0.2, s, 0); put(VINE, w - 0.2, h - 0.2, s, 3.14159); hem(put, BEAD, w, h, 0.13, 0.2); put(VINER, w - 0.2, 0.2, s, 0); put(VINER, 0.2, h - 0.2, s, 3.14159); }), { sky: [0.42, 0.46, 0.54] }),
   board("bronze_plate", 22, [[0.17, 0.070, 0.030], [0.33, 0.150, 0.062], [0.034, 0.105, 0.082]], 1.0, build((put, w, h) => { const n = w > 1.6 * h ? 7 : 4; for (let i = 0; i < n; i++) for (const y of [1.18, h - 1.18]) put(BOSS, 1.15 + ((w - 2.3) * i) / (n - 1), y, 1.05); if (n > 4) for (const x of [1.15, w - 1.15]) put(BOSS, x, h * 0.5, 1.05); })),

@@ -6,6 +6,8 @@ import * as THREE from "three";
 import { DIM, DECK_TILT, deckY, type Cabinet, type CapsuleKit, type Claw, type Controls, type Gantry } from "../crane/parts";
 import type { CraneSkin, CraneSkinParts } from "../crane/engine";
 import type { Mats } from "../crane/materials";
+import { makeRevealSkin } from "./reveal-skin";
+import { loadPlaces } from "./board-place";
 import { applyBakedLight, clearShell, loadGlb, loadMap, loadPanorama, specularOnlyEnv } from "./baked";
 import bodyUrl from "./assets/crane/body.glb?url";
 import partsUrl from "./assets/crane/parts.glb?url";
@@ -17,15 +19,17 @@ import backdropUrl from "./assets/crane/backdrop.webp?url";
 import envInUrl from "./assets/crane/env-in.webp?url";
 import envOutUrl from "./assets/crane/env-out.webp?url";
 
-export async function loadCraneSkin(): Promise<CraneSkin> {
+/** `gameDice`: a won die is shown in the material the game itself gives it (the shop), not in the candidate material (the lab). */
+export async function loadCraneSkin({ gameDice = false } = {}): Promise<CraneSkin> {
   const [body, parts, pile, hero, light, ao, panIn, panOut, backdrop] = await Promise.all([loadGlb(bodyUrl), loadGlb(partsUrl), loadGlb(pileUrl), loadGlb(heroUrl), loadMap(lightUrl, true, 1), loadMap(aoUrl, false, 1), loadPanorama(envInUrl), loadPanorama(envOutUrl), loadMap(backdropUrl, true)]);
-  return (renderer, pm, low) => build(renderer, pm, low, { body: body.clone(true), parts: parts.clone(true), pile: pile.clone(true), hero: hero.clone(true), light, ao, panIn, panOut, backdrop });
+  void loadPlaces().catch(() => {}); // the boards' scenes follow quietly, after the machine's own files; a reveal that needs one asks again
+  return (renderer, pm, low) => build(renderer, pm, low, gameDice, { body: body.clone(true), parts: parts.clone(true), pile: pile.clone(true), hero: hero.clone(true), light, ao, panIn, panOut, backdrop });
 }
 
 type Files = { body: THREE.Group; parts: THREE.Group; pile: THREE.Group; hero: THREE.Group; light: THREE.Texture; ao: THREE.Texture; panIn: THREE.Texture; panOut: THREE.Texture; backdrop: THREE.Texture };
 const FINGERS = 3, PIV_R = 0.34, PIV_Y = -0.4, LINK_LEN = 0.5, LINK_AT = 0.3;
 
-function build(_r: THREE.WebGLRenderer, pm: THREE.PMREMGenerator, low: boolean, f: Files): CraneSkinParts {
+function build(_r: THREE.WebGLRenderer, pm: THREE.PMREMGenerator, low: boolean, gameDice: boolean, f: Files): CraneSkinParts {
   const envIn = pm.fromEquirectangular(f.panIn).texture, envOut = pm.fromEquirectangular(f.panOut).texture;
   const own: { dispose: () => void }[] = [envIn, envOut]; const keep = <T extends { dispose: () => void }>(x: T) => (own.push(x), x);
 
@@ -94,7 +98,7 @@ function build(_r: THREE.WebGLRenderer, pm: THREE.PMREMGenerator, low: boolean, 
 
   return {
     env: envIn, mats: { buttonCap: (cap as unknown as THREE.Mesh).material, steel: cache.get("chromei")!, dispose: () => {} } as unknown as Mats,
-    cabinet, gantry, claw, controls, kit: capsuleKit(f.pile, envIn, low, false, keep), hero: capsuleKit(f.hero, envOut, low, true, keep), still, background: f.backdrop, lights: [front], exposure: 1, fit: 6.95,
+    cabinet, gantry, claw, controls, kit: capsuleKit(f.pile, envIn, low, false, keep), hero: capsuleKit(f.hero, envOut, low, true, keep), reveal: makeRevealSkin(gameDice), trayLight: { lamps: 0.16, env: 0.28 }, still, background: f.backdrop, lights: [front], exposure: 1, fit: 6.95,
     update: (dt, phase, aspect) => {
       bulbs.step(dt, phase === "caught" ? 2 : phase === "idle" || phase === "intro" ? 0 : 1);
       // the backdrop is one wide picture: keep its proportions and crop, like CSS "cover"

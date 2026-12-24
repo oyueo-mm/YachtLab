@@ -1,0 +1,44 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DEVOPS-10",
+  "goal": "화면 전용 변경은 짧은 검사 뒤 바로 병합하고 전체 시험은 병합 뒤에 돌린다(D-1900)",
+  "cycle": "DEVOPS",
+  "track": "DEVOPS-10",
+  "status": "in_progress",
+  "thread": "자동 시험과 배포 시간 줄이기",
+  "branch": "claude/project-thread-hf8fc9",
+  "prs": [
+    886
+  ],
+  "head": null,
+  "last_success_step": "#886 병합(13:25Z). 후속: 예약 행·화면 단위 시험 허용, skip/only 거부",
+  "tests": [
+    {
+      "name": "vitest tests/ci-*.test.ts tests/harness*.test.ts",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "DEVOPS-9"
+  ],
+  "remaining": [
+    "후속 PR 검증·병합",
+    "규칙 집합 strict 해제(OWNER 화면 조작)",
+    "병합 후 전체 시험·첫 화면 PR 시간 확인"
+  ],
+  "decisions": [
+    {
+      "what": "screen 판정은 허용 경로 목록 + 코드 줄의 저장·네트워크·재화 단어 거부",
+      "why": "애매하면 기존 경로로 떨어지게 한다"
+    }
+  ],
+  "updated_at": "2026-12-24T13:32:00Z",
+  "next_steps": [
+    "후속 PR CI·독립 검증·병합"
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 1,
+    "manual_interventions": 0
+  }
+}

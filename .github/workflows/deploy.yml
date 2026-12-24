@@ -1,6 +1,9 @@
 name: Test and deploy YachtLab
 # D-061 (2026-11-26): the 23–26 minute single job is split into
 #   scope  → what changed (docs | seo | full; unknown ⇒ full)
+# DEVOPS-10 (OWNER 12-24 "화면 변경만 바로 올리기"): a ready PR or main push that changes only screen, graphics or wording
+# (scripts/ci/screen-lane.mjs, the BASE commit's copy) takes lane `screen`: Vitest (PR only) + build + smoke specs. The full
+# suite runs after the merge in after-merge.yml. Money, login, admin, personal data and server changes never qualify.
 #   unit   → Vitest                                    ┐ in parallel
 #   build  → type check + test build + Pages build     ┘
 #   browser→ Playwright in 8 shards (desktop + mobile projects; spec files balanced by measured time)
@@ -56,6 +59,7 @@ jobs:
       lane: ${{ steps.lane.outputs.lane }}
       specs: ${{ steps.lane.outputs.specs }}
       tree: ${{ steps.lane.outputs.tree }}
+      screen: ${{ steps.screen.outputs.screen }}
       # DEVOPS-7: hash of the browser's inputs (scripts/ci/inputs-reuse.mjs), recorded when a full run passes.
       inputs_hash: ${{ steps.inputs.outputs.inputs_hash }}
     steps:
@@ -96,6 +100,20 @@ jobs:
           git diff --no-renames --name-only -z "$BASE" "$HEAD" > /tmp/changed-paths 2>/dev/null || : > /tmp/changed-paths
           node scripts/ci/classify-changes.mjs /tmp/changed-paths >> "$GITHUB_OUTPUT"
           tail -n1 "$GITHUB_OUTPUT"
+          echo "$BASE" > "${RUNNER_TEMP:-/tmp}/scope-base"
+      # DEVOPS-10: screen-only? Judged by the base commit's copy of the rule, so a change cannot widen its own path. A missing
+      # script, base or any error ⇒ screen=false. Main: BASE is what the live site was built from, so anything not yet live
+      # that is not screen-only keeps the full path.
+      - id: screen
+        if: steps.classify.outputs.mode == 'full' && ((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          echo "screen=false" >> "$GITHUB_OUTPUT"
+          BASE=$(cat "$RUNNER_TEMP/scope-base" 2>/dev/null || true)
+          if [ -n "$BASE" ] && git show "$BASE:scripts/ci/screen-lane.mjs" > "$RUNNER_TEMP/screen-lane.mjs" 2>/dev/null; then
+            node "$RUNNER_TEMP/screen-lane.mjs" "$BASE" "$HEAD" >> "$GITHUB_OUTPUT" || true
+          fi
       # D-583: a main push whose exact tree already passed the full suite in a PR run. Errors ⇒ reuse=false.
       - id: reuse
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.classify.outputs.mode == 'full'
@@ -121,6 +139,7 @@ jobs:
           MODE: ${{ steps.classify.outputs.mode }}
           REUSE: ${{ steps.reuse.outputs.reuse }}
           INPUTS: ${{ steps.inputs.outputs.inputs }}
+          SCREEN: ${{ steps.screen.outputs.screen }}
         run: |
           lane=full; specs=""
           echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
@@ -128,6 +147,10 @@ jobs:
             lane=reuse; specs=$(node scripts/ci/impact.mjs --smoke)
           elif [ "$INPUTS" = "true" ] && [ "$MODE" = "full" ]; then
             lane=inputs; specs=$(node scripts/ci/impact.mjs --smoke)
+          elif [ "$SCREEN" = "true" ] && [ "$MODE" = "full" ]; then
+            # smoke plus the browser specs this change itself adds or edits
+            changed=$(tr '\0' '\n' < /tmp/changed-paths | grep -E '^tests/ui/[^/]+\.spec\.ts$' | while read -r f; do [ -f "$f" ] && echo "$f"; done || true)
+            lane=screen; specs=$(echo $(node scripts/ci/impact.mjs --smoke) $changed)
           elif [ "$DRAFT" = "true" ] && [ "$MODE" = "full" ]; then
             if out=$(node scripts/ci/impact.mjs /tmp/changed-paths); then
               echo "$out"
@@ -145,10 +168,11 @@ jobs:
         run: node scripts/ci/shard-plan.mjs --check "$SHARDS"
 
   # Kept as its own job (DEVOPS-3 tried it inside build: the shards then waited for Vitest, +2.7 min).
+  # DEVOPS-10: on a screen-only main push Vitest is left to after-merge.yml (it already ran on the PR).
   # D-583: skipped on a main reuse run — the same tree passed it in the PR run.
   unit:
     needs: scope
-    if: needs.scope.outputs.mode == 'full' && needs.scope.outputs.lane != 'reuse'
+    if: needs.scope.outputs.mode == 'full' && needs.scope.outputs.lane != 'reuse' && !(needs.scope.outputs.lane == 'screen' && github.event_name == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -220,25 +244,6 @@ jobs:
           npx vite preview --host 127.0.0.1 --outDir dist-pages --port 4174 --strictPort > /tmp/seo-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4174/YachtLab/ > /dev/null && break; sleep 1; done
           node scripts/seo/verify-site.mjs --base http://127.0.0.1:4174/YachtLab/
-      # MOBILE-PERF-3 (D-1281): the shop's dice thumbnails are rendered here once per deploy (a material change regenerates them, no manual step)
-      # and published under stills/. Optional on purpose: if this step fails the page renders the thumbnails itself, as before. Not run for pull
-      # requests (nothing is published there, and it would sit on the critical path of every PR run).
-      - name: Dice stills (build-time shop thumbnails)
-        if: github.event_name != 'pull_request'
-        continue-on-error: true
-        timeout-minutes: 6
-        run: |
-          npx playwright install --only-shell chromium
-          node scripts/perf/build-dice-stills.mjs --out dist-pages/stills
-      # PAGES-DECOUPLE-1: the official site's release (deploy-site.yml) reuses these stills of the same commit; a partial or missing
-      # set is rejected there (check-stills-dir.mjs) and rendered again. Kept apart from the GitHub Pages artifact.
-      - uses: actions/upload-artifact@v7
-        if: github.event_name != 'pull_request'
-        with:
-          name: site-stills
-          path: dist-pages/stills
-          retention-days: 3
-          if-no-files-found: ignore
       # D-067: keep recent deployments' hashed assets so a crawler (or an open tab) holding older HTML does
       # not get 404 for its CSS/JS after this deploy. Network problems only warn.
       - name: Retain previous deployments' assets
@@ -254,6 +259,45 @@ jobs:
           path: dist-pages
           # v4+ skips dotfiles by default; public/.well-known/security.txt must be published.
           include-hidden-files: true
+
+  # MOBILE-PERF-3 (D-1281): the shop's dice thumbnails and the Canvas2D fallback floors are rendered once per deploy (a material change regenerates
+  # them, no manual step) and published under stills/. DEVOPS-9 (12-24): this runs beside build/browser instead of inside build (it put ~5 min in
+  # front of the browser jobs on main), split in two so that each half finishes inside its own limits: one half used to run out of its time budget,
+  # deploy-site.yml then rejected the incomplete set and rendered everything a second time. Optional on purpose: if a half fails the page renders
+  # those pictures itself. Not run for pull requests (nothing is published there).
+  stills:
+    needs: scope
+    if: needs.scope.outputs.mode != 'docs' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: dice
+            args: --boards 0 --fallback 0
+          - part: boards
+            args: --dice 0 --fallback-budget 220
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Dice stills (build-time shop thumbnails)
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          npx playwright install --only-shell chromium
+          node scripts/perf/build-dice-stills.mjs --out stills-part ${{ matrix.args }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: stills-part-${{ matrix.part }}
+          path: stills-part
+          overwrite: true
+          retention-days: 1
+          if-no-files-found: ignore
 
   browser:
     needs: [scope, build]
@@ -299,7 +343,7 @@ jobs:
             perf=$(node scripts/ci/shard-plan.mjs --perf "$SHARD" "$SHARDS")
             gfx=$(node scripts/ci/shard-plan.mjs --gfx "$SHARD" "$SHARDS")
             if [ -z "$list$perf$gfx" ]; then
-              if [ "$LANE" = "quick" ] || [ "$LANE" = "reuse" ] || [ "$LANE" = "inputs" ]; then echo "$LANE lane: no spec files for this shard"; exit 0; fi
+              if [ "$LANE" = "quick" ] || [ "$LANE" = "reuse" ] || [ "$LANE" = "inputs" ] || [ "$LANE" = "screen" ]; then echo "$LANE lane: no spec files for this shard"; exit 0; fi
               echo "::error::shard $SHARD/$SHARDS has no spec files"; exit 1
             fi
             rc=0
@@ -351,6 +395,7 @@ jobs:
           UNIT: ${{ needs.unit.result }}
           BUILD: ${{ needs.build.result }}
           BROWSER: ${{ needs.browser.result }}
+          EVENT: ${{ github.event_name }}
           PR_URL: ${{ github.event.pull_request.url }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -361,13 +406,15 @@ jobs:
             seo) [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] || exit 1 ;;
             *) [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] || exit 1
                # Vitest is required on every full-mode run except a main reuse run (skipped there by design).
-               [ "$UNIT" = "success" ] || { [ "$LANE" = "reuse" ] && [ "$UNIT" = "skipped" ]; } || exit 1 ;;
+               [ "$UNIT" = "success" ] || { [ "$LANE" = "reuse" ] && [ "$UNIT" = "skipped" ]; } || { [ "$LANE" = "screen" ] && [ "$EVENT" = "push" ] && [ "$UNIT" = "skipped" ]; } || exit 1 ;;
           esac
           [ "$LANE" = "full" ] && exit 0
           # D-583: main reuse — the same tree passed the full suite in a PR run; here it built and passed the smoke specs.
           [ "$LANE" = "reuse" ] && exit 0
           # D-1200: same browser inputs as a passed full suite; Vitest (required above), the build and the smoke specs ran.
           [ "$LANE" = "inputs" ] && exit 0
+          # DEVOPS-10: screen-only change — build, smoke specs (and Vitest on the PR) passed; the full suite runs after the merge.
+          [ "$LANE" = "screen" ] && exit 0
           # D-581: a fast-lane result is only good while the PR is still a draft. If it was marked ready (a full run is
           # starting) or the state cannot be read, fail: the ready PR's own full run gives its ci-result.
           [ "$LANE" = "quick" ] || exit 1
@@ -409,7 +456,8 @@ jobs:
           retention-days: 14
 
   deploy:
-    needs: [scope, ci-result]
+    # `stills` is only waited for, never required: the deploy goes on without them (the page renders its own pictures).
+    needs: [scope, ci-result, stills]
     if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.ci-result.result == 'success' && needs.scope.outputs.mode != 'docs'
     runs-on: ubuntu-latest
     permissions:
@@ -438,6 +486,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             scripts/ci/compat-probe.mjs
+            scripts/perf/merge-stills.mjs
             harness/server-compat.json
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8
@@ -453,9 +502,38 @@ jobs:
         run: |
           set -o pipefail
           node scripts/ci/compat-probe.mjs gate --dir "$RUNNER_TEMP/site" | tee -a "$GITHUB_STEP_SUMMARY"
+      # The stills of the two parallel halves join the judged build (which stays as it was gated: these are extra pictures under stills/).
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: stills-part-*
+          path: ${{ runner.temp }}/stills-parts
+      - name: Add the stills to the build
+        continue-on-error: true
+        # download-artifact puts a single matching artifact straight into `path` (no folder of its own), so that folder is a part too.
+        run: node scripts/perf/merge-stills.mjs --out "$RUNNER_TEMP/site/stills" "$RUNNER_TEMP/stills-parts" "$RUNNER_TEMP"/stills-parts/*/
+      # PAGES-DECOUPLE-1: the official site's release (deploy-site.yml) reuses these stills of the same commit; a partial or missing
+      # set is rejected there (check-stills-dir.mjs) and rendered again. Kept apart from the GitHub Pages artifact.
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        with:
+          name: site-stills
+          overwrite: true
+          path: ${{ runner.temp }}/site/stills
+          retention-days: 3
+          if-no-files-found: ignore
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          # one per attempt: a re-run of this job cannot upload the same artifact name twice
+          name: github-pages-final-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/site
+          include-hidden-files: true
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-final-${{ github.run_attempt }}
       - name: Verify - the live site and the live servers (H-016)
         id: verify
         continue-on-error: true
@@ -466,7 +544,8 @@ jobs:
         if: steps.verify.outcome == 'success'
         run: |
           if head -1 "$RUNNER_TEMP/verify.txt" | grep -qx "compat-probe: compatible"; then
-            mkdir -p "$RUNNER_TEMP/last-good" && cp "$RUNNER_TEMP/pages-tar/artifact.tar" "$RUNNER_TEMP/last-good/artifact.tar"
+            # upload-pages-artifact leaves the archive it uploaded (build + stills) at $RUNNER_TEMP/artifact.tar: that is what was published.
+            mkdir -p "$RUNNER_TEMP/last-good" && cp "$RUNNER_TEMP/artifact.tar" "$RUNNER_TEMP/last-good/artifact.tar"
             echo "keep=yes" >> "$GITHUB_ENV"
           else
             echo "Not kept as last verified build: the probe could not decide."

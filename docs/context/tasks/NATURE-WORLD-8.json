@@ -1,0 +1,90 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NATURE-WORLD-8",
+  "goal": "OWNER가 채택한 새 3D 배경을 게임에 넣기(1단계: 측정 단추와 재평가, 2단계: 운영 교체)",
+  "cycle": "NEXT-UX",
+  "track": "ART",
+  "status": "done",
+  "thread": "보드판 생물 품질 올리기",
+  "branch": "claude/project-thread-7nn5gy",
+  "prs": [
+    872,
+    878
+  ],
+  "head": "697a5683",
+  "last_success_step": "#878 병합(445f2e1d)·사이트 배포·운영 화면 확인",
+  "tests": [
+    {
+      "name": "단위 시험 전체",
+      "result": "pass"
+    },
+    {
+      "name": "복합 장착 성능(가상 환경)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "NATURE-WORLD-3",
+    "CELESTIAL-INFERNAL-1"
+  ],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "브론즈·네온 시티는 이번 적용에서 뺌",
+      "why": "정한 평가 회차 안에 통과하지 못함",
+      "ref": "D-1733"
+    },
+    {
+      "what": "측정을 천국·지옥 단추에 합침",
+      "why": "OWNER가 휴대전화에서 한 번만 재면 되게",
+      "ref": "D-1733"
+    },
+    {
+      "what": "휴대전화 측정을 기다리지 않고 가벼움 방식으로 시작",
+      "why": "OWNER 12-24 06:53Z 지시",
+      "ref": "D-1734"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 인프라·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [],
+  "delivery": {
+    "priority": "P1",
+    "risk": "medium",
+    "verification": {
+      "scope": "보드 33종 교체, 폴백, 상점 문구, 휴대전화 시작값",
+      "status": "passed",
+      "sha": "697a5683"
+    },
+    "merge": {
+      "state": "merged",
+      "sha": "445f2e1d"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "deployed",
+      "live_check": "pass",
+      "sha": "445f2e1d"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "2단계"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "unverifiable",
+    "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-24T09:15:00Z"
+}

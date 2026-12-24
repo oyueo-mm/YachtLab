@@ -303,6 +303,9 @@
 .loadout-stage { display: grid; gap: 10px; align-content: start; }
 .loadout-board { display: flex; justify-content: center; gap: 10px; width: 100% !important; min-height: 92px; padding: 18px 10px; border-radius: 16px; }
 .loadout-board .dice-face-thumb { border-radius: 10px; }
+.loadout-board .item-thumb { width: 54px; height: 54px; }
+.loadout-board .item-thumb:nth-child(1) { transform: rotate(-9deg); }
+.loadout-board .item-thumb:nth-child(3) { transform: rotate(7deg); }
 .items-hub .loadout-card { display: grid; gap: 8px; padding: 0; border: 0; }
 .loadout-card .feed-msg.sample { justify-self: start; }
 .loadout-roll { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; }

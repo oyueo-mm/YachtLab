@@ -9,30 +9,32 @@
   "branch": "claude/project-thread-06m3av",
   "prs": [
     862,
-    866
+    866,
+    868,
+    869,
+    875,
+    883
   ],
   "head": null,
-  "last_success_step": "휴대전화 새 판: 천국 누운 문(날개 없음) 독립 평가 통과, 지옥 둥근 제단은 용암 재질 하나로 미통과 뒤 수정(재평가 안 함). 반복 종료",
+  "last_success_step": "족보 연출 세기 조절 구현, 실제 게임 화면으로 확인(가상 환경)",
   "tests": [
     {
-      "name": "tsc --noEmit",
+      "name": "tsc --noEmit, npm run build",
       "result": "pass"
     },
     {
-      "name": "vitest celestial-infernal 7개 파일 45건",
+      "name": "vitest 전체 3,412건(건너뜀 3)",
       "result": "pass"
     },
     {
-      "name": "Playwright space3d-lab desktop·mobile 8건(소프트웨어 렌더)",
+      "name": "Playwright space3d-lab desktop·mobile 12건, next-board-prod, 주사위 판·게임 흐름 desktop(소프트웨어 렌더)",
       "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "휴대전화 새 판 PR 독립 검증·병합·Pages 배포(연구실 전용)",
-    "OWNER가 연구실에서 후보 선택",
-    "선택 뒤: 정지 그림·Canvas2D 폴백·품질 단계·실기기 GPU 성능",
-    "실기기 GPU·WebGL2 성능 미측정"
+    "독립 검증",
+    "병합·사이트 배포 확인"
   ],
   "decisions": [
     {
@@ -99,6 +101,31 @@
       "what": "천국·지옥을 살짝 기울여 내려다본 하늘 신전 광장과 용암 위 성채의 실시간 공간으로 만든 연구실 후보. 주사위 자리는 전부 평평한 바닥이고 높은 것은 가장자리에만 선다. 앞선 지옥(휘는 바닥)은 정식 평가 미통과로 지우고, 천국 누운 문은 후보 2로 남긴다",
       "why": "OWNER 12-23 10:02Z: 신성함·웅장함·황금빛을 되살리고 신전·대리석 광장을 내려다보는 새 구도를 여러 개 비교. 이름을 가린 비교에서 두 평가자가 두 보드 모두 이 안을 1위로 고름",
       "ref": "D-1692"
+    },
+    {
+      "what": "천국=누운 문, 지옥=용암 위 성채 채택. 게임 보드 엔진으로 옮기고 저사양 4단계를 두되 운영 교체는 실기기 측정 뒤",
+      "why": "OWNER 12-24 02:16Z 결정 카드 cmsg_012b5mPN1bhJJ1JNbsYDmRxe2wQLjEikehmqfZjhWu3KTJ",
+      "ref": "D-1693"
+    },
+    {
+      "what": "board.heaven·board.hell을 새 장면으로 바꾸고 이전 장면은 연구실 .v2로 남긴다. 정지·폴백 그림의 판 번호를 올리고 상점 효과 설명을 8개 언어로 고친다",
+      "why": "OWNER 12-24 02:16Z 결정 카드 cmsg_012b5mPN1bhJJ1JNbsYDmRxe2wQLjEikehmqfZjhWu3KTJ",
+      "ref": "D-1694"
+    },
+    {
+      "what": "휴대전화 측정을 기다리지 않고 교체한다. 터치·저사양 기기는 1단계(배경 초당 30번, 선명도 1.5)로 시작하고 느리면 자동으로 더 낮춘다",
+      "why": "OWNER 12-24 06:53Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe7FPbzSPsoit5Pxe932NVAs",
+      "ref": "D-1694"
+    },
+    {
+      "what": "3단계에서 바닥 그림을 밀던 물결을 없애고 닿은 자리에 남는 빛으로 바꾼다. 족보 여섯 가지에 각각 다른 장면을 준다",
+      "why": "OWNER 12-24 09:20Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe1ywb8y3bDamokrXZxmR1nU: 출렁임이 어색하고 족보 연출이 줄었다",
+      "ref": "D-1695"
+    },
+    {
+      "what": "족보 연출의 세기를 족보별로 낮춘다. 요트가 가장 크고 자주 나오는 족보는 차분하게",
+      "why": "OWNER 12-24 11:59Z cmsg_012b5mPN1bhJJ1JNbsYDmRxeEEyFonbmRUg6JLuHjhMPQP: 좀 과하지만 나쁘지 않다",
+      "ref": "D-1696"
     }
   ],
   "approvals": [
@@ -111,41 +138,38 @@
       "item": "#665 뽑기 풀 변경 수동 Worker 승인",
       "state": "approved",
       "by": "Worker 런 49357963507로 운영 배포됨(코디네이터 확인)"
+    },
+    {
+      "item": "천국 누운 문·지옥 용암 위 성채 채택(실기기 확인 뒤 운영 교체)",
+      "state": "approved",
+      "by": "OWNER 결정 카드 cmsg_012b5mPN1bhJJ1JNbsYDmRxe2wQLjEikehmqfZjhWu3KTJ"
     }
   ],
   "next_steps": [
-    "휴대전화 새 판 PR 검증·병합",
-    "OWNER가 연구실에서 후보 선택",
-    "채택 뒤: 품질 단계·폴백·실기기 측정"
+    "미측정으로 남긴 것: 실기기 GPU 프레임·메모리·발열"
   ],
   "delivery": {
     "priority": "P2",
     "risk": "medium",
     "verification": {
-      "scope": "연구실 전용·운영 보드판·카탈로그·뽑기 불변·폴백 구도",
-      "status": "pending",
-      "sha": null
+      "scope": "족보 연출 세기(3D와 폴백)",
+      "status": "pending"
     },
     "merge": {
       "state": "waiting",
-      "blocked_by": "독립 검증 대기"
+      "blocked_by": "독립 검증"
     },
     "deploy": {
       "path": "pages",
-      "state": "pending",
-      "live_check": "not_run"
+      "state": "pending"
     },
     "integration": {
       "bundled": false
     },
-    "checkpoint": "휴대전화 새 판 PR 검증"
-  },
-  "wait": {
-    "kind": "ci",
-    "detail": "휴대전화 새 판 PR 검증·병합"
+    "checkpoint": "PR 준비"
   },
   "metrics": {
-    "owner_questions": 0,
+    "owner_questions": 1,
     "manual_interventions": 0
   },
   "model_assignment": {
@@ -155,5 +179,5 @@
     "rationale": "디자인·그래픽은 Opus 5.6(OWNER 12-23 09:09Z)",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-23T16:55:00Z"
+  "updated_at": "2026-12-24T12:15:00Z"
 }

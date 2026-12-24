@@ -28,13 +28,14 @@ export function mountNextBoard(tray: HTMLElement, itemId: string, level: number,
   if (!board) return null;
   const why = nextBoardUnusable();
   if (why) throw new Error(why);
+  const density = (tier: number, dpr: number) => board.density?.(tier, dpr) ?? DENSITY_OF_TIER[tier];
   let gfx: NextGfx | null = null;
   let dead = false;
   let lvl = level;
   const build = () => {
     const tier = fxTier();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    gfx = new NextGfx({ tray, factory: board.factory, level: Math.min(3, Math.max(1, lvl)) as Level, quality: QUALITY_OF_TIER[tier], scale: DENSITY_OF_TIER[tier] / dpr, art: loadArt, onLost: (why) => { if (!dead) onLost(why); } });
+    gfx = new NextGfx({ tray, factory: board.factory, level: Math.min(3, Math.max(1, lvl)) as Level, quality: QUALITY_OF_TIER[tier], scale: density(tier, dpr) / dpr, art: loadArt, onLost: (why) => { if (!dead) onLost(why); } });
   };
   build();
   if (typeof window !== "undefined") {
@@ -47,7 +48,7 @@ export function mountNextBoard(tray: HTMLElement, itemId: string, level: number,
     // in place when only the simulation / particle / density quality moved (same context and programs); a rebuild only when the context itself must change
     const tier = fxTier();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    try { if (gfx.setQuality(QUALITY_OF_TIER[tier], DENSITY_OF_TIER[tier] / dpr)) return; } catch (e) { return onLost(e instanceof Error ? e.message : String(e)); }
+    try { if (gfx.setQuality(QUALITY_OF_TIER[tier], density(tier, dpr) / dpr)) return; } catch (e) { return onLost(e instanceof Error ? e.message : String(e)); }
     gfx.dispose();
     gfx = null;
     try { build(); } catch (e) { onLost(e instanceof Error ? e.message : String(e)); }

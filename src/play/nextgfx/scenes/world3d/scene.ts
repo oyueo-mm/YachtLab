@@ -1,12 +1,15 @@
+import { startsLight } from "./start";
 import { FULLSCREEN_VS, Pingpong, Prog, drawFullscreen, freeTarget, makeTarget, probeCaps, type GL, type Target } from "../../gl";
 import type { NextScene, Rt } from "../../core";
 import { MAX_SPLATS, Splats, gridSize, runPass } from "../../kit";
 import { BigPulse } from "../big";
 import { CreatureLayer } from "../../creatures/layer";
 import { CREATURE_SETS } from "../../creatures/sets";
+import { LiveLayer } from "../../creatures/live/layer";
 import { LIGHT, TILT } from "../../creatures/live/shader";
 import { VERTEX_BYTES, type Rgb } from "./build";
 import type { Species } from "./plants";
+import { Feast } from "./feast";
 import { MARKED, MARK_FS, MARK_STEP_FS } from "./marks";
 import { BEND_FS, BLUR_FS, DEPTH_FS, DEPTH_VS, GROUND_FS, LEAN_FS, MOTE_FS, MOTE_VS, PLANT_FS, PLANT_VS, REACH_FS, SEAT_FS, SEAT_VS, at } from "./shader";
 
@@ -26,6 +29,11 @@ const halfDie = (A: number) => 0.065 + 0.0275 * Math.min(2.8, A);
 const CT = Math.cos(TILT), ST = Math.sin(TILT);
 /** The light the creatures have, on the ground plane (screen space with the viewer's lean taken out). */
 const L: Rgb = [LIGHT[0], LIGHT[1] * CT - LIGHT[2] * ST, LIGHT[1] * ST + LIGHT[2] * CT];
+/** Plants that would stand over one of the free spots, seen from the viewer's lean: a plant covers a strip from its foot upwards. */
+export const outside = (p: Plant, unit: number, spots: [number, number, number][]) => {
+  const x = p.x / unit, y = (p.y / unit) * CT, half = (0.38 * p.s) / unit, up = (0.45 * p.s) / unit;
+  return spots.every(([sx, sy, r]) => Math.hypot(x - sx, sy - Math.max(y, Math.min(y + up, sy))) > r + half);
+};
 const TOP = 0.42, INST = 11;
 type Batch = { sp: Species; vao: WebGLVertexArrayObject; vb: WebGLBuffer; ib: WebGLBuffer; inst: WebGLBuffer; data: Float32Array; n: number; idx: number; flowers: boolean; goal: Float32Array; tall: number };
 /** For the lab's tools and tests: what is on the board, what it weighs, and which tier draws it. `force` holds a tier. */
@@ -52,8 +60,9 @@ export class WorldScene implements NextScene {
   private key = ""; private lit = false;
   private kicks = new Splats(); private holds = new Splats(); private all = new Splats();
   private big = new BigPulse(); private gust = { x: -1, k: 0 };
+  private feast!: Feast;
   private cr: CreatureLayer | null;
-  constructor(private world: World) { this.id = world.id; this.cr = world.creatures ? new CreatureLayer(CREATURE_SETS[world.creatures]) : null; }
+  constructor(private world: World) { this.id = world.id; this.cr = world.creatures ? new CreatureLayer(CREATURE_SETS[world.creatures], (seed) => new LiveLayer(seed)) : null; }
 
   init(rt: Rt) {
     const gl = rt.gl;
@@ -67,6 +76,7 @@ export class WorldScene implements NextScene {
     this.mp = new Prog(gl, at(this.world.place, MOTE_VS), at(this.world.place, MOTE_FS), "world.mote");
     this.sp = new Prog(gl, SEAT_VS, SEAT_FS, "world.seat");
     if (MARKED.has(this.world.place)) this.mark = { field: null, step: new Prog(gl, FULLSCREEN_VS, MARK_STEP_FS, "world.markstep"), draw: new Prog(gl, FULLSCREEN_VS, at(this.world.place, MARK_FS), "world.mark"), prints: new Splats(), live: 0 };
+    this.feast = new Feast(rt, FULLSCREEN_VS, this.world.id);
     this.cr?.init(rt);
   }
 
@@ -76,11 +86,12 @@ export class WorldScene implements NextScene {
     this.lean = new Pingpong(rt.gl, w, h);
     if (this.mark) { this.mark.field?.dispose(); this.mark.field = new Pingpong(rt.gl, w, h); this.mark.field.clear(); this.mark.live = 0; }
     // a made thing (cloth, wood, metal) has nothing that bends: one careful picture of it is the whole of it, on every device
-    this.light = worldStats.force ? worldStats.force === "light" : this.world.place >= 16 || this.light || rt.q.blades < 0.5 || probeCaps().software;
+    this.light = worldStats.force ? worldStats.force === "light" : this.world.place >= 16 || this.light || rt.q.blades < 0.5 || startsLight() || probeCaps().software;
     this.unflat(rt.gl);
     // a tray that is still being laid out can be a few pixels high: a field for that shape would be a hundred thousand plants nobody sees
     if (rt.h < 24 || rt.w < 24) { this.cut(rt.gl); this.key = ""; return; }
-    const key = `${rt.A.toFixed(2)}|${this.density(rt)}`;
+    // a drawn picture costs the same however full the field is: a lower quality there keeps the plants that stand, so a throw never waits for a new field
+    const key = this.light && this.key.startsWith(`${rt.A.toFixed(2)}|`) ? this.key : `${rt.A.toFixed(2)}|${this.density(rt)}`;
     if (key !== this.key) { this.key = key; this.grow(rt); }
     else for (const b of this.batches) this.rest(rt.gl, b);
   }
@@ -91,7 +102,7 @@ export class WorldScene implements NextScene {
   private grow(rt: Rt) {
     const gl = rt.gl, t0 = performance.now();
     this.cut(gl);
-    const q = this.density(rt), UNIT = unitFor(rt.A), plants = this.world.plants(rt.A * UNIT, UNIT / CT, q), detail = Math.max(0.45, q), groups = new Map<string, { sp: Species; form: number; list: Plant[] }>();
+    const q = this.density(rt), UNIT = unitFor(rt.A), spots = rt.clear?.(), all = this.world.plants(rt.A * UNIT, UNIT / CT, q), plants = spots?.length ? all.filter((p) => p.s < 0.1 || outside(p, UNIT, spots)) : all, detail = Math.max(0.45, q), groups = new Map<string, { sp: Species; form: number; list: Plant[] }>();
     for (const p of plants) { const form = Math.floor(p.seed * 97) % p.sp.forms, k = p.sp.id + form; const g = groups.get(k); if (g) g.list.push(p); else groups.set(k, { sp: p.sp, form, list: [p] }); }
     worldStats.plants = plants.length; worldStats.tris = 0; worldStats.bytes = 0;
     for (const { sp, form, list } of groups.values()) {
@@ -167,7 +178,7 @@ export class WorldScene implements NextScene {
   private gather(rt: Rt) {
     const input = rt.input;
     const print = this.mark?.prints;
-    for (const im of input.takeImpacts()) { print?.add(im.x, im.y, 0.1 + 0.09 * im.s, Math.min(1, 0.45 + 0.6 * im.s)); this.kicks.add(im.x, im.y, 0.13 + 0.06 * im.s, (im.kind === "land" ? 1.7 : 1.1) * im.s, 1); this.wakeUp(im.x, im.y, 0.3, im.s); }
+    for (const im of input.takeImpacts()) { print?.add(im.x, im.y, 0.1 + 0.09 * im.s, Math.min(1, 0.45 + 0.6 * im.s)); this.kicks.add(im.x, im.y, 0.13 + 0.06 * im.s, (im.kind === "land" ? 1.7 : 1.1) * im.s, 1); this.wakeUp(im.x, im.y, 0.3, im.s); if (im.kind === "land") this.feast.land(im.x, im.y, im.s); }
     for (const d of input.dice.values()) {
       this.holds.add(d.x, d.y, 0.13, 0.95, 0);
       if (!d.resting && d.speed > 0.12) print?.add(d.x, d.y, 0.075, Math.min(0.75, 0.3 + d.speed * 0.3));
@@ -186,10 +197,11 @@ export class WorldScene implements NextScene {
     if (!this.light && !worldStats.force) this.watch();
     if (rt.level >= 3) {
       this.big.push(bigs);
+      this.feast.hands(bigs);
       if (bigs.length) { this.gust = { x: -0.25, k: 1 }; if (bigs.some((b) => b === "yacht" || b === "win" || b === "full" || b === "bonus")) this.wakeUp(rt.A / 2, 0.5, 9, 1.2); }
       this.holds.clear(); this.gather(rt);
-    } else { rt.input.clear(); this.holds.clear(); }
-    this.big.step(dt);
+    } else { rt.input.clear(); this.holds.clear(); this.feast.clear(); }
+    this.big.step(dt); this.feast.step(dt);
     if (this.gust.k > 0) { this.gust.x += (dt * (rt.A + 0.6)) / 1.8; if (this.gust.x > rt.A + 0.35) this.gust.k = 0; }
     for (let i = 0; i < n; i++) {
       this.all.clear();
@@ -227,9 +239,9 @@ export class WorldScene implements NextScene {
   private wind(P: Prog, rt: Rt, k = 1) { return P.f("uSt", ST).f("uA", rt.A).f("uCt", CT).f("uT", rt.t).f("uWind", this.world.wind * k).f("uGx", this.gust.x).f("uGs", this.gust.k * k).tex("uLean", 2, this.lean.read.tex); }
 
   /** The whole place, plant by plant, into whatever is bound. `still` leaves the wind and the dice out. */
-  private place(rt: Rt, still: boolean, cloud: number) {
+  private place(rt: Rt, still: boolean, cloud: number, W = rt.w, H = rt.h) {
     const gl = rt.gl, w = this.world;
-    gl.viewport(0, 0, rt.w, rt.h);
+    gl.viewport(0, 0, W, H);
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
     this.lights(this.pp, rt, cloud, still);
     this.wind(this.pp, rt, still ? 0 : 1);
@@ -244,15 +256,17 @@ export class WorldScene implements NextScene {
   private unflat(gl: GL) { const f = this.flat; if (!f) return; gl.deleteTexture(f.pic); gl.deleteFramebuffer(f.picFbo); freeTarget(gl, f.reach); this.flat = null; }
   /** Draws the place once for the light tier. */
   private flatten(rt: Rt) {
-    const gl = rt.gl, pic = gl.createTexture()!, picFbo = gl.createFramebuffer()!, fbo = gl.createFramebuffer()!, col = gl.createRenderbuffer()!, dep = gl.createRenderbuffer()!, W = rt.w, H = rt.h;
+    const gl = rt.gl, pic = gl.createTexture()!, picFbo = gl.createFramebuffer()!, fbo = gl.createFramebuffer()!, col = gl.createRenderbuffer()!, dep = gl.createRenderbuffer()!;
+    // made things carry engraving finer than a pixel: their one picture is drawn at twice the size and averaged down, which costs nothing per frame
+    const k = this.world.place >= 16 && rt.w * rt.h < 1.1e6 && rt.w < 2000 ? 2 : 1, W = rt.w * k, H = rt.h * k;
     gl.bindTexture(gl.TEXTURE_2D, pic); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, H);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.bindFramebuffer(gl.FRAMEBUFFER, picFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, pic, 0);
-    const n = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
+    const n = Math.min(k > 1 ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES) as number);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.bindRenderbuffer(gl.RENDERBUFFER, col); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA8, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, col);
     gl.bindRenderbuffer(gl.RENDERBUFFER, dep); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, dep);
-    this.place(rt, true, 1);
+    this.place(rt, true, 1, W, H);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, picFbo);
     gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     // how far each point reaches: small and blurred, so that neighbours move together and nothing tears
@@ -293,7 +307,7 @@ export class WorldScene implements NextScene {
     for (const d of rt.input.dice.values()) { if (n >= 8) break; this.seats.set([d.x, d.y, d.resting ? 1 : Math.max(0.3, 0.9 - d.speed * 0.25)], n++ * 3); }
     if (!n) return;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR);
-    this.sp.use().f("uFall", this.world.place >= 5 || this.world.place === 3 ? 0.42 : 0.72).v3("uDark", ...(this.world.place === 4 || this.world.place === 6 ? [0.2, 0.12, 0.08] : [0.1, 0.14, 0.2]) as Rgb).f("uA", rt.A).f("uR", halfDie(rt.A)); gl.uniform3fv(this.sp.u("uDie"), this.seats);
+    this.sp.use().f("uFall", this.world.place === 25 ? 0.8 : this.world.place >= 5 || this.world.place === 3 ? 0.42 : 0.72).f("uSeat", this.world.place === 11 ? 0.52 : this.world.place === 25 ? 0.95 : 0.66).f("uRun", this.world.place === 11 ? 0.35 : 1.5).v3("uDark", ...(this.world.place === 4 || this.world.place === 6 ? [0.2, 0.12, 0.08] : this.world.place === 25 ? [0.03, 0.03, 0.06] : [0.1, 0.14, 0.2]) as Rgb).f("uA", rt.A).f("uR", rt.die ? rt.die / 2 : halfDie(rt.A)); gl.uniform3fv(this.sp.u("uDie"), this.seats);
     gl.bindVertexArray(rt.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
   }
@@ -313,6 +327,7 @@ export class WorldScene implements NextScene {
       M.draw.use().tex("uS", 0, M.field.read.tex).v2("uTexel", 1 / M.field.w, 1 / M.field.h).f("uA", rt.A).f("uT", rt.t); drawFullscreen(gl, rt.vao);
       gl.disable(gl.BLEND);
     }
+    this.feast.shine(rt, () => drawFullscreen(gl, rt.vao));
     this.seat(rt);
     this.cr?.draw(rt);
     const m = this.world.motes, count = this.world.place === 11 ? m.n : Math.round(m.n * rt.q.particles * Math.max(0.5, rt.A / 2));
@@ -320,9 +335,11 @@ export class WorldScene implements NextScene {
     this.mp.use().f("uA", rt.A).f("uT", rt.t).f("uPx", rt.h / 520).v2("uRes", rt.w, rt.h).v3("uMote", ...m.c).tex("uLean", 0, this.lean.read.tex);
     gl.bindVertexArray(rt.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count); gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
+    if (rt.level >= 3) this.feast.draw(rt, halfDie(rt.A));
   }
 
   dispose() {
+    this.feast?.dispose();
     this.cr?.dispose();
     this.lean?.dispose();
     for (const p of [this.up, this.pp, this.gp, this.dp, this.bp, this.rp, this.wp, this.mp, this.sp, this.mark?.step, this.mark?.draw]) p?.dispose();

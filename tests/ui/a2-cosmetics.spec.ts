@@ -30,7 +30,9 @@ test("모든 말풍선이 같은 컴포넌트로 표시되고 문구가 읽힌�
   for (const v of values) {
     await select.selectOption(v);
     const msg = page.getByTestId("chat-stage").locator(".feed-msg");
-    await expect(msg).toHaveClass(new RegExp(v.replace("bubble.", "bubble-")));
+    await expect(msg).toHaveClass(new RegExp(v.replace("bubble.", "bubnext-")));
+    // pale neon text needs its dark paper: the pair is checked together
+    if (v === "bubble.neon") expect(await msg.evaluate((e) => { const c = getComputedStyle(e); return [c.color, c.getPropertyValue("--bub-paper").trim()]; })).toEqual(["rgb(234, 250, 255)", "#010208"]);
     const text = msg.locator(".feed-text");
     await expect(text).toBeVisible();
     const box = await text.boundingBox();
@@ -41,9 +43,9 @@ test("모든 말풍선이 같은 컴포넌트로 표시되고 문구가 읽힌�
 test("닉네임·칭호·프레임 조합이 함께 표시되고 좌석(어두운 배경)에서도 이름이 보인다", async ({ page }) => {
   await open(page, "name");
   const stage = page.getByTestId("tag-stage");
-  await expect(stage.locator(".player-name").first()).toHaveClass(/namefx-neon/);
-  await expect(stage.locator(".player-title[data-title]")).toHaveAttribute("data-title", "title.legend_roll");
-  await expect(stage.locator('.player-icon[class*="pf-ring-"]').first()).toBeVisible();
+  await expect(stage.locator(".player-name .namenext").first()).toHaveClass(/namenext-neon/);
+  await expect(stage.locator(".player-title .titlenext")).toHaveClass(/titlenext-legendary/);
+  await expect(stage.locator(".player-icon.next .medal").first()).toBeVisible();
   const seatName = stage.locator(".seat-dark .player-name");
   await expect(seatName).toHaveText("요트왕");
   expect((await seatName.boundingBox())!.width).toBeGreaterThan(20);
@@ -56,17 +58,17 @@ test("특수 효과: 요트는 한 점에서 퍼지고 라지 스트레이트는
   const fx = page.locator('[aria-label="특수 효과"]');
   await fx.getByRole("button", { name: "요트", exact: true }).click();
   await expect(stage.locator(".fx-burst.fx-kind-yacht")).toBeVisible();
-  const yacht = await stage.locator(".fx-burst i").count();
+  const inked = () => stage.locator(".fx-burst canvas").evaluate((c: HTMLCanvasElement) => { const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; });
+  await expect.poll(inked).toBeGreaterThan(50); // painted, not only mounted
   await fx.getByRole("button", { name: "라지 스트레이트", exact: true }).click();
   await expect(stage.locator(".fx-burst.fx-kind-large")).toBeVisible();
-  const large = await stage.locator(".fx-burst i").count();
+  await expect.poll(inked).toBeGreaterThan(50);
   await fx.getByRole("button", { name: "승리", exact: true }).click();
-  const win = await stage.locator(".fx-burst i").count();
-  expect(large).toBeLessThan(win);
-  expect(yacht).toBeLessThanOrEqual(win);
+  await expect(stage.locator(".fx-burst.fx-kind-win")).toBeVisible();
+  await expect.poll(inked).toBeGreaterThan(50);
   expect(await stage.locator(".fx-burst").evaluate((n) => getComputedStyle(n).pointerEvents)).toBe("none");
-  // The burst frees itself: no particles are animated after the show.
-  await page.waitForTimeout(100);
+  // The burst frees itself: the canvas is empty after the show.
+  await expect.poll(inked, { timeout: 8000 }).toBe(0);
 });
 
 test("동작 줄이기에서는 특수 효과 입자를 그리지 않는다", async ({ page }) => {

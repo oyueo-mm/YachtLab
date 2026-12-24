@@ -7,6 +7,7 @@ import { arcadeEnvScene } from "./materials";
 import { makeCapsuleKit } from "./parts";
 import { RevealStage } from "./reveal";
 import { mark } from "./perf";
+import type { CraneSkin, CraneSkinParts } from "./engine";
 import { TenStage, type TenResult, type TenVariant } from "./tenstage";
 import { sampleTen } from "./ten-sample";
 import type { CraneAudio } from "./audio";
@@ -25,9 +26,9 @@ export type TenShopProps = {
   /** Shop (GACHA-CRANE-6): the wear control for one result (an item opened in the detail view), or none. */
   equipFor?: (item: ItemDef) => EquipControl | undefined;
   /** Shop: the machine's own renderer, environment, capsule kit and canvas, lent for the tray (no second WebGL context or environment map). They stay the machine's. */
-  shared?: () => { renderer: THREE.WebGLRenderer; env: THREE.Texture; kit: ReturnType<typeof makeCapsuleKit>; canvas: HTMLCanvasElement };
+  shared?: () => { renderer: THREE.WebGLRenderer; env: THREE.Texture; kit: ReturnType<typeof makeCapsuleKit>; canvas: HTMLCanvasElement; reveal?: CraneSkinParts["reveal"]; light?: CraneSkinParts["trayLight"] };
 };
-export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, height, tier, onFail, results: given, onBack, onAgain, againNote, againDisabled, shared, equipFor }: TenShopProps & { onFail?: (e?: unknown) => void; variant: TenVariant; low: boolean; pixelCap?: number; reduced: boolean; audio: CraneAudio; height: string; tier: DrawTier }) {
+export default function TenPull({ skin, variant, low, pixelCap = 2, reduced, audio, height, tier, onFail, results: given, onBack, onAgain, againNote, againDisabled, shared, equipFor }: TenShopProps & { /** GRAPHICS-METHOD-1 (lab): the candidate look, so the tray and the item close-up use the same machine look as the single pull. */ skin?: CraneSkin; onFail?: (e?: unknown) => void; variant: TenVariant; low: boolean; pixelCap?: number; reduced: boolean; audio: CraneAudio; height: string; tier: DrawTier }) {
   const host = useRef<HTMLDivElement>(null);
   const results = useMemo(() => given ?? sampleTen(tier), [given, tier]);
   const [opened, setOpened] = useState<boolean[]>(() => results.map(() => false));
@@ -37,6 +38,7 @@ export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, he
   const [lookReady, setLookReady] = useState(false);
   const [wide, setWide] = useState(false);
   const [narrow, setNarrow] = useState(false);
+  const reveal = useRef<CraneSkinParts["reveal"]>(undefined);
   const api = useRef<{ stage: TenStage | null; rs: RevealStage | null; renderer: THREE.WebGLRenderer | null; kit: ReturnType<typeof makeCapsuleKit> | null; env: THREE.Texture | null; canvas: HTMLCanvasElement | null; tick: (dt: number) => void }>({ stage: null, rs: null, renderer: null, kit: null, env: null, canvas: null, tick: () => undefined });
   const insp = useRef<number | null>(null); insp.current = inspect;
   const pickRef = useRef<(i: number) => void>(() => undefined);
@@ -51,9 +53,12 @@ export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, he
     try {
     if (!renderer) { renderer = new THREE.WebGLRenderer({ canvas: el, antialias: !low, powerPreference: "high-performance" });
       renderer.setPixelRatio(Math.min(low ? 1 : pixelCap, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; }
-    let env: THREE.Texture; if (lent) env = lent.env; else { pm = new THREE.PMREMGenerator(renderer); const room = arcadeEnvScene(); env = pm.fromScene(room.scene, 0.03).texture; room.dispose(); }
-    const kit = lent?.kit ?? makeCapsuleKit(env, 0.5, low);
-    const stage = new TenStage({ renderer, env, canvas: el, kit, variant, results, audio, low, reduced, onPick: (i) => pickRef.current(i), onOpened: (i) => { if (i < 0) setOpened(results.map(() => true)); else setOpened((o) => o.map((v, k) => (k === i ? true : v))); }, onPhase: setPhase });
+    let env: THREE.Texture; let parts: CraneSkinParts | null = null;
+    if (lent) env = lent.env; else { pm = new THREE.PMREMGenerator(renderer); if (skin) { parts = skin(renderer, pm, low); env = parts.env; } else { const room = arcadeEnvScene(); env = pm.fromScene(room.scene, 0.03).texture; room.dispose(); } }
+    // the tray and the close-up show a capsule big and still, so the skin's smoother "hero" capsule is the one to use
+    reveal.current = lent ? lent.reveal : parts?.reveal;
+    const kit = lent?.kit ?? parts?.hero ?? makeCapsuleKit(env, 0.5, low);
+    const stage = new TenStage({ light: lent ? lent.light : parts?.trayLight, renderer, env, canvas: el, kit, variant, results, audio, low, reduced, onPick: (i) => pickRef.current(i), onOpened: (i) => { if (i < 0) setOpened(results.map(() => true)); else setOpened((o) => o.map((v, k) => (k === i ? true : v))); }, onPhase: setPhase });
     mark("ten:constructed"); let first = true;
     Object.assign(api.current, { stage, renderer, kit, env, canvas: el, tick: (dt: number) => { const rs = api.current.rs; if (rs) rs.update(dt); else stage.update(dt); } });
     const size = () => { renderer!.setSize(el.clientWidth || 640, el.clientHeight || 480, false); stage.layout(); api.current.rs?.layout(); setWide((el.clientWidth || 1) / (el.clientHeight || 1) > 1.6); setNarrow((el.clientWidth || 999) < 440); };
@@ -65,15 +70,15 @@ export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, he
     if (!manual) raf = requestAnimationFrame(loop);
     (window as unknown as { __ten?: unknown }).__ten = api.current;
     const vis = () => { if (document.hidden) audio.silence(); }; document.addEventListener("visibilitychange", vis);
-    return () => { document.removeEventListener("visibilitychange", vis); cancelAnimationFrame(raf); ro.disconnect(); audio.silence(); api.current.rs?.dispose(); api.current.rs = null; stage.dispose(); if (own) { kit.dispose(); env.dispose(); pm?.dispose(); renderer!.dispose(); renderer!.forceContextLoss(); } el.remove(); api.current.stage = null; };
+    return () => { document.removeEventListener("visibilitychange", vis); cancelAnimationFrame(raf); ro.disconnect(); audio.silence(); api.current.rs?.dispose(); api.current.rs = null; stage.dispose(); if (own) { if (parts) parts.dispose(); else { kit.dispose(); env.dispose(); } pm?.dispose(); renderer!.dispose(); renderer!.forceContextLoss(); } el.remove(); api.current.stage = null; };
     } catch (x) { try { if (own) { renderer?.dispose(); renderer?.forceContextLoss(); } } catch { /* ignore */ } el.remove(); onFail?.(x); return; }
-  }, [variant, low, pixelCap, reduced, audio, results]);
+  }, [variant, low, pixelCap, reduced, audio, results, skin]);
 
   /** Show one item with the single-pull stage. `fresh`: a capsule just pressed in the tray (full rarity reveal from the opening); otherwise an item already opened (starts open). */
   const look = (i: number, fresh = false) => {
     const a = api.current; if (!a.renderer || !a.kit || !a.env || !a.canvas) return; const r = results[i];
     a.rs?.dispose(); if (a.stage) a.stage.frozen = true; setLookReady(false);
-    a.rs = new RevealStage({ renderer: a.renderer, env: a.env, canvas: a.canvas, kit: a.kit, colorIndex: r.colorIndex, item: r.item, rank: r.rank, duplicate: r.dup, refund: r.refund, audio, low, reduced, seed: i + 3, instant: !fresh, onState: (st) => { if (st === "shown") setLookReady(true); } });
+    a.rs = new RevealStage({ skin: reveal.current, renderer: a.renderer, env: a.env, canvas: a.canvas, kit: a.kit, colorIndex: r.colorIndex, item: r.item, rank: r.rank, duplicate: r.dup, refund: r.refund, audio, low, reduced, seed: i + 3, instant: !fresh, onState: (st) => { if (st === "shown") setLookReady(true); } });
     a.rs.layout(); if (fresh) a.rs.open(); setInspect(i);
   };
   pickRef.current = (i) => look(i, true);
@@ -110,7 +115,7 @@ export default function TenPull({ variant, low, pixelCap = 2, reduced, audio, he
         </div>
       )}
       {variant === "C" && inspect === null && !allOpened && <div className="crane-srlist">{results.map((r, i) => opened[i] ? null : <button key={i} type="button" onClick={() => api.current.stage?.open(i)}>{`캡슐 ${i + 1} 열기`}</button>)}</div>}
-      {inspect !== null && lookReady && <ResultCard item={results[inspect].item} tier={results[inspect].tier} dup={results[inspect].dup} refund={results[inspect].refund} onBack={closeLook} equip={equipFor?.(results[inspect].item)} />}
+      {inspect !== null && lookReady && <ResultCard item={results[inspect].item} tier={results[inspect].tier} dup={results[inspect].dup} refund={results[inspect].refund} kind={reveal.current?.boardPlace && results[inspect].item.category === "board" ? "보드판" : undefined} onBack={closeLook} equip={equipFor?.(results[inspect].item)} />}
     </div>
   );
 }

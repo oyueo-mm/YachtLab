@@ -439,6 +439,8 @@
   pointer-events: none;
   border-radius: inherit;
 }
+.fx-burst.painted::before { display: none; }
+.fx-burst > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fx-burst i {
   position: absolute;
   top: -12px;
@@ -715,6 +717,11 @@
   border-radius: 14px;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
 }
+/* A die whose picture is on its way: only its place, never the look of an older version. */
+.item-thumb-wait {
+  border-radius: 14px;
+  background: radial-gradient(closest-side, rgba(127, 127, 140, 0.16), transparent);
+}
 .dice-face-thumb.glow {
   box-shadow: 0 0 12px var(--glow), 0 3px 8px rgba(0, 0, 0, 0.18);
 }
@@ -765,7 +772,7 @@
 .items-hub .item-card .item-thumb .emote-glyph.still { animation-play-state: running; }
 .feed-msg.sample {
   max-width: 100%;
-  animation: none;
+  animation: none !important; /* a sample stays: with reduced motion the chat's own fade-out (items.css) emptied it after 4 s */
   white-space: normal;
   height: auto;
   min-height: 34px;

@@ -79,7 +79,7 @@
 .adm-profile-dl dd { margin: 0; }
 .adm-content { flex: 1; width: 100%; max-width: var(--content-max); margin: 0 auto; padding: var(--sp-6) var(--sp-6) var(--sp-10); display: grid; gap: var(--sp-5); align-content: start; }
 .adm-content:focus { outline: none; }
-.adm-content > .ui-page-head { margin-bottom: 0; }
+.adm-content > .ui-page-head, .adm-feed-sec > .ui-page-head { margin-bottom: 0; }
 .adm-banner { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: var(--r-md); background: var(--warn-soft); color: var(--text); font-size: var(--fs-sm); }
 .adm-banner .ui-icon { color: var(--warn-text); }
 
@@ -123,3 +123,10 @@
   .adm-side[data-rail] .adm-side-foot { grid-template-columns: 1fr; }
   .adm-side { gap: var(--sp-2); padding-block: var(--sp-2); }
 }
+
+/* 메뉴 묶음 이어 보기 */
+.adm-feed, .adm-feed-sec { display: grid; gap: var(--sp-5); min-width: 0; grid-template-columns: minmax(0, 1fr); align-content: start; }
+@media (max-width: 640px) { .adm-feed, .adm-feed-sec { gap: var(--sp-4); } }
+.adm-feed { gap: 0; }
+.adm-feed-sec + .adm-feed-sec { margin-top: var(--sp-10); padding-top: var(--sp-6); border-top: 1px solid var(--border); }
+.adm-feed-ph { min-height: 160px; display: flex; align-items: flex-start; color: var(--text-3); font-size: var(--fs-sm); }

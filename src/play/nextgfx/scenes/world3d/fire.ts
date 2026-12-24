@@ -7,9 +7,9 @@ import { STIFF, rock } from "./wilds";
 
 /** Basalt columns: a stand of six-sided pillars broken off at different heights. */
 const COLUMNS: Species = { id: "columns", forms: 5, spread: 0.9, make: (seed) => {
-  const r = rand(seed), m = new PlantMesh(STIFF, r), s = { paint: () => [0.055, 0.052, 0.056] as Rgb, gloss: 0 }, R = 0.165;
+  const r = rand(seed), m = new PlantMesh(STIFF, r), s = { paint: () => [0.055, 0.052, 0.056] as Rgb, gloss: 0 }, R = 0.25;
   for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
-    const x = (i + j * 0.5) * R * 1.76, y = j * R * 1.53, q = Math.hypot(x, y); if (q > 0.62 + 0.2 * r()) continue;
+    const x = (i + j * 0.5) * R * 1.76, y = j * R * 1.53, q = Math.hypot(x, y); if (q > 0.78 + 0.25 * r()) continue;
     const h = Math.max(0.08, (0.95 - q * 1.15) * (0.55 + 0.6 * r())), lean = 0.05, ring = (z: number, k: number): V3[] => Array.from({ length: 7 }, (_, e) => { const t = (e * Math.PI) / 3 + Math.PI / 6; return [x + R * k * Math.cos(t) + z * lean, y + R * k * Math.sin(t), z]; });
     const lo = ring(-0.05, 0.99), mid = ring(h - 0.025, 0.99), top = ring(h, 0.86);
     for (let e = 0; e < 6; e++) { m.grid([[lo[e], lo[e + 1]], [mid[e], mid[e + 1]]], s); m.grid([[mid[e], mid[e + 1]], [top[e], top[e + 1]]], s, undefined, 1.35); }
@@ -31,9 +31,9 @@ export const VOLCANO_WORLD: World = {
     scatter(r, w, h, 0.85, (x, y) => { const d = stream(x / U, y / U, A); if (d > 1.9 && r() < 2.2 * Math.max(0, mid(x, y) - 0.86) * smooth(0.42, 0.62, field(x, y, 0.35, 44))) add(COLUMNS, x, y, 0.75 + 0.55 * r(), { turn: r() * 0.5 }); });
     scatter(r, w, h, 0.36, (x, y) => {
       const d = stream(x / U, y / U, A), c = field(x, y, 0.7, 5), bank = d > 0.95 && d < 2.1;
-      if (r() < (bank ? 0.62 * (0.4 + c) : d > 2 ? 0.12 + 0.45 * Math.max(0, mid(x, y) - 0.55) : 0.03)) { const s = (bank ? 0.1 + 0.26 * r() * r() : 0.05 + 0.24 * r() * r() * mid(x, y)); add(r() < 0.75 ? SLAG : CINDER, x, y, s, { z: s * 0.15 }); }
+      if (r() < (bank ? 0.34 * (0.4 + c) : d > 2 ? 0.04 + 0.32 * Math.max(0, mid(x, y) - 0.55) : 0.015)) { const s = (bank ? 0.1 + 0.26 * r() * r() : 0.05 + 0.24 * r() * r() * mid(x, y)); add(r() < 0.75 ? SLAG : CINDER, x, y, s, { z: s * 0.15 }); }
     });
-    scatter(r, w, h, 0.3, (x, y) => { if (r() < 0.4 && stream(x / U, y / U, A) > 1.2) add(r() < 0.6 ? SLAG : CINDER, x, y, 0.02 + 0.045 * r() * r()); });
+    scatter(r, w, h, 0.3, (x, y) => { if (r() < 0.14 && stream(x / U, y / U, A) > 1.2) add(r() < 0.6 ? SLAG : CINDER, x, y, 0.02 + 0.045 * r() * r()); });
     return out;
   },
 };

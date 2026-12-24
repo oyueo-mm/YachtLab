@@ -1,0 +1,147 @@
+name: After-merge full tests
+# DEVOPS-10 (OWNER 12-24 "화면 변경만 바로 올리기"): a screen-only change is published after a short check (deploy.yml lane
+# `screen`); this runs the whole suite on the same commit right after. A red run means: revert that merge
+# (harness/rules/merge-deploy.md §17). Read-only, publishes nothing. Pushes that took the normal path were tested before the
+# merge and are skipped here. No concurrency cancel: every such commit keeps its own result.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+env:
+  SHARDS: 8
+jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      screen: ${{ steps.screen.outputs.screen }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: screen
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then echo "screen=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          out=$(node scripts/ci/screen-lane.mjs "$BASE" "$HEAD")
+          echo "$out" >> "$GITHUB_OUTPUT"
+          echo "$out"
+
+  unit:
+    needs: scope
+    if: needs.scope.outputs.screen == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  build:
+    needs: scope
+    if: needs.scope.outputs.screen == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          LEGAL_PREVIEW: "1"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-test
+          path: dist
+          retention-days: 2
+
+  browser:
+    needs: [scope, build]
+    if: needs.scope.outputs.screen == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-test
+          path: dist
+      - name: Install headless Chromium
+        timeout-minutes: 5
+        run: npx playwright install --only-shell chromium
+      - name: Browser checks
+        env:
+          MODE: full
+          SHARD: ${{ matrix.shard }}
+          ONLY: ""
+          LANE: full
+        run: |
+          npm run preview -- --port 5173 > /tmp/yachtlab-vite.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5173/YachtLab/ > /dev/null && break; sleep 1; done
+          if [ "$MODE" = "seo" ]; then
+            # Static search pages only: SEO and offline-page (PWA) checks, desktop + mobile, on shard 1.
+            if [ "$SHARD" = "1" ]; then npx playwright test tests/ui/seo.spec.ts tests/ui/pwa.spec.ts --workers=2; else echo "seo change: nothing for this shard"; fi
+          else
+            # D-580: this shard's spec files (balanced by measured time; ONLY = a draft's mapped specs).
+            # A failing planner fails this step (the assignment is checked by bash -e); an empty shard is only allowed
+            # in the fast lane, where a short ONLY list can leave a shard without files.
+            list=$(node scripts/ci/shard-plan.mjs "$SHARD" "$SHARDS")
+            perf=$(node scripts/ci/shard-plan.mjs --perf "$SHARD" "$SHARDS")
+            gfx=$(node scripts/ci/shard-plan.mjs --gfx "$SHARD" "$SHARDS")
+            if [ -z "$list$perf$gfx" ]; then
+              if [ "$LANE" = "quick" ] || [ "$LANE" = "reuse" ] || [ "$LANE" = "inputs" ] || [ "$LANE" = "screen" ]; then echo "$LANE lane: no spec files for this shard"; exit 0; fi
+              echo "::error::shard $SHARD/$SHARDS has no spec files"; exit 1
+            fi
+            rc=0
+            if [ -n "$list" ]; then
+              mapfile -t files <<< "$list"
+              echo "lane=$LANE shard $SHARD/$SHARDS: ${#files[@]} files"
+              npx playwright test "${files[@]}" --workers=2 || rc=$?
+            fi
+            # DEVOPS-8: WebGL2 specs (software renderer, CPU-bound) run alone, so they cannot starve a sibling worker's
+            # ordinary spec into its timeout. Each later phase writes its own output directory: a second `playwright test`
+            # empties test-results, which used to delete the first phase's failure traces before they were uploaded.
+            if [ -n "$gfx" ]; then
+              mapfile -t gfiles <<< "$gfx"
+              echo "gfx (alone): ${gfiles[*]}"
+              npx playwright test "${gfiles[@]}" --workers=1 --output=test-results-gfx || rc=$?
+            fi
+            # DEVOPS-3: frame-time comparisons run last and alone (one worker, desktop project): a sibling worker's load
+            # in one of their two phases made a2-online fail. Run even if the above failed, so one run shows everything.
+            if [ -n "$perf" ]; then
+              mapfile -t pfiles <<< "$perf"
+              echo "perf (alone): ${pfiles[*]}"
+              npx playwright test "${pfiles[@]}" --project=desktop --workers=1 --output=test-results-perf || rc=$?
+            fi
+            exit "$rc"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-results-${{ matrix.shard }}
+          path: |
+            test-results
+            test-results-gfx
+            test-results-perf

@@ -149,12 +149,14 @@ export class CreatureLayer {
   private live: LiveCreatures | null = null;
   /** The set in force when the board was built: sheets are painted later, and the lab can hold two boards with different sets at once. */
   private variant = creatureVariant();
-  constructor(private set: CreatureSet) {}
+  /** `bodies`: the scene brings the lit bodies itself (the 3D places); otherwise the variant in force decides. */
+  constructor(private set: CreatureSet, private bodies: ((seed: string) => LiveCreatures) | null = null) {}
 
   init(rt: Rt) {
     const gl = rt.gl;
     this.gl = gl;
-    if (this.variant === 3 && liveFactory) { this.live = liveFactory(this.set.seed); this.live.init(rt); return; }
+    const make = this.bodies ?? (this.variant === 3 ? liveFactory : null);
+    if (make) { this.live = make(this.set.seed); this.live.init(rt); return; }
     this.prog = new Prog(gl, VS, FS, "creatures.sprite");
     // plants are on the board from Lv.1; each creature's sheet is painted and uploaded when its level is first shown (a Lv.1 board paints nothing else)
     for (const p of this.set.plants ?? []) this.ensure(p.image);

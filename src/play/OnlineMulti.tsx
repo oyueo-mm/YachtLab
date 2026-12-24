@@ -452,7 +452,7 @@ export function MultiTable(p: {
               <p>{finished ? tr("경기가 끝났어요") : tr("이번 라운드 {recorded}/{activeCount}명 기록 완료", { recorded, activeCount })}</p>
             </div>
           ) : (
-          <DiceArea state={game} card={players[turnIndex]?.card} colors={diceLookOf(stage.look, stage.showFx)} material={diceMaterialOf(stage.look)} interactive={p.can && p.rolls > 0 && p.rolls < 3} animate rollEvent={p.rollEvent} throwAt={p.throwAt} onToggle={p.onToggle} holdOrder={p.rolls > 0 ? p.keep : []} />
+          <DiceArea state={game} card={players[turnIndex]?.card} colors={diceLookOf(stage.look, stage.showFx)} upcoming={simultaneous ? undefined : [...players.slice(turnIndex + 1), ...players.slice(0, turnIndex)].map((x) => diceLookOf(p.looks[x.playerId], stage.showFx))} material={diceMaterialOf(stage.look)} interactive={p.can && p.rolls > 0 && p.rolls < 3} animate rollEvent={p.rollEvent} throwAt={p.throwAt} onToggle={p.onToggle} holdOrder={p.rolls > 0 ? p.keep : []} />
           )}
           {p.spectator ? (
             <div className="roll-area">

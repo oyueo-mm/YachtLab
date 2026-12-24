@@ -5,24 +5,19 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { assetBlob } from "../../dice3d/next/load-map";
 
 /** Must match LIGHTMAP_SCALE in scripts/art3d/lib/bake.py. Cycles stores irradiance / PI. */
 const LIGHTMAP_SCALE = 4;
 
 export async function loadGlb(url: string): Promise<THREE.Group> {
-  const buf = await (await fetch(url)).arrayBuffer();
+  const buf = await (await assetBlob(url)).arrayBuffer();
   return (await new GLTFLoader().parseAsync(buf, "")).scene;
 }
 async function bitmap(url: string) {
-  const blob = await (await fetch(url)).blob();
-  return createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  return createImageBitmap(await assetBlob(url), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
 }
-export async function loadMap(url: string, srgb: boolean, channel = 0): Promise<THREE.Texture> {
-  const t = new THREE.Texture(await bitmap(url));
-  t.flipY = false; t.channel = channel; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  t.anisotropy = 4; t.needsUpdate = true;
-  return t;
-}
+export { loadMap } from "../../dice3d/next/load-map";
 /** An equirectangular view rendered from inside the model, stored as (value / 32) ^ 1/4 in 8 bits. */
 export async function loadPanorama(url: string): Promise<THREE.DataTexture> {
   const b = await bitmap(url); const c = document.createElement("canvas"); c.width = b.width; c.height = b.height;
