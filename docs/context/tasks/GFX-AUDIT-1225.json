@@ -7,16 +7,54 @@
   "status": "in_progress",
   "thread": "새 그래픽 점검하고 버그 고치기",
   "branch": "claude/project-thread-4ao00w",
-  "prs": [897],
+  "prs": [
+    897
+  ],
   "head": null,
-  "last_success_step": "뽑기 결과 화면 3건 수정, 로컬 빌드로 320·360·390 폭 재확인",
-  "tests": [{ "name": "draw-crane 1회·10연 (mobile, CRANE_FULL=1)", "result": "pass" }, { "name": "draw-crane 코드 조각 실패 2건 (dev 서버)", "result": "fail" }],
+  "last_success_step": "온라인 대전 점검, 차례 중 새로고침 버그와 2D 고정 주사위 눈 버그 수정",
+  "tests": [
+    {
+      "name": "draw-crane 1회·10연 (mobile, CRANE_FULL=1)",
+      "result": "pass"
+    },
+    {
+      "name": "draw-crane 코드 조각 실패 2건 (dev 서버)",
+      "result": "fail"
+    },
+    {
+      "name": "dice-recovery·dice-veil·dice-stability·dice-after-record (desktop+mobile)",
+      "result": "pass"
+    }
+  ],
   "depends_on": [],
-  "remaining": ["온라인 경기·재접속 점검"],
-  "decisions": [{ "what": "뽑기 결과 화면 중에도 큰 버튼이 '연출 건너뛰기'로 남는 것은 그대로 둠", "why": "새 그래픽 이전부터의 흐름이고 상점 결제 화면 코드를 바꿔야 함" }],
+  "remaining": [
+    "PR #897 병합"
+  ],
+  "decisions": [
+    {
+      "what": "뽑기 결과 화면 중에도 큰 버튼이 '연출 건너뛰기'로 남는 것은 그대로 둠",
+      "why": "새 그래픽 이전부터의 흐름이고 상점 결제 화면 코드를 바꿔야 함"
+    },
+    {
+      "what": "성능(느린 곳)은 미측정으로 둠",
+      "why": "클라우드에는 GPU가 없어 측정값이 의미 없음"
+    }
+  ],
   "approvals": [],
-  "model_assignment": { "tier": "standard", "model": "claude-sonnet-5-6", "effort": "medium", "risk": "low", "rationale": "화면 점검·CSS 수정", "verified": "unverifiable" },
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-12-24T23:30:12Z",
-  "next_steps": ["PR CI·검증·병합"]
+  "model_assignment": {
+    "tier": "standard",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "risk": "low",
+    "rationale": "화면 점검·CSS 수정",
+    "verified": "unverifiable"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-24T23:59:16Z",
+  "next_steps": [
+    "PR CI·검증·병합"
+  ]
 }
