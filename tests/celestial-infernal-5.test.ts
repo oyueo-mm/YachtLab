@@ -29,8 +29,8 @@ describe("effect-only layers", () => {
   });
   it("the shell binds the level and the scenes still build their own ids", () => {
     expect(read("celestial/base.ts")).toContain('f("uLv", this.rt.level)');
-    expect(heaven2Scene().id).toBe("board.heaven");
-    expect(hell2Scene().id).toBe("board.hell");
+    expect(heaven2Scene().id).toBe("board.heaven.v2");
+    expect(hell2Scene().id).toBe("board.hell.v2");
   });
   it("adds no artwork: no new object, outline or palette entry in the layer", () => {
     for (const fx of [HEAVEN_FX, HELL_FX]) {

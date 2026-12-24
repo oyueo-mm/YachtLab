@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { NEXT_BOARDS } from "../src/play/nextgfx/scenes";
-import { LAB_PROPOSAL_BOARDS } from "../src/play/nextgfx/scenes/lab-prototypes";
+import { LAB_PROTOTYPE_BOARDS, LAB_PROPOSAL_BOARDS } from "../src/play/nextgfx/scenes/lab-prototypes";
 import { NEXT_BOARD_ROLLOUT, NEXT_BOARD_SCENES } from "../src/play/next-board-rollout";
 import { MOMENT_VARIANT_IDS } from "../src/play/nextgfx/variants";
 import { HEAVEN_GRADE, HELL_GRADE } from "../src/play/nextgfx/scenes/celestial4/grade4";
@@ -48,9 +48,9 @@ describe("the quality candidates stay in the lab", () => {
 });
 
 describe("the product boards are not changed by the candidates", () => {
-  it("the product shaders still choose the A/B design from uVar and never carry the grading code", () => {
-    for (const id of ["board.heaven", "board.hell"]) {
-      const fs = (NEXT_BOARDS.find((b) => b.id === id)!.factory() as unknown as { drawFs: string }).drawFs;
+  it("the second-pass shaders still choose the A/B design from uVar and never carry the grading code", () => {
+    for (const id of ["board.heaven.v2", "board.hell.v2"]) { // the second pass, the product until D-1694
+      const fs = (LAB_PROTOTYPE_BOARDS.find((b) => b.id === id)!.factory() as unknown as { drawFs: string }).drawFs;
       expect(fs).toContain("V = step(.5, uVar);");
       expect(fs).not.toMatch(/heavenGrade|hellGrade/);
     }

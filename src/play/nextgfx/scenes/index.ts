@@ -2,7 +2,7 @@ import type { SceneFactory } from "../core";
 import { gridScene } from "./grid";
 import { bronzeScene } from "./metal";
 import { WORLD_BOARDS } from "./world3d";
-import { CELESTIAL2_BOARDS } from "./celestial2";
+import { COURT_BOARDS } from "./courts";
 
 export type NextBoard = {
   id: string;
@@ -17,5 +17,5 @@ export const NEXT_BOARDS: NextBoard[] = [
   { id: "board.neon_grid", factory: gridScene },
   { id: "board.bronze_plate", factory: bronzeScene },
   // CELESTIAL-INFERNAL-3: 천국·지옥 (mythic, always on sale)
-  ...CELESTIAL2_BOARDS,
+  ...COURT_BOARDS,
 ];

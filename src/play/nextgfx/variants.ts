@@ -3,7 +3,7 @@
  * so every board stays at variant 0 (the current look) until the OWNER chooses a proposal. A scene reads it per frame as the `uVar` draw uniform.
  */
 /** Ids of the lab-only proposals per board (names and notes: src/lab/nextgfx/labtext.ts). 0 is always the current look. */
-export const MOMENT_VARIANT_IDS: Record<string, number[]> = { "board.marble.v2": [0, 1, 2], "board.ink_landscape.v2": [0, 1], "board.heaven.v1": [0, 1], "board.hell.v1": [0, 1], "board.heaven": [0, 1], "board.hell": [0, 1], "board.heaven.r3": [0, 1, 2], "board.hell.r3": [0, 1, 2], "board.heaven.r4": [0, 1, 2, 3], "board.hell.r4": [0, 1, 2, 3] };
+export const MOMENT_VARIANT_IDS: Record<string, number[]> = { "board.marble.v2": [0, 1, 2], "board.ink_landscape.v2": [0, 1], "board.heaven.v1": [0, 1], "board.hell.v1": [0, 1], "board.heaven.v2": [0, 1], "board.hell.v2": [0, 1], "board.heaven.r3": [0, 1, 2], "board.hell.r3": [0, 1, 2], "board.heaven.r4": [0, 1, 2, 3], "board.hell.r4": [0, 1, 2, 3] };
 const chosen = new Map<string, number>();
 /** The variant in force for a board (0 = current look). */
 export const momentVariant = (id: string) => chosen.get(id) ?? 0;

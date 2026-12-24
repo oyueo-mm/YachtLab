@@ -11,7 +11,7 @@ import { hasNextScene } from "./board-scene-def";
 export const FALLBACK_SHAPES = { wide: { w: 720, h: 300 }, tall: { w: 540, h: 380 } } as const;
 export type FallbackShape = keyof typeof FALLBACK_SHAPES;
 /** Bump when a still must be regenerated for the same board (the name hashes this key, so old files are simply not found). */
-const FALLBACK_REV = 2;
+const FALLBACK_REV = 3;
 export const fallbackFloorKey = (id: string, shape: FallbackShape) => `boardfb:${id}:lv1:${shape}${FALLBACK_SHAPES[shape].w}x${FALLBACK_SHAPES[shape].h}:r${FALLBACK_REV}`;
 export const hasFallbackFloor = (id?: string | null) => hasNextScene(id);
 /** Which shape fits a tray of this size (the scene lays itself out by aspect, so the nearer shape crops least). */

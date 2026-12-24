@@ -646,6 +646,6 @@ const gather = (rt: Rt, sp: Splats) => {
   }
   for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.07, 0.5, 0.7, 0.55, 0);
 };
-export const hell2Scene = () => celScene("board.hell", UPDATE, drawSrc(null), gather);
+export const hell2Scene = () => celScene("board.hell.v2", UPDATE, drawSrc(null), gather);
 /** The lab-only grading candidates on the product picture (CELESTIAL-INFERNAL-6). */
 export const hell2GradeScene = (id: string, gradeGlsl: string) => celScene(id, UPDATE, drawSrc(gradeGlsl), gather);

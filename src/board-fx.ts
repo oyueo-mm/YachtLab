@@ -319,7 +319,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
   },
   "board.heaven": {
     lv2: TEXT["board.heaven"][0], lv3: TEXT["board.heaven"][1],
-    // the WebGL2 scene (src/play/nextgfx/scenes/celestial2) and its Canvas2D twin (celestial-overlay.ts) draw every visual; the profile carries the accent sounds and a soft gold glow of the big moments
+    // the WebGL2 scene (src/play/nextgfx/scenes/courts) and its Canvas2D twin (celestial-overlay.ts) draw every visual; the profile carries the accent sounds and a soft gold glow of the big moments
     react: {
       land: { sound: "chime" },
       grand: { burst: [e("petal", ["#ffffff", "#fff3c4", "#ffe9a0"], 14, { speed: [30, 90], gravity: 30, life: [0.9, 1.5], size: [2, 4], spin: 5, drag: 0.4 })], ring: [ring("#ffe9a0", 70, { width: 2, life: 1.1, glow: true })], sound: "chime" },
