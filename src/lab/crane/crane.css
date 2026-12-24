@@ -39,7 +39,8 @@
 .crane-bar button { padding: 7px 16px; border-radius: 99px; border: 0; font-weight: 700; background: rgba(255,255,255,.92); color: #10141f; cursor: pointer; }
 .crane-grid { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: grid; grid-template-columns: repeat(5, auto); gap: 6px; padding: 8px; border-radius: 14px; background: rgba(5,8,18,.72); backdrop-filter: blur(6px); z-index: 2; max-width: calc(100% - 16px); }
 .crane-grid.wide { grid-template-columns: repeat(10, auto); gap: 4px; padding: 6px; }
-.crane-tile { position: relative; width: 62px; height: 62px; border-radius: 10px; border: 2px solid #6a768c; background: #121a2c; padding: 0; display: grid; place-items: center; cursor: pointer; animation: crane-tile .45s cubic-bezier(.2,.9,.3,1.3) both; animation-delay: var(--d, 0ms); color: #fff; }
+.crane-tile { position: relative; width: 62px; height: 62px; border-radius: 10px; border: 2px solid #6a768c; background: #121a2c; padding: 0; display: grid; grid-template: 100% / 100%; place-items: center; cursor: pointer; animation: crane-tile .45s cubic-bezier(.2,.9,.3,1.3) both; animation-delay: var(--d, 0ms); color: #fff; }
+.crane-tile .item-thumb { height: 100%; grid-template: 100% / 100%; overflow: hidden; border-radius: 8px; }
 .crane-grid.wide .crane-tile { width: 54px; height: 54px; }
 .crane-tile.empty { border-style: dashed; border-color: rgba(255,255,255,.15); background: transparent; animation: none; cursor: default; }
 .crane-tile[data-tier="rare"] { border-color: #8fd0ff; } .crane-tile[data-tier="epic"] { border-color: #b99bff; box-shadow: 0 0 10px rgba(185,155,255,.55); }
@@ -83,3 +84,47 @@
 /* 새 후보 외형: 등급 글자는 받침대 위에서도 읽히게, 글자 띠는 더 어둡게 */
 [data-stage="next"] .crane-result { background: linear-gradient(to top, rgba(3,5,12,.94) 0%, rgba(3,5,12,.8) 55%, rgba(3,5,12,0) 100%); }
 [data-stage="next"] .crane-r-tier { font-size: .9rem; font-weight: 800; letter-spacing: .2em; filter: brightness(1.25) saturate(1.1); text-shadow: 0 0 10px rgba(0,0,0,.9), 0 1px 3px rgba(0,0,0,.9); }
+
+/* a won board fills the result screen with its own scene; the words sit on it with only as much shade as they need */
+.crane-place { position: absolute; inset: 0; overflow: hidden; pointer-events: none; clip-path: circle(0); touch-action: none; }
+.crane-place[data-live] { pointer-events: auto; cursor: grab; }
+.crane-place canvas { position: absolute; inset: 0; display: block; }
+.crane-place-view { position: absolute; inset: 0; } .crane-place-view[data-part] { bottom: auto; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.crane-place:has(> .crane-place-view[data-part]) { background: #140b2c; }
+.crane-place, .crane-place-rim { --tc: #cfe6f2; }
+.crane-place[data-rank="1"], .crane-place-rim[data-rank="1"] { --tc: #8fd0ff; } .crane-place[data-rank="2"], .crane-place-rim[data-rank="2"] { --tc: #b99bff; }
+.crane-place[data-rank="3"], .crane-place-rim[data-rank="3"] { --tc: #ffc84a; } .crane-place[data-rank="4"], .crane-place-rim[data-rank="4"] { --tc: #ff6f8e; }
+.crane-place-rim { position: absolute; left: -100px; top: -100px; width: 200px; height: 200px; border-radius: 50%; opacity: 0; pointer-events: none; will-change: transform;
+  background: radial-gradient(circle closest-side, transparent 88%, color-mix(in srgb, var(--tc) 70%, transparent) 97%, #fff 99%, transparent 100%); }
+/* the rarity travels with the opening: from legendary up, light in its colour stands outside the ring */
+.crane-place-rim[data-rank="3"]::after, .crane-place-rim[data-rank="4"]::after { content: ""; position: absolute; inset: -60%; border-radius: 50%; background: radial-gradient(circle closest-side, transparent 45%, color-mix(in srgb, var(--tc) 85%, transparent) 46%, color-mix(in srgb, var(--tc) 30%, transparent) 62%, transparent 100%); }
+/* once the scene fills the screen it settles back into the board it belongs to: a moulded dark frame with an inlay in the rarity colour */
+.crane-place, .crane-place ~ .crane-result { --fr: clamp(12px, 2.6vmin, 20px); }
+.crane-place-edge { position: absolute; inset: 0; pointer-events: none; opacity: 0; border-radius: inherit; border: var(--fr) solid transparent;
+  background: linear-gradient(135deg, #3b4658, #141b27 38%, #0b1019 62%, #2a3444) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box; }
+.crane-place-inlay { position: absolute; inset: calc(var(--fr) - 3px); border-radius: 12px; pointer-events: none; opacity: 0; border: 3px solid color-mix(in srgb, var(--tc) 78%, #fff); box-shadow: 0 0 12px color-mix(in srgb, var(--tc) 55%, transparent), inset 0 5px 14px rgba(0,0,0,.75), inset 5px 0 12px rgba(0,0,0,.45), inset 0 0 34px color-mix(in srgb, var(--tc) 30%, transparent); }
+/* mythic alone has jewelled corners */
+.crane-place[data-rank="4"] .crane-place-inlay { background: radial-gradient(circle at 0 0, var(--tc) 0 13px, #fff 14px 15px, transparent 16px), radial-gradient(circle at 100% 0, var(--tc) 0 13px, #fff 14px 15px, transparent 16px), radial-gradient(circle at 0 100%, var(--tc) 0 13px, #fff 14px 15px, transparent 16px), radial-gradient(circle at 100% 100%, var(--tc) 0 13px, #fff 14px 15px, transparent 16px); }
+.crane-place[data-live] .crane-place-edge, .crane-place[data-live] .crane-place-inlay { opacity: 1; animation: crane-edge .5s cubic-bezier(.2,.8,.3,1); }
+@keyframes crane-edge { from { opacity: 0; transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .crane-place[data-live] .crane-place-edge, .crane-place[data-live] .crane-place-inlay { animation: none; } }
+.crane-place-dice, .crane-place-dice canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.crane-place[data-live] ~ .crane-result { padding-top: 110px; background: linear-gradient(to top, rgba(2,6,14,.94) 0%, rgba(2,6,14,.8) 48%, rgba(2,6,14,.45) 74%, rgba(2,6,14,0) 100%); }
+.crane-place[data-live][data-board="heaven"] ~ .crane-result { background: linear-gradient(to top, rgba(16,9,36,.97) 0%, rgba(20,11,44,.92) 50%, rgba(34,20,64,.6) 76%, rgba(60,36,96,0) 100%); }
+.crane-place[data-short] ~ .crane-result { padding-top: 44px; gap: 2px; }
+.crane-place[data-live] ~ .crane-result { left: var(--fr); right: var(--fr); bottom: var(--fr); border-radius: 0 0 12px 12px; }
+/* low frames: rarity and name share one line, so the words stay below the dice */
+.crane-place[data-short] ~ .crane-result .crane-r-info { flex-direction: row; gap: 14px; }
+.crane-place[data-short] ~ .crane-result .crane-r-tier::before, .crane-place[data-short] ~ .crane-result .crane-r-tier::after { display: none; }
+.crane-place[data-live] ~ .crane-result .crane-r-tier { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; line-height: 1.1; font-weight: 900; letter-spacing: .1em; color: color-mix(in srgb, var(--tc) 82%, #fff); filter: none; text-shadow: 0 0 20px var(--tc), 0 1px 3px rgba(0,0,0,.9); }
+.crane-place[data-live] ~ .crane-result .crane-r-tier::before, .crane-place[data-live] ~ .crane-result .crane-r-tier::after { content: ""; width: clamp(28px, 11vw, 72px); height: 2px; background: linear-gradient(to left, var(--tc), transparent); }
+.crane-place[data-live] ~ .crane-result .crane-r-tier::after { transform: scaleX(-1); }
+.crane-place[data-live] ~ .crane-result .crane-r-again { color: #fff; }
+.crane-place[data-live] ~ .crane-result .crane-r-name { font-size: clamp(2.3rem, 8vmin, 3rem); }
+/* five steps, lit up to the rarity won: the whole row lit says there is nothing above it */
+.crane-r-steps { display: flex; gap: 7px; margin-bottom: 4px; animation: crane-rise .45s ease-out both; }
+.crane-r-steps b { width: 11px; height: 11px; transform: rotate(45deg); border-radius: 2px; border: 1.5px solid rgba(255,255,255,.45); }
+.crane-r-steps b[data-on] { border-color: #fff; background: var(--tc); box-shadow: 0 0 10px var(--tc); }
+.crane-place[data-short] ~ .crane-result .crane-r-steps { margin-bottom: 0; }
+.crane-place[data-short] ~ .crane-result .crane-r-tier { font-size: 1.35rem; } .crane-place[data-short] ~ .crane-result .crane-r-name { font-size: 2rem; }
+.crane-r-tier i { font-style: normal; font-weight: 700; font-size: .7em; letter-spacing: .02em; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.9); }

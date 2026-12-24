@@ -59,8 +59,8 @@ export class CourtScene implements NextScene {
   private offAff: (() => void) | null = null;
   private gone = false; private gl: GL | null = null;
   private offset = { x: 0, z: 0 }; private seen: unknown = null;
-  /** `start` tells the first step this device may have (see index.ts). */
-  constructor(readonly id: string, private theme: Theme, private start: () => Step = () => 0) {}
+  /** `start` tells the first step this device may have (see index.ts). `floor`: where the board is shown for a moment instead of played on (a draw's result), its shadows may be set differently. */
+  constructor(readonly id: string, private theme: Theme, private start: () => Step = () => 0, private floor?: Partial<FloorLook>) {}
 
   init(rt: Rt) {
     this.gl = rt.gl;
@@ -76,7 +76,7 @@ export class CourtScene implements NextScene {
   }
   private make(gl: GL, shape: Shape): Look {
     const c = COURTS[this.theme][shape];
-    return { shape, pics: null, plate: new Prog(gl, FULLSCREEN_VS, plateFs(this.theme, shape, c.consts), `court.${this.theme}.${shape}`), main: new Prog(gl, FULLSCREEN_VS, compositeFs(c.floor, this.theme, c.consts), `court.main.${this.theme}.${shape}`), ember: c.embers ? new Prog(gl, EMBER_VS, EMBER_FS, "court.ember") : null };
+    return { shape, pics: null, plate: new Prog(gl, FULLSCREEN_VS, plateFs(this.theme, shape, c.consts), `court.${this.theme}.${shape}`), main: new Prog(gl, FULLSCREEN_VS, compositeFs({ ...c.floor, ...this.floor }, this.theme, c.consts), `court.main.${this.theme}.${shape}${this.floor ? ".own" : ""}`), ember: c.embers ? new Prog(gl, EMBER_VS, EMBER_FS, "court.ember") : null };
   }
   private bring(rt: Rt, l: Look) {
     loadPictures(rt.gl, PICTURES[this.theme][l.shape], () => !this.gone && this.coming === l).then((p) => { if (p) { l.pics = p; rt.invalidate(); } }, (e) => { if (!this.gone && this.coming === l) { this.failed = `The board's pictures did not arrive: ${e instanceof Error ? e.message : e}`; rt.invalidate(); } });

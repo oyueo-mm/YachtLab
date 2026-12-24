@@ -1,17 +1,23 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import type { DrawReceipt } from "../../../economy/live/draw";
-import { CraneEngine, type Phase } from "../../../lab/crane/engine";
+import { CraneEngine, type CraneSkin, type Phase } from "../../../lab/crane/engine";
 import { CraneAudio } from "../../../lab/crane/audio";
 import type { RevealState } from "../../../lab/crane/reveal";
 import { ResultCard, type EquipControl } from "../../../lab/crane/CraneLab";
 import type { ItemDef } from "../../../economy/live/catalog";
 import { t } from "../../../i18n";
-import { capsuleColor, craneResults, trayResults } from "./crane-flow";
+import { tr } from "../../../i18n/tm";
+import { BrandMark } from "../../../ui/BrandLoading";
+import { capsuleColor, craneResults, lookOrNull, nextLook, trayResults } from "./crane-flow";
 import { mark } from "../../../lab/crane/perf";
 import "../../../lab/crane/crane.css";
 import "./crane-shop.css";
 
 const TenPull = lazy(() => import("../../../lab/crane/TenPull"));
+
+/** The new artwork (its own chunk and files), fetched once per page. It starts with this module, not with the screen, and a failed fetch may be tried again on the next visit. */
+let look: Promise<CraneSkin> | null = null;
+const loadLook = () => (look ??= import("../../../lab/graphics/crane-skin").then((m) => m.loadCraneSkin({ gameDice: true })).catch((e) => { look = null; throw e; }));
 
 /**
  * The claw machine as the draw's presentation (GACHA-CRANE-3). The receipts were decided and paid by the server before this mounts; the machine only
@@ -44,6 +50,11 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
   const [delivered, setDelivered] = useState<number | null>(null);
   const tray = useMemo(() => (results ? trayResults(results, delivered) : null), [results, delivered]);
   const failed = useRef(false);
+  /** undefined: still loading (the machine waits for it); null: the look before this one (switched off, slow, or failed). */
+  const [skin, setSkin] = useState<CraneSkin | null | undefined>(() => (nextLook() ? undefined : null));
+  useEffect(() => { if (skin !== undefined) return; let on = true; void lookOrNull(loadLook).then((s) => { if (on) setSkin(() => s); }); return () => { on = false; }; }, [skin]);
+  /** Counts the machines built, so a draw or a skip that came before the machine was there reaches it. */
+  const [built, setBuilt] = useState(0); const skipEarly = useRef(false);
   // the parent's handler changes with every draw; the machine must not be rebuilt for that, so it is read through a ref
   const onFailRef = useRef(onFail); onFailRef.current = onFail;
   const fail = useCallback((e?: unknown) => { if (failed.current) return; failed.current = true; console.error("[crane-shop] failure", e); onFailRef.current(e); }, []);
@@ -68,17 +79,22 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
 
   // the machine: built once when the draw screen opens (in standby), kept through payment, play, result and the next draw
   useEffect(() => {
-    const box = host.current; if (!box) return;
+    const box = host.current; if (!box || skin === undefined) return;
     const el = document.createElement("canvas"); el.className = "crane-canvas"; el.setAttribute("role", "application"); el.setAttribute("aria-label", t("draw.crane.aria")); box.appendChild(el);
-    const audio = audioRef.current!; let timer = 0; let e: CraneEngine;
+    const audio = audioRef.current!; let timer = 0; let making = true; let e: CraneEngine;
     try {
-      e = new CraneEngine({ canvas: el, low, pixelCap, reduced, audio, seed: Math.floor(Math.random() * 1000), onPhase: (p: Phase) => { if (p === "caught" && !e.standby) { const c = e.state.caught?.colorIndex; timer = window.setTimeout(() => { if (live.current.ten) { setDelivered(c ?? null); setPart("tray"); } else flyToReveal(); }, live.current.ten ? 900 : 650); } }, onReveal: setReveal, onFail: fail });
+      e = new CraneEngine({ skin: skin ?? undefined, canvas: el, low, pixelCap, reduced, audio, seed: Math.floor(Math.random() * 1000), onPhase: (p: Phase) => { if (p === "caught" && !e.standby) { const c = e.state.caught?.colorIndex; timer = window.setTimeout(() => { if (live.current.ten) { setDelivered(c ?? null); setPart("tray"); } else flyToReveal(); }, live.current.ten ? 900 : 650); } }, onReveal: setReveal, onFail: (x) => { if (!making) fail(x); } }); making = false;
       e.standby = true; e.resize(); mark("shop:standby");
-    } catch (x) { el.remove(); audio.silence(); fail(x); return; }
-    eng.current = e; (window as unknown as { __craneShop?: unknown }).__craneShop = e;
+    } catch (x) {
+      el.remove(); audio.silence();
+      // the new look alone may be at fault: once more without it, before the earlier reveal takes over
+      if (skin) { console.warn("[crane-shop] new look not usable", x); el.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext(); setSkin(null); } else fail(x);
+      return;
+    }
+    eng.current = e; setBuilt((n) => n + 1); (window as unknown as { __craneShop?: unknown }).__craneShop = e;
     const ro = new ResizeObserver(() => { if (!e.paused) e.resize(); }); ro.observe(box);
     return () => { window.clearTimeout(timer); ro.disconnect(); e.dispose(); audio.silence(); el.remove(); eng.current = null; };
-  }, [low, pixelCap, reduced, startReveal, flyToReveal, fail]);
+  }, [low, pixelCap, reduced, skin, startReveal, flyToReveal, fail]);
 
   // a draw arrives (arm the machine) or ends (back to standby): the same engine, nothing is rebuilt
   useEffect(() => {
@@ -87,7 +103,7 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
       if (e.stage) e.endReveal();
       setReveal(null); setDelivered(null); setPart("machine"); e.setStandby(false); e.start(); mark("shop:armed");
     } else { if (e.stage) e.endReveal(); e.setStandby(true); setReveal(null); setPart("machine"); } // the previous reveal never lingers behind the next draw
-  }, [drawId]);
+  }, [drawId, built]);
 
   // the ten-capsule tray borrows the machine's renderer and canvas; the machine gets them back when the tray goes
   useEffect(() => {
@@ -100,17 +116,21 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
   useEffect(() => {
     handle.current = { skip: () => {
       if (!receipts) return;
+      if (!eng.current) { skipEarly.current = true; return; }
       if (part === "machine") { if (ten) { setDelivered(eng.current?.state.caught?.colorIndex ?? null); setPart("tray"); } else if (eng.current?.approach) eng.current.finishApproach(); else if (!eng.current?.stage) startReveal(); else eng.current.stage.skip(); }
     } };
     return () => { handle.current = null; };
   }, [handle, part, ten, startReveal, receipts]);
 
+  useEffect(() => { if (built && skipEarly.current) { skipEarly.current = false; handle.current?.skip(); } }, [built, handle]);
+
   const r0 = results?.[0];
   return (
     <div className="crane-shop" data-testid="crane-shop" data-part={part} data-standby={receipts ? "0" : "1"} data-reveal={reveal ?? ""}>
-      <div className="crane-host crane-shop-host" ref={host} data-testid="crane-shop-host" hidden={part === "tray"}>
+      <div className="crane-host crane-shop-host" ref={host} data-testid="crane-shop-host" hidden={part === "tray"} data-look={skin === undefined ? "loading" : skin ? "next" : "current"}>
+        {skin === undefined && <p className="crane-shop-wait econ-note" role="status"><BrandMark /> {tr("뽑기 기계를 불러오는 중…")}</p>}
         {!ten && receipts && reveal === "sealed" && <button type="button" className="crane-sr" onClick={() => eng.current?.stage?.open()}>{t("draw.crane.open")}</button>}
-        {!ten && r0 && reveal === "shown" && <ResultCard item={r0.item} tier={r0.tier} dup={r0.dup} refund={r0.refund} onBack={onClose} onAgain={onAgain} againDisabled={againDisabled} costNote={againNote} equip={equipFor?.(r0.item)} />}
+        {!ten && r0 && reveal === "shown" && <ResultCard item={r0.item} tier={r0.tier} dup={r0.dup} refund={r0.refund} kind={skin && r0.item.category === "board" ? tr("보드판") : undefined} onBack={onClose} onAgain={onAgain} againDisabled={againDisabled} costNote={againNote} equip={equipFor?.(r0.item)} />}
       </div>
       {part === "tray" && r0 && eng.current && (
         <Suspense fallback={null}><TenPull variant="C" results={tray ?? results!} low={low} pixelCap={pixelCap} reduced={reduced} audio={audioRef.current!} height="var(--crane-shop-h)" tier={r0.tier} shared={() => eng.current!.lend()} onFail={fail} onBack={onClose} onAgain={onAgain} againNote={againNote} againDisabled={againDisabled} equipFor={equipFor} /></Suspense>
