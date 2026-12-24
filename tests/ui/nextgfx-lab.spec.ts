@@ -19,7 +19,9 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
 });
 
-test("연구실은 켜기 전에는 아무것도 그리지 않고, 켜면 모든 보드판이 오류 없이 그려진다", async ({ page }) => {
+const noEconomyCalls = (page: Page) => expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|wallet|shop/.test(u))).toEqual([]);
+/** Opens the board lab at its cheapest drawing. */
+async function openLab(page: Page) {
   await page.goto("?lab=1#cosmetics-lab");
   await expect(page.getByTestId("ngx-lab-idle")).toBeVisible({ timeout: 40000 });
   await expect(page.locator(".nextgfx-canvas")).toHaveCount(0);
@@ -28,15 +30,22 @@ test("연구실은 켜기 전에는 아무것도 그리지 않고, 켜면 모든
   await expect(lab).toBeVisible();
   await tap(lab.getByRole("button", { name: "품질 낮음" }));
   await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
+  return lab;
+}
+/** Every board in parts: one software-rendered pass over all of them does not fit one test's time. */
+const parts = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, k) => list.slice(k * size, (k + 1) * size));
+
+for (const [k, boards] of parts(BOARDS, 12).entries()) test(`모든 보드판이 Lv.1과 Lv.3에서 오류 없이 그려진다 (${k + 1}, ${boards[0]}부터)`, async ({ page }) => {
+  const lab = await openLab(page);
   await tap(lab.getByRole("button", { name: "Lv.1", exact: true }));
-  for (const board of BOARDS) {
+  for (const board of boards) {
     await tap(lab.getByRole("button", { name: board, exact: true }));
     await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
     await expect(page.getByTestId("ngx-error")).toHaveCount(0);
   }
   // Lv.3 with synthetic dice events: the layer takes them (it must not throw) and stays up
   await tap(lab.getByRole("button", { name: "Lv.3", exact: true }));
-  for (const board of BOARDS) {
+  for (const board of boards) {
     await tap(lab.getByRole("button", { name: board, exact: true }));
     await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
     await page.evaluate(() => {
@@ -48,11 +57,17 @@ test("연구실은 켜기 전에는 아무것도 그리지 않고, 켜면 모든
     await page.waitForTimeout(400);
     await expect(page.getByTestId("ngx-error")).toHaveCount(0);
   }
+  noEconomyCalls(page);
+});
+
+test("연구실은 켜기 전에는 아무것도 그리지 않고, 켜면 측정값과 나란히 비교를 보여 준다", async ({ page }) => {
+  const lab = await openLab(page);
+  await tap(lab.getByRole("button", { name: "Lv.3", exact: true }));
   // the measurements are shown here (lab only) and the comparison view has its divider
   await expect(page.getByTestId("ngx-metrics")).toBeVisible();
   await expect(page.getByTestId("ngx-renderer")).not.toHaveText("");
   // the comparison draws the board in use and the candidate, each on its own canvas and its own side of the divider
-  await tap(lab.getByRole("button", { name: "초원", exact: true }));
+  await tap(lab.getByRole("button", { name: "네온 시티", exact: true }));
   await tap(lab.getByRole("button", { name: "나란히 비교" }));
   await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toHaveCount(2, { timeout: 60000 });
   await expect(page.locator('.ngx-stage canvas.nextgfx-canvas[data-side="now"]')).toHaveCount(1);
@@ -71,7 +86,7 @@ test("연구실은 켜기 전에는 아무것도 그리지 않고, 켜면 모든
   expect(Number(await grip.getAttribute("aria-valuenow"))).toBeLessThan(28);
   await tap(lab.getByRole("button", { name: "기존 Canvas2D" }));
   await expect(page.locator(".nextgfx-canvas")).toHaveCount(0);
-  expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|wallet|shop/.test(u))).toEqual([]);
+  noEconomyCalls(page);
 });
 
 test("생물 3차 시안은 자연 보드 5종에서 오류 없이 살아 움직이고, 2차로 되돌아간다", async ({ page }, info) => {
@@ -88,8 +103,13 @@ test("생물 3차 시안은 자연 보드 5종에서 오류 없이 살아 움직
   await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
   await tap(lab.getByRole("button", { name: "Lv.3", exact: true }));
   const visible = () => page.evaluate(() => (window as unknown as { __yachtlabCreatures?: { visibleNow: number } }).__yachtlabCreatures?.visibleNow ?? 0);
+  // the boards of the game bring their own bodies (the third set); the choice is for the scenes they replaced
+  await tap(lab.getByRole("button", { name: "바다", exact: true }));
+  await expect(lab.getByRole("button", { name: "생물 3차 시안" })).toHaveCount(0);
+  await expect.poll(visible, { timeout: 20000 }).toBeGreaterThan(5);
+  await tap(lab.getByRole("button", { name: "바다 (이전 그림)", exact: true }));
   await tap(lab.getByRole("button", { name: "생물 3차 시안" }));
-  for (const board of ["바다", "심해", "숲", "초원", "꽃밭"]) {
+  for (const board of ["바다 (이전 그림)", "심해 (이전 그림)", "숲 (이전 그림)", "초원 (이전 그림)", "꽃밭 (이전 그림)"]) {
     await tap(lab.getByRole("button", { name: board, exact: true }));
     await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
     await expect.poll(visible, { timeout: 20000 }).toBeGreaterThan(5);
@@ -101,7 +121,8 @@ test("생물 3차 시안은 자연 보드 5종에서 오류 없이 살아 움직
   expect(problems).toEqual([]);
 });
 
-test("보드 35종은 새 3D 배경으로 바꿔 굴릴 수 있고, 두 그리기 방식 모두 오류가 없으며, 현재 배경으로 돌아온다", async ({ page }, info) => {
+const WORLDS = ["심해", "숲", "초원", "꽃밭", "바다", "화산", "얼음", "사막", "벚꽃길", "오로라", "우주", "수묵 산수", "황금 보물창고", "디저트 카페 식탁보", "크리스마스", "폭풍", "초록 펠트", "파랑 펠트", "보라 펠트", "빨강 펠트", "모래 펠트", "네이비 벨벳", "오크 나무", "월넛 나무", "갈색 가죽", "검정 가죽", "대리석", "황금", "실버 플레이트", "브론즈 플레이트", "해도", "네온", "네온 시티", "아케이드", "가산수 정원"];
+for (const [k, boards] of parts(WORLDS, 18).entries()) test(`게임의 3D 배경과 후보 5종은 가벼운 방식에서 오류가 없다 (${k + 1}, ${boards[0]}부터)`, async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "viewport-independent");
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
@@ -112,20 +133,39 @@ test("보드 35종은 새 3D 배경으로 바꿔 굴릴 수 있고, 두 그리�
   await tap(lab.getByRole("button", { name: "품질 낮음" }));
   await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
   await tap(lab.getByRole("button", { name: "Lv.3", exact: true }));
-  await expect(page.getByTestId("ngx-world")).toHaveCount(1); // the first board is 심해
-  for (const board of ["심해", "숲", "초원", "꽃밭", "바다", "화산", "얼음", "사막", "벚꽃길", "오로라", "우주", "수묵 산수", "황금 보물창고", "디저트 카페 식탁보", "크리스마스", "폭풍", "초록 펠트", "파랑 펠트", "보라 펠트", "빨강 펠트", "모래 펠트", "네이비 벨벳", "오크 나무", "월넛 나무", "갈색 가죽", "검정 가죽", "대리석", "황금", "실버 플레이트", "브론즈 플레이트", "해도", "네온", "네온 시티", "아케이드", "가산수 정원"]) {
+  for (const board of boards) {
     await tap(lab.getByRole("button", { name: board, exact: true }));
-    await tap(page.getByTestId("ngx-world-new"));
+    if (["네온 시티", "브론즈 플레이트", "우주", "오로라", "아케이드"].includes(board)) await tap(page.getByTestId("ngx-world-new"));
+    else await expect(page.getByTestId("ngx-world")).toHaveCount(0); // the board in use is the 3D place itself
     await expect(page.getByTestId("ngx-world-stats")).toContainText("가벼움", { timeout: 60000 });
     await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
     await expect(page.getByTestId("ngx-error")).toHaveCount(0);
   }
+  expect(problems).toEqual([]);
+});
+
+test("3D 배경은 고품질 방식에서도 오류가 없고, 이전 그림과 나란히 볼 수 있다", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "viewport-independent");
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(e.message));
+  page.on("console", (m) => { if (/webgl|shader|program|INVALID_/i.test(m.text()) && m.type() === "error") problems.push(m.text()); });
+  await page.goto("?lab=1#cosmetics-lab");
+  await tap(page.getByTestId("ngx-start"));
+  const lab = page.getByTestId("ngx-lab");
+  await tap(lab.getByRole("button", { name: "품질 낮음" }));
+  await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
+  await tap(lab.getByRole("button", { name: "Lv.3", exact: true }));
+  await tap(lab.getByRole("button", { name: "심해", exact: true }));
   await tap(page.getByTestId("ngx-tier-full"));
   await expect(page.getByTestId("ngx-world-stats")).toContainText("고품질", { timeout: 60000 });
   await tap(page.getByTestId("ngx-world-yacht"));
   await tap(page.getByTestId("ngx-roll"));
-  await tap(page.getByTestId("ngx-world-now"));
+  await tap(page.getByTestId("ngx-tier-auto"));
+  await tap(lab.getByRole("button", { name: "심해 (이전 그림)", exact: true }));
   await expect(page.getByTestId("ngx-world-stats")).toHaveCount(0);
+  await tap(page.getByTestId("ngx-world-split"));
+  await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toHaveCount(2, { timeout: 60000 });
+  await tap(page.getByTestId("ngx-world-now"));
   await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
   await expect(page.getByTestId("ngx-error")).toHaveCount(0);
   expect(problems).toEqual([]);
@@ -175,7 +215,7 @@ test.describe("레벨 규칙(보드별)", () => {
 for (const board of BOARDS) {
   test(`Lv.1은 멈춘 화면이고 Lv.2·Lv.3은 같은 배경을 유지한다 — ${board}`, async ({}, info) => {
     test.skip(info.project.name !== "desktop", "viewport-independent");
-    test.setTimeout(board === "수묵 산수" ? 240000 : 90000); // 수묵 산수 bakes its pictures on first use (waits up to 120 s for the ready signal)
+    test.setTimeout(90000);
     const sharp = (await import("sharp")).default;
     const coarse = async () => {
       const buf = await page.locator(".ngx-stage canvas.nextgfx-canvas").first().screenshot();
@@ -187,8 +227,6 @@ for (const board of BOARDS) {
     await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
     await tap(lab.getByRole("button", { name: "Lv.1", exact: true }));
     await page.waitForTimeout(500);
-    // a board whose pictures are baked on first use (수묵 산수) says so on its canvas when the last one is in: wait for that, then for the frame to hold still
-    if (board === "수묵 산수") await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toHaveAttribute("data-art-ready", "1", { timeout: 120000 });
     let a = await coarse(), calm = 0;
     for (let k = 0; k < 60 && calm < 4; k++) { await page.waitForTimeout(400); const n = await coarse(); calm = diff(a, n) < 1 ? calm + 1 : 0; a = n; }
     expect(calm, `${board} never settled`).toBeGreaterThanOrEqual(4);
@@ -399,6 +437,6 @@ test("연구실은 고른 화면 하나만 보여 주고, 새 후보와 지난 �
   // the older drafts have their own entry and open on the older drafts
   await pick("board-past");
   const lab = page.getByTestId("ngx-lab");
-  await expect(lab.getByRole("group", { name: "보드판", exact: true }).locator('[aria-pressed="true"]')).toHaveText(/1차 시안/);
+  await expect(lab.getByRole("group", { name: "보드판", exact: true }).locator('[aria-pressed="true"]')).toHaveText(/1차 시안|이전 그림/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

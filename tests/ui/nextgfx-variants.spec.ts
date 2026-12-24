@@ -19,7 +19,7 @@ test("대리석 큰 순간 시안(현재·A·B)이 모든 큰 순간에서 오�
   await tap(lab.getByRole("button", { name: "품질 낮음" }));
   await tap(lab.getByRole("button", { name: "해상도 ×0.5" }));
   await expect(page.getByTestId("ngx-variants")).toHaveCount(0);
-  await tap(lab.getByRole("button", { name: "대리석", exact: true }));
+  await tap(lab.getByRole("button", { name: "대리석 (이전 그림)", exact: true }));
   await expect(page.locator(".ngx-stage canvas.nextgfx-canvas")).toBeVisible({ timeout: 60000 });
   await expect(page.getByTestId("ngx-variants")).toBeVisible();
   const errors: string[] = [];

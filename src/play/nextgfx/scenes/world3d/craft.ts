@@ -71,10 +71,13 @@ float meander(vec2 g){ vec2 f = fract(g) * 7.; ivec2 i = ivec2(floor(f)); int x 
 #define SQ (uA > 1.6 ? (uWorld == 21 ? .56 : .72) : 1.)
 // the marks of the hammer: shallow dishes of every size, each cut into its neighbours, so that only thin ridges are left standing between them
 float beaten(vec2 p){ vec2 q = p * 25. + .35 * vec2(vnoise(p * 7.), vnoise(p * 7. + 7.)); float a = 9.; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 c = floor(q) + vec2(i, j), h = hash22(c), v = rot(c + h - q, h.y * 6.); v.x *= 1. + .5 * h.x; float d = dot(v, v) * (.55 + .9 * fract(h.x * 7.)) + .30 * fract(h.y * 5.); a = -log(exp(-18. * a) + exp(-18. * d)) / 18.; } return a; }
+float cut(float a, float n){ return 1. - abs(fract(a * n / 6.28318) * 2. - 1.); }
 float relief(vec2 p){
   vec2 c = p - vec2(uA, 1. / uCt) * .5; float d = inset(p), r = length(c * vec2(SQ, 1.)), a = atan(c.y, c.x * SQ);
 #if uWorld == 20
-  float in_ = smoothstep(.118, .124, d), ray = pow(abs(sin(a * 24. + .55 * sin(r * 17.))), .7); return in_ * ray * .0042 * smoothstep(.05, .45, r) + .012 * rail(d, .110, .010) + .008 * rail(d, .020, .012) + .0011 * sin(d * 210.) * step(.032, d) * step(d, .096);
+  // a sunburst of long cut rays in two rings: each is two flat faces meeting in a sharp ridge, the way struck metal is, plain steps between them
+  float in_ = smoothstep(.118, .124, d), f1 = cut(a, 16.), f2 = cut(a, 32.), rays = r < .118 ? 0. : r < .30 ? f1 * r * .022 * smoothstep(.118, .15, r) : r < .325 ? 0. : f2 * min(r, .9) * .0135 * smoothstep(.325, .36, r);
+  return in_ * rays + .007 * smoothstep(.125, .118, r) + .009 * smoothstep(.296, .306, r) * smoothstep(.329, .319, r) + .012 * rail(d, .110, .010) + .010 * rail(d, .020, .012);
 #elif uWorld == 21
   float rose = smoothstep(.36, .35, r), L = log(max(r, .02)) * 11.; vec2 bc = vec2(sin(L * 2. + a * 18.), sin(L * 2. - a * 18.)); float w = max(abs(bc.x), abs(bc.y)); return rose * w * .011 * r * smoothstep(.045, .10, r) + .006 * rail(r, .045, .008) + .008 * rail(r, .365, .012) + .004 * rail(r, .392, .006) + .010 * rail(d, .118, .010);
 #else
@@ -84,13 +87,23 @@ float relief(vec2 p){
 #endif
 }
 vec4 craft(vec3 p, vec3 a, vec3 b, vec3 s){
-  float e = .0011, H = relief(p.xy); vec3 n = slope(H, relief(p.xy + vec2(e, 0.)), relief(p.xy + vec2(0., e)), e, uWorld == 22 ? .85 : .6); float worn = fbm3(p.xy * 9.), scr = vnoise(vec2(p.x * 9. + p.y * 3., p.y * 700.)), sun = sunlit(p), ao = skylit(p);
-  n = normalize(n + vec3(0., (scr - .5) * (uWorld == 21 ? .055 : uWorld == 22 ? .004 : .035), 0.)); float R = uWorld == 20 ? .26 + .08 * worn : uWorld == 21 ? .13 + .07 * worn : .20 + .12 * worn; vec3 c = polish(mix(a, b, smoothstep(.1, .9, worn)), n, p, R, sun, ao);
+  float e = uWorld == 20 ? max(.0011, fwidth(p.y) * 1.2) : .0011, H = relief(p.xy); vec3 n = slope(H, relief(p.xy + vec2(e, 0.)), relief(p.xy + vec2(0., e)), e, uWorld == 22 ? .85 : .6); float worn = fbm3(p.xy * 9.), scr = vnoise(vec2(p.x * 9. + p.y * 3., p.y * 700.)), sun = sunlit(p), ao = skylit(p);
+  n = normalize(n + vec3(0., (scr - .5) * (uWorld == 21 ? .055 : uWorld == 22 ? .004 : .035), 0.)); float R = uWorld == 20 ? .17 + .06 * worn : uWorld == 21 ? .13 + .07 * worn : .20 + .12 * worn; vec3 c = polish(mix(a, b, smoothstep(.1, .9, worn)), n, p, R, sun, ao);
 #if uWorld == 22
   { float h = max(0., dot(n, normalize(uL + eye(p)))); c = c * .92 + mix(vec3(1., .62, .30), vec3(1., .80, .55), worn) * uSunC * sun * (pow(h, 90.) * .34 + pow(h, 500.) * 1.1); float in_ = step(.13, inset(p.xy)), rim_ = beaten(p.xy); c *= mix(1., mix(.94, 1.10, smoothstep(.0, .26, rim_)) * (.90 + .20 * smoothstep(.55, .85, vnoise(rot(p.xy, .6) * vec2(14., 620.)))), in_); }   // each dish keeps its own glint; its ridge is rubbed bright, fine scratches run across
   c /= 1. + .55 * max(0., max(c.r, c.g) - .16);
   float low = smoothstep(.006, -.004, H - .004 * fbm3(p.xy * 30.)), d = inset(p.xy), green = clamp(step(.036, d) * step(d, .102) * low * .9 + smoothstep(.50, .70, fbm(p.xy * 3.1 + 8.)) * smoothstep(.62, .12, d), 0., 1.) * smoothstep(.30, .62, fbm3(p.xy * 60.) + .22 * low);
   c = mix(c, lit(s * (.6 + .8 * fbm3(p.xy * 90.)), normalize(n + vec3(vnoise(p.xy * 200.) - .5, vnoise(p.xy * 200. + 5.) - .5, 0.) * .5), p, .02), green * .9);
+#endif
+#if uWorld == 20
+  { // every ray has one lit face, one in shade, a hair-thin bright ridge and a dark foot wherever it lies, and the far side of the table keeps its share of light
+    vec2 w = p.xy - vec2(uA, 1. / uCt) * .5; float r = length(w * vec2(SQ, 1.)), g = atan(w.y, w.x * SQ), N = r < .30 ? 16. : 32., f = cut(g, N), side = step(.5, fract(g * N / 6.28318)), thin = clamp(.0030 * N / (r * 3.14159), .01, .3), face = dot(vec2(-sin(g), cos(g)) * (side * 2. - 1.), normalize(vec2(-.45, .9))), in_ = step(.124, inset(p.xy)) * step(.125, r) * (1. - step(.298, r) * step(r, .328)); c *= mix(1., mix(.50 + .26 * (1. - f), .92 + .34 * f, smoothstep(-.25, .35, face)) * (1. - .55 * smoothstep(thin * 1.6, 0., f)) + .50 * smoothstep(1. - thin, 1., f) + .75 * smoothstep(-.05, .6, face) * f * exp(-pow((r - .20 - .62 * hash11(floor(g * N / 6.28318) + N)) / .13, 2.)), in_ * smoothstep(.12, .24, r)); c *= 1. + .42 * smoothstep(.45, 1., p.x / uA);
+  }
+  { // black enamel fired into the border and the inner ring, a gold line left standing in it
+    float d = inset(p.xy), r = length((p.xy - vec2(uA, 1. / uCt) * .5) * vec2(SQ, 1.)); float en = max(smoothstep(.033, .037, d) * smoothstep(.098, .094, d) * (1. - rail(d, .065, .004)), smoothstep(.304, .309, r) * smoothstep(.321, .316, r));
+    c /= 1. + .22 * max(0., max(c.r, c.g) - .45);
+    c = mix(c, vec3(.010, .012, .016) + coat(vec3(0., 0., 1.), p, .06, sun, ao) * 1.4, en);
+  }
 #endif
 #if uWorld == 21
   c *= .60; c /= 1. + .42 * max(c.r, max(c.g, c.b));

@@ -39,11 +39,18 @@ for (const [from, to] of [
       // wait for the entrance throw to land, then record every frame of the next one
       await expect.poll(() => page.evaluate(() => (window as unknown as { __yachtlabDice?: { table?: () => { flying?: boolean }[] } }).__yachtlabDice?.table?.().some((d) => d.flying) ?? true), { timeout: 20_000 }).toBe(false);
       await page.evaluate(() => {
-        const w = window as unknown as { __frames: Frame[]; __yachtlabDice: { table: () => { id: number; x: number; z: number; y: number; flying?: boolean; hidden?: boolean }[]; bounds: () => { W: number; trayH: number } | null } };
+        const w = window as unknown as { __frames: Frame[]; __poses: Pick<Frame, "t" | "d">[]; __yachtlabDice: { table: () => { id: number; x: number; z: number; y: number; flying?: boolean; hidden?: boolean }[]; bounds: () => { W: number; trayH: number } | null } };
         w.__frames = [];
+        w.__poses = [];
         const rect = (el: Element | null) => (el ? [el.getBoundingClientRect().left, el.getBoundingClientRect().top, el.getBoundingClientRect().right, el.getBoundingClientRect().bottom] : null);
-        const tick = () => {
-          w.__frames.push({ t: performance.now(), d: w.__yachtlabDice.table().map((d) => [d.id, d.x, d.z, d.y, d.flying ? 1 : 0, d.hidden ? 1 : 0]), pd: rect(document.querySelector("dialog[open] .physical-dice")), tray: rect(document.querySelector("dialog[open] .dice-tray-area")), b: w.__yachtlabDice.bounds() });
+        const poses = () => w.__yachtlabDice.table().map((d) => [d.id, d.x, d.z, d.y, d.flying ? 1 : 0, d.hidden ? 1 : 0] as Frame["d"][number]);
+        const tick = (now?: number) => {
+          w.__frames.push({ t: performance.now(), d: poses(), pd: rect(document.querySelector("dialog[open] .physical-dice")), tray: rect(document.querySelector("dialog[open] .dice-tray-area")), b: w.__yachtlabDice.bounds() });
+          // For the speed check a pose needs the time of the frame that computed it: the table uses that frame's animation-frame timestamp, and its
+          // callback may run after this one. So these poses are read after the whole frame (a task queued from the callback) under the same timestamp.
+          // Read in the callback itself, the previous frame's pose stood under the current time, and on a loaded runner two frames of very different
+          // length looked like a die that jumped (CI 12-24: 1.45 die edges; reproduced 2 of 40 under 8 workers).
+          if (now !== undefined) setTimeout(() => w.__poses.push({ t: now, d: poses() }), 0);
           requestAnimationFrame(tick);
         };
         tick();
@@ -55,6 +62,7 @@ for (const [from, to] of [
       await expect.poll(() => page.evaluate(() => (window as unknown as { __yachtlabDice: { table: () => { flying?: boolean }[] } }).__yachtlabDice.table().some((d) => d.flying)), { timeout: 20_000 }).toBe(false);
       await page.waitForTimeout(900); // a die moved back inside would still be sliding
       const frames = await page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
+      const poseFrames = await page.evaluate(() => (window as unknown as { __poses: Pick<Frame, "t" | "d">[] }).__poses);
       const resizeAt = await page.evaluate(() => (window as unknown as { __resizeAt: number }).__resizeAt);
       // The page takes the new size in its own time (a loaded runner can be a few hundred ms late): the glide-in is counted from the frame that shows the
       // table with the new tray size, not from the call that resized the window.
@@ -73,11 +81,11 @@ for (const [from, to] of [
           if (f.t > changedAt + 400) outside = Math.max(outside, f.tray[0] - px, px - f.tray[2], f.tray[1] - py, py - f.tray[3]);
         }
       }
-      // A die moves at most MAX_SPEED die edges per second (a toss is ~25-30), so between two samples WINDOW_MS apart it can only have gone MAX_SPEED*time. The sampler runs in its own animation callback, so one sample can show the pose of the frame before it: a single step is
-      // not a speed (it was 0 or twice the real one); a window of several frames is. More than that budget inside a window is a jump; the fine continuity of the new toss is pinned on the tracks themselves.
+      // A die moves at most MAX_SPEED die edges per second (a toss is ~25-30), so between two samples WINDOW_MS apart it can only have gone MAX_SPEED*time. A single step is
+      // not a speed (timer and frame jitter); a window of several frames is. More than that budget inside a window is a jump; the fine continuity of the new toss is pinned on the tracks themselves.
       let jump = 0;
       const byDie = new Map<number, { t: number; x: number; z: number }[]>();
-      for (const f of frames) for (const d of f.d) if (!d[5]) byDie.set(d[0], [...(byDie.get(d[0]) ?? []), { t: f.t, x: d[1], z: d[2] }]);
+      for (const f of poseFrames) for (const d of f.d) if (!d[5]) byDie.set(d[0], [...(byDie.get(d[0]) ?? []), { t: f.t, x: d[1], z: d[2] }]);
       for (const s of byDie.values())
         for (let i = 0, j = 1; i < s.length; i++) {
           j = Math.max(j, i + 1);
@@ -85,6 +93,7 @@ for (const [from, to] of [
           if (j < s.length && s[j].t - s[i].t >= WINDOW_MS) jump = Math.max(jump, Math.hypot(s[j].x - s[i].x, s[j].z - s[i].z) - (MAX_SPEED * (s[j].t - s[i].t + SAMPLE_SLACK_MS)) / 1000);
         }
       expect(frames.length).toBeGreaterThan(20);
+      expect(poseFrames.length).toBeGreaterThan(20);
       // a die centre never leaves the tray (no tolerance: 0.5 die edge is the physics' own wall margin), and no die jumps between two frames
       expect(outside, "주사위 중심이 판 밖으로 나갔다(px)").toBeLessThanOrEqual(1);
       expect(jump, "프레임 간격으로 설명되지 않는 주사위 순간이동(주사위 변 단위)").toBeLessThan(0.3);

@@ -10,10 +10,12 @@
   "prs": [
     862,
     866,
-    868
+    868,
+    869,
+    875
   ],
   "head": null,
-  "last_success_step": "OWNER 채택(누운 문 + 용암 위 성채) 뒤 두 보드를 게임 보드 엔진으로 이식: 저사양 4단계, 주사위 그림자, Lv.3·시너지, 실제 판 크기 구도, 연구실 2분 측정",
+  "last_success_step": "3단계 출렁임 제거와 족보별 연출 구현, 실제 게임 화면으로 확인(가상 환경)",
   "tests": [
     {
       "name": "tsc --noEmit, npm run build",
@@ -30,10 +32,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "엔진 이식 PR 독립 검증·병합·Pages 배포(운영 보드 불변)",
-    "OWNER 휴대전화에서 연구실 2분 측정 1회",
-    "운영 보드 교체 PR: NEXT_BOARDS 연결, 폴백·상점 정지 그림, 복합 장착 성능표",
-    "실기기 GPU 프레임·메모리·발열 미측정"
+    "독립 검증",
+    "병합·사이트 배포 확인"
   ],
   "decisions": [
     {
@@ -105,6 +105,21 @@
       "what": "천국=누운 문, 지옥=용암 위 성채 채택. 게임 보드 엔진으로 옮기고 저사양 4단계를 두되 운영 교체는 실기기 측정 뒤",
       "why": "OWNER 12-24 02:16Z 결정 카드 cmsg_012b5mPN1bhJJ1JNbsYDmRxe2wQLjEikehmqfZjhWu3KTJ",
       "ref": "D-1693"
+    },
+    {
+      "what": "board.heaven·board.hell을 새 장면으로 바꾸고 이전 장면은 연구실 .v2로 남긴다. 정지·폴백 그림의 판 번호를 올리고 상점 효과 설명을 8개 언어로 고친다",
+      "why": "OWNER 12-24 02:16Z 결정 카드 cmsg_012b5mPN1bhJJ1JNbsYDmRxe2wQLjEikehmqfZjhWu3KTJ",
+      "ref": "D-1694"
+    },
+    {
+      "what": "휴대전화 측정을 기다리지 않고 교체한다. 터치·저사양 기기는 1단계(배경 초당 30번, 선명도 1.5)로 시작하고 느리면 자동으로 더 낮춘다",
+      "why": "OWNER 12-24 06:53Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe7FPbzSPsoit5Pxe932NVAs",
+      "ref": "D-1694"
+    },
+    {
+      "what": "3단계에서 바닥 그림을 밀던 물결을 없애고 닿은 자리에 남는 빛으로 바꾼다. 족보 여섯 가지에 각각 다른 장면을 준다",
+      "why": "OWNER 12-24 09:20Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe1ywb8y3bDamokrXZxmR1nU: 출렁임이 어색하고 족보 연출이 줄었다",
+      "ref": "D-1695"
     }
   ],
   "approvals": [
@@ -125,35 +140,28 @@
     }
   ],
   "next_steps": [
-    "엔진 이식 PR 검증·병합",
-    "OWNER 휴대전화 측정",
-    "운영 보드 교체 PR"
+    "PR 독립 검증 → 병합 → 공식 사이트에서 두 보드 확인",
+    "미측정으로 남긴 것: 실기기 GPU 프레임·메모리·발열"
   ],
   "delivery": {
     "priority": "P2",
     "risk": "medium",
     "verification": {
-      "scope": "운영 보드 불변·주사위 판 기본 그림자 회귀·보드 엔진 첫 프레임 대기·저사양 단계",
-      "status": "pending",
-      "sha": null
+      "scope": "3단계 착지·족보 연출(3D와 폴백), 문구 8개 언어, 상대 성능",
+      "status": "pending"
     },
     "merge": {
       "state": "waiting",
-      "blocked_by": "독립 검증 대기"
+      "blocked_by": "독립 검증"
     },
     "deploy": {
       "path": "pages",
-      "state": "pending",
-      "live_check": "not_run"
+      "state": "pending"
     },
     "integration": {
       "bundled": false
     },
-    "checkpoint": "엔진 이식 PR 검증"
-  },
-  "wait": {
-    "kind": "ci",
-    "detail": "엔진 이식 PR 검증·병합"
+    "checkpoint": "PR 준비"
   },
   "metrics": {
     "owner_questions": 1,
@@ -166,5 +174,5 @@
     "rationale": "디자인·그래픽은 Opus 5.6(OWNER 12-23 09:09Z)",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-24T02:54:44Z"
+  "updated_at": "2026-12-24T09:35:00Z"
 }

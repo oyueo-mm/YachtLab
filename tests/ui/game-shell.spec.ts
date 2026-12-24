@@ -189,6 +189,25 @@ test("2.5D 주사위: 연출 후 엔진 결과와 같은 눈에서 멈추고 고
   for (const die of await faces()) expect(die.shown).toBe(die.engine);
 });
 
+test("2.5D 주사위: 애니메이션이 늦게 시작해도 굴림 표시가 끝나면 주사위는 움직이지 않는다", async ({ page }) => {
+  // A busy device starts an animation a frame or more after the code that asked for it; here every one starts 150 ms late.
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (keyframes, options) {
+      const animation = animate.call(this, keyframes, options);
+      animation.pause();
+      setTimeout(() => animation.playState === "paused" && animation.play(), 150);
+      return animation;
+    };
+  });
+  await withMotion(page, "2.5d");
+  await page.goto("#play");
+  await page.getByRole("button", { name: "주사위 굴리기" }).click();
+  await expect(page.locator(".die-button.dice-animating")).toHaveCount(5);
+  await expect(page.locator(".dice-animating")).toHaveCount(0, { timeout: 1500 });
+  expect(await page.locator(".die-motion").evaluateAll((nodes) => nodes.map((n) => n.getAnimations().length))).toEqual([0, 0, 0, 0, 0]);
+});
+
 test("주사위: 굴리는 중에는 입력을 받지 않아 다른 주사위로 잘못 전달되지 않고, 멈춘 뒤 누른 주사위만 고정된다", async ({ page }) => {
   await withMotion(page, "2.5d");
   await page.goto("#play");

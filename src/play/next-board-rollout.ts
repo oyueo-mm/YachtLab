@@ -13,7 +13,7 @@ const BUNDLE2 = ["board.ocean", "board.forest", "board.flower_field"];
 const BUNDLE4 = ["board.marble", "board.cafe", "board.arcade_screen", "board.sea_chart"];
 const BUNDLE5 = ["board.felt", "board.felt_blue", "board.felt_purple", "board.felt_red", "board.felt_sand", "board.navy", "board.christmas", "board.wood_oak", "board.wood_walnut", "board.leather_brown", "board.leather_black"];
 const BUNDLE6 = ["board.gold_vault", "board.neon_grid", "board.silver_plate", "board.bronze_plate"];
-/** CELESTIAL-INFERNAL-3: the heaven and hell boards (always on sale, mythic). Their scenes are the A direction of the second pass (CELESTIAL-INFERNAL-2). */
+/** CELESTIAL-INFERNAL-3: the heaven and hell boards (always on sale, mythic). Their scenes are the lying gate and the keep over the lava (scenes/courts, D-1694). */
 const BUNDLE7 = ["board.heaven", "board.hell"];
 const BUNDLE3 = ["board.space", "board.neon", "board.aurora", "board.storm", "board.gold_table"];
 

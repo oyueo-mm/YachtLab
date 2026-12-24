@@ -1,22 +1,25 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "NATURE-WORLD-8",
-  "goal": "OWNER가 채택한 새 3D 배경을 휴대전화 측정 뒤 게임에 넣기(1단계: 측정 단추와 재평가, 2단계: 운영 교체)",
+  "goal": "OWNER가 채택한 새 3D 배경을 게임에 넣기(1단계: 측정 단추와 재평가, 2단계: 운영 교체)",
   "cycle": "NEXT-UX",
   "track": "ART",
-  "status": "in_progress",
+  "status": "done",
   "thread": "보드판 생물 품질 올리기",
   "branch": "claude/project-thread-7nn5gy",
-  "prs": [],
-  "head": null,
-  "last_success_step": "측정 단추 확장, 세 보드 재평가, 로컬 시험",
+  "prs": [
+    872,
+    878
+  ],
+  "head": "697a5683",
+  "last_success_step": "#878 병합(445f2e1d)·사이트 배포·운영 화면 확인",
   "tests": [
     {
-      "name": "측정 단추 브라우저 시험(desktop·mobile)",
+      "name": "단위 시험 전체",
       "result": "pass"
     },
     {
-      "name": "nature-world 단위 시험",
+      "name": "복합 장착 성능(가상 환경)",
       "result": "pass"
     }
   ],
@@ -24,11 +27,7 @@
     "NATURE-WORLD-3",
     "CELESTIAL-INFERNAL-1"
   ],
-  "remaining": [
-    "1단계 PR 병합·배포",
-    "OWNER 휴대전화 측정 1회(천국·지옥 스레드가 요청)",
-    "2단계 운영 교체 PR(보드 33종, 정지 그림, 옛 기기 대체, 복합 장착 성능)"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "브론즈·네온 시티는 이번 적용에서 뺌",
@@ -39,6 +38,11 @@
       "what": "측정을 천국·지옥 단추에 합침",
       "why": "OWNER가 휴대전화에서 한 번만 재면 되게",
       "ref": "D-1733"
+    },
+    {
+      "what": "휴대전화 측정을 기다리지 않고 가벼움 방식으로 시작",
+      "why": "OWNER 12-24 06:53Z 지시",
+      "ref": "D-1734"
     }
   ],
   "approvals": [
@@ -47,31 +51,29 @@
       "state": "not_needed"
     }
   ],
-  "next_steps": [
-    "#869 병합 뒤 1단계 PR 검증·병합",
-    "측정 결과로 휴대전화 기본 방식 결정",
-    "운영 교체 PR"
-  ],
+  "next_steps": [],
   "delivery": {
     "priority": "P1",
     "risk": "medium",
     "verification": {
-      "scope": "측정 단추, 연구실 장면, 운영 번들 불변",
-      "status": "pending"
+      "scope": "보드 33종 교체, 폴백, 상점 문구, 휴대전화 시작값",
+      "status": "passed",
+      "sha": "697a5683"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "#869"
+      "state": "merged",
+      "sha": "445f2e1d"
     },
     "deploy": {
       "path": "pages",
-      "state": "pending",
-      "live_check": "not_run"
+      "state": "deployed",
+      "live_check": "pass",
+      "sha": "445f2e1d"
     },
     "integration": {
       "bundled": false
     },
-    "checkpoint": "1단계"
+    "checkpoint": "2단계"
   },
   "metrics": {
     "owner_questions": 0,
@@ -84,5 +86,5 @@
     "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-24T04:10:00Z"
+  "updated_at": "2026-12-24T09:15:00Z"
 }
