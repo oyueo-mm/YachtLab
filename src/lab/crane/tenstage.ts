@@ -19,6 +19,8 @@ export type TenOpts = {
   renderer: THREE.WebGLRenderer; env: THREE.Texture; canvas: HTMLCanvasElement; kit: CapsuleKit; variant: TenVariant; results: TenResult[];
   audio: CraneAudio | null; low: boolean; reduced: boolean;
   onOpened?: (index: number) => void; /** C: the player pressed a capsule in the tray; the host plays that one item's full reveal (the tray capsule leaves). */ onPick?: (index: number) => void; onPhase?: (p: "wait" | "dispensing" | "ready" | "done") => void;
+  /** The skin's capsules are painted for softer light than the current ones: how much of the tray's own lights and of the surroundings is used. Default 1 and 0.7. */
+  light?: { lamps: number; env: number };
 };
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -47,9 +49,10 @@ export class TenStage {
     const bg = new THREE.CanvasTexture(bgc); bg.colorSpace = THREE.SRGBColorSpace; this.scene.background = bg; this.own.push(bg);
     this.scene.environment = o.env; this.scene.environmentIntensity = 0.7; this.scene.fog = new THREE.Fog(0x070a14, 16, 34);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.5 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; this.scene.add(floor); this.own.push(floor.geometry, floor.material as THREE.Material);
-    this.scene.add(new THREE.HemisphereLight(0xb6c4ee, 0x120e0a, 0.5));
-    const key = new THREE.SpotLight(0xfff1dc, 300, 40, 0.55, 0.8, 1.2); key.position.set(-3, 9.5, 6); key.target.position.set(0, 0.5, 0); key.castShadow = true; key.shadow.mapSize.set(o.low ? 1024 : 2048, o.low ? 1024 : 2048); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; key.shadow.radius = 5; this.scene.add(key, key.target);
-    const rim = new THREE.DirectionalLight(0xbcd0ff, 1.1); rim.position.set(5, 4, -6); this.scene.add(rim);
+    const lit = o.light?.lamps ?? 1; if (o.light) this.scene.environmentIntensity = o.light.env;
+    this.scene.add(new THREE.HemisphereLight(0xb6c4ee, 0x120e0a, 0.5 * lit));
+    const key = new THREE.SpotLight(0xfff1dc, 300 * lit, 40, 0.55, 0.8, 1.2); key.position.set(-3, 9.5, 6); key.target.position.set(0, 0.5, 0); key.castShadow = true; key.shadow.mapSize.set(o.low ? 1024 : 2048, o.low ? 1024 : 2048); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; key.shadow.radius = 5; this.scene.add(key, key.target);
+    const rim = new THREE.DirectionalLight(0xbcd0ff, 1.1 * lit); rim.position.set(5, 4, -6); this.scene.add(rim);
     const gc = document.createElement("canvas"); gc.width = gc.height = 128; const gg = gc.getContext("2d")!; const rg = gg.createRadialGradient(64, 64, 0, 64, 64, 64); rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.35, "rgba(255,255,255,.35)"); rg.addColorStop(1, "rgba(255,255,255,0)"); gg.fillStyle = rg; gg.fillRect(0, 0, 128, 128);
     this.glowTex = new THREE.CanvasTexture(gc); this.own.push(this.glowTex);
     if (o.variant !== "A") this.buildTray();

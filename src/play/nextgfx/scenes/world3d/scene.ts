@@ -29,6 +29,11 @@ const halfDie = (A: number) => 0.065 + 0.0275 * Math.min(2.8, A);
 const CT = Math.cos(TILT), ST = Math.sin(TILT);
 /** The light the creatures have, on the ground plane (screen space with the viewer's lean taken out). */
 const L: Rgb = [LIGHT[0], LIGHT[1] * CT - LIGHT[2] * ST, LIGHT[1] * ST + LIGHT[2] * CT];
+/** Plants that would stand over one of the free spots, seen from the viewer's lean: a plant covers a strip from its foot upwards. */
+export const outside = (p: Plant, unit: number, spots: [number, number, number][]) => {
+  const x = p.x / unit, y = (p.y / unit) * CT, half = (0.38 * p.s) / unit, up = (0.45 * p.s) / unit;
+  return spots.every(([sx, sy, r]) => Math.hypot(x - sx, sy - Math.max(y, Math.min(y + up, sy))) > r + half);
+};
 const TOP = 0.42, INST = 11;
 type Batch = { sp: Species; vao: WebGLVertexArrayObject; vb: WebGLBuffer; ib: WebGLBuffer; inst: WebGLBuffer; data: Float32Array; n: number; idx: number; flowers: boolean; goal: Float32Array; tall: number };
 /** For the lab's tools and tests: what is on the board, what it weighs, and which tier draws it. `force` holds a tier. */
@@ -97,7 +102,7 @@ export class WorldScene implements NextScene {
   private grow(rt: Rt) {
     const gl = rt.gl, t0 = performance.now();
     this.cut(gl);
-    const q = this.density(rt), UNIT = unitFor(rt.A), plants = this.world.plants(rt.A * UNIT, UNIT / CT, q), detail = Math.max(0.45, q), groups = new Map<string, { sp: Species; form: number; list: Plant[] }>();
+    const q = this.density(rt), UNIT = unitFor(rt.A), spots = rt.clear?.(), all = this.world.plants(rt.A * UNIT, UNIT / CT, q), plants = spots?.length ? all.filter((p) => p.s < 0.1 || outside(p, UNIT, spots)) : all, detail = Math.max(0.45, q), groups = new Map<string, { sp: Species; form: number; list: Plant[] }>();
     for (const p of plants) { const form = Math.floor(p.seed * 97) % p.sp.forms, k = p.sp.id + form; const g = groups.get(k); if (g) g.list.push(p); else groups.set(k, { sp: p.sp, form, list: [p] }); }
     worldStats.plants = plants.length; worldStats.tris = 0; worldStats.bytes = 0;
     for (const { sp, form, list } of groups.values()) {
@@ -302,7 +307,7 @@ export class WorldScene implements NextScene {
     for (const d of rt.input.dice.values()) { if (n >= 8) break; this.seats.set([d.x, d.y, d.resting ? 1 : Math.max(0.3, 0.9 - d.speed * 0.25)], n++ * 3); }
     if (!n) return;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR);
-    this.sp.use().f("uFall", this.world.place === 25 ? 0.8 : this.world.place >= 5 || this.world.place === 3 ? 0.42 : 0.72).f("uSeat", this.world.place === 11 ? 0.52 : this.world.place === 25 ? 0.95 : 0.66).f("uRun", this.world.place === 11 ? 0.35 : 1.5).v3("uDark", ...(this.world.place === 4 || this.world.place === 6 ? [0.2, 0.12, 0.08] : this.world.place === 25 ? [0.03, 0.03, 0.06] : [0.1, 0.14, 0.2]) as Rgb).f("uA", rt.A).f("uR", halfDie(rt.A)); gl.uniform3fv(this.sp.u("uDie"), this.seats);
+    this.sp.use().f("uFall", this.world.place === 25 ? 0.8 : this.world.place >= 5 || this.world.place === 3 ? 0.42 : 0.72).f("uSeat", this.world.place === 11 ? 0.52 : this.world.place === 25 ? 0.95 : 0.66).f("uRun", this.world.place === 11 ? 0.35 : 1.5).v3("uDark", ...(this.world.place === 4 || this.world.place === 6 ? [0.2, 0.12, 0.08] : this.world.place === 25 ? [0.03, 0.03, 0.06] : [0.1, 0.14, 0.2]) as Rgb).f("uA", rt.A).f("uR", rt.die ? rt.die / 2 : halfDie(rt.A)); gl.uniform3fv(this.sp.u("uDie"), this.seats);
     gl.bindVertexArray(rt.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
   }

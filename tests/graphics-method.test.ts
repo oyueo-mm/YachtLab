@@ -11,9 +11,9 @@ const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).fl
 const kb = (files: string[]) => files.reduce((n, f) => n + statSync(f).size, 0) / 1024;
 
 describe("GRAPHICS-METHOD-1 candidates", () => {
-  it("are reached from the lab only, through dynamic imports", () => {
+  it("are reached from the lab and, for the draw screen (D-1198), from the shop's machine stage only, through dynamic imports", () => {
     const users = walk(src).filter((f) => /\.tsx?$/.test(f) && !f.startsWith(dir) && /["/]graphics\//.test(readFileSync(f, "utf8"))).map((f) => f.slice(src.length + 1)).sort();
-    expect(users).toEqual(["lab/CosmeticsLab.tsx", "lab/crane/CraneLab.tsx"]);
+    expect(users).toEqual(["lab/CosmeticsLab.tsx", "lab/crane/CraneLab.tsx", "shell/draw/crane/CraneShopStage.tsx"]);
     for (const f of users) expect(readFileSync(join(src, f), "utf8")).not.toMatch(/^import (?!type).*graphics\//m);
   });
   it("send nothing and store nothing", () => {

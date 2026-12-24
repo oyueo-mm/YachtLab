@@ -83,6 +83,36 @@ test("10연: 확인 뒤 열 번 요청하고 기계 한 번 뒤 트레이에서 
   expect(server.submitted).toHaveLength(10); // asking is not charging
 });
 
+test("새 외형 파일을 못 받으면 기존 외형의 기계가 열리고, 그 사이 뽑은 결과와 건너뛰기도 그대로 이어진다", async ({ page }) => {
+  test.setTimeout(170000);
+  await useMachine(page);
+  let release = () => {}; const clicked = new Promise<void>((r) => { release = r; });
+  await page.route(/crane-skin(\.ts|-[\w-]+\.js)/, async (route) => { await clicked; await route.fulfill({ status: 404, body: "not found" }); });
+  const snap = drawAccount(1500);
+  const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }]);
+  await page.goto(url);
+  await expect(page.getByTestId("crane-shop-host")).toHaveAttribute("data-look", "loading", { timeout: 60000 });
+  await page.locator(".draw-main").click(); release();
+  await expect(page.getByTestId("crane-shop-host")).toHaveAttribute("data-look", "current", { timeout: 60000 });
+  await skipMachine(page);
+  await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-reveal", "sealed", { timeout: 90000 });
+  expect(server.submitted).toHaveLength(1);
+  expect(snap.wallet.coins).toBe(1250);
+});
+
+test("새 외형이 기본이고, ?draw=current면 기존 외형으로 연다", async ({ page }) => {
+  test.setTimeout(170000);
+  await useMachine(page);
+  await drawServer(page, drawAccount(1500), []);
+  let asked = 0; page.on("request", (r) => { if (/crane-skin(\.ts|-[\w-]+\.js)/.test(r.url())) asked++; });
+  await page.goto(url.replace("?", "?draw=current&"));
+  await expect(page.getByTestId("crane-shop-host")).toHaveAttribute("data-look", "current", { timeout: 60000 });
+  await expect(page.getByTestId("crane-shop-host").locator("canvas")).toBeVisible({ timeout: 60000 });
+  expect(asked).toBe(0);
+  await page.goto(url);
+  await expect.poll(() => asked, { timeout: 60000 }).toBeGreaterThan(0);
+});
+
 test("기계를 만들 수 없으면(WebGL 실패) 같은 영수증을 기존 결과 화면으로 보여 준다", async ({ page }) => {
   test.setTimeout(120000);
   await useMachine(page);
@@ -101,6 +131,25 @@ test("기계를 만들 수 없으면(WebGL 실패) 같은 영수증을 기존 �
   await page.locator(".draw-main").click();
   await expect(page.locator(".draw-result, .draw-showcase-wrap").first()).toBeVisible({ timeout: 60000 });
   await expect(page.getByTestId("crane-shop")).toHaveCount(0); // the pedestal screen replaced the machine
+  expect(server.submitted).toHaveLength(1);
+  expect(snap.wallet.coins).toBe(1250);
+});
+
+test("서버가 답한 직후, 결과가 기계에 닿기 전에 기계가 실패해도 같은 영수증을 기존 결과 화면으로 보여 준다", async ({ page }) => {
+  // D-1198: the machine waits for its files, so it may be built (and fail) while the shortest charge still runs; the screen then stayed empty with only "연출 건너뛰기"
+  test.setTimeout(120000);
+  await useMachine(page);
+  await page.addInitScript(() => {
+    const orig = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) { return /webgl/.test(type) ? null : (orig as (...a: unknown[]) => unknown).call(this, type, ...rest) as never; } as typeof orig;
+  });
+  const snap = drawAccount(1500);
+  const server = await drawServer(page, snap, [{ hand: "full", itemId: "dice.ruby" }]);
+  await page.route(/crane-skin(\.ts|-[\w-]+\.js)/, async (route) => { await expect.poll(() => server.submitted.length, { intervals: [20], timeout: 30000 }).toBe(1); await route.fulfill({ status: 404, body: "not found" }); });
+  await page.goto(url);
+  await expect(page.getByTestId("crane-shop-host")).toHaveAttribute("data-look", "loading", { timeout: 60000 });
+  await page.locator(".draw-main").click();
+  await expect(page.locator(".draw-result, .draw-showcase-wrap").first()).toBeVisible({ timeout: 60000 });
   expect(server.submitted).toHaveLength(1);
   expect(snap.wallet.coins).toBe(1250);
 });
