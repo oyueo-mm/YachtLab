@@ -14,7 +14,7 @@ function installRequests() {
   const captured: { url: string; init: { cache?: string; headers?: Record<string, string> } }[] = [];
   const sandbox = {
     BUILD: "test-build",
-    ASSETS: ["assets/index-abc.js", "assets/index-abc.css", "guide/index.html"],
+    ASSETS: ["assets/index-abc.js", "assets/index-abc.css", "ai/dp-values-abc.f64.gz", "icons/yachtdicelab.svg", "guide/index.html"],
     OPTIONAL_ASSETS: ["assets/ReviewPage-abc.js"],
     URL,
     Promise,
@@ -45,5 +45,16 @@ describe("service worker install requests (HTML-BEACON-1)", () => {
   it("leaves script and style assets with the default Accept header", async () => {
     const requests = await installRequests();
     for (const r of requests.filter((x) => /\.(js|css)$/.test(x.url))) expect(r.init.headers).toBeUndefined();
+  });
+  it("reuses the HTTP cache only for content-hashed files", async () => {
+    const mode = new Map((await installRequests()).map((r) => [r.url.replace("https://yachtdicelab.app/", ""), r.init.cache]));
+    expect(Object.fromEntries(mode)).toEqual({
+      "index.html": "reload",
+      "guide/index.html": "reload",
+      "icons/yachtdicelab.svg": "reload",
+      "assets/index-abc.js": "default",
+      "assets/index-abc.css": "default",
+      "ai/dp-values-abc.f64.gz": "default",
+    });
   });
 });
