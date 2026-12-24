@@ -39,6 +39,8 @@ const NEXT = process.argv.includes("--next");
 const MAT = arg("mattier", "");
 /** D-1712: "off" measures the painted dice, "all" the baked ones, on the same build; empty = the app decides. */
 const NEXT_DICE = arg("nextdice", "");
+/** D-1714..1716: "off" measures the earlier effects and synergies on the same build. */
+const NEXT_LOOKS = arg("nextlooks", "");
 const BASE = `http://127.0.0.1:${PORT}/YachtLab/`;
 
 export const COMBOS = {
@@ -209,6 +211,7 @@ for (const key of keys) {
     const ctx = await browser.newContext(VIEW === "phone" ? { ...devices["Pixel 7"], reducedMotion: "no-preference" } : { viewport: { width: 1366, height: 800 }, reducedMotion: "no-preference" });
     await ctx.route(/workers\.dev|\/api\//, (r) => r.abort());
     await ctx.addInitScript(PROBE);
+    if (NEXT_LOOKS) await ctx.addInitScript((v) => localStorage.setItem("yachtlab.nextlooks", v), NEXT_LOOKS);
     if (NEXT) await ctx.addInitScript(() => localStorage.setItem("yachtlab.nextgfx", "all"));
     await ctx.addInitScript((l) => {
       const u = "u_" + "a".repeat(22);

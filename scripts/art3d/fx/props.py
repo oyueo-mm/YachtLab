@@ -277,7 +277,7 @@ def silver_leaf(c):
 def chip(c):
     m, t, b = _mat_of("mb")
     n, r = t.nodes.new("ShaderNodeTexNoise"), t.nodes.new("ShaderNodeValToRGB")
-    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Distortion"].default_value = 0.8, 5, 1.2
+    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Distortion"].default_value = 1.3, 3, 0.5
     vein = {"#f4f2ee": "#7d838e", "#23252b": "#e4dccb"}[c]
     e = r.color_ramp.elements
     e[0].position, e[0].color, e[1].position, e[1].color = 0.47, srgb(c), 0.56, srgb(c)

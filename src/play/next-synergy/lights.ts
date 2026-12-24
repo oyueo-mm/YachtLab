@@ -89,7 +89,7 @@ function curtain(g: G, way: Way[], u: number, now: number, c: LightTheme["colors
 
 function tube(g: G, way: Way[], u: number, now: number, c: LightTheme["colors"], link: boolean, no: number) {
   if (way.length < 2) return; const col = c[1 + (no % 2)], age = 1 - way[way.length - 1].a;
-  const flick = age < 0.10 ? (Math.floor(now / 45) % 2 ? 1 : 0.35) : 0.94 + 0.06 * Math.sin(now / 90), w = u * (link ? 0.20 : 0.17);
+  const flick = !link && age < 0.10 ? (Math.floor(now / 45) % 2 ? 1 : 0.35) : 0.94 + 0.06 * Math.sin(now / 90), w = u * (link ? 0.20 : 0.17);
   const pts = even(way, u * 0.5).filter((p) => p.a > 0.02), last = way[way.length - 1]; if (pts.length < 2) return;
   const line = (dx: number, dy: number) => { g.beginPath(); g.moveTo(pts[0].x + dx, pts[0].y + dy); for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; g.quadraticCurveTo(a.x + dx, a.y + dy, (a.x + b.x) / 2 + dx, (a.y + b.y) / 2 + dy); } g.lineTo(last.x + dx, last.y + dy); g.stroke(); };
   g.lineCap = g.lineJoin = "round"; const a = clamp(last.a * 3);
