@@ -1,16 +1,17 @@
 /** GRAPHICS-METHOD-1: plays an effect that was simulated offline (scripts/art3d/fx) as one flat picture per moment: 8×4 tiles, colour already multiplied by alpha. */
 import * as THREE from "three";
 import { loadMap } from "./baked";
+import type { FlipId } from "./landing";
 import fire from "./assets/fx/fire.webp?url";
 import frost from "./assets/fx/frost.webp?url";
 import light from "./assets/fx/light.webp?url";
 import nova from "./assets/fx/nova.webp?url";
+import petal from "./assets/fx/petal.webp?url";
+import volt from "./assets/fx/volt.webp?url";
+import water from "./assets/fx/water.webp?url";
 
-const URLS = { fire, frost, light, nova };
-export type FlipId = keyof typeof URLS;
+const URLS: Record<FlipId, string> = { fire, frost, light, nova, petal, volt, water };
 export const FLIP_SECONDS = 1.15;
-/** Which simulated effect belongs to which die. */
-export const LANDING: Record<string, FlipId> = { lava: "fire", hell_ember: "fire", frost: "frost", heaven_wing: "light", gold: "light", galaxy: "nova", ruby: "light" };
 
 export async function loadFlipbook(id: FlipId) {
   const map = await loadMap(URLS[id], false); map.generateMipmaps = false; map.minFilter = THREE.LinearFilter;

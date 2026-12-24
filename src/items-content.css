@@ -1252,6 +1252,8 @@
 
 .feed-msg.social-impact { background: #fff0e5; box-shadow: inset 0 0 0 1px #d4573f; }
 .feed-msg.social-spark { background: #fff0ca; box-shadow: inset 0 0 0 1px #bf8c2c, 0 0 9px #ffcb5366; }
+/* the neon bubble's pale text needs its dark surface under the special lines too */
+.feed-msg.bubble-neon:is(.social-impact, .social-spark) { background: #10131f; }
 .feed-msg.social-impact .feed-text { animation: social-impact 280ms ease-out; }
 .feed-msg.social-spark .feed-text { animation: social-spark 520ms ease-out; }
 @keyframes social-impact { 30% { transform: scale(1.15) rotate(-3deg); } }
