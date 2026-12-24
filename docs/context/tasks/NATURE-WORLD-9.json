@@ -7,12 +7,18 @@
   "status": "in_progress",
   "thread": "보드판 생물 품질 올리기",
   "branch": "claude/project-thread-7nn5gy",
-  "prs": [],
+  "prs": [
+    882
+  ],
   "head": null,
-  "last_success_step": "단위 시험 전체 통과",
+  "last_success_step": "2차(화산·황금 테이블·폭풍) 구현, 단위 시험, 연구실 화면 시험, 시각 평가 3회",
   "tests": [
     {
       "name": "단위 시험 전체",
+      "result": "pass"
+    },
+    {
+      "name": "연구실 3D 배경 Playwright(desktop)",
       "result": "pass"
     }
   ],
@@ -20,9 +26,7 @@
     "NATURE-WORLD-8"
   ],
   "remaining": [
-    "화산·황금 테이블 다시 만들기",
-    "폭풍 번개 신화 등급",
-    "독립 시각 평가"
+    "독립 검증·병합·운영 확인"
   ],
   "decisions": [
     {
@@ -34,6 +38,16 @@
       "what": "5종은 이전 그림으로 되돌림",
       "why": "OWNER 의견, 나은 판이 나올 때까지",
       "ref": "D-1735"
+    },
+    {
+      "what": "화산·황금 테이블·폭풍을 새로 만들어 적용",
+      "why": "OWNER 의견(징그러움, 신화급 아님)",
+      "ref": "D-1736"
+    },
+    {
+      "what": "연구실 측정표의 오로라를 폭풍 번개로 바꿈",
+      "why": "오로라는 이전 그림으로 돌아가 새 배경이 게임에 없음. 측정표는 게임에 있는 새 배경을 이전 그림과 비교함",
+      "ref": "D-1736"
     }
   ],
   "approvals": [
@@ -49,7 +63,7 @@
     "priority": "P1",
     "risk": "medium",
     "verification": {
-      "scope": "3단계 반응·족보 연출, 되돌린 5종, 폴백 REV 4, 8개 언어 문구",
+      "scope": "3단계 반응·족보 연출, 새로 만든 3종, 되돌린 3종, 폴백 REV 5, 8개 언어 문구",
       "status": "pending"
     },
     "merge": {
@@ -64,7 +78,7 @@
     "integration": {
       "bundled": false
     },
-    "checkpoint": "1차 의견 반영"
+    "checkpoint": "2차 의견 반영"
   },
   "metrics": {
     "owner_questions": 0,
@@ -77,5 +91,5 @@
     "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-24T09:15:00Z"
+  "updated_at": "2026-12-24T10:53:11Z"
 }
