@@ -4,7 +4,7 @@
   "goal": "천국·지옥 신규 보드판 테마 기획과 관리자 연구실 시제품(방향 A/B, Lv.1~3, 족보별 연출, Canvas2D 폴백 쌍둥이, 주사위 조합 시너지 시연). 정식 등록·가격·뽑기 풀·출시 금지",
   "cycle": "NEXT-UX",
   "track": "BOARD-DIRECT",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Prototype heaven and hell themes",
   "branch": "claude/project-thread-06m3av",
   "prs": [
@@ -13,10 +13,11 @@
     868,
     869,
     875,
-    883
+    883,
+    885
   ],
   "head": null,
-  "last_success_step": "족보 연출 세기 조절 구현, 실제 게임 화면으로 확인(가상 환경)",
+  "last_success_step": "족보 연출 세기 #885 병합·사이트 배포(빌드 71c45262), 공식 사이트에서 두 보드의 3D 그림과 폴백 그림이 오류 없이 그려지는 것 확인",
   "tests": [
     {
       "name": "tsc --noEmit, npm run build",
@@ -32,10 +33,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "독립 검증",
-    "병합·사이트 배포 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "시제품은 LAB_PROTOTYPE_BOARDS에만 두고 운영 목록·카탈로그·뽑기에 연결하지 않는다",
@@ -153,20 +151,22 @@
     "risk": "medium",
     "verification": {
       "scope": "족보 연출 세기(3D와 폴백)",
-      "status": "pending"
+      "status": "passed",
+      "sha": "77b47c38658e1c174b16d2fe74768a4874ddfb60"
     },
     "merge": {
-      "state": "waiting",
-      "blocked_by": "독립 검증"
+      "state": "merged",
+      "blocked_by": null
     },
     "deploy": {
       "path": "pages",
-      "state": "pending"
+      "state": "deployed",
+      "live_check": "pass"
     },
     "integration": {
       "bundled": false
     },
-    "checkpoint": "PR 준비"
+    "checkpoint": "완료"
   },
   "metrics": {
     "owner_questions": 1,
@@ -179,5 +179,5 @@
     "rationale": "디자인·그래픽은 Opus 5.6(OWNER 12-23 09:09Z)",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-24T12:15:00Z"
+  "updated_at": "2026-12-24T14:34:00Z"
 }
