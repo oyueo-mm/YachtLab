@@ -75,7 +75,7 @@ test("경기 후 홈에서 서버 보상 진행률을 확인하고 닫을 때까
     await expect(earned).toBeVisible();
     expect(await earned.evaluate((node) => getComputedStyle(node).position)).toBe("fixed");
     const online = page.getByRole("navigation", { name: "게임 모드" });
-    const title = online.locator(".home-mode strong").first();
+    const title = online.locator(".hn-mode strong").first();
     const box = await title.boundingBox();
     expect(box && box.width > box.height).toBe(true);
     // The coins were already shown on the result popup; the toast does not repeat them.
@@ -85,16 +85,11 @@ test("경기 후 홈에서 서버 보상 진행률을 확인하고 닫을 때까
     await expect(earned).toContainText("일일 퀘스트 모두 완료");
     await expect(earned).toContainText("업적 · 첫 승리");
     await expect.poll(async () => Number(await page.locator("body").getAttribute("data-reward-widths"))).toBeGreaterThan(2);
-    // Measure with the pointer away from the cards (hover transitions are not layout).
-    await page.mouse.move(1, 1);
-    await page.waitForTimeout(400);
-    const before = await online.boundingBox();
+    // The notice takes the room under the home (the home gives way), so no way to play lies behind it; closing it gives the room back.
+    const top = (await earned.boundingBox())!.y;
+    for (const mode of await online.getByRole("button").all()) { const r = (await mode.boundingBox())!; expect(r.y + r.height).toBeLessThanOrEqual(top); }
     await earned.getByRole("button", { name: "보상 알림 닫기" }).click();
     await expect(earned).toHaveCount(0);
-    // The pointer that clicked "close" now rests over the mode card below the toast; its hover
-    // transition is not a layout shift, so move the pointer away before comparing the layout box.
-    await page.mouse.move(1, 1);
-    await expect.poll(() => online.boundingBox(), { timeout: 3000 }).toEqual(before);
     expect(rewardMethods.length).toBeGreaterThan(0);
     expect(rewardMethods.every((method) => method === "GET")).toBe(true);
   } finally {

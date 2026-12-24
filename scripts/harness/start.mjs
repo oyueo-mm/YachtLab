@@ -5,6 +5,7 @@
  *   principles · active task records and who owns which branch · open incidents · where to look next
  *
  *   node scripts/harness/start.mjs                  full brief (offline)
+ *   node scripts/harness/start.mjs --compact        short principles and no task list (AGENTS.md §16 already loads the full text)
  *   node scripts/harness/start.mjs --overlap a b    also list open PRs that touch the same files (needs `gh`)
  *   node scripts/harness/start.mjs --remote         also run task-state remote (needs a fetched checkout)
  *   node scripts/harness/start.mjs --principles     only the principles, as Markdown (used to refresh AGENTS.md)
@@ -19,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { loadPolicy } from "./engine.mjs";
 import { auditWaits, summarizeAudit } from "./access.mjs";
 import { summarizeJudgments } from "./judgment.mjs";
+import { decide as decideArt, readReviews } from "../gfx/critic.mjs";
 import { coverage as shardCoverage, readMeasured } from "../ci/shard-health.mjs";
 import { readTimings, specFiles } from "../ci/shard-plan.mjs";
 
@@ -108,6 +110,11 @@ export function brief({ compact = false, hook = false, overlap = null, remote = 
     const c = shardCoverage(specFiles(), readTimings(), readMeasured());
     L.push(`CI 샤드 시간표: spec ${c.files}개 중 ${c.covered}개 등록${c.ageDays !== null ? `, 측정 ${c.ageDays}일 전` : ""}` + (c.refresh ? ` · 갱신 필요(${c.reasons.join("; ")}): node scripts/ci/shard-health.mjs refresh --apply 를 다음 제품 PR에 묶는다` : " · 정상") + " · 전후 비교: node scripts/ci/shard-health.mjs check|compare");
   } catch { /* the brief never fails on a side check */ }
+  try {
+    // D-1720: graphics work whose independent visual review has not passed yet, so a thread does not call it done or keep tuning values
+    const open = readReviews().map((d) => ({ work: d.work, ...decideArt(d.records) })).filter((d) => d.next !== "pass");
+    L.push(`그래픽 평가: 통과 전 ${open.length}건` + (open.length ? `(${open.slice(0, 6).map((d) => `${d.work}: ${d.next}`).join(", ")})` : "") + " · 그래픽 작업 전: artwork-craft skill, 평가·기록: node scripts/gfx/critic.mjs pack|record|status");
+  } catch { /* the brief never fails on a side check */ }
   L.push("읽을 곳: CONTEXT.md → docs/context/STATUS.md → POLICIES.md(결정 번호 예약 §3) → LESSONS.md · 하네스 문서 docs/operations/HARNESS-ENGINEERING-1.md");
   if (remote) { const r = sh("node", ["scripts/context/task-state.mjs", "remote"]); L.push("", r ?? "(task-state remote 실행 실패: git fetch 필요)"); }
   if (overlap?.length) {
@@ -126,6 +133,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const i = a.indexOf("--overlap");
     const g = installGitGuard();
     if (g) console.log(g);
-    console.log(brief({ overlap: i >= 0 ? a.slice(i + 1).filter((x) => !x.startsWith("--")) : null, remote: a.includes("--remote") }));
+    console.log(brief({ compact: a.includes("--compact"), overlap: i >= 0 ? a.slice(i + 1).filter((x) => !x.startsWith("--")) : null, remote: a.includes("--remote") }));
   }
 }

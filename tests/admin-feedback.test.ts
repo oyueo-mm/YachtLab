@@ -309,7 +309,7 @@ describe("admin routes (fakes, isolated)", () => {
     w.advance(31 * 60_000);
     const w2 = world({ ADMIN_ACCOUNTS: ADMINS });
     const t = await login(w2, w2.account(A).session);
-    w2.advance(31 * 60_000); // idle expiry
+    w2.advance(121 * 60_000); // idle expiry (2 h)
     expect((await route(w2, "/api/admin/me", t)).status).toBe(404);
   });
 

@@ -4,6 +4,7 @@ import { TIERS } from "../../economy/live/config";
 import { tierLabel } from "../../shell/ItemViews";
 import { CraneFail } from "../crane/CraneBoundary";
 import type { DiceStage, DiceView } from "./dice-stage";
+import { LANDING } from "./landing";
 import "./graphics.css";
 
 /**
@@ -13,7 +14,7 @@ import "./graphics.css";
 const DICE = Object.keys(import.meta.glob(["./assets/dice/*.c.webp", "!./assets/dice/*-[23].c.webp"])).map((f) => f.split("/").pop()!.split(".")[0]);
 /** Every candidate, grouped the way the shop ranks them. */
 const ORDER = TIERS.map(({ id: t }) => [t, DICE.filter((d) => itemById("dice." + d)?.tier === t)] as const).filter(([, ds]) => ds.length);
-const LANDS = new Set<string>(["gold", "ruby", "lava", "frost", "galaxy", "heaven_wing", "hell_ember"]);
+const LANDS = new Set(Object.keys(LANDING));
 const VIEWS: { id: DiceView; label: string }[] = [{ id: "close", label: "가까이" }, { id: "play", label: "경기 시점" }, { id: "land", label: "착지 효과" }];
 const reduced = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 type Side = "both" | "current" | "next";
@@ -65,13 +66,11 @@ const TABS: { id: string; label: string; el: ComponentType }[] = [{ id: "space",
 
 export default function GraphicsLab() {
   const [tab, setTab] = useState<string | null>(null); const El = useMemo(() => TABS.find((t) => t.id === tab)?.el, [tab]);
-  const crane = () => { const el = document.querySelector<HTMLElement>('[data-testid="crane-lab"]'); el?.scrollIntoView({ block: "start" }); el?.querySelector<HTMLButtonElement>('[data-look="next"]')?.click(); };
   return (
     <section className="gfxm-lab" aria-label="새 그래픽 비교" data-testid="gfxm-lab">
       <h2>새 그래픽 비교</h2>
       <div className="row chips" role="group" aria-label="비교할 그래픽">
         {TABS.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} data-gfxm={t.id} onClick={() => setTab(t.id)}>{t.label}</button>)}
-        <button type="button" data-gfxm="crane" onClick={crane}>뽑기 기계</button>
       </div>
       {El ? <Suspense fallback={null}><El /></Suspense> : null}
     </section>

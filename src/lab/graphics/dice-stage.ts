@@ -9,7 +9,8 @@ import { dieGeometry } from "./die-geometry";
 import { loadDieMaterial } from "./dice-next";
 import { diceFx } from "../../dice3d/dice-fx";
 import { FxCanvas } from "../../dice3d/fx-canvas";
-import { LANDING, loadFlipbook } from "./flipbook";
+import { loadFlipbook } from "./flipbook";
+import { LANDING } from "./landing";
 
 export type DiceView = "close" | "play" | "land";
 /** The drop: free fall, contact (effects start here), one low hop, rest. Heights in die widths. */

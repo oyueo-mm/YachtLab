@@ -7,16 +7,17 @@ import { CREATURE_SETS } from "../../creatures/sets";
 import { LIGHT, TILT } from "../../creatures/live/shader";
 import { VERTEX_BYTES, type Rgb } from "./build";
 import type { Species } from "./plants";
-import { BEND_FS, BLUR_FS, DEPTH_FS, DEPTH_VS, GROUND_FS, LEAN_FS, MOTE_FS, MOTE_VS, PLANT_FS, PLANT_VS, REACH_FS, SEAT_FS, SEAT_VS } from "./shader";
+import { MARKED, MARK_FS, MARK_STEP_FS } from "./marks";
+import { BEND_FS, BLUR_FS, DEPTH_FS, DEPTH_VS, GROUND_FS, LEAN_FS, MOTE_FS, MOTE_VS, PLANT_FS, PLANT_VS, REACH_FS, SEAT_FS, SEAT_VS, at } from "./shader";
 
 /** One plant on the board: ground place in units (see unitFor, y up the ground), size, turn, tint. */
 export type Plant = { sp: Species; x: number; y: number; z?: number; s: number; turn: number; seed: number; tint: Rgb; stiff?: number; /** 0 shut … 1 open */ open?: number };
 export type World = {
-  id: string; creatures: keyof typeof CREATURE_SETS;
+  id: string; creatures?: keyof typeof CREATURE_SETS;
   plants: (w: number, h: number, density: number) => Plant[];
   ground: [Rgb, Rgb, Rgb]; sun: Rgb; sky: Rgb; bounce: Rgb; exposure: number; wind: number; /** how far colours are held back so that the dice lead, 0 … 1 */ calm?: number;
-  /** 0 open field, 1 under trees, 2 under water */
-  place: 0 | 1 | 2; /** what grows on stone and bark */ grow: Rgb; motes: { n: number; c: Rgb };
+  /** 0 open field, 1 under trees, 2 deep water, 3 a clear lagoon, 4 beside lava, 5 on ice, 6 in sand, 7 a garden path, 9 on ice under the northern lights, 10 open space, 11 an ink painting, 12 a treasure hoard, 13 a laid table, 14 a knitted blanket at Christmas, 15 a quay in a storm, 16 felt and velvet, 17 wood, 18 leather, 19 marble, 20 gold, 21 silver, 22 bronze (see craft.ts), 23 a sea chart, 24 a circuit board, 25 a city at night, 26 a world of blocks, 27 raked sand (see worksglsl.ts) */
+  place: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27; /** what grows on stone and bark */ grow: Rgb; motes: { n: number; c: Rgb; /** petals that turn as they fall, instead of points of light */ petals?: boolean };
 };
 /** Units (about 10 cm) per tray height: a wide, low tray shows a closer look, so that a flower keeps its size next to the dice. A strip (the still table of reduced motion) comes closer still, which keeps the number of plants level. */
 export const unitFor = (A: number) => (6.4 - 1.2 * Math.max(0, Math.min(1, A - 1))) * Math.sqrt(Math.min(1, 3.2 / A));
@@ -40,6 +41,8 @@ export class WorldScene implements NextScene {
   private batches: Batch[] = [];
   private lean!: Pingpong;
   private up!: Prog; private pp!: Prog; private gp!: Prog; private dp!: Prog; private bp!: Prog; private rp!: Prog; private wp!: Prog; private mp!: Prog; private sp!: Prog; private seats = new Float32Array(24);
+  /** What the dice leave on bare ground (see marks.ts); null where plants answer instead. */
+  private mark: { field: Pingpong | null; step: Prog; draw: Prog; prints: Splats; live: number } | null = null;
   /** The light tier's picture and reach map; null while the plants themselves are drawn. */
   private flat: { pic: WebGLTexture; picFbo: WebGLFramebuffer; reach: Target } | null = null;
   private light = false; private slow = { last: 0, t: 0, n: 0, bad: 0 };
@@ -49,28 +52,31 @@ export class WorldScene implements NextScene {
   private key = ""; private lit = false;
   private kicks = new Splats(); private holds = new Splats(); private all = new Splats();
   private big = new BigPulse(); private gust = { x: -1, k: 0 };
-  private cr: CreatureLayer;
-  constructor(private world: World) { this.id = world.id; this.cr = new CreatureLayer(CREATURE_SETS[world.creatures]); }
+  private cr: CreatureLayer | null;
+  constructor(private world: World) { this.id = world.id; this.cr = world.creatures ? new CreatureLayer(CREATURE_SETS[world.creatures]) : null; }
 
   init(rt: Rt) {
     const gl = rt.gl;
     this.up = new Prog(gl, FULLSCREEN_VS, LEAN_FS, "world.lean");
-    this.pp = new Prog(gl, PLANT_VS, PLANT_FS, "world.plant");
-    this.gp = new Prog(gl, FULLSCREEN_VS, GROUND_FS, "world.ground");
+    this.pp = new Prog(gl, PLANT_VS, at(this.world.place, PLANT_FS), "world.plant");
+    this.gp = new Prog(gl, FULLSCREEN_VS, at(this.world.place, GROUND_FS), "world.ground");
     this.dp = new Prog(gl, DEPTH_VS, DEPTH_FS, "world.depth");
     this.bp = new Prog(gl, FULLSCREEN_VS, BLUR_FS, "world.blur");
     this.rp = new Prog(gl, PLANT_VS, REACH_FS, "world.reach");
-    this.wp = new Prog(gl, FULLSCREEN_VS, BEND_FS, "world.bend");
-    this.mp = new Prog(gl, MOTE_VS, MOTE_FS, "world.mote");
+    this.wp = new Prog(gl, FULLSCREEN_VS, at(this.world.place, BEND_FS), "world.bend");
+    this.mp = new Prog(gl, at(this.world.place, MOTE_VS), at(this.world.place, MOTE_FS), "world.mote");
     this.sp = new Prog(gl, SEAT_VS, SEAT_FS, "world.seat");
-    this.cr.init(rt);
+    if (MARKED.has(this.world.place)) this.mark = { field: null, step: new Prog(gl, FULLSCREEN_VS, MARK_STEP_FS, "world.markstep"), draw: new Prog(gl, FULLSCREEN_VS, at(this.world.place, MARK_FS), "world.mark"), prints: new Splats(), live: 0 };
+    this.cr?.init(rt);
   }
 
   resize(rt: Rt) {
     const { w, h } = gridSize(rt);
     this.lean?.dispose();
     this.lean = new Pingpong(rt.gl, w, h);
-    this.light = worldStats.force ? worldStats.force === "light" : this.light || rt.q.blades < 0.5 || probeCaps().software;
+    if (this.mark) { this.mark.field?.dispose(); this.mark.field = new Pingpong(rt.gl, w, h); this.mark.field.clear(); this.mark.live = 0; }
+    // a made thing (cloth, wood, metal) has nothing that bends: one careful picture of it is the whole of it, on every device
+    this.light = worldStats.force ? worldStats.force === "light" : this.world.place >= 16 || this.light || rt.q.blades < 0.5 || probeCaps().software;
     this.unflat(rt.gl);
     // a tray that is still being laid out can be a few pixels high: a field for that shape would be a hundred thousand plants nobody sees
     if (rt.h < 24 || rt.w < 24) { this.cut(rt.gl); this.key = ""; return; }
@@ -160,9 +166,11 @@ export class WorldScene implements NextScene {
 
   private gather(rt: Rt) {
     const input = rt.input;
-    for (const im of input.takeImpacts()) { this.kicks.add(im.x, im.y, 0.13 + 0.06 * im.s, (im.kind === "land" ? 1.7 : 1.1) * im.s, 1); this.wakeUp(im.x, im.y, 0.3, im.s); }
+    const print = this.mark?.prints;
+    for (const im of input.takeImpacts()) { print?.add(im.x, im.y, 0.1 + 0.09 * im.s, Math.min(1, 0.45 + 0.6 * im.s)); this.kicks.add(im.x, im.y, 0.13 + 0.06 * im.s, (im.kind === "land" ? 1.7 : 1.1) * im.s, 1); this.wakeUp(im.x, im.y, 0.3, im.s); }
     for (const d of input.dice.values()) {
       this.holds.add(d.x, d.y, 0.13, 0.95, 0);
+      if (!d.resting && d.speed > 0.12) print?.add(d.x, d.y, 0.075, Math.min(0.75, 0.3 + d.speed * 0.3));
       if (!d.resting && d.speed > 0.12) this.kicks.add(d.x, d.y, 0.1, 0, 2, Math.max(-1.2, Math.min(1.2, d.vx * 0.2)), Math.max(-1.2, Math.min(1.2, d.vy * 0.2)));
     }
   }
@@ -172,7 +180,7 @@ export class WorldScene implements NextScene {
   }
 
   update(rt: Rt, dt: number, n: number) {
-    this.cr.update(rt, dt);
+    this.cr?.update(rt, dt);
     const bigs = rt.input.takeBigs();
     if (rt.level < 2) return;
     if (!this.light && !worldStats.force) this.watch();
@@ -193,6 +201,12 @@ export class WorldScene implements NextScene {
       this.lean.swap();
     }
     if (n > 0) this.kicks.clear();
+    const M = this.mark;
+    if (M?.field && n > 0 && (M.prints.n || M.live > 0)) {        // nothing to do once the last mark has faded
+      M.live = M.prints.n ? 14 : M.live - dt;
+      M.step.use().tex("uS", 0, M.field.read.tex).v2("uTexel", 1 / M.field.w, 1 / M.field.h).f("uA", rt.A).f("uKeep", Math.pow(this.world.place === 4 ? 0.986 : 0.994, n));
+      M.prints.upload(M.step); runPass(rt, M.field.write, M.step); M.field.swap(); M.prints.clear();
+    }
     const k = 1 - Math.exp(-dt * 3.2), gl = rt.gl;
     for (const b of this.batches) if (b.flowers) {
       let moved = false;
@@ -201,11 +215,14 @@ export class WorldScene implements NextScene {
     }
   }
 
-  private cloud(rt: Rt) { return 0.93 + 0.07 * Math.sin(rt.t * 0.23 + 1) + 0.18 * this.big.k * (this.big.kind > 2 ? 1 : 0); }
+  private cloud(rt: Rt) {
+    // far lightning: two or three quick beats, seldom, and at once with the big moments
+    const beat = (t: number) => (t < 0 || t > 0.9 ? 0 : Math.exp(-t * 9) + 0.7 * Math.exp(-Math.abs(t - 0.22) * 22)), far = this.world.place === 15 && rt.level > 1 ? 0.55 * beat((rt.t + 3) % 11.3) + 0.35 * beat((rt.t + 1) % 17.9) + 1.1 * this.big.k * beat(this.big.age) : 0;
+    return far + 0.93 + 0.07 * Math.sin(rt.t * 0.23 + 1) + 0.18 * this.big.k * (this.big.kind > 2 ? 1 : 0); }
   private lights(P: Prog, rt: Rt, cloud: number, still: boolean) {
     const w = this.world;
     P.use().v3("uL", ...L).v3("uV", 0, -ST, CT).v3("uSunC", ...w.sun).v3("uSkyC", ...w.sky).v3("uGndC", ...w.bounce).v4("uBox", ...this.box).v2("uSun", L[0] / L[2], L[1] / L[2])
-      .f("uTopZ", TOP).f("uSoft", rt.q.detail > 2 ? 1 : 0).f("uExp", w.exposure).f("uCalm", w.calm ?? 0).f("uA", rt.A).f("uCt", CT).f("uCloud", cloud).f("uT", rt.t).i("uWorld", w.place).f("uStill", still ? 1 : 0).v3("uGrow", ...w.grow).tex("uShadow", 0, this.shadow!.tex).tex("uSky", 1, this.sky!.tex);
+      .f("uTopZ", TOP).f("uSoft", rt.q.detail > 2 ? 1 : 0).f("uExp", w.exposure).f("uCalm", w.calm ?? 0).f("uA", rt.A).f("uCt", CT).f("uCloud", cloud).f("uT", rt.t).f("uStill", still ? 1 : 0).v3("uGrow", ...w.grow).tex("uShadow", 0, this.shadow!.tex).tex("uSky", 1, this.sky!.tex);
   }
   private wind(P: Prog, rt: Rt, k = 1) { return P.f("uSt", ST).f("uA", rt.A).f("uCt", CT).f("uT", rt.t).f("uWind", this.world.wind * k).f("uGx", this.gust.x).f("uGs", this.gust.k * k).tex("uLean", 2, this.lean.read.tex); }
 
@@ -276,7 +293,7 @@ export class WorldScene implements NextScene {
     for (const d of rt.input.dice.values()) { if (n >= 8) break; this.seats.set([d.x, d.y, d.resting ? 1 : Math.max(0.3, 0.9 - d.speed * 0.25)], n++ * 3); }
     if (!n) return;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR);
-    this.sp.use().f("uA", rt.A).f("uR", halfDie(rt.A)); gl.uniform3fv(this.sp.u("uDie"), this.seats);
+    this.sp.use().f("uFall", this.world.place >= 5 || this.world.place === 3 ? 0.42 : 0.72).v3("uDark", ...(this.world.place === 4 || this.world.place === 6 ? [0.2, 0.12, 0.08] : [0.1, 0.14, 0.2]) as Rgb).f("uA", rt.A).f("uR", halfDie(rt.A)); gl.uniform3fv(this.sp.u("uDie"), this.seats);
     gl.bindVertexArray(rt.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
   }
@@ -288,21 +305,28 @@ export class WorldScene implements NextScene {
     if (this.light && !this.flat) this.flatten(rt);
     worldStats.light = this.light;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    if (this.flat) { this.wind(this.wp.use(), rt).f("uCloud", cloud).f("uRefCloud", 1).i("uWorld", this.world.place).f("uStill", 0).tex("uPic", 0, this.flat.pic).tex("uReach", 1, this.flat.reach.tex); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); runPass(rt, null, this.wp); }
+    if (this.flat) { this.wind(this.wp.use(), rt).f("uCloud", cloud).f("uRefCloud", 1).f("uExp", this.world.exposure).f("uStill", 0).tex("uPic", 0, this.flat.pic).tex("uReach", 1, this.flat.reach.tex); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); runPass(rt, null, this.wp); }
     else this.place(rt, false, cloud);
+    const M = this.mark;
+    if (M?.field && M.live > 0) {
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA);
+      M.draw.use().tex("uS", 0, M.field.read.tex).v2("uTexel", 1 / M.field.w, 1 / M.field.h).f("uA", rt.A).f("uT", rt.t); drawFullscreen(gl, rt.vao);
+      gl.disable(gl.BLEND);
+    }
     this.seat(rt);
-    this.cr.draw(rt);
-    const m = this.world.motes, count = Math.round(m.n * rt.q.particles * Math.max(0.5, rt.A / 2));
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
-    this.mp.use().f("uA", rt.A).f("uT", rt.t).f("uPx", rt.h / 520).i("uWorld", this.world.place).v2("uRes", rt.w, rt.h).v3("uMote", ...m.c).tex("uLean", 0, this.lean.read.tex);
+    this.cr?.draw(rt);
+    const m = this.world.motes, count = this.world.place === 11 ? m.n : Math.round(m.n * rt.q.particles * Math.max(0.5, rt.A / 2));
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, m.petals ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
+    this.mp.use().f("uA", rt.A).f("uT", rt.t).f("uPx", rt.h / 520).v2("uRes", rt.w, rt.h).v3("uMote", ...m.c).tex("uLean", 0, this.lean.read.tex);
     gl.bindVertexArray(rt.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count); gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
   }
 
   dispose() {
-    this.cr.dispose();
+    this.cr?.dispose();
     this.lean?.dispose();
-    for (const p of [this.up, this.pp, this.gp, this.dp, this.bp, this.rp, this.wp, this.mp, this.sp]) p?.dispose();
+    for (const p of [this.up, this.pp, this.gp, this.dp, this.bp, this.rp, this.wp, this.mp, this.sp, this.mark?.step, this.mark?.draw]) p?.dispose();
+    this.mark?.field?.dispose(); this.mark = null;
     const gl = this.up && (this.up as unknown as { gl: GL }).gl;
     if (!gl) return;
     this.cut(gl); this.unflat(gl);

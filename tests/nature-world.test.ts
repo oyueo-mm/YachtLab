@@ -2,12 +2,24 @@ import { describe, expect, it } from "vitest";
 import { NEXT_BOARDS } from "../src/play/nextgfx/scenes";
 import { LAB_WORLD_BOARDS } from "../src/play/nextgfx/scenes/lab-prototypes";
 import { FLOWER_WORLD, MEADOW_WORLD } from "../src/play/nextgfx/scenes/world3d/fields";
+import { INK_WORLD } from "../src/play/nextgfx/scenes/world3d/brush";
+import { DESERT_WORLD, ICE_WORLD } from "../src/play/nextgfx/scenes/world3d/extremes";
+import { VOLCANO_WORLD } from "../src/play/nextgfx/scenes/world3d/fire";
+import { SAKURA_WORLD } from "../src/play/nextgfx/scenes/world3d/garden";
+import { AURORA_WORLD, SPACE_WORLD } from "../src/play/nextgfx/scenes/world3d/night";
+import { VAULT_WORLD } from "../src/play/nextgfx/scenes/world3d/hoard";
+import { STORM_WORLD } from "../src/play/nextgfx/scenes/world3d/quay";
+import { CAFE_WORLD, XMAS_WORLD } from "../src/play/nextgfx/scenes/world3d/table";
+import { MADE_WORLDS } from "../src/play/nextgfx/scenes/world3d/made";
+import { WORK_WORLDS } from "../src/play/nextgfx/scenes/world3d/works";
+import { OCEAN_WORLD } from "../src/play/nextgfx/scenes/world3d/shore";
+import { WORLD_TEXT } from "../src/lab/nextgfx/labtext";
 import { unitFor, type World } from "../src/play/nextgfx/scenes/world3d/scene";
 import { DEEP_WORLD, FOREST_WORLD } from "../src/play/nextgfx/scenes/world3d/wilds";
 import { TILT } from "../src/play/nextgfx/creatures/live/shader";
 
 /** NATURE-WORLD-1: the nature boards as geometry. No browser here: the plants are built and counted as a phone and a PC would, so that the budget cannot creep. */
-const WORLDS = [MEADOW_WORLD, FLOWER_WORLD, FOREST_WORLD, DEEP_WORLD];
+const WORLDS = [MEADOW_WORLD, FLOWER_WORLD, FOREST_WORLD, DEEP_WORLD, OCEAN_WORLD, VOLCANO_WORLD, ICE_WORLD, DESERT_WORLD, SAKURA_WORLD, AURORA_WORLD, SPACE_WORLD, INK_WORLD, VAULT_WORLD, CAFE_WORLD, XMAS_WORLD, STORM_WORLD, ...MADE_WORLDS, ...WORK_WORLDS];
 const stand = (w: World, A: number, density = 1) => w.plants(A * unitFor(A), unitFor(A) / Math.cos(TILT), density);
 function load(w: World, A: number, density = 1) {
   const cost = new Map<string, number>();
@@ -23,8 +35,8 @@ function load(w: World, A: number, density = 1) {
 describe("nature worlds", () => {
   it("are lab only: the boards in use are not touched", () => {
     const live = new Set(NEXT_BOARDS.map((b) => b.id));
-    expect(LAB_WORLD_BOARDS).toHaveLength(4);
-    for (const b of LAB_WORLD_BOARDS) { expect(live.has(b.id)).toBe(false); expect(live.has(b.id.replace(/\.r3$/, ""))).toBe(true); }
+    expect(LAB_WORLD_BOARDS).toHaveLength(WORLDS.length);
+    for (const b of LAB_WORLD_BOARDS) { expect(live.has(b.id)).toBe(false); expect(live.has(b.id.replace(/\.r3$/, ""))).toBe(true); expect(WORLD_TEXT[b.id.replace(/\.r3$/, "")], b.id).toBeTruthy(); }
   });
 
   it("every plant is a sound mesh that fits 16-bit indices", () => {

@@ -55,7 +55,7 @@ test("상점 상세 미리보기 스크린샷", async ({ page }, info) => {
 test("채팅 선택창 스크린샷", async ({ page }, info) => {
   await withMotion(page);
   await page.addInitScript(() => localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ muted: true })));
-  await page.goto("?lab=1#cosmetics-lab");
+  await page.goto("?lab=1&labitem=dock#cosmetics-lab");
   const stage = page.getByTestId("dock-stage");
   await stage.scrollIntoViewIfNeeded();
   await stage.getByRole("button", { name: /^빠른 반응/ }).click();

@@ -5,13 +5,13 @@
   "cycle": "GROWTH-EXECUTION-1",
   "track": "PROMO",
   "status": "review",
-  "thread": "Build pro-level promo video craft",
-  "branch": "claude/project-thread-g6r7se",
+  "thread": "홍보 영상이 별로인 이유 찾기",
+  "branch": "claude/project-thread-99ntd3",
   "prs": [
     689
   ],
   "head": null,
-  "last_success_step": "꾸미기 쇼케이스 촬영·카드(OVERNIGHT-1 §5 후속), PR #689 병합 뒤 새 PR",
+  "last_success_step": "유입 근거가 있는 홍보 영상 조사, skill을 공통·서비스별로 분리(D-1541)",
   "tests": [
     {
       "name": "scripts/promo/qc.py 최종 A·B 객관 점검(재생·규격·프레임 간격·소리 크기·안전 영역)",
@@ -105,6 +105,10 @@
     {
       "what": "OWNER GROWTH-FIRST 방향: 85점 추구 대신 가벼운 실험 소재를 빠르게 다수 공급, 게임 화면 요소(말풍선)는 가리지 않고 실제 화면 그대로",
       "why": "OWNER 12-15 사용자 확보 최우선 원칙 5항, 코디네이터 지시"
+    },
+    {
+      "what": "D-1541 전제 문장 우선, 자동 제작 형식 A·B·C, skill 공통/서비스 분리",
+      "why": "OWNER 12-23: 직접 녹화는 자동화 불가, 분야를 넓힌 조사와 스킬화 요청"
     }
   ],
   "approvals": [
@@ -115,20 +119,20 @@
     }
   ],
   "model_assignment": {
-    "tier": "sonnet-medium",
-    "rationale": "일반 제작·조사(스레드 시작 지시에 모델 명시 없음)",
-    "verified": "unverifiable",
-    "model": "claude-sonnet-5-5",
-    "effort": "medium"
+    "tier": "deep",
+    "rationale": "영상 시각 분석과 기준 설계",
+    "verified": "confirmed",
+    "model": "claude-opus-5-6",
+    "effort": "unverifiable"
   },
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-16T14:46:37Z",
+  "updated_at": "2026-12-23T14:05:00Z",
   "next_steps": [
-    "오늘의 요트·친구 대전 외 추가 소재: 친구 대전은 두 화면 촬영 틀이 필요(다음 후보)",
-    "영어 화면 미리보기(?lang=en)로 영어판 재촬영 여부는 OWNER 선택",
-    "소리·재미·게시 승인은 OWNER(게시·계정은 채널별 최종 승인)"
+    "PR 독립 검증(.claude 변경은 high)",
+    "새 보드판·주사위 운영 반영 뒤 같은 장면에 첫 문장 5개를 바꿔 거친 판 제작(성장 실험 스레드)",
+    "완성본은 게시 전에 OWNER 확인"
   ]
 }

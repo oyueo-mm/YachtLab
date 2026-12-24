@@ -40,7 +40,7 @@ test("정책 초안은 검토 배너와 확인 필요 표시를 보이고, 운�
 
 test("설정과 프로필에서도 정책 링크로 이동한다", async ({ page }) => {
   await page.goto("./");
-  await openSettings(page);
+  await openSettings(page, "개인정보");
   const dialog = page.getByRole("dialog", { name: "설정" });
   await dialog.getByRole("link", { name: "이용약관" }).click();
   await expect(dialog).toHaveCount(0);
