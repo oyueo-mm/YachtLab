@@ -9,10 +9,11 @@
   "branch": "claude/project-thread-hlb1ge",
   "prs": [
     845,
-    846
+    846,
+    853
   ],
   "head": null,
-  "last_success_step": "2차 병합(#846). 3차: 구도 관문, 지옥 r8~r26·꾸미기 그림 평가 사례, 이모티콘 화풍 원칙, qa.mjs 자기 채점 제거",
+  "last_success_step": "3차 병합(#853). 천국·지옥 새 구도 평가 끝: 천국 PC·휴대전화 통과, 지옥 PC 통과·휴대전화 미통과(재평가 안 함). 연구실 #862·#866·#868 병합",
   "tests": [
     {
       "name": "tests/art-critic.test.ts",
@@ -21,8 +22,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "제작 스레드 후보 평가와 사례 추가(천국 초안, 주사위 단계 수정본)",
-    "지옥 r26(미통과)과 r15 중 OWNER 선택 대기"
+    "OWNER가 연구실에서 천국·지옥 판을 고른 뒤 운영 적용 여부 결정",
+    "운영 적용 전 실기기 성능 측정과 휴대전화의 현재 그림 비교"
   ],
   "decisions": [
     {
@@ -43,9 +44,8 @@
   ],
   "approvals": [],
   "next_steps": [
-    "3차 PR CI",
-    "독립 검증(high)",
-    "병합은 병합 스레드"
+    "기록 PR CI와 병합(병합 스레드)",
+    "OWNER 선택 대기"
   ],
   "model_assignment": {
     "tier": "deep",
@@ -58,5 +58,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-23T06:08:00Z"
+  "updated_at": "2026-12-24T03:44:00Z"
 }
