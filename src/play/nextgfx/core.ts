@@ -56,12 +56,16 @@ export interface NextScene {
   /** `n` fixed steps of 1/60 s are due (0..3); `dt` is the frame time (clamped). */
   update(rt: Rt, dt: number, n: number): void;
   draw(rt: Rt): void;
+  /** False while the scene still waits for pictures it cannot do without: the first frame is held and the tray keeps the floor it had. Throws when they will not come. */
+  ready?(): boolean;
   dispose(): void;
 }
 export type SceneFactory = () => NextScene;
 
 export const STEP = 1 / 60;
 export const STILL_T = 3.2;
+/** How long a board may wait for its pictures before the tray falls back (a slow line; the tray shows its floor meanwhile). */
+const PICTURES_MS = 20000;
 
 export type Stat = { mean: number; p50: number; p95: number; p99: number; max: number };
 const stat = (xs: number[]): Stat => {
@@ -373,6 +377,15 @@ export class NextGfx {
     if (gl.isContextLost()) { this.fail("The graphics context was lost."); return; }
     // the driver compiles the programs in parallel: hold the first frame (never longer than 10 s) instead of blocking the main thread on the link
     if (!this.shown && !programsReady(gl) && now - this.waitSince < 10000) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }
+    if (!this.shown && this.scene.ready) {
+      try {
+        if (!this.scene.ready()) {
+          if (now - this.waitSince > PICTURES_MS) this.fail("The board's pictures did not arrive in time.");
+          else this.raf = requestAnimationFrame((t) => this.frame(t));
+          return;
+        }
+      } catch (e) { this.fail(e instanceof Error ? e.message : String(e)); return; }
+    }
     const moving = this.rt.level >= 2;
     const dtRaw = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
     this.last = now;
