@@ -9,8 +9,8 @@ export const COLLECTION7_KO = {
   fx: {
     "dice.heaven_wing": ["하얀 깃털과 금빛이 따라와요", "착지하면 빛의 고리가 번지고 깃털이 흩날려요"],
     "dice.hell_ember": ["불씨와 재가 따라와요", "착지하면 불씨가 튀고 균열이 붉게 달아올라요"],
-    "board.heaven": ["구름이 흐르고 폭포가 쏟아지며 비둘기가 날아요", "착지하면 빛의 파문이 구름을 가르고, 족보마다 신전이 응답해요"],
-    "board.hell": ["사슬이 흔들리고 불씨가 오르며 날개 달린 그림자가 돌아요", "착지하면 균열이 번지고 봉인이 켜지며, 족보마다 성채가 응답해요"],
+    "board.heaven": ["문 사이로 금빛이 새어 나오고 구름이 흘러요", "착지하면 빛의 물결이 돌 위로 번지고, 족보마다 문이 환하게 빛나요"],
+    "board.hell": ["용암이 흐르고 바닥의 틈과 고리가 달아올라요", "착지하면 열기가 돌 위로 번지고, 족보마다 고리가 타올라요"],
   } as Record<string, [string, string]>,
   collection: {
     heaven: { name: "천국", synergy: "굴러간 길에 빛의 깃털이 흩날리고, 멈춘 주사위들이 빛의 고리로 이어져요" },
@@ -18,7 +18,7 @@ export const COLLECTION7_KO = {
   },
   /** The two collections meet: a heaven die on the hell board and a hell die on the heaven board (presentation only). */
   cross: {
-    heavenOnHell: "천사 주사위가 지옥 보드판에 닿으면 금빛이 균열을 타고 흘러 균열이 아물고 봉인이 금색으로 켜져요",
-    hellOnHeaven: "악마 주사위가 천국 보드판에 닿으면 대리석이 그을려 불씨 균열이 번지고 깃털이 타요",
+    heavenOnHell: "천사 주사위가 지옥 보드판에 멈추면 검은 돌 위에 별빛이 퍼져요",
+    hellOnHeaven: "악마 주사위가 천국 보드판에 멈추면 대리석 위에 불꽃이 피어올라요",
   },
 };

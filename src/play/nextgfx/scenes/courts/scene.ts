@@ -56,8 +56,8 @@ export class CourtScene implements NextScene {
   private offAff: (() => void) | null = null;
   private gone = false; private gl: GL | null = null;
   private offset = { x: 0, z: 0 }; private seen: unknown = null;
-  /** `floor`: where the board is shown for a moment instead of played on, its shadows may be set differently (the lab's reveal). */
-  constructor(readonly id: string, private theme: Theme, private floor?: Partial<FloorLook>) {}
+  /** `start` tells the first step this device may have (see index.ts). `floor`: where the board is shown for a moment instead of played on (a draw's result), its shadows may be set differently. */
+  constructor(readonly id: string, private theme: Theme, private start: () => Step = () => 0, private floor?: Partial<FloorLook>) {}
 
   init(rt: Rt) {
     this.gl = rt.gl;
@@ -95,9 +95,9 @@ export class CourtScene implements NextScene {
     if (rt.level < 2) { this.energy = 0; this.rip.fill(99); this.big = new BigPulse(); }
     this.stale = true;
   }
-  /** The step in force: the player's effect quality sets the least, slow frames only ever add to it. */
+  /** The step in force: the player's effect quality and the kind of device set the least, slow frames only ever add to it. */
   private step(rt: Rt): Step {
-    const least = rt.q.detail >= 4 ? 0 : rt.q.detail === 3 ? 1 : 2, s = courtStats.force >= 0 ? courtStats.force : Math.max(least, this.floorStep, probeCaps().software ? 3 : 0);
+    const least = rt.q.detail >= 4 ? 0 : rt.q.detail === 3 ? 1 : 2, s = courtStats.force >= 0 ? courtStats.force : Math.max(least, this.start(), this.floorStep, probeCaps().software ? 3 : 0);
     return s as Step;
   }
   /** Moves one step down when the device cannot keep up: a handful of very slow frames, or two poor seconds in a row (under about 36 frames a second). Reads the page's own clock, because the frame time a scene is given is capped. */

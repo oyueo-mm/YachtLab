@@ -28,7 +28,7 @@ import { gridScene } from "./grid";
 import { silverScene, bronzeScene } from "./metal";
 import { silverSceneV1, bronzeSceneV1 } from "./metal-v1";
 import { MATERIALS, materialScene } from "./material";
-import { CELESTIAL2_BOARDS } from "./celestial2";
+import { COURT_BOARDS } from "./courts";
 
 export type NextBoard = {
   id: string;
@@ -64,7 +64,7 @@ export const NEXT_BOARDS: NextBoard[] = [
   { id: "board.bronze_plate", factory: bronzeScene },
   ...MATERIALS.map((m) => ({ id: m.id, factory: () => materialScene(m) })),
   // CELESTIAL-INFERNAL-3: 천국·지옥 (mythic, always on sale)
-  ...CELESTIAL2_BOARDS,
+  ...COURT_BOARDS,
 ];
 
 /** Lab-only first drafts kept for before/after comparison (never mounted by the game, never in NEXT_BOARDS). */

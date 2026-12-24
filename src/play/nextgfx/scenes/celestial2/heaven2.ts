@@ -758,6 +758,6 @@ const gather = (rt: Rt, sp: Splats) => {
   for (const im of rt.input.takeImpacts()) sp.add(im.x, im.y, 0.05 + 0.03 * im.s, (im.kind === "land" ? 0.5 : 0.28) * im.s, 0.55 + 0.4 * im.s, 0);
   for (const d of rt.input.dice.values()) if (d.resting) sp.addRim(d.x, d.y, d.id, 0.075, 0, 0, 0.8);
 };
-export const heaven2Scene = () => celScene("board.heaven", UPDATE, drawSrc(null), gather);
+export const heaven2Scene = () => celScene("board.heaven.v2", UPDATE, drawSrc(null), gather);
 /** The lab-only grading candidates on the product picture (CELESTIAL-INFERNAL-6). */
 export const heaven2GradeScene = (id: string, gradeGlsl: string) => celScene(id, UPDATE, drawSrc(gradeGlsl), gather);
