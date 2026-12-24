@@ -1,22 +1,24 @@
 /**
  * GACHA-CRANE sound runtime.
  *
- * Every sound is synthesised by `dsp.ts` (no downloaded samples, so there is no licence to carry). This file only
- * plays them: buffers are rendered lazily and cached, the four machine drones are seamless loops whose rate, gain and
- * brightness follow the real speed of the part, and everything runs into the game's shared mixer so the sound
- * settings (volume, mute, effects off) apply as everywhere else.
+ * The sounds are recordings (`samples.ts`, all CC0: docs/operations/DRAW-SOUND-1.md); `dsp.ts` still synthesises every one of
+ * them for when the files cannot be loaded. This file only plays them: the four machine drones are seamless loops whose rate,
+ * gain and brightness follow the real speed of the part, an item's arrival is started so that its chord lands as the item
+ * settles, and everything runs into the game's shared mixer so the sound settings (volume, mute, effects off) apply as
+ * everywhere else.
  */
 import { SFX_HEADROOM, mixInput, sharedAudio, unlockAudio, volumeCurve } from "../../sound";
 import { getSettings, sfxAudible, subscribeSettings } from "../../settings";
 import * as D from "./dsp";
+import { loadSamples, sampleClip, sampleState } from "./samples";
 
 export type SoundId =
   | "power" | "stick" | "stickBack" | "gantryX" | "gantryZ" | "stop" | "endStop" | "buttonDown" | "buttonUp" | "clawOpen" | "winchDown" | "clawClamp" | "winchUp"
-  | "hitCapsule" | "hitChute" | "hitTray" | "capsulePress" | "approach" | "capsuleOpen" | "appear0" | "appear1" | "appear2" | "appear3" | "appear4" | "coins" | "tile";
+  | "hitCapsule" | "hitChute" | "hitTray" | "shell" | "capsulePress" | "approach" | "capsuleOpen" | "appear0" | "appear1" | "appear2" | "appear3" | "appear4" | "coins" | "tile";
 
 /** The list the lab shows for auditioning one sound at a time. `loop` ones are held while the button is down. */
 export const SOUND_LIST: readonly { id: SoundId; label: string; hint: string; loop?: boolean }[] = [
-  { id: "power", label: "전원 켜짐", hint: "위잉 · 딸깍" },
+  { id: "power", label: "동전 넣고 켜짐", hint: "짤랑 · 딸깍" },
   { id: "stick", label: "조이스틱", hint: "딸깍" },
   { id: "gantryX", label: "좌우 이동", hint: "드르르르륵", loop: true },
   { id: "gantryZ", label: "앞뒤 이동", hint: "드르르르륵", loop: true },
@@ -31,11 +33,12 @@ export const SOUND_LIST: readonly { id: SoundId; label: string; hint: string; lo
   { id: "approach", label: "캡슐이 화면으로", hint: "솨아아악" },
   { id: "capsulePress", label: "캡슐 누름", hint: "딱" },
   { id: "capsuleOpen", label: "캡슐 열림", hint: "뽁!" },
-  { id: "appear0", label: "등장 · 일반", hint: "짧은 소리" },
-  { id: "appear1", label: "등장 · 고급", hint: "부드러운 차임" },
-  { id: "appear2", label: "등장 · 영웅", hint: "상승 아르페지오" },
-  { id: "appear3", label: "등장 · 전설", hint: "화음과 서브" },
-  { id: "appear4", label: "등장 · 신화", hint: "긴 확산 공간음" },
+  { id: "shell", label: "껍데기 떨어짐", hint: "톡, 토독" },
+  { id: "appear0", label: "등장 · 일반", hint: "피아노 두 음" },
+  { id: "appear1", label: "등장 · 고급", hint: "피아노와 바이올린" },
+  { id: "appear2", label: "등장 · 영웅", hint: "달려 올라가 화음" },
+  { id: "appear3", label: "등장 · 전설", hint: "현악 고조 뒤 금관·팀파니" },
+  { id: "appear4", label: "등장 · 신화", hint: "오케스트라 전체, 긴 여운" },
   { id: "coins", label: "중복 환급", hint: "차르르륵" },
 ];
 
@@ -76,7 +79,9 @@ export class CraneAudio {
   private send: GainNode | null = null;
   private cache = new Map<string, AudioBuffer>();
   private loops: Record<"x" | "z" | "down" | "up", Loop> = { x: null, z: null, down: null, up: null };
-  private sources = new Set<AudioBufferSourceNode>();
+  /** Every one-shot still sounding, with its gain so it can be faded instead of cut. */
+  private sources = new Map<AudioBufferSourceNode, GainNode>();
+  private arrival: AudioBufferSourceNode | null = null;
   private unsub: (() => void) | null = null;
   private variant = 0; private lastHit = 0; private lastClick = 0;
   private winchState = { s: 0, dir: 0, heavy: false };
@@ -99,7 +104,7 @@ export class CraneAudio {
   failure: string | null = null;
   onFailure: ((message: string) => void) | null = null;
   /** Diagnostics for tests and support. */
-  get state() { return { failure: this.failure, contextRate: this.ctx?.sampleRate ?? null, bufferRate: D.SR, convolverRate: this.convolverRate }; }
+  get state() { return { failure: this.failure, contextRate: this.ctx?.sampleRate ?? null, bufferRate: D.SR, convolverRate: this.convolverRate, samples: sampleState() }; }
   private convolverRate: number | null = null;
   private fail(e: unknown) {
     if (this.failure) return;
@@ -111,6 +116,8 @@ export class CraneAudio {
 
   private note(id: string, a?: number, b?: number, c?: number) { if (this.log.length < 20000) this.log.push({ t: this.clock(), id, a, b, c }); }
 
+  /** Fetch and decode the recordings ahead of the first draw. Needs no gesture. */
+  prepare() { void loadSamples(); }
   /** Call from a user gesture. Safe to call repeatedly. */
   unlock() {
     unlockAudio();
@@ -168,17 +175,26 @@ export class CraneAudio {
     if (!this.gate.allow(key.replace(/-\d+$/, ""), gain, performance.now(), gap)) return;
     try { this.shotNow(key, make, gain, rate, reverb, pan); } catch (e) { this.fail(e); }
   }
-  private shotNow(key: string, make: () => Float32Array, gain: number, rate: number, reverb: number, pan: number) {
-    const ctx = this.build(); if (!ctx || !this.dry || !this.send || !sfxAudible(getSettings())) return;
-    const b = this.get(key, make); if (!b) return;
+  private shotNow(key: string, make: () => Float32Array, gain: number, rate: number, reverb: number, pan: number, from = 0): AudioBufferSourceNode | null {
+    const ctx = this.build(); if (!ctx || !this.dry || !this.send || !sfxAudible(getSettings())) return null;
+    if (this.waiting()) return null;
+    const clip = sampleClip(key); const b = clip?.buffer ?? this.get(key, make); if (!b) return null;
     const src = ctx.createBufferSource(); src.buffer = b; src.playbackRate.value = rate;
-    const g = ctx.createGain(); g.gain.value = gain;
+    const g = ctx.createGain(); g.gain.value = from > 0 ? 0 : gain; if (from > 0) g.gain.setTargetAtTime(gain, ctx.currentTime, 0.02); // entering in the middle: no click
     let node: AudioNode = g; src.connect(g);
     if (pan && "createStereoPanner" in ctx) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); node = p; }
     node.connect(this.dry);
     if (reverb > 0) { const s = ctx.createGain(); s.gain.value = reverb; node.connect(s); s.connect(this.send); }
-    this.gate.started(); this.sources.add(src); src.onended = () => { this.gate.ended(); this.sources.delete(src); try { src.disconnect(); g.disconnect(); } catch { /* gone */ } };
-    src.start();
+    this.gate.started(); this.sources.set(src, g); src.onended = () => { this.gate.ended(); this.sources.delete(src); try { src.disconnect(); g.disconnect(); } catch { /* gone */ } };
+    if (from > 0) src.start(0, from); else src.start();
+    return src;
+  }
+  /** The recordings are on their way: stay quiet rather than play the synthesised set and then change over in the middle of a draw. */
+  private waiting() { if (sampleState() === "idle") void loadSamples(); return sampleState() === "loading"; }
+  /** Fade a sound out over a few hundredths of a second (a cut-off chord clicks). */
+  private fade(src: AudioBufferSourceNode, seconds = 0.03) {
+    const g = this.sources.get(src); const t = this.ctx?.currentTime ?? 0; this.sources.delete(src);
+    try { g?.gain.cancelScheduledValues(t); g?.gain.setTargetAtTime(0, t, seconds); src.stop(t + seconds * 5); } catch { /* ended */ }
   }
 
   private loopFor(which: "x" | "z" | "down" | "up", make: () => Float32Array) {
@@ -187,7 +203,9 @@ export class CraneAudio {
   private loopNow(which: "x" | "z" | "down" | "up", make: () => Float32Array) {
     let L = this.loops[which]; if (L) return L;
     const ctx = this.build(); if (!ctx || !this.dry) return null;
-    const b = this.get(which === "down" ? `loop-down${this.downV}` : `loop-${which}`, make); if (!b) return null;
+    if (this.waiting()) return null;
+    const recorded = which !== "down" || this.downV === 1 ? sampleClip(`loop-${which}`)?.buffer : undefined; // the lab's other winch candidates stay as they were
+    const b = recorded ?? this.get(which === "down" ? `loop-down${this.downV}` : `loop-${which}`, make); if (!b) return null;
     const src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; lp.Q.value = 0.6;
     const gain = ctx.createGain(); gain.gain.value = 0;
@@ -215,8 +233,8 @@ export class CraneAudio {
   /* ------------------------------------------------------------------------------------------------ the engine's hooks */
   power() { this.note("power"); this.shot("power", () => D.powerOn(), 0.5, 1, 0.2); }
   gantry(sx: number, sz: number) {
-    this.drive("x", D.gantryXLoop, sx, 0.46, 0.8, 1.2, GANTRY_SOFT);
-    this.drive("z", D.gantryZLoop, sz, 0.5, 0.8, 1.2, GANTRY_SOFT);
+    this.drive("x", D.gantryXLoop, sx, sampleClip("loop-x") ? 0.56 : 0.46, 0.8, 1.2, GANTRY_SOFT);
+    this.drive("z", D.gantryZLoop, sz, sampleClip("loop-z") ? 0.56 : 0.5, 0.8, 1.2, GANTRY_SOFT);
     if (this.record) this.note("gantry", sx, sz);
   }
   endStop() { this.note("endStop"); this.shot("endStop", () => D.endStop(), 0.8, 1, 0.1); }
@@ -254,10 +272,19 @@ export class CraneAudio {
   /** The delivered capsule flying to the middle of the screen. */
   approach() { this.note("approach"); this.shot("approach", () => D.whoosh(), 0.8, 1, 0.14); }
   capsulePress() { this.note("capsulePress"); this.shot("capsulePress", () => D.capsulePress(), 0.9, 1, 0.1); }
-  capsuleOpen() { this.note("capsuleOpen"); this.shot("capsuleOpen", () => D.capsuleOpen(), 1, 1, 0.22); }
-  /** rank 0 common .. 4 mythic. */
-  appear(rank: number) { const r = Math.max(0, Math.min(4, Math.round(rank))); this.note("appear", r); this.shot(`appear${r}`, () => D.appear(r), 0.9, 1, 0.3 + r * 0.08); }
-  coins(n: number) { this.note("coins", n); const key = Math.min(46, 14 + Math.round(n / 18)); this.shot(`coins${key}`, () => D.coinPour(n), 0.9, 1, 0.18); }
+  capsuleOpen(gain = 1) { this.note("capsuleOpen"); this.shot("capsuleOpen", () => D.capsuleOpen(), gain, 1, 0.22); }
+  /**
+   * rank 0 common .. 4 mythic. `lead`: seconds until the item has (nearly) settled on screen. The build-up of a recorded arrival is entered as far in as
+   * needed for its chord to land at that moment, so a short staging or a skip goes (almost) straight to the chord.
+   */
+  appear(rank: number, lead = Infinity) {
+    const r = Math.max(0, Math.min(4, Math.round(rank))); this.note("appear", r, Number.isFinite(lead) ? lead : undefined); if (this.arrival) this.fade(this.arrival); this.arrival = null;
+    const clip = sampleClip(`appear${r}`); const from = clip ? Math.max(0, clip.hit - Math.max(0.03, lead)) : 0;
+    try { this.arrival = this.shotNow(`appear${r}`, () => D.appear(r), 0.9, 1, clip ? 0 : 0.3 + r * 0.08, 0, from); } catch (e) { this.fail(e); }
+  }
+  /** One half of an opened capsule landing on the floor. */
+  shell(speed: number, x: number) { const v = (this.variant = (this.variant + 1) % 6); this.note("shell", speed, v, x); if (!sampleClip("shell0")) return; this.shot(`shell${v % 3}`, () => D.capsuleHit("floor", v), 0.2 + 0.35 * Math.min(1, speed / 8), 0.96 + 0.03 * (v % 3), 0.1, x / 6, 60); }
+  coins(n: number) { this.note("coins", n); const key = Math.min(46, 14 + Math.round(n / 18)); this.shot(`coins${key}`, () => D.coinPour(n), sampleClip("coins") ? 1.3 : 0.9, 1, 0.18); }
   tile(pitch = 1) { this.note("tile", pitch); this.shot("tile", () => D.tileTick(), 0.8, pitch, 0.05); }
 
   /** Audition one sound from the lab list (loops run while `held`). */
@@ -284,6 +311,7 @@ export class CraneAudio {
       case "capsuleOpen": return this.capsuleOpen();
       case "coins": return this.coins(250);
       case "tile": return this.tile();
+      case "shell": return this.shell(7, 0);
       default: if (id.startsWith("appear")) return this.appear(Number(id.slice(6)));
     }
   }
@@ -306,7 +334,7 @@ export class CraneAudio {
   silence() {
     this.timers.forEach((id) => window.clearInterval(id)); this.timers.clear(); this.downActive = false;
     (Object.keys(this.loops) as ("x" | "z" | "down" | "up")[]).forEach((k) => this.stopLoop(k));
-    this.sources.forEach((s) => { try { s.stop(); s.disconnect(); } catch { /* ended */ } }); this.sources.clear(); this.gate.reset();
+    [...this.sources.keys()].forEach((s) => this.fade(s, 0.02)); this.sources.clear(); this.arrival = null; this.gate.reset();
   }
   /** Number of sources still alive (for the leftover-audio check in tests). */
   get live() { return this.sources.size + Object.values(this.loops).filter(Boolean).length; }
