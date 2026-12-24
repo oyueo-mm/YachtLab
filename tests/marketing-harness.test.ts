@@ -42,10 +42,10 @@ describe("marketing harness", () => {
 
   it("refuses posting into a channel whose rules the OWNER has not confirmed", () => {
     const d = data();
-    const c = d.channels.find((x: { id: string }) => x.id === "everytime");
+    const c = d.channels.find((x: { id: string }) => x.id === "naver-cafe");
     c.status = "approved";
     c.approval = { need: "owner-rules+post", state: "approved", ref: "cmsg_x" };
-    expect(h.validate(d).join("\n")).toContain("everytime: channel rules unconfirmed");
+    expect(h.validate(d).join("\n")).toContain("naver-cafe: channel rules unconfirmed");
   });
 
   it("builds links from closed vocabularies only", () => {
