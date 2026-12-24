@@ -350,6 +350,31 @@ test("인벤토리 자동 저장: 빠르게 여러 번 바꿔도 마지막 선�
   await expect(page.locator(".inventory-page").getByRole("alert")).toHaveCount(0);
 });
 
+test("인벤토리 자동 저장: 저장 응답이 화면에 반영되기 직전에 누른 다음 변경이 앞 변경을 되살리지 않는다", async ({ page }) => {
+  const acc = await open(page, "inventory");
+  await page.getByRole("tab", { name: /^채팅/ }).click();
+  await expect(page.getByText("장착 10/10")).toBeVisible();
+  // the second tap runs right after the first save's reply is read, before React has re-rendered with it
+  await page.evaluate(() => {
+    const tap = (label: string) => document.querySelector<HTMLButtonElement>(`[aria-label="${label} 해제"]`)!.click();
+    const json = Response.prototype.json;
+    Response.prototype.json = async function (this: Response) {
+      const body = await json.call(this);
+      if (this.url.endsWith("/api/me/loadout")) {
+        Response.prototype.json = json;
+        setTimeout(() => tap("대단해요!"), 0);
+      }
+      return body;
+    };
+    tap("화이팅!");
+  });
+  await expect.poll(() => acc.requests.filter((r) => r.path === "/api/me/loadout").length).toBe(2);
+  await expect(page.locator(".loadout-save")).toContainText("저장됨");
+  await expect(page.getByText("장착 8/10")).toBeVisible();
+  expect(acc.snap.loadout.chats).not.toContain("chat.fighting");
+  expect(acc.snap.loadout.chats).not.toContain("chat.great");
+});
+
 test("인벤토리 자동 저장: 늦게 도착한 이전 조회 응답이 방금 저장한 장착을 되돌리지 않는다 (검증 M-1)", async ({ page }) => {
   const acc = await open(page, "inventory");
   await page.getByRole("tab", { name: /^채팅/ }).click();
