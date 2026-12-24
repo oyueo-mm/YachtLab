@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { withMotion } from "./helpers";
 import { SERVER, drawAccount, drawServer } from "./draw-mock";
+// @ts-expect-error plain .mjs build script
+import { cspReportOnly, inlineScriptHashes } from "../../scripts/site/build-site.mjs";
 
 /**
  * GACHA-CRANE-3: the shop draw is played on the claw machine. The mock server decides and charges before the machine appears; these tests check
@@ -111,6 +113,25 @@ test("새 외형이 기본이고, ?draw=current면 기존 외형으로 연다", 
   expect(asked).toBe(0);
   await page.goto(url);
   await expect.poll(() => asked, { timeout: 60000 }).toBeGreaterThan(0);
+});
+
+test("실제 사이트와 같은 보안 헤더(CSP) 아래에서도 새 외형이 열리고 막히는 파일이 없다", async ({ page }) => {
+  test.setTimeout(170000);
+  // The preview server sends no policy, the site does: 12-24 a small picture packed into the script was refused there only, and the old machine opened.
+  const refused: string[] = [];
+  page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) refused.push(m.text().slice(0, 300)); });
+  await useMachine(page);
+  await page.route("**/*", async (route) => {
+    if (!route.request().isNavigationRequest()) return route.fallback();
+    const res = await route.fetch(); const html = await res.text();
+    const csp = cspReportOnly({ apiUrl: SERVER, legacyOrigin: "https://oyueo-mm.github.io", scriptHashes: inlineScriptHashes(html) }).replaceAll(`https://${new URL(SERVER).host}`, SERVER);
+    await route.fulfill({ response: res, body: html, headers: { ...res.headers(), "content-security-policy": csp } });
+  });
+  await drawServer(page, drawAccount(1500), []);
+  const opened = await page.goto(url);
+  expect(opened!.headers()["content-security-policy"]).toContain("connect-src 'self'");
+  await expect(page.getByTestId("crane-shop-host")).toHaveAttribute("data-look", "next", { timeout: 60000 });
+  expect(refused).toEqual([]);
 });
 
 test("기계를 만들 수 없으면(WebGL 실패) 같은 영수증을 기존 결과 화면으로 보여 준다", async ({ page }) => {

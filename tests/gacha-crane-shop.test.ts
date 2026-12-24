@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { NEXT_LOOK, capsuleColor, classicDraw, craneResult, craneResults, lookOrNull, nextLook, trayResults } from "../src/shell/draw/crane/crane-flow";
+import { inTime, makeRevealSkin } from "../src/lab/graphics/reveal-skin";
+import { NEXT_DICE_ROLLOUT, nextDieOf } from "../src/dice3d/next/rollout";
+import { assetBlob } from "../src/dice3d/next/load-map";
+import { ITEMS, lookAt } from "../src/economy/live/catalog";
 import { viewHeight } from "../src/lab/graphics/board-place";
 import type { DrawReceipt } from "../src/economy/live/draw";
 
@@ -69,5 +73,38 @@ describe("the machine's new look (D-1198)", () => {
     expect(viewHeight("board.heaven", 344, 620)).toBe(400);
     expect(viewHeight("board.heaven", 1280, 700)).toBeNull();
     expect(viewHeight("board.hell", 344, 620)).toBeNull();
+  });
+  it("a won die's pictures that take too long give way to the painted die, and are thrown away when they arrive", async () => {
+    const gone: string[] = []; let arrive = (_: string) => {};
+    expect(await inTime(new Promise<string>((r) => { arrive = r; }), 5, (v) => gone.push(v))).toBeNull();
+    expect(gone).toEqual([]); arrive("late"); await new Promise((r) => setTimeout(r, 0)); expect(gone).toEqual(["late"]);
+    expect(await inTime(Promise.resolve("here"), 1000, (v) => gone.push(v))).toBe("here");
+    await expect(inTime(Promise.reject(new Error("404")), 1000, () => {})).rejects.toThrow("404");
+  });
+  it("shows a won die the way the game's table draws it: a die the game still paints is painted here too, and so is every die on a software renderer (D-1712)", async () => {
+    const die = makeRevealSkin(true).die!;
+    const gl = { RENDERER: 1, getExtension: () => null, getParameter: () => "Google SwiftShader" };
+    const o = { renderer: { getContext: () => gl, debug: { onShaderError: null } } as never, low: false, level: 1, broken: () => {} };
+    for (const i of ITEMS.filter((x) => x.category === "dice")) {
+      const ref = nextDieOf(lookAt(i, 1).dice!); expect(!!ref, i.id).toBe(NEXT_DICE_ROLLOUT.has(i.id.slice(5)));
+      expect(await die(i.id, null as never, o), i.id).toBeNull();
+    }
+  });
+});
+
+describe("bundled art under the site's security policy", () => {
+  it("unpacks a file the build packed into the script without asking the network for it (connect-src refuses data: addresses)", async () => {
+    const ask = vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+    try {
+      const small = readFileSync("src/lab/graphics/assets/crane/env-out.webp");
+      const got = await assetBlob(`data:image/webp;base64,${small.toString("base64")}`);
+      expect(got.type).toBe("image/webp"); expect(Buffer.from(await got.arrayBuffer()).equals(small)).toBe(true);
+      expect(await (await assetBlob("data:image/svg+xml,%3Csvg/%3E")).text()).toBe("<svg/>");
+      expect(ask).not.toHaveBeenCalled();
+      await expect(assetBlob("/assets/a.webp")).rejects.toThrow("Failed to fetch"); expect(ask).toHaveBeenCalledOnce();
+    } finally { ask.mockRestore(); }
+  });
+  it("no loader of bundled art fetches its address directly", () => {
+    for (const f of ["src/lab/graphics/baked.ts", "src/lab/graphics/crane-skin.ts", "src/lab/graphics/reveal-skin.ts"]) expect(readFileSync(f, "utf8")).not.toMatch(/\bfetch\(/);
   });
 });

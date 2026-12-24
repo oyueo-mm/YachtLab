@@ -46,7 +46,7 @@ export type RevealSkin = {
   /** the product's own picture for a board (its shop still), laid on the slab's face; null → the plain colour/floor as before */
   boardFace?: (itemId: string) => Promise<CanvasImageSource | null>;
   /** A replacement die (geometry + one material) for this item id, or null to keep the current one. */
-  die?: (itemId: string, env: THREE.Texture) => Promise<{ geometry: THREE.BufferGeometry; material: THREE.Material; tick: (t: number) => void; dispose: () => void } | null>;
+  die?: (itemId: string, env: THREE.Texture, o: { renderer: THREE.WebGLRenderer; low: boolean; level: number; /** the device could not compile it: the current die takes over */ broken: () => void }) => Promise<{ geometry: THREE.BufferGeometry; material: THREE.Material; tick: (t: number) => void; dispose: () => void } | null>;
 };
 export type RevealOpts = {
   skin?: RevealSkin;
@@ -190,7 +190,7 @@ export class RevealStage {
     } else {
       if (this.o.skin?.die) {
         this.boardReady = false;
-        void this.o.skin.die(item.id, this.o.env).catch(() => null).then((d) => { // a die that fails to load falls back to the current one
+        void this.o.skin.die(item.id, this.o.env, { renderer: this.o.renderer, low: this.o.low, level: this.o.level ?? 1, broken: () => { if (this.disposed || !this.dieTick) return; if (this.hero) this.scene.remove(this.hero); this.hero = null; this.dieTick = null; this.buildCurrentDie(); } }).catch(() => null).then((d) => { // a die that fails to load falls back to the current one
           if (this.disposed) { d?.dispose(); return; }
           if (d) { const die = new THREE.Mesh(d.geometry, d.material); die.castShadow = die.receiveShadow = true; die.visible = false; this.hero = die; this.dieTick = d.tick; this.heroDispose.push(d, d.geometry); this.scene.add(die); this.boardReady = true; }
           else { this.buildCurrentDie(); this.boardReady = true; }
