@@ -8,9 +8,11 @@
 | `2-odds.mp4` | 주사위 5개를 똑같이! 세 번 안에, 확률 4.6% | 처음 화면은 풀하우스라 문장과 바로 맞지 않음 |
 | `3-ai.mp4` | 주사위는 다 운이라고? 그럼 AI를 이겨 봐 | 화면에 AI가 보이지 않음(1인 플레이 장면) |
 | `4-one.mp4` | 딱 한 판만 하려던 주사위 게임 | 궁금한 것이 약함 |
+| `5-friend.mp4` | 심심할 때 링크 하나 보내면 바로 붙는 게임 | 두 화면이라 판이 작음. 장면과 소리가 달라 1~4번과 첫 문장만의 비교가 아님 |
 
-- 위치: `/mnt/project-files/promo-4/`. 1080×1920, 30fps, 13.85초. 화면·소리·끝 장면은 네 편이 같다.
-- "링크 하나 보내면 바로 붙는 게임"은 뺐다. 친구가 보이지 않는 1인 화면에 붙이면 장면과 맞지 않는다. 두 사람 화면을 따로 찍어야 한다.
+- 위치: `/mnt/project-files/promo-4/`. 1080×1920, 30fps. 1~4번은 13.85초이고 화면·소리·끝 장면이 같다.
+- 5번은 두 사람의 화면을 위아래로 함께 찍었다. 로컬 서버에서 방 만들기, 링크 열기, 시작, 두 사람의 차례까지 실제 온라인 대전 흐름을 그대로 지난다. 기다리는 시간은 영상에서 줄였다. 친구의 보드판과 주사위(벚꽃·루비)는 촬영용으로 서버 메시지에 넣은 모습이다. 두 화면 모두 촬영 도구가 조작했고 실제 이용자가 아니다.
+- "가입 없이 바로 입장"은 실제 사이트에서 로그인하지 않은 브라우저 두 개로 방 만들기와 링크 입장까지 확인했다(2026-12-24).
 - 확률: 9%는 6 세 개를 남기고 두 번 더 굴리는 (11/36)² = 9.3%, 4.6%는 매번 가장 많은 눈을 남길 때 4.603%. 고정 시드 재현이라 끝 화면에 "재현한 장면이에요. 결과는 판마다 달라요."를 넣었다.
 - 첫 문장은 맥락을 모르는 하위 에이전트에게 첫 2초의 정지 화면만 보여 확인했다. 계속 볼 것 같은 순서는 1, 3, 2, 4였다. 이용자 반응이 아니다. 2번과 3번 문장은 그 뒤 다듬었고 다시 묻지 않았다.
 
@@ -21,6 +23,9 @@ npm run build && npx vite preview --host 127.0.0.1 --port 5174
 node scripts/promo/scenarios.mjs fullhouse-yacht --look sea-angel --dsf 3 --out RAW --base http://127.0.0.1:5174/YachtLab/
 python3 scripts/promo/hooks.py RAW/fullhouse-yacht-sea-angel OUT --sounds <game-sound-effects>/public/sounds --vsco <music-samples-2>/package
 python3 scripts/promo/qc.py OUT/bet.mp4
+# 5번: 로컬 Worker(tests/helpers/wrangler.ts의 startLocalWorker, 포트 8799, ALLOWED_ORIGINS=http://127.0.0.1:5174)를 켠 뒤
+node scripts/promo/duo-record.mjs --out RAW --base http://127.0.0.1:5174/YachtLab/
+python3 scripts/promo/duo.py RAW/duo OUT --sounds <game-sound-effects>/public/sounds --vsco <music-samples-2>/package
 ```
 
 - 촬영 컨테이너에는 GPU가 없어 게임이 옛 주사위와 가벼운 배경을 고른다. `asGpu`는 그래픽 장치 이름만 바꿔 GPU 기기와 같은 그림을 그리게 한다. 효과 품질은 "높음"이다. 휴대전화의 기본값(자동)은 더 가벼운 배경일 수 있다.

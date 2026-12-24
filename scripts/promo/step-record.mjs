@@ -53,7 +53,7 @@ export async function stepFilm(o, script) {
   if (asGpu) {
     await page.clock.install();
     await page.goto(`${BASE}${hash}`);
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     for (let i = 0; i < 80 && !(await page.locator(ready).first().isVisible()); i++) { await page.clock.runFor(100); await page.waitForTimeout(100); }
     for (let i = 0; i < 20; i++) { await page.clock.runFor(66); await page.waitForTimeout(warmMs / 20); } // 첫 렌더와 그림 내려받기(실시간 대기, 가상 시계는 조금만)
   } else {
