@@ -1,0 +1,57 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DRAW-SOUND-1",
+  "goal": "뽑기 기계 소리를 실제 녹음(CC0)으로 교체",
+  "cycle": "NEXT-UX",
+  "track": "GACHA-CRANE",
+  "status": "in_progress",
+  "thread": "Improve draw sounds",
+  "branch": "claude/project-thread-mx4zaf",
+  "prs": [],
+  "last_success_step": "구현, 단위 시험·빌드, 전후 녹음 분석",
+  "tests": [
+    {
+      "name": "npm test",
+      "result": "pass"
+    },
+    {
+      "name": "npm run build",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증",
+    "병합·배포",
+    "실제 사이트 기술 확인"
+  ],
+  "decisions": [
+    {
+      "what": "합성음 대신 CC0 녹음",
+      "why": "OWNER 요청, 합성음이 작은 스피커에서 거의 들리지 않음",
+      "ref": "D-1199"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "확률·가격·지급·서버 불변",
+      "state": "not_needed"
+    }
+  ],
+  "model_assignment": {
+    "tier": "opus-medium",
+    "effort": "medium",
+    "model": "claude-opus-5-6",
+    "verified": "confirmed",
+    "rationale": "OWNER 12-23: 디자인·그래픽 계열은 Opus 5.6"
+  },
+  "updated_at": "2026-12-24T18:05:00Z",
+  "head": null,
+  "next_steps": [
+    "PR, 검증 요청"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  }
+}
