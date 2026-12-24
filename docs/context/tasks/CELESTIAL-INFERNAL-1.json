@@ -9,30 +9,31 @@
   "branch": "claude/project-thread-06m3av",
   "prs": [
     862,
-    866
+    866,
+    868
   ],
   "head": null,
-  "last_success_step": "휴대전화 새 판: 천국 누운 문(날개 없음) 독립 평가 통과, 지옥 둥근 제단은 용암 재질 하나로 미통과 뒤 수정(재평가 안 함). 반복 종료",
+  "last_success_step": "OWNER 채택(누운 문 + 용암 위 성채) 뒤 두 보드를 게임 보드 엔진으로 이식: 저사양 4단계, 주사위 그림자, Lv.3·시너지, 실제 판 크기 구도, 연구실 2분 측정",
   "tests": [
     {
-      "name": "tsc --noEmit",
+      "name": "tsc --noEmit, npm run build",
       "result": "pass"
     },
     {
-      "name": "vitest celestial-infernal 7개 파일 45건",
+      "name": "vitest 전체 3,412건(건너뜀 3)",
       "result": "pass"
     },
     {
-      "name": "Playwright space3d-lab desktop·mobile 8건(소프트웨어 렌더)",
+      "name": "Playwright space3d-lab desktop·mobile 12건, next-board-prod, 주사위 판·게임 흐름 desktop(소프트웨어 렌더)",
       "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "휴대전화 새 판 PR 독립 검증·병합·Pages 배포(연구실 전용)",
-    "OWNER가 연구실에서 후보 선택",
-    "선택 뒤: 정지 그림·Canvas2D 폴백·품질 단계·실기기 GPU 성능",
-    "실기기 GPU·WebGL2 성능 미측정"
+    "엔진 이식 PR 독립 검증·병합·Pages 배포(운영 보드 불변)",
+    "OWNER 휴대전화에서 연구실 2분 측정 1회",
+    "운영 보드 교체 PR: NEXT_BOARDS 연결, 폴백·상점 정지 그림, 복합 장착 성능표",
+    "실기기 GPU 프레임·메모리·발열 미측정"
   ],
   "decisions": [
     {
@@ -99,6 +100,11 @@
       "what": "천국·지옥을 살짝 기울여 내려다본 하늘 신전 광장과 용암 위 성채의 실시간 공간으로 만든 연구실 후보. 주사위 자리는 전부 평평한 바닥이고 높은 것은 가장자리에만 선다. 앞선 지옥(휘는 바닥)은 정식 평가 미통과로 지우고, 천국 누운 문은 후보 2로 남긴다",
       "why": "OWNER 12-23 10:02Z: 신성함·웅장함·황금빛을 되살리고 신전·대리석 광장을 내려다보는 새 구도를 여러 개 비교. 이름을 가린 비교에서 두 평가자가 두 보드 모두 이 안을 1위로 고름",
       "ref": "D-1692"
+    },
+    {
+      "what": "천국=누운 문, 지옥=용암 위 성채 채택. 게임 보드 엔진으로 옮기고 저사양 4단계를 두되 운영 교체는 실기기 측정 뒤",
+      "why": "OWNER 12-24 02:16Z 결정 카드 cmsg_012b5mPN1bhJJ1JNbsYDmRxe2wQLjEikehmqfZjhWu3KTJ",
+      "ref": "D-1693"
     }
   ],
   "approvals": [
@@ -111,18 +117,23 @@
       "item": "#665 뽑기 풀 변경 수동 Worker 승인",
       "state": "approved",
       "by": "Worker 런 49357963507로 운영 배포됨(코디네이터 확인)"
+    },
+    {
+      "item": "천국 누운 문·지옥 용암 위 성채 채택(실기기 확인 뒤 운영 교체)",
+      "state": "approved",
+      "by": "OWNER 결정 카드 cmsg_012b5mPN1bhJJ1JNbsYDmRxe2wQLjEikehmqfZjhWu3KTJ"
     }
   ],
   "next_steps": [
-    "휴대전화 새 판 PR 검증·병합",
-    "OWNER가 연구실에서 후보 선택",
-    "채택 뒤: 품질 단계·폴백·실기기 측정"
+    "엔진 이식 PR 검증·병합",
+    "OWNER 휴대전화 측정",
+    "운영 보드 교체 PR"
   ],
   "delivery": {
     "priority": "P2",
     "risk": "medium",
     "verification": {
-      "scope": "연구실 전용·운영 보드판·카탈로그·뽑기 불변·폴백 구도",
+      "scope": "운영 보드 불변·주사위 판 기본 그림자 회귀·보드 엔진 첫 프레임 대기·저사양 단계",
       "status": "pending",
       "sha": null
     },
@@ -138,14 +149,14 @@
     "integration": {
       "bundled": false
     },
-    "checkpoint": "휴대전화 새 판 PR 검증"
+    "checkpoint": "엔진 이식 PR 검증"
   },
   "wait": {
     "kind": "ci",
-    "detail": "휴대전화 새 판 PR 검증·병합"
+    "detail": "엔진 이식 PR 검증·병합"
   },
   "metrics": {
-    "owner_questions": 0,
+    "owner_questions": 1,
     "manual_interventions": 0
   },
   "model_assignment": {
@@ -155,5 +166,5 @@
     "rationale": "디자인·그래픽은 Opus 5.6(OWNER 12-23 09:09Z)",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-23T16:55:00Z"
+  "updated_at": "2026-12-24T02:54:44Z"
 }

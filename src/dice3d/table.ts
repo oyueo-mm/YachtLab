@@ -1,3 +1,4 @@
+import { addFloorTable, floorTableMoved, type FloorTable } from "./floor-dice";
 import { FxCanvas } from "./fx-canvas";
 import { diceFx, type DiceFxProfile } from "./dice-fx";
 import { emitFx } from "../fx-bus";
@@ -281,6 +282,8 @@ export class DiceTable {
     this.canvas.addEventListener("webglcontextlost", this.onLost);
     this.canvas.addEventListener("webglcontextrestored", this.onRestored);
     document.addEventListener("visibilitychange", this.onVisibility);
+    this.floor = this.floorOf();
+    this.offFloor = addFloorTable(this.floor);
   }
 
   private onLost = () => {
@@ -427,10 +430,28 @@ export class DiceTable {
     return { x: m.position.x, y: m.position.y, z: m.position.z, quat: [m.quaternion.x, m.quaternion.y, m.quaternion.z, m.quaternion.w] };
   }
 
+  /** How deep the floor is on which a board draws the dice's shadows itself (src/dice3d/floor-dice.ts); null: every shadow is this table's. */
+  private boardFloor: number | null = null;
+  private ownShadow(z: number) { return this.options.floorShadow !== false && (this.boardFloor === null || z > this.boardFloor); }
+  private floorOf = (): FloorTable => ({
+    host: this.host,
+    view: () => ({ size: this.cssSize.w / this.width, distance: this.cameraDistance, cx: this.width / 2, cz: this.height / 2 }),
+    each: (f) => { for (const id of this.meshes.keys()) { const p = this.pose(id); if (p) f(id, p); } },
+    setBoardFloor: (depth) => {
+      if (depth === this.boardFloor) return;
+      this.boardFloor = depth;
+      for (const [id, m] of this.meshes) this.blobs.get(id)!.visible = m.visible && this.ownShadow(m.position.z);
+      this.requestRender();
+    },
+  });
+  private floor: FloorTable;
+  private offFloor: () => void;
+
   private setVisible(id: number, m: THREE.Mesh, v: boolean) {
     m.visible = v;
     const b = this.blobs.get(id);
-    if (b) b.visible = v && this.options.floorShadow !== false;
+    if (b) b.visible = v && this.ownShadow(m.position.z);
+    floorTableMoved(this.floor);
   }
 
   private apply(id: number, p: Pose, scale = 1) {
@@ -446,7 +467,9 @@ export class DiceTable {
       b.position.set(p.x + 0.1 * (1 + h), 0.002, p.z + 0.16 * (1 + h));
       b.scale.setScalar((LIGHT.spread + h * 0.34) * scale);
       (b.material as THREE.MeshBasicMaterial).opacity = Math.max(0.1, LIGHT.shadow - h * 0.45);
+      b.visible = this.ownShadow(p.z);
     }
+    floorTableMoved(this.floor);
     this.onPose?.(id, p);
   }
 
@@ -1100,6 +1123,7 @@ export class DiceTable {
 
   dispose() {
     this.disposed = true;
+    this.offFloor();
     window.clearTimeout(this.lostTimer);
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.canvas.removeEventListener("webglcontextrestored", this.onRestored);

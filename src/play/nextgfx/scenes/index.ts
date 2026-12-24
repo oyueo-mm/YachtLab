@@ -30,7 +30,12 @@ import { silverSceneV1, bronzeSceneV1 } from "./metal-v1";
 import { MATERIALS, materialScene } from "./material";
 import { CELESTIAL2_BOARDS } from "./celestial2";
 
-export type NextBoard = { id: string; factory: SceneFactory };
+export type NextBoard = {
+  id: string;
+  factory: SceneFactory;
+  /** Drawing-buffer pixels per CSS pixel by effect tier (0 best) and device pixel ratio, for a board whose pictures need more than the usual (src/play/next-board-mount.ts). */
+  density?: (tier: number, dpr: number) => number;
+};
 /** The boards that have a WebGL2 scene (names and notes for the admin lab: src/lab/nextgfx/labtext.ts). */
 export const NEXT_BOARDS: NextBoard[] = [
   { id: "board.deep_sea", factory: () => new DeepScene() },
