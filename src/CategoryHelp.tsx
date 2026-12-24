@@ -8,6 +8,8 @@ import { trackFeature } from "./analytics/play-stats";
 import { STAT_FEATURES } from "./analytics/play-stats-contract";
 import { tr } from "./i18n/tm";
 import { live } from "./i18n/live";
+import { designOn } from "./design/variant";
+import { calc, highlighted } from "./play/rules-lesson";
 
 
 export type HelpTopic = Category | "bonus";
@@ -171,6 +173,8 @@ export function CategoryHelp({ topic }: { topic: HelpTopic }) {
 }
 
 const guideOrder: HelpTopic[] = [...categories, "bonus"];
+const UPPER_TOPICS: HelpTopic[] = [...categories.slice(0, 6), "bonus"];
+const LOWER_TOPICS: HelpTopic[] = categories.slice(6);
 
 /**
  * 족보 목록 도움말: one button that lists every category (condition, example dice, example score) at once.
@@ -178,6 +182,10 @@ const guideOrder: HelpTopic[] = [...categories, "bonus"];
  * and never touches the scoring controls. Opening or closing it changes no game state.
  */
 export function CategoryGuide() {
+  const bDesign = designOn("guide");
+  const [tab, setTab] = useState<"upper" | "lower">("upper");
+  const [jump, setJump] = useState<HelpTopic | null>(null);
+  const [needsJump, setNeedsJump] = useState(false);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -220,6 +228,16 @@ export function CategoryGuide() {
     p.querySelector<HTMLElement>("button, [tabindex]")?.focus({ preventScroll: true });
   }, [open]);
 
+  // B: the jump chips only appear when the list is longer than the panel (otherwise they would just repeat the visible names).
+  useLayoutEffect(() => {
+    const p = panel.current;
+    if (!open || !bDesign || !p) return;
+    const chips = p.querySelector<HTMLElement>(".category-guide-jump");
+    const chipsH = chips && chips.offsetParent !== null ? chips.offsetHeight + 6 : 0;
+    const available = parseInt(p.style.maxHeight || "0", 10) || p.clientHeight;
+    setNeedsJump(p.scrollHeight - chipsH > available + 1);
+  }, [open, bDesign, tab]);
+
   const container = open ? (button.current?.closest("dialog") ?? document.body) : null;
   return (
     <>
@@ -242,28 +260,49 @@ export function CategoryGuide() {
       {open &&
         container &&
         createPortal(
-          <div ref={panel} id={id} role="dialog" aria-label={gt.panel} className="category-guide">
+          <div ref={panel} id={id} role="dialog" aria-label={gt.panel} className="category-guide" data-b={bDesign || undefined}>
             <div className="category-guide-head">
               <strong>{gt.panel}</strong>
               <button type="button" className="category-guide-close" aria-label={gt.close} onClick={() => setOpen(false)}>{gt.close}</button>
             </div>
+            {bDesign && (
+              <div className="category-guide-nav">
+                <div className="category-guide-tabs" role="tablist" aria-label={gt.panel}>
+                  {(["upper", "lower"] as const).map((t) => (
+                    <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setJump(null); panel.current?.scrollTo({ top: 0 }); }}>{t === "upper" ? tr("상단") : tr("하단")}</button>
+                  ))}
+                </div>
+                <div className="category-guide-jump" hidden={!needsJump}>
+                  {(tab === "upper" ? UPPER_TOPICS : LOWER_TOPICS).map((topic) => (
+                    <button key={topic} type="button" aria-pressed={jump === topic} aria-label={topic === "bonus" ? tr("상단 보너스") : undefined} onClick={() => { setJump(topic); document.getElementById(`${id}-${topic}`)?.scrollIntoView({ block: "start", behavior: "auto" }); }}>{topic === "bonus" ? "63" : names[topic as Category]}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             <ul>
-              {guideOrder.map((topic) => {
+              {(bDesign ? (tab === "upper" ? UPPER_TOPICS : LOWER_TOPICS) : guideOrder).map((topic) => {
                 const entry = helpEntries[topic];
                 return (
-                  <li key={topic}>
+                  <li key={topic} id={`${id}-${topic}`} data-upper={bDesign && tab === "upper" && topic !== "bonus" || undefined} data-jump={jump === topic || undefined}>
                     <div>
                       <strong>{entry.title}</strong>
                       <p>{entry.text}</p>
                     </div>
-                    {entry.example && (
+                    {entry.example && (bDesign ? (
+                      <div className="category-tooltip-example category-guide-lined">
+                        <span className="category-tooltip-dice" aria-label={gt.exampleDice(entry.example)}>
+                          {entry.example.map((v, i) => <span key={i} className="category-guide-die" data-dim={!highlighted(entry.example!, topic as Category).includes(i) || undefined}><DieIcon value={v} aria-hidden="true" /></span>)}
+                        </span>
+                        <b className="category-guide-calc">{calc(entry.example, topic as Category)}</b>
+                      </div>
+                    ) : (
                       <div className="category-tooltip-example">
                         <span className="category-tooltip-dice" aria-label={gt.exampleDice(entry.example)}>
                           {entry.example.map((v, i) => <DieIcon key={i} value={v} aria-hidden="true" />)}
                         </span>
                         <span>→ <b>{gt.points(score(entry.example, topic as Category))}</b></span>
                       </div>
-                    )}
+                    ))}
                   </li>
                 );
               })}
