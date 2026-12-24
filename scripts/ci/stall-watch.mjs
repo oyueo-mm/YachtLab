@@ -158,11 +158,16 @@ export function deployChain(merged, runs, { now = Date.now(), th = {} } = {}) {
 
 /**
  * DEVOPS-10: screen-only PRs merge on a short gate and the full suite runs afterwards (after-merge.yml), so a red run there is the
- * signal to revert. Pure. `runs` = its workflow runs on main; the latest finished, non-cancelled one decides.
+ * signal to revert. A push that needed no run here skips every test job and still concludes "success", so only a run that
+ * really ran the browser tests (`ran_tests`) clears an earlier failure. Pure. `runs` = its workflow runs on main.
  */
 export function afterMergeRed(runs) {
-  const last = [...(runs ?? [])].filter((r) => r.status === "completed" && !["cancelled", "skipped"].includes(r.conclusion)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
-  return last && last.conclusion !== "success" ? { sha: last.head_sha, url: last.html_url ?? null } : null;
+  const done = [...(runs ?? [])].filter((r) => r.status === "completed" && !["cancelled", "skipped"].includes(r.conclusion)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  for (const r of done) {
+    if (r.conclusion !== "success") return { sha: r.head_sha, url: r.html_url ?? null };
+    if (r.ran_tests) return null;
+  }
+  return null;
 }
 
 /** Pure: has the retry cap for this PR been reached? `commits` = [{message, date}] of the PR. */
@@ -220,7 +225,15 @@ async function collectionRuns(repo) {
 async function afterMergeRuns(repo) {
   try {
     const r = await ghGetAsync(`repos/${repo}/actions/workflows/after-merge.yml/runs?branch=main&per_page=20`, { maxPages: 1 });
-    return r.workflow_runs ?? [];
+    const runs = r.workflow_runs ?? [];
+    // only needed to clear a failure: which of the newer successes really ran the tests
+    const bad = runs.findIndex((x) => x.status === "completed" && ["failure", "timed_out"].includes(x.conclusion));
+    for (const x of runs.slice(0, Math.max(bad, 0))) {
+      if (x.conclusion !== "success") continue;
+      const jobs = await ghGetAsync(`repos/${repo}/actions/runs/${x.id}/jobs?per_page=30`, { maxPages: 1 });
+      x.ran_tests = (jobs.jobs ?? []).some((j) => j.name.startsWith("browser") && j.conclusion === "success");
+    }
+    return runs;
   } catch { return null; } // unreadable (or not on main yet): "미측정", never "통과"
 }
 

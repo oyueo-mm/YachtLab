@@ -4,7 +4,7 @@
  * environments), and explicit `page=N` paging (`--paginate` can stop silently after the first page).
  * Read-only except `ghWrite`, which the callers use for the few documented writes (update-branch, auto-merge).
  */
-import { screenOnly } from "./screen-lane.mjs";
+import { needsSource, pathAllowed, screenOnly } from "./screen-lane.mjs";
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import { pickInheritable, samePrChange } from "./verification.mjs";
@@ -92,7 +92,23 @@ export async function loadPr(repo, n) {
   ]);
   const checkRuns = checkRunsPage.check_runs ?? [];
   const ready = events.filter((e) => e.event === "ready_for_review").map((e) => e.created_at).sort().pop() ?? null;
-  return { pr, files, checkRuns, comments, readyForReviewAt: ready, inherited: await inheritedRecord(repo, pr, comments), approvalRuns: await approvalRunsFor(repo, checkRuns), missing: await missingFromHead(repo, pr) };
+  return { pr, files: await withSources(repo, pr.head.sha, files), checkRuns, comments, readyForReviewAt: ready, inherited: await inheritedRecord(repo, pr, comments), approvalRuns: await approvalRunsFor(repo, checkRuns), missing: await missingFromHead(repo, pr) };
+}
+
+/**
+ * DEVOPS-10: add the text at `ref` to the files the screen rule has to read. Skipped (so "not screen-only") when any path is
+ * already outside the rule, the list is long or a read fails.
+ */
+export async function withSources(repo, ref, files, get = ghGetAsync) {
+  const want = (files ?? []).filter(needsSource);
+  if (want.length > 60 || !files.every((f) => pathAllowed(f.filename))) return files;
+  const text = new Map(await mapPool(want, 6, async (f) => {
+    try {
+      const r = await get(`repos/${repo}/contents/${f.filename.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(ref)}`);
+      return [f.filename, r.encoding === "base64" ? Buffer.from(r.content, "base64").toString("utf8") : undefined];
+    } catch { return [f.filename, undefined]; }
+  }));
+  return files.map((f) => (typeof text.get(f.filename) === "string" ? { ...f, source: text.get(f.filename) } : f));
 }
 
 /**
@@ -105,7 +121,8 @@ export async function missingFromHead(repo, pr, get = ghGetAsync) {
     const c = await get(`repos/${repo}/compare/${pr.head.sha}...${pr.base?.ref ?? "main"}`);
     if (c.ahead_by === 0) return { matters: false };
     const files = c.files ?? [];
-    return { matters: !(files.length > 0 && files.length < 300 && screenOnly(files).screen) };
+    if (!files.length || files.length >= 300) return { matters: true };
+    return { matters: !screenOnly(await withSources(repo, pr.base?.ref ?? "main", files, get)).screen };
   } catch {
     return { matters: true };
   }

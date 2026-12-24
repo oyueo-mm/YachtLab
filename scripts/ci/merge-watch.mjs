@@ -161,8 +161,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const pr = ghGet(`repos/${repo}/pulls/${num}`);
     if (!pr.auto_merge) { console.log(`#${num}: auto-merge is off, nothing to guard`); process.exit(0); }
     const r = evaluate(await loadPr(repo, num));
-    if (canEnable(r)) { console.log(`#${num}: still eligible for auto-merge (risk=${r.risk})`); process.exit(0); }
+    // DEVOPS-10: with strict main off, only a screen-only PR may keep GitHub auto-merge (GitHub would not wait for an update)
+    if (canEnable(r) && r.screen) { console.log(`#${num}: still eligible for auto-merge (risk=${r.risk})`); process.exit(0); }
     disableAutoMerge(repo, num);
-    console.log(`#${num}: auto-merge disabled: ${[...r.blockers, ...r.waiting].map((x) => `${x.code}: ${x.text}`).join("; ")}`);
+    console.log(`#${num}: auto-merge disabled: ${[...(r.screen ? [] : [{ code: "not-screen-only", text: "병합 담당이 ready를 확인한 뒤 직접 병합" }]), ...r.blockers, ...r.waiting].map((x) => `${x.code}: ${x.text}`).join("; ")}`);
   } else { console.error("usage: merge-watch.mjs report [--stale-min N] | plan [--json] | drain [--apply] [--loop SEC] [--max-minutes M] | enable <pr> | update-branch <pr> | guard <pr> [--repo owner/name]"); process.exit(2); }
 }

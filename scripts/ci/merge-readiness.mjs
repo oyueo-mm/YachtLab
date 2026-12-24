@@ -61,7 +61,7 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
   // DEVOPS-10: screen-only PRs merge on the short check (the full suite runs after the merge): no verification record and no
   // "behind main" wait. A list that is not complete can never qualify.
   const complete = !Number.isInteger(pr.changed_files) || pr.changed_files <= (files?.length ?? 0);
-  const screen = complete && screenOnly(files).screen;
+  const screen = complete && (pr.base?.ref ?? "main") === "main" && screenOnly(files).screen;
   const labels = new Set((pr.labels ?? []).map((l) => (typeof l === "string" ? l : l.name)));
 
   if (pr.state !== "open" || pr.merged) add(blockers, "closed", "PR이 열려 있지 않음");
