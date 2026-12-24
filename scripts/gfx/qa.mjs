@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * 그래픽 품질 검증(ART-DIRECTION-1). 실제 게임·연구실 화면을 열어 같은 순간을 찍고, 비용을 재고, 채점 기록을 남긴다.
+ * 그래픽 품질 검증(ART-DIRECTION-1). 실제 게임·연구실 화면을 열어 같은 순간을 찍고 비용을 잰다.
  *   node scripts/gfx/qa.mjs run <recipe[:case]> [--looks current,next] [--view phone|pc|land] [--out DIR] [--url http://127.0.0.1:5173/YachtLab/]
- *   node scripts/gfx/qa.mjs score <DIR> silhouette=8 material=7 light=8 motion=8 read=9 harmony=8 worst="가장 나쁜 곳"
+ * 완성도는 여기서 매기지 않는다. 찍은 그림을 scripts/gfx/critic.mjs로 새 평가자에게 보인다(artwork-craft skill).
  * 레시피는 scripts/gfx/recipes/<이름>.mjs. 어떤 WebGL 화면이든 되고 장면 코드를 고칠 필요가 없다(WebGL 호출을 바깥에서 센다).
  * 소프트웨어 렌더링 값이다. 실기기 값이 아니므로 현재와 후보의 비율로만 읽는다.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -17,8 +17,6 @@ const VIEWS = { phone: { width: 390, height: 844 }, pc: { width: 1366, height: 7
 const LIMIT = { ms: 1.25, textureMB: 1.5, loadKB: 1.5 };
 /** 비율이 커도 절대량이 작으면 문제 삼지 않는다. */
 const FREE = { ms: 3, textureMB: 12, loadKB: 400 };
-const SCORES = { silhouette: "실루엣", material: "재질", light: "빛", motion: "움직임", read: "가독성", harmony: "조화" };
-const PASS = 8;
 
 /** 페이지 안에서 도는 계측기: 그리기 호출, 삼각형, GPU 메모리, 프레임 비용 */
 function probe() {
@@ -101,15 +99,7 @@ async function run() {
   for (const [l, r] of Object.entries(report.looks)) { if (r.errors.length) report.problems.push(`${l}: 페이지 오류 ${r.errors[0]}`); if (r.contrast < 4) report.problems.push(`${l}: 화면이 비었거나 단색`); }
   if (b && b.white > 6 && b.white > a.white * 1.5) report.problems.push(`하얗게 날아간 면적 ${b.white}%`); if (b && b.black > 25 && b.black > a.black * 1.5) report.problems.push(`검게 뭉갠 면적 ${b.black}%`);
   writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2)); console.table(Object.fromEntries(Object.entries(report.looks).map(([l, { errors, ...r }]) => [l, r])));
-  console.log(report.problems.length ? "고칠 것:\n- " + report.problems.join("\n- ") : "기계 검사 통과"); console.log("비교 시트:", join(out, "sheet.png"));
+  console.log(report.problems.length ? "고칠 것:\n- " + report.problems.join("\n- ") : "기계 검사 통과"); console.log("비교 시트:", join(out, "sheet.png")); console.log("완성도는 새 평가자에게: node scripts/gfx/critic.mjs pack");
 }
 
-function score() {
-  const vals = Object.fromEntries(rest.filter((r) => r.includes("=")).map((r) => [r.slice(0, r.indexOf("=")), r.slice(r.indexOf("=") + 1)])); const report = JSON.parse(readFileSync(join(target, "report.json"), "utf8"));
-  const missing = Object.keys(SCORES).filter((k) => !(Number(vals[k]) >= 1 && Number(vals[k]) <= 10)); if (missing.length || !vals.worst) { console.error("빠진 항목:", [...missing, ...(vals.worst ? [] : ["worst"])].join(", ")); process.exit(1); }
-  const low = Object.keys(SCORES).filter((k) => Number(vals[k]) < PASS); const file = join(target, "rounds.jsonl"); const round = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").length + 1 : 1;
-  appendFileSync(file, JSON.stringify({ round, at: new Date().toISOString(), ...vals, ms: report.looks.next?.ms ?? null, problems: report.problems }) + "\n");
-  const ok = !low.length && !report.problems.length; console.log(`${round}회차: ${ok ? "연구실에 올려도 됨" : "더 고치기"}`); if (low.length) console.log("낮은 항목:", low.map((k) => `${SCORES[k]} ${vals[k]}`).join(", ")); if (report.problems.length) console.log("비용·결함:", report.problems.join(" / ")); if (!ok) console.log("다음에 고칠 곳:", vals.worst); process.exit(ok ? 0 : 2);
-}
-
-if (cmd === "run" && target) await run(); else if (cmd === "score" && target) score(); else { console.error("사용법: qa.mjs run <recipe[:case]> | score <DIR> 항목=점수 … worst=\"…\""); process.exit(1); }
+if (cmd === "run" && target) await run(); else { console.error("사용법: qa.mjs run <recipe[:case]> [--looks current,next] [--view phone|pc|land]"); process.exit(1); }
