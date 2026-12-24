@@ -36,9 +36,9 @@ const ALLOW = [
   /^public\/.+\.(svg|png|webp|jpe?g|gif|woff2?|mp3|ogg|wav)$/,
   /^docs\/(context\/(tasks|decisions)|design|art|ui)\//,
   /^docs\/context\/POLICIES\.md$/, // only a decision-number reservation row, checked below
-  // screen tests only (browser and unit); the ones that guard money, accounts, admin, data, the server or the pipeline stay on
-  // the normal path, and so does any test that imports such code (checked on its text below)
-  /^tests\/(ui\/)?(?![\w./-]*(econom|account|admin|login|auth|online|social|friend|chat|shop|draw|wallet|reward|quest|ads|analytic|stats|privacy|consent|legal|record|offline|pwa|worker|server|security|release|deploy|harness|context-|ci-))[\w./-]+\.(ts|png)$/i,
+  // screen browser specs only; the ones that guard money, accounts, admin or data stay on the normal path. Unit tests stay
+  // there too: many reach game rules and server code that the screen rule cannot judge from the test file
+  /^tests\/ui\/(?![\w./-]*(econom|account|admin|gate|login|auth|online|social|friend|chat|shop|draw|wallet|reward|quest|ads|analytic|stats|privacy|consent|legal|record|offline|pwa))[\w./-]+(\.spec\.ts|\.png)$/i,
   /^(art-packs|scripts\/art3d|scripts\/crane)\//, // source art and the offline tools that make it (no build step runs them)
 ];
 const CODE = /\.(m?[jt]sx?|css|json|html)$/i;
@@ -50,9 +50,9 @@ const SERVICE_IMPORT = new RegExp(`(?:\\bfrom|\\bimport)\\s*\\(?\\s*["']\\.{1,2}
 /** A wording line: a quoted string, or a list of them, under a key. Nothing that runs. */
 const STR = `(?:"(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*')`;
 const WORDING = new RegExp(`^\\s*(?:${STR}|[\\w$]+)\\s*:\\s*(?:${STR}|\\[\\s*${STR}(?:\\s*,\\s*${STR})*\\s*,?\\s*\\])\\s*,?\\s*$`);
-const TEST_IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*["'](?:\.\.\/)+(worker|scripts\/(?!art3d|crane)|harness)/;
-/** Ways to stop a test from running or counting. */
-const TEST_OFF = /\.(skip|only|fixme|todo|skipIf|runIf|fails?)\b|\bx(it|test|describe)\s*\(/;
+const TEST_IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*["'](?:\.\.\/)+(worker|server|helpers|scripts\/(?!art3d|crane)|harness)/;
+/** Ways to stop a test, or its checks, from running or counting. */
+const TEST_OFF = /\.(skip|only|fixme|todo|skipIf|runIf|fails?)\b|\[\s*["'`](skip|only|fixme|todo|skipIf|runIf|fails?)["'`]|\bx(it|test|describe)\s*\(|\breturn\s*(;|$)|\/\*/;
 const RESERVATION = /^[+-]\| \| \| D-\d/;
 const SVG_ACTIVE = /<script|<foreignObject|\son\w+\s*=|javascript:|href\s*=\s*["']\s*https?:/i;
 
@@ -84,8 +84,8 @@ export function screenOnly(files) {
       if (/^tests\//.test(p)) {
         if (f.status === "removed") { reasons.push(`a test is removed: ${p}`); continue; }
         if (!/\.ts$/.test(p)) continue;
-        const lines = (sign) => (f.patch ?? "").split("\n").filter((l) => l.startsWith(sign) && !/^[+-]{3} /.test(l));
-        const checks = (sign) => lines(sign).filter((l) => /\bexpect\b/.test(l)).length;
+        const lines = (sign) => (f.patch ?? "").split("\n").filter((l) => l.startsWith(sign) && !/^[+-]{3} /.test(l)).map((l) => l.slice(1));
+        const checks = (sign) => lines(sign).filter((l) => !COMMENT.test(l) && /\bexpect\b/.test(l.replace(/\/\/.*$/, ""))).length;
         if (typeof f.patch !== "string" || typeof f.source !== "string") reasons.push(`a test cannot be read: ${p}`);
         else if (SERVICE_IMPORT.test(f.source) || TEST_IMPORT.test(f.source)) reasons.push(`a test of account, money, server or pipeline code: ${p}`);
         else if (checks("-") > checks("+") || lines("+").some((l) => TEST_OFF.test(l))) reasons.push(`a test loses checks or is switched off: ${p}`);
