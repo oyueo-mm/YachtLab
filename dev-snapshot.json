@@ -1,10 +1,10 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 288,
+  "tasks": 289,
   "active": 170,
   "byStage": {
-   "done": 104,
+   "done": 105,
    "verify": 84,
    "deploy": 9,
    "dev": 61,
@@ -4487,6 +4487,52 @@
    ]
   },
   {
+   "id": "DEVOPS-10",
+   "goal": "화면 전용 변경은 짧은 검사 뒤 바로 병합하고 전체 시험은 병합 뒤에 돌린다(D-1900)",
+   "cycle": "DEVOPS",
+   "track": "DEVOPS-10",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
+   "priority": null,
+   "risk": null,
+   "thread": "자동 시험과 배포 시간 줄이기",
+   "branch": "claude/project-thread-hf8fc9",
+   "prs": [
+    886
+   ],
+   "head": null,
+   "updatedAt": "2026-12-24T12:14:00Z",
+   "lastStep": "screen 레인·병합 후 전체 시험·병합 도구·규칙 문서 구현, Vitest(ci·harness) 통과",
+   "nextStep": "PR CI·독립 검증·병합",
+   "remaining": 5,
+   "remainingFirst": [
+    "PR CI·독립 검증(high)·병합",
+    "규칙 집합 strict 해제",
+    "병합 담당에 새 절차 전달"
+   ],
+   "dependsOn": [
+    "DEVOPS-9"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "screen 판정은 허용 경로 목록 + 코드 줄의 저장·네트워크·재화 단어 거부"
+   ]
+  },
+  {
    "id": "DEVOPS-2",
    "goal": "일반 운영 배포에서 OWNER 승인 클릭 0회: 지급 코드 자동 배포(D-300), 추가형 DB 변경 확대(D-301), 제한 재시도(D-302), 잠금 자동 진단(D-303), 자동 롤백(D-304), 배포 후 실서비스 검사(D-305), 정책 정리(D-306)",
    "cycle": "NEXT-1",
@@ -4915,9 +4961,9 @@
    "goal": "PR 자동 시험과 main 배포 시간을 줄인다(시험·검증·시간 제한 약화 없이)",
    "cycle": "DEVOPS",
    "track": "DEVOPS-9",
-   "status": "in_progress",
-   "stage": "dev",
-   "stageBasis": "status=in_progress",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "자동 시험과 배포 시간 줄이기",
@@ -4926,12 +4972,9 @@
    "head": null,
    "updatedAt": "2026-12-24T07:40:55Z",
    "lastStep": "stills 병렬 잡·샤드 시간표 갱신·플레이크 2건 수정, 로컬 Vitest(ci·harness·stills) 325개와 game-shell·preview-dice-resize 통과",
-   "nextStep": "PR CI·독립 검증(high: deploy.yml·scripts/ci)·병합",
-   "remaining": 2,
-   "remainingFirst": [
-    "PR CI·독립 검증(high: deploy.yml·scripts/ci)·병합",
-    "병합 뒤 main 배포·deploy-site 시간과 `shard-health.mjs compare` 실측"
-   ],
+   "nextStep": "병합 뒤 시간 실측은 DEVOPS-10에서 이어서 확인",
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [
     "DEVOPS-7"
    ],
@@ -16703,8 +16746,14 @@
   ]
  },
  "decisions": {
-  "total": 741,
+  "total": 742,
   "latest": [
+   {
+    "n": 1900,
+    "id": "D-1900",
+    "title": "화면 전용 PR(그래픽·화면·문구)은 짧은 검사 뒤 바로 병합하고, main 따라잡기 재시험을 없애며, 전체 시험은 병합 뒤에 돌려 실패하면 되돌린다. 코인·로그인·관리자·개인정보·서버 변경은 기존 검사·승인 유지.",
+    "file": "docs/context/decisions/D-1900.md"
+   },
    {
     "n": 1736,
     "id": "D-1736",
@@ -16938,12 +16987,6 @@
     "id": "D-1558",
     "title": "VOC-1: 경쟁 서비스 리뷰 마이닝을 마케팅 하네스의 한 트랙으로 둔다",
     "file": "docs/context/decisions/D-1558.md"
-   },
-   {
-    "n": 1557,
-    "id": "D-1557",
-    "title": "도전장 링크를 /c/<번호>/<점수>/ 경로로 (X13, 재유입 집계)",
-    "file": "docs/context/decisions/D-1557.md"
    }
   ],
   "legacyCount": 431
