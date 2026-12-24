@@ -16,7 +16,7 @@ fs.mkdirSync(outDir, { recursive: true });
   const page = await (await b.newContext({ viewport: { width: +W, height: +H + 360 }, deviceScaleFactor: 1 })).newPage();
   const errs = []; page.on("pageerror", (e) => errs.push(String(e).slice(0, 300))); page.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 300)); });
   await page.addInitScript(() => { window.__craneManual = true; window.__craneSimT = 0; });
-  await page.goto("http://127.0.0.1:5173/YachtLab/#cosmetics-lab");
+  await page.goto("http://127.0.0.1:5173/YachtLab/?lab=1&labitem=crane#cosmetics-lab");
   await page.waitForSelector("[data-testid=crane-lab] canvas", { timeout: 40000 });
   const lab = page.locator("[data-testid=crane-lab]"); await lab.scrollIntoViewIfNeeded();
   await page.addStyleTag({ content: "nav,header,.tabs{position:static !important}" });
