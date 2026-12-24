@@ -304,7 +304,7 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
   test("설정과 규칙 페이지에서 튜토리얼을 다시 실행할 수 있다", async ({ page }) => {
     await page.goto("#home");
     await welcome(page).getByRole("button", { name: /규칙을 알아요/ }).click();
-    await openSettings(page);
+    await openSettings(page, "도움말");
     await page.getByRole("button", { name: "규칙 배우기 다시 보기" }).click();
     await expect(page).toHaveURL(/#learn$/);
     const lesson = page.locator(".onboarding-route");
@@ -368,10 +368,25 @@ test.describe("최초 방문 환영과 규칙 다시 보기", () => {
       const card = page.getByRole("dialog", { name: "이용 통계 보내기" });
       await expect(card).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      // both answers look alike: neither is pushed on the player
+      const looks = await card.locator(".stats-consent-actions button").evaluateAll((list) => list.map((b) => { const c = getComputedStyle(b); return [c.backgroundColor, c.color, c.fontWeight, c.fontSize].join(); }));
+      expect(new Set(looks).size).toBe(1);
       const lowest = await page.locator("main.page-home").evaluate((main) => Math.max(...[...main.querySelectorAll("a, button")].filter((e) => !e.closest(".stats-consent")).map((e) => e.getBoundingClientRect().bottom)));
       expect(lowest).toBeLessThanOrEqual((await card.boundingBox())!.y);
       await card.getByRole("button", { name: "동의 안 함" }).click();
       await expect(page.locator("html[data-notice-space]")).toHaveCount(0);
+    });
+    test("넓은 화면의 질문 카드는 글이 좁은 칸에 몰리지 않는다", async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
+      for (const size of [{ width: 1440, height: 900 }, { width: 844, height: 390 }]) {
+        await page.setViewportSize(size);
+        await page.goto("about:blank");
+        await page.goto(entry() + "#home");
+        const card = page.getByRole("dialog", { name: "이용 통계 보내기" });
+        await expect(card).toBeVisible();
+        expect((await card.locator("p").boundingBox())!.width).toBeGreaterThan(360);
+        expect((await card.boundingBox())!.height).toBeLessThan(160);
+      }
     });
     test("규칙을 안다고 답해도 떠나기 전에 한 번 묻는다", async ({ page }) => {
       await page.goto(entry() + "#home");
@@ -514,5 +529,52 @@ test.describe("레슨 디자인 비교(연구실 선택)", () => {
         }
       }
     }
+  });
+});
+
+test.describe("튜토리얼 단계 통계(동의한 기기만)", () => {
+  const seed = (consent: "granted" | "declined") => ({
+    cookies: [],
+    origins: [{ origin: "http://127.0.0.1:5173", localStorage: [
+      { name: "yachtlab.statsConsent.v1", value: consent },
+      { name: "yachtlab.settings.v1", value: JSON.stringify({ usageStats: consent === "granted" }) },
+      { name: "yachtlab.playstats.v1", value: JSON.stringify({ enabled: true, first: null, lastVisit: null, pending: {}, inflight: null, inflightAt: 0, lastFlush: 0 }) },
+    ] }],
+  });
+  const counts = (page: Page) => page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem("yachtlab.playstats.v1") ?? "{}") as { pending?: Record<string, Record<string, number>> };
+    const all: Record<string, number> = {};
+    for (const day of Object.values(raw.pending ?? {})) for (const [k, v] of Object.entries(day)) if (/^(tutorial\.step|feature)\|/.test(k) && /tutorial/.test(k)) all[k] = (all[k] ?? 0) + v;
+    return all;
+  });
+
+  test("동의한 기기는 단계 1~6과 시작·완료가 한 번씩만 센다", async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ baseURL, storageState: seed("granted") });
+    const page = await ctx.newPage();
+    await page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false })); // automated browsers are excluded from statistics on purpose
+    await page.goto("#learn");
+    const steps = page.locator(".onboarding-steps button");
+    for (let i = 0; i < 6; i++) { await steps.nth(i).click(); await page.waitForTimeout(60); }
+    for (let i = 0; i < 6; i++) { await steps.nth(i).click(); await page.waitForTimeout(30); } // going back and forth must not count again
+    const c = await counts(page);
+    for (let n = 1; n <= 6; n++) expect(c[`tutorial.step|${n}`], `step ${n}`).toBe(1);
+    expect(c["feature|tutorial.start|guest"] ?? c["feature|tutorial.start|member"]).toBe(1);
+    expect(c["feature|tutorial.finish|guest"] ?? c["feature|tutorial.finish|member"]).toBeUndefined(); // walking through is not finishing
+    await steps.nth(5).click();
+    await page.getByRole("button", { name: /나중에 할게요|Maybe later/ }).click();
+    const done = await counts(page);
+    expect(done["feature|tutorial.finish|guest"] ?? done["feature|tutorial.finish|member"]).toBe(1);
+    await ctx.close();
+  });
+
+  test("동의하지 않은 기기는 아무것도 세지 않는다", async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ baseURL, storageState: seed("declined") });
+    const page = await ctx.newPage();
+    await page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+    await page.goto("#learn");
+    const steps = page.locator(".onboarding-steps button");
+    for (let i = 0; i < 6; i++) { await steps.nth(i).click(); await page.waitForTimeout(60); }
+    expect(await counts(page)).toEqual({});
+    await ctx.close();
   });
 });

@@ -5,11 +5,12 @@ import { diceMaterialSpec } from "../../dice3d/dice-material";
 import { buildDieMaterials } from "../../dice3d/die-materials";
 import { studioScene } from "../../dice3d/studio-env";
 import type { DiceColors } from "../../dice3d/stage";
-import { dieGeometry } from "./die-geometry";
-import { loadDieMaterial } from "./dice-next";
+import { dieGeometry } from "../../dice3d/next/geometry";
+import { loadDieMaterial } from "../../dice3d/next/material";
 import { diceFx } from "../../dice3d/dice-fx";
 import { FxCanvas } from "../../dice3d/fx-canvas";
-import { LANDING, loadFlipbook } from "./flipbook";
+import { loadFlipbook } from "./flipbook";
+import { LANDING } from "./landing";
 
 export type DiceView = "close" | "play" | "land";
 /** The drop: free fall, contact (effects start here), one low hop, rest. Heights in die widths. */
@@ -20,7 +21,9 @@ const UP: Record<number, [number, number, number]> = { 1: [0, 0, 0], 2: [0, 0, M
 
 export class DiceStage {
   private r: THREE.WebGLRenderer; private env: THREE.Texture; private sides: { scene: THREE.Scene; hero: THREE.Group; row: THREE.Group; one: THREE.Mesh; free: () => void }[] = [];
-  private cam = new THREE.PerspectiveCamera(24, 1, 0.1, 40); private raf = 0; private t = 0; private last = 0; private gen = 0; private tick: (t: number) => void = () => {};
+  private cam = new THREE.PerspectiveCamera(24, 1, 0.1, 40); private raf = 0; private t = 0; private last = 0; private gen = 0; private tick: (t: number) => void = () => {}; private setLite: (on: boolean) => void = () => {}; private slow = 0; private seen = 0;
+  /** Simpler insides for clear dice; the stage turns it on by itself when frames keep coming late. */
+  lite = false;
   view: DiceView = "close"; /** draw one side alone */ only: 0 | 1 | null = null; spin = new THREE.Euler(0.62, -0.72, 0.18); auto = true; disposed = false;
   private flip: Awaited<ReturnType<typeof loadFlipbook>> | null = null; private fx = new FxCanvas(null); private id = ""; private dropT = 0; private hit = false;
   /** The current landing effect is a 2D overlay; it is drawn here, over the left picture. */
@@ -40,16 +43,18 @@ export class DiceStage {
     [3, 1, 6, 2, 5].forEach((v, i) => { const m = mk(); m.position.set([-1.35, 0.05, 1.4, -0.75, 0.85][i], 0, [-0.62, -0.75, -0.55, 0.72, 0.68][i]); m.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), [0.32, -0.5, 0.14, -0.22, 0.6][i]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...UP[v]))); row.add(m); });
     const one = mk(); scene.add(hero, row, one); return { scene, hero, row, one, free: () => { free(); key.dispose(); floorGeo.dispose(); floorMat.dispose(); } };
   }
-  async show(id: string, look: DiceColors) {
+  async show(id: string, look: DiceColors, level = 1) {
     const g = ++this.gen; const spec = diceMaterialSpec(look, look.fx);
-    const [next, flip] = await Promise.all([loadDieMaterial(id, this.env), LANDING[id] ? loadFlipbook(LANDING[id]) : null]); if (this.disposed || g !== this.gen) { next.dispose(); flip?.dispose(); return; }
+    const [next, flip] = await Promise.all([loadDieMaterial(id, this.env, level), LANDING[id] ? loadFlipbook(LANDING[id]) : null]); if (this.disposed || g !== this.gen) { next.dispose(); flip?.dispose(); return; }
     const old = buildDieMaterials(look, spec, { physical: spec.clearcoat > 0 || spec.iridescence > 0 || spec.sheen > 0, anisotropy: 8, env: () => this.env }); const og = new RoundedBoxGeometry(1, 1, 1, 3, 0.085), ng = dieGeometry("high"), nl = dieGeometry("low"); // the close-up mesh is never drawn at table size
-    this.sides.forEach((s) => s.free()); this.tick = next.tick; this.flip?.dispose(); this.flip = flip; this.id = "dice." + id; this.replay();
+    this.sides.forEach((s) => s.free()); this.tick = next.tick; this.setLite = next.lite; next.lite(this.lite); this.flip?.dispose(); this.flip = flip; this.id = "dice." + id; this.replay();
     this.sides = [this.side(og, old.materials, () => { og.dispose(); old.materials.forEach((m) => m.dispose()); old.textures.forEach((t) => t.dispose()); }), this.side(ng, next.material, () => { ng.dispose(); nl.dispose(); next.dispose(); }, nl)];
     if (flip) { flip.mesh.position.y = -0.485; flip.mesh.scale.setScalar(4.3); this.sides[1].scene.add(flip.mesh); }
   }
   replay() { this.dropT = 0; this.hit = false; this.fx.clear(); }
-  private frame = (now: number) => { if (this.disposed) return; this.raf = requestAnimationFrame(this.frame); if (document.hidden) { this.last = now; return; } const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now; this.draw(dt); };
+  private frame = (now: number) => { if (this.disposed) return; this.raf = requestAnimationFrame(this.frame); if (document.hidden) { this.last = now; return; } const gap = now - (this.last || now), dt = Math.min(0.05, gap / 1000); this.last = now; this.pace(gap); this.draw(dt); };
+  /** 60 frames with a third of them over 24 ms: the device is behind, and stays on the simpler insides (going back and forth would show). */
+  private pace(gap: number) { if (this.lite || !this.sides.length || gap > 400) return; this.seen++; if (gap > 24) this.slow++; if (this.seen < 60) return; if (this.slow > 20) { this.lite = true; this.setLite(true); } this.seen = this.slow = 0; }
   draw(dt: number) {
     const c = this.canvas, w = c.clientWidth || 640, h = c.clientHeight || 360; const size = this.r.getSize(new THREE.Vector2()); if (size.x !== w || size.y !== h) this.r.setSize(w, h, false);
     this.t += dt; this.tick(this.t); if (this.auto && this.view === "close") this.spin.y += dt * 0.5;

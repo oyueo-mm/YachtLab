@@ -4,13 +4,16 @@ import { drawItems, DRAW_TIERS, duplicateCoins, type DrawTier } from "../../econ
 import type { ItemDef } from "../../economy/live/catalog";
 import { tierLabel } from "../../shell/ItemViews";
 import { CraneEngine, type CraneSkin, type Phase } from "./engine";
+import PerfProbe from "./PerfProbe";
 import { CraneAudio, SOUND_LIST, type SoundId } from "./audio";
 import * as D from "./dsp";
 import type { RevealState } from "./reveal";
 import { CraneFail } from "./CraneBoundary";
+import { Fold } from "../Fold";
 import "./crane.css";
 
 const TenPull = lazy(() => import("./TenPull"));
+let skinLoad: Promise<CraneSkin> | null = null;
 
 /**
  * GACHA-CRANE research stage (admin lab only). A claw machine that hands you a sealed capsule; you press the capsule, it opens, the item is there.
@@ -48,7 +51,7 @@ export default function CraneLab() {
   /** Sound trouble is separate from graphics trouble: the machine keeps running, silently, and this says why. */
   const [audioNote, setAudioNote] = useState<string | null>(null);
   useEffect(() => {
-    const a = audioRef.current!; a.onFailure = setAudioNote;
+    const a = audioRef.current!; a.onFailure = setAudioNote; a.prepare();
     Object.assign(window, { __craneAudioState: () => a.state, __craneAudioPlay: (id: SoundId) => a.audition(id, true) });
     return () => { a.onFailure = null; };
   }, []);
@@ -76,11 +79,14 @@ export default function CraneLab() {
   /** GRAPHICS-METHOD-1: the same machine in its current look or the candidate look (loaded only when chosen). */
   const [look, setLook] = useState<"current" | "next">("current");
   const [skin, setSkin] = useState<CraneSkin | null>(null);
+  // The candidate files (1.8 MB) are fetched and parsed in an idle moment once the machine is on, so choosing "새 후보" later does not wait for them.
   useEffect(() => {
-    if (look !== "next" || skin) return; let live = true;
-    import("../graphics/crane-skin").then((m) => m.loadCraneSkin()).then((s) => { if (live) setSkin(() => s); }, (e) => { if (live) { setLook("current"); fail(e); } });
+    if (skin || (look !== "next" && !on)) return; let live = true; let t = 0;
+    const go = () => { skinLoad ??= import("../graphics/crane-skin").then((m) => m.loadCraneSkin()); skinLoad.then((s) => { if (live) setSkin(() => s); }, (e) => { skinLoad = null; if (live && look === "next") { setLook("current"); fail(e); } }); };
+    if (look === "next") go(); else { const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (h: number) => void };
+      if (w.requestIdleCallback) { t = w.requestIdleCallback(go, { timeout: 4000 }); return () => { live = false; w.cancelIdleCallback?.(t); }; } t = window.setTimeout(go, 1500); return () => { live = false; window.clearTimeout(t); }; }
     return () => { live = false; };
-  }, [look, skin, fail]);
+  }, [look, skin, on, fail]);
   const useSkin = look === "next" ? skin : null; const waiting = look === "next" && !skin;
   const [volume, setVolume] = useState(1);
   const [descent, setDescent] = useState(1);
@@ -126,7 +132,7 @@ export default function CraneLab() {
   const use = () => { if (on) claimStage("crane"); };
 
   return (
-    <section aria-label="뽑기 기계 시제품" onPointerDownCapture={use} onKeyDownCapture={use} data-testid="crane-lab" data-phase={phase} data-reveal={reveal ?? ""}>
+    <section aria-label="뽑기 기계 시제품" onPointerDownCapture={use} onKeyDownCapture={use} data-testid="crane-lab" data-stage={mode === "single" ? look : "current"} data-phase={phase} data-reveal={reveal ?? ""}>
       <h2>뽑기 기계 시제품 <small>(관리자 전용 · 실제 뽑기·재화·기록과 무관)</small></h2>
       <div className="row chips" role="group" aria-label="희귀도">
         {DRAW_TIERS.map((t) => <button key={t} type="button" aria-pressed={tier === t} onClick={() => { setTier(t); setItemId(""); }}>{tierLabel(t)}</button>)}
@@ -137,10 +143,6 @@ export default function CraneLab() {
       </div>
       <div className="row chips" role="group" aria-label="방식">
         {([["single", "1회"], ["A", "10연 A"], ["B", "10연 B"], ["C", "10연 C"]] as const).map(([id, l]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setOn(true); setErr(null); setMode(id); }}>{l}</button>)}
-        <span className="crane-sep" />
-        {SIZES.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label}</button>)}
-        <span className="crane-sep" />
-        {QUALITY.map((q) => <button key={q.id} type="button" aria-pressed={quality === q.id} onClick={() => setQuality(q.id)}>{q.label}</button>)}
       </div>
 
       <div className="row chips" role="group" aria-label="기계 외형">
@@ -157,20 +159,28 @@ export default function CraneLab() {
         ) : mode === "single" ? (
           <div className="crane-host" style={{ height: sz.h }} ref={host} data-testid="crane-host">
             {reveal === "sealed" && <button type="button" className="crane-sr" onClick={() => stage?.open()}>캡슐 열기</button>}
-            {reveal === "shown" && item && <ResultCard item={item} tier={tier} dup={dup} onBack={again} onAgain={playAgain} costNote="연구실 · 차감 없음" />}
+            {reveal === "shown" && item && <ResultCard item={item} tier={tier} dup={dup} onBack={again} onAgain={playAgain} costNote="연구실 · 차감 없음" kind={look === "next" && item.category === "board" ? "보드판" : undefined} />}
             {!reveal && phase === "caught" && null}
           </div>
         ) : (
-          <Suspense fallback={null}><TenPull key={mode + quality + size + run} onFail={fail} variant={mode} low={quality === "low"} pixelCap={quality === "std" ? 1.25 : 2} reduced={reduced} audio={audioRef.current!} height={sz.h} tier={tier} /></Suspense>
+          <Suspense fallback={null}>{waiting ? null : <TenPull skin={useSkin ?? undefined} key={mode + quality + size + run + look} onFail={fail} variant={mode} low={quality === "low"} pixelCap={quality === "std" ? 1.25 : 2} reduced={reduced} audio={audioRef.current!} height={sz.h} tier={tier} />}</Suspense>
         )}
       </div>
       {audioNote && <p className="crane-audio-note" role="status" data-testid="crane-audio-note">소리를 켤 수 없어 무음으로 동작해요. 기계는 그대로 쓸 수 있어요. <code>{audioNote.slice(0, 300)}</code> <button type="button" onClick={() => { setAudioNote(null); audioRef.current?.unlock(); }}>소리 다시 시도</button></p>}
+      {mode === "single" && on && !err && <PerfProbe key={look + quality + run} eng={eng} look={look} quality={quality} loadMs={null} />}
       <p className="cosm-hint" role="note">조작 위치·속도·시간은 결과와 확률에 영향을 주지 않아요.</p>
 
       <div className="row">
         <button type="button" onClick={() => { if (mode === "single") { eng.current?.endReveal(); setRun((n) => n + 1); } }}>처음부터</button>
         <button type="button" onClick={() => { if (mode === "single" && on) startReveal(); }}>캡슐 화면으로 바로</button>
         <label>소리 <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} aria-label="시제품 소리 크기" /></label>
+      </div>
+      <Fold title="크기·품질·소리" hint="화면 크기, 그래픽 품질, 효과음" testid="crane-fold">
+      <div className="row chips" role="group" aria-label="화면 크기">
+        {SIZES.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label}</button>)}
+      </div>
+      <div className="row chips" role="group" aria-label="그래픽 품질">
+        {QUALITY.map((q) => <button key={q.id} type="button" aria-pressed={quality === q.id} onClick={() => setQuality(q.id)}>{q.label}</button>)}
       </div>
       <div className="crane-descent" role="group" aria-label="집게 하강음 비교" data-testid="crane-descent">
         <strong>집게 하강음 비교</strong>
@@ -185,6 +195,7 @@ export default function CraneLab() {
           {SOUND_LIST.map((s) => <SoundButton key={s.id} id={s.id} label={s.label} hint={s.hint} loop={s.loop} audio={audioRef.current!} />)}
         </div>
       </details>
+      </Fold>
     </section>
   );
 }
@@ -216,7 +227,7 @@ function EquipButton({ equip }: { equip: EquipControl }) {
     </span>
   );
 }
-export function ResultCard({ item, tier, dup, refund, onBack, onAgain, againDisabled, backLabel = "돌아가기", costNote, equip }: { equip?: EquipControl; item: ItemDef; tier: DrawTier; dup: boolean; /** The refund the server paid (the lab computes it from the rarity). */ refund?: number; onBack: () => void; onAgain?: () => void; againDisabled?: boolean; backLabel?: string; costNote?: string }) {
+export function ResultCard({ item, tier, dup, refund, onBack, onAgain, againDisabled, backLabel = "돌아가기", costNote, equip, kind }: { /** What sort of item it is, next to its rarity, where the picture alone does not say it. */ kind?: string; equip?: EquipControl; item: ItemDef; tier: DrawTier; dup: boolean; /** The refund the server paid (the lab computes it from the rarity). */ refund?: number; onBack: () => void; onAgain?: () => void; againDisabled?: boolean; backLabel?: string; costNote?: string }) {
   const coins = refund ?? duplicateCoins(tier);
   const [skip, setSkip] = useState(false);
   useEffect(() => {
@@ -226,7 +237,8 @@ export function ResultCard({ item, tier, dup, refund, onBack, onAgain, againDisa
   return (
     <div className="crane-result" data-tier={tier} data-skip={skip ? 1 : undefined} role="group" aria-label={`${tierLabel(tier)} ${item.name} ${dup ? `중복 환급 ${coins}코인` : "새 상품"}`} onPointerDown={() => setSkip(true)}>
       <div className="crane-r-info" role="status" aria-live="polite">
-        <span className="crane-r-tier">{tierLabel(tier)}</span>
+        {kind && <span className="crane-r-steps" aria-hidden>{DRAW_TIERS.map((t, i) => <b key={t} data-on={i <= DRAW_TIERS.indexOf(tier) || undefined} />)}</span>}
+        <span className="crane-r-tier">{tierLabel(tier)}{kind && <i>{kind}</i>}</span>
         <div className="crane-r-name"><strong>{item.name}</strong>{!dup && <span className="crane-r-new" aria-label="새 상품">NEW</span>}</div>
         {dup && <div className="crane-refund">
           <span className="crane-coins" aria-hidden>{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</span>+{coins} 코인<span className="crane-r-dupnote"> · 중복 환급</span>

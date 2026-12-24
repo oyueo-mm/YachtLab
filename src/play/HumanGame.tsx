@@ -352,6 +352,7 @@ export default function HumanGame({
               state={state}
               card={state.cards[diceSeat]}
               colors={diceSeat === humanSeat ? diceLookOf(look) : null}
+              upcoming={[diceSeat === humanSeat ? null : diceLookOf(look)]}
               material={diceSeat === humanSeat ? diceMaterialOf(look) : undefined}
               interactive={can}
               animate

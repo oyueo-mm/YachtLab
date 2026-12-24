@@ -12,7 +12,7 @@ import { PILES } from "./pile-data";
 import { CAPSULE_COLORS, DIM, buildCabinet, buildClaw, buildControls, buildGantry, makeCapsuleKit, type Cabinet, type CapsuleKit, type Claw, type Controls, type Gantry } from "./parts";
 import { CranePhysics, type Capsule } from "./physics";
 import type { CraneAudio } from "./audio";
-import { LOOK_Y, REVEAL_FOV, RevealStage, SEALED_EULER, SEALED_SCALE, SEALED_Y, backdrop, envOf, stageDistance, type RevealState } from "./reveal";
+import { LOOK_Y, REVEAL_FOV, RevealStage, type RevealSkin, SEALED_EULER, SEALED_SCALE, SEALED_Y, backdrop, envOf, stageDistance, type RevealState } from "./reveal";
 import type { ItemDef } from "../../economy/live/catalog";
 
 export type Phase = "intro" | "idle" | "press" | "descend" | "grip" | "lift" | "travel" | "release" | "drop" | "caught";
@@ -21,6 +21,10 @@ export type CraneSkinParts = {
   env: THREE.Texture; mats: Mats; cabinet: Cabinet; gantry: Gantry; claw: Claw; controls: Controls; kit: CapsuleKit;
   /** The same capsule, smoother, for the close-up after the catch. */
   hero: CapsuleKit;
+  /** How much of the ten-pull tray's lights these capsules take (see TenOpts.light). */
+  trayLight?: { lamps: number; env: number };
+  /** The reveal's candidate look (pedestal light, candidate dice). */
+  reveal?: RevealSkin;
   /** Everything that never moves, drawn first in its own pass without lights (its light is baked). */
   still: THREE.Scene; background: THREE.Texture; lights: THREE.Object3D[]; exposure: number; dispose: () => void;
   /** Half height the play camera must fit (6.4 for the current cabinet). */
@@ -153,7 +157,7 @@ export class CraneEngine {
     if (on) { this.releaseAll(); this.opts.audio?.silence(); if (this.phase !== "intro") this.resetClaw(); } else { this.touched = false; this.opts.audio?.power(); }
   }
   /** Lend the renderer, environment, capsule kit and canvas to the ten-capsule tray (no second WebGL context, no second environment map). */
-  lend() { this.renderer.toneMappingExposure = 1; this.paused = true; this.releaseAll(); this.opts.audio?.silence(); return { renderer: this.renderer, env: this.env, kit: this.kit, canvas: this.opts.canvas }; }
+  lend() { this.renderer.toneMappingExposure = 1; this.paused = true; this.releaseAll(); this.opts.audio?.silence(); return { renderer: this.renderer, env: this.env, kit: this.skin?.hero ?? this.kit, reveal: this.skin?.reveal, light: this.skin?.trayLight, canvas: this.opts.canvas }; }
   get canvasEl() { return this.opts.canvas; }
   reclaim() { this.renderer.toneMappingExposure = this.skin?.exposure ?? 1.05; this.paused = false; this.last = 0; this.resize(); this.resetClaw(); }
   /** Power on, then wait for the player. */
@@ -169,7 +173,7 @@ export class CraneEngine {
     this.releaseAll(); this.opts.audio?.silence();
     const o = this.opts; mark("reveal:begin");
     this.stage = new RevealStage({
-      renderer: this.renderer, env: this.env, canvas: o.canvas, kit: this.skin?.hero ?? this.kit, colorIndex: r.colorIndex ?? this.caught?.colorIndex ?? 0, item: r.item, level: r.level, rank: r.rank, duplicate: r.duplicate, refund: r.refund,
+      skin: this.skin?.reveal, renderer: this.renderer, env: this.env, canvas: o.canvas, kit: this.skin?.hero ?? this.kit, colorIndex: r.colorIndex ?? this.caught?.colorIndex ?? 0, item: r.item, level: r.level, rank: r.rank, duplicate: r.duplicate, refund: r.refund,
       audio: o.audio, low: o.low, reduced: o.reduced, seed: o.seed, onState: (st) => o.onReveal?.(st),
     });
     this.stage.layout(); mark("reveal:constructed"); o.onReveal?.("sealed"); return this.stage;

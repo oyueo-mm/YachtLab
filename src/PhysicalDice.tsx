@@ -69,6 +69,7 @@ export function PhysicalDice({
   onFailure,
   onReady,
   colors = null,
+  upcoming,
   material = "plastic",
   soundEnabled = true,
   rateAt,
@@ -98,6 +99,8 @@ export function PhysicalDice({
   soundEnabled?: boolean;
   /** Dice theme (online: the current turn's player). */
   colors?: DiceLook | null;
+  /** The dice of the players after this one, prepared ahead of their turns (null: the plain dice). */
+  upcoming?: readonly (DiceLook | null)[];
   module: DiceTableModule;
   quality: "3d" | "3d-high";
   state: Pick<Game, "dice" | "order" | "rolls">;
@@ -203,9 +206,19 @@ export function PhysicalDice({
   }, []);
 
   const { reducedEffects } = useSettings();
+  /** Set by the first layout: `onReady` is still to be told. */
+  const announce = useRef(false);
   useEffect(() => {
-    table.current?.setColors(colors && reducedEffects ? { ...colors, anim: undefined, trail: undefined, landing: undefined, fx: undefined, fxLevel: undefined } : colors);
+    table.current?.setColors(colors && reducedEffects ? { ...colors, anim: undefined, trail: undefined, landing: undefined, fx: undefined, fxLevel: undefined } : colors, colors);
+    // The table is ready once its dice have their look (bounded by the table): the first throw never starts with a stand-in.
+    if (announce.current) {
+      announce.current = false;
+      table.current?.whenDressed(() => onReady?.());
+    }
   }, [JSON.stringify(colors), reducedEffects, dims]);
+  useEffect(() => {
+    if (upcoming) table.current?.expect(upcoming as Parameters<Table["expect"]>[0]);
+  }, [JSON.stringify(upcoming), dims]);
 
   useEffect(
     () => () => {
@@ -308,7 +321,7 @@ export function PhysicalDice({
       tray.current.set(id, { ...p, ...freeSpot(Math.min(p.x, dims.W - 0.65), Math.min(p.z, dims.trayH - 0.65), id) });
     }
     table.current.setPoses(poses());
-    if (firstLayout) onReady?.();
+    if (firstLayout) announce.current = true;
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dims, quality]);

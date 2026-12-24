@@ -31,7 +31,7 @@ test.beforeEach(async ({ page, isMobile }) => {
   await page.route(/workers\.dev|\/api\//, (route) => { calls.push(route.request().url()); return route.abort(); });
   (page as unknown as { calls: string[] }).calls = calls;
   await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
-  await page.goto("?lab=1#cosmetics-lab");
+  await page.goto("?lab=1&labitem=crane#cosmetics-lab");
   await expect(page.getByTestId("crane-lab")).toBeVisible({ timeout: 40000 });
   // the machine only starts on a press, so opening the lab doesn't load the other lab panels' pages
   await expect(page.locator("[data-testid=crane-lab] canvas")).toHaveCount(0);
@@ -179,28 +179,56 @@ fullOnly("10연 C: 캡슐을 하나 눌러 열면 그 상품만 단독 공개되
   await expect(page.locator(".crane-sum")).toContainText("NEW");
 });
 
-test("새 그래픽 비교: 주사위와 이모티콘의 현재·후보가 나란히 뜨고 넘치지 않는다", async ({ page }) => {
+test("새 그래픽 비교: 종류마다 현재·후보가 나란히 뜨고 넘치지 않는다", async ({ page }) => {
+  const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e))); page.on("console", (m) => { if (m.type() === "error" && /shader|WebGL/i.test(m.text())) errors.push(m.text()); });
+  await page.goto("?lab=1&labitem=graphics#cosmetics-lab");
   const lab = page.getByTestId("gfxm-lab");
   await expect(lab.locator("canvas")).toHaveCount(0); // nothing loads before a press
   await tap(lab.getByRole("button", { name: "주사위" }));
   await expect(lab.locator("[data-ready]")).toBeVisible({ timeout: 90000 });
-  await tap(lab.getByRole("button", { name: "이모티콘" }));
-  await expect(lab.getByTestId("gfxm-emotes").locator("figure")).toHaveCount(2);
+  await lab.locator("[data-pick]").selectOption("aurora"); // another die at its top level: its shader compiles and the stage comes back
+  await tap(lab.locator('[data-dlevel="3"]'));
+  await expect(lab.locator('[data-dlevel="3"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(lab.locator("[data-ready]")).toBeVisible({ timeout: 90000 });
+  await expect(lab.locator('[data-dview="land"]')).toBeDisabled(); // aurora has no landing effect of its own
+  await lab.locator("[data-pick]").selectOption("thunder"); await expect(lab.locator("[data-ready]")).toBeVisible({ timeout: 90000 });
+  await tap(lab.locator('[data-dview="land"]')); await expect(lab.getByTestId("gfxm-dice")).toHaveAttribute("data-view", "land");
+  expect(errors).toEqual([]);
+  await expect(lab.getByRole("button", { name: "이모티콘" })).toHaveCount(0); // emotes keep their hand-drawn style (OWNER, 2026-12-23)
   await tap(lab.getByRole("button", { name: "프로필 장식" }));
-  await expect(lab.getByTestId("gfxm-medals").locator("figure")).toHaveCount(8);
+  await expect(lab.getByTestId("gfxm-medals").locator("figure")).toHaveCount(27);
+  await lab.locator('[data-gfxm="bubble"]').evaluate((e: HTMLElement) => e.click());
+  const bubbles = lab.getByTestId("gfxm-bubbles"); await expect(bubbles.locator("figure")).toHaveCount(15);
+  await expect(bubbles.locator(".bubnext")).toHaveCount(45);
+  // the text stays inside its bubble
+  expect(await bubbles.locator(".feed-msg").evaluateAll((all) => all.filter((m) => { const a = m.getBoundingClientRect(), b = m.querySelector(".feed-text")!.getBoundingClientRect(); return b.left < a.left - 1 || b.right > a.right + 1 || b.bottom > a.bottom + 1; }).length)).toBe(0);
+  await lab.locator('[data-gfxm="name"]').evaluate((e: HTMLElement) => e.click());
+  await expect(lab.getByTestId("gfxm-names").locator("figure")).toHaveCount(14);
+  // the letters are cut out of a picture or a gradient: with neither ("none") the name would be invisible
+  expect(await lab.locator(".namenext b").evaluateAll((all) => all.filter((b) => !/url\(|gradient\(/.test(getComputedStyle(b).backgroundImage)).length)).toBe(0);
+  // plates and emblems stay inside the page, and every plate holds its text
+  const titles = lab.getByTestId("gfxm-titles"); await expect(titles.locator("figure")).toHaveCount(36);
+  expect(await titles.locator(".titlenext").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 6 || e.getBoundingClientRect().right > innerWidth).length)).toBe(0);
+  await lab.locator('[data-gfxm="fx"]').evaluate((e: HTMLElement) => e.click());
+  const fx = lab.getByTestId("gfxm-fx"); await expect(fx.locator("canvas[data-ready]")).toHaveCount(1);
+  for (const id of ["galaxy", "coins"]) { await lab.locator(`[data-fx="${id}"]`).evaluate((e: HTMLElement) => e.click()); await expect(fx.locator("canvas[data-ready]")).toHaveCount(1); }
+  await expect.poll(() => fx.locator("canvas").evaluate((c: HTMLCanvasElement) => c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect((page as unknown as { calls: string[] }).calls.filter((u) => /economy|draw|shop/.test(u))).toEqual([]);
 });
 
 test("입체 공간: 실제 주사위 아래에 그려지고 품질·단계·현재 보드판을 오가도 오류가 없다", async ({ page }) => {
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e)));
+  // leave the running machine through the lab's own menu (a page load would stop it by itself), keeping a hold of its engine to see that it stopped
+  await page.evaluate(() => { const w = window as unknown as { __crane: unknown; __left: unknown }; w.__left = w.__crane; });
+  await page.locator('[data-item="graphics"]').evaluate((el) => (el as HTMLElement).click());
+  await expect(page.getByTestId("crane-lab")).toHaveCount(0);
   const lab = page.getByTestId("gfxm-lab"), state = () => page.evaluate(() => { const s = (window as unknown as { __yachtlabSpace?: { state: { frames: number; calls: number; loadMs: number; step: number } } }).__yachtlabSpace?.state; return s ? { ...s } : null; });
   await tap(lab.getByRole("button", { name: "입체 공간" }));
   await expect(lab.getByTestId("space-stage").locator(".nextgfx-canvas")).toBeVisible({ timeout: 60000 });
-  // one live 3D stage at a time: with the machine still drawing, this one stood still for 10 s and more on a software renderer
-  const machine = () => page.evaluate(() => { const c = (window as unknown as { __crane: { paused: boolean; state: { frames: number } } }).__crane; return { paused: c.paused, frames: c.state.frames }; });
-  await expect.poll(async () => (await machine()).paused).toBe(true);
-  const held = (await machine()).frames;
+  // one live 3D stage at a time: the machine is gone with its screen and draws nothing behind this one
+  const machine = () => page.evaluate(() => (window as unknown as { __left: { state: { frames: number } } }).__left.state.frames);
+  const held = await machine();
   await tap(lab.locator('[data-tier="low"]')); // software rendering: the cheapest step is enough to prove the path
   await expect.poll(async () => { const s = await state(); return s?.step === 4 ? s.calls : 0; }, { timeout: 60000 }).toBeGreaterThan(5); // the low step's own frames
   await tap(lab.locator('[data-level="1"]'));
@@ -213,9 +241,8 @@ test("입체 공간: 실제 주사위 아래에 그려지고 품질·단계·현
   await tap(lab.locator('[data-testid="space-lab"] [data-look="current"]'));
   await tap(lab.locator('[data-testid="space-lab"] [data-look="next"]'));
   await expect(lab.getByTestId("space-stage").locator(".nextgfx-canvas")).toBeVisible({ timeout: 60000 });
-  expect((await machine()).frames).toBe(held);
+  expect(await machine()).toBe(held);
   await tap(lab.getByRole("button", { name: "주사위", exact: true }));
-  await expect.poll(async () => (await machine()).paused).toBe(false); // the machine carries on once the space is closed
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

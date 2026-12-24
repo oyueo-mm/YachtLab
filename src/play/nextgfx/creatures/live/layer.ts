@@ -1,7 +1,7 @@
 import { FULLSCREEN_VS, Prog, freeTarget, makeTarget, type GL, type Target } from "../../gl";
 import type { Rt } from "../../core";
 import type { LiveCreatures } from "../layer";
-import { BODIES } from "./bodies";
+import { BODIES, WINGS } from "./bodies";
 import { CASTS, LOOKS, type Cast } from "./cast";
 import { STRIDE } from "./mesh";
 import { BLUR_FS, FS, LAY_FS, LIGHT, TILT, VS } from "./shader";
@@ -86,7 +86,7 @@ export class LiveLayer implements LiveCreatures {
   private put(i: number, b: Body, shadow: boolean) {
     const d = this.data, o = i * INST;
     // the higher a body is, the wider and fainter its shadow
-    const s = shadow ? Math.max(0.25, 1 - b.z * 1.5 - b.depth * 0.25) : b.depth;
+    const s = shadow ? Math.max(0.25, 1 - b.z * (b.k.gait === "bird" ? 0.6 : 1.5) - b.depth * 0.25) : b.depth;
     d[o] = b.x; d[o + 1] = b.y; d[o + 2] = b.h; d[o + 3] = b.size;
     d[o + 4] = b.phase; d[o + 5] = b.amp; d[o + 6] = b.bend; d[o + 7] = b.bank;
     d[o + 8] = b.z; d[o + 9] = s; d[o + 10] = b.seed; d[o + 11] = b.fade;
@@ -96,6 +96,8 @@ export class LiveLayer implements LiveCreatures {
     const gl = this.gl, L = LOOKS[id], m = this.mesh(L.mesh), P = this.body;
     P.i("uMot", L.mot).i("uSkin", L.skin).i("uPat", L.pat ?? 0);
     L.c.forEach((c, k) => P.v3("uC" + k, c[0], c[1], c[2]));
+    const w = WINGS[L.mesh];
+    if (w) P.f("uArm", w.arm).f("uFold", 1.5 - w.sweep);
     gl.bindVertexArray(m.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.ibuf);
     gl.bufferData(gl.ARRAY_BUFFER, this.data.subarray(0, n * INST), gl.DYNAMIC_DRAW);

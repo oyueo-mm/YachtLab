@@ -13,6 +13,27 @@ export function classicDraw(search = typeof location === "undefined" ? "" : loca
   try { if (new URLSearchParams(search).get("draw") === "classic") return true; } catch { /* no query */ }
   try { return storage?.getItem(CLASSIC_KEY) === "1"; } catch { return false; }
 }
+
+/**
+ * CRANE-NEXT-LOOK (D-1198): the machine, the capsule's opening and a won board's own scene in the new artwork (src/lab/graphics). To go back to the look
+ * before it for everyone, set this to false; one device goes back with `?draw=current` or the key below. Play, odds, price and results are the same in both.
+ */
+export const NEXT_LOOK = true;
+export const LOOK_KEY = "yachtlab.draw.look";
+/** How long the draw screen waits for the new look's files (2 MB) before the machine opens in the look before it. */
+export const LOOK_WAIT_MS = 6000;
+export function nextLook(search = typeof location === "undefined" ? "" : location.search, storage: Pick<Storage, "getItem"> | null = safeLocal(), on: boolean = NEXT_LOOK): boolean {
+  if (!on) return false;
+  try { if (new URLSearchParams(search).get("draw") === "current") return false; } catch { /* no query */ }
+  try { return storage?.getItem(LOOK_KEY) !== "current"; } catch { return true; }
+}
+/** The look, or null when it cannot be had (a failed or slow download): the machine then opens in the look before it. A late download still serves the next visit. */
+export function lookOrNull<T>(load: () => Promise<T>, ms = LOOK_WAIT_MS): Promise<T | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms); const done = (v: T | null) => { clearTimeout(timer); resolve(v); };
+    try { load().then(done, (e) => { console.warn("[crane-shop] new look not loaded", e); done(null); }); } catch { done(null); }
+  });
+}
 function safeLocal(): Storage | null { try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; } }
 
 /** One receipt as the machine shows it, or null when the machine cannot (an item that is not a die or a board: the earlier reveal handles those). */

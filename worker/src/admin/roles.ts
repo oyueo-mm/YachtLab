@@ -118,8 +118,8 @@ export function adminSettings(env: { ADMIN_ACCOUNTS?: string; ADMIN_WRITES?: str
     reauth: env.ADMIN_REAUTH === "off" && loopback ? "off" : "google",
     rewardPolicy: /^[A-Za-z0-9._-]{1,40}$/.test(policy) ? policy : null,
     passkey: { ...passkeyConfig(env.APP_URL), enrollCode: (env.ADMIN_PASSKEY_ENROLL ?? "").trim().length >= 24 ? (env.ADMIN_PASSKEY_ENROLL ?? "").trim() : null },
-    idleMs: 30 * 60_000,
-    absoluteMs: 4 * 3600_000,
+    idleMs: 2 * 3600_000,
+    absoluteMs: 12 * 3600_000,
     freshMs: 10 * 60_000,
   };
 }

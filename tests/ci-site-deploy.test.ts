@@ -53,6 +53,24 @@ describe("사이트 Worker 배포 보호", () => {
     expect(at).toBeGreaterThan(0);
     const step = deploy.slice(at - 120, at + 200);
     expect(step).toContain("github.event_name != 'pull_request'");
-    expect(step).toContain("path: dist-pages/stills");
+    expect(step).toContain("path: ${{ runner.temp }}/site/stills");
+  });
+  it("옛 해시 파일은 마지막 검증 빌드에서 꺼내고, 그 단계가 실패해도 배포는 계속된다", () => {
+    const wf = readFileSync(".github/workflows/deploy-site.yml", "utf8");
+    const prepare = wf.slice(wf.indexOf("  prepare:"), wf.indexOf("\n  release:"));
+    const at = prepare.indexOf("- name: Last verified release");
+    const step = prepare.slice(at, prepare.indexOf("- name: Retain previous deployments' assets"));
+    expect(at).toBeGreaterThan(0);
+    expect(step).toContain("continue-on-error: true");
+    // only this repository's main can provide it (a pull request cannot plant one), and its hash is checked before unpacking
+    expect(step).toContain('.expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id');
+    expect(step.indexOf("sha256sum")).toBeGreaterThan(0);
+    expect(step.indexOf("sha256sum")).toBeLessThan(step.indexOf("tar -C"));
+    // the folder is announced last, so a half-finished download is never used
+    expect(step.indexOf("GITHUB_OUTPUT")).toBeGreaterThan(step.indexOf("tar -C"));
+    expect(prepare).toContain('${EARLIER:+--from "$EARLIER"}');
+    // still no Cloudflare credential and no write permission in this job
+    expect(prepare).not.toContain("secrets.");
+    expect(prepare).not.toMatch(/: write\b/);
   });
 });

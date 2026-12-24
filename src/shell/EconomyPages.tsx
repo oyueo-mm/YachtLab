@@ -6,8 +6,7 @@ import ShopRail from "./ShopRail";
 import DrawPanel from "./DrawPanel";
 import { DrawOddsCard } from "./draw/DrawOddsViews";
 import { COLLECTIONS, collectionProgress, collectionsOf, synergyOf } from "../economy/live/collections";
-import { designOn } from "../design/variant";
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Award, Backpack, Check, CircleHelp, Coins, Compass, Dices, Gem, Grid2x2, MessageCircle, MessageSquareText, Signature, Smile, UserRound, RotateCcw, Star, Search, SlidersHorizontal, Sparkles, Store, Trash2, X } from "lucide-react";
 import { Coach, useCoach, type CoachStep } from "../ui/Coach";
 import { INVENTORY_STEPS } from "../ui/feature-guides";
@@ -32,6 +31,8 @@ import { BrandMark } from "../ui/BrandLoading";
 import { Tooltip } from "../ui/Tooltip";
 import { motionLevel, useSettings } from "../settings";
 import { useNickname } from "../identity/display-name";
+import { nextDieOf } from "../dice3d/next/rollout";
+import { bubbleOf } from "../play/next-looks";
 import { DiceFace, ItemStage, ItemThumb, LevelTabs, categoryLabel, tierLabel } from "./ItemViews";
 import { PromoCarousel } from "./shop/PromoCarousel";
 import { EDITOR_PICKS, EMPTY_QUERY, PRICE_BANDS, SORTS, filterItems, isFiltered, matchesText, newRail, promoSlides, sortItems, themeProgress, type OwnFilter, type PriceFilter, type ShopQuery } from "./shop/curation";
@@ -58,8 +59,6 @@ import { live } from "../i18n/live";
 type Go = (r: Route) => void;
 
 /** DESIGN-REVIEW-1: shop of candidate C, only on a comparison page of the admin lab. */
-const ShopC = designOn("c-shop") ? lazy(() => import("../design/c/ShopC")) : null;
-const LockerC = designOn("c-inventory") ? lazy(() => import("../design/c/LockerC")) : null;
 
 export function useEconomy(server: string | null) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
@@ -69,6 +68,10 @@ export function useEconomy(server: string | null) {
   // starts; a reply is shown only if no later-started request has already been shown (1-D review M-1).
   const seq = useRef(0);
   const shown = useRef(0);
+  // The snapshot shown last, readable before React has re-rendered with it: a tap that lands between a reply
+  // and that render must build on the reply, not on the snapshot its handler was drawn with.
+  const newest = useRef<Snapshot | null>(null);
+  const latestSnap = useCallback(() => newest.current, []);
   const begin = useCallback(() => ++seq.current, []);
   // GUEST-I: whether this server keeps a guest wallet for a signed-out browser (features.guestWallet)
   const [guestOn, setGuestOn] = useState(() => walletReady(server) && !signedIn());
@@ -86,9 +89,12 @@ export function useEconomy(server: string | null) {
   const commit = useCallback((n: number, s: Snapshot) => {
     if (n < shown.current) return false;
     shown.current = n;
+    newest.current = s;
     setSnap(s);
     return true;
   }, []);
+  /** A snapshot another panel already got from the server (draws): the newest one from now on. */
+  const replace = useCallback((s: Snapshot) => void commit(begin(), s), [begin, commit]);
   const load = useCallback(async (clearError = true) => {
     if (!server || !walletReady(server)) return;
     const n = begin();
@@ -117,7 +123,7 @@ export function useEconomy(server: string | null) {
       setBusy(false);
     }
   };
-  return { snap, error, busy, act, load, setSnap, begin, commit };
+  return { snap, error, busy, act, load, latestSnap, replace, begin, commit };
 }
 
 export function Gate({ server, go, children }: { server: string | null; go: Go; children: React.ReactNode }) {
@@ -459,8 +465,6 @@ export function ItemsPage({ server, go, route }: { server: string | null; go: Go
     go(to);
   };
   const clearIntent = () => setIntent(null);
-  if (ShopC && route === "shop") return economyState.snap ? <Suspense fallback={null}><ShopC snapshot={economyState.snap} navigate={go} /></Suspense> : null;
-  if (LockerC && route === "inventory") return economyState.snap ? <Suspense fallback={null}><LockerC snapshot={economyState.snap} navigate={go} /></Suspense> : null;
   return <section className={"econ-page items-hub hub-" + route} data-preview-motion={motion === "full" ? "full" : "static"} aria-labelledby="items-title">
     <div className="items-head">
       <h1 id="items-title">{HUB_TITLE[route]}</h1>
@@ -476,7 +480,7 @@ export function ItemsPage({ server, go, route }: { server: string | null; go: Go
     <Coach label={tr("인벤토리")} steps={INVENTORY_STEPS} open={route === "inventory" && inventoryTour.open} onClose={inventoryTour.close} />
     <ShopPage server={server} go={go} economyState={economyState} active={route === "shop"} intent={intent?.route === "shop" ? intent.value : null} clearIntent={clearIntent} onIntent={onIntent} />
     {route === "draw" && (server && signedIn()
-      ? <DrawPanel server={server} onWallet={economyState.setSnap} />
+      ? <DrawPanel server={server} onWallet={economyState.replace} />
       : <GuestDraw server={server} go={go} />)}
     <InventoryPage server={server} go={go} economyState={economyState} active={route === "inventory"} intent={intent?.route === "inventory" ? intent.value : null} clearIntent={clearIntent} onIntent={onIntent} />
   </section>;
@@ -986,7 +990,7 @@ type InvView = "all" | "equipped" | "unequipped" | "upgradable" | "favorite";
 const SLOT_LABEL: Record<(typeof SINGLE_SLOTS)[number], string> = live(() => ({ dice: tr("주사위"), board: tr("보드판"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임 효과"), fx: tr("특수 연출"), title: tr("칭호") }));
 
 function InventoryPage({ server, go, economyState, active, intent, clearIntent, onIntent }: EconomyProps) {
-  const { snap, error, busy, act, load, begin, commit } = economyState;
+  const { snap, error, busy, act, load, latestSnap, begin, commit } = economyState;
   const [changes, setChanges] = useState<Loadout | null>(null);
   const draft = changes ?? snap?.loadout ?? null;
   const [saved, setSaved] = useState("");
@@ -1021,7 +1025,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   const saver = saverRef.current;
   /** Apply one change to the newest draft and queue it for saving. */
   const change = (fn: (d: Loadout) => Loadout) => {
-    const d = latest.current ?? snap?.loadout;
+    const d = latest.current ?? latestSnap()?.loadout;
     if (!d || !snap) return;
     const next = fn(d);
     if (next === d) return;
@@ -1192,6 +1196,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
   const synergy = draft ? synergyOf(draft.dice, draft.board) : null;
   const diceItem = draft ? itemById(draft.dice) : null;
   const boardItem = draft ? itemById(draft.board) : null;
+  const bubble = bubbleOf(draft ? lookAt(itemById(draft.bubble), shownLevel(itemById(draft.bubble)!)).css ?? "" : "");
   return (
     <section className="inventory-page" role="tabpanel" aria-label={tr("인벤토리")}>
       <Gate server={server} go={go}>
@@ -1209,13 +1214,13 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     const look = diceItem ? lookAt(diceItem, shownLevel(diceItem)).dice : null;
                     return (
                       <div className={"loadout-board board-sample" + theme.className} style={theme.style} data-synergy={synergy?.kind}>
-                        {[5, 3, 6].map((v) => look ? <DiceFace key={v} item={diceItem!} level={shownLevel(diceItem!)} size={44} value={v} /> : <DieIcon key={v} value={v} />)}
+                        {[5, 3, 6].map((v) => look ? (nextDieOf(look) ? <ItemThumb key={v} item={diceItem!} level={shownLevel(diceItem!)} size={54} /> : <DiceFace key={v} item={diceItem!} level={shownLevel(diceItem!)} size={44} value={v} />) : <DieIcon key={v} value={v} />)}
                       </div>
                     );
                   })()}
                   <div className="loadout-card">
                     <PlayerTag name={name} look={publicLook(draft, owned)} me />
-                    <span className={"feed-msg chat sample " + (lookAt(itemById(draft.bubble), shownLevel(itemById(draft.bubble)!)).css ?? "")}><b className="feed-from">{name}</b> {tr("좋은 경기 해요!")}</span>
+                    <span className={"feed-msg chat sample " + bubble.className} style={bubble.style}><b className="feed-from">{name}</b> {tr("좋은 경기 해요!")}</span>
                     <span className="loadout-emotes">{draft.emotes.map((id) => <span key={id} className="loadout-emote"><EmoteFace id={id} text={itemById(id)?.look.text ?? ""} /></span>)}</span>
                   </div>
                   <button type="button" className="secondary loadout-roll" onClick={() => setCombo(true)}><Dices size={15} aria-hidden="true" /> {tr("이 조합으로 굴려 보기")}</button>
@@ -1318,8 +1323,8 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
             </div>
             <div className="inv-panels">
               <section className="inv-presets" aria-labelledby="inv-presets-title">
-                <h2 id="inv-presets-title">{tr("장착 프리셋")} <small>{tr("이 기기에만 저장 · 계정 동기화 없음")}</small></h2>
-                {presets.length === 0 ? <p className="econ-note">{tr("지금 장착 조합을 이름을 붙여 저장해 두고 한 번에 불러올 수 있어요.")}</p> : (
+                <h2 id="inv-presets-title">{tr("장착 프리셋")} <small>{tr("이 기기에 저장돼요")}</small></h2>
+                {presets.length > 0 && (
                   <ul className="preset-list">
                     {presets.map((p) => {
                       const pd = itemById(p.loadout.dice), pb = itemById(p.loadout.board);

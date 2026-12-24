@@ -165,9 +165,9 @@ export function LobbyPanel(p: {
             {settings.team && <small> {tr("입장 순서대로 A·B·A·B팀 · 전적은 팀 기준, 보상은 개인 점수 기준")}</small>}
           </label>
         )}
-        <p className="lobby-note">
-          {settings.mode === "simultaneous" ? tr("모두가 각자의 주사위로 같은 라운드를 동시에 해요. 시간 안에 기록하지 않으면 자동 기록되고, 3번 연속이면 기권 처리돼요.") : tr("한 사람씩 차례대로 해요.")}
-        </p>
+        {settings.mode === "simultaneous" && <p className="lobby-note">
+          {tr("모두가 각자의 주사위로 같은 라운드를 동시에 해요. 시간 안에 기록하지 않으면 자동 기록되고, 3번 연속이면 기권 처리돼요.")}
+        </p>}
       </fieldset>
       {watchMode && (
         <div className="lobby-intent" role="group" aria-label={tr("이번 경기 참가 방식")}>
@@ -179,7 +179,8 @@ export function LobbyPanel(p: {
           <button type="button" className={mine === "watch" ? "primary" : "secondary"} aria-pressed={mine === "watch"} disabled={p.disabled} onClick={() => p.onIntent!(mine === "watch" ? "idle" : "watch")} data-intent-watch>
             {mine === "watch" ? tr("관전 취소") : tr("이번 경기 관전")}
           </button>
-          <p className="lobby-note">{readyFree ? tr("관전을 고르면 참가 인원에서 빠지고, 점수·보상·전적이 기록되지 않아요. 참가자가 최소") : tr("관전을 고르면 참가 인원·준비 조건에서 빠지고, 점수·보상·전적이 기록되지 않아요. 참가자가 최소")} {lobby?.minPlayers ?? 2}{tr("명이어야 시작해요.")}</p>
+          {/* what watching costs is said once it is chosen */}
+          {mine === "watch" && <p className="lobby-note">{readyFree ? tr("관전을 고르면 참가 인원에서 빠지고, 점수·보상·전적이 기록되지 않아요. 참가자가 최소") : tr("관전을 고르면 참가 인원·준비 조건에서 빠지고, 점수·보상·전적이 기록되지 않아요. 참가자가 최소")} {lobby?.minPlayers ?? 2}{tr("명이어야 시작해요.")}</p>}
         </div>
       )}
       {isHost ? (
@@ -451,7 +452,7 @@ export function MultiTable(p: {
               <p>{finished ? tr("경기가 끝났어요") : tr("이번 라운드 {recorded}/{activeCount}명 기록 완료", { recorded, activeCount })}</p>
             </div>
           ) : (
-          <DiceArea state={game} card={players[turnIndex]?.card} colors={diceLookOf(stage.look, stage.showFx)} material={diceMaterialOf(stage.look)} interactive={p.can && p.rolls > 0 && p.rolls < 3} animate rollEvent={p.rollEvent} throwAt={p.throwAt} onToggle={p.onToggle} holdOrder={p.rolls > 0 ? p.keep : []} />
+          <DiceArea state={game} card={players[turnIndex]?.card} colors={diceLookOf(stage.look, stage.showFx)} upcoming={simultaneous ? undefined : [...players.slice(turnIndex + 1), ...players.slice(0, turnIndex)].map((x) => diceLookOf(p.looks[x.playerId], stage.showFx))} material={diceMaterialOf(stage.look)} interactive={p.can && p.rolls > 0 && p.rolls < 3} animate rollEvent={p.rollEvent} throwAt={p.throwAt} onToggle={p.onToggle} holdOrder={p.rolls > 0 ? p.keep : []} />
           )}
           {p.spectator ? (
             <div className="roll-area">

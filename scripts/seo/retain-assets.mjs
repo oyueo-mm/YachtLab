@@ -11,7 +11,11 @@
  * sw.js lists and index.html) into the new build, for 14 days and at least the last 3 generations, and
  * writes the updated asset-history.json. Network failures only warn: the deploy never depends on them.
  *
- *   node scripts/seo/retain-assets.mjs dist-pages [--site https://oyueo-mm.github.io/YachtLab/]
+ * `--from <dir>` is an unpacked earlier build (the deploy passes the last verified release artifact). Files found there are
+ * read from disk; only the rest come from the live site. Without it every deploy re-downloaded about 1,500 files from the
+ * live site (48,960 requests on 2026-12-22). Names are content-hashed, so equal names mean equal bytes.
+ *
+ *   node scripts/seo/retain-assets.mjs dist-pages [--site https://oyueo-mm.github.io/YachtLab/] [--from previous-site]
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,6 +24,8 @@ import { LEGACY_SITE, fetchWithRetry } from "./seo-lib.mjs";
 const KEEP_DAYS = 14;
 const KEEP_MIN = 3;
 const KEEP_MAX = 30;
+/** The history is read from the live site: only a plain file name directly under assets/ may be read or written. */
+const ASSET_FILE = /^assets\/[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 
 export function assetsOf({ swJs = "", indexHtml = "" }) {
   const files = new Set();
@@ -38,7 +44,7 @@ export function pruneHistory(history, now = Date.now()) {
   return unique.filter((g, i) => i < KEEP_MIN || now - Date.parse(g.at) <= KEEP_DAYS * 86400000).slice(0, KEEP_MAX);
 }
 
-export async function retain(dist, { site = LEGACY_SITE, now = new Date(), fetchImpl = fetch, log = console.log } = {}) {
+export async function retain(dist, { site = LEGACY_SITE, from = null, now = new Date(), fetchImpl = fetch, log = console.log } = {}) {
   const get = async (path) => {
     const { res, body } = await fetchWithRetry(`${site}${path}?retain=${now.getTime().toString(36)}`, {}, { attempts: 3, fetchImpl });
     return res && res.status === 200 ? body : null;
@@ -63,11 +69,24 @@ export async function retain(dist, { site = LEGACY_SITE, now = new Date(), fetch
   const generations = [{ build: ownBuild, at: now.toISOString(), files: own }, ...kept];
   const present = new Set(readdirSync(join(dist, "assets")).map((f) => "assets/" + f));
   let copied = 0;
+  let local = 0;
   const missing = [];
   for (const file of new Set(kept.flatMap((g) => g.files))) {
     if (present.has(file)) continue;
+    if (typeof file !== "string" || !ASSET_FILE.test(file)) {
+      missing.push(String(file).replace(/[^\w./-]/g, "?").slice(0, 80));
+      continue;
+    }
     // Bytes, not text: assets can be binary (.wasm).
     let bytes = null;
+    if (from) {
+      try {
+        bytes = readFileSync(join(from, file));
+        local++;
+      } catch {
+        // not in the earlier build: read it from the live site below
+      }
+    }
     for (let attempt = 0; attempt < 3 && !bytes; attempt++) {
       try {
         const res = await fetchImpl(`${site}${file}`, { signal: AbortSignal.timeout(30000) });
@@ -90,19 +109,20 @@ export async function retain(dist, { site = LEGACY_SITE, now = new Date(), fetch
   // Keep generations' lists to the files that really exist in this build.
   for (const g of kept) g.files = g.files.filter((f) => present.has(f));
   writeFileSync(join(dist, "asset-history.json"), JSON.stringify({ generations }, null, 2) + "\n");
-  log(`asset retention: ${kept.length} previous generation(s), ${copied} file(s) copied, ${missing.length} unavailable${missing.length ? ": " + missing.join(", ") : ""}`);
-  return { kept: kept.length, copied, missing };
+  log(`asset retention: ${kept.length} previous generation(s), ${copied} file(s) copied (${local} from the earlier build, ${copied - local} from the live site), ${missing.length} unavailable${missing.length ? ": " + missing.join(", ") : ""}`);
+  return { kept: kept.length, copied, local, missing };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dist = process.argv[2] ?? "dist-pages";
   const i = process.argv.indexOf("--site");
+  const f = process.argv.indexOf("--from");
   if (!existsSync(join(dist, "version.json"))) {
     console.error(`${dist} is not a built site`);
     process.exit(1);
   }
   try {
-    await retain(dist, { site: i > 0 ? process.argv[i + 1] : LEGACY_SITE });
+    await retain(dist, { site: i > 0 ? process.argv[i + 1] : LEGACY_SITE, from: f > 0 ? process.argv[f + 1] : null });
   } catch (error) {
     // Never block a deploy on the previous deployment's state.
     console.log(`warning: asset retention skipped: ${error.message}`);

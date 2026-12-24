@@ -1,0 +1,29 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "FLAKY-E2E-1",
+  "goal": "가끔 실패하는 브라우저 시험(economy.spec 인벤토리 자동 저장, chat.spec 3인 방)의 원인을 고친다",
+  "cycle": "NEXT-1",
+  "track": "CI",
+  "status": "review",
+  "thread": "가끔 실패하는 자동 시험 고치기",
+  "branch": "claude/project-thread-1yhq3n",
+  "prs": [874],
+  "head": null,
+  "last_success_step": "원인 재현·수정·로컬 반복 실행",
+  "tests": [
+    { "name": "economy.spec '자동 저장' repeat 30, desktop+mobile (247 제외 통과)", "result": "pass" },
+    { "name": "chat.spec 3인 방 repeat 40 desktop", "result": "pass" },
+    { "name": "economy.spec:247 desktop 로컬 (main에서도 동일 실패, 범위 밖)", "result": "fail" }
+  ],
+  "depends_on": [],
+  "remaining": ["독립 검증", "병합·배포"],
+  "decisions": [
+    { "what": "인벤토리 실패는 제품 결함으로 판정하고 useEconomy에 최신 스냅숏 ref를 둠", "why": "저장 응답 뒤 화면이 다시 그려지기 전의 클릭이 이전 장착 위에 변경을 쌓아 앞 변경을 되살리는 것을 재현" },
+    { "what": "3인 방 실패는 시험 순서 결함으로 판정하고 전원 착석 뒤에 보냄", "why": "채팅은 실시간 중계만 하고 다시 보내지 않는 것이 설계이며, 셋째 손님 입장을 늦추면 같은 실패가 재현" }
+  ],
+  "approvals": [],
+  "next_steps": ["독립 검증 요청 후 병합 스레드에 전달"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "model_assignment": { "tier": "sonnet-medium", "model": "claude-sonnet-5-6", "effort": "medium", "rationale": "일반 버그 수정", "verified": "unverifiable" },
+  "updated_at": "2026-12-24T05:03:51Z"
+}

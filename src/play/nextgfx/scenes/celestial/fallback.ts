@@ -1,3 +1,4 @@
+import { forceOf } from "../courts/force";
 import { onFx, type FxEvent } from "../../../../fx-bus";
 import { rectCache } from "../../../rect-cache";
 import { affinity } from "./affinity";
@@ -207,6 +208,32 @@ function paintHell(f: Frame, v: number): Seg[] {
   return segs;
 }
 
+/** D-1695: the big hands over the game's floor, the Canvas2D cousins of courts/moments.ts: beams of the gate in heaven, fire along the ring in hell. */
+function drawHand(g: CanvasRenderingContext2D, heaven: boolean, kind: string, age: number, w: number, h: number) {
+  const wide = w / h > 2.1, cx = w / 2, cy = h * (heaven ? (wide ? 0.45 : -0.05) : wide ? 0.38 : 0.06), on = clamp(age / 0.25, 0, 1) * clamp((2.8 - age) / 0.9, 0, 1) * forceOf(heaven ? "heaven" : "hell", kind);
+  g.save();
+  if (heaven) {
+    const R = Math.hypot(w, h) * 0.62, light = g.createRadialGradient(cx, cy, 0, cx, cy, R); light.addColorStop(0, "rgba(255,246,214,.95)"); light.addColorStop(0.5, "rgba(255,222,140,.5)"); light.addColorStop(1, "rgba(255,210,110,0)");
+    const beam = (a: number, half: number, k: number) => { if (k <= 0) return; g.globalAlpha = on * k; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a - half, a + half); g.closePath(); g.fill(); };
+    g.fillStyle = "rgb(40,30,70)"; g.globalAlpha = on * 0.32; g.fillRect(0, 0, w, h); g.fillStyle = light;
+    if (kind === "small") for (let i = 0; i < 4; i++) beam(Math.PI / 2 + 0.72 - 0.48 * i, 0.09, clamp((age - 0.2 * i) / 0.16, 0, 1));
+    else if (kind === "straight") for (let i = 0; i < 16; i++) beam(-Math.PI / 2 + (i * TAU) / 16, 0.075, clamp((age / 1.15) * 16 - i, 0, 1));
+    else if (kind === "bonus") beam(0, Math.PI, clamp(age / 0.9, 0, 1) * 0.8);
+    else if (kind === "full") { beam(Math.PI, Math.PI / 2, clamp(age / 0.25, 0, 1) * 0.8); beam(0, Math.PI / 2, clamp((age - 0.65) / 0.25, 0, 1) * 0.8); }
+    else { const n = kind === "yacht" ? 5 : 12; for (let i = 0; i < n; i++) beam(Math.PI / 2 + (i * TAU) / n + (age - 0.5) * 0.1, n === 5 ? 0.17 : 0.085, clamp(age / 0.6, 0, 1)); }
+  } else {
+    const R = h * (wide ? 0.34 : 0.3), arc = (r: number, part: number, k: number) => {
+      if (part <= 0 || k <= 0) return;
+      for (const [lw, c, a] of [[0.17, "255,60,14", 0.32], [0.09, "255,120,24", 0.55], [0.035, "255,226,130", 0.95]] as const) { g.globalAlpha = on * k * a; g.strokeStyle = `rgb(${c})`; g.lineWidth = lw * h * (0.92 + 0.08 * Math.sin(age * 23 + r)); g.beginPath(); g.ellipse(cx, cy, r, r * 0.95, 0, -Math.PI / 2, -Math.PI / 2 - TAU * Math.min(1, part), true); g.stroke(); }
+    };
+    if (kind !== "small" && kind !== "straight") { const l = g.createRadialGradient(cx, cy, 0, cx, cy, h * 1.3); l.addColorStop(0, "rgba(255,70,20,.55)"); l.addColorStop(1, "rgba(255,40,10,0)"); g.globalAlpha = on * (kind === "full" ? 0.5 : 1) * clamp(age, 0, 1); g.fillStyle = l; g.fillRect(0, 0, w, h); }
+    arc(R, kind === "small" ? Math.min(0.67, age / 0.9) : kind === "straight" ? age : 1, 1);
+    if (kind === "full" || kind === "win") arc(R * 1.62, 1, clamp((age - 0.45) / 0.35, 0, 1));
+    if (kind === "yacht" || kind === "win") arc(R * 1.2, 1, 0.6);
+  }
+  g.restore();
+}
+
 /* ── the live part: a baked still, a few moving parts and one reaction per landing ────────────────────────────────────── */
 type Spark = { x: number; y: number; vx: number; vy: number; born: number; life: number; kind: number };
 export class CelestialCanvas {
@@ -301,9 +328,9 @@ export class CelestialCanvas {
     if (this.level >= 2) {
       if (heaven) {
         const P = HEAVEN.sky[this.variant];
-        // doves and feathers
+        // doves and feathers (over the game's floor, a gate seen from above, only the feathers)
         g.fillStyle = "#fff";
-        for (let i = 0; i < 7; i++) {
+        for (let i = 0; i < (this.overlay ? 0 : 7); i++) {
           const a = t * (0.22 + 0.05 * i) + i * 1.9, cx = X(f, (-0.3 + (i < 4 ? 0 : 0.5))) + Math.cos(a) * (0.26 + 0.03 * i) * h, cy = Y(f, HORIZON + 0.13 + 0.06 * (i % 3)) - Math.sin(a * 1.3) * 0.09 * h;
           const s = h * 0.021, fl = Math.sin(t * 9.5 + i * 5.7), dir = Math.sin(a) > 0 ? -1 : 1;
           g.save(); g.translate(cx, cy); g.scale(dir, 1);
@@ -318,7 +345,8 @@ export class CelestialCanvas {
         }
         g.globalAlpha = 0.07 + 0.04 * Math.sin(t * 0.9); g.fillStyle = P.gold;
         const sx = X(f, HEAVEN.sun[this.variant][0]), sy = Y(f, HEAVEN.sun[this.variant][1]);
-        g.beginPath(); g.arc(sx, sy, h * 0.5, 0, TAU); g.fill(); g.globalAlpha = 1;
+        if (!this.overlay) { g.beginPath(); g.arc(sx, sy, h * 0.5, 0, TAU); g.fill(); }
+        g.globalAlpha = 1;
       } else {
         const P = HELL.sky[this.variant];
         // breathing glow along the cracks
@@ -334,7 +362,7 @@ export class CelestialCanvas {
         g.globalAlpha = 1;
         // winged shapes
         g.fillStyle = "#06030a";
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < (this.overlay ? 0 : 4); i++) {
           const a = t * (0.16 + 0.03 * i) + i * 1.7, cx = X(f, -0.2 + 0.38 * (i % 2)) + Math.cos(a) * (0.3 + 0.05 * i) * f.hw * h * 0.5, cy = Y(f, HORIZON + 0.2 + 0.08 * i) - Math.sin(a * 1.4) * 0.06 * h;
           const s = h * (0.085 - 0.01 * i), fl = Math.sin(t * (3.2 + 0.4 * i) + i), dir = -Math.sin(a) < 0 ? -1 : 1;
           g.save(); g.translate(cx, cy); g.scale(dir, 1);
@@ -352,12 +380,20 @@ export class CelestialCanvas {
       const col = holy ? "255,214,120" : "255,90,40";
       g.lineWidth = Math.max(1.5, h * 0.004);
       this.rings = this.rings.filter((r) => now - r.born < 1500);
-      for (const r of this.rings) { const k = (now - r.born) / 1500; g.strokeStyle = `rgba(${col},${(1 - k) * 0.85})`; g.beginPath(); g.arc(r.x, r.y, (0.04 + k * 0.28 * r.s) * h, 0, TAU); g.stroke(); }
+      for (const r of this.rings) {
+        const k = (now - r.born) / 1500;
+        if (this.overlay) {   // D-1695: over the game's floor light stays where the die came down; nothing runs over the stone
+          const R = 0.24 * h, lg = g.createRadialGradient(r.x, r.y, 0, r.x, r.y, R); lg.addColorStop(0, `rgba(${col},${(1 - k) * (1 - k) * 0.6 * r.s})`); lg.addColorStop(1, `rgba(${col},0)`);
+          g.fillStyle = lg; g.fillRect(r.x - R, r.y - R, R * 2, R * 2); continue;
+        }
+        g.strokeStyle = `rgba(${col},${(1 - k) * 0.85})`; g.beginPath(); g.arc(r.x, r.y, (0.04 + k * 0.28 * r.s) * h, 0, TAU); g.stroke();
+      }
       this.sparks = this.sparks.filter((s) => now - s.born < s.life);
       for (const s of this.sparks) { const k = (now - s.born) / s.life, d = (now - s.born) / 1000; g.globalAlpha = 1 - k; g.fillStyle = heaven ? (s.kind ? "#fffbe8" : "#ffd878") : (s.kind ? "#ff7a2e" : "#ffd27a"); g.fillRect(s.x + s.vx * d, s.y + s.vy * d + (heaven ? 30 * d * d : -30 * d), 2.4, 2.4); }
       g.globalAlpha = 1;
       const bk = (now - this.big.born) / 2800;
-      if (bk >= 0 && bk < 1) { g.globalAlpha = (1 - bk) * 0.4; g.fillStyle = heaven ? "#fff2c0" : "#ff3a1c"; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
+      if (bk >= 0 && bk < 1 && this.overlay) drawHand(g, heaven, this.big.kind, bk * 2.8, w, h);
+      else if (bk >= 0 && bk < 1) { g.globalAlpha = (1 - bk) * 0.4; g.fillStyle = heaven ? "#fff2c0" : "#ff3a1c"; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
     }
     if (this.level >= 3 && (this.rings.length || this.sparks.length || now - this.big.born < 2800)) this.dirty = true;
   }
@@ -369,4 +405,4 @@ export class CelestialCanvas {
   }
 }
 export const mountCelestialFallback = (tray: HTMLElement, id: string, level: number, variant: number, overlay = false) =>
-  id === "board.heaven" || id === "board.hell" || id === "board.heaven.v1" || id === "board.hell.v1" ? new CelestialCanvas(tray, id, level, variant, overlay) : null;
+  /^board\.(heaven|hell)(\.v[12])?$/.test(id) ? new CelestialCanvas(tray, id, level, variant, overlay) : null;

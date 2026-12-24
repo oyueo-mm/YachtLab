@@ -5,7 +5,7 @@ test("강화 단계 미리보기: 종류·상품·단계를 바꿔 보고 서버
   const calls: string[] = [];
   await page.route(/workers\.dev|\/api\//, (route) => { calls.push(route.request().url()); return route.abort(); });
   await page.addInitScript(() => localStorage.setItem("yachtlab.visited.v1", "1"));
-  await page.goto("?lab=1#cosmetics-lab");
+  await page.goto("?lab=1&labitem=upgrade#cosmetics-lab");
   const lab = page.getByTestId("upgrade-preview");
   await expect(lab).toBeVisible();
   await expect(lab.getByTestId("upgrade-stage")).toBeVisible();

@@ -4,15 +4,16 @@
   "goal": "OWNER 12-22 지시서 §4: 친구 닉네임 변경 즉시 반영, 친구 방 2~4인 동적 인원(같은 방·코드 유지), 친구 대전 준비 절차 제거(방장 바로 시작, 연결·중복 시작·인원 서버 검증 유지)",
   "cycle": "OWNER-12-22",
   "track": "온라인·소셜",
-  "status": "in_progress",
+  "status": "done",
   "thread": "Make friend rooms flexible and faster",
   "branch": "claude/project-thread-s90lj2",
   "prs": [
     787,
-    797
+    797,
+    804
   ],
-  "head": null,
-  "last_success_step": "#797 병합(main 8c34c0f6), 사이트 배포 성공. Worker 자동 배포는 보호 줄 변경으로 멈춤 → 후속 PR로 줄 분리",
+  "head": "28f0e59b",
+  "last_success_step": "운영 반영·기술 확인: 사이트 빌드 28f0e59b, Worker 자동 배포 run 51011969960 성공, 운영 /api/features dynamicRooms true, 운영 서버에서 4인 방 생성→3명으로 변경→준비 없이 2명 시작(좌석 2)→중복 시작 거절 확인",
   "tests": [
     {
       "name": "npx vitest run (전체)",
@@ -28,13 +29,13 @@
       "name": "playwright desktop: online-entry multi-online friends a2-members chat feed-scale multi-engagement multi-landscape-score online-fit-align test-lab ui1 online online-stability room-recovery back-nav match-rewards result-latency-online (Node·wrangler dev)",
       "result": "pass",
       "note": "3 workers에서 실패한 4건은 1 worker 재실행 통과, online.spec 초대 링크 시험은 4인 기본 방에 맞게 방장이 2명으로 줄이도록 갱신"
+    },
+    {
+      "name": "운영 API·WebSocket 기술 확인(임시 스크립트, api.yachtdicelab.app)",
+      "result": "pass"
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "후속 PR(보호 줄 분리): CI·검증·병합 → Worker 자동 배포 → /api/features dynamicRooms true·대기실 인원 변경·준비 없이 시작 운영 기술 확인",
-    "팀전 스레드: 대기실 팀전 토글은 참가 인원 기준(공유함)"
-  ],
   "decisions": [
     {
       "what": "닉네임 동기화는 목록 조회 때 전역 친구 색인에서 한 번에 현재 이름을 읽고 바뀐 행만 내 객체에 다시 쓰는 방식(이름 바꿀 때 친구 전원 객체로 퍼뜨리지 않음)",
@@ -83,9 +84,7 @@
       "state": "not_needed"
     }
   ],
-  "next_steps": [
-    "후속 PR 병합 뒤 Worker 배포·운영 기술 확인"
-  ],
+  "next_steps": [],
   "model_assignment": {
     "tier": "deep",
     "effort": "high",
@@ -97,5 +96,11 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-22T07:03:45Z"
+  "updated_at": "2026-12-22T08:50:44Z",
+  "notes": [
+    "#787 닉네임 반영의 운영 확인은 로그인 계정 2개가 필요해 하지 않음(단위 시험만)",
+    "팀전 스레드: 대기실 팀전 토글은 참가 인원 기준(공유함)",
+    "실기기·주관 품질은 OWNER 판단"
+  ],
+  "remaining": []
 }

@@ -8,26 +8,30 @@
   "thread": "게임 그래픽 제작 방식 새로 만들기",
   "branch": "claude/project-thread-rktktm",
   "prs": [
-    840
+    840,
+    844,
+    849,
+    873,
+    880,
+    888,
+    890
   ],
   "head": null,
-  "last_success_step": "천국의 문 입체 공간, 품질 자동 조절, 실기기 자체 측정 화면, 공용 화면 비교 도구",
+  "last_success_step": "#888·#890 병합. 시너지 24종 새 연출과 천승 황금(D-1716), 독립 평가 4회",
   "tests": [
     {
       "name": "tests/graphics-method.test.ts",
       "result": "pass"
     },
     {
-      "name": "tests/ui/gacha-crane-lab.spec.ts",
+      "name": "tests/next-dice.test.ts",
       "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "서리·은하 주사위 비용 줄이기",
-    "나머지 주사위·이모티콘·프로필 장식·착지 효과 후보",
-    "실기기 성능 측정",
-    "OWNER 채택 뒤 운영 연결"
+    "D-1716 PR 검증·병합·배포 확인",
+    "실기기 성능은 미측정(적용 조건 아님)"
   ],
   "decisions": [
     {
@@ -39,13 +43,38 @@
       "what": "주요 보드판 배경은 Three.js WebGL2 실시간 입체 공간",
       "why": "엔진·구름 방식 비교 측정(docs/art/SPACE-ENGINE-1.md)",
       "ref": "D-1711"
+    },
+    {
+      "what": "주사위 32종을 구운 재질로 운영 적용, 14종은 현재 그림 유지",
+      "why": "OWNER 12-24 지시와 경기 크기 독립 평가",
+      "ref": "D-1712"
+    },
+    {
+      "what": "다시 만든 12종과 천사 적용, 라벤더는 현재 그림 유지",
+      "why": "경기 크기 독립 평가",
+      "ref": "D-1713"
+    },
+    {
+      "what": "메달·말풍선·닉네임·칭호 새 그림을 모든 화면에 적용",
+      "why": "OWNER 12-24 지시와 실제 좌석 독립 평가",
+      "ref": "D-1714"
+    },
+    {
+      "what": "특수 효과 15종의 새 연출 적용",
+      "why": "OWNER 12-24 지시와 실제 결과 창·게임판 독립 평가",
+      "ref": "D-1715"
+    },
+    {
+      "what": "컬렉션 시너지 24종과 천승 황금 새 그림 적용",
+      "why": "OWNER 12-24 지시와 실제 대전 화면 독립 평가",
+      "ref": "D-1716"
     }
   ],
   "approvals": [],
   "next_steps": [
     "PR CI",
     "독립 검증(medium)",
-    "OWNER 연구실 비교 뒤 채택 여부"
+    "배포 뒤 기술 확인"
   ],
   "model_assignment": {
     "tier": "opus-high",
@@ -58,5 +87,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-23T02:11:30Z"
+  "updated_at": "2026-12-24T18:22:30Z"
 }

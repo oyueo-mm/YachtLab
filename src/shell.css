@@ -111,65 +111,6 @@
   font-weight: 700;
   color: var(--muted);
 }
-.lobby-modes {
-  display: grid;
-  gap: 14px;
-}
-.mode-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  width: 100%;
-  min-height: 116px;
-  padding: 24px;
-  text-align: left;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: #fff;
-  color: var(--ink);
-  overflow: hidden;
-  transition:
-    transform 0.16s ease,
-    box-shadow 0.16s ease;
-}
-.mode-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
-}
-.mode-card:active {
-  transform: translateY(0) scale(0.995);
-}
-.mode-icon {
-  flex: none;
-  width: 54px;
-  height: 54px;
-  display: grid;
-  place-items: center;
-  border-radius: 15px;
-  background: var(--soft);
-  color: var(--ink);
-}
-.mode-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.mode-text strong {
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-.mode-text span {
-  font-size: 14px;
-  color: var(--muted);
-}
-.mode-arrow {
-  flex: none;
-  color: var(--muted);
-}
 .mode-online {
   min-height: 210px;
   padding: 30px 28px;
@@ -177,28 +118,6 @@
   background: var(--tray);
   border-color: var(--tray);
   color: #fff;
-}
-.mode-online .mode-icon {
-  background: var(--red);
-  color: #fff;
-}
-.mode-online .mode-text strong {
-  font-size: 30px;
-}
-.mode-online .mode-text span {
-  color: #c4c4c4;
-}
-.mode-badge {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  padding: 6px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
 }
 .mode-dice {
   position: absolute;
@@ -783,23 +702,8 @@
   .shell-game .dice-row {
     gap: clamp(6px, 2.4vw, 12px);
   }
-  .mode-card {
-    min-height: 100px;
-    padding: 20px 18px;
-    gap: 14px;
-  }
-  .mode-icon {
-    width: 46px;
-    height: 46px;
-  }
-  .mode-text strong {
-    font-size: 19px;
-  }
   .mode-online {
     min-height: 190px;
-  }
-  .mode-online .mode-text strong {
-    font-size: 25px;
   }
   .mode-dice {
     right: 16px;
@@ -811,20 +715,11 @@
   }
 }
 @media (max-width: 360px) {
-  .mode-text span {
-    font-size: 13px;
-  }
   .shell-top-right {
     gap: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mode-card,
-  .mode-card:hover,
-  .mode-card:active {
-    transition: none;
-    transform: none;
-  }
   .celebrate {
     animation: none;
   }

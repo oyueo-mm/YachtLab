@@ -134,6 +134,8 @@
 .a3-extra { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; color: var(--muted, #6b6b6b); font-size: 13px; }
 /* 장착 승리 효과(FxBurst)는 결과 카드 위에서 떨어진다. */
 .a3-result > .fx-burst { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+/* 가로 결과 창은 칸이 나뉜다. 효과는 한 칸이 아니라 창 전체에서 보인다(result.css의 grid-column보다 우선). */
+:root .a3-result.a3-result > .fx-burst { grid-area: auto; }
 /* NEXT-2 §6: 다른 플레이어의 0점 기록 — 같은 알림, 기록한 사람의 색 띠로만 구분(점수판 열 색과 같다). */
 .a3-zero-toast[data-tone] { border-inline-start: 4px solid var(--zero-tone, #9a9a9a); padding-inline-start: 11px; }
 .a3-zero-toast[data-tone="me"] { --zero-tone: var(--tone-me, #d93636); }

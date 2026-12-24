@@ -25,6 +25,12 @@ async function open(page: Page, seed: number) {
   await expect(page.locator(".dice-animating")).toHaveCount(0, { timeout: 8000 });
   await page.waitForTimeout(350);
 }
+/**
+ * The shop stage opens with a throw of random faces, and about 1 in 26 of those is itself a full house and plays the moment. A repeating run of
+ * five different values makes that opening throw 1, 2, 4, 5, 6 in some order (no combination), so only the button's own throw counts.
+ */
+const PLAIN_OPENING = [0.05, 0.2, 0.55, 0.7, 0.9];
+const pinRandom = (page: Page, values: number[]) => page.addInitScript((v) => { let i = 0; Math.random = () => v[i++ % v.length]; }, values);
 const faces = (page: Page) => page.evaluate(() => (window as unknown as { __yachtlabDice: { table: () => { value: number }[] } }).__yachtlabDice.table().map((d) => d.value));
 
 test("풀 하우스 0점 기록에는 성공 연출이 없다", async ({ page }) => {
@@ -40,6 +46,7 @@ test("상점 보드판 상세: 풀 하우스 연출 미리보기가 실제 게�
   // runner's wall clock drift apart, so a fixed wall-clock wait flaked. The page clock keeps running; we advance
   // it past the product's own duration so the end is checked deterministically, not raced.
   await page.clock.install();
+  await pinRandom(page, PLAIN_OPENING);
   await withMotion(page);
   await page.goto("#shop");
   await page.getByRole("tab", { name: /^보드판/ }).click();

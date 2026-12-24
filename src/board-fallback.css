@@ -2,7 +2,5 @@
 [data-fb-floor][data-fb-floor] :is(.dice-tray-area, .dice-row) {
   background: var(--fb-floor) center / cover no-repeat, var(--board-surface), var(--board-color) !important;
 }
-/* the volcano's lava river is a CSS strip under its scene, not part of the WebGL2 picture */
-[data-fb-floor="board.volcano"][data-fb-floor] :is(.dice-tray-area, .dice-row) {
-  background: var(--art-volcano, none) left bottom / 100% calc(var(--art-k, .5) * 84px) no-repeat, var(--fb-floor) center / cover no-repeat, var(--board-surface), var(--board-color) !important;
-}
+/* the volcano's still carries its own lava: the glow of the earlier floor (cracks, embers) belongs to another picture */
+[data-fb-floor="board.volcano"][data-fb-floor] :is(.dice-tray-area, .dice-row)::before { display: none; }
