@@ -1,17 +1,17 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 285,
+  "tasks": 286,
   "active": 169,
   "byStage": {
    "done": 104,
    "verify": 84,
    "deploy": 9,
-   "dev": 60,
-   "merge": 10,
+   "dev": 61,
+   "merge": 9,
    "research": 12,
    "plan": 1,
-   "live": 4,
+   "live": 5,
    "abandoned": 1
   }
  },
@@ -9795,9 +9795,9 @@
    "goal": "천국·지옥을 뺀 남은 보드판 26종(오로라·우주·수묵 산수·황금 보물창고·디저트 카페·크리스마스·폭풍, 재질 14종, 해도·네온·네온 시티·아케이드·가산수)의 실시간 3D 배경과 초원·숲·꽃밭의 새 다듬기를 연구실에서 비교(운영 유지)",
    "cycle": "NEXT-UX",
    "track": "ART",
-   "status": "review",
-   "stage": "merge",
-   "stageBasis": "delivery.merge.state=waiting",
+   "status": "done",
+   "stage": "live",
+   "stageBasis": "delivery.deploy.live_check=pass",
    "priority": "P2",
    "risk": "medium",
    "thread": "보드판 생물 품질 올리기",
@@ -9806,32 +9806,28 @@
     852
    ],
    "head": null,
-   "updatedAt": "2026-12-23T09:32:00Z",
-   "lastStep": "구현, 단위 시험, 연구실 화면 시험, PC·폰 에뮬레이션 측정, 그림만 본 평가",
-   "nextStep": "새 head 독립 검증",
-   "remaining": 4,
-   "remainingFirst": [
-    "ci-result",
-    "독립 검증(medium)",
-    "OWNER 연구실 비교·선택"
-   ],
+   "updatedAt": "2026-12-24T04:10:00Z",
+   "lastStep": "PR #852 병합(12-23), 사이트 배포, 연구실 청크에서 35종 확인",
+   "nextStep": "NATURE-WORLD-8에서 채택 적용",
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [
     "NATURE-WORLD-2"
    ],
    "wait": null,
    "blockedBy": null,
    "verification": {
-    "status": "pending",
-    "sha": null
+    "status": "passed",
+    "sha": "0708043e06a44c016d117c2e17db4dbdfefce4ac"
    },
    "merge": {
-    "state": "waiting",
-    "blockedBy": "ci-result·독립 검증(medium)"
+    "state": "merged",
+    "blockedBy": null
    },
    "deploy": {
     "path": "pages",
-    "state": "pending",
-    "liveCheck": "not_run",
+    "state": "deployed",
+    "liveCheck": "pass",
     "blockedBy": null
    },
    "approvals": [],
@@ -9852,6 +9848,68 @@
     "일곱 보드를 한 PR로 묶음(이전 계획은 둘)",
     "새 다듬기를 같은 PR에 넣음",
     "마지막 19종을 #852에 합침(NATURE-WORLD-6 기록을 따로 두지 않음)"
+   ]
+  },
+  {
+   "id": "NATURE-WORLD-8",
+   "goal": "OWNER가 채택한 새 3D 배경을 휴대전화 측정 뒤 게임에 넣기(1단계: 측정 단추와 재평가, 2단계: 운영 교체)",
+   "cycle": "NEXT-UX",
+   "track": "ART",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": "P1",
+   "risk": "medium",
+   "thread": "보드판 생물 품질 올리기",
+   "branch": "claude/project-thread-7nn5gy",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-24T04:10:00Z",
+   "lastStep": "측정 단추 확장, 세 보드 재평가, 로컬 시험",
+   "nextStep": "#869 병합 뒤 1단계 PR 검증·병합",
+   "remaining": 3,
+   "remainingFirst": [
+    "1단계 PR 병합·배포",
+    "OWNER 휴대전화 측정 1회(천국·지옥 스레드가 요청)",
+    "2단계 운영 교체 PR(보드 33종, 정지 그림, 옛 기기 대체, 복합 장착 성능)"
+   ],
+   "dependsOn": [
+    "NATURE-WORLD-3",
+    "CELESTIAL-INFERNAL-1"
+   ],
+   "wait": null,
+   "blockedBy": null,
+   "verification": {
+    "status": "pending",
+    "sha": null
+   },
+   "merge": {
+    "state": "waiting",
+    "blockedBy": "#869"
+   },
+   "deploy": {
+    "path": "pages",
+    "state": "pending",
+    "liveCheck": "not_run",
+    "blockedBy": null
+   },
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "unverifiable",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "브론즈·네온 시티는 이번 적용에서 뺌",
+    "측정을 천국·지옥 단추에 합침"
    ]
   },
   {
@@ -16541,8 +16599,14 @@
   ]
  },
  "decisions": {
-  "total": 735,
+  "total": 736,
   "latest": [
+   {
+    "n": 1733,
+    "id": "D-1733",
+    "title": "새 3D 배경은 휴대전화 측정과 그림 평가를 거친 보드만 게임에 넣는다 (NATURE-WORLD-8, OWNER 12-24)",
+    "file": "docs/context/decisions/D-1733.md"
+   },
    {
     "n": 1732,
     "id": "D-1732",
@@ -16776,12 +16840,6 @@
     "id": "D-1552",
     "title": "웹게임 포털은 플랫폼 규정을 우회하지 않고 \"공식 사이트 유입용\"이 아닌 별도 제품 실험으로만 평가하며(라이트 빌드는 설계·측정만, 제작은 OWNER 결정 뒤), 앱인토스는 게임위 회신 뒤 착수하고, 공식 사이트 공유 루프는 X06b(가입 없이 같은 주사위 도전장, 보상·기록·순위와 분",
     "file": "docs/context/decisions/D-1552.md"
-   },
-   {
-    "n": 1551,
-    "id": "D-1551",
-    "title": "도전장 링크(X06)를 \"가입 벽 완화(X06a) → 같은 주사위 도전장 모드(X06b, 보상·기록·순위와 분리, 서버 변경 없음) → AI 상대·확장(X06c, 실측 뒤)\" 순서로 진행하고, 유료 광고는 측정·손익분기·OWNER 예산 승인 전에는 시작하지 않으며, 웹게임 포털은 규정 ",
-    "file": "docs/context/decisions/D-1551.md"
    }
   ],
   "legacyCount": 431
