@@ -148,6 +148,10 @@ export const COMBOS = {
   "gold-lv1": { dice: "dice.gold", diceLv: 1 },
   "hologram-lv3": { dice: "dice.hologram", diceLv: 3 },
   "glass_blue-lv3": { dice: "dice.glass_blue", diceLv: 3 },
+  // D-1713: the second batch of baked dice (faceted gem, engraved lacquer, deep water) on their heaviest boards
+  "d1713-ruby": { dice: "dice.ruby", diceLv: 3 },
+  "d1713-royal+volcano": { dice: "dice.royal", diceLv: 3, board: "board.volcano", boardLv: 3 },
+  "d1713-abyss+deepsea": { dice: "dice.abyss", diceLv: 3, board: "board.deep_sea", boardLv: 3 },
 };
 
 const preview = await startPreview(DIST, PORT);

@@ -7,6 +7,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 from face import *
 from levels import GROW, pack
+from scenes import SCENES
 
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../src/dice3d/next/sheets"))
 os.makedirs(OUT, exist_ok=True)
@@ -166,11 +167,6 @@ def gold(s):
     return inlay(s, o, "#0a0a0c", 0.14)
 
 
-def ruby(s):
-    c = np.broadcast_to(hexc("#b3122e"), s.p.shape)
-    return inlay(s, base(s, c, 0.05 + 0.3 * step(0.45, 0.7, fbm(s.p * 9, 4)) * 0.2), "#fff4ea", 0.25)
-
-
 def frost(s):
     """서리: 맑은 얼음 덩이의 가장자리에서 깃털 모양 서리 결정이 안쪽으로 자란다"""
     p = s.p
@@ -258,68 +254,9 @@ def lava(s):
     return inlay(s, o, "#fff6ea", 0.3, ring="#1b1413")
 
 
-def abyss(s):
-    """심연: 투명한 수지 속 깊은 바다(해파리와 발광 입자는 실시간 셰이더가 그린다). 여기서는 표면과 눈만"""
-    c = hush(s, 0.93, 0.11)
-    return inlay(s, base(s, c, 0.05), "#eafffb", 0.2)
-
-
 def galaxy(s):
     c = hush(s, 0.94, 0.11)
     return inlay(s, base(s, c, 0.05 + smudge(s, 0.3)), "#f6f2ff", 0.2)
-
-
-def feather_wings(s):
-    """면마다 좌우로 펼친 날개 부조. 깃 하나하나가 겹쳐 쌓인다: (높이, 깃 경계선)"""
-    h, line = np.zeros_like(s.u), np.zeros_like(s.u)
-    x, y = np.abs(s.u) - 0.035, s.v + 0.10
-    for row, (n, ln, a0, a1, wd) in enumerate(((8, 0.36, 4, 74, 0.030), (7, 0.25, 12, 82, 0.027), (6, 0.15, 24, 88, 0.024))):
-        for i in range(n):
-            a = np.radians(a0 + (a1 - a0) * i / (n - 1))
-            L = ln * (0.80 + 0.32 * np.sin(np.pi * (0.25 + 0.6 * i / (n - 1))))
-            t = x * np.cos(a) + y * np.sin(a)
-            w = -x * np.sin(a) + y * np.cos(a) - 0.10 * (t * t) / L  # 살짝 휜 깃대
-            tt = np.clip(t / L, 0, 1)
-            half = wd * np.sqrt(np.clip(tt * 3, 0, 1)) * np.sqrt(np.clip((1 - tt) * 3.2, 0, 1))
-            m = step(0.0, 0.004, half - np.abs(w)) * (t > 0) * (t < L)
-            z = 0.35 + 0.25 * row + 0.35 * (1 - np.abs(w) / np.maximum(half, 1e-4)).clip(0, 1) + 0.02 * i
-            up = m * (z > h * 0 - 1)
-            h = mix(h, z, up)
-            line = mix(line, np.maximum(step(0.0065, 0.002, np.abs(half - np.abs(w))), step(0.0028, 0.0, np.abs(w)) * 0.5), up)
-    return h, line
-
-
-def heaven(s):
-    p = s.p
-    v = veins(p, 1.3, 1.4, 0.045, 5.0) * 0.22 + veins(p, 1.3, 1.4, 0.3, 5.0) * 0.10
-    c = mix(mix(hexc("#f6f0e2"), hexc("#fffaf0"), step(-0.5, 0.5, fbm(p * 2.4, 4))), hexc("#a99f8c"), np.clip(v, 0, 1))
-    inside = step(0.004, -0.004, box(s, 0.125))
-    wing, line = feather_wings(s)
-    wing, line = wing * inside, line * inside
-    far = quiet(s, 0.05)
-    wing, line = wing * far, line * far
-    c = mix(c, hexc("#e6c98a"), (0.60 if LV == 1 else 0.42) * np.clip(wing, 0, 1))
-    c = mix(c, hexc("#9a6510" if LV == 1 else "#b8811f"), line)
-    if LV > 1:  # 날개 뒤로 퍼지는 후광. 3단계는 바탕까지 황금빛으로 물든다
-        t, rr = np.arctan2(s.v + 0.10, s.u), np.hypot(s.u, s.v + 0.10)
-        saw = np.abs(((t / np.pi * 12) % 1) - 0.5)
-        ray = step(0.20, 0.11, saw * (1 + 0.9 * rr)) * step(0.13, 0.17, rr) * (1 - np.clip(wing * 3, 0, 1)) * inside * far
-        ring = step(0.0075, 0.0045, np.abs(rr - 0.150)) * (1 - np.clip(wing * 3, 0, 1)) * inside * far
-        if LV == 3:
-            c = mix(c, hexc("#ffd987"), 0.75 * quiet(s, 0.11) * step(0.55, 0.05, rr) * (1 - np.clip(wing * 3, 0, 1)) * inside)
-            c = mix(c, hexc("#ffffff"), 0.75 * np.clip(wing, 0, 1) * (1 - line))
-        halo = np.maximum(ray * (0.75 if LV == 2 else 1), ring)
-        c, line = mix(c, hexc("#cf9327"), halo), np.maximum(line, halo)
-    b1, b2 = np.abs(box(s, 0.105)), np.abs(box(s, 0.132))
-    rail = np.clip(step(0.0085, 0.0055, b1) + step(0.0035, 0.0015, b2), 0, 1)
-    # 네 귀의 소용돌이 장식
-    cx, cy = 0.5 - 0.158 - np.abs(s.u), 0.5 - 0.158 - np.abs(s.v)
-    r, th = np.hypot(cx, cy), np.arctan2(cy, cx)
-    sp = np.abs(((r / 0.0115 - th / (2 * np.pi) * 1.0) % 1.0) - 0.5)
-    scroll = step(0.30, 0.18, sp) * step(0.036, 0.033, r)
-    au = np.clip(rail + scroll, 0, 1)
-    o = base(s, mix(c, hexc("#e9b84e"), au), mix(0.17 + 0.1 * line, 0.2, au), h=0.012 * wing * (1 - au) + 0.004 * au, metal=np.maximum(au * 0.55, 0.45 * line))
-    return inlay(s, o, "#e3ac3c" if LV < 3 else "#c07c12", 0.2, 0.5, ring="#f7dc95" if LV < 3 else "#7a4a0c")
 
 
 def hell(s):
@@ -403,23 +340,6 @@ def sunset(s):
     return inlay(s, base(s, c, 0.16 + 0.06 * shade + smudge(s, 0.6), h=0.0010 * shade), "#fff9ec", 0.2, ring="#5a1b2c")
 
 
-def royal(s):
-    """로열: 짙은 남색 에나멜에 금선 당초무늬를 상감"""
-    p = s.p
-    deep = step(-0.5, 0.5, cell_noise(s, 2.2, 4))
-    guil = 0.5 + 0.5 * np.sin(np.hypot(s.u, s.v) * 210 + 5 * np.cos(np.arctan2(s.v, s.u) * 12))  # 에나멜 아래의 기요셰 새김
-    c = mix(mix(hexc("#0e1a5a"), hexc("#1f3aa8"), deep), hexc("#5f86ff"), 0.08 * guil)
-    b1, b2 = np.abs(box(s, 0.100)), np.abs(box(s, 0.122))
-    au = np.clip(step(0.0090, 0.0060, b1) + step(0.0036, 0.0018, b2), 0, 1)
-    ax, ay = np.abs(s.u), np.abs(s.v)
-    # 모서리 백합
-    cx, cy = (0.5 - ax - 0.150), (0.5 - ay - 0.150)
-    r, th = np.hypot(cx, cy), np.arctan2(cy, cx) - np.pi / 4
-    au = np.maximum(au, step(0.0, 0.004, 0.040 * np.clip(np.cos(1.5 * th), 0, 1) ** 0.6 * (0.62 + 0.38 * np.abs(np.cos(3 * th))) - r) * (np.abs(th) < 1.0))
-    o = base(s, mix(c, hexc("#f0c054"), au), mix(0.10 + 0.04 * guil, 0.2, au), h=0.0045 * au, metal=au)
-    return inlay(s, o, "#f6cf6a", 0.18, 1.0, ring="#fff0b8")
-
-
 def oak(s):
     p = s.p + 0.045 * np.stack([fbm(s.p * V(1.2, 0.5, 1.2) + 40 + k * 7, 3) for k in range(3)], -1)
     ax = np.hypot(p[..., 0] - 1.2, p[..., 2] + 1.5)
@@ -456,25 +376,8 @@ def marble_white(s):
     return inlay(s, base(s, c, mix(0.13 + 0.08 * v + smudge(s, 0.6), 0.22, m), metal=m), "#1b1b1f", 0.18)
 
 
-def carbon(s):
-    """2/2 능직 탄소섬유. 두 칸씩 넘어가는 실이 사선 계단을 만들고, 가로실과 세로실이 빛을 다르게 받는다"""
-    n = 24
-    U, W = (s.u + 0.5) * n, (s.v + 0.5) * n
-    i, j = np.floor(U), np.floor(W)
-    warp = ((i - j) % 4) < 2
-    fu, fv = U - i - 0.5, W - j - 0.5
-    across = np.where(warp, fu, fv)
-    bow = np.sqrt(np.clip(1 - (across * 1.85) ** 2, 0, 1))
-    run = np.where(warp, np.where(((i - j) % 4) < 1, fv - 0.5, fv + 0.5), np.where(((i - j) % 4) < 3, fu + 0.5, fu - 0.5))
-    crown = np.sqrt(np.clip(1 - (run * 0.92) ** 2, 0, 1))  # 실은 두 칸에 걸쳐 솟았다가 옆 실 밑으로 들어간다
-    c = np.where(warp[..., None], hexc("#565c66"), hexc("#1d1f25")) * (0.30 + 0.70 * bow * crown)[..., None]
-    line = step(0.0085, 0.0045, np.abs(box(s, 0.110)))
-    o = base(s, mix(c, hexc("#c3cad4"), line), mix(0.36, 0.25, line), h=(0.0018 * bow * crown) * (1 - line), metal=np.maximum(0.35, line))
-    return inlay(s, o, "#f1f4f8", 0.2, ring="#c5ccd6")
-
-
 def gem(body, pip="#fff8ee"):
-    return lambda s: inlay(s, base(s, hexc(body), 0.05 + 0.05 * step(0.45, 0.7, cell_noise(s, 9))), pip, 0.22)
+    return lambda s: inlay(s, base(s, hush(s, 0.62, 0.07) if body in ("#1740a6", "#0f7a4f") else hexc(body), 0.05 + 0.05 * step(0.45, 0.7, cell_noise(s, 9))), pip, 0.22)
 
 
 def brushed(light, dark, line_c, pip, patina=None, axis="ring"):
@@ -560,11 +463,6 @@ def hologram(s):
     blend = step(0.0, 0.10, f2 - f1)
     c = ramp((idx * 3.7 + 0.3 * f1) % 1, [(0, "#e4e6f2"), (0.35, "#ece4f0"), (0.7, "#e4eeee"), (1, "#eeece6")])
     return inlay(s, base(s, c, 0.17 + 0.07 * g * blend, h=0.0004 * g * blend, metal=0.85), "#22114d", 0.2)
-
-
-def bolt_field(p, seed, scale=1.0, width=0.030):
-    q = p * 1.5 * scale + seed + 0.55 * np.stack([fbm(p * 3.2 * scale + seed + k * 9, 5, 0.62) for k in range(3)], -1)
-    return np.abs(noise(q)) / width
 
 
 def thunder(s):
@@ -680,31 +578,6 @@ def pebble(s):
     return inlay(s, o, "#fffdf6", 0.3)
 
 
-def pixel_cube(s):
-    """픽셀 큐브: 브라운관 화면. 눈은 켜진 화소가 계단처럼 모인 원이고, 테두리 도트는 어둡게 물러난다"""
-    n = 32
-    U, W = (s.u + 0.5) * n, (s.v + 0.5) * n
-    i, j = np.floor(U), np.floor(W)
-    fu, fv = U - i, W - j
-    cu, cv = (i + 0.5) / n - 0.5, (j + 0.5) / n - 0.5
-    ring = np.minimum(np.minimum(i, n - 1 - i), np.minimum(j, n - 1 - j))
-    dot = step(0.0, 0.10, np.minimum(np.minimum(fu, 1 - fu), np.minimum(fv, 1 - fv)) - 0.05)
-    far = np.min([np.hypot(cu - (np.round((x / 100) * n) / n - 0.5), cv - (0.5 - np.round((y / 100) * n) / n)) for x, y in PIPS[s.value]], axis=0)  # 화소 가운데에서 눈까지: 원이 계단으로 잘린다
-    eye = np.maximum(((far < 0.105) & (far > 0)).astype(np.float32) * (0.35 + 0.65 * dot), s.pip * (0.72 + 0.28 * dot))
-    lit = ((ring == 3) & (((i + j) % 2) == 0)).astype(np.float32) * dot * (1 - eye)
-    col = ramp(((i + j + s.k * 3) % 12) / 12, [(0, "#4b6bff"), (0.5, "#ff2e93"), (1, "#ffb03f")])
-    sub = np.clip(np.stack([1 - np.abs(fu * 3 - 0.5), 1 - np.abs(fu * 3 - 1.5), 1 - np.abs(fu * 3 - 2.5)], -1), 0.25, 1)
-    c = mix(mix(hexc("#070a18") + 0.018 * sub * dot[..., None], col, lit * 0.55), hexc("#c8fbff"), eye)
-    o = base(s, c, 0.30 + 0.25 * (1 - dot), h=0.0016 * dot, glow=np.clip(eye + 0.22 * lit, 0, 1))
-    o["h"] = o["h"] * (1 - s.pip)
-    return o
-
-
-def _h01(i, j, k):
-    x = np.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453
-    return x - np.floor(x)
-
-
 def parchment(s):
     """황동 리벳 양피지: 짐승 가죽 종이의 섬유결과 물 얼룩, 황동 귀싸개를 큰 못 네 개로 눌러 고정"""
     p = s.p
@@ -727,44 +600,6 @@ def parchment(s):
     c = c * (1 - 0.5 * step(0.012, 0.0, np.abs(np.hypot(au - 0.408, av - 0.408) - 0.038)) * band * (dome <= 0))[..., None]
     o = base(s, c, mix(0.74 + 0.08 * fib, 0.27 + 0.06 * cell_noise(s, 20, 3), band), h=0.0010 * fib * (1 - band) + 0.007 * band + 0.022 * dome * band, metal=band)
     return inlay(s, o, "#3a1f0a", 0.25, ring="#c8933c")
-
-
-def hanji(s):
-    """한지: 닥나무 섬유가 엉긴 종이에 먹이 번진 먼 산. 능선은 눈 아래로 물러나고 아래로 갈수록 안개에 풀린다"""
-    f = np.zeros_like(s.u)
-    rng = np.random.default_rng(40 + s.k)
-    for _ in range(110):
-        x0, y0, a, L, b = rng.uniform(-0.55, 0.55), rng.uniform(-0.55, 0.55), rng.uniform(0, np.pi), rng.uniform(0.08, 0.34), rng.uniform(-2.5, 2.5)
-        t = (s.u - x0) * np.cos(a) + (s.v - y0) * np.sin(a)
-        w = -(s.u - x0) * np.sin(a) + (s.v - y0) * np.cos(a) - b * t * t
-        f = np.maximum(f, step(0.0030, 0.0006, np.abs(w)) * step(L, L * 0.6, np.abs(t)) * rng.uniform(0.35, 1))
-    c = mix(mix(hexc("#efe6d0"), hexc("#fbf6e8"), step(-0.5, 0.5, cell_noise(s, 5, 5))), hexc("#c7b487"), 0.55 * f)
-    ink = np.zeros_like(s.u)
-    x = s.u + s.k * 1.7
-    bleed = 0.020 * cell_noise(s, 9, 4) + 0.010 * f  # 먹은 섬유를 따라 번진다
-    for y0, amp, k, soft in ((-0.12, 0.10, 0.30, 0.060), (-0.23, 0.09, 0.55, 0.036), (-0.34, 0.07, 0.95, 0.020)):
-        ridge = y0 + amp * 1.5 * fbm(np.stack([x * 2.1, np.full_like(x, y0 * 9), np.zeros_like(x)], -1), 3)
-        d = ridge - s.v + bleed
-        ink = np.maximum(ink, k * step(-soft * 0.5, soft, d) * (0.30 + 0.70 * np.exp(-np.maximum(d, 0) / 0.075)))
-    ink = ink * (0.85 + 0.30 * cell_noise(s, 5, 4)) * step(0.0, 0.08, s.edge) * quiet(s, 0.06)
-    gilt = np.zeros_like(s.u)
-    if LV > 1:  # 하늘 끝에서 붉은 노을이 번져 내려오고, 3단계는 능선과 하늘에 금을 올린다
-        dusk = step(0.10, 0.46, s.v + 0.10 * cell_noise(s, 3, 4, 12) + 1.2 * bleed) * quiet(s, 0.07)
-        c = mix(c, mix(hexc("#e8734a"), hexc("#b3201a"), step(0.25, 0.50, s.v)), 0.88 * dusk)
-    c = mix(c, hexc("#22242b"), np.clip(ink, 0, 1))
-    if LV == 3:  # 능선을 금니로 긋고, 하늘에는 네모난 금박을 흩뿌린다
-        for y0, amp in ((-0.12, 0.10), (-0.23, 0.09), (-0.34, 0.07)):
-            ridge = y0 + amp * 1.5 * fbm(np.stack([x * 2.1, np.full_like(x, y0 * 9), np.zeros_like(x)], -1), 3)
-            gilt = np.maximum(gilt, step(0.0105, 0.0070, np.abs(ridge - s.v)))
-        rng = np.random.default_rng(90 + s.k)
-        for _ in range(46):
-            px, py, a, R = rng.uniform(-0.44, 0.44), rng.uniform(-0.05, 0.44), rng.uniform(0, 1.57), rng.uniform(0.007, 0.021)
-            du, dv = np.abs((s.u - px) * np.cos(a) + (s.v - py) * np.sin(a)), np.abs(-(s.u - px) * np.sin(a) + (s.v - py) * np.cos(a))
-            gilt = np.maximum(gilt, step(R, R - 0.003, np.maximum(du, dv)))
-        gilt = gilt * step(PIP + 0.014, PIP + 0.020, s.rho) * step(0.02, 0.05, s.edge)
-        c = mix(c, mix(hexc("#d9971f"), hexc("#ffd772"), step(-0.4, 0.4, cell_noise(s, 9, 3))), gilt)
-    o = base(s, c, mix(0.90 - 0.08 * ink, 0.30, gilt), h=0.0030 * f + 0.0014 * cell_noise(s, 32, 3))
-    return inlay(s, o, "#b3261c" if s.value == 1 else "#121114", 0.55)
 
 
 def gold_ruby(s):
@@ -854,12 +689,12 @@ def christmas(s):
 
 MATS2 = dict(
     pastel_pink=glaze("#ffdbe6", "#f7a8c1", "#e2789b", "#7a2346"), pastel_sky=glaze("#dcefff", "#9fcdf6", "#5f9fd8", "#1d3f66"), pastel_lemon=glaze("#fff6cb", "#fbdc72", "#f3c64e", "#5c4a00"),
-    pastel_lavender=glaze("#efe5ff", "#c6aef2", "#9474cf", "#3d2470"), pastel_peach=glaze("#ffe6d3", "#fbb68c", "#e4855a", "#6b2c0c"), mint=glaze("#dcf7ec", "#8fdcbf", "#4faf8f", "#123d31"),
-    ink=lacquer, sunset=sunset, royal=royal, wood_oak=oak, marble_white=marble_white, carbon=carbon, sapphire=gem("#1740a6"), emerald=gem("#0f7a4f"), glass_blue=gem("#cfe6ff", "#fbfdff"), glass_amber=gem("#ffd9a0", "#fffaf0"),
+    mint=glaze("#dcf7ec", "#8fdcbf", "#4faf8f", "#123d31"),
+    ink=lacquer, sunset=sunset, wood_oak=oak, marble_white=marble_white, glass_blue=gem("#cfe6ff", "#fbfdff"),
     silver=brushed("#e6ecf6", "#8391a8", "#2a3140", "#0a0a0c", axis="line"), bronze=brushed("#e09a5c", "#8a4f24", "#3c1f0c", "#0b0a0a", patina="#4f9a86"), aurora=aurora, neon_pink=neon("#ff4fcf", "#120d18"), neon_green=neon("#39ff88", "#0b120e"),
-    neon_cyan=neon("#27d7ff", "#0a121a"), hologram=hologram, thunder=thunder, cookie=cookie, pebble=pebble, pixel_cube=pixel_cube, brass_parchment=parchment, ink_hanji=hanji, gold_ruby=gold_ruby, sea_pearl=pearl, christmas=christmas)
+    neon_cyan=neon("#27d7ff", "#0a121a"), hologram=hologram, thunder=thunder, cookie=cookie, pebble=pebble, brass_parchment=parchment, gold_ruby=gold_ruby, sea_pearl=pearl, christmas=christmas)
 
-MATS = dict(**MATS2, abyss=abyss, classic=classic, wood_walnut=walnut, marble_black=marble_black, gold=gold, ruby=ruby, frost=frost, lava=lava, galaxy=galaxy, heaven_wing=heaven, hell_ember=hell)
+MATS = dict(**MATS2, classic=classic, wood_walnut=walnut, marble_black=marble_black, gold=gold, frost=frost, lava=lava, galaxy=galaxy, hell_ember=hell)
 
 
 def bake(name, n):
@@ -869,7 +704,7 @@ def bake(name, n):
     cells = [Cell(k, n) for k in range(6)]
     C, S_, A = [], [], []
     for s in cells:
-        o = MATS[kind](s)
+        o = SCENES[kind](LV)(s) if kind in SCENES else MATS[kind](s)
         if LV > 1 and kind in GROW:
             GROW[kind](s, o, LV)
         # 홈 가장자리와 바닥의 차폐, 모서리 닳음은 모든 주사위에 공통
@@ -905,7 +740,7 @@ def bake(name, n):
 
 
 if __name__ == "__main__":
-    names = list(MATS) if sys.argv[1] == "all" else sys.argv[1].split(",")
+    names = sorted(set(MATS) | set(SCENES)) if sys.argv[1] == "all" else sys.argv[1].split(",")
     from concurrent.futures import ProcessPoolExecutor
 
     with ProcessPoolExecutor(4) as ex:
