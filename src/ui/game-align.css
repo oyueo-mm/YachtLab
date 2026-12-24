@@ -66,7 +66,8 @@
 }
 /* `.score-summary span { margin-bottom: 10px }` (styles.css) also hit the name tag and lifted the
    name 5px above the score. */
-.app-shell .table-v4 .seat-bar .seat-chip-main > .player-tag {
+.app-shell .table-v4 .seat-bar .seat-chip-main > :is(.player-tag, .seat-chip-meta),
+.app-shell .table-v4 .seat-bar .seat-chip-main > .player-tag > span {
   margin-bottom: 0;
 }
 .app-shell .table-v4 .seat-bar .seat-chip-main > strong {

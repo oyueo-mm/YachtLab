@@ -1,11 +1,11 @@
 /**
  * A staging of its own for each item, so no two moments are the same burst with other bits: stars fall as meteors, petals ride a gust and wind up into a column,
  * frost grows one large crystal, the festive one hangs lights and lights a tree, notes ride a stave, coins gush and pile up, paper is shot from two corners.
- * As in fx-next.ts every position is a formula of the clock.
+ * As in painter.ts every position is a formula of the clock.
  */
-import { clamp, ease, glint, glowOf, stamp, STEPS, TAU, type Draw, type FxMoment } from "./fx-draw";
+import { clamp, ease, glint, glowOf, stamp, STEPS, TAU, type Draw, type FxMoment } from "./draw";
 
-type Tools = { img: HTMLImageElement; r: () => number; share: number; light: boolean; end: number };
+type Tools = { /** the item's sheet; items drawn as shapes of their own (ribbons) have none and do not read it */ img: HTMLImageElement; r: () => number; share: number; light: boolean; end: number };
 type Act = (a: Tools) => Draw;
 type X = CanvasRenderingContext2D;
 const many = <T,>(n: number, share: number, f: (i: number, n: number) => T) => { const k = Math.max(6, Math.round(n * Math.max(0.4, share))); return Array.from({ length: k }, (_, i) => f(i, k)); };
@@ -33,9 +33,9 @@ const starBurst: Act = ({ img, r, share, light, end }) => {
   const rays = many(34, share, (i, n) => ({ a: ((i + 0.9 * (r() - 0.5)) / n) * TAU, v: i % 3 ? 0.25 + 0.55 * r() : 0.75 + 0.35 * r(), s: i % 3 ? 0.5 + 0.2 * r() : 0.9 + 0.35 * r(), ph: r() }));
   return (x, w, h, t) => {
     const m = Math.min(w, h), cx = w / 2, cy = h * 0.42, boom = 0.42;
-    if (t < boom + 0.12) { const k = clamp(t / 0.22), over = 1 + 0.25 * Math.sin(k * Math.PI), out = clamp((boom + 0.12 - t) / 0.12), big = m * 0.44 * ease(k) * over * (1 + 0.5 * (1 - out)); add(x, !light); x.globalAlpha = 0.8 * out; x.drawImage(glowOf("#ffc23a"), cx - big, cy - big, big * 2, big * 2); add(x, false); stamp(x, img, 0, ease(t / boom) * 0.99, cx, cy, big, 0.25 * Math.sin(t * 9), out); glint(x, cx + big * 0.18, cy - big * 0.2, big * 0.5 * Math.sin(clamp((t - 0.2) / 0.22) * Math.PI), "#ffffff", 1); }
+    if (t < boom + 0.12) { const k = clamp(t / 0.22), over = 1 + 0.25 * Math.sin(k * Math.PI), out = clamp((boom + 0.12 - t) / 0.12), big = m * 0.44 * ease(k) * over * (1 + 0.5 * (1 - out)); add(x, !light); x.globalAlpha = 0.6 * out; x.drawImage(glowOf("#ffc23a"), cx - big, cy - big, big * 2, big * 2); add(x, false); stamp(x, img, 0, ease(t / boom) * 0.99, cx, cy, big, 0.25 * Math.sin(t * 9), out); glint(x, cx, cy, big * 0.5 * Math.sin(clamp((t - 0.2) / 0.22) * Math.PI), "#ffffff", 1); }
     const q = t - boom; if (q < 0) return;
-    for (const s of rays) { const go = 1 - Math.exp(-3.6 * q), d = m * 0.78 * s.v * go, px = cx + Math.cos(s.a) * d * 1.25, py = cy + Math.sin(s.a) * d + 0.16 * m * q * q, a = clamp((end - t) * 3), L = m * 0.42 * Math.exp(-2.6 * q); add(x, !light); tail(x, px, py, Math.cos(s.a) * L, Math.sin(s.a) * L, m * 0.020 * s.s, "#fff0b0", light ? "#ff9a1f" : "#ffb83a", a * 0.9); add(x, false); stamp(x, img, s.s > 0.8 ? 0 : 1, s.ph + q * 0.8, px, py, m * 0.125 * s.s, s.a, a); }
+    for (const s of rays) { const go = 1 - Math.exp(-3.6 * q), d = m * 0.78 * s.v * go, px = cx + Math.cos(s.a) * d * 1.25, py = cy + Math.sin(s.a) * d + 0.16 * m * q * q, a = clamp((end - t) * 3), L = m * 0.26 * Math.exp(-3.4 * q); add(x, !light); tail(x, px, py, Math.cos(s.a) * L, Math.sin(s.a) * L, m * 0.020 * s.s, "#fff0b0", light ? "#ff9a1f" : "#ffb83a", a * 0.9); add(x, false); stamp(x, img, s.s > 0.8 ? 0 : 1, 0.09 * Math.sin(s.ph * TAU + q * 7), px, py, m * 0.15 * s.s, s.a + q * 1.5, a) /* rocks, never edge-on: a thin star with a tail reads as a pin */; }
   };
 };
 
@@ -45,15 +45,15 @@ const gust: Act = ({ img, r, share, light, end }) => {
   const way = (l: (typeof lanes)[0], u: number) => [-0.15 + 1.3 * u, l.y + 0.13 * Math.sin(u * 5.2 + l.y * 9) - 0.10 * u + 0.12 * u * u] as const;
   return (x, w, h, t) => {
     const m = Math.min(w, h);
-    x.lineCap = "round"; for (const l of lanes) for (let j = -1; j < 2; j++) { const u1 = (t - l.t0 - 0.1 - 0.06 * j) / 1.25; if (u1 < 0 || u1 > 1.5) continue; x.beginPath(); for (let i = 0; i <= 16; i++) { const [a, b] = way(l, u1 - 0.42 * (i / 16)); x.lineTo(a * w, (b + 0.06 * j) * h); } x.globalAlpha = 0.35; x.strokeStyle = light ? "#f3a9c2" : "#ffe3ec"; x.lineWidth = Math.max(1, m * 0.004); x.stroke(); }
-    for (const p of bits) { const l = lanes[p.lane], u = (t - l.t0 - p.lag * 0.9) / (1.55 / (0.75 + 0.4 * p.s)); if (u < 0 || u > 1) continue; const [px, py] = way(l, u), spread = 0.35 + 1.1 * u; stamp(x, img, p.sp < 0.62 ? 0 : 1, p.ph + u * 2.2, px * w, (py + p.off * spread + 0.03 * Math.sin(p.ph + u * 11)) * h, m * 0.115 * p.s * l.k, p.ph + u * 4, clamp((end - t) * 4)); }
+    x.lineCap = "round"; for (const l of lanes) for (let j = -1; j < 2; j++) { const u1 = (t - l.t0 - 0.1 - 0.06 * j) / 1.25; if (u1 < 0 || u1 > 1.5) continue; x.beginPath(); for (let i = 0; i <= 16; i++) { const [a, b] = way(l, u1 - 0.42 * (i / 16)); x.lineTo(a * w, (b + 0.06 * j) * h); } x.globalAlpha = 0.2; x.strokeStyle = light ? "#f3a9c2" : "#ffe3ec"; x.lineWidth = Math.max(1, m * 0.004); x.stroke(); }
+    for (const p of bits) { const l = lanes[p.lane], u = (t - l.t0 - p.lag * 0.9) / (1.55 / (0.75 + 0.4 * p.s)); if (u < 0 || u > 1) continue; const [px, py] = way(l, u), spread = 0.9 + 0.8 * u; stamp(x, img, p.sp < 0.62 ? 0 : 1, p.ph + u * 2.2, px * w, (py + p.off * spread + 0.03 * Math.sin(p.ph + u * 11)) * h, m * 0.115 * p.s * l.k, p.ph + u * 4, clamp((end - t) * 4)); }
   };
 };
 const whirl: Act = ({ img, r, share, light, end }) => {
   const bits = many(64, share, () => ({ k: r(), a: r() * TAU, s: 0.7 + 0.6 * r(), ph: r(), off: 0.8 + 0.4 * r(), row: r() < 0.65 ? 0 : 1 }));
   return (x, w, h, t) => {
     const m = Math.min(w, h), rise = ease(t / 0.8), blow = clamp((t - 1.15) / 0.95), all = bits.map((p) => { const up = clamp(rise * 1.15 - p.k * 0.15) * (0.08 + 0.92 * p.k), R = m * (0.07 + 0.34 * up * up + 0.06) * p.off * (1 + 2.6 * blow * blow), a = p.a + t * (7.2 - 3 * up) * (1 - 0.35 * blow) , z = Math.sin(a); return { p, up, z, px: w / 2 + Math.cos(a) * R + m * 0.05 * Math.sin(up * 5 + t * 3), py: h * 0.96 - up * h * 0.86 + z * R * 0.30 + blow * blow * h * 0.12 }; }).sort((a, b) => a.z - b.z);
-    x.lineCap = "round"; for (let j = 0; j < 4; j++) { x.beginPath(); for (let i = 0; i <= 90; i++) { const up = (i / 90) * rise, a = up * 9 + j * (TAU / 4) + t * 6, R = m * (0.13 + 0.34 * up * up); x.lineTo(w / 2 + Math.cos(a) * R + m * 0.05 * Math.sin(up * 5 + t * 3), h * 0.96 - up * h * 0.86 + Math.sin(a) * R * 0.30); } x.globalAlpha = 0.30 * (1 - blow) * clamp(t * 5); x.strokeStyle = light ? "#f08cb0" : "#ffe0ea"; x.lineWidth = Math.max(1, m * 0.0045); x.stroke(); }
+    x.lineCap = "round"; for (let j = 0; j < 4; j++) { x.beginPath(); for (let i = 0; i <= 90; i++) { const up = (i / 90) * rise, a = up * 9 + j * (TAU / 4) + t * 6, R = m * (0.13 + 0.34 * up * up); x.lineTo(w / 2 + Math.cos(a) * R + m * 0.05 * Math.sin(up * 5 + t * 3), h * 0.96 - up * h * 0.86 + Math.sin(a) * R * 0.30); } x.globalAlpha = 0.16 * (1 - blow) * clamp(t * 5); x.strokeStyle = light ? "#f08cb0" : "#ffe0ea"; x.lineWidth = Math.max(1, m * 0.0045); x.stroke(); }
     for (const { p, z, px, py } of all) stamp(x, img, p.row, p.ph + t * 1.1, px, py, m * 0.105 * p.s * (1 + 0.30 * z), p.a + t * 2, clamp(t * 6) * clamp((end - t) * 3) * (0.72 + 0.28 * z));
   };
 };
@@ -65,15 +65,15 @@ const snowfall: Act = ({ img, r, share, light, end }) => {
     const m = Math.min(w, h), out = clamp((end - t) * 2.5), at = (p: { x: number; lag: number; s: number; ph: number }) => { const life = 2.6 / (0.7 + 0.6 * p.s), q = ((t + p.lag * life) % life) / life; return [((p.x + 0.05 * Math.sin(p.ph + q * 6) + 0.10 * q + 1) % 1) * w * 1.06 - 0.03 * w, (-0.08 + 1.05 * q) * h, q] as const; }, start = clamp(t * 2.2);
     for (const p of dots) { const [px, py, q] = at(p), R = m * 0.017 * p.s + 1; const g = x.createRadialGradient(px - R * 0.3, py - R * 0.3, 0, px, py, R); g.addColorStop(0, "#ffffff"); g.addColorStop(0.7, light ? "#cfe4fa" : "#eef8ff"); g.addColorStop(1, light ? "#8fbbe8" : "#d6ecff00"); x.globalAlpha = start * out * clamp((1 - q) * 6); x.fillStyle = g; x.beginPath(); x.arc(px, py, R, 0, TAU); x.fill(); }
     for (const p of flakes) { const [px, py, q] = at(p); stamp(x, img, light ? 2 : 0, p.ph / TAU + q * 0.35, px, py, m * 0.115 * p.s, p.ph + q * 1.5, start * out * clamp((1 - q) * 6)); }
-    const pile = ease(t / 2.6) * m * 0.17; x.globalAlpha = out; const g = x.createLinearGradient(0, h - pile * 1.3, 0, h); g.addColorStop(0, "#ffffff"); g.addColorStop(0.5, light ? "#dcebfb" : "#eaf5ff"); g.addColorStop(1, light ? "#a9cbee" : "#b9d8f2"); x.fillStyle = g; x.strokeStyle = light ? "#a9cbee" : "#ffffff00"; x.lineWidth = Math.max(1, m * 0.004); x.beginPath(); x.moveTo(-9, h + 9); const n = bumps.length - 1; let px = -9, py = h - pile * bumps[0]; x.lineTo(px, py); for (let i = 1; i <= n; i++) { const nx = (i / n) * (w + 18) - 9, ny = h - pile * bumps[i]; x.bezierCurveTo(px + (nx - px) * 0.5, py, px + (nx - px) * 0.5, ny, nx, ny); px = nx; py = ny; } x.lineTo(w + 9, h + 9); x.closePath(); x.fill(); x.stroke();
+    const pile = ease(t / 2.6) * m * 0.11; x.globalAlpha = out; const g = x.createLinearGradient(0, h - pile * 1.3, 0, h); g.addColorStop(0, "#ffffff"); g.addColorStop(0.5, light ? "#dcebfb" : "#eaf5ff"); g.addColorStop(1, light ? "#a9cbee" : "#b9d8f2"); x.fillStyle = g; x.strokeStyle = light ? "#a9cbee" : "#ffffff00"; x.lineWidth = Math.max(1, m * 0.004); x.beginPath(); x.moveTo(-9, h + 9); const n = bumps.length - 1; let px = -9, py = h - pile * bumps[0]; x.lineTo(px, py); for (let i = 1; i <= n; i++) { const nx = (i / n) * (w + 18) - 9, ny = h - pile * bumps[i]; x.bezierCurveTo(px + (nx - px) * 0.5, py, px + (nx - px) * 0.5, ny, nx, ny); px = nx; py = ny; } x.lineTo(w + 9, h + 9); x.closePath(); x.fill(); x.stroke();
   };
 };
 const crystal: Act = ({ img, r, share, light, end }) => {
   const twigs = [0.22, 0.36, 0.50, 0.64, 0.78, 0.90].map((k, i) => ({ k, L: [0.16, 0.30, 0.24, 0.30, 0.18, 0.10][i] })), bits = many(38, share, (i) => ({ a: (Math.floor(r() * 6) / 6) * TAU + (r() - 0.5) * 0.5, d: 0.2 + 0.8 * r(), v: 0.5 + r(), s: 0.5 + 0.8 * r(), ph: r(), row: light ? 1 + (i % 2) : i % 2 }));
   return (x, w, h, t) => {
-    const m = Math.min(w, h), cx = w / 2, cy = h * 0.45, R = m * 0.46, grow = ease(t / 0.6), crack = clamp((t - 0.95) / 0.16), q = t - 0.95;
+    const m = Math.min(w, h), cx = w / 2, cy = h * 0.45, R = m * 0.30, grow = ease(t / 0.6), crack = clamp((t - 0.95) / 0.16), q = t - 0.95;
     if (crack < 1) { const turn = 0.12 * ease(t / 0.95), arms = (width: number, color: string, a: number) => { x.strokeStyle = color; x.lineCap = x.lineJoin = "round"; x.globalAlpha = a * (1 - crack); for (let i = 0; i < 6; i++) { const an = turn + (i / 6) * TAU - TAU / 4, c = Math.cos(an), s = Math.sin(an), line = (r0: number, a0: number, r1: number, a1: number, k: number) => { x.lineWidth = width * k; x.beginPath(); x.moveTo(cx + c * r0 - s * a0, cy + s * r0 + c * a0); x.lineTo(cx + c * r1 - s * a1, cy + s * r1 + c * a1); x.stroke(); }; line(0, 0, R * grow, 0, 1); for (const g of twigs) { const b = clamp((grow - g.k) / 0.18) * g.L * R; if (b > 0) for (const side of [-1, 1]) { line(g.k * R, 0, g.k * R + b * 0.5, side * b * 0.866, 0.72); if (g.L > 0.22) line(g.k * R + b * 0.27, side * b * 0.47, g.k * R + b * 0.27 + b * 0.34, side * b * 0.47, 0.5); } } const f = clamp(grow * 3) * R * 0.17; line(f * 0.866, -f * 0.5, f * 0.866, f * 0.5, 0.8); } };
-      add(x, !light); x.globalAlpha = 0.55 * grow * (1 - crack); x.drawImage(glowOf("#8fd0ff"), cx - R * 1.4, cy - R * 1.4, R * 2.8, R * 2.8); add(x, false); arms(m * 0.034, light ? "#3f86d8" : "#4da3e8", 0.75); arms(m * 0.021, light ? "#a9d4fb" : "#cfeaff", 1); arms(m * 0.007, "#ffffff", 1); if (t < 0.7) for (let i = 0; i < 6; i++) { const an = turn + (i / 6) * TAU - TAU / 4; glint(x, cx + Math.cos(an) * R * grow, cy + Math.sin(an) * R * grow, m * 0.06, light ? "#5fb0ff" : "#ffffff", 1 - t / 0.7); } }
+      add(x, !light); x.globalAlpha = 0.55 * grow * (1 - crack); x.drawImage(glowOf("#8fd0ff"), cx - R * 1.4, cy - R * 1.4, R * 2.8, R * 2.8); add(x, false); arms(m * 0.016, light ? "#3f86d8" : "#4da3e8", 0.75); arms(m * 0.010, light ? "#a9d4fb" : "#cfeaff", 1); arms(m * 0.0035, "#ffffff", 1); if (t < 0.7) for (let i = 0; i < 6; i++) { const an = turn + (i / 6) * TAU - TAU / 4; glint(x, cx + Math.cos(an) * R * grow, cy + Math.sin(an) * R * grow, m * 0.06, light ? "#5fb0ff" : "#ffffff", 1 - t / 0.7); } }
     if (q < 0) return; if (q < 0.3) { x.globalAlpha = 1 - q / 0.3; x.strokeStyle = light ? "#6fb4f5" : "#dff2ff"; x.lineWidth = 1 + m * 0.02 * (1 - q / 0.3); x.beginPath(); x.arc(cx, cy, R * (0.6 + 1.1 * ease(q / 0.3)), 0, TAU); x.stroke(); }
     for (const p of bits) { const d = R * p.d + m * 0.20 * p.v * (1 - Math.exp(-3 * q)); stamp(x, img, p.row, p.ph + q * 0.5, cx + Math.cos(p.a) * d * 1.2, cy + Math.sin(p.a) * d + 0.13 * m * q * q, m * 0.13 * p.s, p.ph * 6 + q, clamp((end - t) * 2.6)); }
   };
@@ -102,7 +102,7 @@ const tree: Act = ({ img, r, share, light, end }) => {
     add(x, !light); x.globalAlpha = 0.45 * grow * out; const G = m * 0.55; x.drawImage(glowOf(light ? "#5fd08a" : "#2f9a5a"), cx - G, top + H * 0.5 - G * 1.1, G * 2, G * 2.2); add(x, false);
     const N = 230; x.lineCap = "round"; for (const front of [false, true]) { x.lineWidth = Math.max(1.4, m * (front ? 0.013 : 0.008)); for (let i = 0; i < N * grow; i++) { const [ax, ay, z] = at(i / N), [bx, by] = at((i + 1) / N); if (z > 0 !== front) continue; x.globalAlpha = out * (front ? 1 : 0.55); x.strokeStyle = light ? (front ? "#1f9a55" : "#8fcfa8") : front ? "#58d78a" : "#2a7d4c"; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); }
       for (const d of dots) { if (d.k > grow) continue; const [px, py, z] = at(d.k); if (z > 0 !== front) continue; const R = m * 0.0125 * d.s * (front ? 1.15 : 0.7), on = 0.6 + 0.4 * Math.sin(d.ph + t * 7); add(x, !light); x.globalAlpha = out * on * (front ? 0.9 : 0.4); x.drawImage(glowOf(d.c), px - R * 4, py - R * 4, R * 8, R * 8); add(x, false); x.globalAlpha = out * (front ? 1 : 0.6); x.fillStyle = d.c; x.beginPath(); x.arc(px, py, R, 0, TAU); x.fill(); x.fillStyle = "#ffffff"; x.globalAlpha *= on; x.beginPath(); x.arc(px - R * 0.25, py - R * 0.25, R * 0.45, 0, TAU); x.fill(); } }
-    const q = t - 0.72; if (q > 0) { const k = clamp(q / 0.25), R = m * 0.115 * ease(k) * (1 + 0.35 * Math.sin(k * Math.PI)); add(x, !light); x.globalAlpha = 0.9 * out; x.drawImage(glowOf("#ffd24a"), cx - R * 2.2, top - R * 2.2, R * 4.4, R * 4.4); add(x, false); for (const [f, c] of [[1, "#f09a00"], [0.80, "#ffd94a"], [0.42, "#fff7d0"]] as const) { x.globalAlpha = out; x.fillStyle = c; x.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + 0.12 * Math.sin(t * 5), d = R * f * (i % 2 ? 0.44 : 1); x.lineTo(cx + Math.sin(a) * d, top - Math.cos(a) * d); } x.closePath(); x.fill(); } glint(x, cx, top, R * 2.4 * Math.max(0, Math.sin(q * 6)), light ? "#ffb31f" : "#fff6d0", out);
+    const q = t - 0.72; if (q > 0) { const k = clamp(q / 0.25), R = m * 0.115 * ease(k) * (1 + 0.35 * Math.sin(k * Math.PI)); add(x, !light); x.globalAlpha = 0.5 * out; x.drawImage(glowOf("#ffd24a"), cx - R * 2.2, top - R * 2.2, R * 4.4, R * 4.4); add(x, false); for (const [f, c] of [[1, "#f09a00"], [0.80, "#ffd94a"], [0.42, "#fff7d0"]] as const) { x.globalAlpha = out; x.fillStyle = c; x.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + 0.12 * Math.sin(t * 5), d = R * f * (i % 2 ? 0.44 : 1); x.lineTo(cx + Math.sin(a) * d, top - Math.cos(a) * d); } x.closePath(); x.fill(); } glint(x, cx, top, R * 1.3 * Math.max(0, Math.sin(q * 6)), light ? "#ffb31f" : "#fff6d0", out);
       for (const p of flakes) { const d = m * 0.72 * p.v * (1 - Math.exp(-2.6 * q)); stamp(x, img, light ? 1 : 0, p.ph + q * 0.5, cx + Math.cos(p.a) * d * 1.2, top + Math.sin(p.a) * d * 0.8 + 0.35 * m * q * q, m * 0.10 * p.s, p.ph * 6 + q, out * clamp(q * 6)); } }
   };
 };
@@ -143,9 +143,9 @@ const coinRain: Act = ({ img, r, share, end }) => {
   };
 };
 const fountain: Act = ({ img, r, share, light, end }) => {
-  const coins = many(52, share, (i, n) => ({ t0: 0.02 + (i / n) * 0.75, vx: (r() - 0.5) * 1.15, vy: 1.75 + 0.75 * r(), s: 0.75 + 0.55 * r(), ph: r(), sp: 1.2 + 1.2 * r(), gl: r() }));
+  const coins = many(32, share, (i, n) => ({ t0: 0.02 + (i / n) * 0.75, vx: (((i * 0.382) % 1) - 0.5) * 1.9, vy: 1.65 + 0.85 * r(), s: 0.6 + 0.75 * r(), ph: r(), sp: 1.2 + 1.2 * r(), gl: r() }));
   return (x, w, h, t) => {
-    const m = Math.min(w, h), g = 2.7, out = clamp((end - t) * 3), on = clamp(t * 8) * clamp((1.0 - t) * 4); add(x, !light); if (on > 0) { const G = m * 0.5; x.globalAlpha = 0.8 * on; x.drawImage(glowOf("#ffc12e"), w / 2 - G, h * 1.0 - G, G * 2, G * 2); x.globalAlpha = 0.5 * on; const ray = x.createLinearGradient(0, h, 0, h * 0.25); ray.addColorStop(0, light ? "#ffc12ecc" : "#ffe59acc"); ray.addColorStop(1, "#ffd24a00"); x.fillStyle = ray; x.beginPath(); x.moveTo(w / 2 - m * 0.07, h); x.lineTo(w / 2 - m * 0.22, h * 0.2); x.lineTo(w / 2 + m * 0.22, h * 0.2); x.lineTo(w / 2 + m * 0.07, h); x.fill(); } add(x, false);
+    const m = Math.min(w, h), g = 2.7, out = clamp((end - t) * 3), on = clamp(t * 8) * clamp((1.0 - t) * 4); add(x, !light); if (on > 0) { const G = m * 0.5; x.globalAlpha = 0.8 * on; x.drawImage(glowOf("#ffc12e"), w / 2 - G, h * 1.0 - G, G * 2, G * 2); x.globalAlpha = 0.55 * on; x.drawImage(glowOf("#ffe59a"), w / 2 - m * 0.2, h * 0.3, m * 0.4, h * 1.4); /* light from below, without edges */ } add(x, false);
     for (const c of coins) { const q = t - c.t0; if (q < 0) continue; const T = (2 * c.vy) / g; let py = 1.05 - (c.vy * q - 0.5 * g * q * q), px = c.vx * q * 0.62; if (q > T) { const k = q - T, v = c.vy * 0.32; py = 1.0 - Math.max(0, v * k - 0.5 * g * k * k); } px = w / 2 + px * m * 1.35; stamp(x, img, 0, c.ph + q * c.sp, px, py * h, m * 0.145 * c.s, c.vx * 0.8, out); const s = Math.max(0, Math.sin(c.ph * 20 + q * 7)) ** 8; if (c.gl > 0.6) glint(x, px, py * h, m * 0.09 * s, light ? "#ffb31f" : "#fff6cf", out * s); }
   };
 };
@@ -156,14 +156,57 @@ const poppers = (pops: number[]): Act => ({ img, r, share, light, end }) => {
   return (x, w, h, t) => {
     const m = Math.min(w, h), out = clamp((end - t) * 2.6), D = Math.hypot(w, h), pos = (p: { side: number; a: number; v: number; ph: number }, q: number) => { const go = (1 - Math.exp(-3.4 * q)) / 3.4, sink = 0.20 * q + 0.10 * Math.max(0, q - 0.4); return [(p.side < 0 ? 0.02 * w : 0.98 * w) - p.side * Math.cos(p.a) * p.v * go * D * 0.92 + 0.02 * w * Math.sin(p.ph + q * 4) * clamp(q), h * 1.0 - Math.sin(p.a) * p.v * go * D * 0.92 + sink * h] as const; };
     for (const t0 of pops) { const q = t - t0; if (q < 0 || q > 0.22) continue; add(x, !light); for (const s of [-1, 1]) { if (pops.length > 2 && (pops.indexOf(t0) % 2 ? 1 : -1) !== s) continue; const G = m * (0.25 + q * 1.6); x.globalAlpha = 1 - q / 0.22; x.drawImage(glowOf("#ffc83a"), (s < 0 ? 0 : w) - G, h - G, G * 2, G * 2); } add(x, false); }
-    x.lineCap = x.lineJoin = "round"; for (const c of curls) { const q = t - c.t0; if (q < 0.02) continue; const L = 0.22 + 0.45 * clamp(q); x.beginPath(); for (let i = 0; i <= 26; i++) { const b = q - L * (i / 26); if (b < 0) break; const [px, py] = pos(c, b); const k = (i / 26) * 9 + t * 5 + c.ph; x.lineTo(px + Math.cos(k) * m * 0.018 * clamp(q * 3), py + Math.sin(k) * m * 0.018 * clamp(q * 3) + (i / 26) * m * 0.10 * clamp(q - 0.2)); } x.globalAlpha = out; x.strokeStyle = c.c; x.lineWidth = Math.max(1.5, m * 0.011); x.stroke(); x.strokeStyle = "#fff3c0"; x.lineWidth *= 0.35; x.stroke(); }
+    x.lineCap = x.lineJoin = "round"; for (const c of curls) { const q = t - c.t0; if (q < 0.02) continue; const L = 0.22 + 0.45 * clamp(q); const run: [number, number][] = []; for (let i = 0; i <= 26; i++) { const b = q - L * (i / 26); if (b < 0) break; const [px, py] = pos(c, b), k = (i / 26) * 9 + t * 5 + c.ph; run.push([px + Math.cos(k) * m * 0.018 * clamp(q * 3), py + Math.sin(k) * m * 0.018 * clamp(q * 3) + (i / 26) * m * 0.10 * clamp(q - 0.2)]); }
+      // a flat strip that twists: its width breathes to an edge and the paler back shows on the other side of each twist
+      x.globalAlpha = out; for (let i = 1; i < run.length; i++) { const wide = (j: number) => m * 0.017 * Math.cos((j / 26) * 13 + t * 4 + c.ph) * Math.min(1, (27 - j) / 5, j / 3 + 0.3), [ax, ay] = run[i - 1], [bx, by] = run[i], d = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / d, ny = (bx - ax) / d, wa = wide(i - 1), wb = wide(i); x.fillStyle = wa + wb > 0 ? c.c : "#fff0b8"; x.beginPath(); x.moveTo(ax + nx * wa, ay + ny * wa); x.lineTo(bx + nx * wb, by + ny * wb); x.lineTo(bx - nx * wb, by - ny * wb); x.lineTo(ax - nx * wa, ay - ny * wa); x.closePath(); x.fill(); x.strokeStyle = x.fillStyle; x.lineWidth = Math.max(0.8, m * 0.0018); x.stroke(); } }
     for (const p of paper) { const q = t - p.t0; if (q < 0) continue; const [px, py] = pos(p, q); if (py > h * 1.1) continue; stamp(x, img, p.row, p.ph + q * p.sp, px, py, m * 0.088 * p.s, p.ph + q * 1.7 * p.side, out); }
   };
 };
 
-/** Moments an item stages itself; the rest use the common sweep in fx-next.ts. */
+// ------------------------------------------------------------------ ribbons
+const SILK = [["#ff6f9f", "#a3224f"], ["#8f6bff", "#3f2596"], ["#2fc4d8", "#0c6374"], ["#ffc14d", "#a8620c"]].map((c) => c.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))));
+/** A silk band wound around a moving line, like a gymnast's ribbon. The far side of every turn is painted first and shows the darker back; the near side catches the light. */
+function band(x: X, at: (u: number) => readonly [number, number], u0: number, u1: number, R: number, wide: number, turns: number, phase: number, silk: number[][], a: number) {
+  if (u1 - u0 < 0.01 || a <= 0.01) return;
+  const n = Math.max(12, Math.round((u1 - u0) * turns * 48)), pts = Array.from({ length: n + 1 }, (_, i) => {
+    const k = i / n, u = u0 + (u1 - u0) * k, [px, py] = at(u), [qx, qy] = at(u + 0.004), d = Math.hypot(qx - px, qy - py) || 1, tx = (qx - px) / d, ty = (qy - py) / d, f = u * turns * TAU - phase, open = Math.min(1, k * 5 + 0.15, (1 - k) * 4 + 0.25), r = R * open, w = wide * (0.35 + 0.65 * open);
+    const cx = px - ty * r * Math.cos(f), cy = py + tx * r * Math.cos(f), lean = 0.35 * Math.sin(f); // the band leans along the line, so a turn never closes to a flat bar
+    return { f, ax: cx - (tx + ty * lean) * w, ay: cy - (ty - tx * lean) * w, bx: cx + (tx + ty * lean) * w, by: cy + (ty - tx * lean) * w };
+  });
+  x.globalAlpha = a; x.lineJoin = "round";
+  for (const near of [false, true]) for (let i = 0; i < n; i++) {
+    const p = pts[i], q = pts[i + 1], z = Math.sin((p.f + q.f) / 2); if (z > 0 !== near) continue;
+    const c = silk[near ? 0 : 1], lit = near ? 0.62 + 0.38 * z + 0.42 * Math.max(0, Math.sin((p.f + q.f) / 2 + 0.5)) ** 10 : 0.75 - 0.35 * z, col = `rgb(${c.map((v) => Math.round(lit > 1 ? v + (255 - v) * (lit - 1) * 1.7 : v * lit)).join()})`;
+    x.fillStyle = x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(p.ax, p.ay); x.lineTo(q.ax, q.ay); x.lineTo(q.bx, q.by); x.lineTo(p.bx, p.by); x.closePath(); x.fill(); x.stroke();
+  }
+}
+const streamers: Act = ({ r, end }) => {
+  const lanes = [0, 1, 2].map((i) => ({ y: [0.24, 0.80, 0.52][i], dir: i % 2 ? -1 : 1, t0: i * 0.35, ph: r() * TAU, silk: SILK[i], k: [1, 0.68, 1.3][i], R: [0.050, 0.066, 0.036][i], wide: [0.030, 0.040, 0.021][i] }));
+  return (x, w, h, t) => {
+    const m = Math.min(w, h);
+    for (const l of lanes) { const q = (t - l.t0) / (end - 0.75 - l.t0 * 0.4); if (q < 0 || q > 1.4) continue; const at = (u: number) => [(l.dir > 0 ? u * 1.3 - 0.15 : 1.15 - u * 1.3) * w, (l.y + 0.11 * Math.sin(u * 5.4 + l.ph) - 0.06 * u) * h] as const; band(x, at, Math.max(0, q * 1.55 - 0.62), Math.min(1, q * 1.55), m * l.R, m * l.wide, Math.max(5, (w / m) * 6) * l.k, t * 5, l.silk, clamp((end - t) * 4)); }
+  };
+};
+const silkBurst: Act = ({ r, end }) => {
+  const arms = Array.from({ length: 8 }, (_, i) => ({ a: ((i + 0.3 * (r() - 0.5)) / 8) * TAU - 0.2, v: 0.85 + 0.3 * r(), bend: (r() < 0.5 ? -1 : 1) * (0.5 + 0.5 * r()), silk: SILK[i % 4], ph: r() * TAU, k: 0.7 + 0.65 * r() }));
+  return (x, w, h, t) => {
+    const m = Math.min(w, h), cx = w / 2, cy = h * 0.42, go = ease(t / 0.75), let_go = ease((t - 0.55) / 0.9), fall = Math.max(0, t - 0.8);
+    { const k = t / 0.4; if (k < 1) { const G = m * (0.2 + 0.5 * k); x.globalAlpha = 0.7 * (1 - k); x.drawImage(glowOf("#ffd0e2"), cx - G, cy - G, G * 2, G * 2); } }
+    for (const p of arms) { const at = (u: number) => { const a = p.a + p.bend * u * 0.9, d = m * 0.66 * p.v * u; return [cx + Math.cos(a) * d * Math.min(1.5, Math.max(1, w / h)), cy + Math.sin(a) * d + 0.30 * m * fall * fall * (0.6 + u)] as const; }; band(x, at, let_go * 0.62, 0.08 + 0.92 * go, (m * 0.034) / p.k, (m * 0.023) / p.k ** 0.7, 5.5 * p.k, t * 6 + p.ph, p.silk, clamp((end - t) * 3)); }
+  };
+};
+const silkRow: Act = ({ r, end }) => {
+  const ph = r() * TAU;
+  return (x, w, h, t) => {
+    const m = Math.min(w, h);
+    for (const j of [1, 0]) { const q = (t - j * 0.14) / (end - 0.35), at = (u: number) => [(u * 1.3 - 0.15) * w, (0.55 + (j ? -1 : 1) * 0.085 * Math.sin(u * 6.6 + ph)) * h] as const; if (q > 0) band(x, at, Math.max(0, q * 1.7 - 0.7), Math.min(1, q * 1.7), m * (j ? 0.040 : 0.060), m * (j ? 0.022 : 0.036), Math.max(5, (w / m) * 6) * (j ? 1.35 : 0.8), t * 7, SILK[j ? 2 : 0], clamp((end - t) * 5)); }
+  };
+};
+
+/** Moments an item stages itself; the rest use the common sweep in painter.ts. */
 export const ACTS: Record<string, Partial<Record<FxMoment, Act>>> = {
   stars: { win: meteors, yacht: starBurst, bonus: starBurst }, petals: { win: gust, yacht: whirl, large: gust, bonus: whirl }, snow: { win: snowfall, yacht: crystal, bonus: crystal },
   christmas: { win: lights, yacht: tree, large: lights, bonus: tree }, notes: { win: melody, yacht: spiralTune, large: melody, bonus: spiralTune }, coins: { win: coinRain, yacht: fountain, bonus: fountain },
+  ribbons: { win: streamers, yacht: silkBurst, large: silkRow, bonus: silkBurst },
   confetti: { win: poppers([0.05, 0.85, 1.6]), yacht: poppers([0.02]), large: poppers([0.02]), bonus: poppers([0.02]) },
 };

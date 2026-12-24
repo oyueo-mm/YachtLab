@@ -439,6 +439,8 @@
   pointer-events: none;
   border-radius: inherit;
 }
+.fx-burst.painted::before { display: none; }
+.fx-burst > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fx-burst i {
   position: absolute;
   top: -12px;

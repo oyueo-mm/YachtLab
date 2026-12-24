@@ -15,6 +15,8 @@
 .bonus-pop b { font-size: 30px; letter-spacing: 0.02em; }
 .bonus-pop small { margin-top: 2px; max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; opacity: 0.85; }
 .bonus-pop > .fx-burst { inset: -120px -180px; overflow: visible; border-radius: 0; z-index: -1; }
+/* painted: the label sits near the top of the board, so the picture reaches down and a fountain has room to rise */
+.bonus-moment .bonus-pop > .fx-burst.painted { inset: -70px -300px -320px; mask: linear-gradient(#000 82%, transparent); }
 @keyframes bonus-pop {
   0% { opacity: 0; transform: scale(0.45) translateY(10px); }
   14% { opacity: 1; transform: scale(1.14); }
@@ -57,6 +59,7 @@
   .bonus-title { font-size: 16px; }
   .bonus-pop b { font-size: 24px; }
   .bonus-pop > .fx-burst { inset: -90px -120px; }
+  .bonus-moment .bonus-pop > .fx-burst.painted { inset: -50px -150px -250px; }
 }
 /* FX-2 §5.1: the board's theme colours the moment (ring and glow around the badge); Lv.2 adds a pulsing
    halo in that colour, Lv.3 also makes the board itself answer (BoardFxLayer "bonus": six rows climbing). */

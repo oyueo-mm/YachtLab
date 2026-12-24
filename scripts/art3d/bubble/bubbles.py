@@ -117,7 +117,7 @@ def peach():
 
 
 def cloud():
-    """한 덩어리 구름: 크기가 다른 뭉치는 양 끝에만 있고 가운데는 매끈해서 옆으로 늘어나도 이음매가 없다"""
+    """한 덩어리 구름. 위아래 변의 봉우리는 가운데 칸(2.4) 간격으로 되풀이돼, 칸을 이어 깔아도 뭉게뭉게한 윤곽이 끊기지 않는다"""
     if LV > 1:  # 구름 뒤에서 나온 해
         x, y = 2.42, 1.72
         ball(0.62, (x, y, -0.02), P("sun", "#ffc02e", 0.3, coat=0.6, emit="#ff9a1c", emit_strength=0.4), (1, 1, 0.5), 48)
@@ -131,10 +131,11 @@ def cloud():
             ball(q, (x, y, 0.62), P("puffy", "#ffffff", 0.8, sss=0.4), (1.1, 0.85, 0.6), 40)
     m = P("cloud", "#ffffff", 0.8, sss=0.5, sss_color="#d8e8ff")
     parts = [panel(m, 1.5, -0.02, 0.5, 0.05)]
-    for x, y, q in ((-2.02, 1.18, 1.10), (-2.62, 0.10, 0.88), (-2.18, -1.10, 0.86), (2.34, 1.12, 0.82), (1.62, 1.50, 0.62), (2.60, -0.30, 0.90), (1.98, -1.22, 0.80)):
+    for x, y, q in ((-2.02, 1.18, 1.10), (-2.45, 0.10, 0.80), (-2.18, -1.10, 0.86), (2.34, 1.12, 0.82), (1.62, 1.50, 0.62), (2.42, -0.30, 0.82), (1.98, -1.22, 0.80)):
         parts.append(ball(q, (x, y, -0.05), m, (1, 1, 0.55), 56))
-    for y, q in ((1.32, 1.0), (-1.42, 0.8)):  # 가운데의 낮은 봉우리는 글 길이에 맞춰 넓어진다
-        parts.append(ball(1.0, (0.1, y, -0.05), m, (1.35, 0.92 * q, 0.55), 56))
+    for y, up in ((1.52, 1.0), (-1.50, 0.85)):  # 큰 봉우리와 작은 봉우리가 번갈아 온다. 양옆 칸의 이웃까지 그려 경계 높이를 맞춘다
+        for x, q in ((-1.8, 0.66), (-0.6, 0.86), (0.6, 0.66), (1.8, 0.86)):
+            parts.append(ball(q, (x, y, -0.05), m, (1.0, 0.78 * up, 0.55), 56))
     bpy.ops.object.select_all(action="DESELECT")
     for o in parts:
         o.select_set(True)
@@ -282,21 +283,20 @@ def slab(mat, r, inset, y0, y1, z, depth=0.10, bev=0.05):
 
 
 def sunset():
-    """노을: 틀이 곧 저녁 하늘. 아래로 갈수록 해가 물에 잠기듯 가로 띠로 갈라진다. 1단계는 한 판, 2단계는 갈라진 띠, 3단계는 금빛 겉테와 밤바다 색 속테"""
-    sky_ = [(0.0, "#6a2b86"), (0.35, "#e2456a"), (0.68, "#ff8a4a"), (1.0, "#ffd05e")]
+    """노을: 틀이 곧 저녁 하늘. 1단계는 하늘빛 테, 2단계는 오른쪽 아래로 해가 지고, 3단계는 금빛 겉테와 해를 가르는 노을 구름이 붙는다"""
     paper = (((0.0, "#ffe3dc"), (1.0, "#fff6e2")), ((0.0, "#ffd3c6"), (0.6, "#ffe9d0"), (1.0, "#fff6de")), ((0.0, "#ffbfbc"), (0.40, "#ffd7b0"), (0.75, "#ffeab4"), (1.0, "#fff6d4")))[LV - 1]
     if LV == 1:
         panel(ramp_panel("dusk", [(0.0, "#7a2f7c"), (0.45, "#ee5f56"), (1.0, "#ffbf62")], "Y"), 1.2, 0, 0.18, 0.08)
     else:
         if LV > 2:
             panel(gilt("au"), 1.45, 0.30, 0.16, 0.05, -0.10)
-        panel(P("night", "#3b1560", 0.4, coat=0.6), 1.2, 0.0, 0.06, 0.05, 0)
-        dusk = ramp_panel("dusk", sky_, "Y", 0.28)
-        slab(dusk, 1.2, 0.05, -0.10, H, 0.08)
-        y = -0.24  # 위쪽 띠는 두껍고 아래로 갈수록 얇다
-        for h in (0.42, 0.33, 0.25, 0.18):
-            slab(dusk, 1.2, 0.05, y - h, y, 0.08)
-            y -= h + 0.115
+        panel(ramp_panel("dusk", [(0.0, "#6a2b86"), (0.35, "#e2456a"), (0.68, "#ff8a4a"), (1.0, "#ffd05e")], "Y", 0.28), 1.2, 0.0, 0.18, 0.08)
+        x, y, r = 2.42, -1.28, 0.78 if LV == 2 else 0.92
+        ball(r, (x, y, 0.30), P("sun", "#ffb02e", 0.3, coat=0.7, emit="#ff7a1c", emit_strength=0.45), (1, 1, 0.45), 56)
+        if LV > 2:
+            c = P("streak", "#ff7f9a", 0.55, sss=0.3, sss_color="#ffd0b0")
+            for dx, dy, w in ((0.16, -0.22, 0.86), (-0.22, -0.52, 0.80)):  # 해 앞을 지나는 납작한 구름
+                ball(1.0, (x + dx, y + dy, 0.66), c, (w * 0.72, 0.13, 0.12), 40)
     panel(ramp_panel("in", paper, "Y", 0.7, 0.0), 1.2, -0.44 if LV > 1 else -0.28, 0.05, 0.02, 0.26 if LV > 1 else 0.2)
 
 
@@ -442,6 +442,19 @@ def christmas():
         ball(0.24, (x, y, 0.80), r, seg=32)
 
 
+def even_tiles(a, S=96):
+    """반복되는 가운데 칸 밖의 그림자를 줄마다 한 값으로 고른다. 모서리 장식의 그림자가 칸마다 되풀이돼 눈금처럼 보이지 않게."""
+    h, w = a.shape[:2]
+    def fix(line):
+        if np.median(line[:, 3]) < 200 and np.ptp(line[:, 3].astype(int)) > 8:
+            line[:] = np.median(line, axis=0)
+    for y in [*range(S), *range(h - S, h)]:
+        fix(a[y, S:w - S])
+    for x in [*range(S), *range(w - S, w)]:
+        fix(a[S:h - S, x])
+    return a
+
+
 ALL = dict(mint=mint, sky=sky, lemon=lemon, lavender=lavender, peach=peach, cloud=cloud, check=check, dots=dots, frost=frost, neon=neon, sunset=sunset, aurora=aurora, holo=holo, gold=gold, christmas=christmas)
 
 if __name__ == "__main__":
@@ -463,5 +476,8 @@ if __name__ == "__main__":
             im = curtain(im)
         y, x = np.mgrid[0:224, 0:288]
         im[..., 3] *= np.clip((np.minimum(np.minimum(x, 287 - x), np.minimum(y, 223 - y)) + 0.5) / 12, 0, 1)  # 그림자가 그림 끝에서 잘려 보이지 않게
-        Image.fromarray(im.astype(np.uint8)).save(f"{out}/{name}.webp", quality=90, method=6, exact=True)
+        im = im.astype(np.uint8)
+        if kind in ("holo", "check", "dots", "christmas"):  # 화면에서 가운데 칸을 반복해 까는 것 가운데 변이 곧은 네 가지 (src/play/next-looks TILED)
+            im = even_tiles(im)
+        Image.fromarray(im).save(f"{out}/{name}.webp", quality=90, method=6, exact=True)
         print(name, flush=True)

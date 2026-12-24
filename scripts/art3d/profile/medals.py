@@ -279,19 +279,19 @@ def crystal():
 
 
 def golden_die():
-    base(gold("rim", "#ffae33"), "#1a9c86", "#053a3c", "laurel")
-    g, d = gold("die", "#ffc447"), principled("pip", "#3a1206", 0.25, coat=1)
+    base(gold("rim", "#ffae33"), "#127a72", "#032a30", "laurel")
+    g, d = gold("die", "#ffb51c"), principled("pip", "#3a1206", 0.25, coat=1)
     e = bpy.data.objects.new("e", None)
     S().collection.objects.link(e)
     parts = [box((0.74, 0.74, 0.74), (0, 0, 0), g, 0.12, 8)]
-    q = 0.19
+    q = 0.2
     five, two, three = [(0, 0), (-q, -q), (q, q), (-q, q), (q, -q)], [(-q, q), (q, -q)], [(0, 0), (-q, q), (q, -q)]
     for u, v in five:
-        parts.append(ball(0.074, (u, v, 0.352), d, (1, 1, 0.42), 24))
+        parts.append(ball(0.1, (u, v, 0.352), d, (1, 1, 0.42), 24))
     for u, v in three:
-        parts.append(ball(0.074, (0.352, u, v), d, (0.42, 1, 1), 24))
+        parts.append(ball(0.1, (0.352, u, v), d, (0.42, 1, 1), 24))
     for u, v in two:
-        parts.append(ball(0.074, (u, 0.352, v), d, (1, 0.42, 1), 24))
+        parts.append(ball(0.1, (u, 0.352, v), d, (1, 0.42, 1), 24))
     for p in parts:
         p.parent = e
     e.scale = (1.12,) * 3
@@ -469,8 +469,8 @@ def moon():
 
 
 def alien():
-    base(principled("rim", "#ff5fd2", 0.2, 1.0, wear=0.05), "#2b2470", "#0b0722", "stud", principled("neon", "#7dfff0", 0.1, emit="#3ff5e0", emit_strength=1.3))
-    f = principled("skin", "#8f5bff", 0.28, coat=1, sss=0.2)
+    base(principled("rim", "#ff5fd2", 0.2, 1.0, wear=0.05), "#1f1a5a", "#070418", "stud", principled("neon", "#7dfff0", 0.1, emit="#3ff5e0", emit_strength=1.3))
+    f = principled("skin", "#c9a8ff", 0.28, coat=1, sss=0.2)
     ball(0.5, (0, 0.02, 0.22), f, (0.98, 0.84, 0.72), 96)
     for i, x in enumerate((-0.33, -0.11, 0.11, 0.33)):
         ball(0.5, (x, -0.42 + 0.05 * (i in (0, 3)), 0.24), f, (0.2, 0.4, 0.26), 48)

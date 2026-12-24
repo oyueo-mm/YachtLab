@@ -11,6 +11,7 @@ import { CATEGORIES, itemById, lookAt, publicLook, DEFAULT_LOADOUT, type ItemDef
 import { TIERS } from "../economy/live/config";
 import { paintFace } from "../dice3d/face-paint";
 import { boardTheme, DefaultAvatar, PlayerTag } from "../play/Looks";
+import { bubbleOf, Medal, medalOf, NameLook, TitleLook } from "../play/next-looks";
 import { FxBurst, GLYPH, type FxKind } from "../play/FxBurst";
 import { ChatMessage } from "../play/ChatMessage";
 import { useOwnLook } from "../play/own-look";
@@ -111,14 +112,19 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
     );
   } else if (item.category === "emote") body = <span className="emote-sample"><EmoteGlyph id={item.id} text={look.text ?? ""} level={Math.min(level, 2)} still /></span>;
   else if (item.category === "chat") body = <span className="feed-msg chat sample">{look.text}</span>;
-  else if (item.category === "bubble")
+  else if (item.category === "bubble") {
+    const bubble = bubbleOf(look.css ?? "");
     body = (
-      <span className={"feed-msg chat sample " + (look.css ?? "")}>
+      <span className={"feed-msg chat sample " + bubble.className} style={bubble.style}>
         <b className="feed-from">{tr("친구")}</b> {tr("안녕하세요!")}
       </span>
     );
-  else if (item.category === "profile") body = <span className={"player-icon big " + (look.text ? "" : "is-default ") + (look.css ?? "")}>{look.text || <DefaultAvatar />}</span>;
-  else if (item.category === "nameFx") body = <span className={`player-name ${look.css ?? ""} fx-lv${level}`} data-text="닉네임">{tr("닉네임")}</span>;
+  } else if (item.category === "profile") {
+    const medal = medalOf(item, level);
+    body = medal ? <span className="player-icon big next"><Medal medal={medal}>{look.text}</Medal></span>
+      : <span className={"player-icon big " + (look.text ? "" : "is-default ") + (look.css ?? "")}>{look.text || <DefaultAvatar />}</span>;
+  }
+  else if (item.category === "nameFx") body = <NameLook name={tr("닉네임")} css={look.css} level={level} />;
   else if (item.category === "fx")
     // The default effect ("기본 연출") has no particles: it used to dereference `look.fx` and crash the whole
     // inventory's 특수 연출 tab (UI-2). It now shows a plain "no extra effect" sample.
@@ -131,7 +137,7 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
         ))}
       </span>
     ) : <span className="fx-sample fx-none">{tr("기본")}</span>;
-  else if (item.category === "title") body = look.text ? <span className={"player-title " + (look.css ?? "")}>{look.text}</span> : <span className="item-none">{tr("없음")}</span>;
+  else if (item.category === "title") body = look.text ? <TitleLook item={item} /> : <span className="item-none">{tr("없음")}</span>;
   return (
     <span ref={ref} className={"item-thumb cat-" + item.category + (inView ? "" : " offscreen")}>
       {body}

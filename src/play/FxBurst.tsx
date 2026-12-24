@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ITEMS } from "../economy/live/catalog";
 import type { FxLook } from "../economy/live/content-items";
 import { playSfx, type Sfx } from "../sound";
 import { fxBudget, useSettings } from "../settings";
@@ -19,14 +20,69 @@ export type FxKind = "win" | "yacht" | "large" | "bonus";
 const COUNT: Record<FxKind, number> = { win: 26, yacht: 20, large: 15, bonus: 18 };
 
 /**
- * A special-effect burst of a `fx` item: DOM particles (≤26, ~1.8 s, pointer-events none — it never
- * blocks a button). Lv.3 adds the item's sound. Presentation only. "효과 줄이기" or reduced motion: no
- * particles. The count follows the effect budget and the adaptive tier (A1.1); nothing is drawn when
+ * A special-effect burst of a `fx` item, painted on one canvas (2 to 3.4 s, pointer-events none — it never
+ * blocks a button). Lv.3 adds the item's sound. Presentation only. "효과 줄이기" or reduced motion:
+ * nothing is drawn. The count follows the effect budget and the adaptive tier (A1.1); nothing is drawn when
  * the budget is 0. `seed` keys the burst: the same seed never replays.
  */
-export function FxBurst({ fx, level, seed, sound = true, kind = "win" }: { fx: FxLook; level: number; seed: string | number; sound?: boolean; kind?: FxKind }) {
+export function FxBurst({ fx, level, seed, sound = true, kind = "win", before = false }: { fx: FxLook; level: number; seed: string | number; sound?: boolean; kind?: FxKind; /** the earlier particles, for the lab's comparison */ before?: boolean }) {
   const { reducedEffects } = useSettings();
   const budget = fxBudget() * fxTierParams().particles;
+  useEffect(() => {
+    if (sound && level >= 3 && fx.sound) playSfx(SOUND[fx.sound]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seed]);
+  const id = before ? undefined : paintedId(fx);
+  const [failed, setFailed] = useState(false);
+  if (reducedEffects || budget <= 0) return null;
+  return id && !failed
+    ? <Painted key={String(seed)} id={id} fx={fx} kind={kind} seed={String(seed)} share={Math.min(1, budget)} onFail={() => setFailed(true)} />
+    : <Particles fx={fx} seed={seed} kind={kind} budget={budget} />;
+}
+
+/** The painted moment of a look (D-1715). The bonus default ("golden stars", no item) uses the star item's. localStorage `yachtlab.nextlooks` = "off" goes back. */
+function paintedId(fx: FxLook): string | undefined {
+  try { if (localStorage.getItem("yachtlab.nextlooks") === "off") return undefined; } catch { /* storage blocked: keep the default */ }
+  return ITEMS.find((i) => i.look.fx === fx)?.id.slice(3) ?? (fx.shape === "star" ? "stars" : undefined);
+}
+const painter = () => import("./next-fx/painter");
+/** Fetches the pictures of a look ahead of its moment, so the first yacht of a match does not wait for the network. */
+export function preloadFx(fx: FxLook) {
+  const id = paintedId(fx);
+  if (id && fxBudget() > 0) void painter().then((m) => m.preloadFxArt(id)).catch(() => undefined);
+}
+
+/** One canvas. Its clock starts when the pictures are there; when they cannot be fetched the particles play instead. */
+function Painted({ id, fx, kind, seed, share, onFail }: { id: string; fx: FxLook; kind: FxKind; seed: string; share: number; onFail: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let raf = 0, off = false;
+    painter().then(async (m) => {
+      const draw = await m.fxPainter(id, kind, seed, share, kind === "win"), c = ref.current;
+      if (off || !c) return;
+      // a long result card scrolls: the moment plays in the part on screen
+      const view = c.closest("dialog")?.clientHeight ?? Infinity;
+      if (c.clientHeight > view) c.style.height = `${view}px`;
+      const ratio = Math.min(window.devicePixelRatio || 1, fxTierParams().canvas * 1.2);
+      c.width = Math.max(1, Math.round(c.clientWidth * ratio));
+      c.height = Math.max(1, Math.round(c.clientHeight * ratio));
+      const keep = m.keepClear(c), t0 = performance.now(), end = m.FX_SECONDS[kind];
+      const step = (now: number) => {
+        const t = Math.max(0, (now - t0) / 1000);
+        draw(c, t); // past the end it leaves the canvas empty
+        m.clear(c, keep);
+        if (t < end) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }).catch(() => { if (!off) onFail(); });
+    return () => { off = true; cancelAnimationFrame(raf); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, kind, seed]);
+  return <div className={`fx-burst painted fx-kind-${kind} fx-shape-${fx.shape}`} aria-hidden="true"><canvas ref={ref} /></div>;
+}
+
+/** The earlier burst: up to 26 DOM particles. */
+function Particles({ fx, seed, kind, budget }: { fx: FxLook; seed: string | number; kind: FxKind; budget: number }) {
   const total = Math.max(6, Math.round(COUNT[kind] * Math.min(1, budget)));
   const parts = useMemo(() => {
     let s = String(seed).split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) || 1;
@@ -50,11 +106,6 @@ export function FxBurst({ fx, level, seed, sound = true, kind = "win" }: { fx: F
       };
     });
   }, [seed, fx, total, kind]);
-  useEffect(() => {
-    if (sound && level >= 3 && fx.sound) playSfx(SOUND[fx.sound]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seed]);
-  if (reducedEffects || budget <= 0) return null;
   return (
     <div key={String(seed)} className={`fx-burst fx-kind-${kind} fx-shape-${fx.shape}`} aria-hidden="true" style={{ ["--fx-c0" as string]: fx.colors[0], ["--fx-c1" as string]: fx.colors[1] ?? fx.colors[0] }}>
       {parts.map((p, i) => (

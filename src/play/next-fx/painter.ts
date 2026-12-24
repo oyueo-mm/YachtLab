@@ -1,13 +1,14 @@
 /**
- * Win / yacht / straight / bonus moments, candidate version. Bits are solid models turned once and photographed (scripts/art3d/fx/sprites.py), so a petal shows its curl
+ * Win / yacht / straight / bonus moments (D-1715). Bits are solid models turned once and photographed (scripts/art3d/fx/sprites.py), so a petal shows its curl
  * and a coin its edge; fire, lightning, the rainbow and the galaxy are drawn as light. One canvas, no DOM particles. Every position is a formula of the clock:
  * a moment can be frozen at any time, and a slow device drops frames without changing the picture.
  */
-import { ACTS } from "./fx-acts";
-import { clamp, ease, FX_SECONDS, glint, glowOf, random, STEPS, TAU, type Draw, type FxMoment } from "./fx-draw";
+import { ACTS } from "./acts";
+import { clamp, ease, FX_SECONDS, glint, glowOf, random, STEPS, TAU, type Draw, type FxMoment } from "./draw";
 export { FX_SECONDS, type FxMoment };
+export { clear, keepClear } from "./clear";
 
-const FILES = import.meta.glob<string>("./assets/fx-bits/*.webp", { query: "?url", import: "default", eager: true });
+const FILES = import.meta.glob<string>("./bits/*.webp", { query: "?url", import: "default", eager: true });
 type Way = "fall" | "rise" | "float" | "drop";
 /** size = share of the short side; g = pull in screen heights per s²; sway in widths; spin = turns per second */
 type Bits = { art: string; rows: number; way: Way; size: number; sway: number; spin: number; n: number; glint?: string; glow: string };
@@ -21,17 +22,16 @@ const BITS: Record<string, Bits> = {
   maple: { art: "maple", rows: 3, way: "float", size: 0.115, sway: 0.09, spin: 0.5, n: 30, glow: "#ffb060" },
   notes: { art: "note", rows: 3, way: "rise", size: 0.12, sway: 0.045, spin: 0.3, n: 22, glow: "#a58bff" },
   coins: { art: "coin", rows: 1, way: "drop", size: 0.115, sway: 0, spin: 1.5, n: 34, glint: "#fff6cf", glow: "#ffc12e" },
-  ribbons: { art: "ribbon", rows: 3, way: "fall", size: 0.17, sway: 0.05, spin: 0.8, n: 26, glow: "#ff8fc0" },
   confetti: { art: "confetti", rows: 3, way: "fall", size: 0.07, sway: 0.04, spin: 1.1, n: 54, glint: "#fff0b8", glow: "#ffcf4a" },
 };
-/** Items made of light instead of solid bits. */
-const LIGHTS = new Set(["fireworks", "lightning", "galaxy", "rainbow"]);
+/** Items drawn as light (or, for the ribbons, as silk) instead of solid bits. */
+const LIGHTS = new Set(["fireworks", "lightning", "galaxy", "rainbow", "ribbons"]);
 export const FX_NEXT = [...Object.keys(BITS), ...LIGHTS];
 
 const sheets = new Map<string, Promise<HTMLImageElement>>();
 const sheet = (name: string) => {
   let p = sheets.get(name);
-  if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = FILES[`./assets/fx-bits/${name}.webp`]; }); sheets.set(name, p); }
+  if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = (e) => { sheets.delete(name); no(e); }; i.src = FILES[`./bits/${name}.webp`]; }); sheets.set(name, p); }
   return p;
 };
 
@@ -88,12 +88,12 @@ function fireworks(kind: FxMoment, r: () => number, share: number, light: boolea
       const q = t - s.t0, cx = s.x * w, cy = s.y * h, R = m * 0.44 * s.k;
       if (q < 0 && s.rise && q > -s.rise) { const k = 1 + q / s.rise, y0 = h * 1.02, yy = y0 + (cy - y0) * (1 - (1 - k) ** 2), k2 = Math.max(0, k - 0.14), y2 = y0 + (cy - y0) * (1 - (1 - k2) ** 2); const g = x.createLinearGradient(cx, yy, cx, y2); g.addColorStop(0, light ? "#ff8a1f" : "#fff3d0"); g.addColorStop(1, "#ffb04000"); x.globalAlpha = 0.9; x.strokeStyle = g; x.lineWidth = Math.max(1.2, m * 0.007); x.beginPath(); x.moveTo(cx, y2); x.lineTo(cx, yy); x.stroke(); }
       if (q < 0 || q > 1.5) continue;
-      if (q < 0.28) { const k = 1 - q / 0.28; x.globalAlpha = k * k; x.drawImage(glowOf(light ? s.c[1] : "#fff4dc"), cx - R * 0.9, cy - R * 0.9, R * 1.8, R * 1.8); }
+      if (q < 0.28) { const k = 1 - q / 0.28; x.globalAlpha = k * k * 0.7; x.drawImage(glowOf(light ? s.c[1] : "#fff4dc"), cx - R * 0.9, cy - R * 0.9, R * 1.8, R * 1.8); }
       x.globalAlpha = (light ? 0.42 : 0.30) * clamp(1 - q); x.drawImage(glowOf(s.c[0]), cx - R * 1.25, cy - R * 1.25, R * 2.5, R * 2.5);
       const pos = (p: { x: number; y: number }, u: number) => { const v = Math.max(0, u), e = 1 - Math.exp(-4.2 * v); return [cx + p.x * R * e, cy + p.y * R * e + 0.34 * R * v * v] as const; };
       for (const p of s.sparks) { const life = p.l * (p.in ? 0.8 : 1.15), k = q / life; if (k >= 1) continue; const [ax, ay] = pos(p, q), [bx, by] = pos(p, q - 0.05 - 0.13 * k); let a = k < 0.55 ? 1 : (1 - k) / 0.45; if (k > 0.55) a *= 0.45 + 0.55 * Math.sin(p.tw + q * 42); if (a <= 0) continue;
         // a streak is a wedge: broad and hot at the head, thin and coloured where it was a moment ago
-        const [mx, my] = pos(p, q - (0.05 + 0.13 * k) * 0.8), [ex, ey] = pos(p, q - 0.12 - 0.30 * k), wide = Math.max(0.8, m * (light ? 0.0080 : 0.0062) * s.k ** 0.5 * (1 - 0.45 * k)), L = Math.hypot(ax - bx, ay - by) || 1, nx = (-(ay - by) / L) * wide, ny = ((ax - bx) / L) * wide;
+        const [mx, my] = pos(p, q - (0.05 + 0.13 * k) * 0.8), [ex, ey] = pos(p, q - 0.12 - 0.30 * k), wide = Math.max(0.8, m * 0.0062 * s.k ** 0.5 * (1 - 0.45 * k)), L = Math.hypot(ax - bx, ay - by) || 1, nx = (-(ay - by) / L) * wide, ny = ((ax - bx) / L) * wide;
         x.globalAlpha = a; x.fillStyle = p.in ? s.c[1] : s.c[0]; x.beginPath(); x.moveTo(ax + nx, ay + ny); x.quadraticCurveTo(mx + nx * 0.6, my + ny * 0.6, ex, ey); x.quadraticCurveTo(mx - nx * 0.6, my - ny * 0.6, ax - nx, ay - ny); x.arc(ax, ay, wide, Math.atan2(-ny, -nx), Math.atan2(ny, nx), true); x.fill();
         x.fillStyle = light ? s.c[1] : "#fffdf2"; x.beginPath(); x.arc(ax, ay, wide * 0.72, 0, TAU); x.fill(); }
     }
@@ -114,7 +114,7 @@ function lightning(kind: FxMoment, r: () => number, light: boolean): Draw {
       if (strike > 0) { const path = (l: P[], upTo = 1) => { x.beginPath(); const n = Math.max(2, Math.round(l.length * upTo)); for (let i = 0; i < n; i++) x.lineTo(l[i][0] * w, l[i][1] * h); x.stroke(); };
         if (q < 0.30 && kind === "win" && !light && b === list[list.length - 1]) { x.globalAlpha = 0.16 * (1 - q / 0.30); /* the sky lights up once, with the last bolt; a pale card is never dimmed */ x.fillStyle = "#9cc4ff"; x.fillRect(0, 0, w, h); }
         for (const [lw, col, a] of light ? LIT : DARK) { x.strokeStyle = col; x.globalAlpha = a * strike; x.lineWidth = Math.max(0.8, lw * m * b.k); path(b.main, grow); if (grow === 1) { x.lineWidth *= 0.5; x.globalAlpha = a * strike * 0.8; for (const l of b.arms) path(l); } }
-        const R = m * 0.28 * b.k; x.globalAlpha = strike * 0.9; x.drawImage(glowOf(light ? "#5d7dff" : "#a9cdff"), end[0] * w - R, end[1] * h - R, R * 2, R * 2); }
+        const R = m * 0.28 * b.k; x.globalAlpha = grow < 1 ? 0 : strike * strike * 0.9; x.drawImage(glowOf(light ? "#5d7dff" : "#a9cdff"), end[0] * w - R, end[1] * h - R, R * 2, R * 2); }
       if (q > 0.05) for (const s of b.sparks) { const u = q - 0.05, px = end[0] * w + Math.cos(s.a) * s.v * m * u, py = end[1] * h + Math.sin(s.a) * s.v * m * u + 0.9 * m * u * u; x.globalAlpha = clamp(1 - u / 0.8); x.strokeStyle = light ? "#ff9a1f" : "#ffe9a0"; x.lineWidth = Math.max(1, m * 0.006); x.beginPath(); x.moveTo(px, py); x.lineTo(px - Math.cos(s.a) * s.v * m * 0.03, py - (Math.sin(s.a) * s.v + 1.8 * u) * m * 0.03); x.stroke(); }
     }
     x.globalCompositeOperation = "source-over";
@@ -129,9 +129,9 @@ function galaxy(kind: FxMoment, r: () => number, share: number, light: boolean):
   return (x, w, h, t) => {
     const m = Math.min(w, h), end = FX_SECONDS[kind], open = ease(t / 0.8), out = clamp((end - t) / 0.7), burst = 1 + 0.7 * (1 - out) ** 2, R = (wide ? w * 0.5 : Math.min(w * 0.52, m * 0.78)) * (0.25 + 0.75 * open) * burst, cx = w / 2, cy = h * (wide ? 0.6 : 0.46), flat = wide ? 0.22 : 0.42, roll = wide ? 0 : -0.32, turn = t * 0.55 + (1 - open) * 2.6;
     const at = (d: number, a: number, y = 0) => { const u = Math.cos(a - turn) * d * R, v = Math.sin(a - turn) * d * R * flat + y * R; return [cx + u * Math.cos(roll) - v * Math.sin(roll), cy + u * Math.sin(roll) + v * Math.cos(roll)] as const; };
-    if (!light) { x.globalAlpha = 0.55 * open * out; x.save(); x.translate(cx, cy); x.rotate(roll); x.scale(1, flat * 1.35); const D = R * 1.35, g = x.createRadialGradient(0, 0, 0, 0, 0, D); g.addColorStop(0, "#1a0f4acc"); g.addColorStop(0.65, "#120a3888"); g.addColorStop(1, "#120a3800"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, D, 0, TAU); x.fill(); x.restore(); } // a patch of night
+    if (!light) { x.globalAlpha = 0.12 * open * out; x.save(); x.translate(cx, cy); x.rotate(roll); x.scale(1, flat * 1.35); const D = R * 1.35, g = x.createRadialGradient(0, 0, 0, 0, 0, D); g.addColorStop(0, "#1a0f4acc"); g.addColorStop(0.65, "#120a3888"); g.addColorStop(1, "#120a3800"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, D, 0, TAU); x.fill(); x.restore(); } // a patch of night
     x.globalCompositeOperation = light ? "source-over" : "lighter"; // on a pale card the arms are painted like watercolour, so the scores below stay readable
-    for (const s of gas) { const [px, py] = at(s.d, s.a), q = R * 0.26; x.globalAlpha = (light ? 0.62 : 0.34) * open * out; x.drawImage(glowOf(s.c), px - q, py - q * 0.7, q * 2, q * 1.4); }
+    for (const s of gas) { const [px, py] = at(s.d, s.a), q = R * 0.26; x.globalAlpha = (light ? 0.42 : 0.34) * open * out; x.drawImage(glowOf(s.c), px - q, py - q * 0.7, q * 2, q * 1.4); }
     { const q = R * 0.34; x.globalAlpha = 0.95 * open * out; x.drawImage(glowOf(light ? "#ffb03a" : "#ffdca8"), cx - q, cy - q * 0.72, q * 2, q * 1.44); }
     for (const s of stars) { const [px, py] = at(s.d, s.a, s.y), a = out * open * (0.65 + 0.35 * Math.sin(s.tw + t * 6)), d = m * (0.0030 + 0.0075 * s.s); if (s.s > 0.72) glint(x, px, py, d * 5.5, s.c, a); else { x.globalAlpha = a; x.fillStyle = s.c; x.beginPath(); x.arc(px, py, Math.max(0.6, d), 0, TAU); x.fill(); } }
     for (let i = 0; i < 3; i++) { const q = t - 0.7 - i * 0.55; if (q < 0 || q > 0.55 || wide) continue; const k = q / 0.55, sx = w * (0.15 + 0.3 * i + 0.35 * k), sy = h * (0.06 + 0.10 * i + 0.34 * k), L = m * 0.22, gg = x.createLinearGradient(sx, sy, sx - L * 0.72, sy - L * 0.62); gg.addColorStop(0, "#ffffff"); gg.addColorStop(1, "#8fb0ff00"); x.globalAlpha = Math.sin(k * Math.PI); x.strokeStyle = gg; x.lineWidth = Math.max(1.2, m * 0.007); x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx - L * 0.72, sy - L * 0.62); x.stroke(); glint(x, sx, sy, m * 0.035, "#ffffff", Math.sin(k * Math.PI)); }
@@ -144,7 +144,7 @@ function rainbow(kind: FxMoment, r: () => number, img: HTMLImageElement): Draw {
   const stops = ["#ff4d5e00", "#ff4d5e", "#ff9a3c", "#ffe14a", "#52d87c", "#3fa8ff", "#8a63ff", "#8a63ff00"], tile = img.width / STEPS;
   const drops = Array.from({ length: 22 }, () => ({ k: r(), ph: r() * TAU, v: r(), dir: r() < 0.5 ? -1 : 1 })), clouds = Array.from({ length: 9 }, (_, i) => ({ x: (i - 4) / 4, r: 0.75 + 0.5 * r() }));
   return (x, w, h, t) => {
-    const m = Math.min(w, h), end = FX_SECONDS[kind], out = clamp((end - t) / 0.6), low = kind === "large", cx = w / 2, R = low ? w * 0.52 : Math.min(w * 0.42, h * 0.62), ky = low ? Math.min(1, (h * 0.42) / R) : 1, cy = low ? h * 0.80 : h * 0.80, band = R * (low ? 0.17 : 0.26), sweep = ease(t / 0.75);
+    const m = Math.min(w, h), end = FX_SECONDS[kind], out = clamp((end - t) / 0.6), low = kind === "large", cx = w / 2, R = low ? w * 0.44 : Math.min(w * 0.42, h * 0.62), ky = low ? Math.min(1, (h * 0.42) / R) : 1, cy = low ? h * 0.80 : h * 0.80, band = R * (low ? 0.17 : 0.26), sweep = ease(t / 0.75);
     x.save(); x.translate(cx, cy); x.scale(1, ky);
     const g = x.createRadialGradient(0, 0, R - band, 0, 0, R); stops.slice().reverse().forEach((c, i) => g.addColorStop([0, 0.14, 0.30, 0.45, 0.60, 0.75, 0.88, 1][i], c));
     x.globalAlpha = 0.82 * out; x.strokeStyle = g; x.lineWidth = band; x.lineCap = "butt"; x.beginPath(); x.arc(0, 0, R - band / 2, Math.PI, Math.PI + Math.PI * sweep); x.stroke();
@@ -156,11 +156,14 @@ function rainbow(kind: FxMoment, r: () => number, img: HTMLImageElement): Draw {
   };
 }
 
+/** Starts the download of the item's pictures; light effects need none. */
+export const preloadFxArt = (id: string) => { const art = BITS[id]?.art ?? (id === "rainbow" ? "star" : ""); return art ? sheet(art).then(() => undefined) : Promise.resolve(); };
+
 /** Loads what the item needs and returns a painter: draw(t) shows the moment at t seconds. `share` = effect budget 0..1, `light` = plays over a pale card. */
 export async function fxPainter(id: string, kind: FxMoment, seed: string, share = 1, light = false): Promise<(canvas: HTMLCanvasElement, t: number) => void> {
   const r = random(id + kind + seed), b = BITS[id];
   const act = ACTS[id]?.[kind];
-  const draw = act && b ? act({ img: await sheet(b.art), r, share, light, end: FX_SECONDS[kind] }) : b ? bits(b, await sheet(b.art), kind, r, share, light) : id === "fireworks" ? fireworks(kind, r, share, light) : id === "lightning" ? lightning(kind, r, light) : id === "galaxy" ? galaxy(kind, r, share, light) : rainbow(kind, r, await sheet("star"));
+  const draw = act ? act({ img: b ? await sheet(b.art) : (undefined as never), r, share, light, end: FX_SECONDS[kind] }) : b ? bits(b, await sheet(b.art), kind, r, share, light) : id === "fireworks" ? fireworks(kind, r, share, light) : id === "lightning" ? lightning(kind, r, light) : id === "galaxy" ? galaxy(kind, r, share, light) : rainbow(kind, r, await sheet("star"));
   return (canvas, t) => {
     const x = canvas.getContext("2d")!; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, canvas.width, canvas.height);
     if (t >= 0 && t < FX_SECONDS[kind]) draw(x, canvas.width, canvas.height, t);

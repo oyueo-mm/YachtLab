@@ -59,7 +59,7 @@ import { SeatChips } from "./SeatChips";
 import { useOwnLook } from "./own-look";
 import { GUEST_LOOK, itemById, type PublicLook } from "../economy/live/catalog";
 import type { FxLook } from "../economy/live/content-items";
-import { FxBurst, type FxKind } from "./FxBurst";
+import { FxBurst, preloadFx, type FxKind } from "./FxBurst";
 import { FriendInvite } from "../shell/Friends";
 import { saveLocalRecord } from "../identity/local";
 import { RULES_ID } from "../identity/records";
@@ -395,6 +395,8 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
     const t = setTimeout(() => setYachtFx(null), 2400);
     return () => clearTimeout(t);
   }, [yachtFx]);
+  const fxWorn = [...new Set(Object.values(looks).map((l) => l?.fx).filter((id) => id && id !== "fx.none"))].sort().join();
+  useEffect(() => { for (const id of fxWorn.split(",")) { const f = id && itemById(id)?.look.fx; if (f) preloadFx(f); } }, [fxWorn]);
   const anyAway = Object.keys(away).length > 0;
   useEffect(() => {
     if (deadline === null && !anyAway) return;

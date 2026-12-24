@@ -2,11 +2,11 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ITEMS, itemById } from "../src/economy/live/catalog";
-import { FX_NEXT } from "../src/lab/graphics/fx-next";
+import { FX_NEXT } from "../src/play/next-fx/painter";
 import { CEILING, Governor, STEPS } from "../src/lab/graphics/space/quality";
 
 /** GRAPHICS-METHOD-1: the new artwork is a lab comparison only, and its files stay inside the budget of docs/art/GRAPHICS-METHOD-1.md. */
-const src = join(__dirname, "../src"), dir = join(src, "lab/graphics"), assets = join(dir, "assets");
+const src = join(__dirname, "../src"), dir = join(src, "lab/graphics"), assets = join(dir, "assets"), looks = join(src, "play/next-looks");
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 const kb = (files: string[]) => files.reduce((n, f) => n + statSync(f).size, 0) / 1024;
 
@@ -26,12 +26,12 @@ describe("GRAPHICS-METHOD-1 candidates", () => {
     expect(kb(all.filter((f) => !f.includes("/smoke.")))).toBeLessThan(1024);
   });
   it("every title has its own emblem, and no emblem is left over", () => {
-    const names: string[] = JSON.parse(readFileSync(join(assets, "title/emblems.json"), "utf8"));
+    const names: string[] = JSON.parse(readFileSync(join(looks, "title/emblems.json"), "utf8"));
     const titles = ITEMS.filter((i) => i.category === "title" && i.id !== "title.none" && !i.retired).map((i) => i.id.slice(6));
     expect(names.filter((n) => !n.startsWith("_")).sort()).toEqual(titles.sort());
   });
   it("keep every file inside its budget", () => {
-    const of = (d: string) => walk(join(assets, d));
+    const of = (d: string) => walk(join(["crane", "fx"].includes(d) ? assets : looks, d));
     expect(kb(of("crane"))).toBeLessThan(2048);
     for (const f of of("fx")) expect(kb([f]), f).toBeLessThan(300);
     for (const f of of("crest")) { const [, id, lv] = /([a-z_]+)-([23])\.webp$/.exec(f)!; expect(kb([f]), f).toBeLessThan(16); expect(itemById(`profile.${id}`)!.maxLevel, f).toBeGreaterThanOrEqual(+lv); }
@@ -41,9 +41,9 @@ describe("GRAPHICS-METHOD-1 candidates", () => {
     for (const n of bubbles) { const it = itemById(`bubble.${n.replace(/-[123]$/, "")}`); expect(it, n).toBeTruthy(); expect(/-[123]$/.test(n), n).toBe(it!.maxLevel > 1); }
     for (const f of of("name")) { expect(kb([f]), f).toBeLessThan(6); const n = f.split("/").pop()!.replace(".webp", ""); if (!n.startsWith("_")) expect(itemById(`nameFx.${n === "holo" ? "hologram" : n}`), f).toBeTruthy(); }
     expect(kb(of("title"))).toBeLessThan(140);
-    for (const f of of("fx-bits")) expect(kb([f]), f).toBeLessThan(130);
+    for (const f of walk(join(src, "play/next-fx/bits"))) expect(kb([f]), f).toBeLessThan(130);
   });
-  it("has a candidate moment for every special effect on sale", () => {
+  it("has a painted moment for every special effect on sale", () => {
     for (const i of ITEMS) if (i.category === "fx" && i.look.fx) expect(FX_NEXT, i.id).toContain(i.id.slice(3));
   });
 });

@@ -175,7 +175,7 @@ test("상점: 강화형 상품은 사기 전에 Lv.1~3 차이를 미리 보고, 
   await page.getByRole("button", { name: "오로라 자세히", exact: true }).click();
   const nf = page.getByRole("dialog", { name: "오로라 상세" });
   await nf.getByRole("tab", { name: /^Lv\.2/ }).click();
-  await expect(nf.locator(".profile-card-sample .player-name")).toHaveClass(/namefx-aurora fx-lv2/);
+  await expect(nf.locator(".profile-card-sample .player-name .namenext")).toHaveClass(/namenext-aurora nn-lv2/);
   await nf.getByRole("button", { name: "같은 등급 상품 보기" }).click();
   await expect(page.getByRole("combobox", { name: "등급" })).not.toHaveText("전체 등급");
   await expect(page.getByRole("list", { name: "닉네임 효과 상품" })).toBeVisible();
@@ -503,7 +503,7 @@ test("회원 홈에서 서버가 반환한 잔액과 장착 외형을 보여 준
   await expect(account.getByRole("button", { name: "계정 설정" })).toBeVisible();
   await expect(account.getByRole("button", { name: "로그아웃" })).toBeVisible();
   await expect(account.locator(".player-icon")).toBeVisible();
-  await expect(account.locator(".player-name")).toHaveClass(/namefx-aurora fx-lv2/);
+  await expect(account.locator(".player-name .namenext")).toHaveClass(/namenext-aurora nn-lv2/);
   await expect(account.locator(".player-title")).toBeVisible();
 });
 
