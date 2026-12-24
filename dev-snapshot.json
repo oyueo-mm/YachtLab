@@ -7350,17 +7350,18 @@
    "thread": "게임 그래픽 제작 방식 새로 만들기",
    "branch": "claude/project-thread-rktktm",
    "prs": [
-    840
+    840,
+    844
    ],
    "head": null,
-   "updatedAt": "2026-12-23T02:11:30Z",
-   "lastStep": "천국의 문 입체 공간, 품질 자동 조절, 실기기 자체 측정 화면, 공용 화면 비교 도구",
+   "updatedAt": "2026-12-23T04:29:00Z",
+   "lastStep": "주사위 46종 재질·강화 외형 후보, 프로필 메달 16종, 독립 시각 평가 3회차",
    "nextStep": "PR CI",
-   "remaining": 4,
+   "remaining": 7,
    "remainingFirst": [
-    "서리·은하 주사위 비용 줄이기",
-    "나머지 주사위·이모티콘·프로필 장식·착지 효과 후보",
-    "실기기 성능 측정"
+    "천승 황금 주사위",
+    "나머지 프로필 메달",
+    "이모티콘·채팅 효과·말풍선"
    ],
    "dependsOn": [],
    "wait": null,
