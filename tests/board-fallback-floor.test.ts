@@ -34,7 +34,7 @@ describe("board fallback floor", () => {
 describe("the Canvas2D scenery over a still", () => {
   it("is left out only for boards that have a still to stand in for it", () => {
     const hidden = NEXT_BOARD_SCENES.filter((id) => fallbackHidesScene(id));
-    expect(hidden).toHaveLength(8);
+    expect(hidden).toHaveLength(6);
     for (const id of hidden) expect(hasFallbackFloor(id), id).toBe(true);
     expect(fallbackHidesScene("board.heaven")).toBe(false);
     expect(fallbackHidesScene(null)).toBe(false);

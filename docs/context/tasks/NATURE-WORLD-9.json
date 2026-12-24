@@ -1,0 +1,79 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "NATURE-WORLD-9",
+  "goal": "배포된 3D 배경에 대한 OWNER 의견 반영(출렁임, 족보 연출, 되돌리기, 분홍 꽃잎; 이어서 화산·황금·폭풍)",
+  "cycle": "NEXT-UX",
+  "track": "ART",
+  "status": "in_progress",
+  "thread": "보드판 생물 품질 올리기",
+  "branch": "claude/project-thread-7nn5gy",
+  "prs": [],
+  "head": "",
+  "last_success_step": "단위 시험 전체 통과",
+  "tests": [
+    {
+      "name": "단위 시험 전체",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "NATURE-WORLD-8"
+  ],
+  "remaining": [
+    "화산·황금 테이블 다시 만들기",
+    "폭풍 번개 신화 등급",
+    "독립 시각 평가"
+  ],
+  "decisions": [
+    {
+      "what": "3단계는 바닥을 밀지 않고 재료가 튀는 것으로",
+      "why": "OWNER 12-24 09:20Z 의견",
+      "ref": "D-1735"
+    },
+    {
+      "what": "5종은 이전 그림으로 되돌림",
+      "why": "OWNER 의견, 나은 판이 나올 때까지",
+      "ref": "D-1735"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "유료 인프라·시크릿·Worker 변경 없음",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR, 독립 검증, 병합, 운영 확인"
+  ],
+  "delivery": {
+    "priority": "P1",
+    "risk": "medium",
+    "verification": {
+      "scope": "3단계 반응·족보 연출, 되돌린 5종, 폴백 REV 4, 8개 언어 문구",
+      "status": "pending"
+    },
+    "merge": {
+      "state": "none"
+    },
+    "deploy": {
+      "path": "pages",
+      "state": "none"
+    },
+    "integration": {
+      "bundled": false
+    },
+    "checkpoint": "1차 의견 반영"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "deep",
+    "model": "claude-opus-5-6",
+    "effort": "unverifiable",
+    "rationale": "OWNER가 Opus 5.6 시각 판단을 지정",
+    "verified": "unverifiable"
+  },
+  "updated_at": "2026-12-24T09:15:00Z"
+}

@@ -363,7 +363,7 @@ function NextGfxStage({ first }: { first?: BoardGroup }) {
                 {(Object.keys(TIER_LABEL) as (keyof typeof TIER_LABEL)[]).map((k) => <button key={k} type="button" aria-pressed={tier === k} data-testid={`ngx-tier-${k || "auto"}`} onClick={() => { worldStats.force = k; setTier(k); }}>{TIER_LABEL[k]}</button>)}
               </div>
               <div className="row chips" role="group" aria-label="큰 순간 재생(Lv.3에서 보여요)">
-                {([["straight", "라지 스트레이트"], ["full", "풀 하우스"], ["yacht", "요트"]] as const).map(([k, label]) => <button key={k} type="button" data-testid={`ngx-world-${k}`} onClick={() => { unlockAudio(); setLevel(3); emitFx({ type: k, strength: 1 }); }}>{label}</button>)}
+                {([["small", "스몰 스트레이트"], ["straight", "라지 스트레이트"], ["full", "풀 하우스"], ["bonus", "보너스"], ["yacht", "요트"]] as const).map(([k, label]) => <button key={k} type="button" data-testid={`ngx-world-${k}`} onClick={() => { unlockAudio(); setLevel(3); emitFx({ type: k, strength: 1 }); }}>{label}</button>)}
               </div>
             </>
           )}

@@ -69,9 +69,9 @@ void main(){
   vec2 q = floor(p * 58.), h = hash22(q); float k = at((q + .5) / 58. / vec2(uA, 1.)), on = step(.72, h.x) * smoothstep(.12, .25, k) * step(fract(h.y + uT * 1.6), .55); vec2 f = abs(fract(p * 58.) - .5); on *= step(max(f.x, f.y), .12 + .36 * k);
   vec3 c = h.y > .66 ? vec3(1., .80, .25) : h.y > .33 ? vec3(1., .34, .52) : vec3(.35, .92, 1.); o = vec4(c * on * .95, 1. - on);
 #elif uWorld >= 20 && uWorld <= 22
-  // struck metal rings: fine waves run out over the surface and catch the light on one side
-  float d = 1. - m, wave = sin(d * 30. - uT * 8.) * smoothstep(.04, .30, m) * smoothstep(1., .70, m) * smoothstep(.0, .06, length(g)), lit = dot(normalize(g + 1e-5), vec2(.62, -.78)) * wave; vec3 c = uWorld == 20 ? vec3(1., .74, .32) : uWorld == 21 ? vec3(.82, .88, 1.) : vec3(.95, .55, .25);
-  o = vec4(c * (max(lit, 0.) * (uWorld == 21 ? .09 : .13) + .08 * m * m), 1. - max(-lit, 0.) * .13);
+  // struck metal keeps a warm bloom of light that sinks back; the plate itself does not move
+  vec3 c = uWorld == 20 ? vec3(1., .74, .32) : uWorld == 21 ? vec3(.82, .90, 1.) : vec3(1., .62, .36); float brushed = .7 + .6 * vnoise(vec2(p.x * 7., p.y * 240.));
+  o = vec4(c * m * m * (.16 + .22 * smoothstep(.55, .95, m)) * brushed, 1.);
 #elif uWorld == 10
   // the clear floor takes the blow as light: stardust stirred up under it, brightest at the rim of the wave, sinking back
   float rim = clamp(length(g) * 5., 0., 1.), spark = 0.; for (int k = 0; k < 2; k++) { vec2 q = p * (46. + 40. * float(k)), i = floor(q), h = hash22(i + float(k) * 9.); spark += step(.62, h.y) * smoothstep(.30, .0, length(q - i - .25 - .5 * h)) * (.4 + .6 * sin(uT * (2. + 4. * h.x) + 30. * h.y)); }

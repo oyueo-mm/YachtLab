@@ -194,7 +194,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.meadow": {
-    lv2: tr("보드 가득한 풀이 바람결에 물결쳐요"), lv3: tr("부딪힌 자리의 풀이 눕고 다시 일어나요"),
+    lv2: tr("보드 가득한 풀이 바람결에 물결쳐요"), lv3: tr("부딪힌 자리에서 꽃잎이 튀어 올라요"),
     react: {
       hold: { burst: [e("glow", ["#f4ffd6"], 2, { speed: [10, 25] })] },
       grand: { burst: [e("petal", ["#ffe36b", "#ffffff", "#ffb3c8"], 14, { speed: [40, 120], spin: 6, gravity: -10, life: [0.9, 1.4] })], sound: "whoosh" },
@@ -219,7 +219,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.forest": {
-    lv2: tr("나뭇잎 사이 햇살이 흔들리고 반딧불이가 날아다녀요"), lv3: tr("부딪힌 자리의 풀과 고사리가 눕고 다시 일어나요"),
+    lv2: tr("나뭇잎 사이 햇살이 흔들리고 반딧불이가 날아다녀요"), lv3: tr("부딪힌 자리에서 나뭇잎이 튀어 올라요"),
     react: {
       hold: { burst: [e("glow", ["#eaff9e"], 2, { speed: [8, 20], glow: true })] },
       grand: { burst: [e("glow", ["#eaff9e", "#fff6b0"], 16, { speed: [20, 80], glow: true, gravity: -20, life: [1.2, 1.8], size: [2, 3.5] })], sound: "chime" },
