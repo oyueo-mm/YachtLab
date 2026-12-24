@@ -301,9 +301,9 @@ export class CelestialCanvas {
     if (this.level >= 2) {
       if (heaven) {
         const P = HEAVEN.sky[this.variant];
-        // doves and feathers
+        // doves and feathers (over the game's floor, a gate seen from above, only the feathers)
         g.fillStyle = "#fff";
-        for (let i = 0; i < 7; i++) {
+        for (let i = 0; i < (this.overlay ? 0 : 7); i++) {
           const a = t * (0.22 + 0.05 * i) + i * 1.9, cx = X(f, (-0.3 + (i < 4 ? 0 : 0.5))) + Math.cos(a) * (0.26 + 0.03 * i) * h, cy = Y(f, HORIZON + 0.13 + 0.06 * (i % 3)) - Math.sin(a * 1.3) * 0.09 * h;
           const s = h * 0.021, fl = Math.sin(t * 9.5 + i * 5.7), dir = Math.sin(a) > 0 ? -1 : 1;
           g.save(); g.translate(cx, cy); g.scale(dir, 1);
@@ -318,7 +318,8 @@ export class CelestialCanvas {
         }
         g.globalAlpha = 0.07 + 0.04 * Math.sin(t * 0.9); g.fillStyle = P.gold;
         const sx = X(f, HEAVEN.sun[this.variant][0]), sy = Y(f, HEAVEN.sun[this.variant][1]);
-        g.beginPath(); g.arc(sx, sy, h * 0.5, 0, TAU); g.fill(); g.globalAlpha = 1;
+        if (!this.overlay) { g.beginPath(); g.arc(sx, sy, h * 0.5, 0, TAU); g.fill(); }
+        g.globalAlpha = 1;
       } else {
         const P = HELL.sky[this.variant];
         // breathing glow along the cracks
@@ -334,7 +335,7 @@ export class CelestialCanvas {
         g.globalAlpha = 1;
         // winged shapes
         g.fillStyle = "#06030a";
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < (this.overlay ? 0 : 4); i++) {
           const a = t * (0.16 + 0.03 * i) + i * 1.7, cx = X(f, -0.2 + 0.38 * (i % 2)) + Math.cos(a) * (0.3 + 0.05 * i) * f.hw * h * 0.5, cy = Y(f, HORIZON + 0.2 + 0.08 * i) - Math.sin(a * 1.4) * 0.06 * h;
           const s = h * (0.085 - 0.01 * i), fl = Math.sin(t * (3.2 + 0.4 * i) + i), dir = -Math.sin(a) < 0 ? -1 : 1;
           g.save(); g.translate(cx, cy); g.scale(dir, 1);
@@ -369,4 +370,4 @@ export class CelestialCanvas {
   }
 }
 export const mountCelestialFallback = (tray: HTMLElement, id: string, level: number, variant: number, overlay = false) =>
-  id === "board.heaven" || id === "board.hell" || id === "board.heaven.v1" || id === "board.hell.v1" ? new CelestialCanvas(tray, id, level, variant, overlay) : null;
+  /^board\.(heaven|hell)(\.v[12])?$/.test(id) ? new CelestialCanvas(tray, id, level, variant, overlay) : null;

@@ -13,8 +13,8 @@ describe("board fallback floor", () => {
     expect(names.length).toBe(NEXT_BOARD_SCENES.length * 2);
   });
   it("the key names the board, the level, the shape and the size", () => {
-    expect(fallbackFloorKey("board.cafe", "wide")).toBe("boardfb:board.cafe:lv1:wide720x300:r1");
-    expect(fallbackFloorKey("board.cafe", "tall")).toBe("boardfb:board.cafe:lv1:tall540x380:r1");
+    expect(fallbackFloorKey("board.cafe", "wide")).toBe("boardfb:board.cafe:lv1:wide720x300:r2");
+    expect(fallbackFloorKey("board.cafe", "tall")).toBe("boardfb:board.cafe:lv1:tall540x380:r2");
   });
   it("picks the shape by tray aspect, and only boards with a WebGL2 scene have a floor", () => {
     expect(fallbackShapeFor(879, 337)).toBe("wide");

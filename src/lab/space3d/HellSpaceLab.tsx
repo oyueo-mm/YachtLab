@@ -19,8 +19,8 @@ type Aff = 0 | 1 | 2;
 /** Which low-spec step draws the chosen boards; -1 leaves it to the device. */
 type Hold = -1 | 0 | 1 | 2 | 3;
 const SIDES: Record<"hell" | "heaven", [Side, string][]> = {
-  hell: [["candidate", "새 보드: 용암 위 성채"], ["live", "현재 보드"]],
-  heaven: [["candidate", "새 보드: 누운 문"], ["live", "현재 보드"], ["temple", "지난 후보: 하늘 신전"]],
+  hell: [["candidate", "현재 보드: 용암 위 성채"], ["live", "이전 보드"]],
+  heaven: [["candidate", "현재 보드: 누운 문"], ["live", "이전 보드"], ["temple", "지난 후보: 하늘 신전"]],
 };
 /** Tray sizes measured in the game: 390 and 360 px phones, a small and a large computer window. */
 const PRESETS: Record<Preset, { w: number; h: number; name: string }> = { phone: { w: 356, h: 248, name: "휴대전화" }, small: { w: 326, h: 187, name: "작은 휴대전화" }, pc: { w: 830, h: 272, name: "PC" }, wide: { w: 1170, h: 426, name: "PC 큰 창" } };
@@ -55,7 +55,9 @@ function Stage({ preset, theme, side, level, throws, hold, draw = "", testId, on
         if (!dead) board = t.mountTemple(host, w, h, dpr, level, () => table);
       } else {
         const [core, scenes, lab, art, court, world] = await Promise.all([import("../../play/nextgfx/core"), import("../../play/nextgfx/scenes"), import("../../play/nextgfx/scenes/lab-prototypes"), import("../../play/nextgfx/art"), import("../../play/nextgfx/scenes/courts/scene"), import("../../play/nextgfx/scenes/world3d/scene")]);
-        const next = side === "candidate", mine = [`board.${theme}.r7`, `board.${theme}.r3`], b = next ? [...lab.LAB_COURT_BOARDS, ...lab.LAB_WORLD_BOARDS].find((x) => mine.includes(x.id)) : scenes.NEXT_BOARDS.find((x) => x.id === `board.${theme}`);
+        const next = side === "candidate", id = `board.${theme}`, isCourt = theme === "heaven" || theme === "hell";
+        // the courts are in the game now: the board they replaced is the one to compare them with
+        const b = isCourt ? (next ? scenes.NEXT_BOARDS.find((x) => x.id === id) : lab.LAB_PROTOTYPE_BOARDS.find((x) => x.id === `${id}.v2`)) : next ? lab.LAB_WORLD_BOARDS.find((x) => x.id === `${id}.r3`) : scenes.NEXT_BOARDS.find((x) => x.id === id);
         if (dead || !b) return;
         if (next) { court.courtStats.force = hold; world.worldStats.force = draw; }
         const density = b.density?.(tier, dpr) ?? OLD_DENSITY[tier];
@@ -117,7 +119,7 @@ export default function HellSpaceLab() {
         {pick([[1, "Lv.1"], [2, "Lv.2"], [3, "Lv.3"]] as const, level, setLevel, "s3d-lv")}
         <div className="row chips">
           <button type="button" data-testid="s3d-roll" onClick={() => setThrows((n) => n + 1)}>굴리기</button>
-          {side !== "live" && <button type="button" data-testid="s3d-pair" aria-pressed={pair} onClick={() => setPair((v) => !v)}>현재 보드와 나란히</button>}
+          {side !== "live" && <button type="button" data-testid="s3d-pair" aria-pressed={pair} onClick={() => setPair((v) => !v)}>이전 보드와 나란히</button>}
           <span data-testid="s3d-info" style={{ opacity: 0.7, alignSelf: "center" }}>{info}</span>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, minWidth: 0, margin: "8px 0" }}>

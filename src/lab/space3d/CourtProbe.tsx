@@ -24,7 +24,9 @@ const LINES: [string, (r: Row) => string][] = [
   ["GPU", (r) => ms(r.gpu)], ["화면이 뜰 때까지", (r) => `${Math.round(r.load)}ms`], ["품질", (r) => (r.light !== undefined ? (r.light ? "가벼움" : "고품질") : r.step === null ? "" : STEP[r.step])],
 ];
 
-const label = (r: { theme: Theme; side: Side; draw?: Draw }) => `${NAME[r.theme]} ${SIDE[r.side]}${r.draw === "light" ? " (가벼움)" : ""}`;
+/** The courts are in the game (D-1694): beside them stands the board they replaced. The nature boards are still candidates next to the board in use. */
+const sideName = (r: { theme: Theme; side: Side }) => (isCourt(r.theme) ? (r.side === "live" ? "이전" : "현재") : SIDE[r.side]);
+const label = (r: { theme: Theme; side: Side; draw?: Draw }) => `${NAME[r.theme]} ${sideName(r)}${r.draw === "light" ? " (가벼움)" : ""}`;
 
 export default function CourtProbe({ stage, onStart, show }: { stage: RefObject<ProbeStage | null>; onStart: () => void; show: (t: Theme, s: Side, d: Draw) => void }) {
   const [busy, setBusy] = useState(""), [rep, setRep] = useState<Report | null>(read), [copied, setCopied] = useState(false);

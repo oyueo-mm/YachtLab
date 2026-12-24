@@ -10,10 +10,11 @@
   "prs": [
     862,
     866,
-    868
+    868,
+    869
   ],
   "head": null,
-  "last_success_step": "OWNER 채택(누운 문 + 용암 위 성채) 뒤 두 보드를 게임 보드 엔진으로 이식: 저사양 4단계, 주사위 그림자, Lv.3·시너지, 실제 판 크기 구도, 연구실 2분 측정",
+  "last_success_step": "운영 보드 교체 커밋(휴대전화는 가벼운 단계로 시작). 휴대전화 측정은 OWNER 지시로 기다리지 않음",
   "tests": [
     {
       "name": "tsc --noEmit, npm run build",
@@ -30,9 +31,7 @@
   ],
   "depends_on": [],
   "remaining": [
-    "엔진 이식 PR 독립 검증·병합·Pages 배포(운영 보드 불변)",
-    "OWNER 휴대전화에서 연구실 2분 측정 1회",
-    "운영 보드 교체 PR: NEXT_BOARDS 연결, 폴백·상점 정지 그림, 복합 장착 성능표",
+    "운영 보드 교체 PR 독립 검증·병합·Pages 배포",
     "실기기 GPU 프레임·메모리·발열 미측정"
   ],
   "decisions": [
@@ -105,6 +104,16 @@
       "what": "천국=누운 문, 지옥=용암 위 성채 채택. 게임 보드 엔진으로 옮기고 저사양 4단계를 두되 운영 교체는 실기기 측정 뒤",
       "why": "OWNER 12-24 02:16Z 결정 카드 cmsg_012b5mPN1bhJJ1JNbsYDmRxe2wQLjEikehmqfZjhWu3KTJ",
       "ref": "D-1693"
+    },
+    {
+      "what": "board.heaven·board.hell을 새 장면으로 바꾸고 이전 장면은 연구실 .v2로 남긴다. 정지·폴백 그림의 판 번호를 올리고 상점 효과 설명을 8개 언어로 고친다",
+      "why": "OWNER 12-24 02:16Z 결정 카드 cmsg_012b5mPN1bhJJ1JNbsYDmRxe2wQLjEikehmqfZjhWu3KTJ",
+      "ref": "D-1694"
+    },
+    {
+      "what": "휴대전화 측정을 기다리지 않고 교체한다. 터치·저사양 기기는 1단계(배경 초당 30번, 선명도 1.5)로 시작하고 느리면 자동으로 더 낮춘다",
+      "why": "OWNER 12-24 06:53Z cmsg_012b5mPN1bhJJ1JNbsYDmRxe7FPbzSPsoit5Pxe932NVAs",
+      "ref": "D-1694"
     }
   ],
   "approvals": [
@@ -125,21 +134,20 @@
     }
   ],
   "next_steps": [
-    "엔진 이식 PR 검증·병합",
-    "OWNER 휴대전화 측정",
-    "운영 보드 교체 PR"
+    "운영 보드 교체 PR 검증·병합",
+    "사이트 반영 확인"
   ],
   "delivery": {
     "priority": "P2",
     "risk": "medium",
     "verification": {
-      "scope": "운영 보드 불변·주사위 판 기본 그림자 회귀·보드 엔진 첫 프레임 대기·저사양 단계",
+      "scope": "교체 뒤 장면 연결·폴백·상점 정지 그림·문구 8개 언어·상대 성능",
       "status": "pending",
       "sha": null
     },
     "merge": {
       "state": "waiting",
-      "blocked_by": "독립 검증 대기"
+      "blocked_by": "CI·독립 검증"
     },
     "deploy": {
       "path": "pages",
@@ -149,11 +157,11 @@
     "integration": {
       "bundled": false
     },
-    "checkpoint": "엔진 이식 PR 검증"
+    "checkpoint": "운영 보드 교체 PR"
   },
   "wait": {
     "kind": "ci",
-    "detail": "엔진 이식 PR 검증·병합"
+    "detail": "운영 보드 교체 PR 검증·병합"
   },
   "metrics": {
     "owner_questions": 1,
@@ -166,5 +174,5 @@
     "rationale": "디자인·그래픽은 Opus 5.6(OWNER 12-23 09:09Z)",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-24T02:54:44Z"
+  "updated_at": "2026-12-24T07:05:00Z"
 }
