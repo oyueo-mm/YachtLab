@@ -52,7 +52,7 @@ const felt = (id: string, color: string, accent: string): BoardFxProfile => ({
 export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
   "board.felt": felt("board.felt", "#1f4a36", "#b7f0cf"),
   "board.navy": {
-    lv2: tr("달빛이 수면에서 반짝이며 길을 만들어요"), lv3: tr("떨어진 자리에서 물결이 퍼지고 물결이 지나간 달빛이 반짝여요"),
+    lv2: tr("벨벳 위로 빛이 천천히 흘러요"), lv3: tr("부딪힌 자리의 천이 눌렸다 천천히 돌아와요"),
     react: {
       hold: { ring: [ring("#a6c7ff", 10, { life: 0.4 })] },
       grand: { ring: [ring("#cfe0ff", 90, { width: 2, glow: true, life: 1.1 }), ring("#a6c7ff", 60, { delay: 0.15, life: 1 })], sound: "chime" },
@@ -60,7 +60,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.christmas": {
-    lv2: tr("눈이 내리고 위쪽 전구가 차례로 반짝여요"), lv3: tr("착지하면 눈이 튀고 작은 눈더미가 남아요. 세게 치면 전구가 번쩍여요"),
+    lv2: tr("꼬마전구가 깜박이고 작은 눈송이가 떠다녀요"), lv3: tr("부딪힌 자리의 뜨개 담요가 눌렸다 천천히 돌아와요"),
     react: {
       hold: { burst: [e("star", ["#ffe6a0"], 2, { speed: [10, 30], glow: true })] },
       grand: { burst: [e("snow", ["#ffffff", "#ffe6a0", "#e05a74"], 16, { speed: [50, 140], spin: 3, life: [0.8, 1.2] })], sound: "bell" },
@@ -72,7 +72,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
   "board.felt_purple": felt("board.felt_purple", "#3b2152", "#e2c6ff"),
   "board.felt_sand": felt("board.felt_sand", "#6b5a3e", "#ffe9c2"),
   "board.wood_oak": {
-    lv2: tr("비스듬한 햇살 속에서 먼지가 떠다녀요"), lv3: tr("부딪힌 자리에서 나뭇결을 따라 울림이 퍼져요"),
+    lv2: tr("나무 위로 은은한 광택이 지나가요"), lv3: tr("부딪힌 자리에서 나뭇결을 따라 빛이 번져요"),
     react: {
       land: { sound: "thud" },
       hold: { burst: [e("dot", ["#ffd9a0"], 3, { speed: [10, 25], life: [0.3, 0.5] })] },
@@ -81,7 +81,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.wood_walnut": {
-    lv2: tr("촛불 빛이 일렁이고 가끔 불씨가 올라가요"), lv3: tr("부딪히면 나뭇결로 울림이 퍼지고 촛불이 흔들려요"),
+    lv2: tr("나무 위로 은은한 광택이 지나가요"), lv3: tr("부딪힌 자리에서 나뭇결을 따라 빛이 번져요"),
     react: {
       land: { sound: "thud" },
       hold: { burst: [e("ember", ["#ffb870"], 2, { speed: [10, 25], glow: true })] },
@@ -90,7 +90,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.leather_brown": {
-    lv2: tr("광택이 오가고 바느질을 따라 빛이 돌아요"), lv3: tr("부딪힌 자리가 눌리고 가까운 바느질이 빛나요"),
+    lv2: tr("광택이 가죽 위를 천천히 지나가요"), lv3: tr("부딪힌 자리의 가죽이 눌렸다 천천히 돌아와요"),
     react: {
       hold: { ring: [ring("#f3d1a8", 9, { life: 0.35, dashed: true })] },
       grand: { ring: [ring("#f3d1a8", 70, { dashed: true, width: 2, glow: true, life: 1, square: true })], sound: "chime" },
@@ -98,7 +98,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.leather_black": {
-    lv2: tr("은빛 광택이 흐르고 바느질을 따라 은빛이 돌아요"), lv3: tr("부딪힌 자리가 눌리고 가까운 은빛 바느질이 빛나요"),
+    lv2: tr("광택이 가죽 위를 천천히 지나가요"), lv3: tr("부딪힌 자리의 가죽이 눌렸다 천천히 돌아와요"),
     react: {
       hold: { ring: [ring("#d8dde6", 9, { life: 0.35, dashed: true })] },
       grand: { ring: [ring("#d8dde6", 70, { dashed: true, width: 2, glow: true, life: 1, square: true })], sound: "coin" },
@@ -114,7 +114,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.ocean": {
-    lv2: tr("얕은 물 밑에서 물결 빛 무늬가 일렁여요"), lv3: tr("떨어진 자리에 물보라가 튀고 물결이 빛 무늬를 흔들어요"),
+    lv2: tr("물결 빛이 모래 위를 흐르고 바다 생물이 지나가요"), lv3: tr("부딪힌 자리의 모래가 패이고 물고기가 놀라 흩어져요"),
     react: {
       hold: { ring: [ring("#9ff0ff", 10, { life: 0.4 })] },
       grand: { ring: [ring("#9ff0ff", 120, { width: 2.5, life: 1.3, glow: true }), ring("#72e0ff", 90, { delay: 0.2, width: 2, life: 1.2 })], sound: "whoosh" },
@@ -122,7 +122,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.desert": {
-    lv2: tr("모래 물결이 움직이고 모래바람이 지나가요"), lv3: tr("떨어진 자리가 패이고 모래가 튀며 주변 모래 물결이 밀려나요"),
+    lv2: tr("고운 모래알이 바람에 날려요"), lv3: tr("떨어진 자리가 패이고 모래가 천천히 메워요"),
     react: {
       hold: { burst: [e("dot", ["#ffd99a"], 3, { speed: [10, 30] })] },
       grand: { burst: [e("smoke", ["#ffd99a", "#e8b86a"], 10, { speed: [40, 100], grow: 2.5, alpha: 0.25, size: [8, 12], life: [0.9, 1.3] })], sound: "whoosh" },
@@ -130,7 +130,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.ice": {
-    lv2: tr("가장자리 서리가 자랐다 줄어들고 냉기가 흘러요"), lv3: tr("세게 부딪히면 얼음에 금이 가고 착지한 자리에 결정이 피어요"),
+    lv2: tr("눈송이가 얼음 호수 위로 천천히 내려요"), lv3: tr("부딪힌 자리에 서리 결정이 번져요"),
     react: {
       land: { sound: "ice" },
       hold: { burst: [e("crystal", ["#dafbff"], 2, { speed: [10, 25], glow: true })] },
@@ -139,7 +139,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.space": {
-    lv2: tr("행성이 궤도를 돌고 별이 반짝이며 가끔 유성이 지나가요"), lv3: tr("부딪힌 자리가 중력원이 되어 별빛이 휘고, 한 번에 던진 점들이 별자리로 이어져요"),
+    lv2: tr("성운이 천천히 일렁이고 별이 흘러가요"), lv3: tr("부딪힌 자리에서 별가루가 빛의 고리로 번져요"),
     // the scene (board-art/space.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "orbit" },
@@ -148,7 +148,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.neon": {
-    lv2: tr("신호가 배선을 따라 흐르고 접점이 차례로 켜져요"), lv3: tr("부딪힌 접점이 켜지고 신호가 이웃 회로로 번져요. 족보는 회로 전체를 밝혀요"),
+    lv2: tr("신호가 배선을 따라 흘러요"), lv3: tr("부딪힌 자리에서 회로가 켜지며 빛이 번져요"),
     // the scene (board-art/neon.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "relay" },
@@ -157,7 +157,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.aurora": {
-    lv2: tr("빛 커튼이 유체처럼 일렁이고 얼음 위에 반사돼요"), lv3: tr("부딪힌 자리로 빛 커튼이 휘어 당겨지고 무지갯빛 고리가 퍼져요. 큰 족보는 하늘 전체의 색이 바뀌어요"),
+    lv2: tr("오로라가 천천히 흔들리며 얼음과 눈밭을 물들여요"), lv3: tr("부딪힌 자리에 서리 결정이 번져요"),
     // the scene (board-art/aurora.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "shimmer" },
@@ -166,7 +166,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.gold_table": {
-    lv2: tr("반사광이 금속 위를 지나가고 세공 문양이 반짝여요"), lv3: tr("부딪힌 자리가 눌렸다 올라오고, 족보를 만들면 문양이 열리며 금빛이 퍼져요"),
+    lv2: tr("반사광이 금속 위를 지나가고 세공 문양이 반짝여요"), lv3: tr("부딪힌 자리에서 금빛 잔물결이 퍼져요"),
     // the scene (board-art/gold.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "gild" },
@@ -175,7 +175,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.deep_sea": {
-    lv2: tr("물빛이 천천히 일렁이고 해파리가 떠다니며 물고기 떼가 지나가요"), lv3: tr("부딪힌 자리에서 빛의 물결이 번져 플랑크톤과 해파리가 빛나고 물고기가 흩어졌다 모여요"),
+    lv2: tr("물빛이 천천히 일렁이고 해파리가 떠다니며 물고기 떼가 지나가요"), lv3: tr("부딪힌 자리의 산호와 플랑크톤이 빛나고 물고기가 흩어졌다 모여요"),
     // the scene (board-art/deep.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "bubble" },
@@ -185,7 +185,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
   },
   /* ---------------- nature & element collection (2026-11-27) ---------------- */
   "board.storm": {
-    lv2: tr("구름 그림자가 지나가고 비가 내리며 먼 번개가 바닥을 밝혀요"), lv3: tr("부딪힌 자리에 전하가 모였다 번개로 갈라지고, 가까운 충돌끼리는 방전선으로 이어져요"),
+    lv2: tr("빗방울이 고인 물에 물결을 만들고 먼 번개가 바닥을 밝혀요"), lv3: tr("부딪힌 자리에서 물이 튀고 물결이 번져요"),
     // the scene (board-art/storm.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "zap" },
@@ -210,7 +210,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.sakura": {
-    lv2: tr("돌풍이 지나가며 꽃잎이 떨어져 쌓이고 꽃가지가 흔들려요"), lv3: tr("부딪힌 자리에서 꽃잎이 소용돌이로 모였다 주사위 둘레로 퍼지고 착지한 자리에 꽃이 피어요"),
+    lv2: tr("꽃잎이 흩날리고 나뭇가지 그림자가 흔들려요"), lv3: tr("주사위가 지나간 자리에서 꽃잎이 밀려나 흩어져요"),
     // the scene (board-art/sakura.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "petal" },
@@ -219,7 +219,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.forest": {
-    lv2: tr("나뭇잎 사이 햇살이 흔들리고 반딧불이가 날아다녀요"), lv3: tr("착지한 자리에 새싹이 돋고 빛이 퍼지며 반딧불이가 흩어져요"),
+    lv2: tr("나뭇잎 사이 햇살이 흔들리고 반딧불이가 날아다녀요"), lv3: tr("부딪힌 자리의 풀과 고사리가 눕고 다시 일어나요"),
     react: {
       hold: { burst: [e("glow", ["#eaff9e"], 2, { speed: [8, 20], glow: true })] },
       grand: { burst: [e("glow", ["#eaff9e", "#fff6b0"], 16, { speed: [20, 80], glow: true, gravity: -20, life: [1.2, 1.8], size: [2, 3.5] })], sound: "chime" },
@@ -246,7 +246,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.volcano": {
-    lv2: tr("균열 속 용암과 아래쪽 용암 강의 지각 조각이 흐름을 타고 흘러요"), lv3: tr("부딪힌 자리에 분화구가 열려 용암 폭탄이 튀고, 강이 솟구쳐 지각이 깨져요"),
+    lv2: tr("용암이 바위 사이를 흐르고 불티가 떠올라요"), lv3: tr("부딪힌 자리에 금이 가며 뜨거운 용암이 드러나요"),
     react: {
       land: { sound: "fire" },
       hold: { burst: [e("ember", ["#ffb067"], 2, { speed: [15, 30], glow: true })] },
@@ -319,7 +319,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
   },
   "board.heaven": {
     lv2: TEXT["board.heaven"][0], lv3: TEXT["board.heaven"][1],
-    // the WebGL2 scene (src/play/nextgfx/scenes/celestial2) and its Canvas2D twin (celestial-overlay.ts) draw every visual; the profile carries the accent sounds and a soft gold glow of the big moments
+    // the WebGL2 scene (src/play/nextgfx/scenes/courts) and its Canvas2D twin (celestial-overlay.ts) draw every visual; the profile carries the accent sounds and a soft gold glow of the big moments
     react: {
       land: { sound: "chime" },
       grand: { burst: [e("petal", ["#ffffff", "#fff3c4", "#ffe9a0"], 14, { speed: [30, 90], gravity: 30, life: [0.9, 1.5], size: [2, 4], spin: 5, drag: 0.4 })], ring: [ring("#ffe9a0", 70, { width: 2, life: 1.1, glow: true })], sound: "chime" },

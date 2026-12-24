@@ -130,7 +130,7 @@ const lcg = (seed: number) => { let s = seed >>> 0 || 1; return () => ((s = (Mat
 const wrapD = (d: number) => ((((d + 4) % 8) + 8) % 8) - 4;
 
 export class InkScene implements NextScene {
-  readonly id = "board.ink_landscape";
+  readonly id = "board.ink_landscape.v2";
   private ink!: Pingpong;
   private up!: Prog;
   private dp!: Prog;

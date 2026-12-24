@@ -19,9 +19,9 @@ const src = join(__dirname, "../src");
 const proposals = ["board.heaven.r3", "board.hell.r3"];
 
 describe("the third-pass proposals stay in the lab", () => {
-  it("are registered for the lab only, apart from the product boards and the first-pass drafts", () => {
+  it("are registered for the lab only, apart from the product boards and the earlier passes", () => {
     expect(LAB_PROPOSAL_BOARDS.map((b) => b.id).filter((id) => id.endsWith(".r3"))).toEqual(proposals);   // ".r4" (CELESTIAL-INFERNAL-6) joins the same lab list
-    expect(LAB_PROTOTYPE_BOARDS.map((b) => b.id)).toEqual(["board.heaven.v1", "board.hell.v1"]);
+    expect(LAB_PROTOTYPE_BOARDS.map((b) => b.id)).toEqual(["board.heaven.v1", "board.hell.v1", "board.heaven.v2", "board.hell.v2"]);
     for (const id of proposals) {
       expect(NEXT_BOARDS.map((b) => b.id)).not.toContain(id);
       expect(NEXT_BOARD_SCENES).not.toContain(id);
