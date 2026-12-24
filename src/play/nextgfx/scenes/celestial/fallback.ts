@@ -1,3 +1,4 @@
+import { forceOf } from "../courts/force";
 import { onFx, type FxEvent } from "../../../../fx-bus";
 import { rectCache } from "../../../rect-cache";
 import { affinity } from "./affinity";
@@ -209,7 +210,7 @@ function paintHell(f: Frame, v: number): Seg[] {
 
 /** D-1695: the big hands over the game's floor, the Canvas2D cousins of courts/moments.ts: beams of the gate in heaven, fire along the ring in hell. */
 function drawHand(g: CanvasRenderingContext2D, heaven: boolean, kind: string, age: number, w: number, h: number) {
-  const wide = w / h > 2.1, cx = w / 2, cy = h * (heaven ? (wide ? 0.45 : -0.05) : wide ? 0.38 : 0.06), on = clamp(age / 0.25, 0, 1) * clamp((2.8 - age) / 0.9, 0, 1);
+  const wide = w / h > 2.1, cx = w / 2, cy = h * (heaven ? (wide ? 0.45 : -0.05) : wide ? 0.38 : 0.06), on = clamp(age / 0.25, 0, 1) * clamp((2.8 - age) / 0.9, 0, 1) * forceOf(heaven ? "heaven" : "hell", kind);
   g.save();
   if (heaven) {
     const R = Math.hypot(w, h) * 0.62, light = g.createRadialGradient(cx, cy, 0, cx, cy, R); light.addColorStop(0, "rgba(255,246,214,.95)"); light.addColorStop(0.5, "rgba(255,222,140,.5)"); light.addColorStop(1, "rgba(255,210,110,0)");

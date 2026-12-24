@@ -8,6 +8,7 @@ import { updateSettings } from "../src/settings";
 import { LAB_PROTOTYPE_BOARDS } from "../src/play/nextgfx/scenes/lab-prototypes";
 import { cropOf, makeView, project, shapeOf } from "../src/play/nextgfx/scenes/courts/view";
 import { compositeFs, plateFs, type FloorLook } from "../src/play/nextgfx/scenes/courts/shader";
+import { FORCE, forceOf } from "../src/play/nextgfx/scenes/courts/force";
 import { momentGlsl } from "../src/play/nextgfx/scenes/courts/moments";
 
 /** CELESTIAL-INFERNAL-9 (D-1693): the heaven and hell boards on the game's board engine. */
@@ -86,6 +87,9 @@ describe("the chosen heaven and hell boards", () => {
   });
   it("keep the stone still at Lv.3: the plate is read where it lies, whatever landed", () => {
     for (const theme of ["heaven", "hell"] as const) { const reads = [...compositeFs(look, theme, { A: 1 }).matchAll(/texture\(uPlate,\s*([^)]*)\)/g)].map((m) => m[1]); expect(reads.length).toBeGreaterThan(0); expect(new Set(reads)).toEqual(new Set(["vUv"])); }
+  });
+  it("are loudest for a yacht and quieter for the hands that come often", () => {
+    for (const theme of ["heaven", "hell"] as const) { const f = FORCE[theme]; expect(Math.max(...f)).toBe(f[4]); expect(f.filter((x) => x === f[4])).toHaveLength(1); for (const i of [0, 2, 3]) expect(f[i]).toBeLessThan(f[4] * 0.85); expect(forceOf(theme, "yacht")).toBe(f[4]); expect(momentGlsl(theme)).not.toContain("FORCE"); }
   });
   it("give every hand a scene of its own", () => {
     for (const theme of ["heaven", "hell"] as const) {

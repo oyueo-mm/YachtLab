@@ -1,6 +1,9 @@
 name: Test and deploy YachtLab
 # D-061 (2026-11-26): the 23–26 minute single job is split into
 #   scope  → what changed (docs | seo | full; unknown ⇒ full)
+# DEVOPS-10 (OWNER 12-24 "화면 변경만 바로 올리기"): a ready PR or main push that changes only screen, graphics or wording
+# (scripts/ci/screen-lane.mjs, the BASE commit's copy) takes lane `screen`: Vitest (PR only) + build + smoke specs. The full
+# suite runs after the merge in after-merge.yml. Money, login, admin, personal data and server changes never qualify.
 #   unit   → Vitest                                    ┐ in parallel
 #   build  → type check + test build + Pages build     ┘
 #   browser→ Playwright in 8 shards (desktop + mobile projects; spec files balanced by measured time)
@@ -56,6 +59,7 @@ jobs:
       lane: ${{ steps.lane.outputs.lane }}
       specs: ${{ steps.lane.outputs.specs }}
       tree: ${{ steps.lane.outputs.tree }}
+      screen: ${{ steps.screen.outputs.screen }}
       # DEVOPS-7: hash of the browser's inputs (scripts/ci/inputs-reuse.mjs), recorded when a full run passes.
       inputs_hash: ${{ steps.inputs.outputs.inputs_hash }}
     steps:
@@ -96,6 +100,20 @@ jobs:
           git diff --no-renames --name-only -z "$BASE" "$HEAD" > /tmp/changed-paths 2>/dev/null || : > /tmp/changed-paths
           node scripts/ci/classify-changes.mjs /tmp/changed-paths >> "$GITHUB_OUTPUT"
           tail -n1 "$GITHUB_OUTPUT"
+          echo "$BASE" > "${RUNNER_TEMP:-/tmp}/scope-base"
+      # DEVOPS-10: screen-only? Judged by the base commit's copy of the rule, so a change cannot widen its own path. A missing
+      # script, base or any error ⇒ screen=false. Main: BASE is what the live site was built from, so anything not yet live
+      # that is not screen-only keeps the full path.
+      - id: screen
+        if: steps.classify.outputs.mode == 'full' && ((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          echo "screen=false" >> "$GITHUB_OUTPUT"
+          BASE=$(cat "$RUNNER_TEMP/scope-base" 2>/dev/null || true)
+          if [ -n "$BASE" ] && git show "$BASE:scripts/ci/screen-lane.mjs" > "$RUNNER_TEMP/screen-lane.mjs" 2>/dev/null; then
+            node "$RUNNER_TEMP/screen-lane.mjs" "$BASE" "$HEAD" >> "$GITHUB_OUTPUT" || true
+          fi
       # D-583: a main push whose exact tree already passed the full suite in a PR run. Errors ⇒ reuse=false.
       - id: reuse
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.classify.outputs.mode == 'full'
@@ -121,6 +139,7 @@ jobs:
           MODE: ${{ steps.classify.outputs.mode }}
           REUSE: ${{ steps.reuse.outputs.reuse }}
           INPUTS: ${{ steps.inputs.outputs.inputs }}
+          SCREEN: ${{ steps.screen.outputs.screen }}
         run: |
           lane=full; specs=""
           echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
@@ -128,6 +147,10 @@ jobs:
             lane=reuse; specs=$(node scripts/ci/impact.mjs --smoke)
           elif [ "$INPUTS" = "true" ] && [ "$MODE" = "full" ]; then
             lane=inputs; specs=$(node scripts/ci/impact.mjs --smoke)
+          elif [ "$SCREEN" = "true" ] && [ "$MODE" = "full" ]; then
+            # smoke plus the browser specs this change itself adds or edits
+            changed=$(tr '\0' '\n' < /tmp/changed-paths | grep -E '^tests/ui/[^/]+\.spec\.ts$' | while read -r f; do [ -f "$f" ] && echo "$f"; done || true)
+            lane=screen; specs=$(echo $(node scripts/ci/impact.mjs --smoke) $changed)
           elif [ "$DRAFT" = "true" ] && [ "$MODE" = "full" ]; then
             if out=$(node scripts/ci/impact.mjs /tmp/changed-paths); then
               echo "$out"
@@ -145,10 +168,11 @@ jobs:
         run: node scripts/ci/shard-plan.mjs --check "$SHARDS"
 
   # Kept as its own job (DEVOPS-3 tried it inside build: the shards then waited for Vitest, +2.7 min).
+  # DEVOPS-10: on a screen-only main push Vitest is left to after-merge.yml (it already ran on the PR).
   # D-583: skipped on a main reuse run — the same tree passed it in the PR run.
   unit:
     needs: scope
-    if: needs.scope.outputs.mode == 'full' && needs.scope.outputs.lane != 'reuse'
+    if: needs.scope.outputs.mode == 'full' && needs.scope.outputs.lane != 'reuse' && !(needs.scope.outputs.lane == 'screen' && github.event_name == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -319,7 +343,7 @@ jobs:
             perf=$(node scripts/ci/shard-plan.mjs --perf "$SHARD" "$SHARDS")
             gfx=$(node scripts/ci/shard-plan.mjs --gfx "$SHARD" "$SHARDS")
             if [ -z "$list$perf$gfx" ]; then
-              if [ "$LANE" = "quick" ] || [ "$LANE" = "reuse" ] || [ "$LANE" = "inputs" ]; then echo "$LANE lane: no spec files for this shard"; exit 0; fi
+              if [ "$LANE" = "quick" ] || [ "$LANE" = "reuse" ] || [ "$LANE" = "inputs" ] || [ "$LANE" = "screen" ]; then echo "$LANE lane: no spec files for this shard"; exit 0; fi
               echo "::error::shard $SHARD/$SHARDS has no spec files"; exit 1
             fi
             rc=0
@@ -371,6 +395,7 @@ jobs:
           UNIT: ${{ needs.unit.result }}
           BUILD: ${{ needs.build.result }}
           BROWSER: ${{ needs.browser.result }}
+          EVENT: ${{ github.event_name }}
           PR_URL: ${{ github.event.pull_request.url }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -381,13 +406,15 @@ jobs:
             seo) [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] || exit 1 ;;
             *) [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] || exit 1
                # Vitest is required on every full-mode run except a main reuse run (skipped there by design).
-               [ "$UNIT" = "success" ] || { [ "$LANE" = "reuse" ] && [ "$UNIT" = "skipped" ]; } || exit 1 ;;
+               [ "$UNIT" = "success" ] || { [ "$LANE" = "reuse" ] && [ "$UNIT" = "skipped" ]; } || { [ "$LANE" = "screen" ] && [ "$EVENT" = "push" ] && [ "$UNIT" = "skipped" ]; } || exit 1 ;;
           esac
           [ "$LANE" = "full" ] && exit 0
           # D-583: main reuse — the same tree passed the full suite in a PR run; here it built and passed the smoke specs.
           [ "$LANE" = "reuse" ] && exit 0
           # D-1200: same browser inputs as a passed full suite; Vitest (required above), the build and the smoke specs ran.
           [ "$LANE" = "inputs" ] && exit 0
+          # DEVOPS-10: screen-only change — build, smoke specs (and Vitest on the PR) passed; the full suite runs after the merge.
+          [ "$LANE" = "screen" ] && exit 0
           # D-581: a fast-lane result is only good while the PR is still a draft. If it was marked ready (a full run is
           # starting) or the state cannot be read, fail: the ready PR's own full run gives its ci-result.
           [ "$LANE" = "quick" ] || exit 1

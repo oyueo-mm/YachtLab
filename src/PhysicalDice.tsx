@@ -204,7 +204,7 @@ export function PhysicalDice({
 
   const { reducedEffects } = useSettings();
   useEffect(() => {
-    table.current?.setColors(colors && reducedEffects ? { ...colors, anim: undefined, trail: undefined, landing: undefined, fx: undefined, fxLevel: undefined } : colors);
+    table.current?.setColors(colors && reducedEffects ? { ...colors, anim: undefined, trail: undefined, landing: undefined, fx: undefined, fxLevel: undefined } : colors, colors);
   }, [JSON.stringify(colors), reducedEffects, dims]);
 
   useEffect(

@@ -15,7 +15,7 @@ const cap = () => courtCap(modestDevice() && getSettings().fxQuality !== "high")
 /** Fine gold lines beside sharp dice: up to two pixels per CSS pixel on the best tier. The place itself is drawn less often, and with fewer pixels, on the lower ones (see scene.ts). */
 export const courtDensity = (tier: number, dpr: number, px: number) => (tier === 0 ? Math.min(px, Math.max(1.25, dpr)) : tier === 1 ? 1.25 : 1);
 const density = (tier: number, dpr: number) => courtDensity(tier, dpr, cap().px);
-const least = () => cap().least;
+export const least = () => cap().least;
 export const COURT_BOARDS: NextBoard[] = [
   { id: "board.heaven", factory: () => new CourtScene("board.heaven", "heaven", least), density },
   { id: "board.hell", factory: () => new CourtScene("board.hell", "hell", least), density },
