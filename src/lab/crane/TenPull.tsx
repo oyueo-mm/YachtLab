@@ -58,7 +58,7 @@ export default function TenPull({ skin, variant, low, pixelCap = 2, reduced, aud
     // the tray and the close-up show a capsule big and still, so the skin's smoother "hero" capsule is the one to use
     reveal.current = parts?.reveal;
     const kit = lent?.kit ?? parts?.hero ?? makeCapsuleKit(env, 0.5, low);
-    const stage = new TenStage({ renderer, env, canvas: el, kit, variant, results, audio, low, reduced, onPick: (i) => pickRef.current(i), onOpened: (i) => { if (i < 0) setOpened(results.map(() => true)); else setOpened((o) => o.map((v, k) => (k === i ? true : v))); }, onPhase: setPhase });
+    const stage = new TenStage({ light: parts?.trayLight, renderer, env, canvas: el, kit, variant, results, audio, low, reduced, onPick: (i) => pickRef.current(i), onOpened: (i) => { if (i < 0) setOpened(results.map(() => true)); else setOpened((o) => o.map((v, k) => (k === i ? true : v))); }, onPhase: setPhase });
     mark("ten:constructed"); let first = true;
     Object.assign(api.current, { stage, renderer, kit, env, canvas: el, tick: (dt: number) => { const rs = api.current.rs; if (rs) rs.update(dt); else stage.update(dt); } });
     const size = () => { renderer!.setSize(el.clientWidth || 640, el.clientHeight || 480, false); stage.layout(); api.current.rs?.layout(); setWide((el.clientWidth || 1) / (el.clientHeight || 1) > 1.6); setNarrow((el.clientWidth || 999) < 440); };

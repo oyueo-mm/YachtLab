@@ -21,6 +21,8 @@ export type CraneSkinParts = {
   env: THREE.Texture; mats: Mats; cabinet: Cabinet; gantry: Gantry; claw: Claw; controls: Controls; kit: CapsuleKit;
   /** The same capsule, smoother, for the close-up after the catch. */
   hero: CapsuleKit;
+  /** How much of the ten-pull tray's lights these capsules take (see TenOpts.light). */
+  trayLight?: { lamps: number; env: number };
   /** The reveal's candidate look (pedestal light, candidate dice). */
   reveal?: RevealSkin;
   /** Everything that never moves, drawn first in its own pass without lights (its light is baked). */

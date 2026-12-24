@@ -97,7 +97,7 @@ function build(_r: THREE.WebGLRenderer, pm: THREE.PMREMGenerator, low: boolean, 
 
   return {
     env: envIn, mats: { buttonCap: (cap as unknown as THREE.Mesh).material, steel: cache.get("chromei")!, dispose: () => {} } as unknown as Mats,
-    cabinet, gantry, claw, controls, kit: capsuleKit(f.pile, envIn, low, false, keep), hero: capsuleKit(f.hero, envOut, low, true, keep), reveal: makeRevealSkin(), still, background: f.backdrop, lights: [front], exposure: 1, fit: 6.95,
+    cabinet, gantry, claw, controls, kit: capsuleKit(f.pile, envIn, low, false, keep), hero: capsuleKit(f.hero, envOut, low, true, keep), reveal: makeRevealSkin(), trayLight: { lamps: 0.16, env: 0.28 }, still, background: f.backdrop, lights: [front], exposure: 1, fit: 6.95,
     update: (dt, phase, aspect) => {
       bulbs.step(dt, phase === "caught" ? 2 : phase === "idle" || phase === "intro" ? 0 : 1);
       // the backdrop is one wide picture: keep its proportions and crop, like CSS "cover"
