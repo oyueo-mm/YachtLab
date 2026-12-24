@@ -180,6 +180,9 @@ export const landSoundOf = (id?: string) => diceFx(id)?.sound ?? null;
 /** Colour and strength (0..1) of the stage light of a draw result (GACHA-FUN-3). */
 export type StageTone = { color: number; power: number };
 
+/** How long dice may stay undrawn while their look loads: dice lying on the table, and an empty table before the first throw (the roll button waits, `whenDressed`). */
+const VEIL_MS = 1500, VEIL_EMPTY_MS = 4000;
+
 export class DiceTable {
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
@@ -440,7 +443,7 @@ export class DiceTable {
   private floorOf = (): FloorTable => ({
     host: this.host,
     view: () => ({ size: this.cssSize.w / this.width, distance: this.cameraDistance, cx: this.width / 2, cz: this.height / 2 }),
-    each: (f) => { for (const id of this.meshes.keys()) { const p = this.pose(id); if (p) f(id, p); } },
+    each: (f) => { if (!this.canvas.dataset.veil) for (const id of this.meshes.keys()) { const p = this.pose(id); if (p) f(id, p); } },
     setBoardFloor: (depth) => {
       if (depth === this.boardFloor) return;
       this.boardFloor = depth;
@@ -520,7 +523,7 @@ export class DiceTable {
     return this.envTexture;
   }
 
-  /* ---- baked dice (next/): one material per look, loaded on demand; the painted look stands in until it is ready ---- */
+  /* ---- baked dice (next/): one material per look, loaded on demand ---- */
   private next: NextDie | null = null;
   private nextCache = new Map<string, NextDie>();
   private nextLoading = new Set<string>();
@@ -540,6 +543,43 @@ export class DiceTable {
     this.next = null;
     for (const d of this.nextCache.values()) d.dispose();
     this.nextCache.clear();
+  }
+  /**
+   * A player never sees one look turn into another: while the pictures of a baked die are on their way the dice are not drawn at all (their
+   * place, their throw and the buttons on them are unchanged). If that takes too long (VEIL_MS, a slow connection) the painted look is shown,
+   * and then it stays until these dice leave the table.
+   */
+  private veilTimer = 0;
+  /** The look (key) that took too long and is painted for now. */
+  private painted = "";
+  private veil(on: boolean) {
+    window.clearTimeout(this.veilTimer);
+    this.veilTimer = on ? window.setTimeout(() => { this.painted = this.wantedKey(); this.veil(false); }, [...this.meshes.values()].some((m) => m.visible) ? VEIL_MS : VEIL_EMPTY_MS) : 0;
+    this.canvas.style.opacity = on ? "0" : "";
+    this.canvas.dataset.veil = on ? "1" : "";
+    floorTableMoved(this.floor); // boards that draw the shadows themselves follow
+    if (on) return;
+    this.requestRender();
+    this.dressedCalls.splice(0).forEach((fn) => fn());
+  }
+  private dressedCalls: (() => void)[] = [];
+  /** Calls back once the dice have the look they will be thrown with (at once when nothing is loading). */
+  whenDressed(fn: () => void) {
+    if (this.canvas.dataset.veil) this.dressedCalls.push(fn);
+    else fn();
+  }
+  /** Looks that will be thrown later in this game (the opponents'): made ready between throws, so their first turn starts with them. */
+  private upcoming: DiceColors[] = [];
+  expect(looks: readonly (DiceColors | null)[]) {
+    this.upcoming = looks.map((l) => l ?? CLASSIC_DICE);
+    this.warmUpcoming();
+  }
+  private warmUpcoming() {
+    if (this.disposed || !this.next || (this.matTier >= 2 && !nextDiceForced())) return; // the dice on the table come first
+    for (const look of this.upcoming.slice(0, 2)) {
+      const ref = nextDieOf(look), key = ref ? `${ref.name}-${ref.level}` : "";
+      if (ref && !this.nextCache.has(key)) return void this.loadNext(ref, key).then(() => this.nextCache.has(key) && this.warmUpcoming());
+    }
   }
   private async loadNext(ref: NextDieRef, key: string) {
     if (this.nextLoading.has(key)) return;
@@ -563,22 +603,31 @@ export class DiceTable {
       if (this.renderer.getContext().getExtension("KHR_parallel_shader_compile")) await this.renderer.compileAsync(probe, this.camera, this.scene);
       else this.renderer.compile(probe, this.camera, this.scene);
       if (this.disposed || env !== this.envTexture || broken) return die.dispose();
+      // a look for later never costs a frame of a throw that is on now
+      while (this.moving && !this.disposed && !this.wants(key)) await new Promise((done) => window.setTimeout(done, 200));
+      if (this.disposed || env !== this.envTexture) return die.dispose();
       for (const t of die.textures) this.renderer.initTexture(t);
       this.nextCache.set(key, die);
       this.showNext(key);
     } catch (e) {
       markNextDieFailed(ref.name, e);
+      if (!this.disposed && this.wants("")) this.veil(false);
     } finally {
       this.nextLoading.delete(key);
       if (!this.disposed && env !== this.envTexture) this.buildMaterials(this.colors); // the context came back meanwhile
     }
   }
-  /** Never swaps the look of dice that are rolling. */
-  private showNext(key: string) {
-    if (this.disposed || !this.nextCache.has(key)) return;
+  private wantedKey() {
     const ref = this.nextRef();
-    if (!ref || `${ref.name}-${ref.level}` !== key || this.next === this.nextCache.get(key)) return;
-    if (this.moving) return void window.setTimeout(() => this.showNext(key), 200);
+    return ref ? `${ref.name}-${ref.level}` : "";
+  }
+  private wants(key: string) {
+    return this.wantedKey() === key;
+  }
+  /** Never swaps the look of dice the player is looking at. */
+  private showNext(key: string) {
+    if (this.disposed || !this.nextCache.has(key) || !this.wants(key) || this.next === this.nextCache.get(key)) return;
+    if (this.painted && (this.moving || [...this.meshes.values()].some((m) => m.visible))) return void window.setTimeout(() => this.showNext(key), 200);
     this.buildMaterials(this.colors);
     this.requestRender();
   }
@@ -599,6 +648,9 @@ export class DiceTable {
     const ready = this.nextCache.get(key) ?? null;
     if (ref && !ready) void this.loadNext(ref, key);
     this.next = ready;
+    if (this.painted !== key) this.painted = "";
+    if (ref && !ready && !this.painted) this.veil(true);
+    else if (this.canvas.dataset.veil) this.veil(false);
     this.canvas.dataset.nextDie = ready ? key : "";
     if (ready) {
       this.nextCache.delete(key);
@@ -607,6 +659,7 @@ export class DiceTable {
       // on "자동" a phone starts with the light version of clear dice: same colours and pips, fewer steps through the stone
       ready.lite(this.matTier >= 1 || (!!this.options.adaptive && matchMedia("(pointer: coarse)").matches));
       ready.power(1);
+      this.warmUpcoming();
     }
     const geometry = ready ? this.nextGeometry() : this.geometry;
     for (const m of this.meshes.values()) m.geometry = geometry;
@@ -1232,6 +1285,8 @@ export class DiceTable {
     this.disposed = true;
     this.offFloor();
     window.clearTimeout(this.lostTimer);
+    window.clearTimeout(this.veilTimer);
+    this.dressedCalls = [];
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.canvas.removeEventListener("webglcontextrestored", this.onRestored);
     document.removeEventListener("visibilitychange", this.onVisibility);

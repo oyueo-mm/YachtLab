@@ -22,7 +22,8 @@ import { markNextDieFailed, nextDieOf } from "./next/rollout";
  * fallback when WebGL is unavailable (this function then resolves to null).
  */
 const cache = new Map<string, string>();
-const SESSION_KEY = "yachtlab.dice-thumbs.v2";
+/** With the build id: a tab that was open across a deploy must not show the stills of the older dice. */
+const SESSION_KEY = `yachtlab.dice-thumbs.${BUILD_ID}`;
 let renderer: THREE.WebGLRenderer | null = null;
 let env: THREE.Texture | null = null;
 let releaseTimer = 0;

@@ -1,5 +1,5 @@
 """수지 주사위: 투명 수지 안에 진짜 식물과 산호를 심는다. 면마다 Blender에서 바로 위에서 찍어 색과 깊이를 얻고, 기기에서는 깊이만큼 시선을 따라 밀어 그린다.
-사용: python bake_botanical.py <meadow|flower|sakura|all> [칸 크기] [샘플]"""
+사용: python bake_botanical.py <sakura|all> [칸 크기] [샘플]"""
 import math, os, random, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../lib"))
 import bpy
@@ -110,25 +110,6 @@ def flower(name, n, L, W, a, b, core, cr=0.3, layers=1, lift=0.25, notch=0.0, be
     return merge(name, parts, [tissue(name + "p", a, b, k=L), principled(name + "c", core, 0.55, sss=0.2)])
 
 
-def blades(name, a, b, n=9, L=0.16, seed=0, W=0.014):
-    r = random.Random(seed)
-    parts = []
-    for i in range(n):
-        vs, fs = leaf_mesh("b", L * r.uniform(0.6, 1.1), W, r.uniform(0.15, 0.6), 0.5, 0.9, n=6, base=0.7)
-        parts.append((vs, fs, (r.uniform(0, 6.28), -r.uniform(0.35, 1.25)), (r.uniform(-0.01, 0.01), r.uniform(-0.01, 0.01), 0), 0))
-    return merge(name, parts, [tissue(name, a, b, 0.5, 0.25, L)])
-
-
-def clover(name, a, b, L=0.034, leaves=3, seed=0):
-    parts = []
-    for i in range(leaves):
-        vs, fs = leaf_mesh("c", L, L * 1.02, 0.12, 0.25, 0.15, 0.16)
-        parts.append((vs, fs, (2 * math.pi * i / leaves, -0.15), (0, 0, 0), 0))
-        vs, fs = leaf_mesh("c", L * 0.62, L * 0.5, 0.1, 0.2, 0.2, 0.2)
-        parts.append((vs, fs, (2 * math.pi * i / leaves, -0.17), (L * 0.16 * math.cos(2 * math.pi * i / leaves), L * 0.16 * math.sin(2 * math.pi * i / leaves), 0.0012), 1))
-    return merge(name, parts, [tissue(name, a, b, 0.5, 0.25, L), tissue(name + "v", b, "#c9e6a0", 0.5, 0.25, L)])
-
-
 def spread(r, n, gap, half=0.53):
     """서로 너무 붙지 않는 자리들"""
     out = []
@@ -164,79 +145,6 @@ def ground(color, color2, rough=0.9):
 
 
 # ---------------------------------------------------------------- 네 가지 세계 (z = 0이 수지 표면)
-def meadow(r):
-    ground("#16240c", "#2c4416")
-    g = [blades(f"g{i}", a, b, 10, 0.17, i) for i, (a, b) in enumerate((("#2f5a18", "#8fc046"), ("#3f6d1c", "#b4d860"), ("#24501c", "#6da83c")))]
-    c = [clover("cl3", "#2f7a2c", "#5fae48"), clover("cl4", "#358530", "#74bd52", 0.032, 4)]
-    daisy = flower("daisy", 15, 0.050, 0.013, "#e0609c", "#ffa6cd", "#f3b61f", 0.34, 1, 0.12)
-    butter = flower("butter", 5, 0.036, 0.034, "#e0a400", "#ffd92e", "#c88a00", 0.26, 1, 0.45, cup=0.35)
-    blue = flower("speed", 4, 0.026, 0.024, "#e8f0ff", "#5a86f0", "#ffffff", 0.18, 1, 0.2)
-    for i, (x, y) in enumerate(spread(r, 210, 0.052)):
-        put(r.choice(g), x, y, -DEEP + r.uniform(0, 0.05), r.uniform(0.8, 1.25), r.uniform(0, 6.28))
-    for x, y in spread(r, 46, 0.075):
-        put(r.choice(c), x, y, -r.uniform(0.13, 0.22), r.uniform(0.85, 1.35), r.uniform(0, 6.28), r.uniform(0, 0.35), r.uniform(0, 6.28))
-    for x, y in spread(r, 26, 0.12):
-        if not clear(x, y, 0.125):
-            continue
-        # 데이지는 흰 눈과 헷갈리지 않게 분홍으로, 가장자리에만 작게 핀다
-        rim = max(abs(x), abs(y)) > 0.27
-        put(r.choice((daisy, butter, butter, blue) if rim else (butter, blue)), x, y, -r.uniform(0.07, 0.14), r.uniform(0.75, 1.0), r.uniform(0, 6.28), r.uniform(0, 0.4), r.uniform(0, 6.28))
-    if LV > 1:  # 양귀비와 해바라기가 풀밭을 뒤덮는다
-        big = [flower("poppy", 5, 0.075, 0.085, "#b01818", "#ff4a30", "#1c1410", 0.22, 1, 0.35, cup=0.4, bend=0.05), flower("sunf", 16, 0.078, 0.022, "#f08a00", "#ffd21e", "#5a2c0c", 0.42, 2, 0.12)]
-        for i, (x, y) in enumerate(spread(r, 26, 0.125, 0.42)):
-            if max(abs(x), abs(y)) > 0.235 and clear(x, y, 0.135):
-                put(big[i % 3 == 0], x, y, -r.uniform(0.05, 0.09), r.uniform(0.85, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.3), r.uniform(0, 6.28))
-    if LV > 2:  # 해바라기와 푸른 수레국화가 풀밭을 빙 둘러 활짝 핀다. 가운데는 풀로 비워 눈이 쉰다
-        rich = [flower("sunb", 18, 0.112, 0.028, "#f28c00", "#ffdc2a", "#4a220a", 0.42, 2, 0.12), flower("corn", 14, 0.074, 0.028, "#1f49e0", "#6fb0ff", "#1a1a5a", 0.24, 2, 0.30, notch=0.25)]
-        for i, (x, y) in enumerate(spread(r, 60, 0.105, 0.42)):
-            if max(abs(x), abs(y)) > 0.262 and clear(x, y, 0.135):
-                put(rich[i % 2], x, y, -r.uniform(0.02, 0.05), r.uniform(0.95, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.2), r.uniform(0, 6.28))
-
-
-def bloom(r):
-    """꽃 화환: 가장자리는 꽃이 두르고 가운데는 그늘진 잎으로 비워 눈이 쉰다. 색은 분홍·다홍·노랑 세 가지에 보라 잔꽃"""
-    ground("#0d1a0a", "#1a3012")
-    g = [blades("g", "#1c3f14", "#4f7f30", 8, 0.14, 3), clover("cl", "#1b4a1e", "#3c7d38"), clover("cl2", "#24582a", "#4f9146", 0.040, 4)]
-    big = [flower("cosmos", 8, 0.074, 0.038, "#e0559a", "#ffb6d6", "#f0b31e", 0.2, 1, 0.12, notch=0.12), flower("poppy", 5, 0.075, 0.085, "#a3161a", "#f8523a", "#1c1410", 0.22, 1, 0.35, cup=0.4, bend=0.05), flower("mari", 13, 0.050, 0.025, "#e58a10", "#ffd24a", "#b86a08", 0.24, 3, 0.25)]
-    pool = [big[0], big[0], big[0], big[1], big[1], big[2]]
-    if LV > 1:  # 2단계는 금빛 백합이 화환의 주인공이 된다. 흰 꽃은 흰 눈과 헷갈려 쓰지 않는다
-        lily = flower("lily", 6, 0.112, 0.056, "#ff6a00", "#ffc81e", "#8a2a04", 0.12, 1, 0.30, cup=0.25, tip=0.8)
-        pool = [lily, lily, lily, big[2], big[0]]
-    if LV > 2:  # 3단계는 보랏빛 겹작약
-        peony = [flower(f"peo{i}", 11, 0.100, 0.064, a, b, "#ffd24a", 0.16, 4, 0.55, notch=0.15, cup=0.5) for i, (a, b) in enumerate((("#7a1fe0", "#cf90ff"), ("#5226c8", "#a99bff"), ("#d01668", "#ff7fb8")))]
-        pool = [peony[0], peony[0], peony[1], peony[2], lily]
-    lila = flower("lila", 6, 0.030, 0.020, "#8a5bd6", "#c9a6ff", "#ffe48a", 0.18, 1, 0.3)
-    for x, y in spread(r, 130, 0.07):
-        put(g[0], x, y, -DEEP + r.uniform(0, 0.06), r.uniform(0.8, 1.2), r.uniform(0, 6.28))
-    for x, y in spread(r, 110, 0.062):
-        put(r.choice(g[1:]), x, y, -r.uniform(0.17, 0.26), r.uniform(0.9, 1.4), r.uniform(0, 6.28), r.uniform(0, 0.4), r.uniform(0, 6.28))
-    for x, y in spread(r, 240, (0.080, 0.104, 0.122)[LV - 1], 0.46):
-        grow = (1.0, 1.32, 1.55)[LV - 1]  # 단계마다 꽃송이가 커진다
-        if max(abs(x), abs(y)) > 0.262 + r.uniform(-0.02, 0.03) and clear(x, y, 0.110 + 0.045 * (grow - 1)):
-            put(r.choice(pool), x, y, -r.uniform(0.05, 0.13) / grow, grow * r.uniform(0.85, 1.15), r.uniform(0, 6.28), r.uniform(0, 0.45 / grow), r.uniform(0, 6.28))
-    for x, y in spread(r, 34, 0.10, 0.34):
-        if clear(x, y, 0.115):
-            put(lila, x, y, -r.uniform(0.12, 0.18), r.uniform(0.75, 1.1), r.uniform(0, 6.28), r.uniform(0, 0.4), r.uniform(0, 6.28))
-    if LV == 3:  # 푸른 나비가 빈자리에 내려앉는다
-        wing = butterfly("morpho", 0.092)
-        for i, (x, y) in enumerate(FREE[HOLES_OF]):
-            put(wing, x * ZOOM["flower"], y * ZOOM["flower"], 0.0, 0.75 if HOLES_OF == 6 else 1.25, 0.5 + 1.9 * i + r.uniform(-0.3, 0.3), 0.12, r.uniform(0, 6.28))
-
-
-def butterfly(name, L):
-    """모르포나비: 앞날개와 뒷날개 두 쌍, 검은 테두리는 조금 큰 날개를 밑에 깔아 만든다"""
-    parts = []
-    for side in (1, -1):
-        for turn, q, w in ((0.62, 1.0, 0.74), (-0.72, 0.74, 0.70)):
-            for k, grow in enumerate((1.0, 0.80)):
-                vs, fs = leaf_mesh("w", L * q * grow, L * w * grow, 0.05, 0.10, 0.25, n=8, base=0.25)
-                a = turn if side > 0 else math.pi - turn
-                parts.append((vs, fs, (a, -0.22), (0.004 * side, 0, 0.006 + 0.003 * k), k))
-    vs, fs = dome(L * 0.10, L * 0.10, 8, 3)
-    parts.append(([(x, y * 3.4, z) for x, y, z in vs], fs, (0, 0), (0, 0, 0.008), 0))
-    return merge(name, parts, [principled(name + "k", "#0a0f24", 0.4), tissue(name + "b", "#1236d8", "#35d3ff", 0.3, 0.1, L)])
-
-
 def sakura(r):
     """벚꽃: 짙은 분홍 물 위로 가지 하나가 뻗고 흰 꽃송이가 가지를 따라 핀다. 송이는 작은 크기에서도 다섯 꽃잎이 보이게 크다.
     1단계는 한 귀에 핀 송이, 2단계는 가지가 두 변으로 뻗고, 3단계는 맞은편에서도 가지가 자란다"""
@@ -291,9 +199,9 @@ def sakura(r):
             bpy.context.object.data.materials.append(st)
 
 
-WORLDS = dict(meadow=meadow, flower=bloom, sakura=sakura)
-SKY = dict(meadow=("#e6eeff", 1.25, 46), flower=("#f2f4ff", 1.75, 58), sakura=("#fff4f0", 2.3, 34))
-ZOOM = dict(meadow=0.72, flower=0.80, sakura=0.80)  # 손톱만 한 주사위에서도 꽃 하나하나가 읽히는 크기
+WORLDS = dict(sakura=sakura)
+SKY = dict(sakura=("#fff4f0", 2.3, 34))
+ZOOM = dict(sakura=0.80)  # 손톱만 한 주사위에서도 꽃 하나하나가 읽히는 크기
 
 
 def shoot(name, k, n, samples, tmp):

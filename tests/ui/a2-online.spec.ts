@@ -1,14 +1,15 @@
 import { returningVisitorState } from "./visitor";
 import { expect, test, devices, type BrowserContext, type Browser, type Page } from "@playwright/test";
+import { DEFAULT_LOADOUT, publicLook } from "../../src/economy/live/catalog";
 import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 import { nick, quickSend } from "./helpers";
 
 /**
  * A2 in the real online game (isolated local Worker, two guests): chat lines get their meaning-based
  * motion class, bubbles hang under the seat chips without covering dice / roll button / scoreboard, and a
- * heavy cosmetic combination (frame + name effect + equipped bubble + dice rolling on the real 3D table)
- * keeps the frame rate. Guests own no cosmetics, so the cosmetic classes are applied to the live seat DOM
- * (real layout and game loop; the items themselves are covered by the preview page tests).
+ * heavy cosmetic combination (medal + name effect + equipped bubble + dice rolling on the real 3D table)
+ * keeps the frame rate. Guests own no cosmetics, so the server's "looks" message is replayed to the page with
+ * Lv.3 looks in it (real seats, layout and game loop; the items themselves are covered by the preview page tests).
  * Frame figures are headless Chromium + SwiftShader emulation, not a real device.
  */
 let worker: LocalWorker;
@@ -25,7 +26,23 @@ const entry = () => `?online-server=${encodeURIComponent(worker.url)}#online`;
 async function device(browser: Browser, phone: boolean): Promise<Page> {
   const ctx = await browser.newContext({ storageState: returningVisitorState(), ...(phone ? devices["Pixel 7"] : { viewport: { width: 1366, height: 900 } }), baseURL: ORIGIN + "/YachtLab/", reducedMotion: "no-preference" });
   contexts.push(ctx);
-  return ctx.newPage();
+  const page = await ctx.newPage();
+  // The messages pass through unchanged; `wear` repeats the seats' looks with cosmetics in them.
+  await page.routeWebSocket(/.*/, (ws) => {
+    ws.connectToServer().onMessage((m) => {
+      const msg = typeof m === "string" && m.includes('"looks"') ? JSON.parse(m) as { looks?: Record<string, unknown> } : null;
+      if (msg?.looks) seats.set(page, { ids: Object.keys(msg.looks), send: (j) => ws.send(JSON.stringify(j)) });
+      ws.send(m);
+    });
+  });
+  return page;
+}
+const seats = new Map<Page, { ids: string[]; send(message: unknown): void }>();
+function wear(page: Page) {
+  const s = seats.get(page)!;
+  const look = { ...publicLook(DEFAULT_LOADOUT, new Map()), profile: "profile.crystal", profileLv: 3, nameFx: "nameFx.neon", nameFxLv: 3, title: "title.legend_roll", bubble: "bubble.holo", bubbleLv: 3 };
+  s.send({ t: "looks", looks: Object.fromEntries(s.ids.map((id) => [id, look])) });
+  for (const from of s.ids) s.send({ t: "said", from, id: "chat.hello" });
 }
 const hit = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
@@ -79,12 +96,10 @@ test("온라인 대전: 채팅 문구가 의미별 움직임·말풍선 레이�
   };
   const base = await measure();
   for (const p of pages) {
-    await p.evaluate(() => {
-      document.querySelectorAll(".seat-chip .player-icon").forEach((n) => n.classList.add("pf-ring-holo", "pf-lv3"));
-      document.querySelectorAll(".seat-chip .player-name").forEach((n) => n.classList.add("namefx-neon", "fx-lv3"));
-      document.querySelectorAll(".anchored-feed .feed-msg").forEach((n) => n.classList.add("bubble-holo", "bubble-lv3"));
-    });
-    await expect(p.locator(".seat-chip .player-icon.pf-ring-holo").first()).toBeVisible();
+    wear(p);
+    await expect(p.locator(".seat-chip .player-icon.next .medal-crest").first()).toBeVisible();
+    await expect(p.locator(".seat-chip .namenext-neon").last()).toBeVisible();
+    await expect(p.locator(".anchored-feed .feed-msg.bubnext-holo").first()).toBeVisible();
   }
   const heavy = await measure();
   console.log("A2-ONLINE-PERF", JSON.stringify({ base, heavy }));

@@ -136,63 +136,6 @@ def lemon(s, o, lv):
         paint(s, o, flesh, mix(hexc("#ffd21c"), hexc("#fff08a"), pulp), 0.06, h=0.004)
 
 
-def lavender(s, o, lv):
-    """라벤더 꽃대가 아래에서 자라 오르고, 3단계는 보랏빛 들판이 된다"""
-    rng = np.random.default_rng(500 + s.k)
-    if lv == 3:
-        o["c"] = mix(o["c"], ramp(np.clip(s.v + 0.5, 0, 1), [(0, "#a98ae8"), (0.5, "#cdb4f8"), (1, "#fbdcf2")]), 0.85 * (1 - s.pip))
-    n = (5, 7)[lv - 2]
-    for i in range(n):
-        x0 = (-0.415, -0.365, -0.320, 0.345, 0.400)[i] if lv == 2 else -0.40 + 0.80 * i / (n - 1)
-        x0 += rng.uniform(-0.02, 0.02) * (lv == 3)
-        H, bend = ((0.60, 0.80, 0.52, 0.56, 0.74)[i] if lv == 2 else rng.uniform(0.46, 0.66)) + (0.12 if lv == 3 and i % 2 else 0), rng.uniform(-0.10, 0.10) * (0.25 if lv == 2 else 1)
-        y = (s.v + 0.45) / H
-        cx = x0 + bend * np.clip(y, 0, 1) ** 2
-        room = clear(s, 0.022, 0.050)
-        paint(s, o, step(0.0065, 0.0035, np.abs(s.u - cx)) * (y > 0) * (y < 0.95) * room, "#3f8a4d", 0.2, h=0.003)
-        for k in range(17):
-            t = 0.42 + 0.58 * k / 16
-            r = (0.021 if lv == 2 else 0.028) * (1.15 - 0.62 * (k / 16) ** 2)
-            fx, fy = x0 + bend * t * t + (0.017 if k % 2 else -0.017) * (1.1 - 0.7 * k / 16), -0.45 + H * t
-            q = np.hypot((s.u - fx) * 1.0, (s.v - fy) * 0.82) / r
-            dm = np.sqrt(np.clip(1 - q * q, 0, 1))
-            tone = (("#6a35c9", "#b78bff"), ("#8a3fd0", "#e2a6ff")) if lv == 2 else (("#4a1fa8", "#9a62f5"), ("#6f28b8", "#cf80f5"))
-            tone = tone[(i + k) % 2]
-            paint(s, o, step(1.05, 0.92, q) * room, mix(hexc(tone[0]), hexc(tone[1]), dm), 0.16, h=0.014 * dm)
-
-
-def peach(s, o, lv):
-    """복숭아: 햇볕을 받은 쪽이 붉게 물들고, 잎 달린 복숭아가 도드라지게 열린다. 3단계는 더 붉게 익고 꽃까지 핀다"""
-    ripe = step(-0.35, 0.75, s.u * 0.5 + s.v * 0.75 + 0.35 * fbm(s.p * 3, 3) + (0.05 if lv == 2 else 0.30))
-    o["c"] = mix(o["c"], ramp(np.clip(ripe, 0, 1), [(0, "#ffdcc4"), (0.5, "#ffb39a"), (1, "#ff8585")]), 0.85 * (1 - s.pip) * step(0.0, 0.09, s.edge))
-    put, rng = pack(s, 45, (2, 4)[lv - 2], 0.165, 0.055, 0.43, 0.018)
-    for x, y, r in put:
-        t0 = rng.uniform(-0.35, 0.35)
-        a, b = at(s, x, y - 0.10 * r, t0)
-        for turn, L in ((0.55, 0.95), (2.5, 0.85)):
-            m, v, d = leaf(*at(s, x - 0.62 * r * np.sin(t0), y + 0.50 * r * np.cos(t0), t0 + turn), r * L, r * 0.24)
-            paint(s, o, m, mix(hexc("#2a7a34"), hexc("#7cc455"), d), 0.2, h=0.010 * d)
-            paint(s, o, v * 0.6, "#c9ec9a", 0.2)
-        ax = np.abs(a)
-        rr = np.hypot(a, b * (1.0 + 0.10 * (b < 0)) + 0.16 * ax * (b > 0)) / (0.80 * r)  # 꼭지 쪽이 살짝 파인 둥근 열매
-        dm = np.sqrt(np.clip(1 - rr * rr, 0, 1))
-        blush = step(-0.5, 0.8, (a * 0.8 - b * 0.1) / r + 0.3 * fbm(s.p * 6, 3))
-        paint(s, o, step(1.22, 0.95, rr) * 0.35, "#b8402e")
-        paint(s, o, step(1.02, 0.97, rr), mix(hexc("#ffd3a0"), hexc("#ee3a68"), blush) * (0.62 + 0.42 * dm)[..., None], 0.30, h=0.045 * dm * r / 0.15)
-        cleft = np.abs(a - 0.22 * r * np.cos(np.clip(b / (0.8 * r), -1, 1) * 1.4)) * 1.0
-        paint(s, o, step(0.0060, 0.0015, cleft) * step(0.96, 0.90, rr) * (b > -0.5 * r) * 0.6, "#a81f3c", h=-0.004)
-        paint(s, o, step(0.55, 0.1, np.hypot(a + 0.32 * r, b - 0.28 * r) / (0.42 * r)) * step(1, 0.9, rr) * 0.55, "#fff0d8", 0.25)
-    if lv == 3:
-        for x, y, r in put[:3]:
-            fx, fy = x - 0.74 * r, y - 0.62 * r
-            a, b = at(s, fx, fy)
-            rr, th = np.hypot(a, b), np.arctan2(b, a)
-            R = min(0.050, 0.42 * r)
-            m = step(0.002, -0.002, rr - R * (0.62 + 0.38 * np.abs(np.cos(2.5 * th)) ** 0.7)) * clear(s, 0.006, 0.012)
-            paint(s, o, m, mix(hexc("#ff7fa6"), hexc("#fff2f4"), step(0.1, 0.9, rr / R)), 0.25, h=0.010)
-            paint(s, o, step(0.24, 0.16, rr / R) * m, "#ffd24a", 0.25, h=0.004)
-
-
 # ------------------------------------------------------------------ 옻칠, 하늘, 에나멜, 직물, 청동
 def reeds(s, o, lv):
     """마키에: 금가루 사이로 억새가 휘어 오르고, 3단계는 자개 잎과 자개 달무리가 빛난다"""
@@ -243,44 +186,6 @@ def dusk(s, o, lv):
         paint(s, o, step(0.0055, 0.0020, np.abs(r - s.v)), rim, 0.3)
 
 
-def damask(s, o, lv):
-    """백합 비단: 푸른 결로 짜인 무늬가 떠오르고, 3단계는 그 결을 모두 금실로 바꾼다"""
-    P = 0.196
-    a, b = (s.u + s.v) / 1.4142 / P + 0.5, (s.u - s.v) / 1.4142 / P + 0.5
-    ia, ib = np.floor(a), np.floor(b)
-    fa, fb = a - ia - 0.5, b - ib - 0.5
-    e = (0.5 - np.maximum(np.abs(fa), np.abs(fb))) * P
-    x, y = (fa + fb) * P / 1.4142, (fa - fb) * P / 1.4142
-    zone = clear(s, 0.022, 0.030) * step(0.002, -0.002, box(s, 0.128))
-    paint(s, o, zone * ((ia + ib) % 2 == 0) * step(0.004, 0.009, e), "#3a62e0" if lv == 2 else "#0d1c66", 0.08)
-    lily = np.zeros_like(s.u)
-    y = y + 0.030
-    for x0, y0, turn, L, w in ((0.0, 0.0, 1.571, 0.082, 0.017), (0.006, 0.0, 0.95, 0.062, 0.012)):  # 가운데 잎과 바깥으로 휘는 곁잎 한 쌍
-        px, py = np.abs(x) - x0, y - y0
-        c, d = px * np.cos(turn) + py * np.sin(turn), -px * np.sin(turn) + py * np.cos(turn)
-        d = d + (0 if turn > 1.5 else 7.0) * np.clip(c, 0, 1) ** 2
-        q = np.clip(c / L, 0, 1)
-        lily = np.maximum(lily, step(-0.0005, 0.0022, w * np.sin(np.pi * q ** 0.8) - np.abs(d)) * (c > 0) * (c < L))
-    lily = np.maximum(lily, step(0.0062, 0.0035, np.abs(y - 0.004)) * (np.abs(x) < 0.026))
-    lily = np.maximum(lily, step(0.0, 0.003, (0.012 + 0.45 * (0.004 - y)) - np.abs(x)) * (y < 0.0) * (y > -0.018))
-    paint(s, o, np.maximum(step(*((0.0052, 0.0030) if lv == 2 else (0.0050, 0.0028)), e), lily) * zone, "#86a8ff" if lv == 2 else "#ffd062", 0.36, 0.0 if lv == 2 else 1.0, h=0.004)
-
-
-def weave(s, o, lv):
-    """구리실: 검은 탄소에 가는 구리선이 테두리로 엮이다가, 3단계는 면을 가로지르는 격자가 되고 새김선도 구리가 된다"""
-    n = 24
-    U, W = (s.u + 0.5) * n, (s.v + 0.5) * n
-    i, j = np.floor(U), np.floor(W)
-    warp = ((i - j) % 4) < 2
-    rows = (4, 19) if lv == 2 else (4, 9, 14, 19)
-    for f, cell, over in ((U, j, warp), (W, i, ~warp)):  # 가는 구리선이 직물 결을 넘고 숨으며 가로세로로 지난다. 천은 검은 탄소 그대로다
-        for c in rows:
-            d = np.abs(f - c - 0.5)
-            paint(s, o, step(0.19, 0.11, d) * clear(s, 0.012, 0.022) * np.where(over, 1.0, 0.45), "#ffa468", 0.24, 1.0, h=0.0016 * np.sqrt(np.clip(1 - (d / 0.2) ** 2, 0, 1)))
-    if lv == 3:
-        paint(s, o, step(0.0105, 0.0070, np.abs(box(s, 0.110))), "#ffc08a", 0.18, 1.0, h=0.003)
-
-
 FRET = np.array([[int(c) for c in r] for r in ("11111111", "10000001", "10111101", "10100101", "10101101", "10100001", "10111111", "10000000")])
 KEY = np.array([[int(c) for c in r] for r in ("111110", "100010", "101110", "101000", "101111")])  # 띠를 따라 이어지는 번개무늬 한 마디
 
@@ -309,30 +214,6 @@ def fret(s, o, lv):
 
 
 # ------------------------------------------------------------------ 속이 비치는 돌: 단계는 대부분 속빛이 올린다(src/dice3d/next/material.ts의 fire·swirl). 호박만 겉에 벌집을 얹는다. g = 불투명한 정도(1이면 속을 가린다)
-def honey(s, o, lv):
-    """벌집: 호박 속 꿀이 육각 칸을 채운다. 3단계는 벌집이 면을 채우고 칸마다 꿀의 깊이가 다르다"""
-    P = 0.104
-    q = np.stack([s.u / P, s.v / P], -1)
-    idx, out, d1 = np.zeros_like(s.u), np.zeros_like(s.u), np.full_like(s.u, 9)
-    for off in ((0, 0), (0.5, 0.866)):
-        cx, cy = np.round(q[..., 0] - off[0]) + off[0], np.round((q[..., 1] - off[1]) / 1.732) * 1.732 + off[1]
-        x, y = np.abs(q[..., 0] - cx), np.abs(q[..., 1] - cy)
-        h = np.maximum(x, x * 0.5 + y * 0.866)
-        idx = np.where(h < d1, np.abs(np.sin(cx * 12.9 + cy * 78.2 + s.k * 3)) * 97 % 1, idx)
-        out = np.where(h < d1, np.maximum(np.abs(cx), np.abs(cy)), out)
-        d1 = np.minimum(d1, h)
-    wall = (0.5 - d1) * P
-    zone = clear(s, 0.010, 0.022) * step(0.003, -0.003, box(s, 0.100))
-    here = zone * ((out * P > 0.262) if lv == 2 else 1)  # 2단계는 온전한 칸으로만 테두리를 두른다
-    full = here * step(0.006, 0.011, wall)
-    paint(s, o, full * (idx > (0.55 if lv == 2 else 0.30)), mix(hexc("#ff9d0a"), hexc("#ffd75a"), step(0.10, 0.45, d1)) if lv == 2 else mix(hexc("#f07a00"), hexc("#ffe88a"), step(0.44, 0.05, np.hypot(d1, 0.22 * (1 - idx)))), 0.05, 0.0, glow=0.80 if lv == 2 else 0.45 + 0.4 * idx, h=0.012 * np.sqrt(np.clip(1 - (d1 / 0.5) ** 2, 0, 1)))
-    line = step(0.0075, 0.0048, wall) * here
-    if lv == 2:
-        paint(s, o, line, "#fff0c0", 0.35, glow=0.92, h=0.004)
-    else:
-        paint(s, o, line, "#fff0c0", 0.30, glow=0.95, h=0.006)
-
-
 # ------------------------------------------------------------------ 홀로그램, 루비 골드, 홀리
 def prism(s, o, lv):
     """은박에 찍은 결정면: 조각마다 다른 쪽을 보아 색이 갈라진다. 3단계는 잘게 부서진 별빛 조각"""
@@ -403,5 +284,5 @@ def wreath(s, o, lv):
         paint(s, o, star * room, mix(hexc("#d98a12"), hexc("#fff0a8"), dm), 0.16, 0.7, h=0.030 * dm)
 
 
-GROW = dict(mint=mint, pastel_pink=quilt, pastel_sky=clouds, pastel_lemon=lemon, pastel_lavender=lavender, pastel_peach=peach, ink=reeds, sunset=dusk, royal=damask, carbon=weave, bronze=fret,
-            glass_amber=honey, hologram=prism, gold_ruby=pave, christmas=wreath)
+GROW = dict(mint=mint, pastel_pink=quilt, pastel_sky=clouds, pastel_lemon=lemon, ink=reeds, sunset=dusk, bronze=fret,
+            hologram=prism, gold_ruby=pave, christmas=wreath)

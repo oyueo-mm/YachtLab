@@ -8,6 +8,7 @@ import { itemById, type PublicLook } from "../economy/live/catalog";
 import { useSettings } from "../settings";
 import { useSocialV2 } from "../shell/entries";
 import { ProfileAvatar, type PlayerTone } from "../play/Looks";
+import { NameLook, TitleLook } from "../play/next-looks";
 import { FriendRequestButton } from "./FriendRequestButton";
 import "./player-card.css";
 import { tr } from "../i18n/tm";
@@ -90,7 +91,6 @@ export function PlayerCard({ server, seat, room, turn, onClose }: { server: stri
   const showFx = mine || opponentFx;
   const look = seat.look ?? null;
   const nameItem = itemById(look?.nameFx);
-  const nameCss = showFx && nameItem?.look.css ? ` ${nameItem.look.css} fx-lv${look?.nameFxLv ?? 1}` : "";
   const titleItem = itemById(look?.title);
   const title = titleItem?.look.text ?? "";
   const myTurnNow = !!turn && turn.mine && !turn.finished;
@@ -105,10 +105,10 @@ export function PlayerCard({ server, seat, room, turn, onClose }: { server: stri
           <ProfileAvatar look={look} me={mine} tone={seat.tone} size={64} />
           <div className="player-card-id">
             <p className="player-card-name">
-              <span className={"player-name" + nameCss} data-text={seat.name}>{seat.name}</span>
+              <NameLook name={seat.name} css={showFx ? nameItem?.look.css : ""} level={look?.nameFxLv ?? 1} />
               {badge && <em className={"player-card-badge" + (seat.role === "ai" ? " ai" : "")}>{seat.role === "ai" && <Bot size={12} aria-hidden="true" />}{badge}</em>}
             </p>
-            {title && <span className={"player-title" + (titleItem?.look.css ? " " + titleItem.look.css : "")} data-title={titleItem?.id}>{title}</span>}
+            {title && <TitleLook item={titleItem!} />}
             {profile && <p className="player-card-since">{new Date(profile.joinedAt).toLocaleDateString(localeTag(), { year: "numeric", month: "long" })} {tr("가입")}</p>}
           </div>
           <button type="button" className="player-card-x" aria-label={tr("프로필 닫기")} onClick={onClose}>

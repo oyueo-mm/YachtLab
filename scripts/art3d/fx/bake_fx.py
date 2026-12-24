@@ -336,7 +336,7 @@ def water():
 def petal():
     """벚꽃·꽃밭: 바람에 밀려 도는 꽃잎. 그림자가 판에서 떨어졌다 붙어 높이가 읽힌다"""
     rng = np.random.default_rng(8)
-    src = Image.open(os.path.join(OUT, "../fx-bits/petal.webp")).convert("RGBA")
+    src = Image.open(os.path.join(OUT, "../../../../play/next-fx/bits/petal.webp")).convert("RGBA")
     c = 96
     poses = [src.crop((x, y, x + c, y + c)) for y in range(0, src.height, c) for x in range(0, src.width, c)]
     n = 34

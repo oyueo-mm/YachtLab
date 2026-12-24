@@ -4,9 +4,6 @@ import type { DiceLook } from "../dice-look";
  * Which dice are drawn with the baked materials of material.ts in the game (GRAPHICS-METHOD-1, D-1712). Presentation only: values, physics,
  * prices and ownership never look at this file.
  *
- * Left out on purpose, because the painted die still reads better at table size: royal, carbon, ruby, sapphire, emerald, glass_amber, pastel_lavender,
- * pastel_peach, flower, meadow, abyss, pixel_cube, ink_hanji, heaven_wing.
- *
  * To go back to the painted dice, empty NEXT_DICE_ROLLOUT (all of them) or take one name out. Anything that goes wrong at run time (a picture that does not
  * arrive, a shader the device cannot compile) does the same for that die in this tab, and the slowest devices keep the painted dice (table.ts).
  * Browser-local override for checks: localStorage `yachtlab.nextdice` = "off", or "all" (every die that has a material, on a software renderer too).
@@ -16,6 +13,7 @@ export const NEXT_DICE_ROLLOUT: ReadonlySet<string> = new Set([
   "wood_oak", "wood_walnut", "marble_white", "marble_black", "frost", "glass_blue", "silver", "bronze",
   "aurora", "lava", "galaxy", "neon_pink", "neon_green", "hologram", "gold", "thunder",
   "sakura", "cookie", "pebble", "brass_parchment", "gold_ruby", "neon_cyan", "sea_pearl", "hell_ember",
+  "royal", "carbon", "ruby", "sapphire", "emerald", "glass_amber", "pastel_peach", "flower", "meadow", "abyss", "pixel_cube", "ink_hanji", "heaven_wing", "pastel_lavender",
 ]);
 
 /** A look reaches the table without its item id (at Lv.1, and from another player), so a die is recognised by its face and pip colours, which no two dice share. */

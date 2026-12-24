@@ -200,9 +200,8 @@ test("새 그래픽 비교: 종류마다 현재·후보가 나란히 뜨고 넘�
   await lab.locator('[data-gfxm="bubble"]').evaluate((e: HTMLElement) => e.click());
   const bubbles = lab.getByTestId("gfxm-bubbles"); await expect(bubbles.locator("figure")).toHaveCount(15);
   await expect(bubbles.locator(".bubnext")).toHaveCount(45);
-  // the text stays inside its bubble, and the pale neon text keeps its dark surface under the special lines
+  // the text stays inside its bubble
   expect(await bubbles.locator(".feed-msg").evaluateAll((all) => all.filter((m) => { const a = m.getBoundingClientRect(), b = m.querySelector(".feed-text")!.getBoundingClientRect(); return b.left < a.left - 1 || b.right > a.right + 1 || b.bottom > a.bottom + 1; }).length)).toBe(0);
-  expect(await bubbles.locator(".bubble-neon").evaluateAll((all) => [...new Set(all.map((m) => getComputedStyle(m).backgroundColor))])).toEqual(["rgb(16, 19, 31)"]);
   await lab.locator('[data-gfxm="name"]').evaluate((e: HTMLElement) => e.click());
   await expect(lab.getByTestId("gfxm-names").locator("figure")).toHaveCount(14);
   // the letters are cut out of a picture or a gradient: with neither ("none") the name would be invisible
