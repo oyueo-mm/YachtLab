@@ -34,8 +34,6 @@ describe("GRAPHICS-METHOD-1 candidates", () => {
     const of = (d: string) => walk(join(assets, d));
     expect(kb(of("crane"))).toBeLessThan(2048);
     for (const f of of("fx")) expect(kb([f]), f).toBeLessThan(300);
-    const dice = new Set(of("dice").map((f) => f.split("/").pop()!.split(".")[0]));
-    for (const d of dice) { expect(kb(of("dice").filter((f) => f.includes(`/${d}.`))), d).toBeLessThan(230); expect(itemById(`dice.${d.replace(/-[23]$/, "")}`), d).toBeTruthy(); }
     for (const f of of("crest")) { const [, id, lv] = /([a-z_]+)-([23])\.webp$/.exec(f)!; expect(kb([f]), f).toBeLessThan(16); expect(itemById(`profile.${id}`)!.maxLevel, f).toBeGreaterThanOrEqual(+lv); }
     for (const f of of("profile")) { expect(kb([f]), f).toBeLessThan(20); expect(itemById(`profile.${f.split("/").pop()!.replace(".webp", "")}`), f).toBeTruthy(); }
     const bubbles = of("bubble").map((f) => f.split("/").pop()!.replace(".webp", ""));

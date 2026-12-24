@@ -11,7 +11,7 @@ import "./graphics.css";
  * GRAPHICS-METHOD-1 (admin lab): the artwork in the game and the candidate made with the new pipeline, side by side. Nothing here is used by
  * the game: the candidates' files load only after a press, and choosing one changes no item, price or draw.
  */
-const DICE = Object.keys(import.meta.glob(["./assets/dice/*.c.webp", "!./assets/dice/*-[23].c.webp"])).map((f) => f.split("/").pop()!.split(".")[0]);
+const DICE = Object.keys(import.meta.glob(["../../dice3d/next/sheets/*.c.webp", "!../../dice3d/next/sheets/*-[23].c.webp"])).map((f) => f.split("/").pop()!.split(".")[0]);
 /** Every candidate, grouped the way the shop ranks them. */
 const ORDER = TIERS.map(({ id: t }) => [t, DICE.filter((d) => itemById("dice." + d)?.tier === t)] as const).filter(([, ds]) => ds.length);
 const LANDS = new Set(Object.keys(LANDING));

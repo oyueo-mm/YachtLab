@@ -6,6 +6,9 @@ import { studioScene } from "./studio-env";
 import { CLASSIC_DICE, type DiceColors } from "./stage";
 import { BUILD_ID } from "../version";
 import { staticStill } from "./static-stills";
+import { loadDieMaterial } from "./next/material";
+import { dieGeometry } from "./next/geometry";
+import { markNextDieFailed, nextDieOf } from "./next/rollout";
 
 /**
  * Static 3D dice thumbnails (FX-1, for UI-2's shop cards). One die at a ¾ view (faces 5 · 3 · 1 visible),
@@ -18,7 +21,7 @@ import { staticStill } from "./static-stills";
  * fallback when WebGL is unavailable (this function then resolves to null).
  */
 const cache = new Map<string, string>();
-const SESSION_KEY = "yachtlab.dice-thumbs.v1";
+const SESSION_KEY = "yachtlab.dice-thumbs.v2";
 let renderer: THREE.WebGLRenderer | null = null;
 let env: THREE.Texture | null = null;
 let releaseTimer = 0;
@@ -188,7 +191,7 @@ export function diceThumbnail(look: DiceColors | null | undefined, px = 128, opt
     });
 }
 
-function render(look: DiceColors, px: number, physical: boolean, key: string): string | null {
+async function render(look: DiceColors, px: number, physical: boolean, key: string): Promise<string | null> {
   window.clearTimeout(releaseTimer);
   try {
     if (!renderer) {
@@ -197,25 +200,26 @@ function render(look: DiceColors, px: number, physical: boolean, key: string): s
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.setClearColor(0x000000, 0);
     }
-    renderer.setSize(px, px, false);
-    const raw = diceMaterialSpec(look, look.fx);
-    const usePhysical = physical && (raw.clearcoat > 0 || raw.iridescence > 0 || raw.sheen > 0);
-    const s = physical ? raw : liteSpec(raw);
     const r = renderer;
-    const built = buildDieMaterials(look, s, {
-      physical: usePhysical,
-      anisotropy: Math.min(8, r.capabilities.getMaxAnisotropy?.() ?? 4),
-      env: () => {
-        if (!env) {
-          const pmrem = new THREE.PMREMGenerator(r);
-          const studio = studioScene();
-          env = pmrem.fromScene(studio.scene, 0.03).texture;
-          studio.dispose();
-          pmrem.dispose();
-        }
-        return env;
-      },
-    });
+    const environment = () => {
+      if (!env) {
+        const pmrem = new THREE.PMREMGenerator(r);
+        const studio = studioScene();
+        env = pmrem.fromScene(studio.scene, 0.03).texture;
+        studio.dispose();
+        pmrem.dispose();
+      }
+      return env;
+    };
+    const ref = nextDieOf(look);
+    const next = ref ? await loadDieMaterial(ref.name, environment(), ref.level).catch((e) => void markNextDieFailed(ref.name, e)) : null;
+    r.setSize(px, px, false);
+    const paint = () => {
+      const raw = diceMaterialSpec(look, look.fx);
+      const usePhysical = physical && (raw.clearcoat > 0 || raw.iridescence > 0 || raw.sheen > 0);
+      return buildDieMaterials(look, physical ? raw : liteSpec(raw), { physical: usePhysical, anisotropy: Math.min(8, r.capabilities.getMaxAnisotropy?.() ?? 4), env: environment });
+    };
+    let built = next ? null : paint();
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight(0xffffff, 0xa8a8a8, 1.45));
     const key1 = new THREE.DirectionalLight(0xffffff, 0.95);
@@ -223,19 +227,30 @@ function render(look: DiceColors, px: number, physical: boolean, key: string): s
     const rim = new THREE.DirectionalLight(0xdfe8ff, 0.32);
     rim.position.set(3, 4, -4);
     scene.add(key1, rim);
-    const geometry = new RoundedBoxGeometry(1, 1, 1, 3, 0.085);
-    const mesh = new THREE.Mesh(geometry, built.materials);
+    let geometry: THREE.BufferGeometry = next ? dieGeometry("high") : new RoundedBoxGeometry(1, 1, 1, 3, 0.085);
+    const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material | THREE.Material[]>(geometry, next ? next.material : built!.materials);
     // MATERIAL_ORDER puts 5 on +y; turn so 3 and 1 show on the two lit sides (presentation only)
     mesh.rotation.set(0.62, -0.72, 0.18);
     scene.add(mesh);
     const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
     camera.position.set(0, 0.9, 3.9);
     camera.lookAt(0, 0, 0);
+    let broken = "";
+    r.debug.onShaderError = (gl, _program, _vs, fs) => { broken = gl.getShaderInfoLog(fs) || "link"; };
     r.render(scene, camera);
+    if (next && broken) {
+      markNextDieFailed(ref!.name, broken);
+      geometry.dispose();
+      built = paint();
+      mesh.geometry = geometry = new RoundedBoxGeometry(1, 1, 1, 3, 0.085);
+      mesh.material = built.materials;
+      r.render(scene, camera);
+    }
     const url = r.domElement.toDataURL("image/webp", 0.9);
     geometry.dispose();
-    built.materials.forEach((m) => m.dispose());
-    built.textures.forEach((t) => t.dispose());
+    built?.materials.forEach((m) => m.dispose());
+    built?.textures.forEach((t) => t.dispose());
+    next?.dispose();
     cache.set(key, url);
     saveSession();
     store(key, url);

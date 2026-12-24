@@ -1,6 +1,6 @@
 """주사위 재질 굽기. 여섯 면을 3x2 아틀라스 한 장에 담는다(칸 순서와 방향은 three.js BoxGeometry와 같음).
 사용: python bake_dice.py <이름|all> [칸 크기]
-결과: src/lab/graphics/assets/dice/<이름>.{c,s}.webp   c = 색, s = 노멀 xy + 거칠기(파랑), m = 금속(빨강)·빛 또는 서리(초록)"""
+결과: src/dice3d/next/sheets/<이름>.{c,s}.webp   c = 색, s = 노멀 xy + 거칠기(파랑), m = 금속(빨강)·빛 또는 서리(초록)"""
 import os, sys
 import numpy as np
 from PIL import Image
@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter
 from face import *
 from levels import GROW, pack
 
-OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../src/lab/graphics/assets/dice"))
+OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../src/dice3d/next/sheets"))
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -26,6 +26,24 @@ def inlay(s, o, color, rough=0.2, metal=0.0, glow=0.0, ring=None):
         o["c"], o["r"], o["m"], o["h"] = mix(o["c"], hexc(ring), k), mix(o["r"], 0.22, k), mix(o["m"], 0.6, k), o["h"] + 0.002 * k
     o["c"], o["r"], o["m"], o["g"], o["h"] = mix(o["c"], hexc(color), t), mix(o["r"], rough, t), mix(o["m"], metal, t), mix(o["g"], glow, t), o["h"] * (1 - t)
     return o
+
+
+# 무늬가 눈만큼 밝거나 잘아 탁자 크기에서 눈금을 다투는 것: (눈 둘레 폭, 바탕을 당기는 색, 당기는 정도)
+CALM = {"marble_white": (0.060, "#ffffff", 0.25), "marble_black": (0.070, "#08080a", 0.45), "silver-2": (0.060, "#eef3fb", 0.30), "silver-3": (0.060, "#eef3fb", 0.30), "gold_ruby": (0.050, "#ffd777", 0.25),
+        "hologram": (0.050, "#ffffff", 0.35), "ink": (0.080, "#08080b", 0.60), "neon_pink": (0.080, "#0c0910", 0.60), "neon_green": (0.080, "#070c09", 0.60), "pebble": (0.080, "#1c1f22", 0.62),
+        "thunder": (0.090, "#070a1c", 0.60), "wood_walnut": (0.045, "#2a150b", 0.45)}
+
+
+def calm(s, o, w, tone, k):
+    """눈 둘레를 가라앉힌다: 무늬는 흐려져 바탕색만 남고, 그 바탕이 눈과 반대쪽 밝기로 물러난다. 단계가 올라 무늬가 커져도 눈금이 먼저 읽힌다"""
+    ring, out = step(w, 0.010, s.rho - PIP) * (1 - s.pip), 1 - s.pip
+    sig = s.u.shape[0] * 0.045
+    d = np.maximum(gaussian_filter(out, sig), 1e-3)
+    soft = np.stack([gaussian_filter(o["c"][..., i] * out, sig) / d for i in range(3)], -1)
+    o["c"] = mix(o["c"], mix(soft, hexc(tone), k), 0.92 * ring)
+    o["h"], o["g"] = mix(o["h"], gaussian_filter(o["h"] * out, sig) / d, ring), o["g"] * (1 - 0.9 * ring)
+    if "tilt" in o:
+        o["tilt"] = o["tilt"] * (1 - ring)[..., None]
 
 
 def smudge(s, k=1.0):
@@ -103,6 +121,7 @@ def marble_black(s):
                                          ((0.88, 0.40, -0.25), 0.33, 0.0030, 0.0), ((-0.20, 0.45, 0.87), 0.34, 0.0032, 0.0), ((0.55, -0.62, -0.56), 0.05, 0.0030, 0.0))):
         e = np.abs((p + 0.20 * slow + 0.045 * crisp) @ V(*d) - o)
         k = 0.35 + 0.65 * step(-0.35, 0.35, noise(p * 3.1 + i * 17))  # 굵어졌다 가늘어졌다 한다
+        w = w * (2.6 if LV == 3 and w > 0.005 else 1)  # 3단계는 굵은 맥이 금으로 벌어진다
         line = step(w * k, w * k * 0.25, e) * (0.45 + 0.55 * k)
         v, au, halo = np.maximum(v, line), np.maximum(au, line * gilt), np.maximum(halo, np.exp(-e / 0.030) * k * (w > 0.004))
     c = mix(hexc("#0a0a0d"), hexc("#25252c"), step(-0.3, 0.7, fbm(p * 2.2 + 70, 5)))
@@ -432,7 +451,7 @@ def marble_white(s):
         q = lambda k, warp, seed: p * k + seed + warp * np.stack([fbm(p * k * 0.9 + seed + i * 13, 5) for i in range(3)], -1)
         e1, e2 = crease(noise(q(1.2, 1.6, 11.0)), n), crease(noise(q(2.6, 1.3, 27.0)), n)
         swell = 0.55 + 0.45 * step(-0.4, 0.4, fbm(p * 3 + 21, 3))
-        m = np.maximum(step(0.0125, 0.0070, e1 / swell) * step(-0.50, -0.10, fbm(p * 1.6 + 4, 3)), step(0.0055, 0.0030, e2) * g2) * quiet(s, 0.06)
+        m = np.maximum(step(0.0125, 0.0070, e1 / (1.35 * swell)) * step(-0.35, 0.0, fbm(p * 1.6 + 4, 3)), 0 * e2) * quiet(s, 0.06)
         c = mix(c, hexc("#d9962c"), m)
     return inlay(s, base(s, c, mix(0.13 + 0.08 * v + smudge(s, 0.6), 0.22, m), metal=m), "#1b1b1f", 0.18)
 
@@ -477,8 +496,8 @@ def brushed(light, dark, line_c, pip, patina=None, axis="ring"):
         if LV > 1:  # 망치로 두드린 판. 은은 2단계에 흑은 새김, 3단계에 그 홈을 푸른 칠보로 채우고 네 귀에 별을 박는다
             f1, _, _ = worley(s.p * 9.5)
             flat = step(0.0, -0.02, box(s, 0.172))
-            o["h"] = o["h"] + (0.006 if patina else 0.022) * f1 ** 2 * flat
-            o["c"] = mix(o["c"], hexc("#56627a"), (0 if patina else 0.40) * flat * step(0.35, 0.75, f1))
+            o["h"] = o["h"] + (0.006 if patina else 0.009) * f1 ** 2 * flat
+            o["c"] = mix(o["c"], hexc("#56627a"), (0 if patina else 0.12) * flat * step(0.35, 0.75, f1))
         if LV > 1 and not patina:
             ink = step(-0.0015, 0.0015, np.abs(box(s, 0.130) * -1) * 0 + 0.0305 - np.abs(box(s, 0.130)))
             inside, wire, run, off, corner = border(s)
@@ -488,7 +507,7 @@ def brushed(light, dark, line_c, pip, patina=None, axis="ring"):
             star = np.abs(np.abs(s.u) - 0.355) ** 0.6 + np.abs(np.abs(s.v) - 0.355) ** 0.6
             peak = np.where(corner < 0.048, step(0.138, 0.128, star), peak)
             bed = inside * (1 - peak) * ink
-            o["c"] = mix(o["c"], hexc("#1c212c" if LV == 2 else "#0b3fc4"), bed)
+            o["c"] = mix(o["c"], hexc("#1c212c" if LV == 2 else "#1450e8"), bed)
             o["c"] = mix(o["c"], hexc("#f6f9ff"), np.maximum(inside * peak, wire))
             o["m"], o["r"], o["h"] = mix(o["m"], 0.7 if LV == 2 else 0.0, bed), mix(o["r"], 0.4 if LV == 2 else 0.10, bed), o["h"] - 0.008 * bed + 0.003 * wire
         return inlay(s, o, pip, 0.14, ring=light if patina else None)
@@ -520,7 +539,7 @@ def neon(tube, dark):
                 q = np.stack([s.u, s.v], -1) / 0.104 + 0.5
                 e = np.min(np.abs(q - np.round(q)), -1) * 0.104
                 room = step(0.0, -0.012, box(s, 0.150)) * step(PIP + 0.016, PIP + 0.050, s.rho) * (0.30 + 0.70 * step(0.05, 0.36, np.maximum(np.abs(s.u), np.abs(s.v))))  # 가운데로 갈수록 어두워 깊이가 생긴다
-                c2, h2 = np.maximum(c2, 0.50 * step(0.0052, 0.0018, e) * room), np.maximum(h2, 0.75 * np.exp(-((e / 0.020) ** 2)) * room)
+                c2, h2 = np.maximum(c2, 0.34 * step(0.0052, 0.0018, e) * room), np.maximum(h2, 0.22 * np.exp(-((e / 0.014) ** 2)) * room)
             k = np.clip(0.40 * h2 + c2, 0, 1)
             o["c"] = mix(o["c"], hexc(sec), k)
             o["b"] = np.clip(h2 + c2, 0, 1)
@@ -560,8 +579,8 @@ def thunder(s):
     d2 = np.abs(noise(q2)) / 0.022
     gate = step(-0.75, -0.20, fbm(p * 1.4 + 7, 3)) * far
     if LV > 1:  # 가지가 온 하늘로 뻗는다
-        d1, d2, gate = d1 / 1.5, d2 / 1.35, far
-    core = np.clip(step(1.0, 0.25, d1) * gate + (0.55 if LV == 1 else 0.9) * step(1.0, 0.2, d2) * gate * step((5.0, 11.0, 40.0)[LV - 1], 1.0, d1), 0, 1)
+        d1, d2, gate = d1 / 1.25, d2 / 1.1, far
+    core = np.clip(step(1.0, 0.25, d1) * gate + (0.45, 0.6, 0.7)[LV - 1] * step(1.0, 0.2, d2) * gate * step((4.0, 7.0, 11.0)[LV - 1], 1.0, d1), 0, 1)
     clot = step(0.52, 0.26, gaussian_filter(core, core.shape[0] * 0.045))  # 줄기가 뭉쳐 하얀 덩어리(눈만 한 크기)가 되는 자리는 가늘게 식힌다
     core = core * clot
     halo = np.exp(-d1 / 3.0) * gate * (0.4 + 0.6 * clot)
@@ -571,7 +590,7 @@ def thunder(s):
     if LV == 3:  # 폭풍이 보랏빛으로 물들고 곁가지가 자줏빛으로 갈라진다
         c = mix(c, ramp(step(-0.6, 0.6, cl), [(0, "#12041f"), (0.5, "#4a1a6e"), (1, "#8f4bb5")]), 0.85)
         alt = np.clip(step(1.0, 0.2, d2) * step(1.0, 3.0, d1) + step(2.0, 9.0, d1), 0, 1)
-        halo = np.maximum(halo, 0.55 * np.exp(-d2 / 2.6) * far)
+        halo = np.maximum(halo, 0.30 * np.exp(-d2 / 1.6) * far)
     c = c * (0.42 + 0.58 * far)[..., None]
     c = mix(c, hexc("#8fb4ff"), np.clip(0.55 * halo + core, 0, 1))
     o = base(s, c, 0.16 + 0.12 * step(-0.4, 0.6, cl), h=0.0035 * cl, glow=np.clip(core + 0.24 * halo, 0, 1))
@@ -637,7 +656,7 @@ def pebble(s):
     """조약돌: 강물에 닳은 짙은 청회색 돌. 석영 줄 하나가 지나가고 모서리 홈에 이끼가 앉았다"""
     p, far = s.p, quiet(s, 0.12 if LV == 1 else 0.055)
     f1, _, idx = worley(p * 24)
-    c = mix(hexc("#3c4146"), hexc("#585e62"), step(-0.5, 0.6, cell_noise(s, 2.4, 5)))
+    c = mix(hexc("#454b51"), hexc("#666d72"), step(-0.5, 0.6, cell_noise(s, 2.4, 5)))
     c = mix(c, ramp(idx, [(0, "#24272a"), (0.5, "#4c5155"), (0.85, "#7f8584"), (1, "#a9aca6")]), 0.45 * step(0.5, 0.2, f1))
     d = np.abs(p[..., 0] * 0.55 + p[..., 1] * 0.7 - p[..., 2] * 0.35 + 0.05 + 0.05 * cell_noise(s, 3, 4))
     wide = (0.046, 0.075, 0.105)[LV - 1]
@@ -790,7 +809,9 @@ def pearl(s):
         q = np.hypot((run - np.round(run)) * 2 * L / (n - 1), big - L) / 0.0290
         q = np.where(np.abs(np.round(run)) <= (n - 1) / 2, q, 9)
         m, dm = step(1.04, 0.92, q) * step(PIP + 0.004, PIP + 0.010, s.rho), np.sqrt(np.clip(1 - q * q, 0, 1))
-        o["c"] = mix(o["c"] * (1 - 0.35 * step(1.5, 0.9, q) * (1 - m))[..., None], mix(hexc("#c9b6c2"), hexc("#fffaf4"), dm), m)
+        bed = step(0.036, 0.032, np.abs(big - L)) * step(PIP + 0.004, PIP + 0.010, s.rho)  # 진주는 청록 칠보 띠 위에 놓여야 흰 몸체에서 도드라진다
+        o["c"] = mix(mix(o["c"], hexc("#1d93a3"), bed), hexc("#e8bd62"), step(0.0050, 0.0030, np.abs(np.abs(big - L) - 0.036)) * step(PIP + 0.004, PIP + 0.010, s.rho))
+        o["c"] = mix(o["c"], mix(hexc("#c9b6c2"), hexc("#fffaf4"), dm), m)
         o["h"], o["r"], o["m"] = mix(o["h"], 0.026 * dm, m), mix(o["r"], 0.10, m), o["m"] * (1 - m)
     if LV == 3:  # 진주층에 물결 비늘을 새기고 골마다 산호빛을 채운다
         R, inside = 0.112, step(0.0, -0.010, box(s, 0.178)) * step(PIP + 0.018, PIP + 0.046, s.rho)
@@ -852,7 +873,10 @@ def bake(name, n):
         if LV > 1 and kind in GROW:
             GROW[kind](s, o, LV)
         # 홈 가장자리와 바닥의 차폐, 모서리 닳음은 모든 주사위에 공통
-        ao = 1 - 0.38 * step(PIP + 0.02, PIP - 0.004, s.rho) * (1 - s.pip) - 0.30 * s.pip * step(PIP * 0.35, PIP, s.rho)
+        if name in CALM or kind in CALM:
+            calm(s, o, *CALM.get(name, CALM.get(kind)))
+        lamp = float((o["c"].mean(-1) * s.pip).sum() / s.pip.sum()) > 0.45  # 밝은 눈은 가장자리까지 밝아야 또렷하다
+        ao = 1 - 0.38 * step(PIP + 0.02, PIP - 0.004, s.rho) * (1 - s.pip) - (0.06 if lamp else 0.30) * s.pip * step(PIP * 0.35, PIP, s.rho)
         gy, gx = np.gradient(o["h"], 1.0 / n)
         nx, ny = -gx, gy  # v는 위로 증가
         if "tilt" in o:  # 조각마다 다른 쪽을 보는 면
