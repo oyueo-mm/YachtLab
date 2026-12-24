@@ -7,7 +7,9 @@
   "status": "in_progress",
   "thread": "Improve draw sounds",
   "branch": "claude/project-thread-mx4zaf",
-  "prs": [],
+  "prs": [
+    891
+  ],
   "last_success_step": "구현, 단위 시험·빌드, 전후 녹음 분석",
   "tests": [
     {
