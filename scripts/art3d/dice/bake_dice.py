@@ -5,41 +5,11 @@ import os, sys
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
-from solid import *
+from face import *
+from levels import GROW, pack
 
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../src/lab/graphics/assets/dice"))
 os.makedirs(OUT, exist_ok=True)
-RAD, PIP = 0.105, 0.078  # 모서리 둥글기, 눈 반지름 (die-geometry.ts와 같은 값)
-V = lambda *a: np.array(a, np.float32)
-FACES = [(2, V(1, 0, 0), V(0, 0, -1), V(0, 1, 0)), (5, V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0)), (1, V(0, 1, 0), V(1, 0, 0), V(0, 0, -1)),
-         (6, V(0, -1, 0), V(1, 0, 0), V(0, 0, 1)), (3, V(0, 0, 1), V(1, 0, 0), V(0, 1, 0)), (4, V(0, 0, -1), V(-1, 0, 0), V(0, 1, 0))]
-PIPS = {1: [(50, 50)], 2: [(28, 28), (72, 72)], 3: [(28, 28), (50, 50), (72, 72)], 4: [(28, 28), (72, 28), (28, 72), (72, 72)],
-        5: [(28, 28), (72, 28), (50, 50), (28, 72), (72, 72)], 6: [(28, 25), (72, 25), (28, 50), (72, 50), (28, 75), (72, 75)]}
-
-
-class Cell:
-    """한 면의 모든 화소에 대한 위치·눈까지 거리·모서리까지 거리"""
-
-    def __init__(s, k, n):
-        s.value, N, U, W = FACES[k]
-        a = (np.arange(n, dtype=np.float32) + 0.5) / n - 0.5
-        s.u, s.v = np.meshgrid(a, -a)
-        q = N * 0.5 + U * s.u[..., None] + W * s.v[..., None]
-        inner = np.clip(q, -0.5 + RAD, 0.5 - RAD)
-        d = q - inner
-        s.p = inner + RAD * d / np.maximum(1e-6, np.linalg.norm(d, axis=-1, keepdims=True))
-        s.n = d / np.maximum(1e-6, np.linalg.norm(d, axis=-1, keepdims=True))
-        s.rho = np.min([np.hypot(s.u - (x / 100 - 0.5), s.v - (0.5 - y / 100)) for x, y in PIPS[s.value]], axis=0)
-        s.edge = 0.5 - np.maximum(np.abs(s.u), np.abs(s.v))  # 0 = 이웃 면과 만나는 선
-        px = 1.0 / n
-        s.pip = step(PIP + px * 0.7, PIP - px * 0.7, s.rho)
-        s.k = k
-
-
-def box(s, r):
-    """안쪽으로 r 들어온 둥근 사각형까지의 부호 거리(안이 음수)"""
-    qx, qy = np.abs(s.u) - (0.5 - r) + 0.07, np.abs(s.v) - (0.5 - r) + 0.07
-    return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - 0.07
 
 
 def base(s, c, rough, h=None, metal=0.0, glow=None):
@@ -66,34 +36,6 @@ def smudge(s, k=1.0):
 def hush(s, k=0.72, w=0.075):
     """속이 비치는 주사위: 실시간 속 그림이 눈 둘레에서만 가라앉게 하는 밝기(색 시트에 담는다)"""
     return np.broadcast_to((1 - k * step(w, 0.012, s.rho - PIP))[..., None], s.p.shape).astype(np.float32)
-
-
-def quiet(s, w=0.075):
-    """눈 둘레의 빈자리: 무늬는 여기서 사라져 눈금이 먼저 읽힌다(0 = 눈 곁, 1 = 무늬 그대로)"""
-    return step(PIP + 0.010, PIP + w, s.rho)
-
-
-def border(s):
-    """눈과 모서리 사이의 띠(폭 0.07). (띠 안 = 1, 가는 두 줄, 변을 따라 가운데에서 잰 거리, 띠 가운데에서 잰 거리, 귀까지 거리)"""
-    big, run = np.maximum(np.abs(s.u), np.abs(s.v)), np.minimum(np.abs(s.u), np.abs(s.v))
-    d = box(s, 0.130)
-    wide = np.abs(d) - 0.034
-    return step(0.002, -0.002, wide), step(0.0058, 0.0034, np.abs(wide)), run, -d, np.hypot(np.abs(s.u) - 0.355, np.abs(s.v) - 0.355)
-
-
-def leaflet(x, y, L, w, turn):
-    """원점에서 turn 방향으로 뻗은 잎: (가면, 잎맥)"""
-    a, b = x * np.cos(turn) + y * np.sin(turn), -x * np.sin(turn) + y * np.cos(turn)
-    t = np.clip(a / L, 0, 1)
-    half = w * np.sin(np.pi * t ** 0.8)
-    m = step(-0.0008, 0.0022, half - np.abs(b)) * (a > 0) * (a < L)
-    return m, m * step(0.0030, 0.0010, np.abs(b))
-
-
-def crease(f, n):
-    """값이 0인 자리까지의 화면 거리: 맥이 어디서나 같은 굵기로 가늘다"""
-    gy, gx = np.gradient(f, 1.0 / n)
-    return np.abs(f) / (np.hypot(gx, gy) + 0.6)
 
 
 def classic(s):
@@ -215,10 +157,10 @@ def frost(s):
     p = s.p
     rng = np.random.default_rng(70 + s.k)
     fern = np.zeros_like(s.u)
-    for i in range((44, 76, 110)[LV - 1]):
+    for i in range((44, 76, 76)[LV - 1]):
         a0 = rng.uniform(-0.5, 0.5)
         x0, y0, a = ((a0, -0.5, np.pi / 2), (0.5, a0, np.pi), (a0, 0.5, -np.pi / 2), (-0.5, a0, 0.0))[i % 4]
-        a, L, b = a + rng.uniform(-0.75, 0.75), rng.uniform(0.09, 0.27) * (1, 1.12, 1.25)[LV - 1], rng.uniform(-1.2, 1.2)
+        a, L, b = a + rng.uniform(-0.75, 0.75), rng.uniform(0.09, 0.27) * (1, 1.12, 0.8)[LV - 1], rng.uniform(-1.2, 1.2)
         x, y = (s.u - x0) * np.cos(a) + (s.v - y0) * np.sin(a), -(s.u - x0) * np.sin(a) + (s.v - y0) * np.cos(a)
         y = y - b * x * x
         tip = np.clip(1 - x / L, 0, 1) * (x > -0.02)
@@ -229,28 +171,18 @@ def frost(s):
     rim = step(0.055, 0.0, s.edge + 0.03 * fbm(p * 9, 4))
     rime = np.clip(rim * 0.9 + fern * quiet(s, 0.04), 0, 1)
     tone = mix(hexc("#bfe4f7"), hexc("#fbfeff"), rime)
-    if LV == 3:  # 두꺼운 얼음은 푸른 보랏빛을 머금는다
-        tone = mix(tone, hexc("#7f6cf0"), 0.85 * step(0.30, 0.03, s.edge + 0.06 * fbm(p * 5 + 31, 3)))
-        tone = mix(tone, hexc("#f4f0ff"), 0.8 * fern)
-        rime = np.maximum(rime, 0.80 * step(0.24, 0.02, s.edge + 0.06 * fbm(p * 5 + 31, 3)))
-    if LV == 3:  # 언 가장자리에서 육각 얼음 기둥이 안쪽으로 뻗는다. 왼쪽 위를 보는 면은 희고 반대쪽은 보랏빛
-        body, tint, ridge = np.zeros_like(s.u), np.zeros_like(s.p), np.zeros_like(s.u)
-        for i in range(34):
-            a0 = -0.5 + (i // 4 + rng.uniform(0.1, 0.9)) / 8.5
-            x0, y0, a = ((a0, -0.5, np.pi / 2), (0.5, a0, np.pi), (a0, 0.5, -np.pi / 2), (-0.5, a0, 0.0))[i % 4]
-            a, L, w = a + rng.uniform(-0.55, 0.55), rng.uniform(0.13, 0.30), rng.uniform(0.020, 0.036)
-            x, y = (s.u - x0) * np.cos(a) + (s.v - y0) * np.sin(a), -(s.u - x0) * np.sin(a) + (s.v - y0) * np.cos(a)
-            half = np.minimum(w, (L - x) * 0.62)
-            m = step(-0.001, 0.0015, half - np.abs(y)) * (x > -0.05) * step(PIP + 0.014, PIP + 0.018, s.rho)
-            up = np.where(y > 0, -np.sin(a) * -0.7071 + np.cos(a) * 0.7071, np.sin(a) * -0.7071 - np.cos(a) * 0.7071)
-            face = ramp(np.clip(0.5 + 0.5 * up, 0, 1), [(0, "#6a5be0"), (0.45, "#a9b6ff"), (1, "#ffffff")])
-            line = np.maximum(step(0.0035, 0.0012, np.abs(y)), step(0.0045, 0.0015, half - np.abs(y)))
-            tint, body, ridge = mix(tint, face, m), np.maximum(body, m), mix(ridge, line, m)
-        tone = mix(tone, mix(tint, hexc("#ffffff"), 0.75 * ridge), body)
-        rime = mix(rime, 0.86 + 0.14 * ridge, body)
-    if LV == 2:  # 눈 결정이 얼음 겉에 맺힌다
-        for i, (x, y) in enumerate(FREE[s.value]):
-            f = snowflake(s, x, y, (0.085 if s.value == 6 else 0.105) * 1, 0.3 + i * 0.5)
+    if LV == 3:
+        rime = np.maximum(rime, 0.95 * step(0.115, 0.05, s.edge + 0.045 * np.abs(noise(p * 13)) + 0.03 * fbm(p * 22, 3)))
+    if LV > 1:  # 눈 결정이 얼음 겉에 맺히고, 3단계는 크게 자라 면을 채운다. 얼음은 깊은 남빛이 되어 결정이 또렷하다
+        if LV == 3:
+            tone = mix(tone, hexc("#4a7df0"), 0.55 * step(0.30, 0.03, s.edge + 0.06 * fbm(p * 5 + 31, 3)) * (1 - fern))
+            spots, rng = pack(s, 33, 9, 0.175, 0.040, 0.45, 0.006)
+        else:
+            spots = [(x, y, 0.085 if s.value == 6 else 0.105) for x, y in FREE[s.value]]
+        for i, (x, y, R) in enumerate(spots):
+            f = snowflake(s, x, y, R, 0.3 + i * 0.5, rich=LV == 3 and R > 0.07)
+            shade = np.zeros_like(f) if LV == 2 else 0.55 * step(1.15, 0.75, np.hypot(s.u - x, s.v - y) / R)
+            tone, rime = mix(tone, hexc("#1c4fae"), shade * (1 - f)), rime * (1 - 0.6 * shade)
             rime, tone = np.maximum(rime, f), mix(tone, hexc("#ffffff"), f)
     o = base(s, tone, 0.07 + 0.45 * rime, h=0.0022 * rime, glow=rime * 0.80)  # g = 서리의 불투명도
     return inlay(s, o, "#0a2c44", 0.2, glow=1.0)
@@ -259,29 +191,20 @@ def frost(s):
 LV = 1  # 강화 단계. 이름에 "-2", "-3"을 붙여 부르면 재질이 자란 모습을 굽는다
 
 
-FREE = {1: ((0.25, 0.25), (-0.25, -0.25), (0.25, -0.25), (-0.25, 0.25)), 2: ((0.23, 0.23), (-0.23, -0.23)), 3: ((0.23, 0.23), (-0.23, -0.23)), 4: ((0, 0), (0, 0.27), (0, -0.27)),
-        5: ((0, 0.27), (0, -0.27), (0.27, 0), (-0.27, 0)), 6: ((0, 0.125), (0, -0.125))}  # 눈이 비켜 있는 자리: 단계가 오를 때 장식이 놓이는 곳
-
-
-def snowflake(s, x0, y0, R, turn=0.0):
+def snowflake(s, x0, y0, R, turn=0.0, rich=False):
     """여섯 갈래 눈 결정. 가지마다 곁가지 두 쌍이 60도로 벌어진다"""
     x, y = s.u - x0, s.v - y0
     rr, a = np.hypot(x, y), np.arctan2(y, x) + turn
     a = np.abs((a + np.pi / 6) % (np.pi / 3) - np.pi / 6)
     t, w = rr * np.cos(a) / R, rr * np.sin(a) / R
-    k = step(0.075, 0.040, w) * step(1.0, 0.94, t)
-    for at, L in ((0.38, 0.30), (0.66, 0.24)):
+    k = step(*((0.052, 0.030) if rich else (0.075, 0.040)), w) * step(1.0, 0.94, t)
+    for at, L in ((0.30, 0.22), (0.50, 0.34), (0.70, 0.26), (0.86, 0.13)) if rich else ((0.38, 0.30), (0.66, 0.24)):
         q = (t - at) * 0.5 + w * 0.866  # 곁가지 방향
         off = np.abs((t - at) * 0.866 - w * 0.5)
-        k = np.maximum(k, step(0.060, 0.030, off) * (q > 0) * step(L, L * 0.85, q))
+        k = np.maximum(k, step(*((0.040, 0.022) if rich else (0.060, 0.030)), off) * (q > 0) * step(L, L * 0.85, q))
+    if rich:  # 가운데의 육각판과 그 둘레의 테
+        k = np.maximum(k, step(0.030, 0.015, np.abs(t - 0.22)))
     return np.maximum(k, step(0.17, 0.12, t))
-
-
-def star5(s, x0, y0, R, turn=0.0):
-    x, y = s.u - x0, s.v - y0
-    a = np.abs((np.arctan2(x, y) + turn + np.pi / 5) % (2 * np.pi / 5) - np.pi / 5)
-    d = np.hypot(x, y) * (np.cos(a) + 1.15 * np.sin(a)) / R
-    return step(1.04, 0.94, d), np.sqrt(np.clip(1 - d * d, 0, 1))
 
 
 def lava(s):
@@ -447,15 +370,15 @@ def lacquer(s):
 
 
 def sunset(s):
-    """노을: 층층이 깔린 저녁 구름. 짙은 자줏빛 띠와 주홍 띠가 번갈아 지나가고 구름 아랫면만 금빛으로 탄다"""
-    p = s.p + 0.07 * np.stack([fbm(s.p * V(1.3, 2.5, 1.3) + k * 6, 4) for k in range(3)], -1)
-    y = p[..., 1] * 0.72 + p[..., 0] * 0.34 + p[..., 2] * 0.28  # 어느 면에서도 띠가 지나가게 비스듬히
-    c = ramp(np.clip(y * 0.92 + 0.5, 0, 1), [(0, "#43194d"), (0.25, "#8f2850"), (0.5, "#cf4636"), (0.75, "#e2682c"), (1, "#e98330")])
-    w = y * 7.5 + 0.75 * fbm(s.p * V(1.6, 3.2, 1.6) + 30, 5)
+    """노을: 층층이 깔린 저녁 구름. 지평선에서 하늘로 금빛, 주홍, 자줏빛이 차례로 깊어지고 구름 아랫면만 금빛으로 탄다"""
+    q = np.stack([s.u * 1.2 + s.k * 3.1, s.v * 4.2, np.full_like(s.u, s.k * 5.0)], -1)  # 구름은 옆으로 길게 눕는다
+    y = s.v + 0.07 * fbm(q, 4)
+    c = ramp(np.clip(y + 0.5, 0, 1), [(0, "#ffb24a"), (0.30, "#f4793a"), (0.58, "#d64a55"), (0.82, "#8f2f6c"), (1, "#4f1f5c")])  # 지평선은 금빛, 하늘 높은 곳은 자줏빛
+    w = y * 4.2 + 0.55 * fbm(q * 1.3 + 30, 4) + 0.3
     fr = w - np.floor(w)
-    wisp = fbm(s.p * V(3, 14, 3) + 12, 5)
-    shade = step(0.10, 0.55, fr) * step(1.0, 0.72, fr) * step(-0.35, 0.25, wisp + 0.2)
-    burn = np.exp(-(((fr - 0.12) / 0.055) ** 2)) * step(-0.3, 0.3, wisp) * quiet(s, 0.08)
+    wisp = fbm(np.stack([s.u * 3 + s.k * 3.1, s.v * 16, np.full_like(s.u, 2.0)], -1), 5)
+    shade = step(0.10, 0.50, fr) * step(1.0, 0.65, fr) * step(-0.35, 0.25, wisp + 0.15)
+    burn = np.exp(-(((fr - 0.10) / 0.085) ** 2)) * step(-0.3, 0.35, wisp) * quiet(s, 0.08) * 0.75
     c = mix(c, c * V(0.52, 0.36, 0.62) + hexc("#2c0f33") * 0.25, 0.75 * shade)
     c = mix(c, hexc("#ffd98c"), 0.85 * burn)
     return inlay(s, base(s, c, 0.16 + 0.06 * shade + smudge(s, 0.6), h=0.0010 * shade), "#fff9ec", 0.2, ring="#5a1b2c")
@@ -551,11 +474,12 @@ def brushed(light, dark, line_c, pip, patina=None, axis="ring"):
             c, rough, metal = mix(c, hexc(patina), g * 0.75), rough + 0.35 * g, 1 - 0.8 * g
         line = step(0.010, 0.004, np.abs(box(s, 0.125))) * (LV == 1)
         o = base(s, mix(c, hexc(line_c), 0.75 * line), rough + 0.2 * line, h=0.0008 * scr * (1 - wear) - 0.006 * line, metal=metal)
-        if LV > 1:  # 망치로 두드린 은판. 2단계는 흑은 새김, 3단계는 그 홈을 푸른 칠보로 채우고 네 귀에 별을 박는다
+        if LV > 1:  # 망치로 두드린 판. 은은 2단계에 흑은 새김, 3단계에 그 홈을 푸른 칠보로 채우고 네 귀에 별을 박는다
             f1, _, _ = worley(s.p * 9.5)
             flat = step(0.0, -0.02, box(s, 0.172))
-            o["h"] = o["h"] + 0.022 * f1 ** 2 * flat
-            o["c"] = mix(o["c"], hexc("#56627a"), 0.40 * flat * step(0.35, 0.75, f1))
+            o["h"] = o["h"] + (0.006 if patina else 0.022) * f1 ** 2 * flat
+            o["c"] = mix(o["c"], hexc("#56627a"), (0 if patina else 0.40) * flat * step(0.35, 0.75, f1))
+        if LV > 1 and not patina:
             ink = step(-0.0015, 0.0015, np.abs(box(s, 0.130) * -1) * 0 + 0.0305 - np.abs(box(s, 0.130)))
             inside, wire, run, off, corner = border(s)
             P = 0.071
@@ -589,13 +513,13 @@ def neon(tube, dark):
         c = mix(c, hexc("#8d92a0"), clamp)
         o = base(s, c, 0.55 - 0.3 * core, h=0.005 * np.sqrt(np.clip(1 - (d / 0.0095) ** 2, 0, 1)) * gap + 0.0006 * cell_noise(s, 40, 2), metal=clamp, glow=np.clip(0.62 * core + 0.20 * halo, 0, 1))
         if LV > 1:  # 안쪽에 다른 색 관을 한 줄 더 두르고, 3단계는 뒤판까지 켜진다
-            sec = dict(zip(("#ff4fcf", "#39ff88", "#27d7ff"), ("#27d7ff", "#ffd23a", "#ff4fcf")))[tube]
+            sec = dict(zip(("#ff4fcf", "#39ff88", "#27d7ff"), ("#27d7ff", "#ff9a1e", "#ff4fcf")))[tube]
             d2 = np.abs(box(s, 0.082))
             c2, h2 = step(0.0075, 0.0030, d2), np.exp(-((d2 / 0.022) ** 2))
             if LV == 3:  # 뒤판의 격자 관까지 켜진다. 눈 둘레에서는 꺼져 있다
                 q = np.stack([s.u, s.v], -1) / 0.104 + 0.5
                 e = np.min(np.abs(q - np.round(q)), -1) * 0.104
-                room = step(0.0, -0.012, box(s, 0.150)) * step(PIP + 0.016, PIP + 0.050, s.rho)
+                room = step(0.0, -0.012, box(s, 0.150)) * step(PIP + 0.016, PIP + 0.050, s.rho) * (0.30 + 0.70 * step(0.05, 0.36, np.maximum(np.abs(s.u), np.abs(s.v))))  # 가운데로 갈수록 어두워 깊이가 생긴다
                 c2, h2 = np.maximum(c2, 0.50 * step(0.0052, 0.0018, e) * room), np.maximum(h2, 0.75 * np.exp(-((e / 0.020) ** 2)) * room)
             k = np.clip(0.40 * h2 + c2, 0, 1)
             o["c"] = mix(o["c"], hexc(sec), k)
@@ -883,22 +807,6 @@ def pearl(s):
     return inlay(s, o, "#0f6f86", 0.12, ring="#f3d58a")
 
 
-def holly(s, x0, y0, R):
-    """호랑가시 잎 두 장과 열매 세 알: (잎 가면, 잎맥, 열매 가면, 열매 봉긋함)"""
-    leaf, rib, ber, dome = (np.zeros_like(s.u) for _ in range(4))
-    for a in (np.radians(28), np.radians(152)):
-        x, y = (s.u - x0) * np.cos(a) + (s.v - y0) * np.sin(a), -(s.u - x0) * np.sin(a) + (s.v - y0) * np.cos(a)
-        t = np.clip((x - 0.10 * R) / (0.95 * R), 0, 1)
-        half = R * 0.34 * np.sqrt(np.sin(np.pi * t)) * (1 - 0.42 * np.abs(np.sin(np.pi * 3 * t)))  # 가시처럼 뾰족한 물결 가장자리
-        m = step(0.0, 0.0035, half - np.abs(y)) * (t > 0) * (t < 1)
-        leaf = np.maximum(leaf, m)
-        rib = np.maximum(rib, m * np.maximum(step(0.0030, 0.0012, np.abs(y)), 0.6 * step(0.0022, 0.0008, np.abs(((x - np.abs(y)) / (0.16 * R)) % 1 - 0.5) * 0.16 * R)))
-    for bx, by in ((-0.13, -0.10), (0.14, -0.12), (0.0, 0.12)):
-        d = np.hypot(s.u - x0 - bx * R, s.v - y0 - by * R) / (0.155 * R)
-        ber, dome = np.maximum(ber, step(1.04, 0.94, d)), np.maximum(dome, np.sqrt(np.clip(1 - d * d, 0, 1)))
-    return leaf, rib, ber, dome
-
-
 def christmas(s):
     """홀리: 짙은 초록 옻칠에 금테를 두르고 호랑가시 잎과 붉은 열매를 도드라지게 올렸다. 눈은 눈송이 같은 상아빛"""
     c = mix(hexc("#0b5a33"), hexc("#137a48"), step(-0.5, 0.5, cell_noise(s, 2.5, 4)))
@@ -941,10 +849,14 @@ def bake(name, n):
     C, S_, A = [], [], []
     for s in cells:
         o = MATS[kind](s)
+        if LV > 1 and kind in GROW:
+            GROW[kind](s, o, LV)
         # 홈 가장자리와 바닥의 차폐, 모서리 닳음은 모든 주사위에 공통
         ao = 1 - 0.38 * step(PIP + 0.02, PIP - 0.004, s.rho) * (1 - s.pip) - 0.30 * s.pip * step(PIP * 0.35, PIP, s.rho)
         gy, gx = np.gradient(o["h"], 1.0 / n)
         nx, ny = -gx, gy  # v는 위로 증가
+        if "tilt" in o:  # 조각마다 다른 쪽을 보는 면
+            nx, ny = nx + o["tilt"][..., 0], ny + o["tilt"][..., 1]
         l = np.sqrt(nx * nx + ny * ny + 1)
         c = np.clip(o["c"] * ao[..., None], 0, 1)
         c = np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 1e-6), 1 / 2.4) - 0.055)
@@ -956,10 +868,12 @@ def bake(name, n):
     sheets = dict(c=col, s=sur)
     if aux[..., 0].any() and aux[..., 0].min() < 255 or aux[..., 1].any():  # 금속·빛 가면이 있는 것만 세 번째 장
         sheets["m"] = aux
-    for drop in (0, 8, 16, 24, 32, 40):  # 잔무늬가 촘촘한 것만 표면과 가면부터 품질을 내려 한 종류 220KB 안에 넣는다
+    elif os.path.exists(f"{OUT}/{name}.m.webp"):  # 전에 굽던 가면이 남으면 그 무늬가 비친다
+        os.remove(f"{OUT}/{name}.m.webp")
+    for drop in (0, 8, 16, 24, 32, 40, 72, 96):  # 잔무늬가 촘촘한 것만 표면과 가면부터 품질을 내려 한 종류 220KB 안에 넣는다
         size = []
         for k, im in sheets.items():
-            Image.fromarray(im).save(f"{OUT}/{name}.{k}.webp", quality=dict(c=88 - drop // 3, s=88 - drop, m=80 - drop)[k], method=6)
+            Image.fromarray(im).save(f"{OUT}/{name}.{k}.webp", quality=dict(c=88 - drop * 3 // 8 if drop > 40 else 88 - drop // 3, s=max(44, 88 - drop), m=max(20, 80 - drop))[k], method=6)
             size.append(os.path.getsize(f"{OUT}/{name}.{k}.webp"))
         if sum(size) < 220 * 1024:
             break
