@@ -1,0 +1,56 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "DEVOPS-9",
+  "goal": "PR 자동 시험과 main 배포 시간을 줄인다(시험·검증·시간 제한 약화 없이)",
+  "cycle": "DEVOPS",
+  "track": "DEVOPS-9",
+  "status": "in_progress",
+  "thread": "자동 시험과 배포 시간 줄이기",
+  "branch": "claude/project-thread-hf8fc9",
+  "prs": [],
+  "head": null,
+  "last_success_step": "stills 병렬 잡·샤드 시간표 갱신·플레이크 2건 수정, 로컬 Vitest(ci·harness·stills) 325개와 game-shell·preview-dice-resize 통과",
+  "tests": [
+    {
+      "name": "vitest tests/ci-*.test.ts dice-static-stills harness-compat-probe",
+      "result": "pass",
+      "detail": "17 files 325 tests"
+    },
+    {
+      "name": "playwright game-shell·preview-dice-resize (workers 2)",
+      "result": "pass",
+      "detail": "33 passed, 3 skipped"
+    },
+    {
+      "name": "전체 npm test·전체 Playwright",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [
+    "DEVOPS-7"
+  ],
+  "remaining": [
+    "PR CI·독립 검증(high: deploy.yml·scripts/ci)·병합",
+    "병합 뒤 main 배포·deploy-site 시간과 `shard-health.mjs compare` 실측"
+  ],
+  "decisions": [
+    {
+      "what": "stills 입력 해시 캐시 대신 병렬 잡 분리",
+      "why": "병렬화로 가장 긴 경로에서 빠지고, 캐시 입력 누락은 낡은 그림을 조용히 배포한다"
+    },
+    {
+      "what": "샤드 8 유지(10·12 적용 안 함)",
+      "why": "12는 12-16 실측에서 대기열 악화로 되돌렸고, 대기열 모의는 그 결과를 설명하지 못해 근거가 부족하다"
+    }
+  ],
+  "updated_at": "2026-12-24T07:40:55Z",
+  "next_steps": [
+    "PR CI·독립 검증(high: deploy.yml·scripts/ci)·병합",
+    "병합 뒤 main 배포·deploy-site 시간과 `shard-health.mjs compare` 실측"
+  ],
+  "approvals": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  }
+}

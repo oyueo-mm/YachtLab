@@ -53,7 +53,7 @@ describe("사이트 Worker 배포 보호", () => {
     expect(at).toBeGreaterThan(0);
     const step = deploy.slice(at - 120, at + 200);
     expect(step).toContain("github.event_name != 'pull_request'");
-    expect(step).toContain("path: dist-pages/stills");
+    expect(step).toContain("path: ${{ runner.temp }}/site/stills");
   });
   it("옛 해시 파일은 마지막 검증 빌드에서 꺼내고, 그 단계가 실패해도 배포는 계속된다", () => {
     const wf = readFileSync(".github/workflows/deploy-site.yml", "utf8");
