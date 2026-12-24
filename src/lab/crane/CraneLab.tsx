@@ -51,7 +51,7 @@ export default function CraneLab() {
   /** Sound trouble is separate from graphics trouble: the machine keeps running, silently, and this says why. */
   const [audioNote, setAudioNote] = useState<string | null>(null);
   useEffect(() => {
-    const a = audioRef.current!; a.onFailure = setAudioNote;
+    const a = audioRef.current!; a.onFailure = setAudioNote; a.prepare();
     Object.assign(window, { __craneAudioState: () => a.state, __craneAudioPlay: (id: SoundId) => a.audition(id, true) });
     return () => { a.onFailure = null; };
   }, []);

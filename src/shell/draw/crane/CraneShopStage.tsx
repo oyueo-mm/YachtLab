@@ -61,7 +61,7 @@ export default function CraneShopStage({ receipts, low, pixelCap, reduced, onClo
   const live = useRef({ results, ten }); live.current = { results, ten };
 
   useEffect(() => { if (receipts && !results) fail(new Error("item not shown by the machine")); }, [receipts, results, fail]);
-  useEffect(() => { const a = audioRef.current!; a.onFailure = setAudioNote; return () => { a.onFailure = null; }; }, []);
+  useEffect(() => { const a = audioRef.current!; a.onFailure = setAudioNote; a.prepare(); return () => { a.onFailure = null; }; }, []);
   useEffect(() => () => audioRef.current?.dispose(), []);
   useEffect(() => { const h = () => { if (document.hidden) audioRef.current?.silence(); }; document.addEventListener("visibilitychange", h); return () => document.removeEventListener("visibilitychange", h); }, []);
 
