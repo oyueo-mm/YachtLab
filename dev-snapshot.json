@@ -2,12 +2,12 @@
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
   "tasks": 290,
-  "active": 171,
+  "active": 170,
   "byStage": {
-   "done": 105,
+   "done": 106,
    "verify": 84,
    "deploy": 9,
-   "dev": 62,
+   "dev": 61,
    "merge": 10,
    "research": 12,
    "plan": 1,
@@ -6693,26 +6693,24 @@
    "goal": "OWNER 12-22 지시서 §4: 친구 닉네임 변경 즉시 반영, 친구 방 2~4인 동적 인원(같은 방·코드 유지), 친구 대전 준비 절차 제거(방장 바로 시작, 연결·중복 시작·인원 서버 검증 유지)",
    "cycle": "OWNER-12-22",
    "track": "온라인·소셜",
-   "status": "in_progress",
-   "stage": "dev",
-   "stageBasis": "status=in_progress, PR 있음",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "Make friend rooms flexible and faster",
    "branch": "claude/project-thread-s90lj2",
    "prs": [
     787,
-    797
+    797,
+    804
    ],
-   "head": null,
-   "updatedAt": "2026-12-22T07:03:45Z",
-   "lastStep": "#797 병합(main 8c34c0f6), 사이트 배포 성공. Worker 자동 배포는 보호 줄 변경으로 멈춤 → 후속 PR로 줄 분리",
-   "nextStep": "후속 PR 병합 뒤 Worker 배포·운영 기술 확인",
-   "remaining": 2,
-   "remainingFirst": [
-    "후속 PR(보호 줄 분리): CI·검증·병합 → Worker 자동 배포 → /api/features dynamicRooms true·대기실 인원 변경·준비 없이 시작 운영 기술 확인",
-    "팀전 스레드: 대기실 팀전 토글은 참가 인원 기준(공유함)"
-   ],
+   "head": "28f0e59b",
+   "updatedAt": "2026-12-22T08:50:44Z",
+   "lastStep": "운영 반영·기술 확인: 사이트 빌드 28f0e59b, Worker 자동 배포 run 51011969960 성공, 운영 /api/features dynamicRooms true, 운영 서버에서 4인 방 생성→3명으로 변경→준비 없이 2명 시작(좌석 2)→중복 시작 거절 확인",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
@@ -6721,9 +6719,9 @@
    "deploy": null,
    "approvals": [],
    "tests": {
-    "pass": 3,
+    "pass": 4,
     "fail": 0,
-    "total": 3
+    "total": 4
    },
    "agent": {
     "tier": "deep",
