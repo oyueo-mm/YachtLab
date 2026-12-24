@@ -13,6 +13,9 @@ import { MATERIAL_ORDER, canonicalOrientation, finalValue, playRate, prepareThro
 import { CLASSIC_DICE, blobTexture, type DiceColors, type Quality } from "./stage";
 import type { BoardLight } from "./board-light";
 import { GLOW_BASE, buildDieMaterials } from "./die-materials";
+import { loadDieMaterial, type NextDie } from "./next/material";
+import { dieGeometry } from "./next/geometry";
+import { markNextDieFailed, nextDiceForced, nextDieOf, type NextDieRef } from "./next/rollout";
 
 /**
  * Persistent 3D dice table: a roll tray and a hold shelf below it, drawn on one canvas.
@@ -192,7 +195,7 @@ export class DiceTable {
     this.geometryTier = want;
     this.geometry.dispose();
     this.geometry = new RoundedBoxGeometry(1, 1, 1, want ? 1 : 3, 0.085);
-    for (const m of this.meshes.values()) m.geometry = this.geometry;
+    if (!this.next) for (const m of this.meshes.values()) m.geometry = this.geometry;
   }
   /** Six face materials of the current look (template); each die draws with its own clones (per-die glow). */
   private materials: THREE.MeshStandardMaterial[] = [];
@@ -300,6 +303,7 @@ export class DiceTable {
     // GPU-side copies are gone: render targets (the PMREM studio reflections) come back empty, so the
     // look is rebuilt; face textures and programs are uploaded again on the next draw.
     this.envTexture = null;
+    this.dropNext();
     this.buildMaterials(this.colors);
     this.warmed = false;
     this.requestRender();
@@ -324,7 +328,7 @@ export class DiceTable {
   private mesh(id: number) {
     let m = this.meshes.get(id);
     if (!m) {
-      m = new THREE.Mesh(this.geometry, this.materialsFor(id));
+      m = new THREE.Mesh(this.next ? this.nextGeometry() : this.geometry, this.materialsFor(id));
       this.scene.add(m);
       this.meshes.set(id, m);
       const material = new THREE.MeshBasicMaterial({ map: this.blob, transparent: true, depthWrite: false });
@@ -404,7 +408,7 @@ export class DiceTable {
       for (const t of this.textures) this.renderer.initTexture(t);
       this.renderer.initTexture(this.blob);
       if (hidden.length) {
-        this.renderer.render(this.scene, this.camera);
+        this.draw();
         this.renderer.clear();
       }
     } catch {
@@ -474,11 +478,17 @@ export class DiceTable {
   }
 
   private colors: DiceColors = CLASSIC_DICE;
+  /** The full look, also when the player turned effects down: the material of an enhanced die is what the item is, not an effect. */
+  private skin: DiceColors = CLASSIC_DICE;
+  /** False until the caller has said which dice these are, so the plain die is not downloaded on the way to another. */
+  private dressed = false;
   /** Dice theme of the player whose turn it is (repaints the face textures; no physics change). */
-  setColors(colors: DiceColors | null) {
+  setColors(colors: DiceColors | null, skin: DiceColors | null = colors) {
     const next = colors ?? CLASSIC_DICE;
-    if (JSON.stringify(next) === JSON.stringify(this.colors)) return;
+    if (this.dressed && JSON.stringify([next, skin ?? CLASSIC_DICE]) === JSON.stringify([this.colors, this.skin])) return;
+    this.dressed = true;
     this.colors = next;
+    this.skin = skin ?? CLASSIC_DICE;
     this.buildMaterials(next);
     this.profile = diceFx(next.fx);
     this.fxLevel = this.profile ? (next.fxLevel ?? 1) : 1;
@@ -510,8 +520,96 @@ export class DiceTable {
     return this.envTexture;
   }
 
+  /* ---- baked dice (next/): one material per look, loaded on demand; the painted look stands in until it is ready ---- */
+  private next: NextDie | null = null;
+  private nextCache = new Map<string, NextDie>();
+  private nextLoading = new Set<string>();
+  private nextGeo: THREE.BufferGeometry | null = null;
+  private nextGeometry() {
+    return (this.nextGeo ??= dieGeometry("low"));
+  }
+  /** Moves only while something is drawn, so a die that glows or drifts goes on from where it was. */
+  private nextClock = 0;
+  private nextLast = 0;
+  /** The baked die of the current look, or null on the flat tier (software GL, devices that stayed slow). */
+  private nextRef(): NextDieRef | null {
+    if (!this.dressed || (this.matTier >= 2 && !nextDiceForced())) return null;
+    return nextDieOf(this.skin);
+  }
+  private dropNext() {
+    this.next = null;
+    for (const d of this.nextCache.values()) d.dispose();
+    this.nextCache.clear();
+  }
+  private async loadNext(ref: NextDieRef, key: string) {
+    if (this.nextLoading.has(key)) return;
+    this.nextLoading.add(key);
+    const env = this.environment();
+    try {
+      const die = await loadDieMaterial(ref.name, env, ref.level);
+      if (this.disposed || env !== this.envTexture) return die.dispose();
+      // compile and upload before it is shown, so the change costs no frame of a throw
+      const probe = new THREE.Mesh(this.nextGeometry(), die.material);
+      let broken = "";
+      this.renderer.debug.onShaderError = (gl, _program, vs, fs) => {
+        broken = gl.getShaderInfoLog(fs) || gl.getShaderInfoLog(vs) || "link";
+        markNextDieFailed(ref.name, broken);
+        window.setTimeout(() => {
+          if (this.disposed) return;
+          this.buildMaterials(this.colors);
+          this.requestRender();
+        }, 0);
+      };
+      if (this.renderer.getContext().getExtension("KHR_parallel_shader_compile")) await this.renderer.compileAsync(probe, this.camera, this.scene);
+      else this.renderer.compile(probe, this.camera, this.scene);
+      if (this.disposed || env !== this.envTexture || broken) return die.dispose();
+      for (const t of die.textures) this.renderer.initTexture(t);
+      this.nextCache.set(key, die);
+      this.showNext(key);
+    } catch (e) {
+      markNextDieFailed(ref.name, e);
+    } finally {
+      this.nextLoading.delete(key);
+      if (!this.disposed && env !== this.envTexture) this.buildMaterials(this.colors); // the context came back meanwhile
+    }
+  }
+  /** Never swaps the look of dice that are rolling. */
+  private showNext(key: string) {
+    if (this.disposed || !this.nextCache.has(key)) return;
+    const ref = this.nextRef();
+    if (!ref || `${ref.name}-${ref.level}` !== key || this.next === this.nextCache.get(key)) return;
+    if (this.moving) return void window.setTimeout(() => this.showNext(key), 200);
+    this.buildMaterials(this.colors);
+    this.requestRender();
+  }
+  private draw() {
+    if (this.next) {
+      const now = performance.now();
+      this.nextClock += Math.min(0.05, (now - this.nextLast) / 1000);
+      this.nextLast = now;
+      this.next.tick(this.nextClock);
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+
   /** (Re)build the six face materials of a look and every die's clones. Textures of the old look are freed. */
   private buildMaterials(look: DiceColors) {
+    const ref = this.nextRef();
+    const key = ref ? `${ref.name}-${ref.level}` : "";
+    const ready = this.nextCache.get(key) ?? null;
+    if (ref && !ready) void this.loadNext(ref, key);
+    this.next = ready;
+    this.canvas.dataset.nextDie = ready ? key : "";
+    if (ready) {
+      this.nextCache.delete(key);
+      this.nextCache.set(key, ready); // most recent last; two players and one to spare
+      for (const [k, d] of this.nextCache) if (this.nextCache.size > 3 && k !== key) { d.dispose(); this.nextCache.delete(k); }
+      // on "자동" a phone starts with the light version of clear dice: same colours and pips, fewer steps through the stone
+      ready.lite(this.matTier >= 1 || (!!this.options.adaptive && matchMedia("(pointer: coarse)").matches));
+      ready.power(1);
+    }
+    const geometry = ready ? this.nextGeometry() : this.geometry;
+    for (const m of this.meshes.values()) m.geometry = geometry;
     const raw = diceMaterialSpec(look, look.fx);
     const usePhysical = this.physical && (raw.clearcoat > 0 || raw.iridescence > 0 || raw.sheen > 0);
     const lite = this.physical ? raw : liteSpec(raw);
@@ -524,7 +622,7 @@ export class DiceTable {
     this.canvas.dataset.physical = String(usePhysical);
     this.canvas.dataset.materialTier = String(this.matTier);
     const old = this.textures;
-    const built = buildDieMaterials(look, s, {
+    const built = ready ? { materials: [], textures: [], glowBase: look.glow ? GLOW_BASE : 0 } : buildDieMaterials(look, s, {
       physical: usePhysical,
       anisotropy: Math.min(8, this.renderer.capabilities.getMaxAnisotropy?.() ?? 4),
       env: () => this.environment(),
@@ -547,7 +645,8 @@ export class DiceTable {
     old.forEach((t) => t.dispose());
     this.energy.clear();
   }
-  private materialsFor(id: number) {
+  private materialsFor(id: number): THREE.Material | THREE.Material[] {
+    if (this.next) return this.dimmed.has(id) ? this.next.dimmed() : this.next.material;
     if (this.dimmed.has(id)) return this.dimmedFor(id);
     if (!this.motionOn) return this.materials;
     let mats = this.dieMaterials.get(id);
@@ -620,6 +719,14 @@ export class DiceTable {
   /** Emission of every die = ambient level (timer) × its motion response. */
   private applyGlow(now: number) {
     if (!this.glowBase) return;
+    if (this.next) {
+      // the five dice share one material: they answer together, to the liveliest of them
+      let k = 1;
+      if (this.motionOn) for (const [id, e] of this.energy) k = Math.max(k, motionGlow(this.spec.motion, e, now / 1000 + id * 0.37));
+      if (k > this.glowPeak) this.glowPeak = k;
+      this.next.power(1 + 0.5 * (k - 1));
+      return;
+    }
     if (!this.motionOn) {
       for (const m of this.materials) m.emissiveIntensity = this.ambientGlow;
       return;
@@ -707,7 +814,7 @@ export class DiceTable {
 
   /** Diagnostics / tests: draws the scene as it is now, at once (a canvas is only readable in the task that drew it). */
   renderNow() {
-    if (!this.disposed) this.renderer.render(this.scene, this.camera);
+    if (!this.disposed) this.draw();
   }
 
   /** Draws in the frame that is running now (called from the shared clock; drops a render queued for the next frame). */
@@ -717,14 +824,14 @@ export class DiceTable {
       cancelAnimationFrame(this.queued);
       this.queued = 0;
     }
-    this.renderer.render(this.scene, this.camera);
+    this.draw();
   }
 
   requestRender() {
     if (this.queued || this.disposed) return;
     this.queued = requestAnimationFrame(() => {
       this.queued = 0;
-      if (!this.disposed) this.renderer.render(this.scene, this.camera);
+      if (!this.disposed) this.draw();
     });
   }
 
@@ -760,7 +867,7 @@ export class DiceTable {
       cancelAnimationFrame(this.queued);
       this.queued = 0;
     }
-    this.renderer.render(this.scene, this.camera);
+    this.draw();
     if (this.steps.size && !this.tickRaf) this.tickRaf = requestAnimationFrame(this.tick);
   };
 
@@ -1138,6 +1245,8 @@ export class DiceTable {
     this.renderer.dispose();
     this.renderer.forceContextLoss?.();
     this.geometry.dispose();
+    this.dropNext();
+    this.nextGeo?.dispose();
     this.blobGeometry.dispose();
     this.materials.forEach((m) => m.dispose());
     for (const mats of this.dieMaterials.values()) mats.forEach((m) => m.dispose());

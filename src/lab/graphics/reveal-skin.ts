@@ -11,8 +11,8 @@ import plinthUrl from "./assets/crane/plinth-top.webp?url";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import type { RevealSkin } from "../crane/reveal";
 import { boardStillUrl } from "../../play/board-stills";
-import { dieGeometry } from "./die-geometry";
-import { loadDieMaterial, NEXT_DICE } from "./dice-next";
+import { dieGeometry } from "../../dice3d/next/geometry";
+import { loadDieMaterial, NEXT_DICE } from "../../dice3d/next/material";
 
 /** The arcade behind the machine, out of focus: a Blender render (scripts/art3d/scenes/reveal_arcade.py) with real depth of field, so the bulbs are round bokeh and the cabinets are glowing silhouettes. */
 function bokeh(): THREE.Texture {

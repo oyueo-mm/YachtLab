@@ -2,7 +2,7 @@
 import numpy as np
 from solid import *
 
-RAD, PIP = 0.105, 0.078  # 모서리 둥글기, 눈 반지름 (die-geometry.ts와 같은 값)
+RAD, PIP = 0.105, 0.078  # 모서리 둥글기, 눈 반지름 (src/dice3d/next/geometry.ts와 같은 값)
 V = lambda *a: np.array(a, np.float32)
 FACES = [(2, V(1, 0, 0), V(0, 0, -1), V(0, 1, 0)), (5, V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0)), (1, V(0, 1, 0), V(1, 0, 0), V(0, 0, -1)),
          (6, V(0, -1, 0), V(1, 0, 0), V(0, 0, 1)), (3, V(0, 0, 1), V(1, 0, 0), V(0, 1, 0)), (4, V(0, 0, -1), V(-1, 0, 0), V(0, 1, 0))]

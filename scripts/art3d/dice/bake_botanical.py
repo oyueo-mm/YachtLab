@@ -10,8 +10,8 @@ import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "../../../src/lab/graphics/assets/dice")
-DEEP = 0.34  # 수지 표면에서 바닥까지. dice-next.ts의 BED와 같은 값
+OUT = os.path.join(HERE, "../../../src/dice3d/next/sheets")
+DEEP = 0.34  # 수지 표면에서 바닥까지. src/dice3d/next/material.ts의 BED와 같은 값
 
 
 def leaf_mesh(name, L, W, bend=0.25, cup=0.15, tip=0.5, notch=0.0, n=7, base=0.12, roll=0.0):
