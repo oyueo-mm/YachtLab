@@ -29,10 +29,7 @@
   "depends_on": [
     "DEVOPS-7"
   ],
-  "remaining": [
-    "PR CI·독립 검증(high: deploy.yml·scripts/ci)·병합",
-    "병합 뒤 main 배포·deploy-site 시간과 `shard-health.mjs compare` 실측"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "stills 입력 해시 캐시 대신 병렬 잡 분리",
@@ -45,8 +42,7 @@
   ],
   "updated_at": "2026-12-24T07:40:55Z",
   "next_steps": [
-    "PR CI·독립 검증(high: deploy.yml·scripts/ci)·병합",
-    "병합 뒤 main 배포·deploy-site 시간과 `shard-health.mjs compare` 실측"
+    "병합 뒤 시간 실측은 DEVOPS-10에서 이어서 확인"
   ],
   "approvals": [],
   "metrics": {
