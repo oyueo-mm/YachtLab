@@ -16,6 +16,8 @@ import { THEMES, type PropTheme } from "./themes";
  * never reads values, physics or the AI. Same moments and lengths as the painter it replaces (board-synergy.ts, still used when the pictures do not arrive).
  */
 const FILES = import.meta.glob<string>("./props/*.webp", { query: "?url", import: "default", eager: true });
+/** A picture that never answers must not leave the table without any synergy: after this long the earlier painter takes over (ms). */
+const SHEET_WAIT = 6000;
 const YAWS = 6, LIFE = 4.4, LINK_LIFE = 3.6, MAX = 90;
 const SOUND: Record<SynergyKind, LandSound> = { lightning: "zap", meadow: "whoosh", bloom: "chime", sakura: "chime", forest: "thud", abyss: "glass", sea: "whoosh", lava: "fire", frost: "ice", cosmos: "cosmic", aurora: "cosmic", zen: "chime", cafe: "chime", arcade: "zap", nautical: "whoosh", ink: "whoosh", gold: "glass", neon: "zap", silver: "glass", bronze: "thud", marble: "thud", christmas: "chime", heaven: "chime", hell: "fire" };
 
@@ -28,7 +30,7 @@ const sheets = new Map<string, Promise<HTMLImageElement>>();
 export function synergySheet(kind: SynergyKind): Promise<HTMLImageElement | null> {
   const th = THEMES[kind], name = th.form === "props" ? th.art : ""; if (!name) return Promise.resolve(null);
   let p = sheets.get(name);
-  if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { sheets.delete(name); no(new Error(`synergy ${name}`)); }; i.src = FILES[`./props/${name}.webp`]; }); sheets.set(name, p); }
+  if (!p) { p = new Promise((ok, no) => { const i = new Image(); let arrived = false; i.onload = () => { arrived = true; ok(i); }; const fail = () => { if (arrived) return; sheets.delete(name); no(new Error(`synergy ${name}`)); }; i.onerror = fail; setTimeout(fail, SHEET_WAIT); i.src = FILES[`./props/${name}.webp`]; }); sheets.set(name, p); }
   return p;
 }
 
