@@ -958,7 +958,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               </span>
             </div>
             {/* The dice show the theme of the player whose turn it is — the same on both screens. */}
-            <DiceArea state={game} card={players[turnIndex]?.card} throwAt={throwAt} colors={diceLookOf(looks[diceOwner], diceOwner === me?.playerId || settings.opponentFx)} material={diceMaterialOf(looks[diceOwner])} interactive={can && rolls > 0 && rolls < 3} animate rollEvent={rollEvent} onToggle={toggle} holdOrder={rolls > 0 ? keep : []} />
+            <DiceArea state={game} card={players[turnIndex]?.card} throwAt={throwAt} colors={diceLookOf(looks[diceOwner], diceOwner === me?.playerId || settings.opponentFx)} upcoming={players.filter((p) => p.playerId !== diceOwner).map((p) => diceLookOf(looks[p.playerId], p.playerId === me?.playerId || settings.opponentFx))} material={diceMaterialOf(looks[diceOwner])} interactive={can && rolls > 0 && rolls < 3} animate rollEvent={rollEvent} onToggle={toggle} holdOrder={rolls > 0 ? keep : []} />
             {/* SOCIAL-UX-3: phone portrait puts the quick bar here (between the dice and the roll button, CSS shows the slot);
                 everywhere else it is the row under the board. */}
             {!watching && <div className="quick-slot" ref={quickSlot.ref} />}

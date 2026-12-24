@@ -717,6 +717,11 @@
   border-radius: 14px;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
 }
+/* A die whose picture is on its way: only its place, never the look of an older version. */
+.item-thumb-wait {
+  border-radius: 14px;
+  background: radial-gradient(closest-side, rgba(127, 127, 140, 0.16), transparent);
+}
 .dice-face-thumb.glow {
   box-shadow: 0 0 12px var(--glow), 0 3px 8px rgba(0, 0, 0, 0.18);
 }

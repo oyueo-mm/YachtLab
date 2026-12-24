@@ -10,6 +10,7 @@ import { EmoteGlyph } from "../play/EmoteGlyph";
 import { CATEGORIES, itemById, lookAt, publicLook, DEFAULT_LOADOUT, type ItemDef, type PublicLook } from "../economy/live/catalog";
 import { TIERS } from "../economy/live/config";
 import { paintFace } from "../dice3d/face-paint";
+import { nextDieOf } from "../dice3d/next/rollout";
 import { boardTheme, DefaultAvatar, PlayerTag } from "../play/Looks";
 import { bubbleOf, Medal, medalOf, NameLook, TitleLook } from "../play/next-looks";
 import { FxBurst, GLYPH, type FxKind } from "../play/FxBurst";
@@ -79,12 +80,16 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
   const look = lookAt(item, level);
   const provider = previewProvider(item.category);
   const [still, setStill] = useState<string | null>(null);
+  // Dice with a baked look have no 2D picture of it: the card waits for the still instead of showing the older painted face first.
+  const [noStill, setNoStill] = useState(false);
+  const waits = item.category === "dice" && !noStill && !!provider?.thumbnailAsync && !!look.dice && !!nextDieOf(look.dice);
   const px = Math.round(size * 2);
   useEffect(() => {
-    // Async stills (FX-1): requested once the card is on screen; the 2D image stays until then.
+    // Async stills (FX-1): requested once the card is on screen; the 2D image stays until then (see `waits`).
     if (!seen || !provider?.thumbnailAsync) return;
     let alive = true;
-    provider.thumbnailAsync(item, level, px, () => !alive).then((url) => alive && url && setStill(url)).catch(() => {});
+    setNoStill(false);
+    provider.thumbnailAsync(item, level, px, () => !alive).then((url) => { if (alive) { if (url) setStill(url); else setNoStill(true); } }).catch(() => alive && setNoStill(true));
     return () => { alive = false; };
   }, [seen, provider, item.id, level, px]);
   // ART-NEXT-GENERATION-1 §5.3: a redrawn board's card shows its build-time still (the real WebGL2 scene at Lv.1), not the older CSS picture.
@@ -101,7 +106,7 @@ export function ItemThumb({ item, level = 1, size = 64 }: { item: ItemDef; level
   const image = candidate && candidate !== failedSrc ? candidate : null;
   let body: React.ReactNode = null;
   if (image) body = seen ? <img className="item-thumb-still" src={image} alt="" width={size} height={size} decoding="async" onError={() => setFailedSrc(image)} /> : null;
-  else if (item.category === "dice") body = seen ? <DiceFace item={item} level={level} size={size} /> : null;
+  else if (item.category === "dice") body = !seen ? null : waits && !failedSrc ? <span className="item-thumb-wait" style={{ width: size, height: size }} /> : <DiceFace item={item} level={level} size={size} />;
   else if (item.category === "board") {
     const theme = boardTheme(item, level, false);
     body = (

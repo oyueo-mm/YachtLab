@@ -38,6 +38,8 @@ type Props = {
   onRendererReady?: () => void;
   /** Dice theme (online play: the player whose turn it is; the same on every screen). */
   colors?: (DiceLook & { face: string; pip: string; edge: string }) | null;
+  /** 3D only: the dice of the players after this one, prepared ahead of their turns (null: the plain dice). */
+  upcoming?: readonly (DiceLook | null)[];
   /** 3D only: playback speed over a throw (draw slow motion). Timing only, the landing is unchanged. */
   rateAt?: (progress: number) => number;
   /** Game moments (FX-2: 요트 / 라지·스몰 스트레이트 / 풀 하우스). Off where the screen has its own reveal (draw). */
@@ -66,7 +68,7 @@ function Dice25Fx(props: { itemId: string; soundEnabled: boolean }) {
   return <Suspense fallback={null}><Dice25FxLayer {...props} /></Suspense>;
 }
 
-export function DiceArea({ forceRenderer, onRendererReady, colors = null, material, soundEnabled = true, rateAt, moments = true, hand = null, stage = null, noShelf = false, scatter, ...props }: Props) {
+export function DiceArea({ forceRenderer, onRendererReady, colors = null, upcoming, material, soundEnabled = true, rateAt, moments = true, hand = null, stage = null, noShelf = false, scatter, ...props }: Props) {
   const settings = useSettings();
   const renderer = forceRenderer ?? diceRenderer(settings);
   const want3d = !!props.animate && (renderer === "3d" || renderer === "3d-high");
@@ -135,7 +137,7 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, materi
   if (physical)
     return (
       <>
-        <PhysicalDice key={renderer} rateAt={rateAt} hand={hand} stage={stage} noShelf={noShelf} scatter={scatter} colors={colors} material={material} soundEnabled={soundEnabled} module={mod} quality={renderer} state={state} holdOrder={holdOrder} adaptive={!forceRenderer && settings.diceQuality === "auto"} interactive={!!props.interactive} focusDie={props.focusDie} rollEvent={props.rollEvent ?? 0} onToggle={props.onToggle} onOrder={props.onOrder} onShiftHold={onShiftHold} onReady={tableReady} onFailure={() => setFailed(true)} />
+        <PhysicalDice key={renderer} rateAt={rateAt} hand={hand} stage={stage} noShelf={noShelf} scatter={scatter} colors={colors} upcoming={upcoming} material={material} soundEnabled={soundEnabled} module={mod} quality={renderer} state={state} holdOrder={holdOrder} adaptive={!forceRenderer && settings.diceQuality === "auto"} interactive={!!props.interactive} focusDie={props.focusDie} rollEvent={props.rollEvent ?? 0} onToggle={props.onToggle} onOrder={props.onOrder} onShiftHold={onShiftHold} onReady={tableReady} onFailure={() => setFailed(true)} />
         <ScoreFxLabel fx={fx} />
         {props.animate && moments && <ComboMoments soundEnabled={soundEnabled} dice={props.state.dice} rolls={props.state.rolls} rollEvent={props.rollEvent ?? 0} card={props.card} throwAt={props.throwAt} />}
       </>

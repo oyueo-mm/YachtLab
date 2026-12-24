@@ -31,6 +31,7 @@ import { BrandMark } from "../ui/BrandLoading";
 import { Tooltip } from "../ui/Tooltip";
 import { motionLevel, useSettings } from "../settings";
 import { useNickname } from "../identity/display-name";
+import { nextDieOf } from "../dice3d/next/rollout";
 import { DiceFace, ItemStage, ItemThumb, LevelTabs, categoryLabel, tierLabel } from "./ItemViews";
 import { PromoCarousel } from "./shop/PromoCarousel";
 import { EDITOR_PICKS, EMPTY_QUERY, PRICE_BANDS, SORTS, filterItems, isFiltered, matchesText, newRail, promoSlides, sortItems, themeProgress, type OwnFilter, type PriceFilter, type ShopQuery } from "./shop/curation";
@@ -1211,7 +1212,7 @@ function InventoryPage({ server, go, economyState, active, intent, clearIntent, 
                     const look = diceItem ? lookAt(diceItem, shownLevel(diceItem)).dice : null;
                     return (
                       <div className={"loadout-board board-sample" + theme.className} style={theme.style} data-synergy={synergy?.kind}>
-                        {[5, 3, 6].map((v) => look ? <DiceFace key={v} item={diceItem!} level={shownLevel(diceItem!)} size={44} value={v} /> : <DieIcon key={v} value={v} />)}
+                        {[5, 3, 6].map((v) => look ? (nextDieOf(look) ? <ItemThumb key={v} item={diceItem!} level={shownLevel(diceItem!)} size={54} /> : <DiceFace key={v} item={diceItem!} level={shownLevel(diceItem!)} size={44} value={v} />) : <DieIcon key={v} value={v} />)}
                       </div>
                     );
                   })()}
