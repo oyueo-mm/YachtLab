@@ -79,14 +79,16 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, upcomi
   const firstRoll = props.state.rolls === 0;
   useLayoutEffect(() => {
     if (!want3d || failed || readyRenderer === renderer || !firstRoll) return;
-    // The game may be entered directly on a cold connection. Use the same input lock as a throw.
-    const release = beginDiceMotion(TABLE_TIMEOUT_MS + 1000);
-    const timeout = window.setTimeout(() => setFailed(true), TABLE_TIMEOUT_MS);
-    return () => {
-      window.clearTimeout(timeout);
-      release();
-    };
+    // The game may be entered directly on a cold connection. Use the same input lock as a throw. It is held without a gap until the table is ready:
+    // letting go for a moment would let an AI that goes first throw while the dice are not shown yet.
+    return beginDiceMotion(TABLE_TIMEOUT_MS * 2 + 1000);
   }, [want3d, failed, readyRenderer, renderer, firstRoll]);
+  useEffect(() => {
+    if (!want3d || failed || readyRenderer === renderer || !firstRoll) return;
+    // `mod`: the limit counts again once the code is here, so a slow download does not eat the time the first look may take
+    const timeout = window.setTimeout(() => setFailed(true), TABLE_TIMEOUT_MS);
+    return () => window.clearTimeout(timeout);
+  }, [want3d, failed, readyRenderer, renderer, firstRoll, mod]);
   useEffect(() => {
     if (!want3d || mod || failed) return;
     let active = true;

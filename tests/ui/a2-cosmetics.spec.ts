@@ -31,6 +31,8 @@ test("모든 말풍선이 같은 컴포넌트로 표시되고 문구가 읽힌�
     await select.selectOption(v);
     const msg = page.getByTestId("chat-stage").locator(".feed-msg");
     await expect(msg).toHaveClass(new RegExp(v.replace("bubble.", "bubnext-")));
+    // pale neon text needs its dark paper: the pair is checked together
+    if (v === "bubble.neon") expect(await msg.evaluate((e) => { const c = getComputedStyle(e); return [c.color, c.getPropertyValue("--bub-paper").trim()]; })).toEqual(["rgb(234, 250, 255)", "#010208"]);
     const text = msg.locator(".feed-text");
     await expect(text).toBeVisible();
     const box = await text.boundingBox();
