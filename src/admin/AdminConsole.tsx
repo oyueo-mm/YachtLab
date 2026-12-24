@@ -160,15 +160,18 @@ function Signed({ server, admin, setAdmin }: { server: string; admin: AdminSessi
   const first = (items[0]?.id ?? "passkeys") as Menu;
   const fromHash = () => { const r = parseRoute(location.hash); return r && items.some((m) => m.id === r[0]) ? r : ([first, undefined] as [Menu, undefined]); };
   const [[menu, param], setRoute] = useState<[Menu, string | undefined]>(fromHash);
+  // a passkey "continue" that is still waiting is dropped when the operator goes to another menu on purpose (an address change or
+  // a go()), as when leaving a screen used to unmount it; scrolling on inside a menu group (replaceState) does not count
+  const stepUpRef = useRef<StepUpPending | null>(null);
   useEffect(() => {
-    const h = () => setRoute(fromHash());
+    const h = () => { stepUpRef.current?.cancel(); setRoute(fromHash()); };
     window.addEventListener("hashchange", h);
     return () => window.removeEventListener("hashchange", h);
   }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = useCallback((m: string, p?: string) => {
     const target = `#/${m}${p ? "/" + p : ""}`;
     if (location.hash !== target) location.hash = target;
-    else setRoute([m as Menu, p]);
+    else { stepUpRef.current?.cancel(); setRoute([m as Menu, p]); }
     document.getElementById("adm-main")?.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }, []);
@@ -208,6 +211,7 @@ function Signed({ server, admin, setAdmin }: { server: string; admin: AdminSessi
     return p;
   }, [server, setAdmin]);
   const [stepUp, setStepUp] = useState<StepUpPending | null>(null);
+  stepUpRef.current = stepUp;
   // a waiting "continue after passkey" expires after 10 minutes (the operator presses the action again instead)
   useEffect(() => {
     if (!stepUp) return;
