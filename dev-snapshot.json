@@ -7840,7 +7840,7 @@
     666
    ],
    "head": null,
-   "updatedAt": "2026-12-21T21:10:22Z",
+   "updatedAt": "2026-12-23T09:37:59Z",
    "lastStep": "#679 병합(D-1531). D-1532(원칙 read-only-first + access.mjs 판정·감지, 사건 H-018) 구현·시험 통과, PR #737 대기",
    "nextStep": "마케팅 스레드가 scripts/marketing/harness.mjs·CHANNELS.json·docs/growth를 위임에 맞춰 갱신하는지 확인(D-1534 5항)",
    "remaining": 5,
@@ -16800,7 +16800,7 @@
   ]
  },
  "decisions": {
-  "total": 750,
+  "total": 751,
   "latest": [
    {
     "n": 1900,
@@ -17013,6 +17013,12 @@
     "file": "docs/context/decisions/D-1620.md"
    },
    {
+    "n": 1611,
+    "id": "D-1611",
+    "title": "앞으로 Opus 5.6·Sonnet 5.6을 기본 모델로 쓴다(5.5는 복귀용) (MODEL-INDEPENDENCE-1, OWNER 12-23)",
+    "file": "docs/context/decisions/D-1611.md"
+   },
+   {
     "n": 1610,
     "id": "D-1610",
     "title": "모델 선택을 모델 이름이 아닌 능력 등급으로 하고, 새 모델은 레지스트리 한 항목으로 시험·승격·복귀한다 (HARNESS-ENGINEERING-1, OWNER 12-21)",
@@ -17035,12 +17041,6 @@
     "id": "D-1600",
     "title": "OPS-ALERTS-1: 기존 서버 카운터로 오류·비정상 재화 지급을 자동 감지한다",
     "file": "docs/context/decisions/D-1600.md"
-   },
-   {
-    "n": 1590,
-    "id": "D-1590",
-    "title": "DISCOVERY-1: 능동적 발견 루프를 성장·마케팅 하네스의 발굴 단계로 둔다",
-    "file": "docs/context/decisions/D-1590.md"
    }
   ],
   "legacyCount": 431
