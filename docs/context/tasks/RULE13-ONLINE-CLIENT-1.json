@@ -8,7 +8,7 @@
   "updated_at": "2026-12-24T22:37:18Z",
   "thread": "친구 방에 온라인 13칸 추가하기",
   "branch": "claude/project-thread-vxfpiw",
-  "prs": [],
+  "prs": [895],
   "head": null,
   "last_success_step": "구현·단위 시험·13칸 화면 시험·기존 온라인 화면 시험 통과",
   "tests": [
