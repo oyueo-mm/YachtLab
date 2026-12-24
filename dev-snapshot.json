@@ -7405,17 +7405,18 @@
    "branch": "claude/project-thread-rktktm",
    "prs": [
     840,
-    844
+    844,
+    849
    ],
    "head": null,
-   "updatedAt": "2026-12-23T04:29:00Z",
-   "lastStep": "주사위 46종 재질·강화 외형 후보, 프로필 메달 16종, 독립 시각 평가 3회차",
+   "updatedAt": "2026-12-24T04:31:00Z",
+   "lastStep": "PR #849 병합, 남은 주사위 22종 2·3단계 재제작과 독립 평가 3회차(8종 통과, 14종 지적 반영 뒤 미재평가)",
    "nextStep": "PR CI",
-   "remaining": 7,
+   "remaining": 5,
    "remainingFirst": [
     "천승 황금 주사위",
-    "나머지 프로필 메달",
-    "이모티콘·채팅 효과·말풍선"
+    "꽃밭 주사위 2·3단계, 리본 효과(미통과)",
+    "족보·시너지 효과"
    ],
    "dependsOn": [],
    "wait": null,
