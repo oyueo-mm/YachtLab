@@ -47,9 +47,10 @@ void main(){
   mat2 R1 = mat2(.80, .60, -.60, .80), R2 = mat2(.36, .93, -.93, .36); vec2 w = p + .060 * (vec2(fbm3(p * 7.), fbm3(p * 7. + 5.)) - .5), u = w + .012 * (vec2(fbm3(R1 * p * 41.), fbm3(R2 * p * 43. + 5.)) - .5); float edge = m + .42 * (fbm3(R1 * u * 9.) - .5) + .16 * (fbm3(R2 * u * 31.) - .5), wet = smoothstep(.10, .55, edge), rim = smoothstep(.08, .16, edge) * smoothstep(.34, .18, edge);
   float ink = clamp((.05 * wet + .15 * rim + .05 * smoothstep(.55, .95, edge)) * smoothstep(.01, .12, m), 0., .6); o = vec4((uWorld == 23 ? vec3(.10, .045, .022) : vec3(.075, .078, .085)) * ink, 1. - ink);
 #elif uWorld == 15
-  // the blow throws the standing water: rings run out from it and spray hangs for a moment
-  float d = 1. - m, ring = pow(.5 + .5 * sin(d * 34. - uT * 13.), 3.) * smoothstep(.0, .25, m) * smoothstep(1., .6, m), drop = smoothstep(.72, .86, vnoise(p * 95. + floor(uT * 9.) * 7.)) * smoothstep(.35, .8, m); float lit = dot(normalize(g + 1e-5), vec2(-.5, .8));
-  o = vec4(vec3(.42, .50, .60) * (ring * (.35 + .5 * lit) + drop * .55), 1. - .25 * ring);
+  // the blow lets the charge out of the stone: thin arcs creep along the grain from where the die struck and die away
+  vec2 q = p * 11. + 1.1 * (vec2(fbm3(p * 8. + floor(uT * 7.) * 1.3), fbm3(p * 8. + 5.)) - .5); float a = 9., b = 9.;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = floor(q) + vec2(i, j); float d = length(c + .1 + .8 * hash22(c) - q); if (d < a) { b = a; a = d; } else b = min(b, d); }
+  float e = b - a, on = smoothstep(.10, .5, m) * smoothstep(.35, .6, vnoise(p * 9. + floor(uT * 7.) * 2.1) + .35 * m); o = vec4(vec3(.55, .74, 1.) * smoothstep(.055, .0, e) * on * .85 + vec3(.10, .22, .62) * (.35 * m * m + .5 * exp(-e * 9.) * on), 1.);
 #elif uWorld == 13 || uWorld == 14 || uWorld == 16 || uWorld == 18
   // cloth and wool give way and slowly come back
   g *= 1.5; float lit = dot(g, vec2(.62, -.78)); o = vec4((uWorld == 13 ? vec3(.40, .36, .30) : uWorld == 14 ? vec3(.42, .05, .05) : vec3(.16, .15, .13)) * clamp(lit, 0., .4), 1. - clamp(-lit * 1.5, 0., .5) - m * .16);

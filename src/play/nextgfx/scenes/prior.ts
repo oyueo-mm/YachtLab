@@ -2,6 +2,8 @@ import type { NextBoard } from "./index";
 import { DeepScene } from "./deep";
 import { zenScene } from "./zen";
 import { SakuraScene } from "./sakura";
+import { VolcanoScene } from "./volcano";
+import { goldScene } from "./gold";
 import { MeadowScene } from "./meadow";
 import { InkScene } from "./ink";
 import { IceScene } from "./ice";
@@ -40,6 +42,8 @@ export const PRIOR_BOARDS: NextBoard[] = [
   { id: "board.flower_field.v2", factory: () => new FlowersScene() },
   { id: "board.neon.v2", factory: neonScene },
   { id: "board.storm.v2", factory: stormScene },
+  { id: "board.volcano.v2", factory: () => new VolcanoScene() },
+  { id: "board.gold_table.v2", factory: goldScene },
   { id: "board.marble.v2", factory: marbleScene },
   { id: "board.cafe.v2", factory: cafeScene },
   { id: "board.sea_chart.v2", factory: chartScene },

@@ -1,7 +1,5 @@
 import type { SceneFactory } from "../core";
 import { arcadeScene } from "./arcade";
-import { VolcanoScene } from "./volcano";
-import { goldScene } from "./gold";
 import { spaceScene } from "./space";
 import { auroraScene } from "./aurora";
 import { gridScene } from "./grid";
@@ -21,8 +19,6 @@ export const NEXT_BOARDS: NextBoard[] = [
   ...WORLD_BOARDS,
   // D-1735: back to the earlier pictures; their 3D places are in the lab
   { id: "board.arcade_screen", factory: arcadeScene },
-  { id: "board.volcano", factory: () => new VolcanoScene() },
-  { id: "board.gold_table", factory: goldScene },
   { id: "board.space", factory: spaceScene },
   { id: "board.aurora", factory: auroraScene },
   { id: "board.neon_grid", factory: gridScene },

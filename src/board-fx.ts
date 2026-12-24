@@ -166,7 +166,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.gold_table": {
-    lv2: tr("반사광이 금속 위를 지나가고 세공 문양이 반짝여요"), lv3: tr("부딪힌 자리가 눌렸다 올라오고, 족보를 만들면 문양이 열리며 금빛이 퍼져요"),
+    lv2: tr("반사광이 금속 위를 지나가고 세공 문양이 반짝여요"), lv3: tr("부딪힌 자리에서 금화가 튀어 올라요"),
     // the scene (board-art/gold.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "gild" },
@@ -185,7 +185,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
   },
   /* ---------------- nature & element collection (2026-11-27) ---------------- */
   "board.storm": {
-    lv2: tr("빗방울이 고인 물에 물결을 만들고 먼 번개가 바닥을 밝혀요"), lv3: tr("부딪힌 자리에서 물이 튀고 물결이 번져요"),
+    lv2: tr("먹구름이 흐르고 번개가 바닥에 새긴 문양을 밝혀요"), lv3: tr("부딪힌 자리에서 전류가 퍼지고, 족보를 만들면 번개가 내리쳐요"),
     // the scene (board-art/storm.ts) draws every visual; the profile only carries the accent sounds
     react: {
       land: { sound: "zap" },
@@ -246,7 +246,7 @@ export const BOARD_FX: Record<string, BoardFxProfile> = live(() => ({
     },
   },
   "board.volcano": {
-    lv2: tr("균열 속 용암과 아래쪽 용암 강의 지각 조각이 흐름을 타고 흘러요"), lv3: tr("부딪힌 자리에 분화구가 열려 용암 폭탄이 튀고, 강이 솟구쳐 지각이 깨져요"),
+    lv2: tr("용암이 바위 사이를 흐르고 불티가 떠올라요"), lv3: tr("부딪힌 자리에 금이 가고 불티가 튀어 올라요"),
     react: {
       land: { sound: "fire" },
       hold: { burst: [e("ember", ["#ffb067"], 2, { speed: [15, 30], glow: true })] },

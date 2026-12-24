@@ -199,7 +199,7 @@ void main(){
   if (vU.w > .70) { float face = max(0., dot(n, uV)); glow = room(reflect(-uV, n), .04) * mix(.045, .8, pow(1. - face, 5.)) * (.4 + .6 * sun) * ao; }      // glaze and pearl
 #endif
 #if uWorld == 15
-  { vec2 L = vRest.xy - lamp(); vec3 T = vec3(-L, .24 - vRest.z); float dl = dot(L, L) + .02; if (thin > .9) { glow = alb * (5. + sin(uT * 7. + 2. * sin(uT * 3.1))); thin = 0.; } else glow += alb * LAMP * .17 / dl * max(0., dot(n, normalize(T))) * exp(-dl * 3.) + storm(vRest.xy, n.xy, uT) * pow(1. - max(0., dot(n, uV)), 3.) * .5; }
+  glow += alb * vec3(1.6, 2.1, 3.6) * (uStill > .5 ? 0. : shock(vRest.xy, uT)) * (.4 + .6 * n.z) + clouds(vRest.xy, 0.) * pow(1. - max(0., dot(n, uV)), 3.) * .4;
 #endif
 #if uWorld == 25
   if (vU.w > .38 && vU.w < .46) {                      // a facade or a roof: rows of windows, most of them dark
@@ -341,9 +341,14 @@ void main(){
   }
 #endif
 #if uWorld == 15
-  { float w = 1. - texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).a; vec2 g = vec2(p.x, p.y / uCt); if (w > .08) { vec2 r = rings(g, uT);
-      c = mix(c, texture(uPic, clamp((q + r * .010) / vec2(uA, 1.), .001, .999)).rgb, w); float d = dot(r, vec2(-.45, .85)); c += w * (vec3(.30, .35, .42) * max(d, 0.) - .16 * max(-d, 0.)); }
-    c += c * (uCloud - uRefCloud) * .9 + vec3(.05, .07, .10) * max(0., uCloud - 1.1) * (.4 + w); float dl = length((g - lamp()) * vec2(1., 1.)); c *= 1. + .10 * exp(-dl * dl * 9.) * sin(uT * 7. + 2. * sin(uT * 3.1)); }
+  { // the clouds turn, lightning stands in them, and the charge runs round in the silver
+    float w = 1. - texture(uPic, clamp(q / vec2(uA, 1.), .001, .999)).a; vec2 g = vec2(p.x, p.y / uCt), z = dais(g); vec3 f = vec3(0.);
+    if (w > .5) { // two copies of the clouds slide round the floor in turn
+      float a = fract(uT * .05), b = fract(uT * .05 + .5); vec2 d = normalize(vec2(-(g.y - .5 / uCt), g.x - uA * .5)) * vec2(1. / uA, uCt) * .13; vec4 x = texture(uPic, clamp(vUv - d * (a - .5), .001, .999)), y = texture(uPic, clamp(vUv - d * (b - .5), .001, .999)); x.rgb = mix(c, x.rgb, step(x.a, .1)); y.rgb = mix(c, y.rgb, step(y.a, .1));
+      c = mix(c, mix(x.rgb, y.rgb, abs(a * 2. - 1.)), smoothstep(.10, .22, length(z) - .95)); }
+    if (w > .01) f = bolts(g, uT) * w;
+    if (w < .99) { float l = length(z), a = atan(z.y, z.x) / 6.28318; vec2 m = cracks(l, a); c += (vec3(.20, .50, 1.) * m.x * max(0., charge(m.y, l, uT) - charge(m.y, l, 2.)) * .8 + c * vec3(1.1, 1.5, 2.4) * shock(g, uT) + c * .14 * sin(a * 12.566 - uT * .7) * step(.68, l) * step(l, .82)) * (1. - w); } c += f * uExp * .75; c *= 1. + .25 * (uCloud - uRefCloud);
+  }
 #endif
 #if uWorld < 12
   { // where a die lies or has just struck, the growth catches more light; the picture itself holds still
@@ -377,8 +382,8 @@ void main(){
   vK = .72 + .28 * face; vQ = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; gl_Position = vec4(p * 2. - 1. + q * uPx * 2. / uRes, 0., 1.); return;
 #endif
 #if uWorld == 15
-  // rain, seen as it passes the lamp: short slanted strokes
-  p = fract(vec2(a, b) + vec2(-.42, -1.9) * uT * (.8 + .5 * c)) * 1.1 - .05; vK = (.35 + .65 * c) * (.5 + 1.3 * exp(-6. * dot((p - vec2(.92, .8)) * vec2(uA, 1.), (p - vec2(.92, .8)) * vec2(uA, 1.)))); vQ = q; q = vec2(q.x * .8 + q.y * 3.2 * .42 / 1.9 * uA, q.y * (9. + 7. * c)); gl_Position = vec4(p * 2. - 1. + q * uPx * 2. / uRes, 0., 1.); return;
+  // rain: short slanted strokes
+  p = fract(vec2(a, b) + vec2(-.42, -1.9) * uT * (.8 + .5 * c)) * 1.1 - .05; vK = (.35 + .65 * c) * .8; vQ = q; q = vec2(q.x * .8 + q.y * 3.2 * .42 / 1.9 * uA, q.y * (9. + 7. * c)); gl_Position = vec4(p * 2. - 1. + q * uPx * 2. / uRes, 0., 1.); return;
 #endif
 #if uWorld == 11
   // cranes: they cross the paper in a loose file, slow beats and long glides, and the air of a roll lifts them

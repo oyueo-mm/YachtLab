@@ -9,7 +9,7 @@ import { NEXT_BOARD_SCENES } from "./next-board-rollout";
 export const BOARD_STILL_W = 360;
 export const BOARD_STILL_H = 225;
 /** Bump when the still's look must be regenerated for the same board id (the name hashes this key, so old files are simply not found). */
-const BOARD_STILL_REV = 4;
+const BOARD_STILL_REV = 5;
 export const boardStillKey = (id: string) => `board:${id}:lv1:${BOARD_STILL_W}x${BOARD_STILL_H}:r${BOARD_STILL_REV}`;
 export const hasBoardStill = (id?: string | null) => !!id && NEXT_BOARD_SCENES.includes(id);
 

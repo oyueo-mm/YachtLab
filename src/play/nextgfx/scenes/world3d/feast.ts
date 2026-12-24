@@ -2,6 +2,7 @@ import { GLSL_COMMON, Prog } from "../../gl";
 import type { Rt } from "../../core";
 import type { Big } from "../../input";
 import type { Rgb } from "./build";
+import { ARC } from "./grounds";
 
 /**
  * D-1735: what answers the dice and the hands on a 3D place without moving its ground. A landing throws up a little of what lies there; each hand has a
@@ -9,7 +10,7 @@ import type { Rgb } from "./build";
  * Every piece follows a closed curve from its birth, so nothing is simulated and nothing is stored: a burst is one instanced draw.
  */
 /** 1 petal, 2 leaf, 3 bubble, 4 snow crystal, 5 sugar strand, 6 metal flake or coin, 7 spark of light */
-export type Matter = { shape: 1 | 2 | 3 | 4 | 5 | 6 | 7; cols: [Rgb, Rgb, Rgb]; /** the light of a hand */ light: Rgb; size?: number };
+export type Matter = { shape: 1 | 2 | 3 | 4 | 5 | 6 | 7; cols: [Rgb, Rgb, Rgb]; /** the light of a hand */ light: Rgb; size?: number; /** a hand calls lightning down */ bolts?: true };
 const WARM: Rgb = [1, 0.86, 0.58], GOLD: [Rgb, Rgb, Rgb] = [[1, 0.74, 0.28], [1, 0.86, 0.5], [0.86, 0.52, 0.14]];
 const foil = (a: Rgb, light: Rgb = WARM): Matter => ({ shape: 6, cols: [GOLD[0], GOLD[1], a], light, size: 0.8 });
 const MATTER: Record<string, Matter> = {
@@ -27,7 +28,8 @@ const MATTER: Record<string, Matter> = {
   sea_chart: { shape: 6, cols: GOLD, light: WARM },
   gold_vault: { shape: 6, cols: GOLD, light: WARM, size: 1.4 },
   cafe: { shape: 5, cols: [[1, 0.62, 0.7], [0.98, 0.92, 0.8], [0.6, 0.84, 0.74]], light: WARM, size: 0.75 },
-  storm: { shape: 7, cols: [[0.4, 0.66, 1], [0.8, 0.92, 1], [0.6, 0.5, 1]], light: [0.6, 0.76, 1], size: 1.3 },
+  storm: { shape: 7, cols: [[0.4, 0.66, 1], [0.8, 0.92, 1], [0.6, 0.5, 1]], light: [0.6, 0.76, 1], size: 1.3, bolts: true },
+  volcano: { shape: 7, cols: [[1, 0.42, 0.08], [1, 0.7, 0.25], [1, 0.22, 0.05]], light: [1, 0.55, 0.25], size: 1.2 },
   felt: foil([0.5, 0.86, 0.6]), felt_blue: foil([0.5, 0.72, 1]), felt_purple: foil([0.8, 0.6, 1]), felt_red: foil([1, 0.5, 0.46]), felt_sand: foil([1, 0.96, 0.86]), navy: { shape: 6, cols: [[0.86, 0.9, 1], [1, 0.84, 0.5], [0.66, 0.74, 0.92]], light: [0.8, 0.88, 1], size: 0.8 },
   wood_oak: { shape: 2, cols: [[0.86, 0.58, 0.2], [0.78, 0.36, 0.12], [0.6, 0.56, 0.18]], light: WARM }, wood_walnut: { shape: 2, cols: [[0.72, 0.34, 0.12], [0.86, 0.56, 0.2], [0.5, 0.2, 0.1]], light: WARM },
   leather_brown: foil([0.9, 0.62, 0.36]), leather_black: { shape: 6, cols: [[0.86, 0.9, 0.96], [0.7, 0.76, 0.86], [1, 1, 1]], light: [0.82, 0.9, 1], size: 0.8 },
@@ -35,16 +37,37 @@ const MATTER: Record<string, Matter> = {
   neon: { shape: 7, cols: [[0.1, 0.9, 1], [1, 0.2, 0.7], [0.6, 0.5, 1]], light: [0.5, 0.7, 1] },
 };
 /** How much of the light a place can take before its bright parts burn out (1 where the ground is dark). */
-const TAKES: Record<string, number> = { sakura: 0.42, ice: 0.4, christmas: 0.5, desert: 0.45, zen_garden: 0.42, ink_landscape: 0.15, cafe: 0.4, ocean: 0.28, marble: 0.35, silver_plate: 0.5, felt_sand: 0.5, meadow: 0.6, flower_field: 0.6, sea_chart: 0.28, wood_oak: 0.6 };
+const TAKES: Record<string, number> = { sakura: 0.42, volcano: 0.6, gold_table: 0.35, storm: 0.36, ice: 0.4, christmas: 0.5, desert: 0.45, zen_garden: 0.42, ink_landscape: 0.15, cafe: 0.4, ocean: 0.28, marble: 0.35, silver_plate: 0.5, felt_sand: 0.5, meadow: 0.6, flower_field: 0.6, sea_chart: 0.28, wood_oak: 0.6 };
 /** By board id, with or without the lab's ".r3"; the lab's held boards share plain gold. */
 export const matterOf = (id: string): Matter => MATTER[id.replace(/^board\./, "").replace(/\.r3$/, "")] ?? foil([1, 0.95, 0.85]);
+
+/** Lightning that a hand calls down on the storm's floor: up to seven strokes, one after another, each with its own way across. Added over the picture. */
+const BOLT_FS = `#version 300 es
+precision highp float;
+${GLSL_COMMON}
+${ARC}
+in vec2 vUv; out vec4 o; uniform float uA, uAge, uSeed; uniform int uFig;
+void main(){
+  vec2 p = vUv * vec2(uA, 1.), C = vec2(uA * .5, .5); vec3 c = vec3(0.); int n = uFig == 1 ? 4 : uFig == 2 ? 6 : uFig == 5 ? 7 : 5;                // at most three strokes a second: nothing here may flicker
+  for (int k = 0; k < n; k++) {
+    float i = float(k), h = hash11(i * 3.7 + uSeed), at_ = uFig == 5 ? i * .34 : uFig == 4 ? (k < 3 ? .05 * i : .42 + .05 * i) : i * .34, u = uAge - at_; if (u < 0. || u > .95) continue;
+    vec2 a, b; float s = i * 5.3 + uSeed;
+    if (uFig <= 2) { float m = uFig == 1 ? 4. : 3., x = mod(i, m) / m, y = uFig == 1 ? 0. : i < 3. ? .14 : -.14; a = vec2(uA * x, .24 + .56 * x + y); b = vec2(uA * (x + 1. / m), .24 + .56 * (x + 1. / m) + y); }
+    else if (uFig == 3) { float x = uA * (.14 + .18 * i); a = vec2(x, -.05); b = vec2(x + (h - .5) * .3, .72 + .2 * h); }
+    else if (uFig == 4) { vec2 t = k < 3 ? vec2(uA * .28, .5) + .16 * vec2(cos(i * 2.094 + 1.57), sin(i * 2.094 + 1.57)) : vec2(uA * .74 + (i - 3.5) * .3, .5); a = t + vec2((h - .5) * .5, .85); b = t; }
+    else { float g = 6.28318 * (i * .382 + uSeed * .1); a = C + vec2(cos(g) * uA * .56, sin(g) * .62); b = C + vec2(cos(g), sin(g)) * .10; }
+    float grow = smoothstep(0., .07, u), z = grow * (exp(-u * 4.2) + .16 * step(.22, u) * exp(-(u - .22) * 6.)); vec2 e = p - b;
+    c += z * (vec3(.62, .76, 1.) * arc(p, a, b, s) + vec3(.05, .10, .32) * exp(-dot(e, e) * 34.));
+  }
+  o = vec4(c, 0.);
+}`;
 
 type Burst = { x: number; y: number; t: number; fig: number; n: number; pow: number; seed: number; life: number };
 /** Figures: 0 a landing, 1 small straight, 2 straight, 3 upper bonus, 4 full house, 5 yacht or win. `n` pieces on the best tier. */
 export const FIGURE: Record<Big, { fig: number; n: number; life: number }> = {
   small: { fig: 1, n: 70, life: 2.4 }, straight: { fig: 2, n: 130, life: 3 }, bonus: { fig: 3, n: 110, life: 3.2 }, full: { fig: 4, n: 125, life: 3 }, yacht: { fig: 5, n: 280, life: 5.2 }, win: { fig: 5, n: 280, life: 5.2 },
 };
-const LANDING = { n: 16, life: 1.3 }, MOST = 6;
+const LANDING = { n: 12, life: 1.3 }, MOST = 6;
 
 const VS = `#version 300 es
 precision highp float;
@@ -103,7 +126,8 @@ void main(){
   for (int i = 0; i < 2; i++) { vec2 b = u - vec2(.34 + .27 * float(i), 0.); b = mat2(.5, -.866, .866, .5) * b; a = max(a, smoothstep(w * .8, w * .3, abs(b.y)) * step(0., b.x) * step(b.x, .32 - .10 * float(i))); } a = max(a, smoothstep(.17, .10, r)); c = mix(c, vec3(1.), .12) * (.8 + .4 * face); a *= .92;
 #elif SHAPE == 6
   float coin = step(.45, vH); a = coin > .5 ? smoothstep(.86 + px, .86 - px, r) : smoothstep(px, -px, max(abs(q.x) * 1.5, abs(q.y)) - .84); float ridge = smoothstep(.62, .70, r) * coin, shine = pow(max(0., .5 + .5 * sin(vK.y * 3.1 + q.x * 1.3 - q.y * .9 + vH * 6.)), 5.);
-  c = c * (.32 + .55 * face + .25 * ridge) + vec3(1., .94, .80) * mix(c, vec3(1.), .4) * shine * .9;
+  float edge = coin > .5 ? smoothstep(.70, .86, r) : smoothstep(.60, .84, max(abs(q.x) * 1.5, abs(q.y))), slope_ = clamp(.5 + dot(q, vec2(-.42, .55)) * (coin > .5 ? 1. - 1.6 * smoothstep(.56, .70, r) : 1.), 0., 1.), mark_ = coin * smoothstep(.34, .28, r) * .22;   // struck face, raised rim, thin dark edge
+  c = c * (.22 + .60 * face * (.45 + .9 * slope_) + .30 * ridge + mark_) * (1. - .45 * edge * step(.82, max(r * coin, edge))) + vec3(1., .94, .80) * mix(c, vec3(1.), .4) * shine * .9;
 #elif SHAPE == 7
   a = 0.; add = vC * (exp(-r * r * 5.) * .55 + exp(-r * r * 60.) * 1.3) * smoothstep(1., .7, r);
 #elif SHAPE == 5
@@ -127,11 +151,12 @@ void main(){
 }`;
 
 export class Feast {
-  private live: Burst[] = []; private bits: Prog; private glow: Prog; private seed = 1; private m: Matter; private takes: number;
+  private live: Burst[] = []; private bits: Prog; private glow: Prog; private bolt: Prog | null = null; private seed = 1; private m: Matter; private takes: number;
   constructor(rt: Rt, vs: string, id: string) {
     this.m = matterOf(id); this.takes = TAKES[id.replace(/^board\.|\.r3$/g, "")] ?? 1;
     const as = (s: string) => s.replace("precision highp float;", `precision highp float;\n#define SHAPE ${this.m.shape}`);
     this.bits = new Prog(rt.gl, as(VS), as(FS), "world.feast"); this.glow = new Prog(rt.gl, vs, GLOW_FS, "world.glow");
+    if (this.m.bolts) this.bolt = new Prog(rt.gl, vs, BOLT_FS, "world.bolt");
   }
   land(x: number, y: number, s: number) {
     if (s < 0.3) return;
@@ -152,7 +177,9 @@ export class Feast {
   shine(rt: Rt, draw: () => void) {
     const b = this.live.find((x) => x.fig > 0), gl = rt.gl; if (!b) return;
     gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ONE);
-    this.glow.use().f("uA", rt.A).f("uAge", b.t).f("uLife", b.life).i("uFig", b.fig).v3("uLight", ...(this.m.light.map((v) => v * this.takes) as Rgb)); draw(); gl.disable(gl.BLEND);
+    this.glow.use().f("uA", rt.A).f("uAge", b.t).f("uLife", b.life).i("uFig", b.fig).v3("uLight", ...(this.m.light.map((v) => v * this.takes) as Rgb)); draw();
+    if (this.bolt && b.t < 3.1) { gl.blendFunc(gl.ONE, gl.ONE); this.bolt.use().f("uA", rt.A).f("uAge", b.t).f("uSeed", b.seed).i("uFig", b.fig); draw(); }
+    gl.disable(gl.BLEND);
   }
   draw(rt: Rt, half: number) {
     if (!this.live.length) return;
@@ -166,5 +193,5 @@ export class Feast {
     }
     gl.bindVertexArray(null); gl.disable(gl.BLEND);
   }
-  dispose() { this.bits.dispose(); this.glow.dispose(); this.live = []; }
+  dispose() { this.bits.dispose(); this.glow.dispose(); this.bolt?.dispose(); this.live = []; }
 }

@@ -38,8 +38,8 @@ function load(w: World, A: number, density = 1) {
 describe("nature worlds", () => {
   it("are the boards of the game, except the ones that did not pass the review or that the OWNER sent back (D-1735)", () => {
     const live = new Map(NEXT_BOARDS.map((b) => [b.id, b]));
-    expect(LAB_WORLD_BOARDS.map((b) => b.id).sort()).toEqual(["arcade_screen", "aurora", "bronze_plate", "gold_table", "neon_grid", "space", "volcano"].map((id) => `board.${id}.r3`));
-    expect(WORLD_BOARDS).toHaveLength(WORLDS.length - 7);
+    expect(LAB_WORLD_BOARDS.map((b) => b.id).sort()).toEqual(["arcade_screen", "aurora", "bronze_plate", "neon_grid", "space"].map((id) => `board.${id}.r3`));
+    expect(WORLD_BOARDS).toHaveLength(WORLDS.length - 5);
     for (const b of WORLD_BOARDS) { expect(live.get(b.id), b.id).toBe(b); expect(WORLD_TEXT[b.id], b.id).toBeTruthy(); expect(b.factory()).toBeInstanceOf(WorldScene); }
     // the scene each board had before stays in the lab only
     expect(PRIOR_BOARDS.map((b) => b.id).sort()).toEqual(WORLD_BOARDS.map((b) => `${b.id}.v2`).sort());

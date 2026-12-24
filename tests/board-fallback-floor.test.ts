@@ -13,8 +13,8 @@ describe("board fallback floor", () => {
     expect(names.length).toBe(NEXT_BOARD_SCENES.length * 2);
   });
   it("the key names the board, the level, the shape and the size", () => {
-    expect(fallbackFloorKey("board.cafe", "wide")).toBe("boardfb:board.cafe:lv1:wide720x300:r4");
-    expect(fallbackFloorKey("board.cafe", "tall")).toBe("boardfb:board.cafe:lv1:tall540x380:r4");
+    expect(fallbackFloorKey("board.cafe", "wide")).toBe("boardfb:board.cafe:lv1:wide720x300:r5");
+    expect(fallbackFloorKey("board.cafe", "tall")).toBe("boardfb:board.cafe:lv1:tall540x380:r5");
   });
   it("picks the shape by tray aspect, and only boards with a WebGL2 scene have a floor", () => {
     expect(fallbackShapeFor(879, 337)).toBe("wide");
@@ -34,7 +34,7 @@ describe("board fallback floor", () => {
 describe("the Canvas2D scenery over a still", () => {
   it("is left out only for boards that have a still to stand in for it", () => {
     const hidden = NEXT_BOARD_SCENES.filter((id) => fallbackHidesScene(id));
-    expect(hidden).toHaveLength(6);
+    expect(hidden).toHaveLength(9);
     for (const id of hidden) expect(hasFallbackFloor(id), id).toBe(true);
     expect(fallbackHidesScene("board.heaven")).toBe(false);
     expect(fallbackHidesScene(null)).toBe(false);
