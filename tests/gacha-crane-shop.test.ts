@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { NEXT_LOOK, capsuleColor, classicDraw, craneResult, craneResults, lookOrNull, nextLook, trayResults } from "../src/shell/draw/crane/crane-flow";
+import { makeRevealSkin } from "../src/lab/graphics/reveal-skin";
+import { NEXT_DICE_ROLLOUT, nextDieOf } from "../src/dice3d/next/rollout";
+import { ITEMS, lookAt } from "../src/economy/live/catalog";
 import { viewHeight } from "../src/lab/graphics/board-place";
 import type { DrawReceipt } from "../src/economy/live/draw";
 
@@ -69,5 +72,14 @@ describe("the machine's new look (D-1198)", () => {
     expect(viewHeight("board.heaven", 344, 620)).toBe(400);
     expect(viewHeight("board.heaven", 1280, 700)).toBeNull();
     expect(viewHeight("board.hell", 344, 620)).toBeNull();
+  });
+  it("shows a won die the way the game's table draws it: a die the game still paints is painted here too, and so is every die on a software renderer (D-1712)", async () => {
+    const die = makeRevealSkin(true).die!;
+    const gl = { RENDERER: 1, getExtension: () => null, getParameter: () => "Google SwiftShader" };
+    const o = { renderer: { getContext: () => gl, debug: { onShaderError: null } } as never, low: false, level: 1, broken: () => {} };
+    for (const i of ITEMS.filter((x) => x.category === "dice")) {
+      const ref = nextDieOf(lookAt(i, 1).dice!); expect(!!ref, i.id).toBe(NEXT_DICE_ROLLOUT.has(i.id.slice(5)));
+      expect(await die(i.id, null as never, o), i.id).toBeNull();
+    }
   });
 });
