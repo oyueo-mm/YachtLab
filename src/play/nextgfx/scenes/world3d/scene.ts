@@ -9,6 +9,7 @@ import { LiveLayer } from "../../creatures/live/layer";
 import { LIGHT, TILT } from "../../creatures/live/shader";
 import { VERTEX_BYTES, type Rgb } from "./build";
 import type { Species } from "./plants";
+import { Feast } from "./feast";
 import { MARKED, MARK_FS, MARK_STEP_FS } from "./marks";
 import { BEND_FS, BLUR_FS, DEPTH_FS, DEPTH_VS, GROUND_FS, LEAN_FS, MOTE_FS, MOTE_VS, PLANT_FS, PLANT_VS, REACH_FS, SEAT_FS, SEAT_VS, at } from "./shader";
 
@@ -54,6 +55,7 @@ export class WorldScene implements NextScene {
   private key = ""; private lit = false;
   private kicks = new Splats(); private holds = new Splats(); private all = new Splats();
   private big = new BigPulse(); private gust = { x: -1, k: 0 };
+  private feast!: Feast;
   private cr: CreatureLayer | null;
   constructor(private world: World) { this.id = world.id; this.cr = world.creatures ? new CreatureLayer(CREATURE_SETS[world.creatures], (seed) => new LiveLayer(seed)) : null; }
 
@@ -69,6 +71,7 @@ export class WorldScene implements NextScene {
     this.mp = new Prog(gl, at(this.world.place, MOTE_VS), at(this.world.place, MOTE_FS), "world.mote");
     this.sp = new Prog(gl, SEAT_VS, SEAT_FS, "world.seat");
     if (MARKED.has(this.world.place)) this.mark = { field: null, step: new Prog(gl, FULLSCREEN_VS, MARK_STEP_FS, "world.markstep"), draw: new Prog(gl, FULLSCREEN_VS, at(this.world.place, MARK_FS), "world.mark"), prints: new Splats(), live: 0 };
+    this.feast = new Feast(rt, FULLSCREEN_VS, this.world.id);
     this.cr?.init(rt);
   }
 
@@ -170,7 +173,7 @@ export class WorldScene implements NextScene {
   private gather(rt: Rt) {
     const input = rt.input;
     const print = this.mark?.prints;
-    for (const im of input.takeImpacts()) { print?.add(im.x, im.y, 0.1 + 0.09 * im.s, Math.min(1, 0.45 + 0.6 * im.s)); this.kicks.add(im.x, im.y, 0.13 + 0.06 * im.s, (im.kind === "land" ? 1.7 : 1.1) * im.s, 1); this.wakeUp(im.x, im.y, 0.3, im.s); }
+    for (const im of input.takeImpacts()) { print?.add(im.x, im.y, 0.1 + 0.09 * im.s, Math.min(1, 0.45 + 0.6 * im.s)); this.kicks.add(im.x, im.y, 0.13 + 0.06 * im.s, (im.kind === "land" ? 1.7 : 1.1) * im.s, 1); this.wakeUp(im.x, im.y, 0.3, im.s); if (im.kind === "land") this.feast.land(im.x, im.y, im.s); }
     for (const d of input.dice.values()) {
       this.holds.add(d.x, d.y, 0.13, 0.95, 0);
       if (!d.resting && d.speed > 0.12) print?.add(d.x, d.y, 0.075, Math.min(0.75, 0.3 + d.speed * 0.3));
@@ -189,10 +192,11 @@ export class WorldScene implements NextScene {
     if (!this.light && !worldStats.force) this.watch();
     if (rt.level >= 3) {
       this.big.push(bigs);
+      this.feast.hands(bigs);
       if (bigs.length) { this.gust = { x: -0.25, k: 1 }; if (bigs.some((b) => b === "yacht" || b === "win" || b === "full" || b === "bonus")) this.wakeUp(rt.A / 2, 0.5, 9, 1.2); }
       this.holds.clear(); this.gather(rt);
-    } else { rt.input.clear(); this.holds.clear(); }
-    this.big.step(dt);
+    } else { rt.input.clear(); this.holds.clear(); this.feast.clear(); }
+    this.big.step(dt); this.feast.step(dt);
     if (this.gust.k > 0) { this.gust.x += (dt * (rt.A + 0.6)) / 1.8; if (this.gust.x > rt.A + 0.35) this.gust.k = 0; }
     for (let i = 0; i < n; i++) {
       this.all.clear();
@@ -318,6 +322,7 @@ export class WorldScene implements NextScene {
       M.draw.use().tex("uS", 0, M.field.read.tex).v2("uTexel", 1 / M.field.w, 1 / M.field.h).f("uA", rt.A).f("uT", rt.t); drawFullscreen(gl, rt.vao);
       gl.disable(gl.BLEND);
     }
+    this.feast.shine(rt, () => drawFullscreen(gl, rt.vao));
     this.seat(rt);
     this.cr?.draw(rt);
     const m = this.world.motes, count = this.world.place === 11 ? m.n : Math.round(m.n * rt.q.particles * Math.max(0.5, rt.A / 2));
@@ -325,9 +330,11 @@ export class WorldScene implements NextScene {
     this.mp.use().f("uA", rt.A).f("uT", rt.t).f("uPx", rt.h / 520).v2("uRes", rt.w, rt.h).v3("uMote", ...m.c).tex("uLean", 0, this.lean.read.tex);
     gl.bindVertexArray(rt.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count); gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
+    if (rt.level >= 3) this.feast.draw(rt, halfDie(rt.A));
   }
 
   dispose() {
+    this.feast?.dispose();
     this.cr?.dispose();
     this.lean?.dispose();
     for (const p of [this.up, this.pp, this.gp, this.dp, this.bp, this.rp, this.wp, this.mp, this.sp, this.mark?.step, this.mark?.draw]) p?.dispose();

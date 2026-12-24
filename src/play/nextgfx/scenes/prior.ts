@@ -2,21 +2,18 @@ import type { NextBoard } from "./index";
 import { DeepScene } from "./deep";
 import { zenScene } from "./zen";
 import { SakuraScene } from "./sakura";
+import { VolcanoScene } from "./volcano";
+import { goldScene } from "./gold";
 import { MeadowScene } from "./meadow";
 import { InkScene } from "./ink";
 import { IceScene } from "./ice";
 import { DesertScene } from "./desert";
-import { VolcanoScene } from "./volcano";
 import { OceanScene } from "./ocean";
 import { ForestScene } from "./forest";
 import { FlowersScene } from "./flowers";
-import { spaceScene } from "./space";
 import { neonScene } from "./neon";
-import { auroraScene } from "./aurora";
 import { stormScene } from "./storm";
-import { goldScene } from "./gold";
 import { marbleScene } from "./marble";
-import { arcadeScene } from "./arcade";
 import { chartScene } from "./chart";
 import { vaultScene } from "./vault";
 import { silverScene } from "./metal";
@@ -40,18 +37,15 @@ export const PRIOR_BOARDS: NextBoard[] = [
   { id: "board.ink_landscape.v2", factory: () => new InkScene() },
   { id: "board.ice.v2", factory: () => new IceScene() },
   { id: "board.desert.v2", factory: () => new DesertScene() },
-  { id: "board.volcano.v2", factory: () => new VolcanoScene() },
   { id: "board.ocean.v2", factory: () => new OceanScene() },
   { id: "board.forest.v2", factory: () => new ForestScene() },
   { id: "board.flower_field.v2", factory: () => new FlowersScene() },
-  { id: "board.space.v2", factory: spaceScene },
   { id: "board.neon.v2", factory: neonScene },
-  { id: "board.aurora.v2", factory: auroraScene },
   { id: "board.storm.v2", factory: stormScene },
+  { id: "board.volcano.v2", factory: () => new VolcanoScene() },
   { id: "board.gold_table.v2", factory: goldScene },
   { id: "board.marble.v2", factory: marbleScene },
   { id: "board.cafe.v2", factory: cafeScene },
-  { id: "board.arcade_screen.v2", factory: arcadeScene },
   { id: "board.sea_chart.v2", factory: chartScene },
   { id: "board.gold_vault.v2", factory: vaultScene },
   { id: "board.silver_plate.v2", factory: silverScene },
