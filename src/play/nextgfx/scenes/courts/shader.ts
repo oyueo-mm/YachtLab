@@ -1,3 +1,5 @@
+import { momentGlsl } from "./moments";
+
 /**
  * CELESTIAL-INFERNAL-9: the shaders of the two courts. Heaven is a round double door that lies open to the sky, hell the ward of a citadel over a sea of lava.
  *
@@ -184,21 +186,23 @@ in vec2 vUv; out vec4 o; uniform sampler2D uS; uniform vec2 uPx; uniform float u
 vec3 s(vec2 d){ vec3 c = texture(uS, vUv + d * uPx).rgb; float l = max(c.r, max(c.g, c.b)); return c * (uCut > 0. ? smoothstep(uCut, uCut * 2.4, l) : 1.) / (1. + l * .12); }
 void main(){ vec3 c = s(vec2(0)) * .2; for (int i = 0; i < 8; i++){ float a = float(i) * .7854 + .4; c += s(vec2(cos(a), sin(a)) * ((i & 1) == 0 ? 1.3 : 2.6)) * .1; } o = vec4(c, 1.); }`;
 
-export const MAX_DICE = 6;
+export const MAX_DICE = 6, MAX_LANDINGS = 5;
 /** How the dice's shadows look on a floor: the way of the light, its tint, its strength; the dark line under a die and the soft shade round it (colour, reach). */
-export type FloorLook = { light: [number, number]; tint: [number, number, number]; k: number; line: [number, number, number]; lineW: [number, number]; soft: [number, number, number]; softW: [number, number]; glow: [number, number, number]; wave: [number, number, number]; bloom: number };
+export type FloorLook = { light: [number, number]; tint: [number, number, number]; k: number; line: [number, number, number]; lineW: [number, number]; soft: [number, number, number]; softW: [number, number]; glow: [number, number, number]; spot: [number, number, number]; bloom: number };
 
 /**
  * Last pass. The dice are seen square-on, so a pixel is a place on the tray: contact line, soft shade and the long shadow are worked out from the outline of each die as
  * it is turned, exactly under it. They fall on stone and feathers, not on sky or lava.
  */
-export const compositeFs = (l: FloorLook) => `#version 300 es
+export const compositeFs = (l: FloorLook, theme: Theme, consts: Consts) => `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
-uniform sampler2D uPlate, uBloom; uniform vec2 uSize; uniform vec4 uDie[${MAX_DICE}], uAxA[${MAX_DICE}], uRip[4]; uniform vec2 uAxB[${MAX_DICE}]; uniform int uN; uniform float uHeat, uAff, uLift, uT;
-${decl({ L: l.light, TINT: l.tint, K: l.k, LINE: l.line, LW: l.lineW, SOFT: l.soft, SW: l.softW, GLOW: l.glow, WAVE: l.wave })}
+uniform sampler2D uPlate, uBloom; uniform vec2 uSize; uniform vec4 uDie[${MAX_DICE}], uAxA[${MAX_DICE}], uRip[${MAX_LANDINGS}]; uniform vec2 uAxB[${MAX_DICE}]; uniform int uN; uniform float uHeat, uAff, uLift, uT; uniform vec3 uBigA, uCam, uRight, uUp, uFwdV; uniform vec4 uCrop;
+${decl(consts)}
+${decl({ L: l.light, TINT: l.tint, K: l.k, LINE: l.line, LW: l.lineW, SOFT: l.soft, SW: l.softW, GLOW: l.glow, SPOT: l.spot })}
 float hash21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p){ vec2 i = floor(p), u = fract(p); u = u*u*(3.-2.*u); return mix(mix(hash21(i), hash21(i+vec2(1,0)), u.x), mix(hash21(i+vec2(0,1)), hash21(i+vec2(1,1)), u.x), u.y); }
+${momentGlsl(theme)}
 float smx(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return max(a, b) + h * h * k * .25; }
 float slab2(vec2 p, vec2 v, vec2 a, vec2 b, vec2 c){ vec2 n = vec2(-v.y, v.x) / max(length(v), 1e-4); return abs(dot(p, n)) - abs(dot(a, n)) - abs(dot(b, n)) - abs(dot(c, n)); }
 // distance (die edges) from the outline of a turned die seen from above, corners rounded; negative inside
@@ -206,11 +210,13 @@ float dieEdge(vec2 p, vec4 A, vec2 c){ vec2 a = A.xy, b = A.zw; float d = -9.;
   if (dot(a, a) > 1e-4) d = slab2(p, a, a, b, c); if (dot(b, b) > 1e-4) d = smx(d, slab2(p, b, a, b, c), .22); if (dot(c, c) > 1e-4) d = smx(d, slab2(p, c, a, b, c), .22); return d; }
 void main(){
   vec2 p = vec2(vUv.x, 1. - vUv.y) * uSize;
-  vec3 rp = vec3(0.), spark = vec3(0.);
-  for (int i = 0; i < 4; i++){ vec4 q = uRip[i]; if (q.z > 2.5) continue; vec2 v = p - q.xy; float d = length(v), x = d - q.z * 2.6, w = exp(-x * x * 30.) * q.w * exp(-q.z * 1.7); rp += vec3(v / max(d, .001) * w * sin(x * 16.), w);
+  vec3 spark = vec3(0.); float spot = 0.;
+  for (int i = 0; i < ${MAX_LANDINGS}; i++){ vec4 q = uRip[i]; if (q.z > 2.5) continue; vec2 v = p - q.xy; float d = length(v); spot += exp(-d * d * 1.1) * q.w * smoothstep(0., .06, q.z) * exp(-q.z * 2.4);   // light stays where the die came down and fades; the stone itself never moves
     if (uAff > .5 && d < 3.){ float a = atan(v.y, v.x), on = q.w * exp(-q.z * 2.2) * smoothstep(3., .5, d);   // dice of the two collections: a star of light, or a crown of flame, where they come to rest
       spark += uAff < 1.5 ? vec3(1.5, 1.05, .50) * on * (pow(.5 + .5 * cos(a * 12. + q.x), 6.) + .5 * pow(.5 + .5 * cos(a * 24. + q.y * 3.), 4.)) * exp(-d * .7) * 2.6 : vec3(2.1, .42, .05) * on * smoothstep(.30, .75, vn(vec2(a * 5.1 + 20., d * 1.6 - uT * 4.)) * .7 + vn(vec2(a * 11.5 + 60., d * 3. - uT * 7.)) * .4 - d * .10) * exp(-d * .6) * 3.2; } }
-  float ground = clamp(texture(uPlate, vUv).a, 0., 1.); vec3 c = texture(uPlate, clamp(vUv + rp.xy * .012 * ground, .001, .999)).rgb;
+  float ground = clamp(texture(uPlate, vUv).a, 0., 1.); vec3 c = texture(uPlate, vUv).rgb;
+  vec2 nd = (vUv * uCrop.xy + uCrop.zw) * 2. - 1.; vec3 ray = uFwdV + nd.x * uRight + nd.y * uUp, fire = vec3(0.), big = moment((uCam + ray * (-uCam.y / ray.y)).xz, ground, fire);
+  c += c * big + fire;
   float sh = 1.; vec3 dark = vec3(1.), warm = vec3(0.);
   for (int i = 0; i < uN; i++){ vec4 d = uDie[i]; vec2 v = p - d.xy; float q = dot(v, v); warm += GLOW * d.w / (1. + q * 3.5); if (q > 12.) continue; float up = d.z, g = dieEdge(v, uAxA[i], uAxB[i]), e = g;
     for (int j = 0; j < 4; j++) e = min(e, dieEdge(v - L * (up + float(j) * .26), uAxA[i], uAxB[i]) - .01 * float(j));
@@ -218,7 +224,7 @@ void main(){
     sh *= 1. - .62 * (1. - smoothstep(-.02, .10, g)) * max(0., 1. - up * 2.5);
     float k = ground * max(0., 1. - up / .6); dark *= mix(vec3(1.), LINE, (1. - smoothstep(LW.x, LW.y, g)) * k) * mix(vec3(1.), SOFT, (1. - smoothstep(SW.x, SW.y, g)) * k); }
   c *= mix(vec3(1.), mix(TINT, vec3(1.), sh), ground) * dark;
-  c += c * (warm * 2.2 * uHeat + (rp.z * WAVE * 1.5 + spark) * ground) + spark * .10 * ground;   // the dice's light falls on the stone and shows its grain; it is no veil over it
+  c += c * (warm * 2.2 * uHeat + (spot * SPOT + spark) * ground) + spark * .10 * ground;   // the dice's light falls on the stone and shows its grain; it is no veil over it
   c += texture(uBloom, vUv).rgb * ${f(l.bloom)} * uLift;
   vec2 v = vUv - .5; c *= 1. - dot(v, v) * .5;
   c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
