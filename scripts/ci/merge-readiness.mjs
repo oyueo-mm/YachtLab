@@ -25,6 +25,7 @@ import { TRUSTED, parseVerification, findVerification, samePrChange, changeFinge
 export { TRUSTED, parseVerification, findVerification, samePrChange, changeFingerprint, VERIFY_LINE, pickInheritable };
 import { GUARDED, RELEASE_CONTROLS, LEDGER_PATH, WRANGLER } from "./worker-release-plan.mjs";
 import { checkReleaseOrder } from "./release-order.mjs";
+import { screenOnly } from "./screen-lane.mjs";
 
 /** Merge commits only: main reuse (D-583) reads the merge commit's PR parents, so squash/rebase would defeat it. */
 export const MERGE_METHOD = "merge";
@@ -45,7 +46,7 @@ const rank = (r) => RISKS.indexOf(r);
  * @param {string|null} i.readyForReviewAt  time of the latest ready_for_review event (null = never a draft)
  * @param {{ci?: boolean}} [i.options]
  */
-export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = null, inherited = null, approvalRuns = {} }) {
+export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = null, inherited = null, approvalRuns = {}, missing = null }) {
   const blockers = [];
   const waiting = [];
   const add = (list, code, text) => list.push({ code, text });
@@ -57,6 +58,10 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
     risk.risk = "high";
     risk.reasons.push(`변경 파일 ${pr.changed_files}개 중 ${files?.length ?? 0}개만 읽음: 분류하지 못한 부분이 있어 높음으로 처리`);
   }
+  // DEVOPS-10: screen-only PRs merge on the short check (the full suite runs after the merge): no verification record and no
+  // "behind main" wait. A list that is not complete can never qualify.
+  const complete = !Number.isInteger(pr.changed_files) || pr.changed_files <= (files?.length ?? 0);
+  const screen = complete && screenOnly(files).screen;
   const labels = new Set((pr.labels ?? []).map((l) => (typeof l === "string" ? l : l.name)));
 
   if (pr.state !== "open" || pr.merged) add(blockers, "closed", "PR이 열려 있지 않음");
@@ -65,6 +70,9 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
   if (pr.mergeable_state === "dirty" || pr.mergeable === false) add(blockers, "conflict", "main과 충돌");
   else if (pr.mergeable_state === "behind") add(waiting, "behind", "main보다 뒤처짐: 브랜치 갱신 뒤 CI 재실행 필요(strict 검사)");
   else if (pr.mergeable === null || pr.mergeable_state === "unknown") add(waiting, "mergeable-unknown", "GitHub가 병합 가능 여부를 계산 중");
+  // With the ruleset's strict check off, GitHub no longer says "behind", so it is judged here (`missing` = what main has and
+  // this head lacks): a normal PR must be updated when main gained anything that is not screen-only.
+  else if (!screen && missing?.matters) add(waiting, "behind", "화면 전용이 아닌 변경이 main에 먼저 들어감: 브랜치 갱신 뒤 CI 재실행 필요");
 
   // Required check on the current head, started after the PR was last marked ready.
   const ci = (checkRuns ?? []).filter((c) => c.name === "ci-result").sort((a, b) => String(b.started_at ?? "").localeCompare(String(a.started_at ?? "")))[0];
@@ -77,8 +85,11 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
   // A record for an earlier head carries over only when the caller proved the PR's own change is unchanged (see
   // samePrChange / delivery-api.inheritedRecord): the later commits only merged main in.
   if (!v.current && inherited) { v.current = { ...inherited, inheritedFrom: inherited.sha }; v.stale = Math.max(0, v.stale - 1); }
-  let verification = { required: risk.risk !== "low", record: v.current, staleRecords: v.stale };
-  if (risk.risk !== "low") {
+  const needsRecord = !screen && risk.risk !== "low";
+  let verification = { required: needsRecord, record: v.current, staleRecords: v.stale };
+  // a record that says "fail" still stops a screen-only PR
+  if (screen && v.current && (v.current.result !== "pass" || v.current.blockers > 0)) add(blockers, "verification-failed", `독립 검증 결과: ${v.current.result}, blockers ${v.current.blockers}`);
+  if (needsRecord) {
     if (!v.current) add(waiting, v.stale ? "verification-stale" : "verification-missing", v.stale ? "독립 검증 기록이 이전 커밋 기준(새 커밋 뒤 재검증 필요)" : `독립 검증 기록 없음(위험도 ${risk.risk})`);
     else if (v.current.result !== "pass") add(blockers, "verification-failed", `독립 검증 결과: ${v.current.result}`);
     else if (v.current.blockers > 0) add(blockers, "open-blockers", `미해결 Critical·High·출시 차단 ${v.current.blockers}건`);
@@ -111,8 +122,8 @@ export function evaluate({ pr, files, checkRuns, comments, readyForReviewAt = nu
   const state = blockers.length ? "blocked" : waiting.length ? "waiting" : "ready";
   // When the PR became mergeable on its own merits: the later of the verification record and the green ci-result.
   const marks = [verification.record?.at, ci?.status === "completed" && ci.conclusion === "success" ? ci.completed_at : null].filter(Boolean);
-  const since = risk.risk === "low" ? (marks[1] ?? null) : marks.length === 2 ? marks.sort().pop() : null;
-  return { number: pr.number, head, since, state, eligible: state === "ready", risk: risk.risk, ownerGates: harness.ownerGates, ownerRequestReady, updatedAt: pr.updated_at ?? null, riskReasons: risk.reasons, blockers, waiting, verification, workerInput: risk.workerInput, manualWorkerRelease };
+  const since = !needsRecord ? (marks[1] ?? null) : marks.length === 2 ? marks.sort().pop() : null;
+  return { number: pr.number, head, since, state, eligible: state === "ready", screen, risk: risk.risk, ownerGates: harness.ownerGates, ownerRequestReady, updatedAt: pr.updated_at ?? null, riskReasons: risk.reasons, blockers, waiting, verification, workerInput: risk.workerInput, manualWorkerRelease };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -124,7 +135,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const r = evaluate(await loadPr(repo, n));
   if (args.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else {
-    console.log(`#${r.number} ${r.state} risk=${r.risk} head=${r.head?.slice(0, 7)} manual_worker_release=${r.manualWorkerRelease}`);
+    console.log(`#${r.number} ${r.state} risk=${r.risk} screen=${r.screen} head=${r.head?.slice(0, 7)} manual_worker_release=${r.manualWorkerRelease}`);
     for (const b of r.blockers) console.log(`  blocked  ${b.code}: ${b.text}`);
     for (const w of r.waiting) console.log(`  waiting  ${w.code}: ${w.text}`);
   }

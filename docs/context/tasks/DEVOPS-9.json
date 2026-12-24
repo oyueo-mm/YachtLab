@@ -4,7 +4,7 @@
   "goal": "PR 자동 시험과 main 배포 시간을 줄인다(시험·검증·시간 제한 약화 없이)",
   "cycle": "DEVOPS",
   "track": "DEVOPS-9",
-  "status": "in_progress",
+  "status": "done",
   "thread": "자동 시험과 배포 시간 줄이기",
   "branch": "claude/project-thread-hf8fc9",
   "prs": [],

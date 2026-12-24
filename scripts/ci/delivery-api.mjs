@@ -4,6 +4,7 @@
  * environments), and explicit `page=N` paging (`--paginate` can stop silently after the first page).
  * Read-only except `ghWrite`, which the callers use for the few documented writes (update-branch, auto-merge).
  */
+import { screenOnly } from "./screen-lane.mjs";
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import { pickInheritable, samePrChange } from "./verification.mjs";
@@ -91,7 +92,23 @@ export async function loadPr(repo, n) {
   ]);
   const checkRuns = checkRunsPage.check_runs ?? [];
   const ready = events.filter((e) => e.event === "ready_for_review").map((e) => e.created_at).sort().pop() ?? null;
-  return { pr, files, checkRuns, comments, readyForReviewAt: ready, inherited: await inheritedRecord(repo, pr, comments), approvalRuns: await approvalRunsFor(repo, checkRuns) };
+  return { pr, files, checkRuns, comments, readyForReviewAt: ready, inherited: await inheritedRecord(repo, pr, comments), approvalRuns: await approvalRunsFor(repo, checkRuns), missing: await missingFromHead(repo, pr) };
+}
+
+/**
+ * DEVOPS-10: what the base branch has that this head lacks, and whether it matters. It does not when all of it is screen-only
+ * (scripts/ci/screen-lane.mjs). Any error or a list too long to judge matters.
+ */
+export async function missingFromHead(repo, pr, get = ghGetAsync) {
+  if (pr.state !== "open") return { matters: false };
+  try {
+    const c = await get(`repos/${repo}/compare/${pr.head.sha}...${pr.base?.ref ?? "main"}`);
+    if (c.ahead_by === 0) return { matters: false };
+    const files = c.files ?? [];
+    return { matters: !(files.length > 0 && files.length < 300 && screenOnly(files).screen) };
+  } catch {
+    return { matters: true };
+  }
 }
 
 /**

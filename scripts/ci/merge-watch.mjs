@@ -6,7 +6,8 @@
  *                            longer than N minutes (default 30) since they became mergeable on their own merits
  *   enable <pr>              turn on GitHub auto-merge (merge commit) once the PR has no blocker and only
  *                            self-resolving waits (CI running, branch behind). Needs a current verification record
- *                            when the risk class asks for one. Nothing is merged by this script itself.
+ *                            when the risk class asks for one. DEVOPS-10: auto-merge is only armed for screen-only PRs (strict main
+ *                            is off, so GitHub would otherwise merge a PR untested with the latest main); a ready PR is merged here.
  *   update-branch <pr>       merge main into the PR branch with the caller's own identity so CI re-runs (a push made
  *                            with the Actions GITHUB_TOKEN does not start workflows, so the scheduled job never does this)
  *   guard <pr>               (used by merge-guard.yml) disable auto-merge when the PR no longer meets the rules
@@ -45,6 +46,23 @@ function enableAutoMerge(repo, n) {
     execFileSync("gh", ["api", "graphql", "-f", `query=mutation($id:ID!){enablePullRequestAutoMerge(input:{pullRequestId:$id,mergeMethod:MERGE}){clientMutationId}}`, "-f", `id=${id}`], { encoding: "utf8" });
     return "graphql";
   }
+}
+
+/**
+ * DEVOPS-10: auto-merge only for screen-only PRs. With the ruleset's strict check off, GitHub would merge an armed normal PR
+ * even after main gained a change it was not tested with, so a normal PR is merged here, for this exact head, only once ready.
+ */
+export function mergeStep(r) {
+  if (r.screen && !(r.blockers.length === 0 && r.waiting.length === 0)) return "arm";
+  return r.state === "ready" ? "merge" : "wait";
+}
+
+function mergeOrArm(repo, r) {
+  const step = mergeStep(r);
+  if (step === "arm") return `auto-merge on via ${enableAutoMerge(repo, r.number)}`;
+  if (step === "wait") return `waiting (${r.waiting.map((w) => w.code).join(",")}): merged once ready, not armed`;
+  ghWrite("PUT", `repos/${repo}/pulls/${r.number}/merge`, { sha: r.head, merge_method: MERGE_METHOD });
+  return "merged";
 }
 
 function disableAutoMerge(repo, n) {
@@ -87,7 +105,7 @@ export async function drainStep(repo, apply, opts = {}) {
   }
   if (head.action === "enable-auto-merge") {
     if (!apply) return { line: `${tag} (dry run)`, plan };
-    return { line: `${tag} via ${enableAutoMerge(repo, head.number)}`, plan };
+    return { line: `${tag}: ${mergeOrArm(repo, results.find((x) => x.number === head.number))}`, plan };
   }
   return { line: `${tag}${head.action === "manual-worker-gate" ? ": needs the merge thread's manual Worker release decision, not automated" : ""}`, plan };
 }
@@ -134,7 +152,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else if (cmd === "enable" && num) {
     const r = evaluate(await loadPr(repo, num));
     if (!canEnable(r)) { console.error(`#${num} not eligible: ${[...r.blockers, ...r.waiting].map((x) => `${x.code}(${x.text})`).join("; ")}`); process.exit(1); }
-    console.log(`#${num} auto-merge on via ${enableAutoMerge(repo, num)} (risk=${r.risk}, head=${r.head.slice(0, 7)}, waiting=${r.waiting.map((w) => w.code).join(",") || "none"})`);
+    console.log(`#${num} ${mergeOrArm(repo, r)} (risk=${r.risk}, head=${r.head.slice(0, 7)}, waiting=${r.waiting.map((w) => w.code).join(",") || "none"})`);
   } else if (cmd === "update-branch" && num) {
     const pr = ghGet(`repos/${repo}/pulls/${num}`);
     ghWrite("PUT", `repos/${repo}/pulls/${num}/update-branch`, { expected_head_sha: pr.head.sha });
