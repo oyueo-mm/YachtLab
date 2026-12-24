@@ -36,8 +36,9 @@ const ALLOW = [
   /^public\/.+\.(svg|png|webp|jpe?g|gif|woff2?|mp3|ogg|wav)$/,
   /^docs\/(context\/(tasks|decisions)|design|art|ui)\//,
   /^docs\/context\/POLICIES\.md$/, // only a decision-number reservation row, checked below
-  // screen tests only; the ones that guard money, accounts, admin or data stay on the normal path
-  /^tests\/ui\/(?![\w./-]*(econom|account|admin|login|auth|online|social|friend|chat|shop|draw|wallet|reward|quest|ads|analytic|stats|privacy|consent|legal|record|offline|pwa))[\w./-]+\.(ts|png)$/i,
+  // screen browser specs only; the ones that guard money, accounts, admin or data stay on the normal path. Unit tests stay
+  // there too: many reach game rules and server code that the screen rule cannot judge from the test file
+  /^tests\/ui\/(?![\w./-]*(econom|account|admin|gate|login|auth|online|social|friend|chat|shop|draw|wallet|reward|quest|ads|analytic|stats|privacy|consent|legal|record|offline|pwa))[\w./-]+(\.spec\.ts|\.png)$/i,
   /^(art-packs|scripts\/art3d|scripts\/crane)\//, // source art and the offline tools that make it (no build step runs them)
 ];
 const CODE = /\.(m?[jt]sx?|css|json|html)$/i;
@@ -49,10 +50,14 @@ const SERVICE_IMPORT = new RegExp(`(?:\\bfrom|\\bimport)\\s*\\(?\\s*["']\\.{1,2}
 /** A wording line: a quoted string, or a list of them, under a key. Nothing that runs. */
 const STR = `(?:"(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*')`;
 const WORDING = new RegExp(`^\\s*(?:${STR}|[\\w$]+)\\s*:\\s*(?:${STR}|\\[\\s*${STR}(?:\\s*,\\s*${STR})*\\s*,?\\s*\\])\\s*,?\\s*$`);
+const TEST_IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*["'](?:\.\.\/)+(worker|server|helpers|scripts\/(?!art3d|crane)|harness)/;
+/** Ways to stop a test, or its checks, from running or counting. */
+const TEST_OFF = /\.(skip|only|fixme|todo|skipIf|runIf|fails?)\b|\[\s*["'`](skip|only|fixme|todo|skipIf|runIf|fails?)["'`]|\bx(it|test|describe)\s*\(|\breturn\s*(;|$)|\/\*/;
+const RESERVATION = /^[+-]\| \| \| D-\d/;
 const SVG_ACTIVE = /<script|<foreignObject|\son\w+\s*=|javascript:|href\s*=\s*["']\s*https?:/i;
 
 /** Whole text of the new version is needed to judge these (imports, scripts inside an image). */
-export const needsSource = (f) => f.status !== "removed" && (/^src\/.+\.[tj]sx?$/.test(f.filename) || /^public\/.+\.svg$/.test(f.filename));
+export const needsSource = (f) => f.status !== "removed" && (/^(src|tests)\/.+\.[tj]sx?$/.test(f.filename) || /^public\/.+\.svg$/.test(f.filename));
 export const pathAllowed = (p) => !DENY.some((re) => re.test(p)) && ALLOW.some((re) => re.test(p));
 
 /** @param {{filename: string, previous_filename?: string, patch?: string, status?: string, source?: string}[]} files */
@@ -70,13 +75,20 @@ export function screenOnly(files) {
     else {
       if (/^(src|public)\//.test(p)) shown = true;
       if (p === "docs/context/POLICIES.md") {
-        if (typeof f.patch !== "string" || f.patch.split("\n").some((l) => /^[+-](?![+-]{2} )/.test(l) && !/^\+\| \| \| D-\d/.test(l))) reasons.push(`a policy changes: ${p}`);
+        // decision-number reservation rows may be added or updated, never just dropped; nothing else in the file may change
+        const changed = (f.patch ?? "").split("\n").filter((l) => /^[+-](?![+-]{2} )/.test(l));
+        const count = (sign) => changed.filter((l) => l.startsWith(sign)).length;
+        if (typeof f.patch !== "string" || changed.some((l) => !RESERVATION.test(l)) || count("-") > count("+")) reasons.push(`a policy changes: ${p}`);
         continue;
       }
       if (/^tests\//.test(p)) {
-        const checks = (sign) => (f.patch ?? "").split("\n").filter((l) => l.startsWith(sign) && /\bexpect\b/.test(l)).length;
-        if (f.status === "removed") reasons.push(`a test is removed: ${p}`);
-        else if (/\.ts$/.test(p) && (typeof f.patch !== "string" || checks("-") > checks("+"))) reasons.push(`a test loses checks or cannot be read: ${p}`);
+        if (f.status === "removed") { reasons.push(`a test is removed: ${p}`); continue; }
+        if (!/\.ts$/.test(p)) continue;
+        const lines = (sign) => (f.patch ?? "").split("\n").filter((l) => l.startsWith(sign) && !/^[+-]{3} /.test(l)).map((l) => l.slice(1));
+        const checks = (sign) => lines(sign).filter((l) => !COMMENT.test(l) && /\bexpect\b/.test(l.replace(/\/\/.*$/, ""))).length;
+        if (typeof f.patch !== "string" || typeof f.source !== "string") reasons.push(`a test cannot be read: ${p}`);
+        else if (SERVICE_IMPORT.test(f.source) || TEST_IMPORT.test(f.source)) reasons.push(`a test of account, money, server or pipeline code: ${p}`);
+        else if (checks("-") > checks("+") || lines("+").some((l) => TEST_OFF.test(l))) reasons.push(`a test loses checks or is switched off: ${p}`);
         continue;
       }
       if (needsSource(f) && typeof f.source !== "string") { reasons.push(`file not readable: ${p}`); continue; }
