@@ -461,6 +461,17 @@
         "privacy",
         "permission",
         "secret",
+        "login",
+        "server",
+        "wallet",
+        "session",
+        "token",
+        "coin",
+        "account",
+        "credential",
+        "password",
+        "oauth",
+        "refund",
         "보안",
         "인증",
         "로그인",
@@ -511,30 +522,23 @@
         "rank": 1,
         "fallback": null,
         "since": "2026-12-12",
-        "note": "deep 등급 기준선. 이 체크아웃의 작업 기록에는 이 모델로 확인된(confirmed) 사례가 아직 없어, 5.6과의 비교는 outcome 기록이 쌓인 뒤에 가능하다"
+        "note": "OWNER 12-23: 5.6이 기본이 되어 이 항목은 복귀용(fallback)이다. 이 체크아웃의 작업 기록에는 이 모델로 확인된(confirmed) 사례가 아직 없다"
       },
       "claude-opus-5-6": {
         "family": "opus",
         "classes": [
           "deep"
         ],
-        "status": "trial",
-        "rank": 2,
+        "status": "default",
+        "rank": 1,
         "fallback": "claude-opus-5-5",
-        "since": "2026-12-21",
+        "since": "2026-12-23",
         "sources": [
           "https://platform.claude.com/docs/en/models/overview",
-          "https://platform.claude.com/docs/en/release-notes/overview"
+          "https://platform.claude.com/docs/en/release-notes/overview",
+          "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6"
         ],
-        "trial": {
-          "classes": [
-            "deep"
-          ],
-          "maxRisk": "medium",
-          "sharePct": 50,
-          "minTasks": 8,
-          "note": "보안·인증·재화·온라인 서버 검증은 승격 전에 대체하지 않고 5.5 결과의 2차 검토로만 쓴다"
-        }
+        "note": "OWNER 12-23 결정(cmsg_012b5mPN1bhJJ1JNbsYDmRxeTKqieNVr6K8y6KwV2qo8qz): 앞으로 Opus 5.5 대신 이 모델을 쓴다. 고위험 작업(보안·인증·재화·온라인 서버)에도 적용된다. 근거는 측정 결과가 아니라 OWNER의 결정이며 우리 작업 기록의 비교(models compare)는 아직 없다. 나빠지면 fallback(5.5)으로 복귀한다"
       },
       "claude-sonnet-5-5": {
         "family": "sonnet",
@@ -546,7 +550,7 @@
         "rank": 1,
         "fallback": null,
         "since": "2026-11-30",
-        "note": "현 기준선"
+        "note": "OWNER 12-23: 5.6이 기본이 되어 이 항목은 복귀용(fallback)이다. 비교 기준선"
       },
       "claude-sonnet-5-6": {
         "family": "sonnet",
@@ -554,23 +558,16 @@
           "standard",
           "efficient"
         ],
-        "status": "trial",
-        "rank": 2,
+        "status": "default",
+        "rank": 1,
         "fallback": "claude-sonnet-5-5",
-        "since": "2026-12-21",
+        "since": "2026-12-23",
         "sources": [
           "https://platform.claude.com/docs/en/models/overview",
-          "https://platform.claude.com/docs/en/release-notes/overview"
+          "https://platform.claude.com/docs/en/release-notes/overview",
+          "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6"
         ],
-        "trial": {
-          "classes": [
-            "efficient"
-          ],
-          "maxRisk": "low",
-          "sharePct": 50,
-          "minTasks": 8,
-          "note": "번역·마케팅·데이터 분석·반복 작업부터. 사고 항상 켜짐·기본 effort medium이라 effort를 명시한다"
-        }
+        "note": "OWNER 12-23 결정(cmsg_012b5mPN1bhJJ1JNbsYDmRxeTKqieNVr6K8y6KwV2qo8qz): 앞으로 Sonnet 5.5 대신 이 모델을 쓴다. 근거는 측정 결과가 아니라 OWNER의 결정이다. 사고 항상 켜짐·기본 effort medium이라 effort를 명시한다(효율 등급은 낮은 강도). 나빠지면 fallback(5.5)으로 복귀한다"
       },
       "claude-haiku-5-5": {
         "family": "haiku",
