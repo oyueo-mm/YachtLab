@@ -181,6 +181,7 @@
 - 자연 보드 실시간 3D 배경(NATURE-WORLD-1): [NATURE-WORLD-1](../design/NATURE-WORLD-1.md)
 - 전 화면 디자인 점검·연구실 비교 후보(DESIGN-REVIEW-1): [DESIGN-REVIEW-1](../design/DESIGN-REVIEW-1.md)
 - UI 품질 영구 정책·레이아웃 자동 검증(VISUAL-QA-1): [UI-QUALITY-POLICY](../operations/UI-QUALITY-POLICY.md)
+- 뽑기 기계 소리(CC0 녹음, 출처·조건·재현·측정, DRAW-SOUND-1): [DRAW-SOUND-1](../operations/DRAW-SOUND-1.md)
 
 ## 문서 정확성 규칙
 

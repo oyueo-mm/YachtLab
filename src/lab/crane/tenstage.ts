@@ -61,6 +61,8 @@ export class TenStage {
     o.canvas.addEventListener("pointerdown", this.onDown); o.canvas.addEventListener("pointerup", this.onUp); o.canvas.addEventListener("pointercancel", this.onCancel);
     if (o.variant === "C") this.settle(); else if (o.variant === "A") this.setPhase("ready"); else this.setPhase("wait");
   }
+  /** Best rank opened by the running cascade (-1: none waiting for its music). */
+  private batchBest = -1;
   private setPhase(p: TenStage["phase"]) { this.phase = p; this.o.onPhase?.(p); }
 
   private buildTray() {
@@ -120,13 +122,15 @@ export class TenStage {
     if (this.o.variant === "A") { this.open(0); return; }
     let k = 0; for (const c of this.caps) if (c.state === "rest") this.cascade.push({ at: this.t + 0.01 + (k++) * (this.o.reduced ? 0.01 : 0.13), i: c.i });
   }
-  private pop(c: Cap, i: number) {
+  /** `lone`: this capsule was opened by itself. In a cascade ten arrivals would pile into noise, so only the best item of the batch gets its music, on the last capsule. */
+  private pop(c: Cap, i: number, lone = true) {
     c.state = "popping"; c.t = 0; const r = this.o.results[i]; const A = this.o.audio;
     const dir = c.slot.x >= 0 ? 1 : -1; const sc = c.scale;
     c.pv.p.set(0, 0, 0); c.pv.v.set(dir * 1.1, 5.6 * Math.sqrt(sc), 0.8); c.pv.w.set(2.4, 1.2, -3.4); c.pv.r.set(0, 0, 0);
     c.bv.p.set(0, 0, 0); c.bv.v.set(-dir * 0.7, 1.4, 0.6); c.bv.w.set(-1.4, 0.5, 2.0); c.bv.r.set(0, 0, 0);
-    c.flash.visible = true; c.flash.position.copy(c.g.position); A?.capsuleOpen(); if (this.o.variant === "A") A?.appear(Math.max(...this.o.results.map((x) => x.rank)));
-    else A?.appear(r.rank);
+    c.flash.visible = true; c.flash.position.copy(c.g.position); A?.capsuleOpen(lone ? 1 : 0.6); if (this.o.variant === "A") A?.appear(Math.max(...this.o.results.map((x) => x.rank)));
+    else if (lone) A?.appear(r.rank, 0.25);
+    else this.batchBest = Math.max(this.batchBest, r.rank);
     this.opened.add(i); this.o.onOpened?.(this.o.variant === "A" ? -1 : i);
     if (!this.caps.some((x) => x.state === "rest" || x.state === "hidden") && this.o.variant !== "A") this.setPhase("done");
     if (this.o.variant === "A") this.setPhase("done");
@@ -160,7 +164,8 @@ export class TenStage {
       this.dispenseT += dt; const k = Math.floor(this.dispenseT / (this.o.reduced ? 0.08 : 0.42));
       for (const c of this.caps) if (c.state === "hidden" && c.i <= k) this.launch(c);
     }
-    for (let q = this.cascade.length - 1; q >= 0; q--) if (this.t >= this.cascade[q].at) { const c = this.caps[this.cascade[q].i]; if (c.state === "rest") this.pop(c, c.i); this.cascade.splice(q, 1); }
+    for (let q = this.cascade.length - 1; q >= 0; q--) if (this.t >= this.cascade[q].at) { const c = this.caps[this.cascade[q].i]; if (c.state === "rest") this.pop(c, c.i, false); this.cascade.splice(q, 1); }
+    if (this.batchBest >= 0 && !this.cascade.length) { this.o.audio?.appear(this.batchBest, 0.25); this.batchBest = -1; }
     let flying = 0;
     for (const c of this.caps) {
       if (c.state === "flying") {
