@@ -7619,15 +7619,16 @@
    "thread": "새 그래픽 점검하고 버그 고치기",
    "branch": "claude/project-thread-4ao00w",
    "prs": [
-    897
+    897,
+    901
    ],
    "head": null,
-   "updatedAt": "2026-12-25T02:32:32Z",
-   "lastStep": "#897 병합. 성능 측정 뒤 무거운 보드 3종의 대기 프레임 조절 구현",
-   "nextStep": "PR CI·검증·병합",
+   "updatedAt": "2026-12-25T05:33:53Z",
+   "lastStep": "#897·#901 병합. 다른 언어 8개 휴대전화 폭(360·320) 글자 잘림·번역 빠짐 수정",
+   "nextStep": "PR 검증·병합",
    "remaining": 1,
    "remainingFirst": [
-    "대기 프레임 PR 병합"
+    "다른 언어 화면 PR 검증·병합"
    ],
    "dependsOn": [],
    "wait": null,
@@ -7637,9 +7638,9 @@
    "deploy": null,
    "approvals": [],
    "tests": {
-    "pass": 3,
+    "pass": 5,
     "fail": 1,
-    "total": 4
+    "total": 6
    },
    "agent": {
     "tier": "standard",
