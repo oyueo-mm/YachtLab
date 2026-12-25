@@ -4,11 +4,11 @@
   "goal": "새 그래픽 홍보 영상 초안 5편(첫 문장만 다른 4편 + 두 사람 화면 1편)",
   "cycle": "GROWTH",
   "track": "MARKETING",
-  "status": "in_progress",
+  "status": "done",
   "thread": "새 그래픽으로 홍보 영상 초안 만들기",
   "branch": "claude/project-thread-g9mo0n",
   "prs": [],
-  "last_success_step": "OWNER가 고른 1·3·5번을 서로 다른 꾸미기로 완성, 업로드를 홍보 스레드에 전달",
+  "last_success_step": "1·3·5번 공식 유튜브 공개 게시(anaJxOdBfRU, WS8YDZXXFiQ, qNwz7x88Ttg)",
   "tests": [
     {
       "name": "scripts/promo/qc.py 5편",
@@ -16,9 +16,7 @@
     }
   ],
   "depends_on": [],
-  "remaining": [
-    "공식 유튜브 게시 확인"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "친구 문장은 두 사람 화면을 따로 찍은 5번으로",
@@ -40,11 +38,9 @@
     "verified": "confirmed",
     "rationale": "OWNER 12-23: 디자인·그래픽 계열은 Opus 5.6"
   },
-  "updated_at": "2026-12-25T06:00:28Z",
+  "updated_at": "2026-12-25T06:02:26Z",
   "head": null,
-  "next_steps": [
-    "게시 주소 확인"
-  ],
+  "next_steps": [],
   "metrics": {
     "owner_questions": 0,
     "manual_interventions": 0

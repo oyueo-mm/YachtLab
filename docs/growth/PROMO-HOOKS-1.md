@@ -22,9 +22,9 @@ OWNER가 1·3·5번을 골랐고 보드판과 주사위를 서로 다르게 하�
 
 | 번호 | 보드판·주사위 | 촬영 `--look` |
 |---|---|---|
-| 1 | 천국 · 은하 | `heaven+galaxy` |
-| 3 | 지옥 · 불씨 | `hell+hell_ember` |
-| 5 | 심해·천사, 벚꽃·루비 | 초안과 같은 파일 |
+| [1](https://www.youtube.com/shorts/anaJxOdBfRU) | 천국 · 은하 | `heaven+galaxy` |
+| [3](https://www.youtube.com/shorts/WS8YDZXXFiQ) | 지옥 · 불씨 | `hell+hell_ember` |
+| [5](https://www.youtube.com/shorts/qNwz7x88Ttg) | 심해·천사, 벚꽃·루비 | 초안과 같은 파일 |
 
 조합은 `scenarios.mjs look-still --look 보드+주사위 --dsf 1`로 한 장씩 찍어 골랐다. 촬영은 모두 로컬 빌드에서 했다.
 
