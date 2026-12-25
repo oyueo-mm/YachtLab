@@ -1,0 +1,28 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "FIRST-LOAD-2",
+  "goal": "새 그래픽 반영 뒤 첫 접속·첫 경기 로딩을 재고 측정으로 확인된 병목만 고친다",
+  "cycle": "MASTER-ROADMAP",
+  "track": "FIRST-LOAD",
+  "status": "review",
+  "thread": "첫 접속과 첫 경기 로딩 줄이기",
+  "branch": "claude/project-thread-vezthx",
+  "prs": [898],
+  "head": null,
+  "last_success_step": "전후 측정(에뮬레이션), npm test 3467 통과, pwa.spec 22 통과",
+  "tests": [
+    { "name": "npm test", "result": "pass" },
+    { "name": "tests/ui/pwa.spec.ts", "result": "pass" },
+    { "name": "실기기 측정", "result": "not_run" }
+  ],
+  "depends_on": [],
+  "remaining": ["독립 검증과 병합", "병합 뒤 운영 전송량 확인"],
+  "decisions": [
+    { "what": "새 그래픽으로 인한 로딩 지연은 고치지 않는다", "why": "홈·첫 경기 시간이 이전 커밋과 측정 흔들림 안에서 같고 전송 증가는 약 0.1 MB", "ref": "docs/operations/MOBILE-PERF-1.md" },
+    { "what": "서비스 워커 설치에서 assets/·ai/만 기본 캐시 방식", "why": "내용 해시 이름이라 다시 받을 필요가 없고 첫 방문 약 0.9 MB가 중복이었다", "ref": "docs/operations/MOBILE-PERF-1.md" }
+  ],
+  "approvals": [],
+  "next_steps": ["검증 담당 판정 뒤 병합 담당에게 인계"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-24T23:51:38Z"
+}

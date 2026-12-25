@@ -116,6 +116,7 @@ async function seat(browser: Browser, code: string) {
   const page = await ctx.newPage();
   await emulateBackgroundTabs(page);
   await page.goto(`?online-server=${encodeURIComponent(server.url)}&room=${code}#online`);
+  await expect(page.getByText("상대 님의 방에 초대받았어요")).toBeVisible({ timeout: 30_000 }); // a click before the invite screen is up lands on the room form
   await nick(page, "손님");
   await page.getByRole("button", { name: "입장하기" }).click();
   return page;
@@ -166,6 +167,29 @@ for (const variant of ["hold-reroll", "show-mid-turn"] as const)
     for (const d of dice) expect(d.top, JSON.stringify(dice)).toBe(d.value);
     for (const d of dice) expect(d.zone, JSON.stringify(dice)).toBe(d.held ? "hold" : "tray");
   });
+
+test("온라인: 차례 중에 새로고침해도 3D 주사위 판이 그대로 열린다", async ({ browser }, info) => {
+  test.skip(info.project.name === "mobile", "소켓 상대 + PC 3D 화면 한 개");
+  test.setTimeout(120_000);
+  const created = await api(server.url, "/api/rooms", { name: "상대" });
+  const code = created.body.code as string;
+  const host = new Client(server.url, code);
+  await host.hello(created.body.token);
+  const page = await seat(browser, code);
+  await expect(page.getByRole("list", { name: "참가자" })).toContainText("손님");
+  expect((await host.cmd({ type: "start" })).ok).toBe(true);
+  await expect.poll(() => host.view?.turn?.playerId ?? "", { timeout: 15_000 }).not.toBe("");
+  if (host.view!.turn!.playerId === host.view!.you!.playerId) expect((await host.cmd({ type: "roll", keep: [] })).ok).toBe(true);
+  else {
+    const roll = page.locator(".roll-button");
+    await expect(roll).toBeEnabled({ timeout: 15_000 });
+    await roll.click();
+  }
+  await page.waitForTimeout(2500);
+  await page.reload();
+  await expect(page.locator(".dice-table-stage canvas").first()).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => (await drawn(page)).filter((d) => !d.hidden).length, { timeout: 15_000 }).toBe(5);
+});
 
 /** Share of bright (die-face) pixels in a screenshot of the 3D table (decoded in the page). */
 async function brightShare(page: Page) {
