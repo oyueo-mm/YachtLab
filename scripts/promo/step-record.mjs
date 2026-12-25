@@ -35,7 +35,8 @@ const SYNC_ANIMATIONS = () => {
  * @param {(rig:Rig)=>Promise<void>} script  rig: { page, shoot, skip, mark, press, click, settle }
  */
 export async function stepFilm(o, script) {
-  const { name, outDir, fmt = PORTRAIT, dsf = 3, look, seed, settings, hash = "#solo", fps = 30, quality = 90, clip, ready = ".roll-button", prepare, warmMs = 2500, asGpu = false } = o; // asGpu: GPU 기기와 같은 그림으로 찍기(가상 시계를 접속 전에 멈춰 느린 렌더가 품질을 낮추지 않게 한다) // ready: 준비 완료를 알리는 선택자, prepare(page): 접속 전 준비(서버 모의 등), warmMs: 첫 렌더를 기다리는 실시간(ms) // clip: 화면 일부만 찍을 때 CSS px 사각형 {x,y,width,height}
+  const { name, outDir, fmt = PORTRAIT, dsf = 3, look, seed, settings, hash = "#solo", fps = 30, quality = 90, clip, ready = ".roll-button", prepare, warmMs = 2500, asGpu = false, onlyMarks } = o; // onlyMarks: 이 표시가 붙은 구간만 그림으로 남긴다(나머지는 시간만 흐르고 프레임 번호는 그대로)
+  // asGpu: GPU 기기와 같은 그림으로 찍기(가상 시계를 접속 전에 멈춰 느린 렌더가 품질을 낮추지 않게 한다) // ready: 준비 완료를 알리는 선택자, prepare(page): 접속 전 준비(서버 모의 등), warmMs: 첫 렌더를 기다리는 실시간(ms) // clip: 화면 일부만 찍을 때 CSS px 사각형 {x,y,width,height}
   const dir = `${outDir}/${name}`;
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -69,6 +70,7 @@ export async function stepFilm(o, script) {
   const stepMs = 1000 / fps;
   const frames = []; // 프레임 i = 출력 i/fps초. v = 촬영 시작 기준 가상 시각(ms)
   const marks = {};
+  let section = null;
   let v0 = await page.evaluate(() => performance.now());
   let vNow = v0;
   let vRef = v0;
@@ -92,11 +94,11 @@ export async function stepFilm(o, script) {
         await advance(stepMs * sp);
         const idx = frames.length;
         const file = `f${String(idx).padStart(5, "0")}.jpg`;
-        await page.screenshot({ path: `${dir}/${file}`, type: "jpeg", quality, ...(clip ? { clip } : {}) });
+        if (!onlyMarks || onlyMarks.includes(section)) await page.screenshot({ path: `${dir}/${file}`, type: "jpeg", quality, ...(clip ? { clip } : {}) });
         frames.push({ f: file, v: +(vNow - v0).toFixed(2) });
       }
     },
-    mark(label) { marks[label] = frames.length / fps; },
+    mark(label) { marks[label] = frames.length / fps; section = label; },
     async press(key) { await page.keyboard.press(key); await rig.settle(); },
     /** 마지막으로 착지한 주사위 id의 화면 좌표를 눌러 고정(마우스라서 단축키 번호 표시가 뜨지 않는다). */
     async clickDie(id) {

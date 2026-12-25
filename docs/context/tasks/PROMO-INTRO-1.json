@@ -1,0 +1,54 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PROMO-INTRO-1",
+  "goal": "\"온라인 요트다이스 만들었어요\" 홍보 영상 초안 1편",
+  "cycle": "GROWTH",
+  "track": "MARKETING",
+  "status": "in_progress",
+  "thread": "\"요트다이스 만들었어요\" 홍보 영상 만들기",
+  "branch": "claude/project-thread-3xjk1w",
+  "prs": [],
+  "last_success_step": "초안 완성, OWNER 확인 대기 (/mnt/project-files/promo-6/)",
+  "tests": [
+    {
+      "name": "scripts/promo/qc.py",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [
+    "PROMO-HOOKS-1"
+  ],
+  "remaining": [
+    "OWNER 확인 뒤 게시"
+  ],
+  "decisions": [
+    {
+      "what": "배경음악은 Kevin MacLeod Happy Alley(CC BY 4.0)",
+      "why": "OWNER가 외부 음원 허용, 무료이고 출처 표시로 유튜브 사용 가능",
+      "ref": "docs/growth/PROMO-INTRO-1.md"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "영상 게시",
+      "state": "pending",
+      "ref": null
+    }
+  ],
+  "model_assignment": {
+    "tier": "opus-medium",
+    "effort": "medium",
+    "model": "claude-opus-5-6",
+    "verified": "confirmed",
+    "rationale": "OWNER 12-23: 디자인·그래픽 계열은 Opus 5.6"
+  },
+  "updated_at": "2026-12-25T16:20:00Z",
+  "head": null,
+  "next_steps": [
+    "승인되면 성장 스레드가 upload-list.json대로 게시"
+  ],
+  "metrics": {
+    "owner_questions": 1,
+    "manual_interventions": 1
+  }
+}

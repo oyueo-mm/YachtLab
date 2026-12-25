@@ -214,7 +214,24 @@ async function lookStill(rig) {
   await rig.skip(2400); await rig.settle(500); await rig.shoot(34);
 }
 
+/** 첫 화면에서 1인 플레이를 누르기까지. 친구 대전·빠른 대전 단추가 보이려면 로컬 Worker가 필요하다(--server). */
+const HOME = { vw: 400, vh: 780, w: 1080, h: 1920, mobile: true };
+const LOCAL = opt("server", "http://127.0.0.1:8799");
+const useLocal = async (page) => { await page.unroute(/workers\.dev|api\.yachtdicelab|\/api\//); await page.route(/workers\.dev|api\.yachtdicelab/, (r) => r.abort()); };
+async function homeTap(rig) {
+  const { page } = rig;
+  const no = page.getByRole("button", { name: "동의 안 함" });
+  if (await no.isVisible()) { await no.click(); await rig.skip(600); }
+  rig.mark("home");
+  await rig.shoot(1500);
+  const b = await page.locator("button:visible", { hasText: "1인 플레이" }).first().boundingBox();
+  console.log("tap", JSON.stringify(b));
+  rig.mark("tap");
+  await rig.shoot(500);
+}
+
 const scenarios = {
+  "home-tap": { seed: 4688, run: homeTap, fmt: HOME, clip: { x: 0, y: 56, width: 400, height: 582 }, hash: `?online-server=${encodeURIComponent(LOCAL)}#`, ready: "button:visible:has-text('친구 대전')", prepare: useLocal, asGpu: true, fx: "high", noLook: true },
   "look-still": { seed: 4688, run: lookStill, fmt: PANEL, clip: PANEL_CLIP, asGpu: true, fx: "high" },
   "fullhouse-yacht": { seed: 4688, run: fullHouseYacht, fmt: PANEL, clip: PANEL_CLIP, asGpu: true, fx: "high" },
   "ai-challenge-tall": { seed: 1864, run: aiChallenge, fmt: TALL, clip: TALL_CLIP, hash: "#", ready: "button:visible:has-text('AI 대전')" },
@@ -232,6 +249,6 @@ for (const name of which.length ? which : Object.keys(scenarios)) {
   if (!sc) { console.error("unknown scenario", name); process.exitCode = 1; continue; }
   const t0 = Date.now();
   const lookName = sc.look ?? opt("look", "heaven");
-  const tl = await stepFilm({ name: `${name}-${lookName}`, outDir: OUT, look: sc.look ? LOOKS[sc.look] : look, seed: sc.seed ?? SEED.yacht, dsf: DSF, fmt: sc.fmt, clip: sc.clip, hash: sc.hash, ready: sc.ready, asGpu: sc.asGpu, settings: { ...(sc.fx ? { fxQuality: sc.fx } : {}), aiSpeed: "fast", shortcuts: false } }, sc.run);
+  const tl = await stepFilm({ name: `${name}-${lookName}`, outDir: OUT, look: sc.noLook ? undefined : sc.look ? LOOKS[sc.look] : look, prepare: sc.prepare, seed: sc.seed ?? SEED.yacht, dsf: DSF, fmt: sc.fmt, clip: sc.clip, hash: sc.hash, ready: sc.ready, asGpu: sc.asGpu, onlyMarks: opt("marks")?.split(","), settings: { ...(sc.fx ? { fxQuality: sc.fx } : {}), aiSpeed: "fast", shortcuts: false } }, sc.run);
   console.log(`${name}: ${tl.frames.length} frames (${(tl.frames.length / tl.fps).toFixed(1)}s) · fx ${tl.fx.length} · ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 }

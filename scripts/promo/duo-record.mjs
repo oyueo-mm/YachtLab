@@ -7,7 +7,7 @@ import { session, launch, opt, BASE } from "./lib.mjs";
 
 const OUT = `${opt("out", "/tmp/promo-raw")}/duo`, SERVER = opt("server", "http://127.0.0.1:8799"), DSF = Number(opt("dsf", 2.45)), FPS = 30, PROBE = process.argv.includes("--probe");
 const FMT = { vw: 400, vh: Number(opt("vh", 880)), w: 0, h: 0, mobile: true }, CLIP_H = 310;
-const LOOKS = [{ board: "board.deep_sea", boardLv: 3, dice: "dice.heaven_wing", diceLv: 3 }, { board: opt("board2", "board.sakura"), boardLv: 3, dice: opt("dice2", "dice.ruby"), diceLv: 3 }];
+const LOOKS = [{ board: opt("board1", "board.deep_sea"), boardLv: 3, dice: opt("dice1", "dice.heaven_wing"), diceLv: 3 }, { board: opt("board2", "board.sakura"), boardLv: 3, dice: opt("dice2", "dice.ruby"), diceLv: 3 }];
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 
 const browser = await launch();
@@ -90,6 +90,7 @@ for (let k = 0; k < 2; k++) clip[k] = await pages[k].evaluate(() => Math.round(d
 if (PROBE) for (const [k, p] of pages.entries()) await p.screenshot({ path: `${OUT}/full${k}.jpg`, type: "jpeg" });
 mark("game"); await shoot(400 * L);
 for (const [k, p] of pages.entries()) {
+  if (k >= Number(opt("turns", 2))) break; // --turns 1: 첫 차례만
   const roll = p.locator(".roll-button");
   for (let i = 0; i < 80 && !(await roll.isEnabled()); i++) { await step(33); await real(60); }
   mark(`turn${k}`);
@@ -100,7 +101,7 @@ for (const [k, p] of pages.entries()) {
     mark("score"); await p.locator(".score-option").nth(i).click(); await p.mouse.move(2, 2); await real(400); await shoot(1100 * L);
   }
 }
-mark("end"); await shoot(2600 * L);
+mark("end"); await shoot(opt("turns", "2") === "1" ? 100 : 2600 * L);
 const fx = await Promise.all(pages.map((p) => p.evaluate(() => window.__fxlog)));
 const events = fx.map((l, k) => l.map((e) => { const i = frames.findIndex((f) => f[k] >= e.at); return { type: e.type, id: e.id ?? 0, strength: e.strength ?? null, x: e.x ?? null, o: i < 0 ? null : i / FPS }; }));
 fs.writeFileSync(`${OUT}/timeline.json`, JSON.stringify({ fps: FPS, n: frames.length, marks, taps, fx: events, dsf: DSF, clipH: CLIP_H }));
