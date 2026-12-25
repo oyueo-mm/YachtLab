@@ -43,6 +43,8 @@ import { leaveNote, leaveTicket, noTicketOutcome, offlineRewardsOn, outcomeText,
 import { useTicketLifecycle } from "../offline/use-ticket";
 import { BoardSplitter } from "../ui/BoardSplitter";
 import { tr } from "../i18n/tm";
+import { useResume } from "../local-records/use-resume";
+import { restoreSolo, soloSave, type SoloSave } from "../local-records/resume-games";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 function subscribeRecords(fn: () => void) {
@@ -71,19 +73,21 @@ export const useSoloRecords = () => useSyncExternalStore(subscribeRecords, readR
 const SOLO_STATS = { mode: "solo" as const, players: 1 };
 
 export default function SoloGame({ name, server, onLeave, onProgress, onRecords }: { name: string; server: string | null; onLeave: () => void; onProgress?: (inProgress: boolean) => void; onRecords?: () => void }) {
+  // RESUME-1: an unfinished game goes on where it stopped (same seed, same ticket).
+  const resume = useResume<SoloSave, NonNullable<ReturnType<typeof restoreSolo>>>("solo", restoreSolo);
   // OFFLINE-I: a server ticket seeds the game when one is at hand (verified and paid after the game, never before)
   const ticket = useRef<HeldTicket | null>(null);
   const [offline, setOffline] = useState<OfflineOutcome | null>(null);
-  const [state, setState] = useState<MultiGame>(() => { ticket.current = peekTicket(server); return createSoloGame(ticket.current?.seed ?? newSeed()); });
+  const [state, setState] = useState<MultiGame>(() => { if (resume.game) { ticket.current = resume.ticket(); return resume.game.replay.finalState; } ticket.current = peekTicket(server); return createSoloGame(ticket.current?.seed ?? newSeed()); });
   const [error, setError] = useState("");
   const [viewReplay, setViewReplay] = useState<MultiReplay | null>(null);
   const [mobileScoreOpen, setMobileScoreOpen] = useState(false);
   const [rollEvent, setRollEvent] = useState(0);
   const [pending, setPending] = useState<PendingAction>(null);
   const [result, setResult] = useState<{ record: SoloRecord; before: number | null } | null>(null);
-  const record = useRef<MultiReplay | null>(null);
+  const record = useRef<MultiReplay | null>(resume.game?.replay ?? null);
   if (!record.current) record.current = newMultiReplay(state, [{ type: "human", name }], tr("1인 플레이"));
-  const startedAt = useRef(Date.now());
+  const startedAt = useRef(resume.game?.data.startedAt ?? Date.now());
   const rolling = useDiceBusy();
   const records = useSoloRecords();
   const stats = useMemo(() => soloStats(records), [records]);
@@ -98,7 +102,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
   const inProgress = state.actions > 0 && !state.done;
   useEffect(() => onProgress?.(inProgress), [inProgress]);
   useEffect(() => () => onProgress?.(false), []);
-  usePlayStats(SOLO_STATS, inProgress, state.done);
+  usePlayStats(SOLO_STATS, inProgress, state.done, { resumed: !!resume.game, kept: resume.kept });
   useEffect(() => void syncSoloRecords(server), [server]);
 
   const finish = (replay: MultiReplay) => {
@@ -123,7 +127,11 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
   const act = (action: Action) => {
     if (!active) return;
     try {
+      resume.check(record.current!.metadata.id);
       const next = appendMultiAction(record.current!, action);
+      // RESUME-1: kept (or closed) before anything is shown or recorded, so a reload can neither rewind nor repeat it.
+      if (next.finalState.done) resume.end(next.metadata.id);
+      else resume.save(next.metadata.id, ticket.current, soloSave(next, startedAt.current));
       if (action.type === "score") {
         announceScore(state.dice, action.category, { event: `${record.current!.metadata.id}:${record.current!.actions.length}`, owner: "0", points: next.finalState.cards[0][action.category] });
       }
@@ -141,6 +149,8 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
   /** 즉시 재도전: a new seed, a new replay, the same screen. */
   const restart = () => {
     clearScoreFx();
+    resume.end(record.current!.metadata.id);
+    resume.renew();
     leaveTicket(ticket.current); // BUG-SEED: a game left unfinished never lends its seed to the next one
     ticket.current = takeTicket(server);
     setOffline(null);

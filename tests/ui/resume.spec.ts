@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * RESUME-1: an AI game and a one-device game (12 and 13 boxes) go on after a reload or a later visit, with the same
+ * RESUME-1: an AI game, a one-device game (12 and 13 boxes) and a solo game go on after a reload or a later visit, with the same
  * dice (a reload never re-rolls), and a finished or replaced game cannot be continued.
  */
 const roll = (page: Page) => page.locator(".roll-button");
 const dice = (page: Page) => page.locator(".die-button").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? "").sort());
-const saved = (page: Page, slot: "ai" | "pvp") => page.evaluate((s) => JSON.parse(localStorage.getItem("yachtlab.resume.v1." + s) ?? "null"), slot);
+const saved = (page: Page, slot: "ai" | "pvp" | "solo") => page.evaluate((s) => JSON.parse(localStorage.getItem("yachtlab.resume.v1." + s) ?? "null"), slot);
 const rolled = async (page: Page) => {
   await roll(page).click();
   await expect(roll(page)).toContainText("2회 남음");
@@ -84,4 +84,27 @@ test("다른 창에서 이어받으면 먼저 열어 둔 창은 더 진행할 �
   await roll(page).click();
   await expect(page.getByText("다른 창에서 이어 하고 있어요")).toBeVisible();
   expect((await saved(page, "pvp")).data.actions).toHaveLength(1);
+});
+
+test("1인 플레이: 새로고침·홈에 다녀와도 같은 주사위로 이어지고, 다시 시작하면 지워진다", async ({ page }) => {
+  await page.goto("#solo");
+  await expect(roll(page)).toBeEnabled();
+  await rolled(page);
+  const before = await dice(page);
+  await page.reload();
+  await expect(roll(page)).toContainText("2회 남음");
+  expect(await dice(page)).toEqual(before);
+
+  await page.goto("#home");
+  const leave = page.getByRole("dialog", { name: "게임을 나갈까요?" });
+  await expect(leave).toContainText("하던 경기는 저장돼요");
+  await leave.getByRole("button", { name: "나가기" }).click();
+  await page.locator(".hn-mode", { hasText: "1인" }).click();
+  await expect(roll(page)).toContainText("2회 남음");
+  expect(await dice(page)).toEqual(before);
+
+  await page.getByRole("button", { name: "다시 시작" }).click();
+  await page.getByRole("dialog", { name: "처음부터 다시 할까요?" }).getByRole("button", { name: "다시 시작" }).click();
+  await expect(roll(page)).toContainText("주사위 굴리기");
+  expect(await saved(page, "solo")).toBeNull();
 });
