@@ -334,6 +334,11 @@
       font-size: 11px;
       line-height: 1.15;
     }
+    /* Local multiplayer sheets also carry "1위 · 차례" under the name. Name (two lines) plus both fit only if
+       the narrow column keeps the rank alone; the turn is already marked by the column's colour and underline. */
+    & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) thead .col-meta .ui1-turn-badge {
+      display: none;
+    }
     /* Score buttons fill their cell (≥ 36×30 on 320px phones, 42×38 at 390×844). */
     & :is(.game-grid > .scoreboard, .multi-scores > .scoreboard) tbody td {
       padding: 0 1px;
