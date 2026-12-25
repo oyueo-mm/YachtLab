@@ -1,6 +1,6 @@
 # PROMO-INTRO-1: "온라인 요트다이스 만들었어요" 홍보 영상
 
-2026-12-25 제작. OWNER 요청(12-25 21:15 KST): "온라인 요트다이스 만들었어요 같은 느낌으로 하나". 만든 사람이 처음 보는 사람에게 말하는 말투로 게임을 한 바퀴 보여 준다. 게시는 OWNER가 초안을 본 뒤에 한다.
+2026-12-25 제작. OWNER 요청(12-25 21:15 KST): "온라인 요트다이스 만들었어요 같은 느낌으로 하나". 만든 사람이 처음 보는 사람에게 말하는 말투로 게임을 한 바퀴 보여 준다. OWNER 승인 뒤 [공식 유튜브에 공개](https://www.youtube.com/shorts/IRzwmkhEgKw)했다(12-26 02:35 KST 무렵).
 
 | 박자 | 화면 | 문장 |
 |---|---|---|
@@ -21,7 +21,7 @@ OWNER가 외부 음원을 써도 된다고 했다(12-25 21:16 KST, cmsg_012b5mPN
 
 - 배경음악: Kevin MacLeod "Happy Alley". CC BY 4.0이라 출처를 적으면 유튜브에서 쓸 수 있고 수익 창출도 된다([FAQ](https://incompetech.com/music/royalty-free/faq.html), 2026-12-25 확인). **영상 설명에 아래 문구를 반드시 넣는다.**
   > "Happy Alley" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/
-- 5.89초(밴드가 들어오는 첫 박)부터 쓰고 빠르기는 111.5 BPM으로 쟀다. 유튜브가 자동으로 저작권 표시를 붙일 수 있는지는 확인하지 못했다.
+- 5.89초(밴드가 들어오는 첫 박)부터 쓰고 빠르기는 111.5 BPM으로 쟀다. 올린 지 약 3분 뒤 스튜디오에 저작권 주장은 없었다. 나중에 붙을 수는 있다.
 - 효과음: Kenney의 CC0 녹음(DRAW-SOUND-1과 같은 묶음). 합성음은 없다. 에이전트는 소리를 듣지 못했고 음량과 박자만 쟀다.
 
 ## 다시 만들기

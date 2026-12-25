@@ -4,11 +4,11 @@
   "goal": "\"온라인 요트다이스 만들었어요\" 홍보 영상 초안 1편",
   "cycle": "GROWTH",
   "track": "MARKETING",
-  "status": "in_progress",
+  "status": "done",
   "thread": "\"요트다이스 만들었어요\" 홍보 영상 만들기",
   "branch": "claude/project-thread-3xjk1w",
   "prs": [],
-  "last_success_step": "초안 완성, OWNER 확인 대기 (/mnt/project-files/promo-6/)",
+  "last_success_step": "공식 유튜브 공개 게시(IRzwmkhEgKw)",
   "tests": [
     {
       "name": "scripts/promo/qc.py",
@@ -18,9 +18,7 @@
   "depends_on": [
     "PROMO-HOOKS-1"
   ],
-  "remaining": [
-    "OWNER 확인 뒤 게시"
-  ],
+  "remaining": [],
   "decisions": [
     {
       "what": "배경음악은 Kevin MacLeod Happy Alley(CC BY 4.0)",
@@ -31,8 +29,8 @@
   "approvals": [
     {
       "item": "영상 게시",
-      "state": "pending",
-      "ref": null
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeKrvEn7ECZerMnHXxfH5y6g"
     }
   ],
   "model_assignment": {
@@ -42,11 +40,9 @@
     "verified": "confirmed",
     "rationale": "OWNER 12-23: 디자인·그래픽 계열은 Opus 5.6"
   },
-  "updated_at": "2026-12-25T16:20:00Z",
+  "updated_at": "2026-12-25T17:36:00Z",
   "head": null,
-  "next_steps": [
-    "승인되면 성장 스레드가 upload-list.json대로 게시"
-  ],
+  "next_steps": [],
   "metrics": {
     "owner_questions": 1,
     "manual_interventions": 1
