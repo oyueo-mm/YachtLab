@@ -195,7 +195,7 @@ export default function SoloGame({ name, server, onLeave, onProgress, onRecords 
               <strong><ScoreTotal value={score} /><small>{tr("점")}</small></strong>
             </div>
             <div className="solo-best">
-              <span><Trophy size={13} aria-hidden="true" /> {tr("개인 최고")}</span>
+              <span data-short={tr("최고")} data-long={tr("최고 기록")}><Trophy size={13} aria-hidden="true" /> {tr("개인 최고")}</span>
               <strong>{best ?? "—"}<small>{best === null ? "" : tr("점")}</small></strong>
             </div>
             <div className="round">

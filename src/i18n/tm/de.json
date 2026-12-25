@@ -1440,7 +1440,7 @@
  "두 플레이어의 연결을 확인하고 있어요.": "Die Verbindung beider Spieler wird geprüft.",
  "두루미가 날아가고, 부딪힌 자리에 먹이 번져요": "Ein Kranich fliegt vorbei, am Aufprallpunkt zerfließt Tusche",
  "둘러보기": "Stöbern",
- "뒤 초기화": "Zurücksetzung in",
+ "{p0} 뒤 초기화": "Zurücksetzung in {p0}",
  "뒤로": "Zurück",
  "뒤지고 있을 때는 평균보다 '상대 점수를 넘을 가능성'이 중요해요.": "Wenn du zurückliegst, zählt die Chance, den Gegner zu überholen, mehr als der Durchschnitt.",
  "뒤질 때는 평균보다 '역전할 가능성'이 큰 선택이 유리해요.": "Bei Rückstand lohnt sich eher die Option mit der größeren Aufholchance als die mit dem besten Durchschnitt.",

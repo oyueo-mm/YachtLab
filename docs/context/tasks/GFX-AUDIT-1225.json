@@ -8,10 +8,11 @@
   "thread": "새 그래픽 점검하고 버그 고치기",
   "branch": "claude/project-thread-4ao00w",
   "prs": [
-    897
+    897,
+    901
   ],
   "head": null,
-  "last_success_step": "#897 병합. 성능 측정 뒤 무거운 보드 3종의 대기 프레임 조절 구현",
+  "last_success_step": "#897·#901 병합. 다른 언어 8개 휴대전화 폭(360·320) 글자 잘림·번역 빠짐 수정",
   "tests": [
     {
       "name": "draw-crane 1회·10연 (mobile, CRANE_FULL=1)",
@@ -28,11 +29,19 @@
     {
       "name": "흉내 환경 그리기 횟수(대기·굴림) + vitest next*",
       "result": "pass"
+    },
+    {
+      "name": "vitest 전체 (I18N-FIT-1)",
+      "result": "pass"
+    },
+    {
+      "name": "solo·game-fit-align·visual-qa·economy UI 시험 (86 통과, economy.spec:247 desktop 1건은 main에서도 실패)",
+      "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "대기 프레임 PR 병합"
+    "다른 언어 화면 PR 검증·병합"
   ],
   "decisions": [
     {
@@ -61,8 +70,8 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-25T02:32:32Z",
+  "updated_at": "2026-12-25T05:33:53Z",
   "next_steps": [
-    "PR CI·검증·병합"
+    "PR 검증·병합"
   ]
 }

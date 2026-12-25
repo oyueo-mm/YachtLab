@@ -70,14 +70,14 @@ export default function LocalGame13({ players, onChangeSetup, onLeave }: { playe
           <span className="board-rolls">{tr("굴림")} <b>{state.rolls}</b>/3</span>
         </div>
         <DiceArea state={state} card={{}} colors={diceLookOf(look)} material={diceMaterialOf(look)} interactive={canAct} animate={!state.done} rollEvent={rollEvent} onToggle={toggle} onOrder={(ids) => act({ type: "order", ids })} />
-        <div className="roll-area">
+        {!state.done && <div className="roll-area">
           <button className="primary roll-button" disabled={!canAct || state.rolls >= 3 || allDiceHeld(state)} onClick={() => act({ type: "roll" })}>
             <Dices size={20} />
             {state.rolls === 0 ? tr("주사위 굴리기") : tr("다시 굴리기")}
             <span>{3 - state.rolls}{tr("회 남음")}</span>
           </button>
           {!state.done && !rolling && state.rolls > 0 && <p>{tr("점수 칸을 선택하세요")}</p>}
-        </div>
+        </div>}
         {state.done && (
           <p className="team-result" role="status">
             {state.winners.length > 1 ? tr("무승부") : names[state.winners[0]] + " " + tr("승리")} · {state.cards.map((c, i) => names[i] + " " + total13(c)).join(" : ")}

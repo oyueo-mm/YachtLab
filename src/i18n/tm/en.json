@@ -1440,7 +1440,7 @@
  "두 플레이어의 연결을 확인하고 있어요.": "Checking both players' connections.",
  "두루미가 날아가고, 부딪힌 자리에 먹이 번져요": "Cranes fly by, and ink spreads where dice hit",
  "둘러보기": "Browse",
- "뒤 초기화": "until reset",
+ "{p0} 뒤 초기화": "Resets in {p0}",
  "뒤로": "Back",
  "뒤지고 있을 때는 평균보다 '상대 점수를 넘을 가능성'이 중요해요.": "When you're behind, the chance of beating your opponent's score matters more than the average.",
  "뒤질 때는 평균보다 '역전할 가능성'이 큰 선택이 유리해요.": "When you're behind, a play with more chance of a comeback beats the average.",
