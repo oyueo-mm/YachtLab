@@ -28,6 +28,7 @@ export function useHumanTurn({
   pausedRef,
   aiSeat = 1,
   speed = 1,
+  resumeRoll = false,
 }: {
   stateRef: MutableRefObject<Game>;
   algorithm: ModelId;
@@ -50,9 +51,11 @@ export function useHumanTurn({
   aiSeat?: 0 | 1;
   /** Pacing multiplier for AI playback delays (setup option). */
   speed?: number;
+  /** RESUME-1: the saved game stopped after the AI held its dice and before it threw them again. */
+  resumeRoll?: boolean;
 }) {
   const T = Object.fromEntries(Object.entries(humanAITiming).map(([k, v]) => [k, Math.round(v * speed)])) as Record<keyof typeof humanAITiming, number>;
-  const pendingRoll = useRef(false),
+  const pendingRoll = useRef(resumeRoll),
     previousGeneration = useRef(generation.current);
   const fallback = useRef(false);
   useEffect(() => {

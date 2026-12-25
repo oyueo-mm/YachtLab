@@ -46,6 +46,8 @@ import { trackFinish } from "./analytics/play-stats";
 import { usePlayStats } from "./analytics/use-play-stats";
 import { BoardSplitter } from "./ui/BoardSplitter";
 import { tr } from "./i18n/tm";
+import { useResume } from "./local-records/use-resume";
+import { pvpSave, restorePvp, type PvpSave } from "./local-records/resume-games";
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const asPlayers = (names: string[]) => names.map((name) => ({ type: "human" as const, name }));
@@ -72,13 +74,14 @@ export default function LocalGame({
   onLeave: () => void;
   onProgress?: (inProgress: boolean) => void;
 }) {
-  const [names, setNames] = useState(() => (team && inputNames.length === 4 ? inputNames : orderPlayers(inputNames, order)));
+  const resume = useResume<PvpSave, NonNullable<ReturnType<typeof restorePvp>>>("pvp", (data) => restorePvp(data, inputNames.length));
+  const [names, setNames] = useState(() => resume.game?.names ?? (team && inputNames.length === 4 ? inputNames : orderPlayers(inputNames, order)));
   const count = names.length;
   const teamPlay = team && count === 4;
   // OFFLINE-I: a server ticket seeds the game when one is at hand (one device, one wallet; paid after verification)
   const ticket = useRef<HeldTicket | null>(null);
   const [offline, setOffline] = useState<OfflineOutcome | null>(null);
-  const [state, setState] = useState<MultiGame>(() => { ticket.current = peekTicket(onlineServerUrl()); return createMultiGame(count, ticket.current?.seed ?? newSeed()); });
+  const [state, setState] = useState<MultiGame>(() => { if (resume.game) { ticket.current = resume.ticket(); return resume.game.replay.finalState; } ticket.current = peekTicket(onlineServerUrl()); return createMultiGame(count, ticket.current?.seed ?? newSeed()); });
   const [error, setError] = useState("");
   const [viewReplay, setViewReplay] = useState<MultiReplay | null>(null);
   // UI-1: every column by default (the sheet pins the current player and scrolls when it can't fit).
@@ -88,7 +91,7 @@ export default function LocalGame({
   const [rollEvent, setRollEvent] = useState(0);
   const [pending, setPending] = useState<PendingAction>(null);
   const railRef = useRef<HTMLDivElement>(null);
-  const record = useRef<MultiReplay | null>(null);
+  const record = useRef<MultiReplay | null>(resume.game?.replay ?? null);
   if (!record.current) record.current = newMultiReplay(state, asPlayers(names), tr("사람 vs 사람"));
   const rolling = useDiceBusy();
   // One device, one owner: this device's equipped dice and board for every seat (presentation only).
@@ -103,7 +106,7 @@ export default function LocalGame({
   useEffect(() => onProgress?.(inProgress), [inProgress]);
   useEffect(() => () => onProgress?.(false), []);
   const statInfo = { mode: "local" as const, players: state.cards.length };
-  usePlayStats(statInfo, inProgress, state.done);
+  usePlayStats(statInfo, inProgress, state.done, { resumed: !!resume.game, kept: resume.kept });
 
   useEffect(() => {
     const rail = railRef.current;
@@ -118,7 +121,11 @@ export default function LocalGame({
   const act = (action: Action) => {
     if (!active) return;
     try {
+      resume.check(record.current!.metadata.id);
       const next = appendMultiAction(record.current!, action);
+      // RESUME-1: kept (or closed) before anything is shown or recorded, so a reload can neither rewind nor repeat it.
+      if (next.finalState.done) resume.end(next.metadata.id);
+      else resume.save(next.metadata.id, ticket.current, pvpSave(next, inputNames, order, team));
       if (action.type === "score") announceScore(state.dice, action.category, { event: `${record.current!.metadata.id}:${record.current!.actions.length}`, owner: String(state.player), points: next.finalState.cards[state.player][action.category] });
       record.current = next;
       setState(next.finalState);
@@ -156,6 +163,8 @@ export default function LocalGame({
   const restart = () => {
     clearScoreFx();
     const seats = orderPlayers(inputNames, order);
+    resume.end(record.current!.metadata.id);
+    resume.renew();
     leaveTicket(ticket.current); // BUG-SEED: a game left unfinished never lends its seed to the next one
     ticket.current = takeTicket(onlineServerUrl());
     setOffline(null);
@@ -224,7 +233,7 @@ export default function LocalGame({
         </button>
         <button
           className="text-button"
-          onClick={() => guarded({ title: tr("설정을 바꿀까요?"), message: tr("진행 중인 경기를 그만두고 상세 설정 화면으로 이동해요.") + leaveNote(ticket.current), confirmLabel: tr("설정 변경"), run: onChangeSetup })}
+          onClick={() => guarded({ title: tr("설정을 바꿀까요?"), message: tr("진행 중인 경기를 그만두고 상세 설정 화면으로 이동해요.") + leaveNote(ticket.current), confirmLabel: tr("설정 변경"), run: () => { resume.end(record.current!.metadata.id); onChangeSetup(); } })}
         >
           <SlidersHorizontal size={15} /> {tr("설정 변경")}
         </button>

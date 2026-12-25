@@ -11,6 +11,8 @@ import Score13Table from "./play/Score13Table";
 import { appendAction13, newReplay13, type Replay13 } from "./rules/replay13";
 import { saveReplay13 } from "./rules/replay13-storage";
 import { tr } from "./i18n/tm";
+import { useResume } from "./local-records/use-resume";
+import { restore13, save13, type Save13 } from "./local-records/resume-games";
 
 const Replay13Viewer = lazy(() => import("./Replay13Viewer"));
 
@@ -20,8 +22,9 @@ const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
  * 12칸 화면(LocalGame)과 점수·기록이 섞이지 않도록 별도 구현이다.
  */
 export default function LocalGame13({ players, onChangeSetup, onLeave }: { players: string[]; onChangeSetup: () => void; onLeave: () => void }) {
-  const replay = useRef<Replay13 | null>(null);
-  const [state, setState] = useState<Game13>(() => createGame13(players.length, newSeed()));
+  const resume = useResume<Save13, Replay13>("pvp", (data) => restore13(data, players.length));
+  const replay = useRef<Replay13 | null>(resume.game);
+  const [state, setState] = useState<Game13>(() => resume.game?.finalState ?? createGame13(players.length, newSeed()));
   const [viewing, setViewing] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [rollEvent, setRollEvent] = useState(0);
@@ -37,7 +40,11 @@ export default function LocalGame13({ players, onChangeSetup, onLeave }: { playe
       const next = transition13(state, action);
       // the replay starts at the first action of a game (same seed as the state it records)
       if (!replay.current || replay.current.seed !== state.seed) replay.current = newReplay13(createGame13(players.length, state.seed), players, tr("13칸") + " " + players.length + tr("인전"));
+      resume.check(replay.current.metadata.id);
       replay.current = appendAction13(replay.current, action);
+      // RESUME-1: kept (or closed) before it is shown, so a reload cannot take a roll back.
+      if (next.done) resume.end(replay.current.metadata.id);
+      else resume.save(replay.current.metadata.id, null, save13(replay.current));
       setState(next);
       if (next.done && !state.done) void saveReplay13(replay.current).catch(() => setSaveFailed(true));
       setError("");
@@ -47,14 +54,15 @@ export default function LocalGame13({ players, onChangeSetup, onLeave }: { playe
     }
   };
   const toggle = (id: number) => act({ type: "hold", ids: state.dice.filter((d) => (d.id === id ? !d.held : d.held)).map((d) => d.id) });
-  const restart = () => { replay.current = null; setState(createGame13(players.length, newSeed())); setViewing(false); setSaveFailed(false); setError(""); };
+  const end = () => { if (replay.current) resume.end(replay.current.metadata.id); };
+  const restart = () => { end(); resume.renew(); replay.current = null; setState(createGame13(players.length, newSeed())); setViewing(false); setSaveFailed(false); setError(""); };
   const boardRef = useRef<HTMLElement | null>(null);
   return (
     <div className="multi-local-game g13">
       <div className="game-tools multi-game-tools">
         <span className="multi-game-meta">{tr("13칸 규칙 · 로컬 대전 ·")} {names.length}{tr("명 ·")} {state.round}/{categories13.length}</span>
         <button className="text-button" onClick={restart}><RotateCcw size={15} /> {tr("재대결")}</button>
-        <button className="text-button" onClick={onChangeSetup}><SlidersHorizontal size={15} /> {tr("설정 변경")}</button>
+        <button className="text-button" onClick={() => { end(); onChangeSetup(); }}><SlidersHorizontal size={15} /> {tr("설정 변경")}</button>
       </div>
       <section className="game-board throw-tray g13-board" ref={boardRef} aria-label={tr("게임 보드")}>
         <div className="board-top">

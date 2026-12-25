@@ -31,6 +31,12 @@ export async function scoreCategory(page: Page, category?: string) {
 }
 
 /** `speed: "빠르게"` halves the AI's pacing delays (a user setting, no test-only code). Use it where the test only needs a finished game, never where AI timing or animation is asserted. */
+/** "게임 시작" on a setup screen; an unfinished game (RESUME-1) is thrown away for the new one. */
+async function startNewGame(page: Page) {
+  const unfinished = await page.locator(".setup-resume").count();
+  await page.getByRole("button", { name: "게임 시작" }).click();
+  if (unfinished) await page.getByRole("button", { name: "새로 시작" }).click();
+}
 type AiOptions = { algorithm?: string; name?: string; first?: "무작위" | "내가 먼저" | "AI 먼저"; speed?: "빠르게" };
 /** Human vs AI through the setup screen (the play screen has no settings anymore). */
 export async function startAI(page: Page, options: AiOptions = {}) {
@@ -51,7 +57,7 @@ export async function startAI(page: Page, options: AiOptions = {}) {
   }
   if (options.name !== undefined) await page.getByLabel("내 이름").fill(options.name);
   if (options.first) await page.getByRole("radiogroup", { name: "선공" }).getByText(options.first, { exact: true }).click();
-  await page.getByRole("button", { name: "게임 시작" }).click();
+  await startNewGame(page);
   await expect(page.getByRole("region", { name: "게임 보드" })).toBeVisible();
 }
 
@@ -68,7 +74,7 @@ export async function startLocal(page: Page, options: LocalOptions = {}) {
   }
   for (const [i, name] of (options.names ?? []).entries()) await page.getByLabel(`플레이어 ${i + 1} 이름`).fill(name);
   if (options.order) await page.getByRole("radiogroup", { name: "시작 순서" }).getByText(options.order, { exact: true }).click();
-  await page.getByRole("button", { name: "게임 시작" }).click();
+  await startNewGame(page);
   await expect(page.getByRole("region", { name: "사람 vs 사람 게임 보드" })).toBeVisible();
 }
 

@@ -4,6 +4,7 @@ import { credentialsFor } from "../identity/session-mode";
 import { guest } from "../identity/local";
 import { serverFeatures } from "../online/client";
 import { OFFLINE } from "../economy/live/offline";
+import { forgetGame, parkedTicketIds, savedGame, takeOver, type ResumeSlot } from "../local-records/resume";
 import { tr } from "../i18n/tm";
 
 /**
@@ -26,7 +27,9 @@ import { tr } from "../i18n/tm";
  *    never used again on this device and the server is asked to retire it (`/api/play/release`), which
  *    frees its slot so the pool can be refilled within the daily issuance budget (verification C-1:
  *    unfinished tickets must not block the pool for the ticket lifetime);
- *  - a game kept on screen (the app's suspend/return, a background match) keeps its claim and its seed.
+ *  - a game kept on screen (the app's suspend/return, a background match) keeps its claim and its seed;
+ *  - a game saved for resuming (RESUME-1, AI and one-device games) keeps its claim too, across reloads: the same game
+ *    goes on with the same ticket. Discarding the saved game gives the ticket up as above.
  * Another tab's claim is respected; a claim nobody touched for `STALE` is treated as abandoned.
  * With no free ticket the game plays on a fresh local seed and earns nothing (`noTicketOutcome`).
  */
@@ -172,10 +175,34 @@ export function leaveTicket(ticket: HeldTicket | null) {
 }
 
 function dropClaim(id: string, c: Claim) {
+  if (parkedTicketIds().has(id)) return; // RESUME-1: the game is saved and goes on with this ticket
   const claims = read<Record<string, Claim>>(CLAIMS, {});
   delete claims[id];
   write(CLAIMS, claims);
   if (c.started) retire({ owner: c.owner, id, seed: 0 }, c.expiresAt);
+}
+
+/** RESUME-1: the saved game on `ticket` is resumed by this page. False: the ticket was finished, retired or has expired. */
+export function adoptTicket(ticket: HeldTicket): boolean {
+  if (read<string[]>(TAKEN, []).includes(ticket.id)) return false;
+  const claims = read<Record<string, Claim>>(CLAIMS, {});
+  const expiresAt = claims[ticket.id]?.expiresAt ?? (read<Record<string, Ticket[]>>(POOL, {})[ticket.owner] ?? []).find((t) => t.id === ticket.id)?.expiresAt;
+  if (!expiresAt || expiresAt <= Date.now()) return false;
+  claims[ticket.id] = { owner: ticket.owner, tab: TAB, at: Date.now(), started: true, expiresAt };
+  write(CLAIMS, claims);
+  return true;
+}
+
+/** RESUME-1: throw the saved game of `slot` away (a new game was started instead) and give its ticket up. */
+export function discardSaved(slot: ResumeSlot) {
+  const saved = savedGame(slot, currentOwner());
+  if (!saved) return;
+  takeOver(saved.id);
+  forgetGame(slot, saved.id);
+  const t = saved.ticket;
+  if (!t) return;
+  const c = read<Record<string, Claim>>(CLAIMS, {})[t.id];
+  if (c) dropClaim(t.id, c);
 }
 
 /** Never use this ticket again here, and tell its server (with the next flush) that it is void. */
@@ -216,7 +243,8 @@ export function leaveNote(ticket: HeldTicket | null): string {
 
 /** `leaveNote` for whichever game of this page is in progress (the app's "leave the game?" dialog). */
 export function pageLeaveNote(): string {
-  const c = Object.values(read<Record<string, Claim>>(CLAIMS, {})).find((x) => x.tab === TAB && x.started);
+  const parked = parkedTicketIds();
+  const c = Object.entries(read<Record<string, Claim>>(CLAIMS, {})).find(([id, x]) => x.tab === TAB && x.started && !parked.has(id));
   return c ? tr(" 이 경기의 오프라인 보상 티켓은 사용한 것으로 처리돼요.") : "";
 }
 
