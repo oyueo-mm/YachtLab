@@ -237,7 +237,7 @@ export function OnlineStandings({ view, me, online, looks, final = false, select
       <div className="multi-standing-title">
         <h2>{final ? tr("최종 순위") : tr("실시간 순위")}</h2>
         <span>
-          {view.players.length}{tr("명 ·")} {Math.min(slots.length, view.round || slots.length)}/{slots.length} {tr("라운드")}
+          {view.players.length}{tr("명 ·")} {Math.min(slots.length, view.round || slots.length)}{view.rules === "yahtzee13" ? tr("/13 라운드") : tr("/12 라운드")}
         </span>
       </div>
       <ol className="online-standing-list">
@@ -479,7 +479,7 @@ export function MultiTable(p: {
               {finished ? tr("경기 종료") : iAmOut ? tr("기권했어요 · 관전 중") : observer && simultaneous ? tr("{p0}라운드 · {recorded}/{activeCount}명 기록", { p0: Math.min(slotCount, view.round), recorded, activeCount }) : simultaneous ? (myTurn ? tr("{round}라운드 · 나의 주사위", { round: view.round }) : tr("{round}라운드 · 다른 사람을 기다리는 중", { round: view.round })) : myTurn ? tr("나의 차례") : tr("{turnName}의 차례", { turnName })}
             </span>
             <span>
-              {Math.min(slotCount, view.round || slotCount)}/{slotCount} · {tr("굴림")} <b>{p.rolls}</b> / 3{timer && <span className="turn-timer"> · {timer}</span>}
+              {Math.min(slotCount, view.round || slotCount)}{thirteen ? tr("/13 · 굴림") : tr("/12 · 굴림")} <b>{p.rolls}</b> / 3{timer && <span className="turn-timer"> · {timer}</span>}
             </span>
             {/* VISUAL-QA follow-up (D-854): the goal chip lives on the round line's row (a row of its own that never covers the dice) */}
             {!observer && !finished && !thirteen && <GoalChip me={p.me} players={players} profile={p.goalProfile ?? null} active={playing && !iAmOut} />}
@@ -498,7 +498,7 @@ export function MultiTable(p: {
           {p.spectator ? (
             <div className="roll-area">
               <p className="watch-turn" role="status">
-                {finished ? tr("경기가 끝났어요") : simultaneous ? Math.min(slotCount, view.round) + "/" + slotCount + " " + tr("라운드") : tr("{turnName} 님의 차례 · 굴림 {rolls}/3", { turnName, rolls: p.rolls })}
+                {finished ? tr("경기가 끝났어요") : simultaneous ? thirteen ? tr("{p0}/13 라운드", { p0: Math.min(13, view.round) }) : tr("{p0}/12 라운드", { p0: Math.min(12, view.round) }) : tr("{turnName} 님의 차례 · 굴림 {rolls}/3", { turnName, rolls: p.rolls })}
               </p>
             </div>
           ) : (

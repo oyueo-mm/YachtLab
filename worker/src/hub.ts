@@ -577,7 +577,8 @@ export class HubCore {
     const key = room ?? e.code;
     if (!this.publicList.has(key) && this.publicList.size >= HUB_LIMITS.maxPublic) return;
     const players = e.players.map((p) => ({ name: String(p.name).slice(0, 40), score: Number(p.score) | 0, look: sanitizeLook(p.look) }));
-    this.publicList.set(key, { id, code: id, players, kind: e.kind === "friend" ? "friend" : "random", status: "playing", participants: players.length, rounds: 12, round: Math.max(1, Math.min(12, Number(e.round) | 0)), spectators: Number(e.spectators) | 0, max: Number(e.max) | 0, at: this.deps.now() });
+    const rounds = e.rounds === 13 ? 13 : 12; // 13-category rooms
+    this.publicList.set(key, { id, code: id, players, kind: e.kind === "friend" ? "friend" : "random", status: "playing", participants: players.length, rounds, round: Math.max(1, Math.min(rounds, Number(e.round) | 0)), spectators: Number(e.spectators) | 0, max: Number(e.max) | 0, at: this.deps.now() });
   }
   unpublish(code: string) {
     this.publicList.delete(code);

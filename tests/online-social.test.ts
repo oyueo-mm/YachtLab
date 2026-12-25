@@ -27,7 +27,7 @@ class Conn implements RoomConnection {
   }
 }
 
-async function setup(opts: { allowMatch?: () => string | null } = {}) {
+async function setup(opts: { allowMatch?: () => string | null; rules?: "yahtzee13" } = {}) {
   let t = 1_000_000;
   const clock = { now: () => t, advance: (ms: number) => (t += ms) };
   const store = { record: null as RoomRecord | null, writes: 0 };
@@ -40,7 +40,8 @@ async function setup(opts: { allowMatch?: () => string | null } = {}) {
     },
     schedule: () => {},
     allowMatch: opts.allowMatch,
-  });
+    rule13: () => true,
+  }, opts.rules ? { settings: { mode: "turns", timeoutMs: null, rules: opts.rules } } : undefined);
   const ja = await room.join("민수");
   const jb = await room.join("지민");
   if (!ja.ok || !jb.ok) throw Error("join");
@@ -353,6 +354,19 @@ describe("실시간 관전 (읽기 전용)", () => {
     const fresh = a.last("spectate")!.spectate.key!;
     expect(fresh).not.toBe(key);
     expect((await watcher(room, fresh)).closed).toBeNull();
+  });
+
+  it("13칸 방의 공개 목록 항목은 13라운드와 13칸 총점을 낸다", async () => {
+    const { room, a, cmd, clock } = await setup({ rules: "yahtzee13" });
+    await cmd(a, { type: "start" });
+    await cmd(a, { type: "roll", keep: [] });
+    await cmd(a, { type: "score", category: "chance" });
+    clock.advance(1100);
+    await room.message(a, JSON.stringify({ t: "spectate", allow: true, visibility: "public" }));
+    const entry = room.publicEntry()!;
+    expect(room.match.rules).toBe("yahtzee13");
+    expect(entry.rounds).toBe(13);
+    expect(entry.players[0].score).toBeGreaterThan(0);
   });
 
   it("공개는 방장이 고를 때만 목록에 오르고 목록은 관전 ID만 보이며, 공개→링크 축소 시 목록 키만 폐기한다", async () => {
