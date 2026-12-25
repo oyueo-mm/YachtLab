@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 292,
-  "active": 172,
+  "tasks": 293,
+  "active": 173,
   "byStage": {
    "done": 106,
    "verify": 85,
    "deploy": 9,
-   "dev": 62,
+   "dev": 63,
    "merge": 10,
    "research": 12,
    "plan": 1,
@@ -7521,6 +7521,54 @@
     "메인 버튼 1개·횟수·방식 스위치·마지막 방식 기억",
     "던지기→멈춤→족보 강조→등급→상품 형태 공개, 통합 프로토타입 채택",
     "10회는 한 번 던지기+전체 결과 요약"
+   ]
+  },
+  {
+   "id": "GFX-AUDIT-1225",
+   "goal": "12-24~25 배포한 새 그래픽을 휴대전화·PC 크기에서 점검하고 재현되는 버그를 고친다",
+   "cycle": "NATURE-WORLD",
+   "track": "GFX",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
+   "priority": null,
+   "risk": "low",
+   "thread": "새 그래픽 점검하고 버그 고치기",
+   "branch": "claude/project-thread-4ao00w",
+   "prs": [
+    897
+   ],
+   "head": null,
+   "updatedAt": "2026-12-24T23:59:16Z",
+   "lastStep": "온라인 대전 점검, 차례 중 새로고침 버그와 2D 고정 주사위 눈 버그 수정",
+   "nextStep": "PR CI·검증·병합",
+   "remaining": 1,
+   "remainingFirst": [
+    "PR #897 병합"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 1,
+    "total": 3
+   },
+   "agent": {
+    "tier": "standard",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "뽑기 결과 화면 중에도 큰 버튼이 '연출 건너뛰기'로 남는 것은 그대로 둠",
+    "성능(느린 곳)은 미측정으로 둠"
    ]
   },
   {
