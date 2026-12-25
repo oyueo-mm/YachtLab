@@ -852,7 +852,7 @@ function ShopPage({ server, go, economyState, active, intent, clearIntent, onInt
               return (
                 <section className="shop-section" aria-labelledby={`shop-section-${id}`} key={id}>
                   <h2 id={`shop-section-${id}`}>{label}</h2>
-                  <button type="button" className="text-button shop-view-all" onClick={() => pickCategory(id)}>{label} {tr("전체 보기")}</button>
+                  <button type="button" className="text-button shop-view-all" onClick={() => pickCategory(id)}>{t("shop.viewAll", { label })}</button>
                   <ShopRail label={label}>{items.map(card)}</ShopRail>
                 </section>
               );

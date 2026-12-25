@@ -192,7 +192,7 @@ export function QuestsPage({ server, go, achievements }: { server: string | null
           <div className="quest-summary-head">
             <h2 className="econ-sub">{period === "daily" ? tr("일일 퀘스트") : monthly ? t("quest.monthly.title") : tr("주간 퀘스트")}</h2>
             <span className="quest-chip" title={period === "daily" ? tr("매일 00:00(한국 시간) 초기화") : monthly ? t("quest.monthly.resetTitle") : tr("매주 월요일 00:00(한국 시간) 초기화")}>
-              <Clock size={13} aria-hidden="true" /> {untilText(reset, now)} {tr("뒤 초기화")}
+              <Clock size={13} aria-hidden="true" /> {tr("{p0} 뒤 초기화", { p0: untilText(reset, now) })}
             </span>
           </div>
           <div className="quest-progress">
