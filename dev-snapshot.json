@@ -2,12 +2,12 @@
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
   "tasks": 295,
-  "active": 174,
+  "active": 173,
   "byStage": {
-   "done": 107,
+   "done": 108,
    "verify": 86,
    "deploy": 9,
-   "dev": 63,
+   "dev": 62,
    "merge": 10,
    "research": 12,
    "plan": 1,
@@ -13822,9 +13822,9 @@
    "goal": "배포 때 옛 해시 파일을 운영 사이트에서 다시 받지 않게 하고, 개발 도구 취약점 4건을 고치고, 404 경로 합계를 수집한다",
    "cycle": "GROWTH",
    "track": "SITE-RETAIN-1",
-   "status": "in_progress",
-   "stage": "dev",
-   "stageBasis": "status=in_progress, PR 있음",
+   "status": "done",
+   "stage": "done",
+   "stageBasis": "status=done (배포·운영 검증 기록 없음)",
    "priority": null,
    "risk": null,
    "thread": "요청 급증 원인 점검",
@@ -13833,14 +13833,11 @@
     859
    ],
    "head": null,
-   "updatedAt": "2026-12-23T10:37:35Z",
-   "lastStep": "구현·관련 시험·빌드 통과",
-   "nextStep": "CI",
-   "remaining": 2,
-   "remainingFirst": [
-    "독립 검증(high)",
-    "병합 뒤 실제 배포 로그에서 'from the earlier build' 수와 요청 감소 확인"
-   ],
+   "updatedAt": "2026-12-25T03:05:54Z",
+   "lastStep": "병합·배포, 12-24 하루치 확인",
+   "nextStep": null,
+   "remaining": 0,
+   "remainingFirst": [],
    "dependsOn": [],
    "wait": null,
    "blockedBy": null,
@@ -13849,9 +13846,9 @@
    "deploy": null,
    "approvals": [],
    "tests": {
-    "pass": 3,
+    "pass": 4,
     "fail": 0,
-    "total": 3
+    "total": 4
    },
    "agent": {
     "tier": "deep",
