@@ -11,6 +11,24 @@ import { returningVisitorState } from "./visitor";
 const MAX_SPEED = 36;
 const WINDOW_MS = 60;
 const SAMPLE_SLACK_MS = 17; // the sampler may show the pose of the frame before its own
+/**
+ * The shop behind the dialog draws its cards' dice stills one long task at a time (a build without VITE_DICE_STILLS, like this test build; the published
+ * site ships them as files). A throw is timed by the wall clock, so on a loaded runner those tasks ate it: 10 frames recorded, sometimes 2 of them in
+ * flight (CI 12-25, after the dice sets made each still about twice as expensive). The throw under test starts once the queue has gone quiet.
+ */
+const QUIET_MS = 1500;
+const stillsDrawn = (page: Page) =>
+  page.evaluate(
+    (quiet) =>
+      new Promise<void>((done, fail) => {
+        const end = () => (observer.disconnect(), clearTimeout(limit), done());
+        let timer = setTimeout(end, quiet);
+        const observer = new PerformanceObserver(() => (clearTimeout(timer), (timer = setTimeout(end, quiet))));
+        const limit = setTimeout(() => (observer.disconnect(), clearTimeout(timer), fail(new Error("the page never went quiet"))), 40_000);
+        observer.observe({ entryTypes: ["longtask"] });
+      }),
+    QUIET_MS,
+  );
 type Frame = { t: number; d: [number, number, number, number, number, number][]; pd: number[] | null; tray: number[] | null; b: { W: number; trayH: number } | null };
 
 async function openDie(page: Page) {
@@ -38,6 +56,7 @@ for (const [from, to] of [
       const dialog = await openDie(page);
       // wait for the entrance throw to land, then record every frame of the next one
       await expect.poll(() => page.evaluate(() => (window as unknown as { __yachtlabDice?: { table?: () => { flying?: boolean }[] } }).__yachtlabDice?.table?.().some((d) => d.flying) ?? true), { timeout: 20_000 }).toBe(false);
+      await stillsDrawn(page);
       await page.evaluate(() => {
         const w = window as unknown as { __frames: Frame[]; __poses: Pick<Frame, "t" | "d">[]; __yachtlabDice: { table: () => { id: number; x: number; z: number; y: number; flying?: boolean; hidden?: boolean }[]; bounds: () => { W: number; trayH: number } | null } };
         w.__frames = [];
@@ -56,7 +75,8 @@ for (const [from, to] of [
         tick();
       });
       await dialog.getByRole("button", { name: /굴려 보기/ }).click();
-      await page.waitForTimeout(250);
+      // the tray changes while the dice are in the air: after a few drawn frames of the flight, not after a fixed time
+      await page.waitForFunction(() => (window as unknown as { __frames: Frame[] }).__frames.filter((f) => f.d.some((d) => d[4])).length >= 5, undefined, { timeout: 20_000 });
       await page.evaluate(() => ((window as unknown as { __resizeAt: number }).__resizeAt = performance.now()));
       await page.setViewportSize(to);
       await expect.poll(() => page.evaluate(() => (window as unknown as { __yachtlabDice: { table: () => { flying?: boolean }[] } }).__yachtlabDice.table().some((d) => d.flying)), { timeout: 20_000 }).toBe(false);
@@ -69,6 +89,7 @@ for (const [from, to] of [
       const first = frames.find((f) => f.b)?.b;
       const changedAt = frames.find((f) => f.b && first && (Math.abs(f.b.W - first.W) > 0.02 || Math.abs(f.b.trayH - first.trayH) > 0.02))?.t ?? Infinity;
       expect(changedAt, "판 크기가 바뀐 것이 주사위 표에 반영되지 않았다").toBeLessThan(Infinity);
+      expect(frames.some((f) => f.t >= changedAt && f.d.some((d) => d[4])), "주사위가 착지한 뒤에야 판 크기가 바뀌어, 던지는 중 변경이 확인되지 않았다").toBe(true);
       let outside = 0;
       for (const f of frames) {
         if (!f.pd || !f.tray || !f.b) continue;
