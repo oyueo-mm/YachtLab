@@ -4,16 +4,30 @@
   "goal": "PR CI browser (2) 샤드가 25분 작업 제한에 닿아 취소되는 것 해결 (제한 시간·시험 범위 그대로)",
   "cycle": "OWNER-12-25-야간",
   "track": "CI·시험",
-  "status": "in_progress",
+  "status": "done",
   "thread": "병합을 막는 주사위 화면 시험 고치기",
   "branch": "claude/project-thread-ib7t2o",
-  "prs": [907],
+  "prs": [
+    907
+  ],
   "head": "85dbc84a",
-  "last_success_step": "분할·시간표 갱신·로컬 시험",
+  "last_success_step": "PR #907 병합, 병합 뒤 전체 시험 성공, PR 실행 2건의 browser 샤드 13~22분",
   "tests": [
-    { "name": "playwright --list 분할 전후 시험 목록 비교", "result": "pass", "note": "100개 동일" },
-    { "name": "nextgfx-lab*.spec.ts 3개 desktop+mobile --workers=2", "result": "pass", "note": "56 passed, 44 skipped(기존 조건)" },
-    { "name": "npx vitest run tests/ci-devops7.test.ts tests/ci-shard-impact.test.ts", "result": "pass", "note": "38" }
+    {
+      "name": "playwright --list 분할 전후 시험 목록 비교",
+      "result": "pass",
+      "note": "100개 동일"
+    },
+    {
+      "name": "nextgfx-lab*.spec.ts 3개 desktop+mobile --workers=2",
+      "result": "pass",
+      "note": "56 passed, 44 skipped(기존 조건)"
+    },
+    {
+      "name": "npx vitest run tests/ci-devops7.test.ts tests/ci-shard-impact.test.ts",
+      "result": "pass",
+      "note": "38"
+    }
   ],
   "depends_on": [],
   "decisions": [
@@ -23,11 +37,25 @@
       "ref": "scripts/ci/shard-plan.mjs, run 51732770206 browser (2)"
     }
   ],
-  "approvals": [ { "item": "없음(시험·CI 분배)", "state": "not_needed" } ],
-  "next_steps": [ "보안·고위험 검증 뒤 병합 담당에게 전달", "병합 뒤 shard-health compare 로 전후 확인" ],
-  "model_assignment": { "tier": "standard", "effort": "medium", "model": "claude-sonnet-5-6", "verified": "unverifiable", "rationale": "시험 분배 수정" },
-  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
-  "updated_at": "2026-12-25T06:12:15Z",
+  "approvals": [
+    {
+      "item": "없음(시험·CI 분배)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [],
+  "model_assignment": {
+    "tier": "standard",
+    "effort": "medium",
+    "model": "claude-sonnet-5-6",
+    "verified": "unverifiable",
+    "rationale": "시험 분배 수정"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-25T08:53:27Z",
   "notes": [],
   "remaining": []
 }
