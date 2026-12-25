@@ -28,7 +28,9 @@ const LOOKS = {
   "sakura-angel": { board: "board.sakura", boardLv: 3, dice: "dice.heaven_wing", diceLv: 3 },
   classic: undefined,
 };
-const look = LOOKS[opt("look", "heaven")];
+// 이름 대신 "forest+galaxy"처럼 보드판과 주사위를 바로 적을 수 있다(둘 다 3단계).
+const pair = (n) => { const [b, d] = n.split("+"); return d ? { board: `board.${b}`, boardLv: 3, dice: `dice.${d}`, diceLv: 3 } : LOOKS[n]; };
+const look = pair(opt("look", "heaven"));
 
 /**
  * 시드 1864(엔진 시뮬레이션으로 탐색, 솔로): 1굴림 6·6·6·5·6 → 6 네 개를 고정 → 2굴림 마지막 주사위 4(실패) → 3굴림(마지막) 6 → 요트.
@@ -205,7 +207,15 @@ async function fullHouseYacht(rig) {
   await rig.shoot(3200);
 }
 
+/** 꾸미기 조합 고르기용: 첫 굴림이 멈춘 화면 한 장. */
+async function lookStill(rig) {
+  const { page } = rig;
+  rig.ref(); await page.locator(".roll-button").first().click(); await page.mouse.move(4, 4); await rig.settle(300);
+  await rig.skip(2400); await rig.settle(500); await rig.shoot(34);
+}
+
 const scenarios = {
+  "look-still": { seed: 4688, run: lookStill, fmt: PANEL, clip: PANEL_CLIP, asGpu: true, fx: "high" },
   "fullhouse-yacht": { seed: 4688, run: fullHouseYacht, fmt: PANEL, clip: PANEL_CLIP, asGpu: true, fx: "high" },
   "ai-challenge-tall": { seed: 1864, run: aiChallenge, fmt: TALL, clip: TALL_CLIP, hash: "#", ready: "button:visible:has-text('AI 대전')" },
   "showcase-tall": { seed: 1864, run: showcaseRoll, fmt: TALL, clip: TALL_CLIP },
