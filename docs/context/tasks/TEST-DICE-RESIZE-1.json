@@ -4,14 +4,14 @@
   "goal": "tests/ui/preview-dice-resize.spec.ts 가 PR CI에서 연달아 실패해 병합이 막힌 것 고치기 (원인 구별 후 수정, 시간 상향·검사 삭제 없음)",
   "cycle": "OWNER-12-25-야간",
   "track": "CI·시험",
-  "status": "in_progress",
+  "status": "done",
   "thread": "병합을 막는 주사위 화면 시험 고치기",
   "branch": "claude/project-thread-ib7t2o",
   "prs": [
     899
   ],
   "head": "0c366f53",
-  "last_success_step": "원인 확인·시험 수정·로컬 재현 시험",
+  "last_success_step": "PR #899 병합",
   "tests": [
     {
       "name": "preview-dice-resize desktop --repeat-each 12 --workers=2 (CPU 부하 8개)",
@@ -43,9 +43,7 @@
       "state": "not_needed"
     }
   ],
-  "next_steps": [
-    "PR 독립 검증 요청 후 병합 담당에게 최우선 전달"
-  ],
+  "next_steps": [],
   "model_assignment": {
     "tier": "standard",
     "effort": "medium",
@@ -57,7 +55,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-25T01:09:49Z",
+  "updated_at": "2026-12-25T06:12:29Z",
   "notes": [
     "실패 CI의 artifact(trace)는 이 환경 네트워크에서 내려받을 수 없어 로그 값과 로컬 재현으로 판단"
   ],
