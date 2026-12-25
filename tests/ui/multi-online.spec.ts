@@ -76,7 +76,7 @@ test("4인 동시 진행: 방 인원 설정 → 초대 링크 입장 → 준비 
   await expect(guests[0].getByRole("radiogroup", { name: "진행 방식" }).getByText("동시 진행")).toBeVisible();
   await expect(guests[0].getByLabel("제한 시간")).toBeDisabled();
   await host.getByText("동시 진행").click();
-  await expect(guests[2].locator(".segmented-choice label.on")).toHaveText("동시 진행");
+  await expect(guests[2].getByRole("radiogroup", { name: "진행 방식" }).locator("label.on")).toHaveText("동시 진행");
   await host.getByLabel("제한 시간").selectOption("120000");
   await lobbyConnected(host, 4);
   await host.getByRole("button", { name: /게임 시작/ }).click();
@@ -195,7 +195,7 @@ for (const simultaneous of [false, true]) {
     const code = (await host.getByLabel("초대 코드").textContent())!.trim();
     if (simultaneous) {
       await host.getByText("동시 진행", { exact: true }).click();
-      await expect(host.locator(".segmented-choice label.on")).toHaveText("동시 진행");
+      await expect(host.getByRole("radiogroup", { name: "진행 방식" }).locator("label.on")).toHaveText("동시 진행");
     }
     const guests: Page[] = [];
     for (const name of ["키보드둘", "키보드셋"]) {
