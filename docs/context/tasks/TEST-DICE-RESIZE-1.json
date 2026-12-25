@@ -1,0 +1,65 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "TEST-DICE-RESIZE-1",
+  "goal": "tests/ui/preview-dice-resize.spec.ts 가 PR CI에서 연달아 실패해 병합이 막힌 것 고치기 (원인 구별 후 수정, 시간 상향·검사 삭제 없음)",
+  "cycle": "OWNER-12-25-야간",
+  "track": "CI·시험",
+  "status": "in_progress",
+  "thread": "병합을 막는 주사위 화면 시험 고치기",
+  "branch": "claude/project-thread-ib7t2o",
+  "prs": [
+    899
+  ],
+  "head": "0c366f53",
+  "last_success_step": "원인 확인·시험 수정·로컬 재현 시험",
+  "tests": [
+    {
+      "name": "preview-dice-resize desktop --repeat-each 12 --workers=2 (CPU 부하 8개)",
+      "result": "pass",
+      "note": "24/24"
+    },
+    {
+      "name": "결함 주입(reflow 호출 제거) 반복",
+      "result": "pass",
+      "note": "경우당 약 80% 검출(기존 시험 약 75%), 두 경우를 합치면 대부분 검출"
+    }
+  ],
+  "depends_on": [],
+  "decisions": [
+    {
+      "what": "시험만 고침. 던지기 전에 상점 카드 그림 작업이 끝나길(긴 작업 1.5초 없음) 기다리고, 판 크기는 고정 250ms가 아니라 비행 프레임 5개 뒤에 바꾸며, 비행 중에 바뀌었는지 검사 추가",
+      "why": "시험 빌드에는 빌드 때 만든 주사위 그림이 없어 뒤쪽 상점이 브라우저에서 한 장씩 그림(긴 작업). 새 주사위로 장당 비용이 늘어 느린 러너에서 던지기 구간이 가려짐. 운영 사이트는 stills 파일을 씀(https://yachtdicelab.app/stills/index.json 확인)",
+      "ref": "src/dice3d/thumbnail.ts, scripts/perf/build-dice-stills.mjs"
+    },
+    {
+      "what": "첫 수정(그림 작업 대기)은 CI에서 다시 실패(프레임 16개). 페이지 시계를 고정하고 16ms씩 진행해 던지기를 기록",
+      "why": "느린 러너는 그림 작업이 없어도 프레임이 벽시계를 따라가지 못함. 시계를 고정하면 표본 수가 러너 속도와 무관",
+      "ref": "page.clock"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "없음(시험 전용)",
+      "state": "not_needed"
+    }
+  ],
+  "next_steps": [
+    "PR 독립 검증 요청 후 병합 담당에게 최우선 전달"
+  ],
+  "model_assignment": {
+    "tier": "standard",
+    "effort": "medium",
+    "model": "claude-sonnet-5-6",
+    "verified": "unverifiable",
+    "rationale": "일반 시험 수정"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-25T01:09:49Z",
+  "notes": [
+    "실패 CI의 artifact(trace)는 이 환경 네트워크에서 내려받을 수 없어 로그 값과 로컬 재현으로 판단"
+  ],
+  "remaining": []
+}
