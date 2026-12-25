@@ -448,7 +448,7 @@ jobs:
           [[ "$INPUTS_HASH" =~ ^[0-9a-f]{64}$ ]] || { echo "::warning::no inputs hash to record"; exit 0; }
           mkdir -p "$RUNNER_TEMP/inputs" && echo "$INPUTS_HASH" > "$RUNNER_TEMP/inputs/hash.txt"
           echo "INPUTS_HASH_OK=$INPUTS_HASH" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success() && env.INPUTS_HASH_OK != ''
         with:
           name: ci-browser-pass-${{ env.INPUTS_HASH_OK }}
