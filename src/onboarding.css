@@ -187,6 +187,12 @@
 }
 
 @media (max-width: 760px) {
+  /* Flat dice on a tall phone tray: the die keeps its own height, so the lift of a held die is not cut off at
+     the top and the "고정" label sits under the die instead of under the tray. */
+  .shell-game .game-board .dice-row > .die-wrap {
+    align-self: flex-start;
+    padding-top: 6px;
+  }
   .dice-row .die-wrap .hold-label.visible {
     display: inline-flex !important;
     position: absolute;
