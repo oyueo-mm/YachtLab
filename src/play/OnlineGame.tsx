@@ -67,7 +67,6 @@ import { saveRecord13 } from "../rules/records13";
 import { publicProfile, type PublicProfile } from "../identity/account-client";
 import { BoardSplitter } from "../ui/BoardSplitter";
 import { useServerFeatures } from "../shell/entries";
-import { rule13Enabled } from "../rules/team-flag";
 import { tr } from "../i18n/tm";
 
 /** Every screen shows the dice in the same row order (no local drag reordering online). */
@@ -734,7 +733,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           onReady={(r) => conn.current?.ready(r)}
           onIntent={lobby?.intent ? (v) => conn.current?.intent(v) : undefined}
           onSettings={(mode, t, team, rules) => conn.current?.settings(mode, t, team, rules)}
-          rule13={features?.rule13Online === true && rule13Enabled()}
+          rule13={features?.rule13Online === true}
           onTransfer={(to) => conn.current?.transferHost(to)}
           onSeats={lobby?.capacity ? (n) => conn.current?.seats(n) : undefined}
           onStart={() => void send({ type: "start" })}
