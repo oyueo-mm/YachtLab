@@ -58,7 +58,9 @@ import { diceRenderer } from "./settings";
 import { preloadDiceTableWhenIdle } from "./dice3d-loader";
 import { rule13Enabled, teamModeEnabled } from "./rules/team-flag";
 import { aiMatchConfig, finalizeNames, getAiSetup, getLocalSetup, type AiMatchConfig, type LocalOrder } from "./setup";
-import { flushOffline, pageLeaveNote, refillTickets } from "./offline/rewards";
+import { currentOwner, flushOffline, pageLeaveNote, refillTickets } from "./offline/rewards";
+import { savedGame } from "./local-records/resume";
+import type { PvpSave, Save13 } from "./local-records/resume-games";
 import { tr } from "./i18n/tm";
 
 /**
@@ -136,6 +138,10 @@ const RewardsPage = lazy(() => import("./rewards/RewardsPage"));
 
 type LocalConfig = { players: string[]; order: LocalOrder; team: boolean; rule13: boolean };
 const localConfig = (): LocalConfig => {
+  // RESUME-1: an unfinished one-device game is opened with its own players and rule, not the setup screen's.
+  const saved = savedGame<PvpSave | Save13>("pvp", currentOwner())?.data;
+  if (saved?.rule === 13) return { players: saved.names, order: "input", team: false, rule13: true };
+  if (saved?.rule === 12) return { players: saved.inputNames, order: saved.order, team: saved.team, rule13: false };
   const setup = getLocalSetup();
   return { players: finalizeNames(setup.names, setup.count), order: setup.order, team: setup.team && setup.count === 4 && teamModeEnabled() && !setup.rule13, rule13: setup.rule13 && setup.count <= 4 && rule13Enabled() };
 };
@@ -737,8 +743,8 @@ export default function App() {
           </p>
         ))}
         {page === "online-room" && onlineServer && !onlineCode && !onlineHeld && <OnlineEntry server={onlineServer} onBack={() => navigate("home")} onEnter={enterRoom} match={match} onWatch={enterWatch} />}
-        {page === "play-setup" && <AiSetupScreen onBack={() => stepBack(inGameFlow, "home")} onStart={() => startLocalGame("play")} />}
-        {page === "pvp-setup" && <LocalSetupScreen onBack={() => stepBack(inGameFlow, "home")} onStart={() => startLocalGame("pvp")} />}
+        {page === "play-setup" && <AiSetupScreen onBack={() => stepBack(inGameFlow, "home")} onStart={() => startLocalGame("play")} onResume={() => go("play")} />}
+        {page === "pvp-setup" && <LocalSetupScreen onBack={() => stepBack(inGameFlow, "home")} onStart={() => startLocalGame("pvp")} onResume={() => go("pvp")} />}
         {activity("play", <HumanGame key={gameKey} suspended={page !== "play"} config={aiConfig} onBranch={branch} onAnalyze={analyze} onChangeSetup={() => go("play-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "play") progress(value); }} />)}
         {activity("pvp", local.rule13 ? <LocalGame13 key={gameKey} players={local.players} onChangeSetup={() => go("pvp-setup")} onLeave={() => returnHome(inGameFlow)} /> : <LocalGame key={gameKey} players={local.players} order={local.order} team={local.team} onChangeSetup={() => go("pvp-setup")} onLeave={() => returnHome(inGameFlow)} onProgress={(value) => { if (pageRef.current === "pvp") progress(value); }} />)}
         {activity("solo", <SoloGame key={gameKey} name={nickname || getAiSetup().name || tr("나")} server={onlineServer} onLeave={() => returnHome(inGameFlow)} onRecords={() => go("records")} onProgress={(value) => { if (pageRef.current === "solo") progress(value); }} />)}
@@ -779,7 +785,7 @@ export default function App() {
       <ConfirmDialog
         open={leaveTo !== null}
         title={tr("게임을 나갈까요?")}
-        message={tr("진행 중인 경기는 저장되지 않아요.") + (leaveTo !== null ? pageLeaveNote() : "")}
+        message={leaveTo === null ? "" : (page === "play" || page === "pvp") && savedGame(page === "play" ? "ai" : "pvp", currentOwner()) ? tr("하던 경기는 저장돼요. 다시 들어오면 이어서 할 수 있어요.") : tr("진행 중인 경기는 저장되지 않아요.") + pageLeaveNote()}
         confirmLabel={tr("나가기")}
         onCancel={() => {
           setLeaveTo(null);

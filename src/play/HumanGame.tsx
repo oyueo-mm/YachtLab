@@ -54,6 +54,8 @@ import { BoardFx, SynergyFx } from "./BoardFx";
 import { diceLookOf, diceMaterialOf, useBoardTheme } from "./Looks";
 import { BoardSplitter } from "../ui/BoardSplitter";
 import { tr } from "../i18n/tm";
+import { useResume } from "../local-records/use-resume";
+import { aiSave, restoreAi, type AiSave } from "../local-records/resume-games";
 
 /**
  * Human vs AI. All choices (difficulty, names, who starts, AI pace) come from the setup screen;
@@ -77,21 +79,24 @@ export default function HumanGame({
   onLeave: () => void;
   onProgress?: (inProgress: boolean) => void;
 }) {
-  const algorithm = config.algorithm;
+  const resume = useResume<AiSave, NonNullable<ReturnType<typeof restoreAi>>>("ai", restoreAi);
+  // A resumed game keeps the settings it was started with, whatever the setup screen says now.
+  const [setup] = useState(() => resume.game?.data.config ?? config);
+  const algorithm = setup.algorithm;
   const isPublicLevel = gameDifficulties.some((d) => d.algorithm === algorithm);
   const aiName = isPublicLevel ? `AI · ${difficultyLabel(algorithm as Algorithm)}` : `AI · ${algorithm}`;
-  const [humanSeat, setHumanSeat] = useState<0 | 1>(() => resolveHumanSeat(config.first));
+  const [humanSeat, setHumanSeat] = useState<0 | 1>(() => resume.game?.data.humanSeat ?? resolveHumanSeat(setup.first));
   const aiSeat = (1 - humanSeat) as 0 | 1;
   const seatPlayers = (seat: 0 | 1) => {
-    const human = { type: "human" as const, name: config.humanName };
+    const human = { type: "human" as const, name: setup.humanName };
     const ai = { type: "ai" as const, name: algorithm, algorithm };
     return (seat === 0 ? [human, ai] : [ai, human]) as Parameters<typeof newReplay>[1];
   };
-  const labels = (humanSeat === 0 ? [config.humanName, aiName] : [aiName, config.humanName]) as [string, string];
+  const labels = (humanSeat === 0 ? [setup.humanName, aiName] : [aiName, setup.humanName]) as [string, string];
   // OFFLINE-I: a server ticket seeds the game when one is at hand (verified and paid after the game, never before)
   const ticket = useRef<HeldTicket | null>(null);
   const [offline, setOffline] = useState<OfflineOutcome | null>(null);
-  const [state, setState] = useState(() => { ticket.current = peekTicket(onlineServerUrl()); return createGame(ticket.current?.seed ?? newSeed(), true); }),
+  const [state, setState] = useState(() => { if (resume.game) { ticket.current = resume.ticket(); return resume.game.replay.finalState; } ticket.current = peekTicket(onlineServerUrl()); return createGame(ticket.current?.seed ?? newSeed(), true); }),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [last, setLast] = useState<Decision | null>(null);
@@ -117,9 +122,9 @@ export default function HumanGame({
   const [mobileScoreOpen, setMobileScoreOpen] = useState(false);
   const [pending, setPending] = useState<PendingAction>(null);
   const pausedRef = useRef(false);
-  const record = useRef(newReplay(state, seatPlayers(humanSeat), tr("요트 대국"), 2));
+  const record = useRef(resume.game?.replay ?? newReplay(state, seatPlayers(humanSeat), tr("요트 대국"), 2));
   /** Start of the current game (for this device's match record). */
-  const startedAt = useRef(Date.now());
+  const startedAt = useRef(resume.game?.data.startedAt ?? Date.now());
   const statTier = aiTier(algorithm);
   const statInfo = { mode: "ai" as const, players: 2, ai: statTier ? aiTiers.indexOf(statTier) : null };
   const stateRef = useRef(state);
@@ -137,7 +142,11 @@ export default function HumanGame({
   useEffect(() => { aiReact.feed({ t: "start" }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const commit = (action: Parameters<typeof transition>[1], decision?: Decision) => {
     const before = stateRef.current;
+    resume.check(record.current.metadata.id);
     const updated = appendFrame(record.current, action, decision);
+    // RESUME-1: kept (or closed) before anything is shown or recorded, so a reload can neither rewind nor repeat it.
+    if (updated.finalState.done) resume.end(updated.metadata.id);
+    else resume.save(updated.metadata.id, ticket.current, aiSave(updated, setup, humanSeat, startedAt.current));
     // AI-SOCIAL-1 (flag off by default): only public table events, never the AI's decision.
     { const after = updated.finalState; const fin = finalScoreEvent(before, action, after); if (fin) aiReact.feed(fin); aiReact.feed(publicEventOf(before, action, after)); }
     // Presentation only: tell the dice area which dice made this combination (the engine already scored it).
@@ -162,7 +171,7 @@ export default function HumanGame({
         verification: "client-reported",
         startedAt: startedAt.current,
         endedAt: Date.now(),
-        name: config.humanName,
+        name: setup.humanName,
         score: mine,
         card: { ...next.cards[humanSeat] },
         outcome: mine > theirs ? "win" : mine < theirs ? "loss" : "draw",
@@ -205,7 +214,8 @@ export default function HumanGame({
     paused: !!viewReplay || suspended,
     pausedRef,
     aiSeat,
-    speed: aiSpeedScale[config.speed],
+    speed: aiSpeedScale[setup.speed],
+    resumeRoll: !!resume.game?.aiHeld,
   });
   const act = (action: Parameters<typeof transition>[1]) => {
     try {
@@ -218,7 +228,7 @@ export default function HumanGame({
   const inProgress = state.actions > 0 && !state.done;
   useEffect(() => onProgress?.(inProgress), [inProgress]);
   useEffect(() => () => onProgress?.(false), []);
-  usePlayStats(statInfo, inProgress, state.done);
+  usePlayStats(statInfo, inProgress, state.done, { resumed: !!resume.game, kept: resume.kept });
   // Leaving the game: no record moment (or its timer) outlives this screen.
   useEffect(() => clearScoreFx, []);
   /** Same setup, brand-new game: new seed, new replay, seats re-drawn when the first player is random. */
@@ -229,7 +239,9 @@ export default function HumanGame({
     setBusy(false);
     setLast(null);
     setError("");
-    const seat = resolveHumanSeat(config.first);
+    const seat = resolveHumanSeat(setup.first);
+    resume.end(record.current.metadata.id);
+    resume.renew();
     leaveTicket(ticket.current); // BUG-SEED: a game left unfinished never lends its seed to the next one
     ticket.current = takeTicket(onlineServerUrl());
     setOffline(null);
@@ -304,7 +316,7 @@ export default function HumanGame({
             </button>
             <button
               className="text-button"
-              onClick={() => guarded({ title: tr("설정을 바꿀까요?"), message: tr("진행 중인 경기를 그만두고 상세 설정 화면으로 이동해요.") + leaveNote(ticket.current), confirmLabel: tr("설정 변경"), run: onChangeSetup })}
+              onClick={() => guarded({ title: tr("설정을 바꿀까요?"), message: tr("진행 중인 경기를 그만두고 상세 설정 화면으로 이동해요.") + leaveNote(ticket.current), confirmLabel: tr("설정 변경"), run: () => { resume.end(record.current.metadata.id); onChangeSetup(); } })}
             >
               <SlidersHorizontal size={15} />
               {tr("설정 변경")}
@@ -396,7 +408,7 @@ export default function HumanGame({
                   reviewSlot: <ReviewLauncher source={() => fromReplay(record.current)} label={t("review.detailOpen")} />,
                   shareSlot: <ShareResultButton facts={{
                     outcome: state.winner === "draw" ? "draw" : state.winner === humanSeat ? "win" : "lose",
-                    me: { name: config.humanName, total: total(state.cards[humanSeat]), yachts: state.cards[humanSeat].yacht === 50 ? 1 : 0 },
+                    me: { name: setup.humanName, total: total(state.cards[humanSeat]), yachts: state.cards[humanSeat].yacht === 50 ? 1 : 0 },
                     opponent: { name: aiName, total: total(state.cards[aiSeat]), yachts: state.cards[aiSeat].yacht === 50 ? 1 : 0 },
                     kind: tr("AI 대전 · ") + aiName.replace(/^AI · /, ""),
                   }} />,

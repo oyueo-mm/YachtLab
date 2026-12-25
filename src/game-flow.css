@@ -689,3 +689,19 @@
 .ai-react-bubble .feed-msg .feed-text { overflow: visible; word-break: keep-all; overflow-wrap: anywhere; }
 .ai-react-bubble .feed-msg.emote .feed-text, .ai-react-bubble .feed-msg.emote .emote-glyph { font-size: 38px; line-height: 1; }
 .ai-react-bubble .feed-from { font-size: 13px; }
+
+/* RESUME-1: an unfinished game of this mode */
+.setup-resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.35));
+  border-radius: 12px;
+}
+.setup-resume button {
+  margin-left: auto;
+}

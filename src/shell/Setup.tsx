@@ -1,5 +1,8 @@
 import { researchToolsEnabled } from "../routes";
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { currentOwner, discardSaved } from "../offline/rewards";
+import { savedGame, type ResumeSlot } from "../local-records/resume";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { ArrowLeft, Minus, Play, Plus } from "lucide-react";
 import { ModelPicker } from "./ModelPicker";
 import { gameDifficulties } from "../GameDifficulty";
@@ -62,14 +65,19 @@ function RulesField({ local }: { local?: { value: string; max: number } } = {}) 
   );
 }
 
-function SetupLayout({ title, onBack, onStart, children }: { title: string; onBack: () => void; onStart: () => void; children: ReactNode }) {
+function SetupLayout({ title, onBack, onStart, onResume, slot, children }: { title: string; onBack: () => void; onStart: () => void; onResume: () => void; slot: ResumeSlot; children: ReactNode }) {
+  // RESUME-1: an unfinished game of this mode can be continued; starting a new one throws it away, so that asks first.
+  const [saved] = useState(() => !!savedGame(slot, currentOwner()));
+  const [asking, setAsking] = useState(false);
   return (
+    <>
     <form
       className="setup"
       aria-labelledby="setup-title"
       onSubmit={(e) => {
         e.preventDefault();
-        onStart();
+        if (saved) setAsking(true);
+        else onStart();
       }}
     >
       <div className="setup-head">
@@ -78,6 +86,12 @@ function SetupLayout({ title, onBack, onStart, children }: { title: string; onBa
         </button>
         <h1 id="setup-title">{title}</h1>
       </div>
+      {saved && (
+        <div className="setup-resume">
+          <span>{tr("하던 경기가 있어요.")}</span>
+          <button type="button" className="primary" onClick={onResume}>{tr("이어하기")}</button>
+        </div>
+      )}
       <div className="setup-body">{children}</div>
       <div className="setup-footer">
         <button type="submit" className="primary setup-start">
@@ -85,18 +99,31 @@ function SetupLayout({ title, onBack, onStart, children }: { title: string; onBa
         </button>
       </div>
     </form>
+    <ConfirmDialog
+      open={asking}
+      title={tr("새 경기를 시작할까요?")}
+      message={tr("하던 경기는 지워지고 이어서 할 수 없어요.")}
+      confirmLabel={tr("새로 시작")}
+      onCancel={() => setAsking(false)}
+      onConfirm={() => {
+        setAsking(false);
+        discardSaved(slot);
+        onStart();
+      }}
+    />
+    </>
   );
 }
 
 /* ---------------------------------------------------------------- AI setup ---------------------------------------------------------------- */
 
-export function AiSetupScreen({ onBack, onStart }: { onBack: () => void; onStart: () => void }) {
+export function AiSetupScreen({ onBack, onStart, onResume }: { onBack: () => void; onStart: () => void; onResume: () => void }) {
   const setup = useAiSetup();
   const levelName = useId();
   const showResearch = researchToolsEnabled();
   const research = showResearch && setup.research;
   return (
-    <SetupLayout title={tr("사람 vs AI")} onBack={onBack} onStart={onStart}>
+    <SetupLayout title={tr("사람 vs AI")} onBack={onBack} onStart={onStart} onResume={onResume} slot="ai">
       <fieldset className="setup-field" disabled={research}>
         <legend>{tr("AI 난이도")}</legend>
         <div className="level-options" role="radiogroup" aria-label={tr("AI 난이도")}>
@@ -178,14 +205,14 @@ function NameInputs({ from, to }: { from: number; to: number }) {
   );
 }
 
-export function LocalSetupScreen({ onBack, onStart }: { onBack: () => void; onStart: () => void }) {
+export function LocalSetupScreen({ onBack, onStart, onResume }: { onBack: () => void; onStart: () => void; onResume: () => void }) {
   const setup = useLocalSetup();
   const many = setup.count > 4;
   const teamOn = teamModeEnabled();
   const teamPicked = teamOn && setup.team && setup.count === 4;
   const setCount = (n: number) => updateLocalSetup({ count: Math.min(MAX_LOCAL_PLAYERS, Math.max(2, Math.trunc(n) || 2)) });
   return (
-    <SetupLayout title={tr("사람 vs 사람")} onBack={onBack} onStart={onStart}>
+    <SetupLayout title={tr("사람 vs 사람")} onBack={onBack} onStart={onStart} onResume={onResume} slot="pvp">
       <Segmented<number>
         label={tr("참가 인원")}
         value={many ? null : setup.count}

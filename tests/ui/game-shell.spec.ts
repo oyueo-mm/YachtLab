@@ -307,7 +307,9 @@ test("2.5D 효과음은 던지기 → 충돌 → 착지 → 라지 스트레이�
   expect(mutedReroll.map((entry) => entry.name)).toEqual(expect.arrayContaining(["throw", "impact", "settle"]));
   expect(mutedReroll.every((entry) => !entry.played)).toBe(true);
 
-  // Reproduce the same straight after a reload with the persisted mute setting.
+  // Reproduce the same straight after a reload with the persisted mute setting. (The unfinished game would be
+  // resumed, RESUME-1, so it is removed to start the same seed again.)
+  await page.evaluate(() => localStorage.removeItem("yachtlab.resume.v1.ai"));
   await page.reload();
   await roll.click();
   await expect(flash).toBeVisible();
