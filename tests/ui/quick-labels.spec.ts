@@ -15,14 +15,15 @@ const open = async (page: Page, width: number) => {
 };
 
 for (const [label, width, vp] of [["320px 폰", 302, { width: 320, height: 568 }], ["390px 폰", 352, { width: 390, height: 844 }], ["PC", 620, { width: 1366, height: 768 }]] as const)
-  test(`빠른 반응 팝업 전체 문구·이모티콘: 잘림 없음·화면 안 (${label})`, async ({ page }) => {
+  // in two halves (every other dock): one test over all 30-50 popups took 47 s of its 45 s on a loaded runner (CI 12-25)
+  for (const half of [0, 1]) test(`빠른 반응 팝업 전체 문구·이모티콘: 잘림 없음·화면 안 (${label}, ${half + 1}/2)`, async ({ page }) => {
     await page.setViewportSize(vp);
     await open(page, width);
     const docks = page.locator(".quick-audit-dock");
     const n = await docks.count();
     expect(n).toBeGreaterThan(20);
     let lines = 0;
-    for (let i = 0; i < n; i++) {
+    for (let i = half; i < n; i += 2) {
       const d = docks.nth(i);
       const group = (await d.getAttribute("data-group")) ?? String(i);
       await d.locator(".quick-bubble").scrollIntoViewIfNeeded();
@@ -46,5 +47,5 @@ for (const [label, width, vp] of [["320px 폰", 302, { width: 320, height: 568 }
       lines += r.chats;
       await page.keyboard.press("Escape");
     }
-    expect(lines).toBeGreaterThanOrEqual(90);
+    expect(lines).toBeGreaterThanOrEqual(45); // 90 or more over both halves
   });
