@@ -11,7 +11,7 @@ const list = async (dir, suffix = "") => (await readdir(path.join(root, dir))).f
 const extractQuoted = (source, regex, label) => { const found = source.match(regex); if (!found) throw Error("맥락 추출에 실패함: " + label); return [...found[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]); };
 const md = (str) => str.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 const asLine = (xs) => xs.join(" · ");
-const source = await Promise.all([read("src/ai.ts"), read("src/engine.ts"), read("package.json")]);
+const source = await Promise.all([read("src/algorithm-list.ts"), read("src/engine.ts"), read("package.json")]);
 const algorithms = extractQuoted(source[0], /const allAlgorithms = \[([\s\S]*?)\] as const;/, "AI 목록");
 const categories = extractQuoted(source[1], /export const categories = \[([\s\S]*?)\] as const;/, "점수 카테고리");
 const pkg = JSON.parse(source[2]);
@@ -46,7 +46,7 @@ if (!checkOnly && process.env.GITHUB_TOKEN) {
 const manifest = {
   schema: 1,
   sourceOfTruth: "https://github.com/" + repo + "/blob/main/docs/context/README.md",
-  inputFiles: ["src/ai.ts", "src/engine.ts", "package.json"],
+  inputFiles: ["src/algorithm-list.ts", "src/engine.ts", "package.json"],
   runtime: pkg.type ?? "unknown",
   npmScripts: pkg.scripts,
   algorithms, categories,
@@ -75,7 +75,7 @@ const textLines = [
   "",
   "| 모델 | 소스 확인 |",
   "|---|---|",
-  ...algorithms.map((name) => "| " + md(name) + " | [src/ai.ts](../../../src/ai.ts) |"),
+  ...algorithms.map((name) => "| " + md(name) + " | [src/algorithm-list.ts](../../../src/algorithm-list.ts) |"),
   "",
   "- 나열된 모델 수: **" + algorithms.length + "개**. 이는 소스에서 선언된 목록이며, 조건부 등록 여부 및 실제 모델 평가 결과를 뜻하지 않음.",
   "- 연구용 별도 탐색/학습 모듈은 공개 AI 목록에 포함되지 않을 수 있음. [기법 도감](../TECHNIQUES.md) 참고.",
