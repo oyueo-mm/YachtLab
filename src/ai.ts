@@ -16,25 +16,9 @@ import { winDPv2Decision } from "./competitive-v2";
 import { winDPv4Decision, type V4Model } from "./research-v4";
 import frozenV4D from "../training/research-archive/v4-reinforce-seed1-frozen.json";
 import { distilledDecision } from "./distilled";
-import distilledStatus from "./distilled-status.json";
+import { algorithms, type Algorithm } from "./algorithm-list";
+export { algorithms, type Algorithm };
 import { tr } from "./i18n/tm";
-const allAlgorithms = [
-  "Random",
-  "Greedy",
-  "Expectimax",
-  "MCTS",
-  "PPO",
-  "DP Expert",
-  "Win DP",
-  "Win DP v2",
-  "Win DP v4-D",
-  "Distilled Policy",
-  "Distilled PPO",
-] as const;
-export type Algorithm = (typeof allAlgorithms)[number];
-export const algorithms = allAlgorithms.filter((a) =>
-  a === "Distilled Policy" || a === "Distilled PPO" ? distilledStatus[a] : true,
-);
 export type Candidate = { label: string; value: number; visits?: number };
 export type Decision = { execution?: { id: string; version: string } } & (
   | {

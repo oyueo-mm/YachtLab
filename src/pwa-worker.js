@@ -19,10 +19,12 @@ self.addEventListener("install", (event) => {
   // and again on every deploy. The default mode reuses a fresh copy and revalidates a stale one.
   const htmlEntries = new Set([shell, guideFile]);
   const hashedDirs = ["assets/", "ai/"].map((dir) => new URL(dir, scope).href);
-  const requests = [shell, ...staticFiles].map((url) => new Request(url, htmlEntries.has(url)
+  const requests = (reuse) => [shell, ...staticFiles].map((url) => new Request(url, htmlEntries.has(url)
     ? { cache: "reload", credentials: "omit", headers: { Accept: "text/html,application/xhtml+xml" } }
-    : { cache: hashedDirs.some((dir) => url.startsWith(dir)) ? "default" : "reload", credentials: "omit" }));
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(requests)).catch(async (error) => {
+    : { cache: reuse && hashedDirs.some((dir) => url.startsWith(dir)) ? "default" : "reload", credentials: "omit" }));
+  // The host serves a missing assets/ file as a 404 that may be kept for a year. A browser that once got one would fail
+  // every install from its HTTP cache, so a failed install is tried once more with everything from the network.
+  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(requests(true)).catch(() => cache.addAll(requests(false)))).catch(async (error) => {
     await caches.delete(cacheName);
     throw error;
   }));
