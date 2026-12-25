@@ -13,6 +13,16 @@ const FULL = process.env.CRANE_FULL === "1";
 const url = `?online-server=${encodeURIComponent(SERVER)}#draw`;
 // specs written for the earlier reveal keep it through the emergency switch (visitor.ts); this one plays the machine
 const useMachine = async (page: Page) => { await withMotion(page, "3d"); await page.addInitScript(() => localStorage.removeItem("yachtlab.draw.classic")); };
+/** Every control of a result stays inside its card on a 320 px phone (한 번 더 and the fifth tray column used to be cut off). */
+const staysInside = async (page: Page, card: string, controls: string) => {
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect.poll(() => page.evaluate(([card, controls]) => {
+    const box = document.querySelector(card)!.getBoundingClientRect();
+    return [...document.querySelectorAll(controls)].filter((el) => { const r = el.getBoundingClientRect(); return r.left < box.left - 1 || r.right > box.right + 1; }).map((el) => el.textContent);
+  }, [card, controls] as const)).toEqual([]);
+  await page.setViewportSize(size);
+};
 const skipMachine = async (page: Page) => { await expect(page.locator(".draw-main")).toContainText("연출 건너뛰기"); await page.locator(".draw-main").click(); };
 
 test("1회: 뽑는 즉시 서버가 확정·차감하고, 기계를 건너뛰어 캡슐을 열면 F안 결과에 서버의 신규 표시와 한 번 더 비용이 보인다", async ({ page }) => {
@@ -32,6 +42,7 @@ test("1회: 뽑는 즉시 서버가 확정·차감하고, 기계를 건너뛰어
   await expect(card).toBeVisible({ timeout: 90000 });
   await expect(card).toContainText("NEW");
   await expect(card.getByRole("button", { name: /한 번 더/ })).toContainText("250코인 차감");
+  await staysInside(page, ".crane-result", ".crane-result button");
   expect(server.submitted).toHaveLength(1); // nothing was charged again by showing the result
   await card.getByRole("button", { name: /돌아가기/ }).click();
   await expect(page.getByTestId("crane-shop")).toHaveAttribute("data-standby", "1"); // back to the standing machine, same canvas
@@ -80,6 +91,7 @@ test("10연: 확인 뒤 열 번 요청하고 기계 한 번 뒤 트레이에서 
   await page.getByRole("button", { name: "모두 열기" }).click();
   await expect(host).toHaveAttribute("data-opened", "10", { timeout: 90000 });
   await expect(page.locator(".crane-sum")).toContainText("NEW");
+  await staysInside(page, "[data-testid=ten-host]", ".crane-tile, .crane-sum-bar button");
   await page.getByRole("button", { name: /한 번 더/ }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(server.submitted).toHaveLength(10); // asking is not charging
