@@ -11,7 +11,7 @@
     897
   ],
   "head": null,
-  "last_success_step": "온라인 대전 점검, 차례 중 새로고침 버그와 2D 고정 주사위 눈 버그 수정",
+  "last_success_step": "#897 병합. 성능 측정 뒤 무거운 보드 3종의 대기 프레임 조절 구현",
   "tests": [
     {
       "name": "draw-crane 1회·10연 (mobile, CRANE_FULL=1)",
@@ -24,11 +24,15 @@
     {
       "name": "dice-recovery·dice-veil·dice-stability·dice-after-record (desktop+mobile)",
       "result": "pass"
+    },
+    {
+      "name": "흉내 환경 그리기 횟수(대기·굴림) + vitest next*",
+      "result": "pass"
     }
   ],
   "depends_on": [],
   "remaining": [
-    "PR #897 병합"
+    "대기 프레임 PR 병합"
   ],
   "decisions": [
     {
@@ -38,6 +42,10 @@
     {
       "what": "성능(느린 곳)은 미측정으로 둠",
       "why": "클라우드에는 GPU가 없어 측정값이 의미 없음"
+    },
+    {
+      "what": "오로라·바다·심해는 효과 등급이 낮아졌을 때만 대기 중 30fps",
+      "why": "총괄 선택(12-25). 굴림·족보 연출과 여유 있는 기기는 그대로. 되돌리려면 next-board-rest.ts 집합을 비움"
     }
   ],
   "approvals": [],
@@ -53,7 +61,7 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-24T23:59:16Z",
+  "updated_at": "2026-12-25T02:32:32Z",
   "next_steps": [
     "PR CI·검증·병합"
   ]

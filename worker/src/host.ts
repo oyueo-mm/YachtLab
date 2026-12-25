@@ -46,7 +46,7 @@ export interface HostStorage {
  * only together with the next command, so without this copy an eviction between a hold toggle and
  * the next command would forget it. Attachments cost no storage writes.
  */
-type Attachment = { playerId: string | null; seenSeq: number; bucket: { tokens: number; at: number }; openedAt: number; hold?: { hold: HoldState; v: number } | null; social?: SocialBucket; spectator?: { key: string }; absent?: Record<string, number> };
+type Attachment = { playerId: string | null; seenSeq: number; bucket: { tokens: number; at: number }; openedAt: number; hold?: { hold: HoldState; v: number } | null; social?: SocialBucket; spectator?: { key: string }; rules13?: boolean; absent?: Record<string, number> };
 
 export const HELLO_TIMEOUT_MS = 10_000;
 /** Socket opens per room per minute (counted in memory; a soft guard against reconnect storms). */
@@ -176,10 +176,10 @@ export class RoomHost {
   }
 
   /** First seat of a brand-new room (called once by the Worker after the directory allocated the code). */
-  async create(code: string, name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, maxPlayers = 2, settings?: RoomSettings, guestId?: string | null): Promise<JoinResult> {
+  async create(code: string, name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, maxPlayers = 2, settings?: RoomSettings, guestId?: string | null, rules13 = false): Promise<JoinResult> {
     if (this.room) return { ok: false, status: 409, error: { code: "ROOM_CLOSED", message: "이미 사용 중인 방 코드입니다." } };
     const room = OnlineRoom.create(code, this.deps(code), { turnTimeoutMs: this.config.turnTimeoutMs, seats: maxPlayers, settings });
-    const joined = await room.join(name, identity, look, guestId);
+    const joined = await room.join(name, identity, look, guestId, rules13);
     if (joined.ok) {
       this.room = room;
       this.rearm();
@@ -188,10 +188,10 @@ export class RoomHost {
     return joined;
   }
 
-  join(name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, guestId?: string | null): Promise<JoinResult> | JoinResult {
+  join(name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, guestId?: string | null, rules13 = false): Promise<JoinResult> | JoinResult {
     if (!this.room || this.deleted) return { ok: false, status: 404, error: { code: "ROOM_CLOSED", message: "방을 찾을 수 없어요. 초대 코드를 확인해 주세요." } };
     if (this.room.kind !== "friend") return { ok: false, status: 409, error: { code: "WRONG_PHASE", message: "초대로 들어갈 수 없는 방이에요." } };
-    return this.room.join(name, identity, look, guestId);
+    return this.room.join(name, identity, look, guestId, rules13);
   }
 
   private creation: Promise<Awaited<ReturnType<RoomHost["createMatched"]>>> | null = null;
@@ -411,6 +411,7 @@ export class RoomHost {
       bucket: { ...a.bucket },
       ...(a.social ? { social: { ...a.social } } : {}),
       ...(a.spectator ? { spectator: { ...a.spectator } } : {}),
+      ...(a.rules13 ? { rules13: true } : {}),
       openedAt: a.openedAt,
       send: (message: ServerMessage) => {
         try {
@@ -436,7 +437,7 @@ export class RoomHost {
     const c = this.conns.get(ws) as (RoomConnection & { openedAt: number }) | undefined;
     if (!c) return;
     try {
-      ws.serializeAttachment({ playerId: c.playerId, seenSeq: c.seenSeq, bucket: c.bucket, openedAt: c.openedAt, hold: this.room?.holdSnapshot() ?? null, ...(c.social ? { social: c.social } : {}), ...(c.spectator ? { spectator: c.spectator } : {}), ...(this.absent.size ? { absent: Object.fromEntries(this.absent) } : {}) } satisfies Attachment);
+      ws.serializeAttachment({ playerId: c.playerId, seenSeq: c.seenSeq, bucket: c.bucket, openedAt: c.openedAt, hold: this.room?.holdSnapshot() ?? null, ...(c.social ? { social: c.social } : {}), ...(c.spectator ? { spectator: c.spectator } : {}), ...(c.rules13 ? { rules13: true } : {}), ...(this.absent.size ? { absent: Object.fromEntries(this.absent) } : {}) } satisfies Attachment);
     } catch {
       /* closed */
     }

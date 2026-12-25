@@ -5,7 +5,7 @@
   "cycle": "OWNER-12-22",
   "track": "게임 모드",
   "status": "review",
-  "updated_at": "2026-12-24T23:19:12Z",
+  "updated_at": "2026-12-24T23:44:32Z",
   "thread": "친구 방에 온라인 13칸 추가하기",
   "branch": "claude/project-thread-vxfpiw",
   "prs": [
@@ -54,6 +54,11 @@
       "what": "관리자 연구실·개발용 Node 서버의 방 만들기는 RULE13_ONLINE을 보지 않는 시험 경로로 유지",
       "why": "연구실은 관리자 인증 뒤의 격리 Worker이고 개발 서버는 배포되지 않음. 운영 Worker는 플래그를 봄",
       "ref": "worker/src/lab/index.ts"
+    },
+    {
+      "what": "옛 화면은 13칸 방 입장·재접속·관전이 새로고침 안내와 함께 거절되고, 옛 화면이 있는 방은 13칸으로 바꾸지 못한다(화면이 rules13을 보냄, 플래그는 계속 끔)",
+      "why": "옛 빌드가 13칸 방을 12칸 표로 그리는 것을 막음",
+      "ref": "src/online/room.ts"
     }
   ],
   "approvals": [],

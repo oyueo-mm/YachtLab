@@ -2,6 +2,7 @@ import { NextGfx, prewarmScene, type Level, type QualityName } from "./nextgfx/c
 import { probeCaps, perf } from "./nextgfx/gl";
 import { loadArt } from "./nextgfx/art";
 import { NEXT_BOARDS } from "./nextgfx/scenes";
+import { restFrameMs } from "./next-board-rest";
 import { nextBoardForced } from "./next-board-rollout";
 import { fxTier, onFxTier } from "../fx-quality";
 
@@ -35,7 +36,7 @@ export function mountNextBoard(tray: HTMLElement, itemId: string, level: number,
   const build = () => {
     const tier = fxTier();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    gfx = new NextGfx({ tray, factory: board.factory, level: Math.min(3, Math.max(1, lvl)) as Level, quality: QUALITY_OF_TIER[tier], scale: density(tier, dpr) / dpr, art: loadArt, onLost: (why) => { if (!dead) onLost(why); } });
+    gfx = new NextGfx({ tray, factory: board.factory, level: Math.min(3, Math.max(1, lvl)) as Level, quality: QUALITY_OF_TIER[tier], scale: density(tier, dpr) / dpr, art: loadArt, restMs: () => restFrameMs(itemId, fxTier()), onLost: (why) => { if (!dead) onLost(why); } });
   };
   build();
   if (typeof window !== "undefined") {

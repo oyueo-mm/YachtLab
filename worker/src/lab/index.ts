@@ -228,13 +228,13 @@ export class LabRoom extends DurableObject<LabEnv> {
     });
   }
 
-  async create(code: string, name: unknown, look: PublicLook | null, maxPlayers: number, settings: RoomSettings | undefined, seatId: string) {
+  async create(code: string, name: unknown, look: PublicLook | null, maxPlayers: number, settings: RoomSettings | undefined, seatId: string, rules13 = false) {
     if (this.dead) return { ok: false as const, status: 409, error: { code: "ROOM_CLOSED", message: "방이 닫혔어요." } };
-    return this.host.create(code, name, null, look, maxPlayers, settings, seatId);
+    return this.host.create(code, name, null, look, maxPlayers, settings, seatId, rules13);
   }
-  async join(name: unknown, look: PublicLook | null, seatId: string) {
+  async join(name: unknown, look: PublicLook | null, seatId: string, rules13 = false) {
     if (this.dead) return { ok: false as const, status: 404, error: { code: "ROOM_CLOSED", message: "방을 찾을 수 없어요." } };
-    return this.host.join(name, null, look, seatId);
+    return this.host.join(name, null, look, seatId, rules13);
   }
   async summary() {
     return this.dead ? null : this.host.summary();
@@ -427,7 +427,7 @@ export default {
         if (settings === null) return fail(400, "BAD_REQUEST", "경기 방식과 제한 시간을 확인해 주세요.", allowed);
         const slot = await directory.allocate(client);
         if (!slot.ok) return fail(slot.status, slot.code, slot.message, allowed);
-        const joined = await roomStub(slot.code!).create(slot.code!, body.name, lookOf(body.look), maxPlayersOf(body.maxPlayers), settings, seatId());
+        const joined = await roomStub(slot.code!).create(slot.code!, body.name, lookOf(body.look), maxPlayersOf(body.maxPlayers), settings, seatId(), body.rules13 === true);
         if (!joined.ok) {
           await directory.release(slot.code!);
           return fail(joined.status, joined.error.code, joined.error.message, allowed);
@@ -457,7 +457,7 @@ export default {
         const summary = await room.summary();
         return summary ? json(200, summary, allowed) : fail(404, "ROOM_NOT_FOUND", "방을 찾을 수 없어요. 초대 코드를 확인해 주세요.", allowed);
       }
-      const joined = await room.join(body?.name, lookOf(body?.look), seatId());
+      const joined = await room.join(body?.name, lookOf(body?.look), seatId(), body?.rules13 === true);
       if (!joined.ok) {
         const message = joined.error.code === "MATCH_FULL" ? "방이 가득 찼어요." : joined.error.code === "WRONG_PHASE" ? "이미 경기가 시작된 방이에요." : joined.error.message;
         return fail(joined.status, joined.error.code, message, allowed);
