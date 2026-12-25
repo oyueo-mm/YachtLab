@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 297,
-  "active": 174,
+  "tasks": 298,
+  "active": 175,
   "byStage": {
    "done": 109,
-   "verify": 87,
+   "verify": 88,
    "deploy": 9,
    "dev": 62,
    "merge": 10,
@@ -12716,6 +12716,50 @@
     "저장한 경기는 오프라인 보상 티켓을 계속 갖고 있고, 새 경기를 시작하면 버린다",
     "다른 창에서 이어받으면 먼저 열어 둔 창은 진행 불가",
     "7일 동안 손대지 않은 저장은 버림"
+   ]
+  },
+  {
+   "id": "RESUME-2",
+   "goal": "1인 플레이를 새로고침하거나 나갔다 와도 이어서 한다. 다시 굴리기·보상 중복 없음",
+   "cycle": "PLAY",
+   "track": "RESUME",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "1인 플레이 이어하기 추가",
+   "branch": "claude/project-thread-a51b7k",
+   "prs": [
+    910
+   ],
+   "head": "d11257412dc8f00192c6773d25d730474d18185d",
+   "updatedAt": "2026-12-25T12:23:47Z",
+   "lastStep": "구현과 단위·화면 시험",
+   "nextStep": "검증 담당 결과 확인",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR 독립 검증",
+    "병합·배포"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "1인 플레이는 설정 화면이 없어 홈의 1인 플레이를 누르면 바로 이어진다. 새 경기는 기존 '다시 시작'(확인 창)",
+    "저장 칸·7일 보관·티켓 유지·다른 창 차단은 RESUME-1과 같음"
    ]
   },
   {
