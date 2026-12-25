@@ -14,11 +14,17 @@ self.addEventListener("install", (event) => {
   // responses only for such requests, and an injected response carries no ETag. A copy fetched without that header is stored
   // in the HTTP cache under the page's own URL with the plain ETag, so every later navigation revalidates to a 304 and the
   // browser reuses that copy without the beacon (HTML-BEACON-1).
+  // FIRST-LOAD-2: names under assets/ and ai/ carry a content hash, so what the page just downloaded (or a previous build left in the
+  // HTTP cache) is the same file. "reload" fetched each of them a second time on the first visit (about 0.9 MB compressed)
+  // and again on every deploy. The default mode reuses a fresh copy and revalidates a stale one.
   const htmlEntries = new Set([shell, guideFile]);
-  const requests = [shell, ...staticFiles].map((url) => new Request(url, htmlEntries.has(url)
+  const hashedDirs = ["assets/", "ai/"].map((dir) => new URL(dir, scope).href);
+  const requests = (reuse) => [shell, ...staticFiles].map((url) => new Request(url, htmlEntries.has(url)
     ? { cache: "reload", credentials: "omit", headers: { Accept: "text/html,application/xhtml+xml" } }
-    : { cache: "reload", credentials: "omit" }));
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(requests)).catch(async (error) => {
+    : { cache: reuse && hashedDirs.some((dir) => url.startsWith(dir)) ? "default" : "reload", credentials: "omit" }));
+  // The host serves a missing assets/ file as a 404 that may be kept for a year. A browser that once got one would fail
+  // every install from its HTTP cache, so a failed install is tried once more with everything from the network.
+  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(requests(true)).catch(() => cache.addAll(requests(false)))).catch(async (error) => {
     await caches.delete(cacheName);
     throw error;
   }));

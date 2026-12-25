@@ -220,8 +220,8 @@ async function call<T>(base: string, path: string, body?: unknown): Promise<T> {
   return data as T;
 }
 /** A friend room for 2..20 players (the host picks the size; 2 = the classic 1:1 room). */
-export const createRoom = (base: string, name: string, maxPlayers = 2, settings?: RoomSettings) => call<JoinResponse>(base, "/api/rooms", { name, maxPlayers, settings, ...guestSeat(base) });
-export const joinRoom = (base: string, code: string, name: string) => call<JoinResponse>(base, `/api/rooms/${code}/join`, { name, ...guestSeat(base) });
+export const createRoom = (base: string, name: string, maxPlayers = 2, settings?: RoomSettings) => call<JoinResponse>(base, "/api/rooms", { name, maxPlayers, settings, rules13: true, ...guestSeat(base) });
+export const joinRoom = (base: string, code: string, name: string) => call<JoinResponse>(base, `/api/rooms/${code}/join`, { name, rules13: true, ...guestSeat(base) });
 /**
  * GUEST-I: a signed-out player's seat proves this browser's guest key (request BODY only, never the URL), so the
  * server-verified result goes to the guest wallet. Sent only to a server that offers the guest wallet.
@@ -294,7 +294,7 @@ export async function refreshSeats(base: string, now = Date.now()): Promise<(Sav
 
 /* ------------------------------------------------------------- features / public spectating ------------------------------------------------------------- */
 
-export type Features = { /** GUEST-I / OFFLINE-I (Worker GUEST_WALLET / OFFLINE_REWARDS). Missing = off. */ guestWallet?: boolean; offlineRewards?: boolean; quickMatch: boolean; publicSpectate: boolean; signIn: boolean; economy?: boolean; createSettings?: boolean; defaultTurnTimeoutMs?: number | null; backgroundMatch?: boolean; activity?: boolean; friendPublicSpectate?: boolean; /** INT-1: SOC-1 social v2 (Worker SOCIAL_V2). Missing (older Worker) = off. */ socialV2?: boolean; /** FRIEND-ROOM-1: friend rooms grow and shrink in the waiting room, no ready step. Missing (older Worker) = fixed size. */ dynamicRooms?: boolean; /** ANALYTICS-2: client-reported play statistics (Worker PLAY_STATS). Missing = off. */ playStats?: boolean; /** COMMERCIALIZATION-1: ad display switch (Worker ADS_DISPLAY). Missing = off. */ ads?: boolean };
+export type Features = { /** GUEST-I / OFFLINE-I (Worker GUEST_WALLET / OFFLINE_REWARDS). Missing = off. */ guestWallet?: boolean; offlineRewards?: boolean; quickMatch: boolean; publicSpectate: boolean; signIn: boolean; economy?: boolean; createSettings?: boolean; defaultTurnTimeoutMs?: number | null; backgroundMatch?: boolean; activity?: boolean; friendPublicSpectate?: boolean; /** INT-1: SOC-1 social v2 (Worker SOCIAL_V2). Missing (older Worker) = off. */ socialV2?: boolean; /** 13칸 규칙 친구 방(Worker RULE13_ONLINE). Missing = off. */ rule13Online?: boolean; /** FRIEND-ROOM-1: friend rooms grow and shrink in the waiting room, no ready step. Missing (older Worker) = fixed size. */ dynamicRooms?: boolean; /** ANALYTICS-2: client-reported play statistics (Worker PLAY_STATS). Missing = off. */ playStats?: boolean; /** COMMERCIALIZATION-1: ad display switch (Worker ADS_DISPLAY). Missing = off. */ ads?: boolean };
 const featureCache = new Map<string, Promise<Features>>();
 /** Resolved answers (for synchronous checks such as `guestSeat`). */
 const knownFeatures = new Map<string, Features>();
@@ -642,7 +642,7 @@ export class OnlineConnection {
     ws.onopen = () => {
       opened = true;
       this.failedOpens = 0;
-      ws.send(JSON.stringify(typeof this.token === "string" ? { t: "hello", token: this.token, since: this.since } : { t: "watch", key: this.token.watchKey, since: this.since }));
+      ws.send(JSON.stringify(typeof this.token === "string" ? { t: "hello", token: this.token, since: this.since, rules13: true } : { t: "watch", key: this.token.watchKey, since: this.since, rules13: true }));
     };
     ws.onmessage = (e) => {
       if (this.ws !== ws || this.stopped) return;
@@ -824,8 +824,8 @@ export class OnlineConnection {
     return this.sendNow({ t: "return" });
   }
   /** Host: match settings (mode and time limit). */
-  settings(mode: "turns" | "simultaneous", timeoutMs: number | null, team = false) {
-    return this.sendNow({ t: "settings", mode, timeoutMs, ...(team ? { team } : {}) });
+  settings(mode: "turns" | "simultaneous", timeoutMs: number | null, team = false, rules?: "yahtzee13") {
+    return this.sendNow({ t: "settings", mode, timeoutMs, ...(team ? { team } : {}), ...(rules ? { rules } : {}) });
   }
   /** FRIEND-ROOM-1 (lobby.capacity), host: how many players the waiting room takes. */
   seats(n: number) {

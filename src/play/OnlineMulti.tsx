@@ -9,6 +9,8 @@ import { nearYacht, ScoreTotal } from "../ui/GameMoments";
 import { useRef, useState } from "react";
 import { Check, Crown, Dices, Flag, Play, RotateCcw, Timer, UsersRound, Wifi, WifiOff } from "lucide-react";
 import { categories, type Category } from "../engine";
+import { categories13, score13, type Card13 } from "../rules/yahtzee13";
+import Score13Table from "./Score13Table";
 import type { MultiGame } from "../multi-engine";
 import "./multi-compact.css";
 import { MultiScoreboard } from "../MultiScoreboard";
@@ -54,7 +56,9 @@ export function LobbyPanel(p: {
   onReady: (ready: boolean) => void;
   /** C3.1: present only with a Worker that reports `lobby.intent` (participate / watch / undecided). */
   onIntent?: (value: "ready" | "watch" | "idle") => void;
-  onSettings: (mode: "turns" | "simultaneous", timeoutMs: number | null, team?: boolean) => void;
+  onSettings: (mode: "turns" | "simultaneous", timeoutMs: number | null, team?: boolean, rules?: "yahtzee13") => void;
+  /** 13칸 규칙을 고를 수 있는가(서버 rule13Online + 이 브라우저의 rule13 플래그). 이미 13칸인 방은 값과 무관하게 표시한다. */
+  rule13?: boolean;
   onTransfer: (to: string) => void;
   /** FRIEND-ROOM-1 (lobby.capacity): the host changes how many players the room takes. */
   onSeats?: (n: number) => void;
@@ -66,6 +70,9 @@ export function LobbyPanel(p: {
   const ready = lobby?.ready ?? {};
   const settings = lobby?.settings ?? { mode: "turns" as const, timeoutMs: null };
   const intent = lobby?.intent;
+  const thirteen = settings.rules === "yahtzee13";
+  /** Every settings change carries the rule set: a message without it means the 12-category rules. */
+  const change = (mode: "turns" | "simultaneous", timeoutMs: number | null, team?: boolean) => p.onSettings(mode, timeoutMs, team, thirteen ? "yahtzee13" : undefined);
   const watchMode = !!intent && !!p.onIntent;
   const watching = (id: string) => intent?.[id] === "watch";
   const roster = p.players.filter((x) => !watching(x.playerId));
@@ -130,6 +137,23 @@ export function LobbyPanel(p: {
             </select>
           </label>
         )}
+        {(p.rule13 || thirteen) && (
+          <div className="segmented-choice lobby-rules" role="radiogroup" aria-label={tr("점수 규칙")}>
+            {([[false, tr("12칸 규칙")], [true, tr("13칸 규칙")]] as const).map(([value, label]) => (
+              <label key={String(value)} className={thirteen === value ? "on" : ""}>
+                <input
+                  type="radio"
+                  name="rules"
+                  checked={thirteen === value}
+                  disabled={value && !p.rule13}
+                  // 13칸은 순서대로 진행·개인전에서만(서버가 거절한다): 고를 때 함께 맞춘다.
+                  onChange={() => p.onSettings(value ? "turns" : settings.mode, value && settings.mode !== "turns" ? null : settings.timeoutMs, value ? false : !!settings.team, value ? "yahtzee13" : undefined)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        )}
         <div className="segmented-choice" role="radiogroup" aria-label={tr("진행 방식")}>
           {(
             [
@@ -142,7 +166,8 @@ export function LobbyPanel(p: {
                 type="radio"
                 name="mode"
                 checked={settings.mode === mode}
-                onChange={() => p.onSettings(mode, mode === "simultaneous" ? (settings.timeoutMs && ROUND_LIMITS.includes(settings.timeoutMs) ? settings.timeoutMs : 90_000) : settings.timeoutMs, mode === "turns" && !!settings.team)}
+                disabled={thirteen && mode === "simultaneous"}
+                onChange={() => change(mode, mode === "simultaneous" ? (settings.timeoutMs && ROUND_LIMITS.includes(settings.timeoutMs) ? settings.timeoutMs : 90_000) : settings.timeoutMs, mode === "turns" && !!settings.team)}
               />
               {label}
             </label>
@@ -150,7 +175,7 @@ export function LobbyPanel(p: {
         </div>
         <label className="lobby-time">
           <Timer size={15} /> {settings.mode === "simultaneous" ? tr("라운드 제한 시간") : tr("턴 제한 시간")}
-          <select aria-label={tr("제한 시간")} value={String(settings.timeoutMs)} onChange={(e) => p.onSettings(settings.mode, e.target.value === "null" ? null : Number(e.target.value), !!settings.team)}>
+          <select aria-label={tr("제한 시간")} value={String(settings.timeoutMs)} onChange={(e) => change(settings.mode, e.target.value === "null" ? null : Number(e.target.value), !!settings.team)}>
             {limits.map((ms) => (
               <option key={String(ms)} value={String(ms)}>
                 {secs(ms)}
@@ -158,9 +183,9 @@ export function LobbyPanel(p: {
             ))}
           </select>
         </label>
-        {p.seats >= 4 && settings.mode === "turns" && teamModeEnabled() && (
+        {p.seats >= 4 && settings.mode === "turns" && !thirteen && teamModeEnabled() && (
           <label className="lobby-team">
-            <input type="checkbox" checked={!!settings.team} onChange={(e) => p.onSettings("turns", settings.timeoutMs, e.target.checked)} />
+            <input type="checkbox" checked={!!settings.team} onChange={(e) => change("turns", settings.timeoutMs, e.target.checked)} />
             {tr("2:2 팀전")}
             {settings.team && <small> {tr("입장 순서대로 A·B·A·B팀 · 전적은 팀 기준, 보상은 개인 점수 기준")}</small>}
           </label>
@@ -206,19 +231,20 @@ export function OnlineStandings({ view, me, online, looks, final = false, select
   const rows = [...view.players].sort((a, b) => Number(a.status !== "active") - Number(b.status !== "active") || b.total - a.total || a.seat - b.seat);
   let rank = 0;
   let prev: ViewPlayer | null = null;
+  const slots: readonly string[] = view.rules === "yahtzee13" ? categories13 : categories;
   return (
     <section className="panel online-standings" aria-label={final ? tr("최종 순위") : tr("실시간 순위")}>
       <div className="multi-standing-title">
         <h2>{final ? tr("최종 순위") : tr("실시간 순위")}</h2>
         <span>
-          {view.players.length}{tr("명 ·")} {Math.min(12, view.round || 12)}{tr("/12 라운드")}
+          {view.players.length}{tr("명 ·")} {Math.min(slots.length, view.round || slots.length)}{view.rules === "yahtzee13" ? tr("/13 라운드") : tr("/12 라운드")}
         </span>
       </div>
       <ol className="online-standing-list">
         {rows.map((p, i) => {
           if (!prev || prev.total !== p.total || prev.status !== p.status) rank = i + 1;
           prev = p;
-          const filled = categories.filter((c) => p.card[c] !== undefined).length;
+          const filled = slots.filter((c) => (p.card as Record<string, number | undefined>)[c] !== undefined).length;
           const playing = view.mode === "simultaneous" ? !!view.progress?.[p.playerId] : view.turn?.playerId === p.playerId;
           const state =
             p.status !== "active" ? tr("기권") : view.status !== "playing" ? "" : view.mode === "simultaneous" ? (playing ? tr("진행 중 · 굴림 {rolls}", { rolls: view.progress![p.playerId].rolls }) : tr("기록 완료")) : playing ? tr("차례") : "";
@@ -236,7 +262,7 @@ export function OnlineStandings({ view, me, online, looks, final = false, select
                 {p.playerId === me ? tr(" (나)") : ""}
               </span>
               <span className="online-standing-state">{state}</span>
-              <span className="multi-standing-progress">{filled}/12</span>
+              <span className="multi-standing-progress">{filled}/{slots.length}</span>
               <strong><ScoreTotal value={p.total} />{tr("점")}</strong>
             </li>
           );
@@ -339,6 +365,9 @@ export function MultiTable(p: {
   const players = view.players;
   const meIndex = Math.max(0, players.findIndex((x) => x.playerId === p.me));
   const simultaneous = view.mode === "simultaneous";
+  /** 13칸 규칙 경기(서버 view.rules): 점수판·진행 표시·결과만 다르고 주사위·좌석·채팅은 같다. */
+  const thirteen = view.rules === "yahtzee13";
+  const slotCount = thirteen ? categories13.length : categories.length;
   const turnIndex = simultaneous ? meIndex : Math.max(0, players.findIndex((x) => x.playerId === view.turn?.playerId));
   // Sequential: the table (board, dice skin, fx) follows the player on turn on every screen.
   // Simultaneous: everyone plays their own board, so each screen shows its own look.
@@ -379,7 +408,19 @@ export function MultiTable(p: {
   const timeLeft = !simultaneous && playing && p.remaining !== null && view.turnTimeoutMs ? p.remaining / view.turnTimeoutMs : null;
   const pickSheet = (id: string) => setPicked((cur) => (cur === id ? null : id));
   // One tap records (the same as the 1:1 sheet); the keyboard preview (↑/↓) keeps its Enter step.
-  const sheet = (sheetProps: { focused?: boolean } = {}) => (
+  const offered = new Map<string, number>((view.legal?.scores ?? []).map((o) => [o.category, o.points]));
+  const sheet13 = (after?: () => void) => (
+    <Score13Table
+      names={labels}
+      cards={players.map((x) => x.card as Card13)}
+      current={finished || observer && simultaneous ? null : turnIndex}
+      done={finished}
+      // 선택 가능한 칸과 점수는 서버가 계산한 값(조커 규칙 포함)
+      preview={p.can && p.rolls > 0 ? (c) => ({ ok: offered.has(c), points: offered.get(c) ?? score13(p.dice.map((d) => d.value), c) }) : undefined}
+      onPick={(c) => { p.onScore(c as string as Category); after?.(); }}
+    />
+  );
+  const sheet = (sheetProps: { focused?: boolean } = {}) => thirteen ? sheet13() : (
     <MultiScoreboard
       state={pickedIndex >= 0 ? { ...game, player: pickedIndex } : game}
       labels={labels}
@@ -407,7 +448,7 @@ export function MultiTable(p: {
           {p.tools}
         </div>
         <section
-          className={"game-board throw-tray" + (p.canRoll && nearYacht(game.dice, p.rolls, players[meIndex]?.card) ? " yacht-near" : "") + (p.rolls === 0 ? " dice-ready" : "") + theme.className}
+          className={"game-board throw-tray" + (!thirteen && p.canRoll && nearYacht(game.dice, p.rolls, players[meIndex]?.card) ? " yacht-near" : "") + (p.rolls === 0 ? " dice-ready" : "") + theme.className}
           style={theme.style}
           ref={boardRef}
           aria-label={tr("게임 보드")}
@@ -435,13 +476,13 @@ export function MultiTable(p: {
           <div className="board-top">
             <span className="turn-indicator">
               <i />
-              {finished ? tr("경기 종료") : iAmOut ? tr("기권했어요 · 관전 중") : observer && simultaneous ? tr("{p0}라운드 · {recorded}/{activeCount}명 기록", { p0: Math.min(12, view.round), recorded, activeCount }) : simultaneous ? (myTurn ? tr("{round}라운드 · 나의 주사위", { round: view.round }) : tr("{round}라운드 · 다른 사람을 기다리는 중", { round: view.round })) : myTurn ? tr("나의 차례") : tr("{turnName}의 차례", { turnName })}
+              {finished ? tr("경기 종료") : iAmOut ? tr("기권했어요 · 관전 중") : observer && simultaneous ? tr("{p0}라운드 · {recorded}/{activeCount}명 기록", { p0: Math.min(slotCount, view.round), recorded, activeCount }) : simultaneous ? (myTurn ? tr("{round}라운드 · 나의 주사위", { round: view.round }) : tr("{round}라운드 · 다른 사람을 기다리는 중", { round: view.round })) : myTurn ? tr("나의 차례") : tr("{turnName}의 차례", { turnName })}
             </span>
             <span>
-              {Math.min(12, view.round || 12)}{tr("/12 · 굴림")} <b>{p.rolls}</b> / 3{timer && <span className="turn-timer"> · {timer}</span>}
+              {Math.min(slotCount, view.round || slotCount)}{thirteen ? tr("/13 · 굴림") : tr("/12 · 굴림")} <b>{p.rolls}</b> / 3{timer && <span className="turn-timer"> · {timer}</span>}
             </span>
             {/* VISUAL-QA follow-up (D-854): the goal chip lives on the round line's row (a row of its own that never covers the dice) */}
-            {!observer && !finished && <GoalChip me={p.me} players={players} profile={p.goalProfile ?? null} active={playing && !iAmOut} />}
+            {!observer && !finished && !thirteen && <GoalChip me={p.me} players={players} profile={p.goalProfile ?? null} active={playing && !iAmOut} />}
           </div>
           {observer && simultaneous ? (
             // Simultaneous rounds have no shared dice: an observer follows the round's progress instead.
@@ -452,12 +493,12 @@ export function MultiTable(p: {
               <p>{finished ? tr("경기가 끝났어요") : tr("이번 라운드 {recorded}/{activeCount}명 기록 완료", { recorded, activeCount })}</p>
             </div>
           ) : (
-          <DiceArea state={game} card={players[turnIndex]?.card} colors={diceLookOf(stage.look, stage.showFx)} upcoming={simultaneous ? undefined : [...players.slice(turnIndex + 1), ...players.slice(0, turnIndex)].map((x) => diceLookOf(p.looks[x.playerId], stage.showFx))} material={diceMaterialOf(stage.look)} interactive={p.can && p.rolls > 0 && p.rolls < 3} animate rollEvent={p.rollEvent} throwAt={p.throwAt} onToggle={p.onToggle} holdOrder={p.rolls > 0 ? p.keep : []} />
+          <DiceArea state={game} card={thirteen ? {} : players[turnIndex]?.card} colors={diceLookOf(stage.look, stage.showFx)} upcoming={simultaneous ? undefined : [...players.slice(turnIndex + 1), ...players.slice(0, turnIndex)].map((x) => diceLookOf(p.looks[x.playerId], stage.showFx))} material={diceMaterialOf(stage.look)} interactive={p.can && p.rolls > 0 && p.rolls < 3} animate rollEvent={p.rollEvent} throwAt={p.throwAt} onToggle={p.onToggle} holdOrder={p.rolls > 0 ? p.keep : []} />
           )}
           {p.spectator ? (
             <div className="roll-area">
               <p className="watch-turn" role="status">
-                {finished ? tr("경기가 끝났어요") : simultaneous ? tr("{p0}/12 라운드", { p0: Math.min(12, view.round) }) : tr("{turnName} 님의 차례 · 굴림 {rolls}/3", { turnName, rolls: p.rolls })}
+                {finished ? tr("경기가 끝났어요") : simultaneous ? thirteen ? tr("{p0}/13 라운드", { p0: Math.min(13, view.round) }) : tr("{p0}/12 라운드", { p0: Math.min(12, view.round) }) : tr("{turnName} 님의 차례 · 굴림 {rolls}/3", { turnName, rolls: p.rolls })}
               </p>
             </div>
           ) : (
@@ -470,7 +511,17 @@ export function MultiTable(p: {
             <p className="online-turn-line">{waiting ? tr("아직 기록하지 않은 {p0}명을 기다리고 있어요.", { p0: Object.keys(view.progress ?? {}).length }) : ""}</p>
           </div>
           )}
-          {finished && p.result && (
+          {finished && thirteen && (
+            // 13칸 경기: 공용 결과 창은 12칸 점수 모델이라 쓰지 않는다. 승자·총점·재대결만 보인다(보상·리뷰 없음).
+            <div className="g13-result" role="status">
+              <p className="team-result">
+                {view.winners.length !== 1 ? tr("무승부") : (players.find((x) => x.playerId === view.winners[0])?.name ?? "") + " " + tr("승리")} · {[...players].sort((a, b) => b.total - a.total).map((x) => x.name + " " + x.total).join(" : ")}
+              </p>
+              {!p.spectator && <MultiRematch rematch={p.rematch} isHost={p.isHost} mine={mine} onOp={p.onRematch} />}
+              <div className="g13-end"><button type="button" className="text-button" onClick={p.onHome}>{p.spectator ? tr("관전 종료") : tr("나가기")}</button></div>
+            </div>
+          )}
+          {finished && !thirteen && p.result && (
             // UI-1: the shared A3 result panel. 2 players → duel layout, 3+ → ranking list (shared ranks and
             // forfeits come from the model). No advanced analysis here; rewards only from the server receipt.
             <MatchResultPanel key={view.matchId} className="online-result" input={p.result} review={p.reviewSource ? () => p.reviewSource : undefined} waiting={!!p.celebration} visible={p.visible}
@@ -493,9 +544,9 @@ export function MultiTable(p: {
         <MobileScoreButton onClick={() => setSheetOpen(true)} rolls={p.rolls} canScore={p.can} yacht={!!p.yachtReady} />
         {sheetOpen && (
           <MobileScoreSheet onClose={() => setSheetOpen(false)}>
-            <Segmented label={tr("점수판 보기 방식")} className="ui1-sheet-switch" value={sheetView} onChange={setSheetView}
-              options={[{ value: "quick", label: observer ? (simultaneous ? tr("플레이어별") : tr("현재 차례")) : tr("내 점수") }, { value: "table", label: tr("전체 점수표") }]} />
-            {sheetView === "quick"
+            {!thirteen && <Segmented label={tr("점수판 보기 방식")} className="ui1-sheet-switch" value={sheetView} onChange={setSheetView}
+              options={[{ value: "quick", label: observer ? (simultaneous ? tr("플레이어별") : tr("현재 차례")) : tr("내 점수") }, { value: "table", label: tr("전체 점수표") }]} />}
+            {thirteen ? sheet13(() => setSheetOpen(false)) : sheetView === "quick"
               ? <MobileQuickScore cards={game.cards} dice={game.dice} rolls={p.rolls} current={pickedIndex >= 0 ? pickedIndex : turnIndex} labels={labels} canScore={p.can} onScore={(c) => { p.onScore(c); setSheetOpen(false); }} />
               : sheet({ focused: false })}
           </MobileScoreSheet>

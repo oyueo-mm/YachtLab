@@ -15,7 +15,7 @@ export const ROUND_LIMITS: readonly number[] = [60_000, 90_000, 120_000, 180_000
 
 export type ClientMessage =
   /** First frame on every socket. The token is sent in the body, never in the URL (keeps it out of logs). */
-  | { t: "hello"; token: string; since?: number }
+  | { t: "hello"; token: string; since?: number; rules13?: true }
   | { t: "cmd"; id: string; v?: number; action: OnlineAction }
   /**
    * Hold selection of the player whose turn it is, in selection order (shelf order). `n` counts the
@@ -35,7 +35,7 @@ export type ClientMessage =
   /** Player: allow or stop spectators for this room (needs every seated player's consent). */
   | { t: "spectate"; allow: boolean; visibility?: "invite" | "public" | "private" }
   /** Spectator: first frame instead of `hello`. The key comes from a player's watch link. */
-  | { t: "watch"; key: string; since?: number }
+  | { t: "watch"; key: string; since?: number; /** This page can draw the 13-category table (also on `hello`). */ rules13?: true }
   /** Lobby: any player marks ready / not ready. */
   | { t: "ready"; ready: boolean }
   /** Lobby, host only: how the match is played (turn-by-turn or simultaneous rounds) and its time limit. */
@@ -168,7 +168,7 @@ export function parseClientMessage(data: string): ClientMessage | null {
     case "hello":
       if (typeof raw.token !== "string") return null;
       if (raw.since !== undefined && (!Number.isSafeInteger(raw.since) || (raw.since as number) < 0)) return null;
-      return { t: "hello", token: raw.token, ...(raw.since !== undefined ? { since: raw.since as number } : {}) };
+      return { t: "hello", token: raw.token, ...(raw.rules13 === true ? { rules13: true as const } : {}), ...(raw.since !== undefined ? { since: raw.since as number } : {}) };
     case "hold":
       // Selection order is kept (it is the shelf order); only distinct positions 0..4 are accepted.
       if (!validKeep(raw.keep)) return null;
@@ -210,7 +210,7 @@ export function parseClientMessage(data: string): ClientMessage | null {
     case "watch":
       if (typeof raw.key !== "string" || raw.key.length < 16 || raw.key.length > 64) return null;
       if (raw.since !== undefined && (!Number.isSafeInteger(raw.since) || (raw.since as number) < 0)) return null;
-      return { t: "watch", key: raw.key, ...(raw.since !== undefined ? { since: raw.since as number } : {}) };
+      return { t: "watch", key: raw.key, ...(raw.rules13 === true ? { rules13: true as const } : {}), ...(raw.since !== undefined ? { since: raw.since as number } : {}) };
     case "cmd":
       if (!isValidId(raw.id) || !isRecord(raw.action)) return null;
       if (raw.v !== undefined && (!Number.isSafeInteger(raw.v) || (raw.v as number) < 0)) return null;

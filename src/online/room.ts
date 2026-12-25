@@ -2,6 +2,7 @@ import { fromOnline } from "../review/online-source";
 import type { ReviewMatch } from "../review/model";
 import { cryptoDiceSource, type DiceSource } from "./dice-source";
 import { total } from "../engine";
+import { categories13, total13, type Card13 } from "../rules/yahtzee13";
 import {
   isRecord,
   normalizeName,
@@ -96,6 +97,11 @@ export type { LobbyState } from "./wire";
 /** One finished match of this room (kept for the running score; the event log itself is replaced). */
 export type SeriesEntry = { matchId: string; finishedAt: number; winners: string[]; points: Record<string, number> };
 
+/** The page translates server messages, so these are marked for the translation inventory only. */
+const tr = (text: string) => text;
+const OLD_PAGE_MESSAGE = tr("13칸 방이에요. 화면을 새로고침한 뒤 다시 들어와 주세요.");
+const OLD_PAGE_SETTINGS_MESSAGE = tr("새로고침하지 않은 화면이 있어 13칸으로 바꿀 수 없어요. 모두 새로고침한 뒤 다시 골라 주세요.");
+
 export type RoomRecord = {
   wire: typeof WIRE_VERSION;
   code: string;
@@ -170,6 +176,8 @@ export type RoomRecord = {
   members?: Record<string, { name: string; joinedAt: number }>;
   /** C3.1: members who watch the next match (lobby) / the current one (playing, finished). Never in a match roster. */
   watch?: string[];
+  /** 13-category rooms: players whose page said (at create, join or `hello`) that it can draw the 13 table. */
+  rules13Pages?: string[];
 };
 /** A seat given by the matchmaker (or the AI starter): name, verified account and its validated look. */
 export type SeatSpec = { name: string; identity?: { userId: string } | null; look?: PublicLook | null; token?: string; guestId?: string | null };
@@ -208,6 +216,8 @@ export interface RoomConnection {
   playerId: string | null;
   /** Set for read-only spectator sockets (playerId stays null). The key they were admitted with. */
   spectator?: { key: string };
+  /** The page on this socket can draw the 13-category table. */
+  rules13?: boolean;
   /** Highest event seq already delivered to this socket. */
   seenSeq: number;
   /** When this socket last asked for a look refresh (rate limit). */
@@ -403,10 +413,23 @@ export class OnlineRoom {
     return this.deps.save(this.record);
   }
 
+  private is13(): boolean {
+    return this.state.rules === "yahtzee13" || this.settings().rules === "yahtzee13";
+  }
+
+  /** May this room switch to 13 categories: has everyone here, seated or watching, a page that can show it? */
+  private allPagesShow13(): boolean {
+    const departed = new Set(this.record.departed ?? []);
+    const known = new Set(this.record.rules13Pages ?? []);
+    return this.memberIds().every((id) => departed.has(id) || known.has(id)) && [...this.connections].every((c) => !(c.playerId || c.spectator) || c.rules13 === true);
+  }
+
   /** Take an open seat in the lobby. Returns the secret token exactly once. */
-  join(rawName: unknown, identity?: { userId: string } | null, look?: PublicLook | null, guestId?: string | null): Promise<JoinResult> {
+  join(rawName: unknown, identity?: { userId: string } | null, look?: PublicLook | null, guestId?: string | null, rules13 = false): Promise<JoinResult> {
     return this.serial(async () => {
       if (this.closed) return { ok: false, status: 410, error: { code: "ROOM_CLOSED", message: "닫힌 방입니다." } } as const;
+      // An older page would take the seat and then show a 12-category table, so it gets no seat.
+      if (!rules13 && this.is13()) return { ok: false, status: 409, error: { code: "INVALID_COMMAND", message: OLD_PAGE_MESSAGE } } as const;
       // Display names follow the shared nickname policy (src/identity/nickname.ts); the engine keeps its
       // looser 1–24 check so logs written before this policy still replay.
       const checked = validateNickname(rawName);
@@ -431,6 +454,7 @@ export class OnlineRoom {
         ...(!identity && guestId ? { guests: { ...(this.record.guests ?? {}), [playerId]: guestId } } : {}),
         looks: { ...(this.record.looks ?? {}), [playerId]: (identity || guestId) && look ? sanitizeLook(look) : GUEST_LOOK },
         members: { ...this.memberMap(), [playerId]: { name, joinedAt: this.deps.now() } },
+        ...(rules13 ? { rules13Pages: [...(this.record.rules13Pages ?? []), playerId] } : {}),
       });
       return { ok: true, playerId, token } as const;
     });
@@ -722,7 +746,14 @@ export class OnlineRoom {
 
   private async dispatch(conn: RoomConnection, msg: ClientMessage) {
     if (msg.t === "ping") return conn.send({ t: "pong" });
-    if (msg.t === "watch") return this.watch(conn, msg.key, msg.since ?? 0);
+    if (msg.t === "watch") {
+      conn.rules13 = msg.rules13 === true;
+      if (!conn.rules13 && this.is13()) {
+        conn.send({ t: "error", code: "SPECTATE", message: OLD_PAGE_MESSAGE });
+        return conn.close(4003, "old page");
+      }
+      return this.watch(conn, msg.key, msg.since ?? 0);
+    }
     if (conn.spectator) return conn.send({ t: "error", code: "SPECTATOR", message: "관전 중에는 게임을 조작할 수 없어요." });
     if (msg.t === "hello") {
       const playerId = await this.authenticate(msg.token);
@@ -730,7 +761,16 @@ export class OnlineRoom {
         conn.send({ t: "error", code: "BAD_TOKEN", message: "이 방의 참가 정보가 올바르지 않거나 만료되었습니다." });
         return conn.close(4001, "bad token");
       }
+      conn.rules13 = msg.rules13 === true;
+      // 4001 keeps the seat (the old page asks the server before forgetting it); a reload re-enters.
+      if (!conn.rules13 && this.is13()) {
+        conn.send({ t: "error", code: "LOBBY", message: OLD_PAGE_MESSAGE });
+        return conn.close(4001, "old page");
+      }
       conn.playerId = playerId;
+      // No extra write while the 13-category rules are closed.
+      const known = this.record.rules13Pages ?? [];
+      if (this.deps.rule13?.() === true && conn.rules13 !== known.includes(playerId)) await this.saveRecord({ ...this.record, rules13Pages: conn.rules13 ? [...known, playerId] : known.filter((id) => id !== playerId) });
       await this.refreshLook(playerId, false);
       const since = Math.max(0, Math.min(msg.since ?? 0, this.state.log.length));
       const watcher = this.isWatcher(playerId);
@@ -925,6 +965,7 @@ export class OnlineRoom {
       const settings = parseRoomSettings(msg);
       if (settings?.rules && this.deps.rule13?.() !== true) return fail("The 13-category rules are not open yet.");
       if (!settings) return fail(msg.mode === "simultaneous" ? "동시 진행은 라운드 제한 시간이 필요해요." : "지원하지 않는 제한 시간이에요.");
+      if (settings.rules && !this.settings().rules && !this.allPagesShow13()) return fail(OLD_PAGE_SETTINGS_MESSAGE);
       next = { ...this.record, settings };
     } else {
       if (!this.memberIds().includes(msg.to) || (this.record.departed ?? []).includes(msg.to)) return fail("방에 있는 사람에게만 넘길 수 있어요.");
@@ -1264,7 +1305,9 @@ export class OnlineRoom {
     const sid = this.record.spectate?.sid;
     if (!sid || this.kind === "ai" || this.closed || this.state.status !== "playing" || !this.publicSpectating()) return null;
     const players = [...this.state.players].sort((a, b) => a.seat - b.seat);
-    return { id: sid, code: sid, kind: this.kind, status: "playing", participants: players.length, rounds: 12, players: players.map((p) => ({ name: p.name, score: total(p.card), look: this.lookOf(p.playerId) })), round: this.state.round ?? this.state.turn?.round ?? 12, spectators: this.spectators().length, max: ROOM_LIMITS.maxSpectators };
+    const thirteen = this.state.rules === "yahtzee13";
+    const rounds = thirteen ? categories13.length : 12;
+    return { id: sid, code: sid, kind: this.kind, status: "playing", participants: players.length, rounds, players: players.map((p) => ({ name: p.name, score: thirteen ? total13(p.card as Card13) : total(p.card), look: this.lookOf(p.playerId) })), round: this.state.round ?? this.state.turn?.round ?? rounds, spectators: this.spectators().length, max: ROOM_LIMITS.maxSpectators };
   }
   /** The watch key for someone who picked this room from the public list (only while it is listed). */
   publicWatchKey(): string | null {

@@ -63,8 +63,11 @@ import { FxBurst, preloadFx, type FxKind } from "./FxBurst";
 import { FriendInvite } from "../shell/Friends";
 import { saveLocalRecord } from "../identity/local";
 import { RULES_ID } from "../identity/records";
+import { saveRecord13 } from "../rules/records13";
 import { publicProfile, type PublicProfile } from "../identity/account-client";
 import { BoardSplitter } from "../ui/BoardSplitter";
+import { useServerFeatures } from "../shell/entries";
+import { rule13Enabled } from "../rules/team-flag";
 import { tr } from "../i18n/tm";
 
 /** Every screen shows the dice in the same row order (no local drag reordering online). */
@@ -84,6 +87,7 @@ const clock = (ms: number) => {
  * is written by the server itself (server-verified); this one is client-reported. Idempotent by matchId.
  */
 function recordOnDevice(view: PlayerView, me: string) {
+  if (view.rules === "yahtzee13") return saveRecord13(view, me); // 13칸은 12칸 전적과 다른 저장소
   const mine = view.players.find((p) => p.playerId === me);
   const other = view.players.find((p) => p.playerId !== me);
   if (!mine || !other) return;
@@ -116,6 +120,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   const watching = watchKey !== undefined;
   const seat = useMemo(() => (watching ? null : savedSeat(code)), [code, watching]);
   const [watchers, setWatchers] = useState(0);
+  const features = useServerFeatures(server);
   const [view, setView] = useState<PlayerView | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
   const [online, setOnline] = useState<string[]>([]);
@@ -258,13 +263,13 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               rolled = true;
               kept = e.kept;
               lastRoll = e;
-            } else if (e.type === "categoryScored" && ((e.category === "yacht" && e.points === 50) || (e.category === "large" && e.points > 0)) && looksRef.current[e.playerId]?.fxLv && (looksRef.current[e.playerId]?.fxLv ?? 1) >= 2 && looksRef.current[e.playerId]?.fx !== "fx.none") {
+            } else if (e.type === "categoryScored" && next.rules !== "yahtzee13" && ((e.category === "yacht" && e.points === 50) || (e.category === "large" && e.points > 0)) && looksRef.current[e.playerId]?.fxLv && (looksRef.current[e.playerId]?.fxLv ?? 1) >= 2 && looksRef.current[e.playerId]?.fx !== "fx.none") {
               // Lv.2 special effects also play on that player's yacht (every screen, once per event).
               const lk = looksRef.current[e.playerId];
               const fxl = itemById(lk.fx)?.look.fx;
               if (fxl && (e.playerId === me || settingsRef.current.opponentFx)) setYachtFx({ fx: fxl, level: lk.fxLv, seed: `${next.matchId}-${e.seq}`, kind: e.category === "large" ? "large" : "yacht" });
               if (mine) announceScore(e.dice.map((value, id) => ({ id, value })), e.category, { event: `${next.matchId}:${e.seq}`, owner: e.playerId, points: e.points });
-            } else if (e.type === "categoryScored" && mine) {
+            } else if (e.type === "categoryScored" && mine && next.rules !== "yahtzee13") {
               // The dice that made the combination rise (3D) — same effect as offline play.
               announceScore(e.dice.map((value, id) => ({ id, value })), e.category, { event: `${next.matchId}:${e.seq}`, owner: e.playerId, points: e.points });
             } else if (e.type === "playerJoined" && e.playerId !== me && !announced.current.has(e.playerId)) {
@@ -283,18 +288,21 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
         if (next.turn?.dice.length) lastDice.current = next.turn.dice;
         if (me && next.status === "playing") {
           const index = next.players.findIndex((player) => player.playerId === me);
-          if (index >= 0 && behindAfterNine(next.players.map((player) => player.card), index)) wasBehind.current = true;
+          if (next.rules !== "yahtzee13" && index >= 0 && behindAfterNine(next.players.map((player) => player.card), index)) wasBehind.current = true;
         }
         if (next.status === "finished" && me && next.standings) {
           const player = next.players.find((item) => item.playerId === me);
-          if (live && prev?.status === "playing" && player && Object.keys(player.card).length === 12) {
+          if (next.rules !== "yahtzee13" && live && prev?.status === "playing" && player && Object.keys(player.card).length === 12) {
             const comeback = wasBehind.current && next.winners.length === 1 && next.winners[0] === me;
             setMilestones({ best: beatDeviceScore("online", player.total, next.matchId), comeback });
           }
           recordOnDevice(next, me);
-          const review = fromOnline(next, [...reviewEvents.current.values()], looksRef.current);
-          if (typeof review !== "string") rememberOnlineReview(review);
-          if (prev?.matchId === next.matchId && prev.status === "playing") onFinished?.(next.matchId);
+          // 13칸 경기는 서버가 리뷰·보상·계정 기록을 만들지 않는다(리뷰 분석은 12칸 전용).
+          if (next.rules !== "yahtzee13") {
+            const review = fromOnline(next, [...reviewEvents.current.values()], looksRef.current);
+            if (typeof review !== "string") rememberOnlineReview(review);
+            if (prev?.matchId === next.matchId && prev.status === "playing") onFinished?.(next.matchId);
+          }
         }
         viewRef.current = next;
         setView(next);
@@ -405,6 +413,8 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   }, [deadline, anyAway]);
 
   const playing = view?.status === "playing";
+  /** 13칸 규칙 경기: 화면은 서버 view.rules만 보고 정한다(이 브라우저의 플래그와 무관). */
+  const thirteen = view?.rules === "yahtzee13";
   const goalProfile = useGoalProfile(server, !!view && !watching && playing);
   useBgmScene(playing ? "game" : null, 1);
   useEffect(() => {
@@ -558,16 +568,16 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
       mySelection.current = { keep: next, v: view?.version ?? -1 };
       conn.current?.hold(next, ++holdSent.current);
     },
-    open: legal?.scores.map(({ category }) => category) ?? [], record,
+    open: thirteen ? [] : legal?.scores.map(({ category }) => category) ?? [], record,
   });
-  const yachtReady = useYachtReady(game.dice, rolls, myTurn && players[meIndex]?.card.yacht === undefined);
+  const yachtReady = useYachtReady(game.dice, rolls, !thirteen && myTurn && players[meIndex]?.card.yacht === undefined);
   // Result sound from my side: 1:1 win / loss / draw; larger rooms by rank (sole first = win, shared
   // first = shared win, any other place = the calm "finished" sound).
   const myRank = view?.standings?.find((x) => x.playerId === me?.playerId)?.rank;
   const soundOutcome = !finished ? null : players.length > 2 ? (myRank === 1 ? (winners.length > 1 ? "winShared" : "win") : "lose") : outcome;
   // Spectators (SPECTATE-2) hear every record on a sequential table, like the dice they watch; a simultaneous
   // round has no shared dice, so it stays quiet there.
-  const soundCards = watching ? (view?.mode === "simultaneous" ? [] : players.map((p) => p.card)) : players.length > 2 ? [players[meIndex]?.card ?? {}] : game.cards;
+  const soundCards = thirteen ? [] : watching ? (view?.mode === "simultaneous" ? [] : players.map((p) => p.card)) : players.length > 2 ? [players[meIndex]?.card ?? {}] : game.cards;
   const celebration = useGameSounds(soundCards, finished, soundOutcome, syncKey);
   // H-A3-1: after a seated player's match ends, re-read the account (wallet, quests, records) once the server
   // receipt settles, so a rematch in the same room shows the server's balance without going home.
@@ -576,7 +586,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
   // A3 0-point notice — NEXT-2 §6: every player's 0-point record (mine, the opponent's, the server AI's,
   // larger rooms), told apart by name and table colour; reconnect/resync catch-up is ignored (syncKey).
   const [zeroNotice, clearZero] = useZeroScoreNotice(
-    players.map((x) => x.card),
+    thirteen ? [] : players.map((x) => x.card),
     (seat) => (me && seat === meIndex ? { tone: "me" } : { who: players[seat]?.name, tone: toneOf(seat, false, meIndex) }),
     syncKey,
   );
@@ -723,7 +733,8 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           disabled={status !== "online" || sending}
           onReady={(r) => conn.current?.ready(r)}
           onIntent={lobby?.intent ? (v) => conn.current?.intent(v) : undefined}
-          onSettings={(mode, t, team) => conn.current?.settings(mode, t, team)}
+          onSettings={(mode, t, team, rules) => conn.current?.settings(mode, t, team, rules)}
+          rule13={features?.rule13Online === true && rule13Enabled()}
           onTransfer={(to) => conn.current?.transferHost(to)}
           onSeats={lobby?.capacity ? (n) => conn.current?.seats(n) : undefined}
           onStart={() => void send({ type: "start" })}
@@ -752,7 +763,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
 
   // SPECTATE-2: spectators (no seat) review the same public event log with the same ReviewPage, neutrally
   // (both players by name). Only after the match ends; analysis runs on this device (no server cost).
-  const reviewSource = view.status === "finished" && (view.you || watching)
+  const reviewSource = view.status === "finished" && !thirteen && (view.you || watching)
     ? view.players.length === 2 ? fromOnline(view, [...reviewEvents.current.values()], looks, !view.you)
       // MULTI-REVIEW-2: 3·4인 경기도 같은 공개 기록으로 이 기기에서 분석한다(5인 이상은 분석하지 않는다).
       : view.players.length <= 4 ? fromOnlineMulti(view, [...reviewEvents.current.values()], looks, !view.you) : undefined
@@ -814,7 +825,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
                     setConfirm({
                       title: tr("기권할까요?"),
                       message: players.length > 2 ? tr("기권하면 이 경기에서 빠지고, 남은 라운드는 관전으로 이어져요.") : tr("기권하면 이 경기는 상대의 승리로 끝나요."),
-                      details: <ResignDetails me={me?.playerId ?? ""} players={players} profile={goalProfile} ai={!!aiSeat} />,
+                      details: thirteen ? undefined : <ResignDetails me={me?.playerId ?? ""} players={players} profile={goalProfile} ai={!!aiSeat} />,
                       confirmLabel: tr("기권"),
                       run: () => void send({ type: "resign" }, false),
                     })
@@ -826,7 +837,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
             </div>
     </>
   );
-  if (view.seats > 2 || view.mode === "simultaneous")
+  if (view.seats > 2 || view.mode === "simultaneous" || thirteen) // 13칸은 인원과 무관하게 여러 명용 테이블(12칸 1:1 화면은 그대로)
     return (
       <>
         <MultiTable
@@ -847,8 +858,8 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
           review={reviewButton}
           reviewSource={typeof reviewSource === "string" ? undefined : reviewSource}
           reviewReason={typeof reviewSource === "string" ? reviewSource : undefined}
-          reward={finished && me && <MatchRewardSummary key={view.matchId} server={server} matchId={view.matchId} />}
-          result={finished ? (() => { const r = resultFromOnline(view, [...reviewEvents.current.values()], me?.playerId ?? null, watching ? { spectator: true } : {}); return lobby?.settings.team && view.seats === 4 ? teamifyResult(r) : r; })() : undefined}
+          reward={finished && me && !thirteen && <MatchRewardSummary key={view.matchId} server={server} matchId={view.matchId} />}
+          result={finished && !thirteen ? (() => { const r = resultFromOnline(view, [...reviewEvents.current.values()], me?.playerId ?? null, watching ? { spectator: true } : {}); return lobby?.settings.team && view.seats === 4 ? teamifyResult(r) : r; })() : undefined}
           visible={screenVisible}
           team={!!lobby?.settings.team && view.seats === 4}
           effect={winnerFxLook && winnerFxItem ? <FxBurst fx={winnerFxLook} level={winnerFxItem.fxLv} seed={view.matchId} /> : undefined}

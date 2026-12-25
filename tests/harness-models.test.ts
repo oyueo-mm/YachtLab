@@ -7,7 +7,14 @@ import { loadPolicy } from "../scripts/harness/engine.mjs";
 import { checkAll } from "../scripts/context/task-state.mjs";
 
 /** D-1610 (OWNER 12-21): model-independent assignment. A new model must need ONE registry entry, not a code or rule change. */
-const policy = loadPolicy();
+const live = loadPolicy(); // the shipped registry: since OWNER 12-23 the 5.6 models are the defaults, 5.5 is the fallback
+// The mechanics of a trial (scope, exposure share, rollback, promotion) are pinned on the trial-phase registry the system shipped with on 12-21: same registry, 5.6 as "trial".
+const policy = (() => {
+  const p = structuredClone(live), r = p.models.registry;
+  Object.assign(r["claude-sonnet-5-6"], { status: "trial", rank: 2, since: "2026-12-21", trial: { classes: ["efficient"], maxRisk: "low", sharePct: 50, minTasks: 8 } });
+  Object.assign(r["claude-opus-5-6"], { status: "trial", rank: 2, since: "2026-12-21", trial: { classes: ["deep"], maxRisk: "medium", sharePct: 50, minTasks: 8 } });
+  return p;
+})();
 const clone = () => structuredClone(policy);
 
 describe("capability classes, not model names", () => {
@@ -42,11 +49,45 @@ describe("resolve: default, limited trial, rollback", () => {
     }
   });
   it("the trial reaches only the configured share of eligible tasks (deterministic per task id) and never other classes", () => {
+    const half = clone(); half.models.registry["claude-sonnet-5-6"].trial.sharePct = 50; // the shipped registry uses 100 since OWNER 12-23; the share mechanic is pinned at 50
     let trials = 0; const N = 400;
-    for (let i = 0; i < N; i++) { const r = resolve({ kind: "translation", risk: "low", taskId: `X${i}` }, policy); if (r.trial) { trials++; expect(r.model).toBe("claude-sonnet-5-6"); } else expect(r.model).toBe("claude-sonnet-5-5"); }
+    for (let i = 0; i < N; i++) { const r = resolve({ kind: "translation", risk: "low", taskId: `X${i}` }, half); if (r.trial) { trials++; expect(r.model).toBe("claude-sonnet-5-6"); } else expect(r.model).toBe("claude-sonnet-5-5"); }
     expect(trials / N).toBeGreaterThan(0.35); expect(trials / N).toBeLessThan(0.65);
-    expect(resolve({ kind: "translation", risk: "low", taskId: "X1" }, policy)).toEqual(resolve({ kind: "translation", risk: "low", taskId: "X1" }, policy));
-    for (let i = 0; i < 100; i++) expect(resolve({ risk: "medium", taskId: `S${i}` }, policy).model).not.toBe("claude-sonnet-5-6");
+    expect(resolve({ kind: "translation", risk: "low", taskId: "X1" }, half)).toEqual(resolve({ kind: "translation", risk: "low", taskId: "X1" }, half));
+    for (let i = 0; i < 100; i++) expect(resolve({ risk: "medium", taskId: `S${i}`, kind: "feature" }, policy).class).toBe("standard");
+  });
+  it("OWNER 12-23: 5.6 is the default of every class it serves, also for high-risk work; 5.5 is only the fallback", () => {
+    expect(check(live)).toEqual([]);
+    for (let i = 0; i < 100; i++) {
+      expect(resolve({ risk: "medium", kind: "feature", taskId: `G${i}` }, live)).toMatchObject({ class: "standard", model: "claude-sonnet-5-6", trial: false, fallback: "claude-sonnet-5-5", effort: "medium" });
+      expect(resolve({ risk: "low", kind: "translation", taskId: `E${i}` }, live)).toMatchObject({ class: "efficient", model: "claude-sonnet-5-6", trial: false, effort: "low" });
+      for (const kind of ["security", "auth", "economy", "online-server", "login", "wallet", "보안"]) expect(resolve({ risk: "medium", difficulty: "high", kind, taskId: `H${i}` }, live)).toMatchObject({ class: "deep", model: "claude-opus-5-6", trial: false, fallback: "claude-opus-5-5", effort: "high" });
+      expect(resolve({ risk: "high", taskId: `R${i}` }, live)).toMatchObject({ model: "claude-opus-5-6", trial: false });
+    }
+    expect(resolve({ risk: "medium", kind: "feature" }, live).model).toBe("claude-sonnet-5-6"); // no task id needed any more
+    expect(resolve({ kind: "log", risk: "low" }, live).model).toBe("claude-haiku-5-5");
+    expect(live.models.registry["claude-opus-5-6"].note).toContain("OWNER");
+  });
+  it("a still-unproven NEW model keeps the high-risk exclusion: the rule stays for future releases", () => {
+    const f = structuredClone(live), r = f.models.registry;
+    r["claude-opus-6-0"] = { family: "opus", classes: ["deep"], status: "trial", rank: 3, fallback: "claude-opus-5-6", since: "2027-03-01", sources: ["https://a.example/models", "https://a.example/notes"], trial: { classes: ["deep"], maxRisk: "medium", sharePct: 100, minTasks: 8 } };
+    expect(check(f)).toEqual([]);
+    for (let i = 0; i < 100; i++) {
+      expect(resolve({ risk: "medium", difficulty: "high", kind: "ui-design", taskId: `F${i}` }, f)).toMatchObject({ model: "claude-opus-6-0", trial: true });
+      for (const kind of ["security", "login", "economy", "online-server"]) expect(resolve({ risk: "low", kind, taskId: `F${i}` }, f)).toMatchObject({ model: "claude-opus-5-6", trial: false });
+    }
+  });
+  it("a promoted default is still monitored against its fallback: compare can say rollback, and never claims a measured promotion", () => {
+    const rec = (model: string, i: number, o: Record<string, any>) => ({ id: `${model}-${i}`, status: "done", model_assignment: { tier: "standard", model, effort: "medium", rationale: "r", verified: "confirmed", ...o } });
+    const out = (v: number) => ({ outcome: { verify_failures: v, rework_rounds: 0, minutes: 20 } });
+    expect(compare([], "claude-sonnet-5-6", undefined, live).verdict).toBe("insufficient-data");
+    expect(compare([], "claude-sonnet-5-6", undefined, live).why).toContain("OWNER 결정");
+    expect(compare([], "claude-sonnet-5-5", undefined, live).verdict).toBe("continue-default");
+    const base = Array.from({ length: 10 }, (_, i) => rec("claude-sonnet-5-5", i, out(0)));
+    const bad = Array.from({ length: 5 }, (_, i) => rec("claude-sonnet-5-6", i, out(2)));
+    expect(compare([...base, ...bad], "claude-sonnet-5-6", undefined, live).verdict).toBe("rollback");
+    const good = Array.from({ length: 8 }, (_, i) => rec("claude-sonnet-5-6", i, out(0)));
+    expect(compare([...base, ...good], "claude-sonnet-5-6", undefined, live).verdict).toBe("continue-default");
   });
   it("a task without an id stays on the default model", () => { const r = resolve({ kind: "translation", risk: "low" }, policy); expect(r.trial).toBe(false); expect(r.model).toBe("claude-sonnet-5-5"); });
   it("a future model is ONE registry entry: it gets used within its scope with no code change, and 'hold' removes it again", () => {
@@ -129,6 +170,8 @@ describe("second-opinion findings (Opus 5.6 review of this change)", () => {
       for (const kind of kinds) for (const risk of ["low", "Low", "medium"]) { const r = resolve({ risk, kind, taskId: `K${i}` }, policy); expect(r.trial).toBe(false); expect(r.class).toBe("deep"); }
     }
     expect(classify({ risk: "critical", kind: "translation" }, policy).highRisk).toBe(true);
+    // verifier #854: plain lower-case words for auth/economy/server work
+    for (const kind of ["login", "server", "wallet", "session", "token", "coin", "account", "credential", "password", "oauth", "refund", "Login Flow", "game-server"]) for (const risk of ["low", "medium"]) for (const difficulty of ["medium", "high"]) for (let i = 0; i < 20; i++) { const r = resolve({ risk, difficulty, kind, taskId: `W${i}` }, policy); expect(r.trial).toBe(false); expect(r.class).toBe("deep"); expect(r.model).toBe("claude-opus-5-5"); }
     for (const kind of ["보안", "경제 정책", "온라인 서버 검증", "인증·로그인", "재화 지급", "관리자 쓰기", "개인정보"]) for (let i = 0; i < 50; i++) { const r = resolve({ risk: "medium", difficulty: "high", kind, taskId: `KR${i}` }, policy); expect(r.trial).toBe(false); expect(r.class).toBe("deep"); }
     // normalisation must not close the trial path for ordinary work
     let trials = 0; for (let i = 0; i < 200; i++) if (resolve({ risk: " Low ", kind: "Translation", taskId: `T${i}` }, policy).trial) trials++;
@@ -139,7 +182,7 @@ describe("second-opinion findings (Opus 5.6 review of this change)", () => {
     expect(compare(noBase, "claude-sonnet-5-6", undefined, policy).verdict).toBe("insufficient-data");
     const onlyMinutes = [...goodBase(), ...Array.from({ length: 8 }, (_, i) => rec("claude-sonnet-5-6", i, { outcome: { minutes: 5 } }))];
     const r = compare(onlyMinutes, "claude-sonnet-5-6", undefined, policy); expect(r.verdict).toBe("insufficient-data"); expect(r.why).toMatch(/verify_failure_rate|outcome/);
-    const standardBase = Array.from({ length: 10 }, (_, i) => rec("claude-sonnet-5-5", i, { tier: "standard", ...out() })); // other class: not a comparison group
+    const standardBase = Array.from({ length: 10 }, (_, i) => rec("claude-sonnet-5-5", i, { tier: "light", ...out() })); // other class: not a comparison group
     const cand = Array.from({ length: 8 }, (_, i) => rec("claude-sonnet-5-6", i, out()));
     expect(compare([...standardBase, ...cand], "claude-sonnet-5-6", undefined, policy).verdict).toBe("insufficient-data");
   });

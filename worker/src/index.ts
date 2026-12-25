@@ -302,11 +302,11 @@ export class YachtRoom extends DurableObject<Env> {
 
   /* RPC from the Worker */
   /** `identity` is set only by the Worker after verifying the session (never taken from the client body). */
-  async create(code: string, name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, maxPlayers = 2, settings?: RoomSettings, guestId?: string | null) {
-    return this.host.create(code, name, identity, look, maxPlayers, settings, guestId);
+  async create(code: string, name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, maxPlayers = 2, settings?: RoomSettings, guestId?: string | null, rules13 = false) {
+    return this.host.create(code, name, identity, look, maxPlayers, settings, guestId, rules13);
   }
-  async join(name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, guestId?: string | null) {
-    return this.host.join(name, identity, look, guestId);
+  async join(name: unknown, identity?: { userId: string } | null, look?: PublicLook | null, guestId?: string | null, rules13 = false) {
+    return this.host.join(name, identity, look, guestId, rules13);
   }
   /** Quick match / AI match (seats and looks are given by trusted server code, never by a client). */
   async createMatched(code: string, seats: SeatSpec[], options: { kind: MatchKind; public: boolean }) {
@@ -2433,7 +2433,7 @@ async function clientKey(request: Request): Promise<string> {
   return [...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-type RoomBody = { name?: unknown; maxPlayers?: unknown; settings?: unknown; guestKey?: unknown; token?: unknown; leave?: unknown };
+type RoomBody = { name?: unknown; maxPlayers?: unknown; settings?: unknown; guestKey?: unknown; token?: unknown; leave?: unknown; rules13?: unknown };
 async function readBody(request: Request): Promise<RoomBody> {
   // SEC-1: the declared length and the bytes actually read are both capped before parsing.
   return (await readJsonObject(request, MAX_BODY)) as RoomBody;
@@ -2863,7 +2863,7 @@ export default {
           if (!verdict.ok) return fail(verdict.status, verdict.code, verdict.message, allowed);
           const identity = { userId: me.userId };
           const seat = await seatInfo(identity, null);
-          const joined = await roomStub(inv.room).join(seat.name, identity, seat.look);
+          const joined = await roomStub(inv.room).join(seat.name, identity, seat.look, null, input.rules13 === true);
           if (!joined.ok) {
             const message = joined.error.code === "MATCH_FULL" ? "방이 가득 찼어요." : joined.error.code === "WRONG_PHASE" ? "이미 경기가 시작된 방이에요." : joined.error.code === "ROOM_CLOSED" ? "방이 닫혔어요." : joined.error.message;
             return fail(joined.status, joined.error.code, message, allowed);
@@ -2892,7 +2892,7 @@ export default {
         const identity = await seatIdentity();
         const seat = await seatInfo(identity, body.name);
         const guest = await guestSeat(identity, body.guestKey);
-        const joined = await roomStub(slot.code!).create(slot.code!, seat.name, identity, seat.look ?? guest.look, maxPlayersOf(body.maxPlayers), settings, guest.guestId);
+        const joined = await roomStub(slot.code!).create(slot.code!, seat.name, identity, seat.look ?? guest.look, maxPlayersOf(body.maxPlayers), settings, guest.guestId, body.rules13 === true);
         if (!joined.ok) {
           await directory.release(slot.code!);
           return fail(joined.status, joined.error.code, joined.error.message, allowed);
@@ -2927,7 +2927,7 @@ export default {
       if (identity?.userId && (await blockedInRoom(code, identity.userId))) return fail(409, "ROOM_UNAVAILABLE", ROOM_UNAVAILABLE_MESSAGE, allowed);
       const seat = await seatInfo(identity, name);
       const guest = await guestSeat(identity, joinBody?.guestKey);
-      const joined = await room.join(seat.name, identity, seat.look ?? guest.look, guest.guestId);
+      const joined = await room.join(seat.name, identity, seat.look ?? guest.look, guest.guestId, joinBody?.rules13 === true);
       if (!joined.ok) {
         const message = joined.error.code === "MATCH_FULL" ? "방이 가득 찼어요." : joined.error.code === "WRONG_PHASE" ? "이미 경기가 시작된 방이에요." : joined.error.message;
         return fail(joined.status, joined.error.code, message, allowed);

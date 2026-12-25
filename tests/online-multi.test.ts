@@ -58,12 +58,12 @@ function harness(seats: number, opts: { turnTimeoutMs?: string; rule13?: boolean
   host.init();
   const players: { sock: Sock; id: string; token: string; name: string }[] = [];
   const join = async (name: string, member = false) => {
-    const r = players.length === 0 ? await host.create("ABCDEF", name, member ? { userId: "u_" + name.padEnd(22, "x") } : null, null, seats) : await host.join(name, member ? { userId: "u_" + name.padEnd(22, "x") } : null);
+    const r = players.length === 0 ? await host.create("ABCDEF", name, member ? { userId: "u_" + name.padEnd(22, "x") } : null, null, seats, undefined, null, true) : await host.join(name, member ? { userId: "u_" + name.padEnd(22, "x") } : null, null, null, true);
     if (!r.ok) throw Error(JSON.stringify(r.error));
     const sock = new Sock();
     open.push(sock);
     host.accepted(sock);
-    await host.message(sock, JSON.stringify({ t: "hello", token: r.token }));
+    await host.message(sock, JSON.stringify({ t: "hello", token: r.token, rules13: true }));
     const p = { sock, id: r.playerId, token: r.token, name };
     players.push(p);
     return p;
@@ -130,6 +130,41 @@ describe("다인전 로비", () => {
     await h4b.send(ps[0], { t: "settings", mode: "turns", timeoutMs: null, team: true });
     expect((await h4b.cmd(ps[0], { type: "start" })).ok).toBe(true);
     expect(ps[0].sock.last("view")!.view.seats).toBe(4);
+  });
+
+  it("13칸을 모르는 옛 화면: 13칸 방에 새로 못 들어오고, 앉아 있으면 13칸 전환이 거절되며, 옛 화면으로 다시 붙으면 새로고침 안내를 받는다", async () => {
+    const h = harness(3, { rule13: true });
+    const a = await h.join("방장");
+    const b = await h.join("둘째");
+    const pick = () => h.send(a, { t: "settings", mode: "turns", timeoutMs: null, rules: "yahtzee13" });
+    const reconnect = async (token: string, rules13?: true) => {
+      const sock = new Sock();
+      h.host.accepted(sock);
+      await h.host.message(sock, JSON.stringify({ t: "hello", token, rules13 }));
+      return sock;
+    };
+    const oldTab = await reconnect(b.token); // the second seat now runs an older page
+    h.advance(400);
+    await pick();
+    expect(a.sock.last("error")!.message).toContain("새로고침");
+    expect(a.sock.last("lobby")?.lobby.settings.rules).toBeUndefined();
+    await reconnect(b.token, true); // refreshed, but the old tab's socket is still open
+    h.advance(400);
+    await pick();
+    expect(a.sock.last("lobby")?.lobby.settings.rules).toBeUndefined();
+    await h.host.closed(oldTab);
+    h.advance(400);
+    await pick();
+    expect(a.sock.last("lobby")!.lobby.settings.rules).toBe("yahtzee13");
+    // no seat for a page that cannot draw the 13 table
+    const refused = await h.host.join("옛화면", null);
+    expect(refused).toMatchObject({ ok: false, status: 409, error: { code: "INVALID_COMMAND" } });
+    expect((await h.host.join("새화면", null, null, null, true)).ok).toBe(true);
+    const old = await reconnect(b.token);
+    expect(old.last("error")!.message).toContain("새로고침");
+    expect(old.last("welcome")).toBeUndefined();
+    expect(old.closed).toBe(4001);
+    expect((await reconnect(b.token, true)).last("welcome")).toBeDefined();
   });
 
   it("13칸 규칙 설정: 서버 플래그가 꺼져 있으면 거절, 켜져 있으면 순서대로·팀전 없이만 받고 경기가 13칸으로 진행되며 계정 기록은 만들지 않는다", async () => {
