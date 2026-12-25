@@ -1440,7 +1440,7 @@
  "두 플레이어의 연결을 확인하고 있어요.": "Comprobando la conexión de ambos jugadores.",
  "두루미가 날아가고, 부딪힌 자리에 먹이 번져요": "Vuela una grulla y la tinta se extiende donde golpea",
  "둘러보기": "Explorar",
- "뒤 초기화": "Se restablece en",
+ "{p0} 뒤 초기화": "Se restablece en {p0}",
  "뒤로": "Atrás",
  "뒤지고 있을 때는 평균보다 '상대 점수를 넘을 가능성'이 중요해요.": "Cuando vas perdiendo, importa más la probabilidad de superar al rival que el promedio.",
  "뒤질 때는 평균보다 '역전할 가능성'이 큰 선택이 유리해요.": "Al ir perdiendo, conviene más la opción con mayor «posibilidad de remontar» que la media.",

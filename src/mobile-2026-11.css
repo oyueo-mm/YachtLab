@@ -9,7 +9,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: break-word; }
 .solo-summary > div > span { white-space: nowrap; }
 @media (max-width: 380px) {
   .solo-summary .solo-best span { font-size: 0; }
-  .solo-summary .solo-best span::after { content: "최고 기록"; font-size: 12px; }
+  .solo-summary .solo-best span::after { content: attr(data-long); font-size: 12px; }
 }
 
 @media (max-width: 560px) {

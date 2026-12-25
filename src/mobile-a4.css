@@ -27,7 +27,7 @@
   .solo-summary > div > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
   .solo-summary .solo-best span svg { display: none; }
   .solo-summary .solo-best span { font-size: 0; }
-  .solo-summary .solo-best span::after { content: "최고"; font-size: 11.5px; }
+  .solo-summary .solo-best span::after { content: attr(data-short); font-size: 11.5px; }
   .solo-summary strong { font-size: 22px; line-height: 1.15; }
   .solo-summary small { font-size: 11px; margin-left: 2px; }
   .solo-summary > .solo-tools { order: 3; flex: 0 0 auto; grid-column: auto; margin: 0 0 0 auto; padding: 0; display: flex; gap: 4px; border: 0; }

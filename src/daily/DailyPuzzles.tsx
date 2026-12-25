@@ -271,7 +271,7 @@ function PuzzleCard({ server, date, closed, item, rewards, retry, onRetryLeft, a
             </div>
             {pos.opponent && (
               <div className="solo-best">
-                <span>{tr("상대")}</span>
+                <span data-short={tr("상대")} data-long={tr("상대")}>{tr("상대")}</span>
                 <strong>{pos.opponent.total}<small>{tr("점")}</small></strong>
               </div>
             )}
