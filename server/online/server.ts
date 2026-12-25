@@ -203,7 +203,7 @@ export async function startOnlineServer(options: OnlineServerOptions = {}): Prom
         if (settings === null) return fail(res, 400, "BAD_REQUEST", "경기 방식과 제한 시간을 확인해 주세요.", okOrigin);
         const seats = Number.isInteger(maxPlayers) && (maxPlayers as number) >= 2 && (maxPlayers as number) <= 20 ? (maxPlayers as number) : 2;
         const room = OnlineRoom.create(code, depsFor(code), { turnTimeoutMs, seats, settings });
-        const joined = await room.join((body as { name?: unknown })?.name);
+        const joined = await room.join((body as { name?: unknown })?.name, null, null, null, (body as { rules13?: unknown })?.rules13 === true);
         if (!joined.ok) return fail(res, joined.status, joined.error.code, joined.error.message, okOrigin);
         rooms.set(code, room);
         log(`room ${code} created`);
@@ -229,7 +229,7 @@ export async function startOnlineServer(options: OnlineServerOptions = {}): Prom
       if (req.method === "POST" && parts.length === 4 && parts[3] === "join") {
         if (limited("join:" + ipOf(req), perMinute.join)) return fail(res, 429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.", okOrigin);
         const body = await readJson(req);
-        const joined = await room!.join((body as { name?: unknown })?.name);
+        const joined = await room!.join((body as { name?: unknown })?.name, null, null, null, (body as { rules13?: unknown })?.rules13 === true);
         if (!joined.ok) {
           const message = joined.error.code === "MATCH_FULL" ? "이미 두 명이 모두 들어온 방이에요." : joined.error.code === "WRONG_PHASE" ? "이미 경기가 시작된 방이에요." : joined.error.message;
           return fail(res, joined.status, joined.error.code, message, okOrigin);

@@ -45,7 +45,7 @@ export const friendProfile = (server: string, code: string) => api<FriendProfile
 /** Inbox check = this tab's presence heartbeat. `sent` exists on Workers with SOC-1 only. */
 export const inbox = (server: string) => api<{ requests: number; invites: RoomInvite[]; sent?: SentInvite[] }>(server, "/api/me/inbox?device=" + encodeURIComponent(tabId()));
 export const declineInvite = (server: string, id: string) => api<{ ok: boolean }>(server, "/api/me/invites/decline", { body: { id } });
-export const acceptInvite = (server: string, id: string) => api<Seat>(server, "/api/me/invites/accept", { body: { id } });
+export const acceptInvite = (server: string, id: string) => api<Seat>(server, "/api/me/invites/accept", { body: { id, rules13: true } });
 export const cancelInvite = (server: string, id: string) => api<{ ok: boolean }>(server, "/api/me/invites/cancel", { body: { id } });
 export const inviteFriends = (server: string, room: string, codes: string[]) => api<{ results: Record<string, string> }>(server, `/api/rooms/${room}/invite`, { body: { friends: codes } }).then((r) => r.results);
 /**
