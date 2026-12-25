@@ -20,9 +20,54 @@
     &:root:root .app-shell .game-grid > .scoreboard .total-row th { font-size: 12.5px; letter-spacing: -.02em; }
     &:root:root .app-shell .game-grid > .scoreboard .total-row th svg { display: none; }
     &:root:root .app-shell .main[class*="page-p"] button.text-button { min-width: 0; font-size: 12px; line-height: 1.15; white-space: normal; }
-    .items-hub.items-hub .inv-side .cat-nav button { flex: none; white-space: nowrap; }
     .quest-tabs.item-tabs.item-tabs { grid-template-columns: auto auto auto; }
     .quest-tabs.item-tabs.item-tabs button { flex: 1 1 auto; min-width: 0; padding-inline: 5px; font-size: 12.5px; }
     .items-hub .item-card-button strong { hyphens: auto; overflow-wrap: anywhere; }
   }
+}
+
+/* I18N-FIT-1: found on 360 px phones in every language but Korean. A label wraps inside its own cell. */
+:root:not(:lang(ko)) {
+  .items-hub .cat-nav button { min-width: 0; }
+  .items-hub.items-hub .cat-nav .cat-name { max-width: 100%; white-space: normal; word-break: normal; overflow-wrap: anywhere; hyphens: auto; }
+  &:root .app-shell .scoreboard.scoreboard .total-row th { white-space: normal; line-height: 1.15; }
+  .slot-name.slot-name.slot-name { white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+  .items-hub .item-card-name { overflow-wrap: anywhere; hyphens: auto; }
+}
+:root:lang(ja) .settings-next .st-tab span { line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
+/* "63 pts to go" does not fit the 42 px bonus cell of a phone sheet: the digits and the bar stay, as in the narrow sheets */
+@media (max-width: 420px) {
+  :root:not(:lang(ko), :lang(ja), :lang(zh)) .app-shell .scoreboard.scoreboard.scoreboard.scoreboard.scoreboard .bonus-row td .bonus-progress small { display: none !important; }
+}
+@media (max-width: 900px) {
+  /* the five rarity chips keep their words whole and move to a second row instead of pushing the card off the screen */
+  :root:not(:lang(ko)) {
+    .items-hub .draw-info-col { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+    .items-hub .draw-info-col .draw-intro.draw-odds { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+    .items-hub .draw-info-col .draw-odds-head { flex-wrap: wrap; min-width: 0; }
+    .items-hub .draw-info-col .draw-odds-head > * { min-width: 0; }
+    .items-hub .draw-info-col .draw-odds-head button { white-space: normal; }
+    .items-hub .draw-info-col .draw-tier-bars { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
+    .items-hub .draw-info-col .draw-tier-bars li { flex: 1 0 auto; }
+    .items-hub .draw-info-col .draw-tier-bars .tier-chip { white-space: nowrap; }
+  }
+}
+/* the smallest phones (320 px) */
+@media (max-width: 340px) {
+  :root:not(:lang(ko)) {
+    .settings-next.settings-next .ui-segmented button { padding-inline: 2px; font-size: 12px; line-height: 1.15; white-space: normal; hyphens: auto; overflow-wrap: anywhere; }
+    .draw-idle .draw-idle-hint.draw-idle-hint { width: max-content; white-space: normal; text-align: center; line-height: 1.25; }
+    .items-hub.items-hub .shop-view-all { max-width: 46%; white-space: normal; text-align: right; line-height: 1.15; font-size: 12.5px; }
+    .app-shell .roll-button.roll-button.roll-button { flex-wrap: wrap; row-gap: 0; white-space: normal; line-height: 1.15; font-size: 14px; }
+  }
+}
+/* shop sort and filter row on a phone: the longer labels shrink inside the row (the selects ellipsize) instead of scrolling the page sideways */
+@media (max-width: 480px) {
+  :root:not(:lang(ko)):root .app-shell .items-hub.hub-shop .shop-toolbar .econ-filters { width: 100%; min-width: 0; max-width: 100%; }
+  :root:not(:lang(ko)):root .app-shell .items-hub.hub-shop .shop-toolbar .econ-filters > .ui-select { flex: 1 1 0; min-width: 0; width: 0; max-width: none; }
+  :root:not(:lang(ko)):root .app-shell .items-hub.hub-shop .shop-toolbar .shop-detail-toggle { flex: none; }
+}
+/* 320 px: "Section haute" wraps in its own place instead of running under the help button and the player's name */
+@media (max-width: 340px) {
+  :root:not(:lang(ko), :lang(ja), :lang(zh)):root .app-shell .scoreboard.scoreboard.scoreboard thead th .score-head-half { white-space: normal; max-width: 52px; line-height: 1.1; font-size: 10px; }
 }
