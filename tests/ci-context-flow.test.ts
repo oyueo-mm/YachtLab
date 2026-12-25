@@ -23,13 +23,13 @@ describe("snapshot generator is stable once its own PR is merged (no PR → merg
   function fixture() {
     const dir = path.join(root, "repo");
     for (const [rel, text] of [
-      ["src/ai.ts", 'export const allAlgorithms = [];\nconst allAlgorithms2 = 1;\n'],
+      ["src/algorithm-list.ts", 'export const allAlgorithms = [];\nconst allAlgorithms2 = 1;\n'],
       ["src/engine.ts", "export const x = 1;\n"],
       ["package.json", JSON.stringify({ name: "fixture", version: "1.0.0", type: "module", scripts: { test: "x" } })],
       [".github/workflows/a.yml", "name: a\n"],
       ["docs/context/README.md", "# hub\n"],
     ]) { mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); writeFileSync(path.join(dir, rel), text); }
-    writeFileSync(path.join(dir, "src/ai.ts"), 'const allAlgorithms = ["Random", "DP Expert"] as const;\n');
+    writeFileSync(path.join(dir, "src/algorithm-list.ts"), 'const allAlgorithms = ["Random", "DP Expert"] as const;\n');
     writeFileSync(path.join(dir, "src/engine.ts"), 'export const categories = ["aces", "choice"] as const;\n');
     git(dir, "init", "-q", "-b", "main");
     git(dir, "add", "-A");
