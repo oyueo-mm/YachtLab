@@ -2,6 +2,7 @@ import { fromOnline } from "../review/online-source";
 import type { ReviewMatch } from "../review/model";
 import { cryptoDiceSource, type DiceSource } from "./dice-source";
 import { total } from "../engine";
+import { categories13, total13, type Card13 } from "../rules/yahtzee13";
 import {
   isRecord,
   normalizeName,
@@ -1264,7 +1265,9 @@ export class OnlineRoom {
     const sid = this.record.spectate?.sid;
     if (!sid || this.kind === "ai" || this.closed || this.state.status !== "playing" || !this.publicSpectating()) return null;
     const players = [...this.state.players].sort((a, b) => a.seat - b.seat);
-    return { id: sid, code: sid, kind: this.kind, status: "playing", participants: players.length, rounds: 12, players: players.map((p) => ({ name: p.name, score: total(p.card), look: this.lookOf(p.playerId) })), round: this.state.round ?? this.state.turn?.round ?? 12, spectators: this.spectators().length, max: ROOM_LIMITS.maxSpectators };
+    const thirteen = this.state.rules === "yahtzee13";
+    const rounds = thirteen ? categories13.length : 12;
+    return { id: sid, code: sid, kind: this.kind, status: "playing", participants: players.length, rounds, players: players.map((p) => ({ name: p.name, score: thirteen ? total13(p.card as Card13) : total(p.card), look: this.lookOf(p.playerId) })), round: this.state.round ?? this.state.turn?.round ?? rounds, spectators: this.spectators().length, max: ROOM_LIMITS.maxSpectators };
   }
   /** The watch key for someone who picked this room from the public list (only while it is listed). */
   publicWatchKey(): string | null {
