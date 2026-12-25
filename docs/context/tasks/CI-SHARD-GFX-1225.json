@@ -7,7 +7,7 @@
   "status": "in_progress",
   "thread": "병합을 막는 주사위 화면 시험 고치기",
   "branch": "claude/project-thread-ib7t2o",
-  "prs": [],
+  "prs": [907],
   "head": "85dbc84a",
   "last_success_step": "분할·시간표 갱신·로컬 시험",
   "tests": [
