@@ -14,6 +14,8 @@ export type Impact = { x: number; y: number; s: number; kind: "impact" | "land" 
 export type Big = "straight" | "full" | "small" | "bonus" | "yacht" | "win";
 
 const STALE_MS = 220;
+/** How long the table counts as busy after the dice were last heard from: a die settling, and the longest big moment. */
+const BUSY_MS = 2500, BIG_MS = 6000;
 const strengthOf = (impact?: number) => Math.max(0.25, Math.min(1.3, (impact ?? 7) / 14));
 
 export class DiceInput {
@@ -27,6 +29,8 @@ export class DiceInput {
   /** True once the 3D table has sent a die path (the tray then drives scenes with movement, not just hits). */
   hasTrails = false;
   A = 1;
+  /** Until this time (performance.now) a throw or a combination moment may be on screen. */
+  busyUntil = 0;
   private rect: ReturnType<typeof rectCache> | null = null;
   private off: (() => void) | null = null;
 
@@ -45,16 +49,20 @@ export class DiceInput {
     return { x: u * this.A, y: 1 - v };
   }
 
+  private busy(ms: number) { this.busyUntil = Math.max(this.busyUntil, performance.now() + ms); }
+
   private on(e: FxEvent) {
     switch (e.type) {
       case "roll":
         this.rolls++;
+        this.busy(BUSY_MS);
         this.dice.clear();
         break;
       case "trail": {
         const p = this.world(e);
         if (!p || e.id === undefined) return;
         this.hasTrails = true;
+        this.busy(BUSY_MS);
         const now = performance.now();
         const d = this.dice.get(e.id);
         if (!d) this.dice.set(e.id, { id: e.id, x: p.x, y: p.y, vx: 0, vy: 0, speed: 0, seen: now, resting: false });
@@ -71,6 +79,7 @@ export class DiceInput {
       case "land": {
         const p = this.world(e);
         if (!p) return;
+        this.busy(BUSY_MS);
         const s = e.type === "land" ? Math.max(0.55, strengthOf(e.strength)) : strengthOf(e.strength);
         this.impacts.push({ x: p.x, y: p.y, s, kind: e.type });
         if (e.type === "land" && e.id !== undefined) {
@@ -82,9 +91,11 @@ export class DiceInput {
       }
       case "hold":
         this.keeps++;
+        this.busy(BUSY_MS);
         break;
       case "straight": case "full": case "small": case "bonus": case "yacht": case "win":
         this.bigs.push(e.type);
+        this.busy(BIG_MS);
         break;
       default:
         return;

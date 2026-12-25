@@ -235,6 +235,8 @@ export type NextGfxOptions = {
   scale: number;
   art: Rt["art"];
   onLost?: (why: string) => void;
+  /** Smallest gap (ms) between frames while the table is at rest; 0 or absent draws every frame. Asked on each frame. */
+  restMs?: () => number;
   /** See `Rt.clear`. */
   clear?: Rt["clear"];
 };
@@ -401,6 +403,9 @@ export class NextGfx {
       } catch (e) { this.fail(e instanceof Error ? e.message : String(e)); return; }
     }
     const moving = this.rt.level >= 2;
+    // at rest a slow device may ask for fewer frames; a throw, a moment or a change draws at once (the 4 ms allow for the display's own timing)
+    const gap = moving && !this.dirty && this.last ? this.o.restMs?.() ?? 0 : 0;
+    if (gap && now >= this.input.busyUntil && now - this.last < gap - 4) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }
     const dtRaw = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
     this.last = now;
     if (!moving && !this.dirty) { this.last = 0; return; }
