@@ -1,5 +1,6 @@
 import {scoreCategory, startLocal} from "./helpers";
-import { expect, test } from "@playwright/test";
+import { devices, expect, test } from "@playwright/test";
+import { returningVisitorState } from "./visitor";
 import { readFile } from "node:fs/promises";
 
 test("로컬 PvP: 이름, 양쪽 점수 선택, 재대결 및 기보", async ({ page }) => {
@@ -62,4 +63,29 @@ test("로컬 PvP: 모바일에서도 점수판과 주사위를 가로 스크롤 
   await page.getByRole("button", { name: "주사위 굴리기" }).tap();
   await scoreCategory(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("로컬 2인 휴대전화 점수판: 긴 이름이어도 이름과 순위가 머리칸 안에 다 보인다", async ({ browser }, info) => {
+  test.skip(info.project.name === "mobile", "뷰포트별 브라우저 컨텍스트를 직접 만든다");
+  const context = await browser.newContext({ ...devices["Pixel 7"], storageState: returningVisitorState(), baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await startLocal(page, { count: 2, names: ["민수", "지민이이름긴사람"] });
+  await expect(page.locator(".roll-button")).toBeVisible();
+  await page.locator(".roll-button").click(); // 민수's turn done, so the long name is the current player
+  await scoreCategory(page);
+  await expect(page.locator(".turn-indicator")).toContainText("지민");
+  const read = () => page.locator(".scoreboard thead th:has(> .col-meta)").evaluateAll((cells) => cells.filter((th) => th.getBoundingClientRect().width > 0).map((th) => {
+    const [t, n, m] = [th, th.querySelector(".col-name")!, th.querySelector(".col-meta")!].map((e) => e.getBoundingClientRect());
+    return { th: [t.top, t.bottom], name: [n.top, n.bottom], meta: [m.top, m.bottom], hidden: (th.querySelector(".col-meta") as HTMLElement).scrollHeight - (th.querySelector(".col-meta") as HTMLElement).clientHeight };
+  }));
+  const cells = await read();
+  expect(cells.length).toBeGreaterThan(0);
+  const long = cells.at(-1)!;
+  expect(long.name[1] - long.name[0]).toBeGreaterThan(20); // the long name keeps its two lines
+  for (const c of cells) {
+    expect(c.name[1]).toBeLessThanOrEqual(c.meta[0]);
+    expect(c.meta[1]).toBeLessThanOrEqual(c.th[1]);
+    expect(c.hidden).toBeLessThanOrEqual(1); // the rank line is not clipped
+  }
+  await context.close();
 });
