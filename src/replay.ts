@@ -1,4 +1,5 @@
-import { algorithms, type Algorithm, type Decision } from "./ai";
+import { algorithms, type Algorithm } from "./algorithm-list";
+import type { Decision } from "./ai";
 import { isResearchModelId, type ResearchModelId } from "./model-ids";
 import {
   createGame,

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
  * the worker fetched without that header lands in the browser's HTTP cache with the plain ETag, later navigations
  * revalidate to a 304 and reuse it, and the returning visitor never loads the beacon (measured on the live site, 12-15).
  */
-function installRequests() {
+function installRequests(failures = 0) {
   const source = readFileSync(new URL("../src/pwa-worker.js", import.meta.url), "utf8");
   const listeners: Record<string, (event: unknown) => void> = {};
   const captured: { url: string; init: { cache?: string; headers?: Record<string, string> } }[] = [];
@@ -24,7 +24,7 @@ function installRequests() {
       addEventListener: (type: string, fn: (event: unknown) => void) => { listeners[type] = fn; },
     },
     Request: class { constructor(public url: string, public init: { cache?: string; headers?: Record<string, string> } = {}) { captured.push({ url, init }); } },
-    caches: { open: async () => ({ addAll: async () => undefined }), delete: async () => true, keys: async () => [], match: async () => undefined },
+    caches: { open: async () => ({ addAll: async () => { if (failures-- > 0) throw new TypeError("404"); } }), delete: async () => true, keys: async () => [], match: async () => undefined },
   };
   vm.runInNewContext(source, sandbox);
   let pending: Promise<unknown> = Promise.resolve();
@@ -56,5 +56,11 @@ describe("service worker install requests (HTML-BEACON-1)", () => {
       "assets/index-abc.css": "default",
       "ai/dp-values-abc.f64.gz": "default",
     });
+  });
+  it("tries once more from the network when a cached copy makes the install fail", async () => {
+    const requests = await installRequests(1);
+    const retry = requests.slice(requests.length / 2);
+    expect(retry.length).toBe(requests.length / 2);
+    expect(retry.every((r) => r.init.cache === "reload")).toBe(true);
   });
 });
