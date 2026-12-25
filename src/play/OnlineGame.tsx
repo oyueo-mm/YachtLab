@@ -263,7 +263,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
               rolled = true;
               kept = e.kept;
               lastRoll = e;
-            } else if (e.type === "categoryScored" && ((e.category === "yacht" && e.points === 50) || (e.category === "large" && e.points > 0)) && looksRef.current[e.playerId]?.fxLv && (looksRef.current[e.playerId]?.fxLv ?? 1) >= 2 && looksRef.current[e.playerId]?.fx !== "fx.none") {
+            } else if (e.type === "categoryScored" && next.rules !== "yahtzee13" && ((e.category === "yacht" && e.points === 50) || (e.category === "large" && e.points > 0)) && looksRef.current[e.playerId]?.fxLv && (looksRef.current[e.playerId]?.fxLv ?? 1) >= 2 && looksRef.current[e.playerId]?.fx !== "fx.none") {
               // Lv.2 special effects also play on that player's yacht (every screen, once per event).
               const lk = looksRef.current[e.playerId];
               const fxl = itemById(lk.fx)?.look.fx;
@@ -292,7 +292,7 @@ export default function OnlineGame({ server, code, watchKey, quickIntro = false,
         }
         if (next.status === "finished" && me && next.standings) {
           const player = next.players.find((item) => item.playerId === me);
-          if (live && prev?.status === "playing" && player && Object.keys(player.card).length === 12) {
+          if (next.rules !== "yahtzee13" && live && prev?.status === "playing" && player && Object.keys(player.card).length === 12) {
             const comeback = wasBehind.current && next.winners.length === 1 && next.winners[0] === me;
             setMilestones({ best: beatDeviceScore("online", player.total, next.matchId), comeback });
           }
