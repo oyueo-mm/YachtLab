@@ -57,7 +57,7 @@ export function LobbyPanel(p: {
   /** C3.1: present only with a Worker that reports `lobby.intent` (participate / watch / undecided). */
   onIntent?: (value: "ready" | "watch" | "idle") => void;
   onSettings: (mode: "turns" | "simultaneous", timeoutMs: number | null, team?: boolean, rules?: "yahtzee13") => void;
-  /** 13칸 규칙을 고를 수 있는가(서버 rule13Online + 이 브라우저의 rule13 플래그). 이미 13칸인 방은 값과 무관하게 표시한다. */
+  /** 13칸 규칙을 고를 수 있는가(서버 rule13Online, 친구 방 전용). 이미 13칸인 방은 값과 무관하게 표시한다. */
   rule13?: boolean;
   onTransfer: (to: string) => void;
   /** FRIEND-ROOM-1 (lobby.capacity): the host changes how many players the room takes. */

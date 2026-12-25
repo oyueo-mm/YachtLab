@@ -5,7 +5,7 @@ import { startLocalWorker, type LocalWorker } from "../helpers/wrangler";
 
 /**
  * 온라인 13칸 친구 방(로컬 Worker, RULE13_ONLINE=on): 방장만 규칙을 고르고, 13칸 점수표로 끝까지 한 경기를 한 뒤
- * 결과·이 기기의 13칸 전적(12칸과 분리)을 본다. 플래그가 없는 화면에는 규칙 선택이 없다. 에뮬레이션만 본다.
+ * 결과·이 기기의 13칸 전적(12칸과 분리)을 본다. ?rule13=1 없이 친구 방 대기실에서 고른다(서버 플래그만 본다). 에뮬레이션만 본다.
  */
 let worker: LocalWorker;
 const contexts: BrowserContext[] = [];
@@ -20,7 +20,7 @@ test.afterEach(async () => {
 test.afterAll(async () => {
   await worker?.stop();
 });
-const entry = (flag: boolean, room?: string) => `?online-server=${encodeURIComponent(worker.url)}${flag ? "&rule13=1" : ""}${room ? `&room=${room}` : ""}#online`;
+const entry = (room?: string) => `?online-server=${encodeURIComponent(worker.url)}${room ? `&room=${room}` : ""}#online`;
 async function device(browser: Browser, phone: boolean) {
   const ctx = await browser.newContext({ storageState: returningVisitorState(), ...(phone ? devices["Pixel 7"] : { viewport: { width: 1366, height: 900 } }), baseURL: "http://127.0.0.1:5173/YachtLab/", reducedMotion: "reduce" });
   contexts.push(ctx);
@@ -46,19 +46,19 @@ test("13칸 친구 방: 규칙 선택 → 13칸 점수표로 한 경기 → 결�
   test.skip(testInfo.project.name === "mobile", "여러 기기를 한 테스트에서 직접 만든다");
   test.setTimeout(240_000);
   const host = await device(browser, false);
-  await host.goto(entry(true));
+  await host.goto(entry());
   await host.getByRole("tab", { name: "친구 대전" }).click();
   await nick(host, "방장");
   await host.getByRole("button", { name: "방 만들기" }).click();
   await expect(host.getByRole("heading", { name: "대기실" })).toBeVisible();
   const code = (await host.getByLabel("초대 코드").textContent())!.trim();
-  // the guest has no flag: it cannot choose, but sees what the host chose
+  // the guest is not the host: it cannot choose, but sees what the host chose
   const guest = await device(browser, true);
-  await guest.goto(entry(false, code));
+  await guest.goto(entry(code));
   await nick(guest, "둘째");
   await guest.getByRole("button", { name: "입장하기" }).click();
   await expect(guest.getByRole("heading", { name: "대기실" })).toBeVisible();
-  await expect(guest.getByRole("radiogroup", { name: "점수 규칙" })).toHaveCount(0);
+  await expect(guest.getByRole("radio", { name: "13칸 규칙" })).toBeDisabled();
   const rules = host.getByRole("radiogroup", { name: "점수 규칙" });
   await rules.getByText("13칸 규칙").click();
   await expect(rules.locator("label.on")).toHaveText("13칸 규칙");

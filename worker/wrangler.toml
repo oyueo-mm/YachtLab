@@ -168,6 +168,9 @@ SOCIAL_V2 = "on"
 # Turned "on" only after the privacy policy is public (D-614) and with the OWNER's 12-21 approval (D-1478).
 # "off" again stops intake at once and tells devices to clear their queues; stored rows are deleted after 90 days.
 PLAY_STATS = "on"
+# 13-category rules as a lobby choice in friend rooms (OWNER 12-25, D-1580). Records stay on the device: no
+# rewards, review or account history. "off" again stops new 13-category rooms and switches to them.
+RULE13_ONLINE = "on"
 CREATE_PER_MINUTE = "5"
 JOIN_PER_MINUTE = "30"
 LOBBY_IDLE_MS = "1800000"
