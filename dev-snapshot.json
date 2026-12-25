@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 291,
-  "active": 171,
+  "tasks": 292,
+  "active": 172,
   "byStage": {
    "done": 106,
    "verify": 85,
    "deploy": 9,
-   "dev": 61,
+   "dev": 62,
    "merge": 10,
    "research": 12,
    "plan": 1,
@@ -14077,6 +14077,52 @@
     "관전자 자리의 굴리기 버튼은 그리지 않고 같은 자리에 차례·굴림 상태 문구를 둔다. 좌석 칩 프로필 열기·채팅 보내기 창도 관전자에게 없음",
     "관전자 리뷰는 fromOnline(observer)로 me 없이 생성(AI 관전 리플레이와 같은 중립 형식), 1:1·경기 종료 후만, 기기 분석",
     "동시 진행 관전은 주사위 대신 라운드 기록 진행 막대, 다인전 관전자는 순위에서 한 명 점수판 선택 유지. 관전 효과음은 순차 진행에서 모든 기록, 동시 진행은 무음"
+   ]
+  },
+  {
+   "id": "TEST-DICE-RESIZE-1",
+   "goal": "tests/ui/preview-dice-resize.spec.ts 가 PR CI에서 연달아 실패해 병합이 막힌 것 고치기 (원인 구별 후 수정, 시간 상향·검사 삭제 없음)",
+   "cycle": "OWNER-12-25-야간",
+   "track": "CI·시험",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
+   "priority": null,
+   "risk": null,
+   "thread": "병합을 막는 주사위 화면 시험 고치기",
+   "branch": "claude/project-thread-ib7t2o",
+   "prs": [
+    899
+   ],
+   "head": "0c366f53",
+   "updatedAt": "2026-12-25T01:09:49Z",
+   "lastStep": "원인 확인·시험 수정·로컬 재현 시험",
+   "nextStep": "PR 독립 검증 요청 후 병합 담당에게 최우선 전달",
+   "remaining": 0,
+   "remainingFirst": [],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "standard",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "시험만 고침. 던지기 전에 상점 카드 그림 작업이 끝나길(긴 작업 1.5초 없음) 기다리고, 판 크기는 고정 250ms가 아니라 비행 프레임 5개 뒤에 바꾸며, 비행 중에 바뀌었는",
+    "첫 수정(그림 작업 대기)은 CI에서 다시 실패(프레임 16개). 페이지 시계를 고정하고 16ms씩 진행해 던지기를 기록"
    ]
   },
   {
