@@ -1,4 +1,4 @@
-import { algorithms, type Algorithm } from "./ai";
+import { algorithms, type Algorithm } from "./algorithm-list";
 import { researchModelIds, type ResearchModelId } from "./model-ids";
 
 /**

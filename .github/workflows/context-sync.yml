@@ -34,6 +34,7 @@ on:
       - ".github/workflows/context-sync.yml"
       - ".github/workflows/context-wiki.yml"
       - "src/ai.ts"
+      - "src/algorithm-list.ts"
       - "src/engine.ts"
 permissions:
   contents: read
