@@ -1,0 +1,47 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "FIRST-LOAD-3",
+  "goal": "첫 방문 홈·첫 경기 시간을 화질·모습 변경 없이 줄인다",
+  "cycle": "MASTER-ROADMAP",
+  "track": "FIRST-LOAD",
+  "status": "review",
+  "thread": "첫 접속과 첫 경기 로딩 줄이기",
+  "branch": "claude/project-thread-vezthx",
+  "prs": [],
+  "head": null,
+  "last_success_step": "전후 측정(에뮬레이션)",
+  "tests": [
+    {
+      "name": "npm test",
+      "result": "pass"
+    },
+    {
+      "name": "UI: game-flow·ai-board-switch·replay·product-ai·pwa·domain-move·offline-seed",
+      "result": "pass"
+    },
+    {
+      "name": "실기기 측정",
+      "result": "not_run"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "독립 검증과 병합"
+  ],
+  "decisions": [
+    {
+      "what": "홈 진입 경로에서 ai.ts 분리, 선택창 선로드는 폐기",
+      "why": "전자는 홈 0.4 s 단축, 후자는 흔들림 안",
+      "ref": "docs/operations/MOBILE-PERF-1.md"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "검증 뒤 병합 담당에게 인계"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-25T02:22:39Z"
+}
