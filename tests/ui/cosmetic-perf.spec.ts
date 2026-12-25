@@ -50,6 +50,8 @@ test("게임을 나가면 장식 캔버스·프레임 시계 구독·층 수가 
     await expect(page.locator(".home-screen")).toBeVisible();
     await expect(page.locator(".game-board")).toHaveCount(0);
     await expect.poll(() => probe(page), { timeout: 5000 }).toMatchObject({ layers: 0, canvases: 0, subs: 0 });
+    // RESUME-1: 나갔다 오면 같은 경기가 이어져 굴림이 쌓이므로, 회차마다 새 경기로 잰다
+    await page.evaluate(() => localStorage.removeItem("yachtlab.resume.v1.solo"));
   }
 });
 
