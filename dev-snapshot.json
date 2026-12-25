@@ -7583,12 +7583,12 @@
     897
    ],
    "head": null,
-   "updatedAt": "2026-12-24T23:59:16Z",
-   "lastStep": "온라인 대전 점검, 차례 중 새로고침 버그와 2D 고정 주사위 눈 버그 수정",
+   "updatedAt": "2026-12-25T02:32:32Z",
+   "lastStep": "#897 병합. 성능 측정 뒤 무거운 보드 3종의 대기 프레임 조절 구현",
    "nextStep": "PR CI·검증·병합",
    "remaining": 1,
    "remainingFirst": [
-    "PR #897 병합"
+    "대기 프레임 PR 병합"
    ],
    "dependsOn": [],
    "wait": null,
@@ -7598,9 +7598,9 @@
    "deploy": null,
    "approvals": [],
    "tests": {
-    "pass": 2,
+    "pass": 3,
     "fail": 1,
-    "total": 3
+    "total": 4
    },
    "agent": {
     "tier": "standard",
@@ -7612,7 +7612,8 @@
    "targetDate": null,
    "decisions": [
     "뽑기 결과 화면 중에도 큰 버튼이 '연출 건너뛰기'로 남는 것은 그대로 둠",
-    "성능(느린 곳)은 미측정으로 둠"
+    "성능(느린 곳)은 미측정으로 둠",
+    "오로라·바다·심해는 효과 등급이 낮아졌을 때만 대기 중 30fps"
    ]
   },
   {
