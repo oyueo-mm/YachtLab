@@ -88,5 +88,10 @@
     "rationale": "일반 기능 개발",
     "verified": "unverifiable"
   },
-  "updated_at": "2026-12-10T05:06:00Z"
+  "updated_at": "2026-12-10T05:06:00Z",
+  "checkpoint_art_reset_1": {
+    "at": "2026-12-12T07:55Z",
+    "note": "ART-RESET-1 지시로 ART-NEXT-2 보드판 재설계·양산 중단. #602(묶음 E)는 draft 전환, 병합하지 않음. 묶음 F(얼음·폭풍·네온)는 로컬 커밋 d5bc393(artF)만 있고 push·PR 없음. 남은 보드(아케이드·해도·숲 단계·젠)는 미착수. 강화 단계 결함 수정과 새 아트 체계는 다른 스레드 담당.",
+    "status": "paused"
+  }
 }
