@@ -7,8 +7,8 @@
   "status": "review",
   "thread": "AI 대전과 한 기기 경기 이어하기 추가",
   "branch": "claude/project-thread-om33qb",
-  "prs": [],
-  "head": null,
+  "prs": [909],
+  "head": "70fbbe81cdc4911aa2c565fc3942930cbee3d356",
   "last_success_step": "구현과 단위·화면 시험",
   "tests": [
     { "name": "vitest 전체 (3473 passed, 3 skipped)", "result": "pass" },
