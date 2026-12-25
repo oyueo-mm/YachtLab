@@ -49,7 +49,7 @@ export const PERF_SPECS = ["a2-online.spec.ts"];
  * and failed in 3 of 3 runs of that shard (two PRs and a Dependabot PR); the shop commits took seconds each. These run last in their shard, alone (one worker), like PERF_SPECS; the planner
  * counts their time double because the second worker does not help them. Add a spec here when it drives WebGL2 on CI.
  */
-export const GFX_SPECS = ["draw-stage3d.spec.ts", "gacha-crane-lab.spec.ts", "next-board-prod.spec.ts", "nextgfx-lab.spec.ts", "product-ai.spec.ts"];
+export const GFX_SPECS = ["draw-stage3d.spec.ts", "gacha-crane-lab.spec.ts", "next-board-prod.spec.ts", "nextgfx-lab-boards.spec.ts", "nextgfx-lab-levels.spec.ts", "nextgfx-lab.spec.ts", "product-ai.spec.ts"];
 const phaseOf = (f) => (PERF_SPECS.includes(f) ? "perf" : GFX_SPECS.includes(f) ? "gfx" : "parallel");
 
 export function specFiles(dir = join(root, "tests/ui")) {
