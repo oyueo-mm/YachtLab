@@ -7,7 +7,7 @@
   "status": "review",
   "thread": "첫 접속과 첫 경기 로딩 줄이기",
   "branch": "claude/project-thread-vezthx",
-  "prs": [],
+  "prs": [902],
   "head": null,
   "last_success_step": "전후 측정(에뮬레이션)",
   "tests": [
