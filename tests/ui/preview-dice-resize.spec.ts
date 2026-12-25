@@ -11,6 +11,7 @@ import { returningVisitorState } from "./visitor";
 const MAX_SPEED = 36;
 const WINDOW_MS = 60;
 const SAMPLE_SLACK_MS = 17; // the sampler may show the pose of the frame before its own
+const FRAME_MS = 16; // one animation frame of the page's clock
 type Frame = { t: number; d: [number, number, number, number, number, number][]; pd: number[] | null; tray: number[] | null; b: { W: number; trayH: number } | null };
 
 async function openDie(page: Page) {
@@ -35,9 +36,16 @@ for (const [from, to] of [
     const page = await ctx.newPage();
     try {
       await withMotion(page, "3d");
+      // A throw is timed by the clock. On a loaded runner (and behind the dialog the shop of this test build draws its dice stills in long tasks) the wall
+      // clock left 10-16 recorded frames of a whole throw (CI 12-25), so the page's clock is stepped here frame by frame: every frame of the flight is drawn.
+      await page.clock.install();
       const dialog = await openDie(page);
       // wait for the entrance throw to land, then record every frame of the next one
       await expect.poll(() => page.evaluate(() => (window as unknown as { __yachtlabDice?: { table?: () => { flying?: boolean }[] } }).__yachtlabDice?.table?.().some((d) => d.flying) ?? true), { timeout: 20_000 }).toBe(false);
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10_000); // well ahead: the clock still runs until this call arrives
+      const frame = () => page.clock.runFor(FRAME_MS);
+      const flying = () => page.evaluate(() => (window as unknown as { __yachtlabDice: { table: () => { flying?: boolean }[] } }).__yachtlabDice.table().some((d) => d.flying));
+      const tableSize = () => page.evaluate(() => JSON.stringify((window as unknown as { __yachtlabDice: { bounds: () => unknown } }).__yachtlabDice.bounds()));
       await page.evaluate(() => {
         const w = window as unknown as { __frames: Frame[]; __poses: Pick<Frame, "t" | "d">[]; __yachtlabDice: { table: () => { id: number; x: number; z: number; y: number; flying?: boolean; hidden?: boolean }[]; bounds: () => { W: number; trayH: number } | null } };
         w.__frames = [];
@@ -56,11 +64,16 @@ for (const [from, to] of [
         tick();
       });
       await dialog.getByRole("button", { name: /굴려 보기/ }).click();
-      await page.waitForTimeout(250);
+      for (let i = 0; i < 8; i++) await frame(); // the tray changes while the dice are in the air, early enough that they are still travelling
+      expect(await flying(), "판 크기를 바꾸기 전에 주사위가 던져지지 않았다").toBe(true);
+      const before = await tableSize();
       await page.evaluate(() => ((window as unknown as { __resizeAt: number }).__resizeAt = performance.now()));
       await page.setViewportSize(to);
-      await expect.poll(() => page.evaluate(() => (window as unknown as { __yachtlabDice: { table: () => { flying?: boolean }[] } }).__yachtlabDice.table().some((d) => d.flying)), { timeout: 20_000 }).toBe(false);
-      await page.waitForTimeout(900); // a die moved back inside would still be sliding
+      // the page takes the new size in its own time
+      await expect.poll(async () => (await frame(), (await tableSize()) !== before), { timeout: 20_000 }).toBe(true);
+      for (let i = 0; i < 400 && (await flying()); i++) await frame();
+      expect(await flying(), "주사위가 착지하지 않았다").toBe(false);
+      for (let i = 0; i < 900 / FRAME_MS; i++) await frame(); // a die moved back inside would still be sliding
       const frames = await page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
       const poseFrames = await page.evaluate(() => (window as unknown as { __poses: Pick<Frame, "t" | "d">[] }).__poses);
       const resizeAt = await page.evaluate(() => (window as unknown as { __resizeAt: number }).__resizeAt);
@@ -69,6 +82,7 @@ for (const [from, to] of [
       const first = frames.find((f) => f.b)?.b;
       const changedAt = frames.find((f) => f.b && first && (Math.abs(f.b.W - first.W) > 0.02 || Math.abs(f.b.trayH - first.trayH) > 0.02))?.t ?? Infinity;
       expect(changedAt, "판 크기가 바뀐 것이 주사위 표에 반영되지 않았다").toBeLessThan(Infinity);
+      expect(frames.some((f) => f.t >= changedAt && f.d.some((d) => d[4])), "주사위가 착지한 뒤에야 판 크기가 바뀌어, 던지는 중 변경이 확인되지 않았다").toBe(true);
       let outside = 0;
       for (const f of frames) {
         if (!f.pd || !f.tray || !f.b) continue;

@@ -99,8 +99,11 @@ export function DiceArea({ forceRenderer, onRendererReady, colors = null, upcomi
     });
     return () => { active = false; };
   }, [want3d, mod, failed]);
+  // A screen opened in the middle of a turn (reload, reconnect) has no table code yet. Nothing has been thrown on it, so the swap
+  // cannot cut a throw off; without it the turn stays on the flat dice and the board shrinks to their strip.
+  const openedRoll = useRef(props.rollEvent ?? 0);
   useEffect(() => {
-    if (props.state.rolls === 0 || forceRenderer) setUse3d(want3d && !!mod);
+    if (props.state.rolls === 0 || forceRenderer || (props.rollEvent ?? 0) === openedRoll.current) setUse3d(want3d && !!mod);
   }, [props.state.rolls, want3d, mod, forceRenderer]);
   useEffect(() => {
     if (!want3d || failed) onRendererReady?.();
