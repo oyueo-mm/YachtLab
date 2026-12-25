@@ -1,0 +1,48 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PROMO-HOOKS-1",
+  "goal": "새 그래픽 홍보 영상 초안 5편(첫 문장만 다른 4편 + 두 사람 화면 1편)",
+  "cycle": "GROWTH",
+  "track": "MARKETING",
+  "status": "done",
+  "thread": "새 그래픽으로 홍보 영상 초안 만들기",
+  "branch": "claude/project-thread-g9mo0n",
+  "prs": [],
+  "last_success_step": "1·3·5번 공식 유튜브 공개 게시(anaJxOdBfRU, WS8YDZXXFiQ, qNwz7x88Ttg)",
+  "tests": [
+    {
+      "name": "scripts/promo/qc.py 5편",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [],
+  "decisions": [
+    {
+      "what": "친구 문장은 두 사람 화면을 따로 찍은 5번으로",
+      "why": "1인 화면과 맞지 않음. 장면·소리가 달라 첫 문장만의 비교는 1~4번",
+      "ref": "docs/growth/PROMO-HOOKS-1.md"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "영상 1·3·5번 게시",
+      "state": "approved",
+      "ref": "cmsg_012b5mPN1bhJJ1JNbsYDmRxeV29826Yx6pHUVBPWswzTzG"
+    }
+  ],
+  "model_assignment": {
+    "tier": "opus-medium",
+    "effort": "medium",
+    "model": "claude-opus-5-6",
+    "verified": "confirmed",
+    "rationale": "OWNER 12-23: 디자인·그래픽 계열은 Opus 5.6"
+  },
+  "updated_at": "2026-12-25T06:02:26Z",
+  "head": null,
+  "next_steps": [],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  }
+}

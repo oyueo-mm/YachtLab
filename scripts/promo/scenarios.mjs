@@ -22,9 +22,15 @@ const LOOKS = {
   marble: { board: "board.marble", boardLv: 3, dice: "dice.marble_white" },
   space: { board: "board.space", boardLv: 3, dice: "dice.galaxy" },
   storm: { board: "board.storm", boardLv: 3, dice: "dice.thunder" },
+  // 12-24 새 3D 배경·새 주사위. 어두운 바다 위 밝은 주사위라 작은 화면에서도 눈이 읽힌다.
+  "sea-angel": { board: "board.deep_sea", boardLv: 3, dice: "dice.heaven_wing", diceLv: 3 },
+  "volcano-angel": { board: "board.volcano", boardLv: 3, dice: "dice.heaven_wing", diceLv: 3 },
+  "sakura-angel": { board: "board.sakura", boardLv: 3, dice: "dice.heaven_wing", diceLv: 3 },
   classic: undefined,
 };
-const look = LOOKS[opt("look", "heaven")];
+// 이름 대신 "forest+galaxy"처럼 보드판과 주사위를 바로 적을 수 있다(둘 다 3단계).
+const pair = (n) => { const [b, d] = n.split("+"); return d ? { board: `board.${b}`, boardLv: 3, dice: `dice.${d}`, diceLv: 3 } : LOOKS[n]; };
+const look = pair(opt("look", "heaven"));
 
 /**
  * 시드 1864(엔진 시뮬레이션으로 탐색, 솔로): 1굴림 6·6·6·5·6 → 6 네 개를 고정 → 2굴림 마지막 주사위 4(실패) → 3굴림(마지막) 6 → 요트.
@@ -165,7 +171,52 @@ async function aiChallenge(rig) {
   await rig.shoot(800);
 }
 
+/**
+ * 시드 4688: 1굴림 6·6·6·2·2(풀하우스 22점) → 6 세 개를 남김 → 2굴림 6 하나 더 → 3굴림 요트(50점). 첫 문장만 바꿔 비교하는 영상의 공통 장면(PROMO-HOOKS-1).
+ * 보드 열만 찍는다. 화면 높이를 930으로 줄여 남긴 주사위 칸이 쇼츠 제목 영역 위에 오게 한다.
+ */
+const PANEL = { vw: 768, vh: Number(opt("vh", 930)), w: 1080, h: 1920, mobile: true };
+const PANEL_CLIP = { x: 18, y: 178, width: 396, height: 588 };
+/** 아직 고정하지 않은 6의 주사위 id. */
+const looseSixes = (page) => page.evaluate(() => [...document.querySelectorAll('[data-die-id][data-zone="tray"]')].filter((e) => /, 6,/.test(e.getAttribute("aria-label") ?? "")).map((e) => Number(e.dataset.dieId)));
+async function fullHouseYacht(rig) {
+  const { page } = rig;
+  const throwDice = async () => { rig.ref(); await page.locator(".roll-button").first().click(); await page.mouse.move(4, 4); await rig.settle(300); };
+  rig.mark("roll1");
+  await throwDice();
+  await rig.shoot(2600, slow(300, 800, 0.5, 1));
+  rig.mark("hold1");
+  for (const id of await looseSixes(page)) { await rig.clickDie(id); await page.mouse.move(4, 4); await rig.shoot(200); }
+  await rig.shoot(500);
+  rig.mark("roll2");
+  await throwDice();
+  await rig.shoot(2000, slow(250, 700, 0.5, 1));
+  rig.mark("hold2");
+  for (const id of await looseSixes(page)) await rig.clickDie(id);
+  await page.mouse.move(4, 4);
+  await rig.shoot(800);
+  rig.mark("roll3");
+  await throwDice();
+  await rig.shoot(3000, (u, v) => (v < 180 ? 1 : v < 450 ? 0.35 : v < 760 ? 0.18 : 1));
+  rig.mark("yacht");
+  await rig.shoot(1500);
+  rig.mark("record");
+  await page.locator('[data-category="yacht"] .score-option').first().click();
+  await page.mouse.move(4, 4);
+  await rig.settle(200);
+  await rig.shoot(3200);
+}
+
+/** 꾸미기 조합 고르기용: 첫 굴림이 멈춘 화면 한 장. */
+async function lookStill(rig) {
+  const { page } = rig;
+  rig.ref(); await page.locator(".roll-button").first().click(); await page.mouse.move(4, 4); await rig.settle(300);
+  await rig.skip(2400); await rig.settle(500); await rig.shoot(34);
+}
+
 const scenarios = {
+  "look-still": { seed: 4688, run: lookStill, fmt: PANEL, clip: PANEL_CLIP, asGpu: true, fx: "high" },
+  "fullhouse-yacht": { seed: 4688, run: fullHouseYacht, fmt: PANEL, clip: PANEL_CLIP, asGpu: true, fx: "high" },
   "ai-challenge-tall": { seed: 1864, run: aiChallenge, fmt: TALL, clip: TALL_CLIP, hash: "#", ready: "button:visible:has-text('AI 대전')" },
   "showcase-tall": { seed: 1864, run: showcaseRoll, fmt: TALL, clip: TALL_CLIP },
   "last-die": { seed: 1864, run: lastDie },
@@ -181,6 +232,6 @@ for (const name of which.length ? which : Object.keys(scenarios)) {
   if (!sc) { console.error("unknown scenario", name); process.exitCode = 1; continue; }
   const t0 = Date.now();
   const lookName = sc.look ?? opt("look", "heaven");
-  const tl = await stepFilm({ name: `${name}-${lookName}`, outDir: OUT, look: sc.look ? LOOKS[sc.look] : look, seed: sc.seed ?? SEED.yacht, dsf: DSF, fmt: sc.fmt, clip: sc.clip, hash: sc.hash, ready: sc.ready, settings: { aiSpeed: "fast", shortcuts: false } }, sc.run);
+  const tl = await stepFilm({ name: `${name}-${lookName}`, outDir: OUT, look: sc.look ? LOOKS[sc.look] : look, seed: sc.seed ?? SEED.yacht, dsf: DSF, fmt: sc.fmt, clip: sc.clip, hash: sc.hash, ready: sc.ready, asGpu: sc.asGpu, settings: { ...(sc.fx ? { fxQuality: sc.fx } : {}), aiSpeed: "fast", shortcuts: false } }, sc.run);
   console.log(`${name}: ${tl.frames.length} frames (${(tl.frames.length / tl.fps).toFixed(1)}s) · fx ${tl.fx.length} · ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 }
