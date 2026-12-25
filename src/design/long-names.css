@@ -61,3 +61,13 @@
     .app-shell .roll-button.roll-button.roll-button { flex-wrap: wrap; row-gap: 0; white-space: normal; line-height: 1.15; font-size: 14px; }
   }
 }
+/* shop sort and filter row on a phone: the longer labels shrink inside the row (the selects ellipsize) instead of scrolling the page sideways */
+@media (max-width: 480px) {
+  :root:not(:lang(ko)):root .app-shell .items-hub.hub-shop .shop-toolbar .econ-filters { width: 100%; min-width: 0; max-width: 100%; }
+  :root:not(:lang(ko)):root .app-shell .items-hub.hub-shop .shop-toolbar .econ-filters > .ui-select { flex: 1 1 0; min-width: 0; width: 0; max-width: none; }
+  :root:not(:lang(ko)):root .app-shell .items-hub.hub-shop .shop-toolbar .shop-detail-toggle { flex: none; }
+}
+/* 320 px: "Section haute" wraps in its own place instead of running under the help button and the player's name */
+@media (max-width: 340px) {
+  :root:not(:lang(ko), :lang(ja), :lang(zh)):root .app-shell .scoreboard.scoreboard.scoreboard thead th .score-head-half { white-space: normal; max-width: 52px; line-height: 1.1; font-size: 10px; }
+}
