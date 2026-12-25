@@ -421,6 +421,13 @@ for (const kind of ["node", "workers"] as const) {
         expect(first[0]).toMatchObject({ mode: "online", verification: "client-reported" });
         expect((await records(b))[0].recordId).toBe(first[0].recordId);
         await a.getByRole("button", { name: "한 번 더 플레이", exact: true }).click();
+        // the phone's question and its two answers stay inside the result panel
+        const panel = (await b.locator(".a3-result").boundingBox())!;
+        for (const name of ["수락", "거절"]) {
+          const box = (await b.getByRole("button", { name }).boundingBox())!;
+          expect(box.x).toBeGreaterThanOrEqual(panel.x);
+          expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width);
+        }
         await b.getByRole("button", { name: "수락" }).click();
         await expect(b.locator(".turn-indicator")).toContainText("나의 차례");
         await expect(w.locator(".a3-result:visible")).toHaveCount(0);
@@ -543,6 +550,15 @@ for (const kind of ["node", "workers"] as const) {
         await expect(a.getByRole("list", { name: "참가자" })).toContainText(
           "하늘 2",
         );
+        // a guest who dropped: the "연결 끊김" tag and the host's "방장 넘기기" button do not sit on each other
+        await expect(b.getByText("방장이 게임을 시작하면 바로 시작돼요.")).toBeVisible(); // its seat is saved
+        await b.goto("about:blank");
+        await expect(a.locator(".online-tag.away")).toBeVisible();
+        const away = (await a.locator(".online-tag.away").boundingBox())!;
+        const pass = (await a.locator(".lobby-transfer").boundingBox())!;
+        expect(away.x + away.width <= pass.x || pass.x + pass.width <= away.x || away.y + away.height <= pass.y || pass.y + pass.height <= away.y).toBe(true);
+        await b.goto(entry(code));
+        await expect(b.getByRole("list", { name: "참가자" })).toContainText("하늘 2");
         await a.getByRole("button", { name: "방 나가기" }).click();
         await expect(
           a.getByRole("heading", { name: "온라인 대전" }),

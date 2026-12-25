@@ -39,6 +39,9 @@
 :root .a3-main-actions :is(.primary, .rematch) { grid-column: 1 / -1; order: 1; }
 :root .a3-main-actions .primary { min-height: 58px; border-radius: 16px; font-size: 17px; font-weight: 800; }
 :root .a3-main-actions .secondary { order: 2; }
+/* A rematch asked by the opponent: the question and its two answers are one full-width block (they overflowed a phone). */
+:root .a3-main-actions :is(.rematch-status, .rematch-actions) { grid-column: 1 / -1; order: 1; justify-self: stretch; text-align: center; }
+:root .a3-main-actions .rematch-actions > button { flex: 1 1 0; min-width: 0; order: 0; }
 :root .a3-review-actions > * { order: 3; }
 :root .a3-review-actions > :first-child { order: 2; }
 :root .a3-more-actions > * { order: 4; }
@@ -62,7 +65,7 @@
   :root .a3-standings.multi .a3-avatar { width: 34px; height: 34px; }
   :root .a3-standings.multi .a3-score { font-size: 28px; }
 
-  :root .a3-main-actions :is(.primary, .rematch) { grid-column: 2 / -1; }
+  :root .a3-main-actions :is(.primary, .rematch, .rematch-status, .rematch-actions) { grid-column: 2 / -1; }
   :root .a3-actions button { min-height: 44px; }
   :root .a3-main-actions .primary { min-height: 48px; }
   :root .a3-actions .secondary { padding-inline: 6px; font-size: 14px; }
