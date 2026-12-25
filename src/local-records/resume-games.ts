@@ -4,7 +4,7 @@
  */
 import type { Decision } from "../ai";
 import { createGame, type Action } from "../engine";
-import { createMultiGame } from "../multi-engine";
+import { createMultiGame, createSoloGame } from "../multi-engine";
 import { appendMultiAction, newMultiReplay, type MultiReplay } from "../multi-replay";
 import { appendFrame, newReplay, type Replay } from "../replay";
 import { createGame13, type Action13 } from "../rules/game13";
@@ -75,4 +75,16 @@ export function restore13(data: Save13, count: number): Replay13 | null {
   replay = { ...replay, metadata: { ...replay.metadata, id: data.id, createdAt: data.createdAt } };
   for (const action of data.actions) replay = appendAction13(replay, action);
   return replay.finalState.done ? null : replay;
+}
+
+export type SoloSave = { id: string; createdAt: string; name: string; playerName: string; seed: number; actions: Action[]; startedAt: number };
+export function soloSave(replay: MultiReplay, startedAt: number): SoloSave {
+  const { id, createdAt, name, players } = replay.metadata;
+  return { id, createdAt, name, playerName: players[0].name, seed: replay.seed, actions: replay.actions, startedAt };
+}
+export function restoreSolo(data: SoloSave): { data: SoloSave; replay: MultiReplay } | null {
+  let replay = newMultiReplay(createSoloGame(data.seed), [{ type: "human", name: data.playerName }], data.name);
+  replay = { ...replay, metadata: { ...replay.metadata, id: data.id, createdAt: data.createdAt } };
+  for (const action of data.actions) replay = appendMultiAction(replay, action);
+  return replay.finalState.done ? null : { data, replay };
 }

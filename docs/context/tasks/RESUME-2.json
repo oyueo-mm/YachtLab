@@ -1,0 +1,27 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "RESUME-2",
+  "goal": "1인 플레이를 새로고침하거나 나갔다 와도 이어서 한다. 다시 굴리기·보상 중복 없음",
+  "cycle": "PLAY",
+  "track": "RESUME",
+  "status": "review",
+  "thread": "1인 플레이 이어하기 추가",
+  "branch": "claude/project-thread-a51b7k",
+  "prs": [],
+  "head": "",
+  "last_success_step": "구현과 단위·화면 시험",
+  "tests": [
+    { "name": "vitest 전체 (3473 passed, 3 skipped)·build", "result": "pass" },
+    { "name": "resume·offline-seed·solo·a2-bonus-solo·a2-solo-layout·a3-match-result (38 passed, 16 skipped)", "result": "pass" }
+  ],
+  "depends_on": [],
+  "remaining": ["PR 독립 검증", "병합·배포"],
+  "decisions": [
+    { "what": "1인 플레이는 설정 화면이 없어 홈의 1인 플레이를 누르면 바로 이어진다. 새 경기는 기존 '다시 시작'(확인 창)", "why": "#909의 #play·#pvp 동작과 같고 화면 추가 없음" },
+    { "what": "저장 칸·7일 보관·티켓 유지·다른 창 차단은 RESUME-1과 같음", "why": "같은 모듈 재사용" }
+  ],
+  "approvals": [],
+  "next_steps": ["검증 담당 결과 확인", "병합 담당에 넘기기"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-25T12:23:47Z"
+}

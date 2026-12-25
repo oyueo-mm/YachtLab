@@ -785,7 +785,7 @@ export default function App() {
       <ConfirmDialog
         open={leaveTo !== null}
         title={tr("게임을 나갈까요?")}
-        message={leaveTo === null ? "" : (page === "play" || page === "pvp") && savedGame(page === "play" ? "ai" : "pvp", currentOwner()) ? tr("하던 경기는 저장돼요. 다시 들어오면 이어서 할 수 있어요.") : tr("진행 중인 경기는 저장되지 않아요.") + pageLeaveNote()}
+        message={leaveTo === null ? "" : (page === "play" || page === "pvp" || page === "solo") && savedGame(page === "play" ? "ai" : page, currentOwner()) ? tr("하던 경기는 저장돼요. 다시 들어오면 이어서 할 수 있어요.") : tr("진행 중인 경기는 저장되지 않아요.") + pageLeaveNote()}
         confirmLabel={tr("나가기")}
         onCancel={() => {
           setLeaveTo(null);

@@ -1,5 +1,5 @@
 /**
- * RESUME-1: the unfinished AI game and the unfinished one-device game of this browser, so a reload or a later visit
+ * RESUME-1: the unfinished AI game, one-device game and solo game of this browser, so a reload or a later visit
  * goes on where it stopped. One slot each. Written right after every action, before the result is drawn, so a reload
  * can never take a roll back; the game is rebuilt from its seed and actions, so the next roll is the same one too.
  *
@@ -8,7 +8,7 @@
  */
 import type { HeldTicket } from "../offline/rewards";
 
-export type ResumeSlot = "ai" | "pvp";
+export type ResumeSlot = "ai" | "pvp" | "solo";
 export type Saved<T = unknown> = {
   v: 1;
   /** Wallet that was signed in when the game started ("guest" or the account). */
@@ -20,7 +20,7 @@ export type Saved<T = unknown> = {
   data: T;
 };
 
-const SLOTS: ResumeSlot[] = ["ai", "pvp"];
+const SLOTS: ResumeSlot[] = ["ai", "pvp", "solo"];
 const key = (slot: ResumeSlot) => `yachtlab.resume.v1.${slot}`;
 const OWNERS = "yachtlab.resume.owners.v1";
 /** A game left alone this long is dropped. */

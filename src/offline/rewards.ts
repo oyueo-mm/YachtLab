@@ -28,7 +28,7 @@ import { tr } from "../i18n/tm";
  *    frees its slot so the pool can be refilled within the daily issuance budget (verification C-1:
  *    unfinished tickets must not block the pool for the ticket lifetime);
  *  - a game kept on screen (the app's suspend/return, a background match) keeps its claim and its seed;
- *  - a game saved for resuming (RESUME-1, AI and one-device games) keeps its claim too, across reloads: the same game
+ *  - a game saved for resuming (RESUME-1, AI, one-device and solo games) keeps its claim too, across reloads: the same game
  *    goes on with the same ticket. Discarding the saved game gives the ticket up as above.
  * Another tab's claim is respected; a claim nobody touched for `STALE` is treated as abandoned.
  * With no free ticket the game plays on a fresh local seed and earns nothing (`noTicketOutcome`).
