@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 296,
-  "active": 173,
+  "tasks": 297,
+  "active": 174,
   "byStage": {
    "done": 109,
-   "verify": 86,
+   "verify": 87,
    "deploy": 9,
    "dev": 62,
    "merge": 10,
@@ -12670,6 +12670,52 @@
     "계산되지 않은 판단 정확도·운은 '—'·'분석 중' 대신 숨기고, 분석 중에는 보이지 않는 자리만 잡는다",
     "온라인 정산 영역에 '보상 정산 중…' 자리 표시를 두고 영수증 도착 시 교체, 지연 시 안내",
     "서버·Worker·정산 코드는 변경하지 않음(클라이언트 전용)"
+   ]
+  },
+  {
+   "id": "RESUME-1",
+   "goal": "AI 대전과 한 기기 경기(12칸·13칸)를 새로고침하거나 나갔다 와도 이어서 한다. 다시 굴리기·보상 중복 없음",
+   "cycle": "PLAY",
+   "track": "RESUME",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "AI 대전과 한 기기 경기 이어하기 추가",
+   "branch": "claude/project-thread-om33qb",
+   "prs": [
+    909
+   ],
+   "head": "70fbbe81cdc4911aa2c565fc3942930cbee3d356",
+   "updatedAt": "2026-12-25T06:58:56Z",
+   "lastStep": "구현과 단위·화면 시험",
+   "nextStep": "검증 담당 결과 확인",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR 독립 검증",
+    "병합·배포"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "저장 칸은 AI 대전 1개, 한 기기 경기 1개. 1인 플레이는 이번 범위 밖",
+    "저장한 경기는 오프라인 보상 티켓을 계속 갖고 있고, 새 경기를 시작하면 버린다",
+    "다른 창에서 이어받으면 먼저 열어 둔 창은 진행 불가",
+    "7일 동안 손대지 않은 저장은 버림"
    ]
   },
   {
