@@ -55,16 +55,21 @@ const rect = (page: Page, selector: string) =>
   });
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
-test("프로필: 가로·태블릿은 2단 대시보드(전적|최근 경기, 수집 현황 전체 폭), PC는 그대로", async ({ page }, info) => {
+test("프로필: 가로·태블릿은 전적 전체 폭 아래 최근 경기|1인 기록 2단, 꾸미기는 전체 폭", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "가로 배치");
   for (const size of [{ width: 844, height: 390 }, { width: 1024, height: 600 }, { width: 768, height: 1024 }]) {
     await page.setViewportSize(size);
     await open(page, "profile");
+    await page.getByRole("tab", { name: "경기 기록" }).click(); // the same page stays open between sizes
     await expect(page.locator(".profile-versus")).toBeVisible();
     const at = `${size.width}×${size.height}`;
-    const [versus, latest, grid, collection] = await Promise.all([rect(page, ".profile-versus"), rect(page, ".profile-latest"), rect(page, ".profile-grid"), rect(page, ".profile-collection")]);
-    expect(Math.abs(versus.top - latest.top), `${at} 전적과 최근 경기가 한 줄`).toBeLessThanOrEqual(1);
-    expect(latest.left, at).toBeGreaterThanOrEqual(versus.right);
+    const [versus, latest, side, grid] = await Promise.all([rect(page, ".profile-versus"), rect(page, ".profile-latest"), rect(page, ".profile-side"), rect(page, ".profile-grid")]);
+    expect(versus.width, `${at} 전적 전체 폭`).toBeGreaterThan(grid.width - 2);
+    expect(Math.abs(side.top - latest.top), `${at} 최근 경기와 1인 기록이 한 줄`).toBeLessThanOrEqual(1);
+    expect(side.left, at).toBeGreaterThanOrEqual(latest.right);
+    expect(await overflow(page), at).toBeLessThanOrEqual(0);
+    await page.getByRole("tab", { name: "꾸미기" }).click();
+    const collection = await rect(page, ".profile-collection");
     expect(collection.width, `${at} 수집 현황 전체 폭`).toBeGreaterThan(grid.width - 2);
     expect(await overflow(page), at).toBeLessThanOrEqual(0);
   }

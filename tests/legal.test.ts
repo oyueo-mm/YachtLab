@@ -64,6 +64,15 @@ describe("개인정보 처리방침 초안의 필수 항목", () => {
   });
 });
 
+describe("이용약관 변경 공지(D-1507)", () => {
+  it("새 조항은 머리말·조항·부칙에 같은 시행일로 미리 알린다", () => {
+    const terms = text("terms");
+    expect(terms).toContain("**변경 예정(2027년 2월 1일 시행):** 제6조 제8항");
+    expect(terms).toContain('8. (2027년 2월 1일 시행) "친구 초대 보상"');
+    expect(terms).toContain("다만 제6조 제8항은 2027년 2월 1일부터 시행합니다.");
+  });
+});
+
 describe("오픈소스 고지", () => {
   it("커밋된 목록이 잠금 파일·이식 소스와 일치한다", () => {
     expect(readFileSync(new URL("../src/legal/third-party-licenses.json", import.meta.url), "utf8")).toBe(build());

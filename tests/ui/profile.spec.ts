@@ -13,6 +13,7 @@ test("빈 프로필은 가짜 수치 없이 안내하고, 로그인은 준비 �
   // game profile cards: empty states instead of invented numbers
   await expect(page.getByRole("region", { name: "대전 전적" })).toContainText("아직 완료한 대전이 없어요");
   await expect(page.getByRole("region", { name: "1인 플레이 개인 기록" })).toContainText("아직 완료한 1인 플레이가 없어요");
+  await page.getByRole("tab", { name: "꾸미기" }).click();
   await expect(page.getByRole("region", { name: "수집 현황" })).toContainText("로그인");
   // PROFILE (D-269): account controls live in the separate settings area (#account).
   await expect(page.getByText("회원 로그인은 준비 중이에요.")).toHaveCount(0);
@@ -35,7 +36,7 @@ test("AI 대전 12라운드를 끝내면 기기 전적 요약은 프로필, 상�
   await expect(page.locator(".a3-result")).toBeVisible({ timeout: 15000 });
   await page.goto("#profile");
   const versus = page.getByRole("region", { name: "대전 전적" });
-  await expect(versus.locator(".profile-kpis div").first()).toContainText("1");
+  await expect(versus.getByRole("heading", { level: 2 })).toContainText("1경기");
   await expect(page.getByRole("region", { name: "최근 경기" }).locator("li")).toHaveCount(1);
   await expect(page.getByRole("region", { name: "최근 경기" })).toContainText("기기 기록");
   await page.getByRole("link", { name: /전체 기록/ }).click();

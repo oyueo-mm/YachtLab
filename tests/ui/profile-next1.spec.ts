@@ -72,9 +72,14 @@ test("대표 업적은 프로필 머리에, 테마 컬렉션은 아이템 그림
   const pins = page.locator(".profile-hero .profile-pins li");
   await expect(pins).toHaveCount(2, { timeout: 15_000 });
   await expect(pins.first()).toContainText("경기 100회 완료");
+  await page.getByRole("tab", { name: "업적" }).click();
   const ach = page.getByRole("region", { name: "업적" });
   await expect(ach.getByRole("progressbar", { name: "업적 달성률" })).toHaveAttribute("aria-valuenow", "6");
   await expect(ach.getByRole("link", { name: /업적 전체 보기/ })).toHaveAttribute("href", "#achievements");
+  await page.getByRole("tab", { name: "꾸미기" }).click();
+  await expect(page.locator(".profile-theme")).toHaveCount(6); // the nearest themes first, the rest on request
+  await page.getByRole("button", { name: "전체 보기" }).click();
+  expect(await page.locator(".profile-theme").count()).toBeGreaterThan(6);
   const lightning = page.locator(".profile-theme", { hasText: "번개" });
   await expect(lightning).toHaveClass(/complete/); // dice.thunder + board.storm + emote.bolt
   await expect(lightning.locator(".profile-theme-items li.owned")).toHaveCount(3);
@@ -176,7 +181,7 @@ for (const [w, h] of SIZES) {
     await page.setViewportSize({ width: w, height: h });
     await open(page);
     await expect(page.getByRole("region", { name: "대전 전적" }).locator(".profile-kpis")).toBeVisible({ timeout: 15_000 });
-    const wrapped = await page.locator(".profile-kpis dd, .profile-wdl-rate b, .profile-wdl-text, .profile-ach-groups b").evaluateAll((els) =>
+    const wrapped = await page.locator(".profile-kpis dd, .solo-kpis dd, .profile-wdl-rate b, .profile-wdl-text").evaluateAll((els) =>
       els.filter((e) => { const lh = parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.3; return e.getBoundingClientRect().height > lh * 1.6; }).map((e) => e.textContent));
     expect(wrapped).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
@@ -185,8 +190,17 @@ for (const [w, h] of SIZES) {
     await expect(friend).toBeVisible();
     expect(await friend.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
     expect(await page.locator(".profile-name").evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
-    const outside = await page.locator(".profile-card *").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length);
-    expect(outside).toBe(0);
+    const outside = () => page.locator(".profile-card *").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length);
+    expect(await outside()).toBe(0);
+    for (const tab of ["꾸미기", "업적"]) {
+      await page.getByRole("tab", { name: tab }).click();
+      await expect(page.getByRole("tabpanel", { name: tab }).locator(".profile-card").first()).toBeVisible();
+      expect(await outside(), tab).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), tab).toBe(true);
+    }
+    const groups = await page.locator(".profile-ach-groups b").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).fontSize) * 2.2).length);
+    expect(groups).toBe(0);
+    await page.getByRole("tab", { name: "경기 기록" }).click();
     if (process.env.PROFILE_SHOTS) {
       // item pictures load when they come near the screen: scroll through once like a player would
       for (let y = 0; y < (await page.evaluate(() => document.documentElement.scrollHeight)); y += h / 2) { await page.evaluate((v) => scrollTo(0, v), y); await page.waitForTimeout(120); }
@@ -197,3 +211,22 @@ for (const [w, h] of SIZES) {
   });
 }
 
+
+test("탭: 화살표로 옮기고, 업적 화면에서 뒤로 오면 보던 탭, 메뉴에서 새로 들어오면 경기 기록", async ({ page }) => {
+  await open(page);
+  const tab = (name: string) => page.getByRole("tab", { name });
+  await expect(tab("경기 기록")).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
+  await tab("경기 기록").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tab("꾸미기")).toBeFocused();
+  await expect(page.getByRole("region", { name: "장착 중인 꾸미기" })).toBeVisible();
+  await tab("업적").click();
+  await page.getByRole("region", { name: "업적" }).getByRole("link", { name: /업적 전체 보기/ }).click();
+  await expect(page.locator("section.profile")).toHaveCount(0);
+  await page.goBack();
+  await expect(tab("업적")).toHaveAttribute("aria-selected", "true");
+  await page.evaluate(() => (location.hash = "#home"));
+  await expect(page.locator("section.profile")).toHaveCount(0);
+  await page.evaluate(() => (location.hash = "#profile"));
+  await expect(tab("경기 기록")).toHaveAttribute("aria-selected", "true");
+});

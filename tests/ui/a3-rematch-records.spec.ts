@@ -128,7 +128,7 @@ test("재대결 두 경기: 방 안 재화가 경기마다 서버 값으로 갱�
   await expect(toasts.locator(".match-reward-wallet")).toHaveCount(0);
   // 5) 프로필(앱 안 이동, 새로 마운트): 서버 기록 두 경기가 보인다
   await a.evaluate(() => (location.hash = "#profile"));
-  await expect(a.getByRole("region", { name: "대전 전적" }).locator(".profile-kpis div").first()).toContainText("2");
+  await expect(a.getByRole("region", { name: "대전 전적" }).getByRole("heading", { level: 2 })).toContainText("2경기");
   testInfo.annotations.push({ type: "A3 재현", description: observations.join(" | ") });
   console.log("[A3 rematch]", observations.join("\n"));
 });
