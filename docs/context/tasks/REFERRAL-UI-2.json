@@ -7,7 +7,9 @@
   "status": "review",
   "thread": "친구 초대 혜택 더 강조하기",
   "branch": "claude/project-thread-ae6qf3",
-  "prs": [],
+  "prs": [
+    911
+  ],
   "head": null,
   "last_success_step": "구현·로컬 시험",
   "tests": [
