@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 301,
-  "active": 178,
+  "tasks": 302,
+  "active": 179,
   "byStage": {
    "done": 109,
-   "verify": 90,
+   "verify": 91,
    "deploy": 9,
    "dev": 63,
    "merge": 10,
@@ -11956,6 +11956,51 @@
     "가격표가 없는 응답이면 번들 가격으로 돌아간다",
     "뽑기 확률표는 번들 유지, 버전 다르면 계속 차단",
     "worker/src/economy.ts 수정 → 수동 승인 배포"
+   ]
+  },
+  {
+   "id": "PROFILE-3",
+   "goal": "내 프로필을 보기 쉽게: 경기 기록·꾸미기·업적 탭, 빈 자리·중복 숫자 제거",
+   "cycle": "UX",
+   "track": "PROFILE",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "내 프로필 보기 쉽게 고치기",
+   "branch": "claude/project-thread-o2woex",
+   "prs": [
+    914
+   ],
+   "head": "9ea7191e1332a6590032d188c96623d9aee57390",
+   "updatedAt": "2026-12-29T14:40:00Z",
+   "lastStep": "구현과 단위·화면 시험",
+   "nextStep": "#913 병합 뒤 main 합치기",
+   "remaining": 2,
+   "remainingFirst": [
+    "PR 독립 검증",
+    "병합·배포"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "한 쪽에 모두 쌓던 일곱 상자를 세 탭으로 나눔. 뒤로 오면 보던 탭, 새로 들어오면 경기 기록",
+    "보유 개수는 수집률과 같은 셈(have/total) 하나만 표시",
+    "테마 컬렉션은 많이 모은 6개만 먼저, 나머지는 전체 보기"
    ]
   },
   {
