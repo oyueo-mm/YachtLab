@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 298,
-  "active": 175,
+  "tasks": 299,
+  "active": 176,
   "byStage": {
    "done": 109,
    "verify": 88,
    "deploy": 9,
-   "dev": 62,
+   "dev": 63,
    "merge": 10,
    "research": 12,
    "plan": 1,
@@ -12207,6 +12207,53 @@
    ]
   },
   {
+   "id": "PUZZLE-SEAL-1",
+   "goal": "새 오늘의 퍼즐을 서버만 열 수 있게 암호화해 저장하고, 보상 규칙은 그대로 둔 채 운영에 반영한다",
+   "cycle": "SECURITY",
+   "track": "DAILY",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress",
+   "priority": null,
+   "risk": "high",
+   "thread": "저장소 비공개 전환 검토하기",
+   "branch": "claude/project-thread-jxu6nn",
+   "prs": [],
+   "head": null,
+   "updatedAt": "2026-12-29T14:20:00Z",
+   "lastStep": "1단계 구현과 관련 시험",
+   "nextStep": "1단계 PR 독립 검증",
+   "remaining": 3,
+   "remainingFirst": [
+    "1단계 독립 검증·병합·Worker 배포",
+    "운영 공개 키로 새 문제 생성·봉인 데이터 PR",
+    "운영 반영 확인"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 2,
+    "fail": 0,
+    "total": 2
+   },
+   "agent": {
+    "tier": "opus-medium",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "새 시크릿 없이 기존 Worker 비밀에서 키를 유도하고 공개 키로 봉인"
+   ]
+  },
+  {
    "id": "PUZZLE-UX-2",
    "goal": "NEXT-PUZZLE §2·§3·§4: 전략 퍼즐 풀이 화면 컴팩트화, 정답 팝업·보상 연출(서버 지급 확인 후), 결과·분석 화면 개선. 보상 원장·정책 불변",
    "cycle": "NEXT-PUZZLE",
@@ -17163,8 +17210,14 @@
   ]
  },
  "decisions": {
-  "total": 751,
+  "total": 752,
   "latest": [
+   {
+    "n": 1910,
+    "id": "D-1910",
+    "title": "새 오늘의 퍼즐은 서버만 열 수 있게 암호화한 파일로 저장소에 둔다. 보상 금액·지급 규칙·하루 구성은 바꾸지 않는다.",
+    "file": "docs/context/decisions/D-1910.md"
+   },
    {
     "n": 1900,
     "id": "D-1900",
@@ -17398,12 +17451,6 @@
     "id": "D-1601",
     "title": "REPORT-EXPORT: 통합 내보내기에 이용자 구분·핵심 요약·변경분·압축 JSON을 더한다",
     "file": "docs/context/decisions/D-1601.md"
-   },
-   {
-    "n": 1600,
-    "id": "D-1600",
-    "title": "OPS-ALERTS-1: 기존 서버 카운터로 오류·비정상 재화 지급을 자동 감지한다",
-    "file": "docs/context/decisions/D-1600.md"
    }
   ],
   "legacyCount": 431
