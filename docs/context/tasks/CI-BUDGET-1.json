@@ -9,8 +9,10 @@
   "branch": "claude/project-thread-yrvjcj",
   "prs": [],
   "head": null,
-  "last_success_step": "도구·절약 구성 구현",
-  "tests": [],
+  "last_success_step": "에이전트 환경 전체 시험 통과(2개 파일 재실행)",
+  "tests": [
+    "local-suite full 125e0096+1788d119: 189 specs, 2027 passed, 480 skipped, retried 2 (match-rewards, online-tray-phone)"
+  ],
   "depends_on": [],
   "remaining": [
     "독립 검증·병합",
@@ -30,7 +32,7 @@
       "why": "한도 소진으로 배포까지 멈추는 것을 막는다"
     }
   ],
-  "updated_at": "2026-12-29T17:15:00Z",
+  "updated_at": "2026-12-29T18:45:00Z",
   "next_steps": [
     "PR·독립 검증",
     "#916 배포 뒤 병합"
