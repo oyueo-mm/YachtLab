@@ -1,5 +1,5 @@
 import { isDailyDate } from "../../src/daily/calendar";
-import { dailyAdminReport, forgetDailyFlags, puzzlesOf, type DailyBoardApi } from "./daily-api";
+import { dailyAdminReport, forgetDailyFlags, openPuzzleDay, puzzlesOf, type DailyBoardApi } from "./daily-api";
 
 /**
  * LIVE-1 operations routes in the ADMIN-1 `AdminExtensionRoute` shape (docs/admin/LIVE-1-ADMIN-CONTRACT.md,
@@ -22,7 +22,7 @@ export type DailyAdminRoute = {
   action: string;
   handle(ctx: { url: URL; match: RegExpExecArray; body: Record<string, unknown> | null; actor: string; now: number }): Promise<{ status: number; body: unknown; target?: string; detail?: unknown }>;
 };
-export type DailyAdminDeps = { board(date: string): Pick<DailyBoardApi, "stats" | "setPuzzleFlag">; now(): number };
+export type DailyAdminDeps = { board(date: string): Pick<DailyBoardApi, "stats" | "setPuzzleFlag">; now(): number; /** PUZZLE-SEAL-1: opens sealed days for the report and withdrawals. */ secretFor?(date: string): string };
 
 const bad = (message: string) => ({ status: 400, body: { error: { code: "INVALID", message } } });
 
@@ -38,7 +38,7 @@ export function dailyAdminRoutes(deps: DailyAdminDeps): DailyAdminRoute[] {
       async handle({ url }) {
         const date = url.searchParams.get("date") ?? "";
         if (!isDailyDate(date)) return bad("date=YYYY-MM-DD");
-        return { status: 200, body: await dailyAdminReport({ board: deps.board as never, now: deps.now }, date) };
+        return { status: 200, body: await dailyAdminReport({ board: deps.board as never, now: deps.now, secretFor: deps.secretFor }, date) };
       },
     },
     {
@@ -51,6 +51,7 @@ export function dailyAdminRoutes(deps: DailyAdminDeps): DailyAdminRoute[] {
       // withdraw (disabled: true, default) or restore (disabled: false) one scheduled puzzle
       async handle({ body }) {
         const date = body?.date, puzzleId = body?.puzzleId;
+        if (isDailyDate(date) && deps.secretFor) await openPuzzleDay(date, deps.secretFor);
         if (!isDailyDate(date) || typeof puzzleId !== "string" || !puzzlesOf(date).some((p) => p.id === puzzleId))
           return bad("date, puzzleId (scheduled on that date), disabled");
         if (body?.disabled !== undefined && typeof body.disabled !== "boolean") return bad("disabled must be true or false");
