@@ -3,8 +3,7 @@
 
    Phones turned sideways (short landscape, D-249) and short wide screens (1024×600) have width to
    spare and little height. Instead of shrinking the portrait column, these pages use the width:
-   - 프로필: a two-column dashboard (전적 | 최근 경기, 업적 | 장착·1인 기록, 수집 현황 full width), so
-     the cards no longer leave half-empty rows; also on tablets (≤1180px).
+   - 프로필: a slimmer head (its columns are in design/profile.css).
    - 인벤토리: current loadout and preview on the left (sticky, its own scroll), categories and owned
      items on the right — the preview no longer fills the first screen.
    - 상점: a slimmer promo banner, all filters on one row, shorter card art, more columns.
@@ -14,20 +13,7 @@
    CSS only; same components on rotation (D-249).
    ========================================================================== */
 
-/* ---------- 프로필: two-column dashboard ---------- */
-@media (min-width: 640px) and (max-width: 1180px) {
-  :root:root .profile-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-auto-flow: row;
-    align-items: start;
-  }
-  :root:root .profile-grid > .profile-versus { grid-column: 1; grid-row: 1; }
-  :root:root .profile-grid > .profile-latest { grid-column: 2; grid-row: 1; }
-  :root:root .profile-grid > .profile-achievements { grid-column: 1; grid-row: 2 / span 2; }
-  :root:root .profile-grid > .profile-equipped { grid-column: 2; grid-row: 2; }
-  :root:root .profile-grid > .solo-stats { grid-column: 2; grid-row: 3; }
-  :root:root .profile-grid > .profile-collection { grid-column: 1 / -1; grid-row: 4; }
-}
+/* ---------- 프로필 (columns: design/profile.css) ---------- */
 @media (orientation: landscape) and (max-height: 520px) {
   :root:root .main.page-profile {
     padding-top: 10px;
@@ -46,12 +32,6 @@
   :root:root .profile-grid {
     gap: 10px;
     margin-top: 10px;
-  }
-  :root:root :is(.profile-card, .profile-grid > .solo-stats) {
-    padding: 10px 12px;
-  }
-  :root:root .profile-trend {
-    height: 44px;
   }
 }
 

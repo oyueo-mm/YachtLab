@@ -30,7 +30,7 @@ export function VersusSummary({ stats, records, server, pending = 0 }: { stats: 
   const distribution = useMemo(() => SOLO_BUCKETS.map((b) => ({ label: b.label, count: records.filter((r) => r.score >= b.from && r.score <= b.to).length })), [records]);
   return (
     <section className="profile-card profile-versus" aria-label={tr("대전 전적")}>
-      <h2><Trophy size={17} aria-hidden="true" /> {tr("대전 전적")}</h2>
+      <h2><Trophy size={17} aria-hidden="true" /> {tr("대전 전적")} {stats.games > 0 && <small>{tr("{n}경기", { n: stats.games })}</small>}</h2>
       {stats.games === 0 ? (
         <p className="profile-empty">{tr("아직 완료한 대전이 없어요. 온라인이나 AI 대전을 끝내면 승률과 최고 점수가 여기에 쌓여요.")}</p>
       ) : (
@@ -48,7 +48,6 @@ export function VersusSummary({ stats, records, server, pending = 0 }: { stats: 
             </div>
           </div>
           <dl className="profile-kpis">
-            <div><dt>{tr("경기")}</dt><dd>{stats.games}</dd></div>
             <div><dt>{tr("최고 점수")}</dt><dd>{stats.best ?? "—"}</dd></div>
             <div><dt>{tr("평균 점수")}</dt><dd>{stats.average === null ? "—" : stats.average.toFixed(1)}</dd></div>
             <div><dt>{tr("요트 달성")}</dt><dd>{stats.yachts}<small>{tr("경기")}</small></dd></div>
@@ -125,7 +124,7 @@ function MatchRow({ item, ctx }: { item: FeedItem; ctx: { server: string | null;
           <span className="profile-kind">{kind}{r.field && r.field.players > 2 ? tr(" · {players}인 중 {rank}위", { players: r.field.players, rank: r.field.rank }) : ""}</span>
           {reason && <span className="profile-end-reason">{reason}</span>}
           <span>{date(r.endedAt)}</span>
-          <span>{r.verification === "server-verified" ? tr("서버 기록") : tr("기기 기록")}</span>
+          {r.verification !== "server-verified" && <span>{tr("기기 기록")}</span>}
         </span>
       </span>
       <span className="profile-match-actions">
@@ -141,17 +140,16 @@ function MatchRow({ item, ctx }: { item: FeedItem; ctx: { server: string | null;
  * real end reason (기권·시간 초과·연결 끊김) and either the game review or — without a 기보 — the result sheet.
  */
 export function RecentMatches({ records, solo = [], server = null, signedIn = false, recovery }: { records: MatchRecord[]; solo?: readonly SoloRecord[]; server?: string | null; signedIn?: boolean; recovery?: readonly MatchRecord[] }) {
-  const feed = useMemo(() => buildFeed(records, solo, 6), [records, solo]);
+  const feed = useMemo(() => buildFeed(records, solo, 5), [records, solo]);
   const ctx = useMemo(() => ({ server, signedIn, records: recovery ?? records }), [server, signedIn, recovery, records]);
   return (
     <section className="profile-card profile-latest" aria-label={tr("최근 경기")}>
-      <h2><Dices size={17} aria-hidden="true" /> {tr("최근 경기")}</h2>
+      <h2><Dices size={17} aria-hidden="true" /> {tr("최근 경기")} <a className="text-button profile-more" href="#records">{tr("전체 기록")} <ChevronRight size={14} aria-hidden="true" /></a></h2>
       {feed.length === 0 ? <p className="profile-empty">{tr("최근 경기가 없어요.")}</p> : (
         <ol className="profile-matches">
           {feed.map((item) => <MatchRow key={item.type + item.record.recordId} item={item} ctx={ctx} />)}
         </ol>
       )}
-      <a className="text-button profile-more" href="#records">{tr("전체 기록과 게임 리뷰 보기")} <ChevronRight size={14} aria-hidden="true" /></a>
     </section>
   );
 }
@@ -272,12 +270,13 @@ export function Achievements({ earned, pins, toggle, synced = false, error = "" 
   }).filter((r) => r.total > 0); // 특별 업적은 달성해야 보이므로, 달성 전에는 그룹도 숨긴다
   return (
     <section className="profile-card profile-achievements" aria-label={tr("업적")}>
-      <h2><Award size={17} aria-hidden="true" /> {tr("업적")} <small>{done} / {shown.length} {tr("달성")}</small></h2>
+      <h2><Award size={17} aria-hidden="true" /> {tr("업적")} <a className="text-button profile-more" href="#achievements">{tr("업적 전체 보기")} <ChevronRight size={14} aria-hidden="true" /></a></h2>
+      <p className="profile-total"><b>{done}</b> / {shown.length} {tr("달성")}</p>
       <span className="profile-progress" role="progressbar" aria-label={tr("업적 달성률")} aria-valuemin={0} aria-valuemax={shown.length} aria-valuenow={done}><i style={{ width: `${shown.length ? (done / shown.length) * 100 : 0}%` }} /></span>
       <ul className="profile-ach-groups">
         {groups.map((r) => <li key={r.g}><span>{GROUP_LABEL[r.g]}</span><b>{r.have}<small>/{r.total}</small></b></li>)}
       </ul>
-      <h3>{tr("대표 업적")} <small className="profile-fine">{pins.length}/{MAX_PINS} · {synced ? tr("계정에 저장") : tr("이 기기에 저장")}</small></h3>
+      <h3>{tr("대표 업적")} <small className="profile-fine">{pins.length}/{MAX_PINS}{synced ? "" : ` · ${tr("이 기기에 저장")}`}</small></h3>
       {error && <p className="error-message" role="alert">{error}</p>}
       <PinnedAchievements pins={pins} />
       {list.length === 0 ? <p className="profile-empty">{tr("달성한 업적이 아직 없어요. 경기를 끝내면 업적이 쌓여요.")}</p> : (
@@ -309,12 +308,13 @@ export function Achievements({ earned, pins, toggle, synced = false, error = "" 
           </ul>
         </details>
       )}
-      <a className="text-button profile-more" href="#achievements">{tr("업적 전체 보기")} <ChevronRight size={14} aria-hidden="true" /></a>
     </section>
   );
 }
 
-const SLOT_LABEL: Partial<Record<ItemCategory, string>> = live(() => ({ dice: tr("주사위"), board: tr("보드판"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임 효과"), fx: tr("특수 연출"), title: tr("칭호") }));
+const SLOT_LABEL: Partial<Record<ItemCategory, string>> = live(() => ({ dice: tr("주사위"), board: tr("보드판"), profile: tr("프로필"), bubble: tr("말풍선"), nameFx: tr("닉네임 효과"), fx: tr("특수 연출"), title: tr("칭호") }));
+/** Slots that have a picture; the others (말풍선·닉네임 효과·특수 연출·칭호) are said by name. */
+const PICTURED: ItemCategory[] = ["dice", "board", "profile"];
 const COLLECT: ItemCategory[] = ["dice", "board", "emote", "bubble", "profile", "nameFx", "fx", "title"];
 const CATEGORY_LABEL: Record<ItemCategory, string> = live(() => ({ dice: tr("주사위"), board: tr("보드판"), emote: tr("이모티콘"), chat: tr("채팅"), bubble: tr("말풍선"), profile: tr("프로필"), nameFx: tr("닉네임"), fx: tr("특수 연출"), title: tr("칭호") }));
 
@@ -323,16 +323,17 @@ export function EquippedLooks({ look, signedIn }: { look: PublicLook; signedIn: 
   const slots = (Object.keys(SLOT_LABEL) as ItemCategory[]).map((slot) => {
     const id = (look as Record<string, unknown>)[slot] as string;
     const item = itemById(id);
-    return { slot, name: item?.name ?? tr("기본"), lv: lvOf(slot) ?? 1, max: item?.maxLevel ?? 1, basic: !item || item.acquisition === "default", tier: item?.tier };
+    return { slot, name: item?.name ?? tr("기본"), lv: lvOf(slot) ?? 1, max: item?.maxLevel ?? 1, basic: !item || item.acquisition === "default", tier: item?.tier, item };
   });
   return (
     <section className="profile-card profile-equipped" aria-label={tr("장착 중인 꾸미기")}>
-      <h2><Sparkles size={17} aria-hidden="true" /> {tr("장착 중")}</h2>
+      <h2><Sparkles size={17} aria-hidden="true" /> {tr("장착 중")} <a className="text-button profile-more" href={signedIn ? "#inventory" : "#shop"}>{signedIn ? tr("인벤토리에서 바꾸기") : tr("상점 둘러보기")} <ChevronRight size={14} aria-hidden="true" /></a></h2>
       <dl className="profile-slots">
         {slots.map((s) => (
-          <div key={s.slot} className={(s.basic ? "basic " : "") + (s.tier ? "tier-" + s.tier : "")}>
+          <div key={s.slot} className={(PICTURED.includes(s.slot) ? "pictured " : "") + (s.basic ? "basic " : "") + (s.tier ? "tier-" + s.tier : "")}>
             <dt>{SLOT_LABEL[s.slot]}</dt>
             <dd>
+              {PICTURED.includes(s.slot) && <span className="slot-art" aria-hidden="true">{s.item && <ItemThumb item={s.item} level={s.lv} size={64} />}</span>}
               <span className="slot-name">{s.name}</span>
               {s.max > 1 && (
                 <span className="lv-pips" role="img" aria-label={tr("강화 {lv}단계 / 최대 {max}단계", { lv: s.lv, max: s.max })}>
@@ -342,17 +343,23 @@ export function EquippedLooks({ look, signedIn }: { look: PublicLook; signedIn: 
             </dd>
           </div>
         ))}
-        <div>
+        <div className="slot-emotes">
           <dt>{tr("이모티콘")}</dt>
-          <dd>{look.emotes.map((e) => itemById(e.id)?.look.text ?? "").join(" ") || "—"}</dd>
+          <dd>{look.emotes.length === 0 ? "—" : look.emotes.map((e) => {
+            const item = itemById(e.id);
+            return item && <span key={e.id} title={item.name}><ItemThumb item={item} level={e.lv} size={40} /><span className="sr-only">{item.name}</span></span>;
+          })}</dd>
         </div>
       </dl>
-      <a className="text-button" href={signedIn ? "#inventory" : "#shop"}>{signedIn ? tr("인벤토리에서 바꾸기") : tr("상점 둘러보기")}</a>
     </section>
   );
 }
 
+/** Themes shown before "전체 보기": two rows on a PC. The rest is mostly untouched themes, each with its own set of pictures to draw. */
+const THEMES_SHOWN = 6;
+
 export function CollectionProgress({ snapshot }: { snapshot: Snapshot | null }) {
+  const [allThemes, setAllThemes] = useState(false);
   const owned = new Set(snapshot?.inventory.map((i) => i.id) ?? []);
   const rows = COLLECT.map((cat) => {
     // off-sale items count only for their owners (SOCIAL-CATALOG-FINAL): the total is what can be obtained today
@@ -367,14 +374,15 @@ export function CollectionProgress({ snapshot }: { snapshot: Snapshot | null }) 
     .sort((x, y) => (y.p.total ? y.p.have / y.p.total : 0) - (x.p.total ? x.p.have / x.p.total : 0) || x.i - y.i);
   return (
     <section className="profile-card profile-collection" aria-label={tr("수집 현황")}>
-      <h2><LayoutGrid size={17} aria-hidden="true" /> {tr("수집 현황")} <small>{snapshot ? `${have} / ${total}` : tr("로그인 필요")}</small></h2>
+      <h2><LayoutGrid size={17} aria-hidden="true" /> {tr("수집 현황")} {!snapshot && <small>{tr("로그인 필요")}</small>}</h2>
       {!snapshot ? <p className="profile-empty">{tr("로그인하면 보유한 꾸미기 아이템과 수집률이 보여요.")}</p> : (
         <>
           <p className="profile-own-summary" aria-label={tr("보유 요약")}>
-            <span><b>{snapshot.inventory.length}</b>{tr("개 보유")}</span>
+            <span className="profile-total"><b>{have}</b> / {total}</span>
             <span><b>{upgraded}</b>{tr("개 강화")}</span>
             <span><b>{maxed}</b>{tr("개 최대 강화")}</span>
           </p>
+          <span className="profile-progress" aria-hidden="true"><i style={{ width: `${total ? (have / total) * 100 : 0}%` }} /></span>
           <ul className="profile-collect">
             {rows.map((r) => (
               <li key={r.cat}>
@@ -386,7 +394,7 @@ export function CollectionProgress({ snapshot }: { snapshot: Snapshot | null }) 
           </ul>
           <h3>{tr("테마 컬렉션")} <small className="profile-fine">{themes.filter((t) => t.p.have === t.p.total).length}/{themes.length} {tr("완성")}</small></h3>
           <ul className="profile-themes">
-            {themes.map(({ c, p, items }) => (
+            {(allThemes ? themes : themes.slice(0, THEMES_SHOWN)).map(({ c, p, items }) => (
               <li key={c.id} className={"profile-theme" + (p.have === p.total ? " complete" : p.have ? "" : " empty")} style={{ "--col": c.color } as React.CSSProperties}>
                 <div className="profile-theme-head">
                   <strong>{c.name}</strong>
@@ -405,6 +413,9 @@ export function CollectionProgress({ snapshot }: { snapshot: Snapshot | null }) 
               </li>
             ))}
           </ul>
+          {themes.length > THEMES_SHOWN && (
+            <button type="button" className="secondary profile-themes-all" aria-expanded={allThemes} onClick={() => setAllThemes(!allThemes)}>{allThemes ? tr("접기") : tr("전체 보기")}</button>
+          )}
         </>
       )}
     </section>
