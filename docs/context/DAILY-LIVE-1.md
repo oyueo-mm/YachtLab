@@ -124,6 +124,7 @@ App 연결은 최소로 했다: `routes.ts`에 `daily` 경로 1개, `App.tsx`에
 
 | 메서드·경로 | 누가 | 요약 | 캐시 |
 |---|---|---|---|
+| GET `/api/daily/puzzle-key` | 모두 | 새 퍼즐을 봉인할 때 쓰는 공개 키(D-1910) | 5분 |
 | GET `/api/daily/today` | 모두 | 서버 시각, 날짜, 단계, 확인값, 퍼즐 목록, (회원) 내 상태 | 게스트 30초 / 회원 no-store |
 | POST `/api/daily/start` `{date, mode}` | 회원 | 공식(1회)·연습(공식 뒤) | no-store |
 | POST `/api/daily/play` `{date, mode, seq, step}` | 회원 | 한 단계 | no-store |

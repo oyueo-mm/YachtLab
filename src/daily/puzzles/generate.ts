@@ -286,16 +286,18 @@ function noisySolitairePrefix(rng: Rng, card: Card, remaining: number) {
 }
 
 /** Decision points of AI-vs-AI game records (Greedy vs DP Expert, the existing match runner). */
-function replayPositions(rng: Rng, add: (c: Candidate | null) => void, games: number, seed: number) {
+function replayPositions(rng: Rng, add: (c: Candidate | null) => void, games: number, seed: number, random = false) {
   for (let g = 0; g < games; g++) {
-    const match = simulate(["Greedy", "DP Expert"], (seed + g * 7919) >>> 0);
+    const match = simulate(["Greedy", "DP Expert"], (random ? Math.floor(rng() * 2 ** 32) : seed + g * 7919) >>> 0);
     for (const f of match.frames) {
       const s = f.state;
       if (s.done || !s.rolls || s.player !== 0 || rng() > 0.12) continue;
       if (!f.action || f.action.type === "hold") continue;
       const card = s.cards[0];
       if (!available(card).length) continue;
-      add(evCandidate(card, s.dice.map((d) => d.value), 3 - s.rolls, "replay", `record:greedy-vs-dp#${g}`, { total: total(s.cards[1]), finished: false, card: { ...s.cards[1] } }));
+      const c = evCandidate(card, s.dice.map((d) => d.value), 3 - s.rolls, "replay", `record:greedy-vs-dp#${g}`, { total: total(s.cards[1]), finished: false, card: { ...s.cards[1] } });
+      add(c);
+      if (random && c) break; // one position per match: a match has a 32-bit seed, so two days must not share one
     }
   }
 }
@@ -303,12 +305,16 @@ function replayPositions(rng: Rng, add: (c: Candidate | null) => void, games: nu
 /* ------------------------------------------------------------------- bank ------------------------------------------------------------------- */
 export type GenerateOptions = { seed: number; epoch: string; days: number; reservePerLevel: number; solitaireGames: number; endgameGames: number; replayGames: number; probabilityQuestions: number;
   /** From this date on (and in the reserve) no probability questions are scheduled; earlier days stay byte-identical (D-puzzle-noprob). */
-  noProbabilityFrom?: string };
+  noProbabilityFrom?: string;
+  /** PUZZLE-SEAL-1: an unpredictable source instead of the seeded one (sealed days must not be reproducible from a seed). */
+  rng?: Rng;
+  /** Fingerprints that may not appear again. */
+  taken?: Iterable<string> };
 export const DEFAULT_OPTIONS: GenerateOptions = { seed: 20261201, epoch: "2026-12-01", days: 84, reservePerLevel: 10, solitaireGames: 260, endgameGames: 700, replayGames: 40, probabilityQuestions: 500, noProbabilityFrom: "2026-12-05" };
 
 export function collectCandidates(o: GenerateOptions) {
-  const rng = mulberry32(o.seed);
-  const seen = new Set<string>();
+  const rng = o.rng ?? mulberry32(o.seed);
+  const seen = new Set<string>(o.taken);
   const all: Candidate[] = [];
   const add = (c: Candidate | null) => {
     if (!c || seen.has(c.fingerprint)) return;
@@ -320,14 +326,14 @@ export function collectCandidates(o: GenerateOptions) {
       if (rng() < 0.3) add(evCandidate(card, dice, rollsLeft, null, `generated:solitaire#${g}`));
     });
   endgames(rng, add, o.endgameGames);
-  replayPositions(rng, add, o.replayGames, o.seed);
+  replayPositions(rng, add, o.replayGames, o.seed, !!o.rng);
   for (let i = 0; i < o.probabilityQuestions; i++) add(probabilityCandidate(rng, i));
   return all;
 }
 
 export function buildBank(o: GenerateOptions = DEFAULT_OPTIONS): PuzzleBank {
   const candidates = collectCandidates(o);
-  const rng = mulberry32(o.seed ^ 0x5bd1e995);
+  const rng = o.rng ?? mulberry32(o.seed ^ 0x5bd1e995);
   // deterministic shuffle, then pools by level and kind
   const order = candidates.map((c, i) => ({ c, r: rng(), i })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.c);
   const pools = new Map<string, Candidate[]>();

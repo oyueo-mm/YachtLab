@@ -249,12 +249,12 @@ function noisyTurn(rng: Rng, card: Card, skill: number, onDecision?: (dice: numb
   }
 }
 
-export type DuelOptions = { seed: number; games: number; maxOpenWeights: [number, number, number] };
+export type DuelOptions = { seed: number; games: number; maxOpenWeights: [number, number, number]; /** PUZZLE-SEAL-1: unpredictable source instead of the seeded one. */ rng?: () => number };
 export const DEFAULT_DUEL_OPTIONS: DuelOptions = { seed: 20261202, games: 4000, maxOpenWeights: [0.2, 0.4, 0.4] };
 
 /** One simulated legal game up to a target turn of mine; yields every rolled decision of that turn. */
 export function duelGame(ctx: DuelContext, o: DuelOptions, g: number, stats?: DuelStats): Puzzle[] {
-  const rng = mulberry32((o.seed ^ Math.imul(g + 1, 0x9e3779b1)) >>> 0);
+  const rng = o.rng ?? mulberry32((o.seed ^ Math.imul(g + 1, 0x9e3779b1)) >>> 0);
   const w = o.maxOpenWeights, r = rng();
   const open = r < w[0] ? 2 : r < w[0] + w[1] ? 3 : 4; // my open categories at the decision turn
   const seat: 0 | 1 = rng() < 0.5 ? 0 : 1;
@@ -305,8 +305,8 @@ export function collectDuelCandidates(o: DuelOptions, from: number, to: number, 
 export const REPLACED_KINDS: readonly PuzzleKind[] = ["comeback", "protect"];
 export const duelId = (date: string, level: PuzzleLevel) => `${date}-${level}-duel`;
 
-export function buildDuelBank(main: PuzzleBank, candidates: Puzzle[], o: { seed: number; from: string; mainBankFingerprint: string }): DuelBank {
-  const rng = mulberry32(o.seed ^ 0x2545f491);
+export function buildDuelBank(main: PuzzleBank, candidates: Puzzle[], o: { seed: number; from: string; mainBankFingerprint: string; rng?: () => number }): DuelBank {
+  const rng = o.rng ?? mulberry32(o.seed ^ 0x2545f491);
   const order = candidates.map((c, i) => ({ c, r: rng(), i })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.c);
   const pools = new Map<string, Puzzle[]>();
   for (const c of order) {

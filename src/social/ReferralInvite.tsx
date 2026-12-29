@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Copy, Share2, UserPlus } from "lucide-react";
+import { Coins, Copy, Share2, UserPlus } from "lucide-react";
 import { referral, signedIn, type ReferralView } from "../identity/economy-client";
 import { eligibilityNote, invitedNote, inviteHeadline, inviteeTiming, shareMessage, slotsLeft } from "./referral-copy";
 import { tr } from "../i18n/tm";
@@ -45,7 +45,7 @@ export default function ReferralInvite({ server }: { server: string }) {
   const share = async () => {
     try {
       if (navigator.share) {
-        await navigator.share({ title: tr("YachtDiceLab 초대"), text: shareMessage(), url: link });
+        await navigator.share({ title: tr("YachtDiceLab 초대"), text: shareMessage(head.pays && !missing ? view.inviteeCoins : 0), url: link });
         flash("shared");
       } else await copy();
     } catch {
@@ -55,16 +55,24 @@ export default function ReferralInvite({ server }: { server: string }) {
   return (
     <section className="referral-invite" aria-labelledby="ref-title" data-testid="referral-invite">
       <div className="referral-invite-row">
-        <h2 className="econ-sub" id="ref-title"><UserPlus size={16} aria-hidden="true" /> {tr("새 친구 초대")}</h2>
-        <span className={head.pays && !missing ? "rw-chip on" : "rw-chip"}>{missing ? tr("보상 자격 준비 중") : head.chip}</span>
-        <button type="button" className="text-button" onClick={copy}><Copy size={15} aria-hidden="true" /> {done === "copied" ? tr("복사했어요") : tr("링크 복사")}</button>
-        <button type="button" className="text-button" onClick={share}><Share2 size={15} aria-hidden="true" /> {done === "shared" ? tr("보냈어요") : tr("공유")}</button>
+        <h2 className="econ-sub" id="ref-title"><UserPlus size={17} aria-hidden="true" /> {tr("새 친구 초대")}</h2>
+        <span className={head.pays && !missing ? "referral-invite-chip on" : "referral-invite-chip"}>{missing ? tr("보상 자격 준비 중") : head.chip}</span>
       </div>
-      {invited && <p className="econ-note" role="status">{invited}</p>}
-      <details className="referral-invite-more" open={!!missing}>
+      {head.pays && (
+        <ul className="referral-invite-gains">
+          <li><span>{tr("나")}</span><strong><Coins size={22} aria-hidden="true" /> {tr("{p0}코인", { p0: view.stats.nextAmount })}</strong></li>
+          <li><span>{tr("초대한 친구")}</span><strong><Coins size={22} aria-hidden="true" /> {tr("{p0}코인", { p0: view.inviteeCoins })}</strong></li>
+        </ul>
+      )}
+      <p className="referral-invite-note">{head.note}</p>
+      {missing && <p className="referral-invite-note" role="status">{missing}</p>}
+      <div className="referral-invite-actions">
+        <button type="button" className="primary" onClick={share}><Share2 size={17} aria-hidden="true" /> {done === "shared" ? tr("보냈어요") : tr("초대 링크 공유")}</button>
+        <button type="button" className="secondary" onClick={copy}><Copy size={16} aria-hidden="true" /> {done === "copied" ? tr("복사했어요") : tr("링크 복사")}</button>
+      </div>
+      {invited && <p className="referral-invite-note" role="status">{invited}</p>}
+      <details className="referral-invite-more">
         <summary>{tr("받는 조건 · 남은 횟수")}</summary>
-        {missing && <p className="econ-note" role="status">{missing}</p>}
-        <p className="econ-note">{head.note}</p>
         {head.pays && <p className="econ-note">{inviteeTiming(view.inviteeCoins)}</p>}
         <p className="econ-note">{tr("오늘 {p0}명 · 전체 {p1}명 더 보상을 받을 수 있어요.", { p0: left.today, p1: left.total })}</p>
         {view.stats.paidCount > 0 && <small>{tr("보상 받은 초대 {p0}명 · {p1}코인", { p0: view.stats.paidCount, p1: view.stats.paidCoins.toLocaleString(localeTag()) })}</small>}

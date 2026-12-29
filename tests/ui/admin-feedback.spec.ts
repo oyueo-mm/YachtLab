@@ -12,6 +12,8 @@ const SERVER = "http://127.0.0.1:8799";
 const SESSION = "s1.u_AAAAAAAAAAAAAAAAAAAAAA." + "x".repeat(43);
 const ADMIN = "a1." + "y".repeat(43);
 const XSS = '<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>';
+// the dashboard only charts recent days, so the mocked activity days are counted back from today
+const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
 async function mock(page: Page, opts: { admin: boolean }) {
   await page.addInitScript(([s, server]) => {
@@ -30,10 +32,10 @@ async function mock(page: Page, opts: { admin: boolean }) {
     // ADMIN-2 (D-353): no passkey enrolled → the console falls back to a plain session request (this mock grants it)
     if (p === "/api/admin/passkey/login-options") return opts.admin ? json(200, { enrolled: false, enrollOpen: false }) : json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
     if (p === "/api/admin/session") return opts.admin ? json(200, { token: ADMIN, role: "owner", permissions: ["stats.read", "users.read", "audit.read", "reports.read", "reports.write", "notices.write", "rewards.write", "codes.write", "sanctions.write", "suggestions.write", "approve"], writes: false, selfApprove: false, freshMs: 600000 }) : json(404, { error: { code: "NOT_FOUND", message: "없는 주소입니다." } });
-    if (p === "/api/admin/overview") return json(200, { activity: { timezone: "UTC", since: "2026-11-28", indexedMembers: 3, days: [{ day: "2026-11-27", dau: 0, wau: 0, mau: 0, signups: 0, deleted: 0, returns: {} }, { day: "2026-11-28", dau: 2, wau: 2, mau: 2, signups: 1, deleted: 0, returns: { new: 1, "1d": 1 } }] }, live: { waiting: 0, playing: { random: 1, friend: 0, ai: 0 } }, usage: { roomsToday: 4, dailyRoomLimit: 300 }, flags: { adminWrites: false, feedback: true }, concurrentVisitors: null });
+    if (p === "/api/admin/overview") return json(200, { activity: { timezone: "UTC", since: daysAgo(1), indexedMembers: 3, days: [{ day: daysAgo(2), dau: 0, wau: 0, mau: 0, signups: 0, deleted: 0, returns: {} }, { day: daysAgo(1), dau: 2, wau: 2, mau: 2, signups: 1, deleted: 0, returns: { new: 1, "1d": 1 } }] }, live: { waiting: 0, playing: { random: 1, friend: 0, ai: 0 } }, usage: { roomsToday: 4, dailyRoomLimit: 300 }, flags: { adminWrites: false, feedback: true }, concurrentVisitors: null });
     if (p === "/api/admin/stats") return json(200, { days: 30, economy: { issued: { coins: 0, gems: 0 }, spent: null, spentSince: null, daily: [] } });
     if (p === "/api/admin/stats/play") return json(200, { status: "off", trust: "client-reported" });
-    if (p === "/api/admin/members") return json(200, { total: 1, page: 0, pageSize: 50, members: [{ userId: "u_BBBBBBBBBBBBBBBBBBBBBB", nickname: "회원1", createdAt: Date.UTC(2026, 10, 1), lastActive: "2026-11-28", status: "ok", statusUntil: null }] });
+    if (p === "/api/admin/members") return json(200, { total: 1, page: 0, pageSize: 50, members: [{ userId: "u_BBBBBBBBBBBBBBBBBBBBBB", nickname: "회원1", createdAt: Date.UTC(2026, 10, 1), lastActive: daysAgo(1), status: "ok", statusUntil: null }] });
     if (p === "/api/suggestions") return json(200, { total: 1, page: 0, pageSize: 20, items: [{ id: "sg_aaaaaaaaaaaaaaaa", category: "uiux", title: XSS, body: XSS, status: "received", votes: 3, author: "테스터", private: false, createdAt: Date.now(), updatedAt: Date.now(), answer: null, answeredAt: null }] });
     if (p === "/api/suggestions/sg_aaaaaaaaaaaaaaaa") return json(200, { suggestion: { id: "sg_aaaaaaaaaaaaaaaa", category: "uiux", title: XSS, body: XSS + "\nhttps://evil.example", status: "received", votes: 3, author: "테스터", private: false, createdAt: Date.now(), updatedAt: Date.now(), answer: null, answeredAt: null } });
     if (p === "/api/suggestions/contributors") return json(200, { contributors: [] });
