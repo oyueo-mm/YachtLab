@@ -44,7 +44,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   check:
-    if: github.event_name == 'pull_request'
+    # D-1920: in budget mode this check runs in scripts/ci/local-suite.mjs (step `records`) and the snapshot is refreshed once a day.
+    if: github.event_name == 'pull_request' && vars.CI_BUDGET != 'on'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -67,7 +68,7 @@ jobs:
           test -s docs/context/_generated/CURRENT_STATE.md
           test -s docs/context/_generated/manifest.json
   sync:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && (vars.CI_BUDGET != 'on' || github.event_name != 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

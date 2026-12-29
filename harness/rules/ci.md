@@ -12,3 +12,4 @@
 - 영향도 기반 정식 병합 검사는 하지 않는다(공용 번들 69%, D-1202). 재개 조건은 D-1202.
 - 시험 최적화는 검증 의미를 유지한다: 타임아웃 확대·assertion 삭제·실패 무시 금지, 대기는 이벤트 기반으로, AI 대전 시험은 연출 시점을 단언하지 않을 때만 설정의 "AI 행동 속도: 빠르게"를 쓴다.
 - `deploy.yml`·`scripts/ci/**`·`playwright-timings.json` 변경은 high 위험(독립 검증). Merge Queue·strict 해제·유료 Runner·투기 브랜치용 쓰기 권한은 OWNER 승인 없이 도입하지 않는다(D-1203).
+- **사용 시간(D-1920)**: 분은 `node scripts/ci/actions-minutes.mjs`로 잰다. 저장소 변수 `CI_BUDGET=on`(비공개 저장소용, 지금은 꺼짐)이면 전체 시험을 에이전트 환경의 `scripts/ci/local-suite.mjs`로 돌리고 `ci-result`는 `scripts/ci/evidence.mjs`가 기록을 대조한다. `schedule` 워크플로를 새로 만들면 이 모드에서의 동작을 정한다(시험이 강제). 켜는 것은 OWNER의 비공개 전환 승인과 함께만 한다. 상세 [CI-BUDGET-1](../../docs/operations/CI-BUDGET-1.md).

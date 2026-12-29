@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   status:
+    # D-1920: in budget mode by hand only.
+    if: vars.CI_BUDGET != 'on' || github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

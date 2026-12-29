@@ -11,13 +11,15 @@ on:
         default: false
   schedule:
     - cron: "17 * * * *"
+    # D-1920: the only slots used in budget mode (repository variable CI_BUDGET=on).
+    - cron: "27 7,15 * * *"
 permissions: {}
 concurrency:
   group: usage-watch
   cancel-in-progress: true
 jobs:
   watch:
-    if: github.repository == 'oyueo-mm/YachtLab' && github.ref == 'refs/heads/main'
+    if: github.repository == 'oyueo-mm/YachtLab' && github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || (vars.CI_BUDGET == 'on') == (github.event.schedule == '27 7,15 * * *'))
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:

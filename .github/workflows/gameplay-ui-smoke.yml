@@ -1,17 +1,6 @@
 name: YachtLab gameplay UI targeted smoke
 on:
-  pull_request:
-    paths:
-      - src/ai.ts
-      - src/worker.ts
-      - src/match.ts
-      - src/Dice.tsx
-      - src/Scoreboard.tsx
-      - src/MultiScoreboard.tsx
-      - src/AlgorithmDropdown.tsx
-      - src/styles.css
-      - tests/ui/game-ux.spec.ts
-      - .github/workflows/gameplay-ui-smoke.yml
+  # D-1920: no pull_request trigger. Both specs are part of the full browser suite (deploy.yml, after-merge.yml), so every PR ran them twice.
   workflow_dispatch:
 permissions:
   contents: read

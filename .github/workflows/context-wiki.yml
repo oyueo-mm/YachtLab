@@ -24,7 +24,8 @@ concurrency:
 jobs:
   mirror:
     # Trusted code only: main (a manual run from another branch would otherwise mirror unreviewed docs).
-    if: github.ref == 'refs/heads/main'
+    # D-1920: a private repository on GitHub Free has no Wiki.
+    if: github.ref == 'refs/heads/main' && vars.CI_BUDGET != 'on'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

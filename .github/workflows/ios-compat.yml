@@ -30,6 +30,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   webkit:
+    # D-1920: in budget mode by hand only (a PR that touches these paths starts it once on its final head).
+    if: vars.CI_BUDGET != 'on' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
