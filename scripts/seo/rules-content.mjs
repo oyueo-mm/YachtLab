@@ -64,9 +64,9 @@ const catCard = ([id, values, hits, rule, why]) => {
 export const GUIDE = {
   path: "guide/",
   crumb: "규칙과 족보",
-  title: "요트다이스 규칙·하는 법 | 12칸 족보와 점수 계산 · YachtDiceLab",
-  ogTitle: "요트다이스 규칙과 족보 · YachtDiceLab",
-  description: "요트다이스 하는 법: 주사위 굴림과 킵부터 야추의 12개 족보, 63점 상단 보너스, 총점까지 예시로 익히세요. 미국식 Yahtzee와 다른 점도 설명합니다.",
+  title: "야추 규칙·하는 법 | 요트다이스 12칸 족보와 점수 계산 · YachtDiceLab",
+  ogTitle: "야추(요트다이스) 규칙과 족보 · YachtDiceLab",
+  description: "야추 규칙 정리: 요트다이스 주사위 굴림과 킵부터 12개 족보, 63점 상단 보너스, 총점까지 예시로 익히세요. 미국식 Yahtzee와 다른 점도 설명합니다.",
   jsonld: [{ "@type": "HowTo", name: "요트다이스 한 차례 진행", step: [
     { "@type": "HowToStep", text: "주사위 5개를 굴립니다." },
     { "@type": "HowToStep", text: "남길 주사위를 눌러 킵하고, 나머지를 최대 두 번 더 굴립니다." },
@@ -74,8 +74,8 @@ export const GUIDE = {
   ] }],
   body: `
     <article class="rules">
-      <h1>요트다이스 규칙과 족보</h1>
-      <p class="lead">요트다이스는 주사위 5개를 한 차례에 최대 세 번 굴려 12칸을 채우는 게임입니다. 차례마다 빈 족보를 하나 쓰고, 12라운드가 끝났을 때 총점이 높은 사람이 이깁니다.</p>
+      <h1>야추(요트다이스) 규칙과 족보</h1>
+      <p class="lead">야추(요트다이스)는 주사위 5개를 한 차례에 최대 세 번 굴려 12칸을 채우는 게임입니다. 차례마다 빈 족보를 하나 쓰고, 12라운드가 끝났을 때 총점이 높은 사람이 이깁니다.</p>
       <p>처음이라면 <a href="../#learn">규칙 튜토리얼</a>에서 직접 굴려 보며 3분 만에 익힐 수 있습니다. 연습은 기록이나 보상에 반영되지 않습니다.</p>
       <p>여기서는 닌텐도식 12칸 규칙을 사용합니다. 미국식 Yahtzee는 13칸이며 스트레이트 점수와 추가 요트 처리도 다릅니다. <a href="../faq/#compare">규칙 비교표</a>를 확인하세요.</p>
       <nav class="toc" aria-label="이 페이지에서">

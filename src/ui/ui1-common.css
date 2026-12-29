@@ -58,21 +58,6 @@ dialog.modal:not(.ui-sheet), dialog.match-result-dialog, dialog.a3-result-dialog
 }
 .social-dock .dock-emote { font-size: 25px; }
 
-/* ---- profile (UI-1): even rows without stretched empty cards ----
-   Row 1: 전적 · 최근 경기 · 1인 기록 (same minimum height), row 2: 장착 중 across the grid (4 slots a row),
-   row 3: 수집 · 업적. Empty states are centred in their card. */
-.profile .profile-grid { gap: 14px; }
-.profile .profile-grid > :is(.profile-card, .solo-stats) { display: flex; flex-direction: column; min-height: 150px; }
-.profile .profile-grid > :is(.profile-card, .solo-stats) > :is(.profile-empty, .solo-empty, .econ-note):only-of-type { flex: 1 1 auto; display: grid; place-items: center; margin: 0; text-align: center; }
-@media (min-width: 900px) and (max-width: 1099px) {
-  .profile .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 1100px) {
-  .profile .profile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .profile .profile-grid > .profile-equipped { grid-column: 1 / -1; min-height: 0; }
-  .profile .profile-grid > .profile-equipped .profile-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-
 /* ---- A3 result panel for online multi / spectators (UI-1) ---- */
 /* up to 20 players: compact rows, the list scrolls inside the dialog, my row stays highlighted */
 .a3-standings.many { max-height: min(46vh, 520px); gap: 4px; overscroll-behavior: contain; }

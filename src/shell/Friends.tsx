@@ -281,7 +281,7 @@ export function FriendsPage({ server, go, onEnterRoom }: { server: string | null
           </button>
         )}
       </div>
-      {data && server && <ReferralInvite server={server} />}
+      {data && server && <ReferralInvite server={server} onTerms={() => go("terms")} />}
       {note && <p className="econ-ok" role="status">{note}</p>}
       {error && (
         <p className="error-message" role="alert">

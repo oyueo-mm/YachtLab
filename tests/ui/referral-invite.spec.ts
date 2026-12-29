@@ -33,17 +33,20 @@ test("친구 화면에 새 친구 초대: 복사·공유 버튼과 접힌 조건
   await open(page, "on");
   const box = page.getByTestId("referral-invite");
   await expect(box.getByRole("heading", { name: "새 친구 초대" })).toBeVisible();
-  // both sides' coins are on the card itself, with the condition, before anything is opened
+  // both sides' coins are on the card itself; and the conditions open from the info button
   const gains = box.getByRole("listitem");
   await expect(gains).toHaveText([/나\s*500코인/, /초대한 친구\s*500코인/]);
   await expect(box).toContainText("앞으로 최대 6,000코인");
-  await expect(box.getByText("친구가 이 링크로 가입해 3분 이상·60점 이상 온라인 경기를 마치면 받아요.")).toBeVisible();
+  await expect(box.getByText("친구가 이 링크로 가입해 3분 이상·60점 이상 온라인 경기를 마치면 받아요.")).toBeHidden();
   await expect(box).toContainText("초대한 친구에게 보상이 확정되면 500코인이 지급돼요.");
   await expect(box.getByRole("button", { name: /링크 복사/ })).toBeVisible();
   await expect(box.getByRole("button", { name: /공유/ })).toBeVisible();
   await expect(box.locator("input")).toHaveCount(0);
   await expect(box.getByText("오늘 2명 · 전체 28명 더 보상을 받을 수 있어요.")).toBeHidden();
-  await box.getByText("받는 조건 · 남은 횟수").click();
+  const info = box.getByRole("button", { name: "받는 조건 · 남은 횟수" });
+  await info.click();
+  await expect(info).toHaveAttribute("aria-expanded", "true");
+  await expect(box.getByText("친구가 이 링크로 가입해 3분 이상·60점 이상 온라인 경기를 마치면 받아요.")).toBeVisible();
   await expect(box.getByText("오늘 2명 · 전체 28명 더 보상을 받을 수 있어요.")).toBeVisible();
   await expect(box).toContainText("친구 코드와는 달라요");
   // the friend code of the friends screen stays its own thing
@@ -71,4 +74,25 @@ test("초대자 자격이 모자라면 남은 조건을 펼쳐 보여 준다", a
   await expect(box).toContainText("보상 자격 준비 중");
   await expect(box).toContainText("남은 조건: 2일 · 정상 경기 1회");
   await expect(box).toContainText("초대한 친구의 보상 자격이 갖춰지면 500코인이 지급돼요.");
+});
+
+test("약관 안내를 누르면 친구 창이 닫히고 초대 보상 조항이 있는 이용약관이 열린다", async ({ page }) => {
+  await open(page, "on");
+  await page.goto(page.url().replace("#friends", "#records"));
+  await page.locator(".header-friends").first().click();
+  const panel = page.locator(".ui1-friends-panel");
+  await panel.getByRole("button", { name: "초대 보상은 이용약관을 따라요" }).click();
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(/#terms$/);
+  await expect(page.getByText("부정한 방법으로 초대 보상을 받아서는 안 됩니다.")).toBeVisible();
+});
+
+test("320px 폭의 긴 언어(프랑스어)에서도 초대 카드가 화면을 넘지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => localStorage.setItem("yachtlab.locale", "fr"));
+  await open(page, "on");
+  const box = page.getByTestId("referral-invite");
+  await expect(box.locator(".referral-invite-terms")).toBeVisible();
+  expect(await box.evaluate((b) => [...b.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > b.getBoundingClientRect().right).length)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
