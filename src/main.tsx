@@ -57,6 +57,7 @@ import "./design/score-sheet.css";
 import "./design/result.css";
 import "./design/shop.css";
 import "./design/pages.css";
+import "./design/profile.css";
 import "./design/room.css";
 import "./design/review.css";
 import "./design/notices.css";

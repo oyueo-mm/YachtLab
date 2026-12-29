@@ -34,7 +34,7 @@ async function open(page: Page) {
   });
   await page.addInitScript((s) => { localStorage.setItem("yachtlab.session.v1", s); localStorage.setItem("yachtlab.settings.v1", JSON.stringify({ muted: true })); if (!sessionStorage.getItem("a4init")) { sessionStorage.setItem("a4init", "1"); localStorage.removeItem("yachtlab.profile-pins.v1"); } }, SESSION);
   await page.goto(`?online-server=${encodeURIComponent(SERVER)}#profile`);
-  await expect(page.getByRole("region", { name: "장착 중인 꾸미기" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "대전 전적" })).toBeVisible({ timeout: 15_000 });
 }
 const SIZES = [{ n: "320x568", w: 320, h: 568 }, { n: "360x800", w: 360, h: 800 }, { n: "390x844", w: 390, h: 844 }, { n: "768x1024", w: 768, h: 1024 }, { n: "1280x800", w: 1280, h: 800 }];
 
@@ -44,16 +44,19 @@ for (const s of SIZES) {
     await page.setViewportSize({ width: s.w, height: s.h });
     await open(page);
     if (!process.env.A4_SHOTS_ONLY) {
+      // match rows: score line and opponent stay inside their card
+      await expect(page.locator(".profile-matches li").first()).toBeVisible();
+      const clipped = await page.locator(".profile-matches li").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length);
+      expect(clipped).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+      await page.getByRole("tab", { name: "꾸미기" }).click();
       const equipped = page.getByRole("region", { name: "장착 중인 꾸미기" });
       await expect(equipped.getByRole("img", { name: /강화 2단계 \/ 최대 3단계/ }).first()).toBeVisible(); // 노을 주사위 Lv.2
       await expect(equipped.getByRole("img", { name: /강화 3단계 \/ 최대 3단계/ })).toBeVisible(); // 행성 프레임 Lv.3
       const own = page.getByRole("region", { name: "수집 현황" });
-      await expect(own.getByLabel("보유 요약")).toContainText("10개 보유");
+      await expect(own.getByLabel("보유 요약")).toContainText(/^10 \/ \d+/);
       await expect(own.getByLabel("보유 요약")).toContainText("개 강화");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-      // match rows: score line and opponent stay inside their card
-      const clipped = await page.locator(".profile-matches li").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length);
-      expect(clipped).toBe(0);
     }
     if (process.env.A4_SHOTS) await page.screenshot({ path: `docs/ui/a4-mobile/${process.env.A4_SHOTS}-profile-${s.n}.png`, fullPage: true });
   });
@@ -62,6 +65,7 @@ for (const s of SIZES) {
 test("대표 업적은 슬롯 3개에 고르고 해제할 수 있으며 새로고침 뒤에도 유지된다(이 기기 저장)", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "desktop run");
   await open(page);
+  await page.getByRole("tab", { name: "업적" }).click();
   const card = page.getByRole("region", { name: "업적" });
   await card.getByText("대표 업적 고르기").click(); // PROFILE: the picker is folded (the 업적 page owns choosing)
   const slots = card.getByRole("list", { name: "대표 업적 슬롯" });
@@ -74,6 +78,7 @@ test("대표 업적은 슬롯 3개에 고르고 해제할 수 있으며 새로�
   await expect(slots.locator("li.filled")).toHaveCount(2);
   await page.reload();
   await expect(page.locator(".profile-hero .profile-pins li")).toHaveCount(2);
+  await page.getByRole("tab", { name: "업적" }).click();
   await page.getByRole("region", { name: "업적" }).getByText("대표 업적 고르기").click();
   await expect(page.getByRole("region", { name: "업적" }).getByRole("list", { name: "대표 업적 슬롯" }).locator("li.filled")).toHaveCount(2);
 });
