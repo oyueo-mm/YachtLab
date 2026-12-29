@@ -73,11 +73,16 @@ export function recordLine(state) {
 
 const git = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8", maxBuffer: 256 << 20 }).trim();
 
+/** Children run in their own process group, so stopping this script leaves no browser or server behind (they would slow or answer the next run). */
+const children = new Set();
+function killChildren() { for (const p of children) try { process.kill(-p.pid, "SIGTERM"); } catch { /* already gone */ } }
+
 function run(cmd, args, { cwd, log, env = {} }) {
   return new Promise((done) => {
     const out = openSync(log, "a");
-    const p = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", out, out] });
-    p.on("close", (code) => { closeSync(out); done(code ?? 1); });
+    const p = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", out, out], detached: true });
+    children.add(p);
+    p.on("close", (code) => { children.delete(p); closeSync(out); done(code ?? 1); });
     p.on("error", () => { closeSync(out); done(1); });
   });
 }
@@ -121,6 +126,9 @@ async function main() {
   if (command === "report") { report(JSON.parse(readFileSync(statePath, "utf8"))); return; }
   if (command !== "run") { console.error("usage: local-suite.mjs run|report (see the header)"); process.exit(2); }
 
+  process.on("exit", killChildren);
+  for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => process.exit(130));
+  if (await fetch("http://127.0.0.1:5173/").then(() => true, () => false)) { console.error("port 5173 already answers: stop the other server first, or its files would be tested"); process.exit(1); }
   mkdirSync(dir, { recursive: true });
   let state;
   if (rest.includes("--resume")) {
@@ -162,9 +170,7 @@ async function main() {
   const timings = JSON.parse(readFileSync(join(tree, "scripts/ci/playwright-timings.json"), "utf8")).files ?? {};
   const workers = Number(opt("workers", String(Math.max(1, cpus().length - 1))));
   const preview = spawn("npx", ["vite", "preview", "--host", "127.0.0.1", "--port", "5173", "--strictPort"], { cwd: tree, stdio: "ignore", detached: true });
-  const stop = () => { try { process.kill(-preview.pid); } catch { /* already gone */ } };
-  process.on("exit", stop);
-  for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => process.exit(130));
+  children.add(preview);
   let up = false;
   for (let i = 0; i < 60 && !up; i++) { up = await fetch("http://127.0.0.1:5173/YachtLab/").then((r) => r.ok, () => false); if (!up) await new Promise((r) => setTimeout(r, 500)); }
   if (!up || preview.exitCode !== null) { console.error("the preview server did not start (is port 5173 in use?)"); process.exit(1); }
