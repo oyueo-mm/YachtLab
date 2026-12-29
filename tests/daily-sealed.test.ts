@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { addDays, dayStart } from "../src/daily/calendar";
-import { fromB64, openSealedDay, sealBank, sealKeys, SEAL_SCHEME, toB64, type SealedBank } from "../src/daily/puzzles/sealed";
+import { addBatch, fromB64, openSealedDay, sealBatch, sealedDatesOf, sealKeys, SEAL_SCHEME, toB64, type SealedBank } from "../src/daily/puzzles/sealed";
 import type { Puzzle } from "../src/daily/puzzles/types";
 import { bank, handleDailyRoute, lastScheduledDate, openPuzzleDay, puzzleById, puzzleRunway, puzzlesOf, rerunSource, setSealedBankForTest, type DailyDeps } from "../worker/src/daily-api";
 import { dailyAdminRoutes } from "../worker/src/daily-admin";
@@ -12,6 +12,10 @@ const SECRET = "seal-test-secret-".padEnd(48, "a"), OTHER = "seal-test-other-".p
 const past = (id: string, date: string): Puzzle => ({ ...bank.puzzles[id], id: `${date}-${bank.puzzles[id].level}-s` });
 const dayOf = (date: string, src: string) => bank.schedule[src].map((id) => past(id, date));
 const DAY = "2026-12-20", BEYOND = "2027-04-01"; // covered by the plain bank too / sealed only
+const EMPTY: SealedBank = { format: 2, scheme: SEAL_SCHEME, rules: "yacht-12@1", batches: [] };
+const sealBank = async (rules: string, days: Record<string, Puzzle[]>, key: Uint8Array<ArrayBuffer>) => addBatch({ ...EMPTY, rules }, await sealBatch(rules, days, key));
+/** The single batch of a fixture bank with some fields changed. */
+const edit = (s: SealedBank, change: Partial<SealedBank["batches"][number]>): SealedBank => ({ ...s, batches: [{ ...s.batches[0], ...change }] });
 const make = async (secret = SECRET) => sealBank("yacht-12@1", { [DAY]: dayOf(DAY, "2026-12-01"), [BEYOND]: dayOf(BEYOND, "2026-12-02") }, (await sealKeys(secret)).publicKey);
 const deps = (over: Partial<DailyDeps> = {}): DailyDeps => ({
   secretFor: () => SECRET, now: () => dayStart(DAY) + 3600_000, me: async () => null, user: () => { throw Error("no account"); },
@@ -36,19 +40,34 @@ describe("봉인 형식", () => {
     expect(await openSealedDay(s, "2026-12-21", a)).toBeNull();
     expect(await openSealedDay(s, "constructor", a)).toBeNull();
     await expect(openSealedDay(s, DAY, b)).rejects.toThrow();
-    await expect(openSealedDay({ ...s, kid: b.kid }, DAY, b)).rejects.toThrow(); // a forged kid does not help
+    await expect(openSealedDay(edit(s, { kid: b.kid }), DAY, b)).rejects.toThrow(); // a forged kid does not help
     await expect(sealKeys("short")).rejects.toThrow();
   });
   it("암호문·날짜·키 표시가 바뀌면 열리지 않고, 평문 흔적이 없다", async () => {
     const k = await sealKeys(SECRET), s = await make();
-    const ct = fromB64(s.days[DAY].ct);
+    const ct = fromB64(s.batches[0].days[DAY].ct);
     ct[5] ^= 1;
-    await expect(openSealedDay({ ...s, days: { [DAY]: { ...s.days[DAY], ct: toB64(ct) } } }, DAY, k)).rejects.toThrow();
-    await expect(openSealedDay({ ...s, days: { [DAY]: s.days[BEYOND] } }, DAY, k)).rejects.toThrow(); // moved to another date
+    await expect(openSealedDay(edit(s, { days: { [DAY]: { ...s.batches[0].days[DAY], ct: toB64(ct) } } }), DAY, k)).rejects.toThrow();
+    await expect(openSealedDay(edit(s, { days: { [DAY]: s.batches[0].days[BEYOND] } }), DAY, k)).rejects.toThrow(); // moved to another date
     await expect(openSealedDay({ ...s, rules: "other" }, DAY, k)).rejects.toThrow();
     const text = JSON.stringify(s);
     for (const word of ["best", "정답", "intro", "position", "fingerprint"]) expect(text).not.toContain(word);
-    expect((await make()).epk).not.toBe(s.epk); // fresh ephemeral key per file
+    expect((await make()).batches[0].epk).not.toBe(s.batches[0].epk); // fresh ephemeral key per file
+  });
+});
+
+describe("연장", () => {
+  it("묶음을 더해도 이전 날짜가 그대로 열리고(키가 달라도), 이미 봉인된 날짜는 바꾸지 못한다", async () => {
+    const [a, b] = await Promise.all([sealKeys(SECRET), sealKeys(OTHER)]);
+    const first = await make(OTHER), next = addDays(BEYOND, 1);
+    const both = addBatch(first, await sealBatch("yacht-12@1", { [next]: dayOf(next, "2026-12-03") }, a.publicKey));
+    expect(both.batches[0]).toEqual(first.batches[0]);
+    expect(await openSealedDay(both, DAY, b)).toEqual(dayOf(DAY, "2026-12-01"));
+    expect(await openSealedDay(both, next, a)).toEqual(dayOf(next, "2026-12-03"));
+    expect(() => addBatch(both, first.batches[0])).toThrow("already sealed");
+    setSealedBankForTest(both); // the Worker, during a dated secret rotation
+    for (const d of [DAY, next]) await openPuzzleDay(d, (x) => (x >= "2027-01-01" ? SECRET : OTHER));
+    expect([DAY, next].map((d) => puzzlesOf(d)[0].id)).toEqual([`${DAY}-intro-s`, `${next}-intro-s`]);
   });
 });
 
@@ -85,6 +104,16 @@ describe("Worker 조회", () => {
     await openPuzzleDay(BEYOND, () => SECRET);
     expect(rerunSource(BEYOND)).toBeNull();
     expect(rerunSource(addDays(BEYOND, 1))).not.toBeNull();
+  });
+  it("다시 보는 퍼즐은 원본 날짜를 열었든 아니든 같은 문제를 준다", async () => {
+    setSealedBankForTest(await make());
+    const plain = Object.keys(bank.schedule).sort(), at = addDays(plain[0], plain.length * 2 + plain.indexOf(DAY));
+    expect(rerunSource(at)).toBe(DAY);
+    const before = puzzlesOf(at);
+    await openPuzzleDay(DAY, () => SECRET);
+    expect(puzzlesOf(DAY)[0].id).toBe(`${DAY}-intro-s`);
+    expect(puzzlesOf(at)).toEqual(before);
+    for (const p of before) expect(puzzleById(p.id)).toEqual(p);
   });
 });
 
@@ -128,20 +157,21 @@ describe("API", () => {
 describe("저장소의 봉인 파일", () => {
   const sealed = JSON.parse(readFileSync("src/daily/puzzles/sealed-bank.json", "utf8")) as SealedBank;
   it("암호문만 있고 날짜가 빠짐없이 이어진다", () => {
-    expect(Object.keys(sealed).sort()).toEqual(["days", "epk", "format", "kid", "rules", "scheme"]);
-    expect(sealed).toMatchObject({ format: 1, scheme: SEAL_SCHEME, rules: bank.rules });
-    const dates = Object.keys(sealed.days).sort();
-    dates.forEach((d, i) => {
-      expect(d).toBe(addDays(dates[0], i));
-      expect(Object.keys(sealed.days[d]).sort()).toEqual(["ct", "iv"]);
-      expect(sealed.days[d].ct).toMatch(/^[A-Za-z0-9+/=]{200,}$/);
-      expect(fromB64(sealed.days[d].iv)).toHaveLength(12);
-    });
-    if (dates.length) {
-      expect(sealed.kid).toMatch(/^[0-9a-f]{16}$/);
-      expect(fromB64(sealed.epk)).toHaveLength(32);
-      expect(dates[0] <= addDays(Object.keys(bank.schedule).sort().pop()!, 1)).toBe(true); // no gap after the plain bank
+    expect(Object.keys(sealed).sort()).toEqual(["batches", "format", "rules", "scheme"]);
+    expect(sealed).toMatchObject({ format: 2, scheme: SEAL_SCHEME, rules: bank.rules });
+    const dates = sealedDatesOf(sealed);
+    dates.forEach((d, i) => expect(d).toBe(addDays(dates[0], i))); // no gap, no date twice
+    for (const b of sealed.batches) {
+      expect(Object.keys(b).sort()).toEqual(["days", "epk", "kid"]);
+      expect(b.kid).toMatch(/^[0-9a-f]{16}$/);
+      expect(fromB64(b.epk)).toHaveLength(32);
+      for (const day of Object.values(b.days)) {
+        expect(Object.keys(day).sort()).toEqual(["ct", "iv"]);
+        expect(day.ct).toMatch(/^[A-Za-z0-9+/=]{200,}$/);
+        expect(fromB64(day.iv)).toHaveLength(12);
+      }
     }
+    if (dates.length) expect(dates[0] <= addDays(Object.keys(bank.schedule).sort().pop()!, 1)).toBe(true); // no gap after the plain bank
   });
   it("웹 코드는 봉인 모듈·파일을 가져오지 않는다", () => {
     const files: string[] = [];
