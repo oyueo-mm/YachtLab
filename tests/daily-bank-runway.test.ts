@@ -25,6 +25,13 @@ describe("퍼즐 은행 잔여 감시 (bank-runway)", () => {
     Object.values<any>(c.main.puzzles)[0].fingerprint = some.fingerprint;
     expect(runway(c, "2026-12-16").dups.length).toBe(1);
   });
+  it("봉인된 날짜가 이어지면 그 끝까지 세고, 사이가 비면 실패", () => {
+    const days = (list: string[]) => ({ days: Object.fromEntries(list.map((d) => [d, {}])) });
+    expect(runway({ ...banks(), sealed: days(["2027-02-22", "2027-02-23", "2027-02-24"]) }, "2027-02-10")).toMatchObject({ sealedLast: "2027-02-24", daysLeft: 14, gaps: [], level: "warn" });
+    expect(runway({ ...banks(), sealed: days(["2027-02-24"]) }, "2027-01-01").level).toBe("fail");
+    expect(runway({ ...banks(), sealed: days(["2027-02-20", "2027-02-22"]) }, "2027-01-01").level).toBe("fail");
+    expect(runway({ ...banks(), sealed: days([]) }, "2026-12-16").daysLeft).toBe(68);
+  });
   it("오늘 날짜 기준으로 실제 은행에서 실행해 종료 코드 0", async () => {
     const { execFileSync } = await import("node:child_process");
     expect(() => execFileSync("node", ["scripts/daily/bank-runway.mjs", "check", "--today", "2026-12-16"], { stdio: "pipe" })).not.toThrow();
