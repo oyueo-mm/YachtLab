@@ -8,8 +8,8 @@
           "fingerprint": "ec43e902a2123c32"
         },
         "https://yachtdicelab.app/guide/": {
-          "lastmod": "2026-12-22",
-          "fingerprint": "065108a6c314bc60"
+          "lastmod": "2026-12-30",
+          "fingerprint": "028dd0459e0ffd78"
         },
         "https://yachtdicelab.app/research/": {
           "lastmod": "2026-12-06",
@@ -40,8 +40,8 @@
           "fingerprint": "be9258224e5f6045"
         },
         "https://yachtdicelab.app/probability/": {
-          "lastmod": "2026-12-17",
-          "fingerprint": "bd1a5f60f6de1cf5"
+          "lastmod": "2026-12-30",
+          "fingerprint": "e605b4b911126ee2"
         },
         "https://yachtdicelab.app/solo/": {
           "lastmod": "2026-12-22",
@@ -73,9 +73,9 @@
         }
       },
       "lastSuccess": {
-        "at": "2026-12-23T12:12:57.543Z",
+        "at": "2026-12-29T17:54:57.850Z",
         "status": 200,
-        "count": 1
+        "count": 2
       }
     },
     "naver": {
@@ -85,8 +85,8 @@
           "fingerprint": "ec43e902a2123c32"
         },
         "https://yachtdicelab.app/guide/": {
-          "lastmod": "2026-12-22",
-          "fingerprint": "065108a6c314bc60"
+          "lastmod": "2026-12-30",
+          "fingerprint": "028dd0459e0ffd78"
         },
         "https://yachtdicelab.app/research/": {
           "lastmod": "2026-12-06",
@@ -117,8 +117,8 @@
           "fingerprint": "be9258224e5f6045"
         },
         "https://yachtdicelab.app/probability/": {
-          "lastmod": "2026-12-17",
-          "fingerprint": "bd1a5f60f6de1cf5"
+          "lastmod": "2026-12-30",
+          "fingerprint": "e605b4b911126ee2"
         },
         "https://yachtdicelab.app/solo/": {
           "lastmod": "2026-12-22",
@@ -150,12 +150,12 @@
         }
       },
       "lastSuccess": {
-        "at": "2026-12-23T12:12:57.543Z",
+        "at": "2026-12-29T17:54:57.850Z",
         "status": 200,
-        "count": 1
+        "count": 2
       }
     }
   },
   "sitemap": "https://yachtdicelab.app/sitemap.xml",
-  "updatedAt": "2026-12-29T16:31:47.644Z"
+  "updatedAt": "2026-12-29T17:54:57.850Z"
 }
