@@ -7,7 +7,9 @@
   "status": "in_progress",
   "thread": "비공개 전환용 자동 시험 줄이기",
   "branch": "claude/project-thread-yrvjcj",
-  "prs": [],
+  "prs": [
+    918
+  ],
   "head": null,
   "last_success_step": "에이전트 환경 전체 시험 통과(2개 파일 재실행)",
   "tests": [
@@ -35,10 +37,10 @@
       "why": "한도 소진으로 배포까지 멈추는 것을 막는다"
     }
   ],
-  "updated_at": "2026-12-29T18:41:00Z",
+  "updated_at": "2026-12-29T19:04:00Z",
   "next_steps": [
     "PR·독립 검증",
-    "#916 배포 뒤 병합"
+    "#916 운영 배포 뒤 병합"
   ],
   "approvals": [],
   "metrics": {
