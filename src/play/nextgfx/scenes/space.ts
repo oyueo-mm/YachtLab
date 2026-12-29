@@ -103,6 +103,29 @@ void main(){
     float r = length(q - c0);
     col += vec3(1., .85, .6) * exp(-r * r * 40.) * born * 1.4 + vec3(.9, .5, 1.) * smoothstep(.12, 0., abs(r - uBigAge * .7)) * born * .5;
   }
+  // worlds in the corners: a banded gas giant with a ring and shadow, and a cratered moon, both lit from the star at the upper left
+  {
+    vec2 c = vec2(uA * .94, .08); vec2 q = (p - c) / .2;
+    float r = length(q);
+    float ringD = abs(length(vec2(q.x, q.y * 3.2)) - 1.45);
+    float ring = smoothstep(.12, .0, ringD) * (.5 + .5 * sin(length(vec2(q.x, q.y * 3.2)) * 40.));
+    float disc = smoothstep(1., .96, r);
+    float lat = q.y * 6. + fbm3(vec2(q.x * 2., q.y * 7.)) * 1.2;
+    vec3 band = mix(vec3(.75, .5, .32), vec3(.95, .82, .6), .5 + .5 * sin(lat * 2.2));
+    float lit = clamp(dot(normalize(vec3(q, sqrt(max(1. - r * r, 0.)))), normalize(vec3(-.6, .5, .6))), 0., 1.);
+    vec3 planet = band * (.12 + .95 * lit);
+    col = mix(col, vec3(.8, .7, .55) * (.4 + .5 * lit), ring * step(q.y, .0) * .8);
+    col = mix(col, planet, disc);
+    col = mix(col, vec3(.8, .7, .55) * (.4 + .5 * lit), ring * step(0., q.y) * (1. - disc) * .8);
+    col += vec3(.5, .6, 1.) * smoothstep(1.12, .98, r) * (1. - disc) * .12 * lit;
+    vec2 mc = vec2(uA * .07, .9); vec2 mq = (p - mc) / .07;
+    float mr = length(mq);
+    float md = smoothstep(1., .94, mr);
+    float crat = 0.;
+    for (int i = 0; i < 4; i++) { float fi = float(i); vec2 cc = (hash22(vec2(fi, 3.)) - .5) * 1.2; float cr = .15 + .2 * hash11(fi + 5.); float d = length(mq - cc); crat += smoothstep(cr, cr * .6, d) * .25 - smoothstep(cr * 1.1, cr, d) * .0; }
+    float mlit = clamp(dot(normalize(vec3(mq, sqrt(max(1. - mr * mr, 0.)))), normalize(vec3(-.5, .6, .6))), 0., 1.);
+    col = mix(col, vec3(.62, .62, .66) * (.15 + .9 * mlit) * (1. - crat), md);
+  }
   vec2 vq = (vUv - .5) * vec2(1.1, 1.);
   col *= 1. - smoothstep(.45, 1., length(vq)) * .3;
   o = vec4(max(col, 0.), 1.);
