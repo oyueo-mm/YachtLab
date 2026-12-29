@@ -1,0 +1,28 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PROFILE-3",
+  "goal": "내 프로필을 보기 쉽게: 경기 기록·꾸미기·업적 탭, 빈 자리·중복 숫자 제거",
+  "cycle": "UX",
+  "track": "PROFILE",
+  "status": "review",
+  "thread": "내 프로필 보기 쉽게 고치기",
+  "branch": "claude/project-thread-o2woex",
+  "prs": [],
+  "head": "",
+  "last_success_step": "구현과 단위·화면 시험",
+  "tests": [
+    { "name": "vitest 전체 (3473 passed, 3 skipped)·build", "result": "pass" },
+    { "name": "profile·profile-next1·a4-profile·daily-profile-stats·landscape-pages·achievements·visual-qa·long-names", "result": "pass" }
+  ],
+  "depends_on": ["#913 (main의 admin-feedback 고정 날짜 시험)"],
+  "remaining": ["PR 독립 검증", "병합·배포"],
+  "decisions": [
+    { "what": "한 쪽에 모두 쌓던 일곱 상자를 세 탭으로 나눔. 뒤로 오면 보던 탭, 새로 들어오면 경기 기록", "why": "모두 같은 무게로 나열돼 쪽이 길고 빈 반 줄이 남았음" },
+    { "what": "보유 개수는 수집률과 같은 셈(have/total) 하나만 표시", "why": "인벤토리 전체 개수(판매 종료·기본 포함)와 수집률의 분자가 달라 42와 44가 함께 보였음" },
+    { "what": "테마 컬렉션은 많이 모은 6개만 먼저, 나머지는 전체 보기", "why": "24개를 모두 그려 미보유 3D 주사위 그림이 늦게 떠 빈 칸으로 보였음" }
+  ],
+  "approvals": [],
+  "next_steps": ["#913 병합 뒤 main 합치기", "검증·병합 담당에 PR과 SHA 넘기기"],
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "updated_at": "2026-12-29T14:40:00Z"
+}
