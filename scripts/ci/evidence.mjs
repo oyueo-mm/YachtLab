@@ -9,7 +9,8 @@
  * This script, run by the `ci-result` job on the branch head, accepts the head only when
  *   1. the head already contains the current main (what is tested is what main becomes),
  *   2. a record (full or smoke) exists for exactly this tree: Vitest, type check, build and the smoke specs passed on it,
- *   3. the browser suite passed: a FULL record with the same browser inputs (inputs-reuse.mjs), or, for a change that is not
+ *   3. the browser suite passed: a FULL record with the same browser inputs (inputs-reuse.mjs; so files that no browser spec
+ *      reads may differ from the tree of 2), or, for a change that is not
  *      high risk (pr-risk.mjs), a full record for an earlier head of the same PR whose own change is identical (only main was
  *      merged in since). High risk (login, coins, draws, online play, game rules, dice, admin, personal data, deploy) always needs 3a.
  * Records older than 72 h do not count, and the newest record for a tree wins (a later fail cancels an earlier pass).
@@ -23,7 +24,7 @@
  * (the same rule merge-readiness.mjs uses for "behind").
  *
  * Usage: GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/name node scripts/ci/evidence.mjs <head sha> [--main origin/main]
- *        … node scripts/ci/evidence.mjs --push <main sha> [--since <live commit>]
+ *        … node scripts/ci/evidence.mjs --push <main sha> --since <live commit>
  */
 import { execFileSync } from "node:child_process";
 import { classify } from "./classify-changes.mjs";
@@ -49,8 +50,10 @@ export function parseTests(body) {
 
 export function records(comments, now = Date.now()) {
   return (comments ?? []).filter((c) => TRUSTED.has(c.author_association))
-    // an edited comment counts from its edit: the record is only as old as its text
-    .flatMap((c) => parseTests(c.body).map((r) => ({ ...r, at: Date.parse(c.updated_at ?? c.created_at) })))
+    // Age runs from the first posting, so an edit cannot renew an old record. An edited comment can still report a fail, never a pass.
+    .flatMap((c) => parseTests(c.body)
+      .filter((r) => r.result === "fail" || (c.updated_at ?? c.created_at) === c.created_at)
+      .map((r) => ({ ...r, at: Date.parse(c.created_at) })))
     .filter((r) => now - r.at <= MAX_AGE_HOURS * 3600_000 && r.at <= now + 300_000)
     .sort((a, b) => b.at - a.at);
 }
@@ -84,14 +87,15 @@ export function judgeMerge({ parents, checks, gapFiles }) {
   return { ok: true, why: "accepted head" };
 }
 
-/** A unified diff without line numbers and blob ids, per file: equal text means the same change. */
+/** A `diffOf` diff without line numbers and blob ids: equal text means the same change (--binary keeps the content of images, sounds and models). */
 export function changeText(diff) {
   return diff.split("\n").filter((l) => !/^(index |@@ )/.test(l)).join("\n");
 }
 
-const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 512 << 20 });
+const git = (...a) => gitIn(undefined, ...a);
+const gitIn = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8", maxBuffer: 512 << 20 });
 const succeeds = (...a) => { try { execFileSync("git", a, { stdio: "ignore" }); return true; } catch { return false; } };
-const diffOf = (from, to) => git("-c", "core.quotePath=false", "diff", "--no-renames", "--no-color", "--no-ext-diff", from, to);
+export const diffOf = (from, to, cwd) => gitIn(cwd, "-c", "core.quotePath=false", "diff", "--binary", "--full-index", "--no-textconv", "--no-renames", "--no-color", "--no-ext-diff", from, to);
 async function get(path) {
   const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/${path}`, { headers: { authorization: `Bearer ${process.env.GITHUB_TOKEN}`, accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`GET ${path}: ${r.status}`);
@@ -122,9 +126,10 @@ async function headResult(head, main) {
   });
 }
 
-async function pushResult(head, since) {
-  const range = SHA.test(since) ? [`${since}..${head}`] : ["-n1", head];
-  const commits = git("rev-list", "--first-parent", "--parents", ...range).trim().split("\n").filter(Boolean);
+export async function pushResult(head, since) {
+  // Without the live commit the merges that are not live yet are unknown: checking only the last one would let the others out unchecked.
+  if (!SHA.test(since)) return { ok: false, why: "the commit of the live site is unknown: run again when version.json can be read" };
+  const commits = git("rev-list", "--first-parent", "--parents", `${since}..${head}`).trim().split("\n").filter(Boolean);
   if (!commits.length || commits.length > 60) throw new Error(`${commits.length} commits to check`);
   for (const line of commits) {
     const [sha, ...parents] = line.split(" ");

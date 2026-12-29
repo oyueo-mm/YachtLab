@@ -61,14 +61,17 @@ export function fold(state, files, json) {
 }
 
 /**
- * The record for scripts/ci/evidence.mjs, or null while anything is missing. `full` = every spec file; `smoke` (--smoke) =
+ * The record for scripts/ci/evidence.mjs: `result=fail` as soon as a step or a file failed, `result=pass` when everything passed,
+ * null while the run is only incomplete. `full` = every spec file; `smoke` (--smoke) =
  * Vitest, build and the smoke specs, enough only next to an earlier full record. Any other --only list yields no record.
  */
 export function recordLine(state) {
-  if (!["full", "smoke"].includes(state.scope) || pending(state).length || !state.specs.length || STEPS.some((s) => state.steps[s]?.ok !== true)) return null;
+  if (!["full", "smoke"].includes(state.scope) || !state.specs.length) return null;
   const all = Object.values(state.results);
+  const failed = STEPS.some((s) => state.steps[s]?.ok === false) || all.some((r) => !r.ok);
+  if (!failed && (pending(state).length || STEPS.some((s) => state.steps[s]?.ok !== true))) return null;
   const sum = (k) => all.reduce((n, r) => n + r[k], 0);
-  return `YACHTLAB-TESTS sha=${state.head} base=${state.base} tree=${state.tree} inputs=${state.inputs} scope=${state.scope} result=pass specs=${state.specs.length} tests=${sum("passed")} skipped=${sum("skipped")} retried=${all.filter((r) => r.tries > 1).length}`;
+  return `YACHTLAB-TESTS sha=${state.head} base=${state.base} tree=${state.tree} inputs=${state.inputs} scope=${state.scope} result=${failed ? "fail" : "pass"} specs=${state.specs.length} tests=${sum("passed")} skipped=${sum("skipped")} retried=${all.filter((r) => r.tries > 1).length}`;
 }
 
 const git = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8", maxBuffer: 256 << 20 }).trim();
@@ -121,7 +124,7 @@ async function main() {
     console.log(`browser: ${s.specs.length - todo.length}/${s.specs.length} files passed`);
     for (const f of todo) if (s.results[f]) console.log(`  FAIL ${f}: ${s.results[f].failures.slice(-4).join(" | ")}`);
     for (const [f, r] of Object.entries(s.results)) if (r.ok && r.tries > 1) console.log(`  retried ${f} (${r.tries} tries): ${r.failures.join(" | ")}`);
-    console.log(recordLine(s) ?? "no record: the run is not complete or not green");
+    console.log(recordLine(s) ?? "no record: the run is not complete");
   };
   if (command === "report") { report(JSON.parse(readFileSync(statePath, "utf8"))); return; }
   if (command !== "run") { console.error("usage: local-suite.mjs run|report (see the header)"); process.exit(2); }

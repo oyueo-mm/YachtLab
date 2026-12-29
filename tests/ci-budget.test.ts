@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 // @ts-expect-error plain ESM script without types
-import { changeText, judge, judgeMerge, parseTests, records } from "../scripts/ci/evidence.mjs";
+import { changeText, diffOf, judge, judgeMerge, parseTests, pushResult, records } from "../scripts/ci/evidence.mjs";
 // @ts-expect-error plain ESM script without types
 import { fold, pending, recordLine, STEPS } from "../scripts/ci/local-suite.mjs";
 // @ts-expect-error plain ESM script without types
@@ -25,6 +28,13 @@ describe("test records (CI-BUDGET-1)", () => {
     expect(list(comment(line()))).toHaveLength(1);
     expect(list(comment(line(), { author_association: "NONE" }))).toHaveLength(0);
     expect(list(comment(line(), { created_at: "2026-12-26T00:00:00Z" }))).toHaveLength(0);
+  });
+  it("an edit neither renews an old record nor makes a pass, but may report a fail", () => {
+    const edited = { updated_at: "2026-12-29T23:00:00Z" };
+    expect(list(comment(line(), { ...edited, created_at: "2026-12-26T23:00:00Z" }))).toHaveLength(0);
+    expect(list(comment(line(), edited))).toHaveLength(0);
+    expect(list(comment(line({ result: "fail" }), edited))).toHaveLength(1);
+    expect(list(comment(line(), { updated_at: "2026-12-29T20:00:00Z" }))).toHaveLength(1);
   });
   it("accepts a full pass on exactly these files, whatever the risk", () => {
     for (const risk of ["low", "medium", "high"]) expect(judge({ ...base, risk, records: list(comment(line())) }).ok, risk).toBe(true);
@@ -52,6 +62,17 @@ describe("test records (CI-BUDGET-1)", () => {
     expect(changeText(d(1, "new"))).toBe(changeText(d(7, "new")));
     expect(changeText(d(1, "new"))).not.toBe(changeText(d(1, "other")));
   });
+  it("sees a different binary file as a different change", () => {
+    const dir = mkdtempSync(join(tmpdir(), "evidence-"));
+    try {
+      const git = (...a: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=noreply@anthropic.com", "-c", "commit.gpgsign=false", ...a], { cwd: dir, encoding: "utf8" }).trim();
+      git("init", "-q");
+      const commit = (last: number) => { writeFileSync(join(dir, "a.webp"), Buffer.from([0, 1, 2, 0, last])); git("add", "."); git("commit", "-qm", "x"); return git("rev-parse", "HEAD"); };
+      const [from, one, two] = [commit(1), commit(2), commit(3)];
+      expect(changeText(diffOf(from, one, dir))).toBe(changeText(diffOf(from, one, dir)));
+      expect(changeText(diffOf(from, one, dir))).not.toBe(changeText(diffOf(from, two, dir)));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
 });
 
 describe("main push in budget mode", () => {
@@ -63,6 +84,9 @@ describe("main push in budget mode", () => {
     expect(judgeMerge({ parents, checks: [{ ...ok, conclusion: "skipped" }], gapFiles: [] }).ok).toBe(false);
     expect(judgeMerge({ parents, checks: [{ ...ok, app: { id: 1 } }], gapFiles: [] }).ok).toBe(false);
     expect(judgeMerge({ parents: [sha("1")], checks: [ok], gapFiles: [] }).ok).toBe(false);
+  });
+  it("refuses when the live commit is unknown instead of checking only the last merge", async () => {
+    for (const since of ["", "abc1234"]) expect((await pushResult(sha("1"), since)).ok, since).toBe(false);
   });
   it("refuses a head that lacked an earlier code change of main, not one that lacked documentation", () => {
     expect(judgeMerge({ parents, checks: [ok], gapFiles: [{ filename: "docs/a.md" }] }).ok).toBe(true);
@@ -86,10 +110,13 @@ describe("local suite report", () => {
     const s = fold(fold(state(), ["a.spec.ts", "b.spec.ts"], {}), ["a.spec.ts", "b.spec.ts"], both);
     expect(recordLine(s)).toContain("retried=2");
   });
-  it("gives no record for a partial run or a failed step", () => {
+  it("gives no record for a partial or unfinished run and a fail record for a failed step or file", () => {
     const s = fold(state(), ["a.spec.ts", "b.spec.ts"], both);
     expect(recordLine({ ...s, scope: "partial" })).toBeNull();
-    expect(recordLine({ ...s, steps: { ...s.steps, unit: { ok: false, ms: 1 } } })).toBeNull();
+    expect(recordLine(state())).toBeNull();
+    expect(recordLine({ ...s, steps: { ...s.steps, unit: undefined } })).toBeNull();
+    expect(parseTests(recordLine({ ...s, steps: { ...s.steps, unit: { ok: false, ms: 1 } } }))[0]).toMatchObject({ result: "fail" });
+    expect(parseTests(recordLine(fold(state(), ["a.spec.ts"], {})))[0]).toMatchObject({ result: "fail" });
   });
 });
 
@@ -107,6 +134,7 @@ describe("workflow wiring of budget mode", () => {
   it("judges a PR head with main's copy of the rule", () => {
     expect(deploy).toContain('git worktree add --quiet --detach "$RUNNER_TEMP/main" origin/main');
     expect(deploy).toContain('node "$RUNNER_TEMP/main/scripts/ci/evidence.mjs" "$GITHUB_SHA"');
+    expect(deploy).toContain('node "$RUNNER_TEMP/main/scripts/ci/check-commit-authors.mjs" "origin/main..$GITHUB_SHA"');
   });
   it("gives a job that will be skipped another name, because GitHub counts a skipped required check as passed", () => {
     expect(deploy).toContain("name: ${{ vars.CI_BUDGET == 'on' && github.event_name != 'workflow_dispatch' && !contains(github.event.head_commit.message, '[deploy]') && 'ci-not-started (budget mode)' || 'ci-result' }}");

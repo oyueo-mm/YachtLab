@@ -462,8 +462,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          node scripts/ci/check-commit-authors.mjs "origin/main..$GITHUB_SHA"
           git worktree add --quiet --detach "$RUNNER_TEMP/main" origin/main
+          node "$RUNNER_TEMP/main/scripts/ci/check-commit-authors.mjs" "origin/main..$GITHUB_SHA"
           node "$RUNNER_TEMP/main/scripts/ci/evidence.mjs" "$GITHUB_SHA"
       # D-583: evidence for main reuse. Only a PR run that took the full lane and passed everything records the tree
       # it tested (the merge commit's tree); a main push with exactly this tree may then skip the full re-run.
