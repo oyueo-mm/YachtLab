@@ -1,13 +1,13 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 302,
-  "active": 179,
+  "tasks": 303,
+  "active": 180,
   "byStage": {
    "done": 109,
    "verify": 91,
    "deploy": 9,
-   "dev": 63,
+   "dev": 64,
    "merge": 10,
    "research": 12,
    "plan": 1,
@@ -2756,6 +2756,51 @@
    "milestone": null,
    "targetDate": null,
    "decisions": []
+  },
+  {
+   "id": "CI-BUDGET-1",
+   "goal": "저장소를 비공개로 바꿔도 추가 비용 0원으로 개발·배포가 이어지게 GitHub Actions 사용량을 줄인다(D-1920)",
+   "cycle": "DEVOPS",
+   "track": "CI-BUDGET-1",
+   "status": "in_progress",
+   "stage": "dev",
+   "stageBasis": "status=in_progress, PR 있음",
+   "priority": null,
+   "risk": null,
+   "thread": "비공개 전환용 자동 시험 줄이기",
+   "branch": "claude/project-thread-yrvjcj",
+   "prs": [
+    918
+   ],
+   "head": null,
+   "updatedAt": "2026-12-29T19:04:00Z",
+   "lastStep": "에이전트 환경 전체 시험 통과(2개 파일 재실행)",
+   "nextStep": "PR·독립 검증",
+   "remaining": 2,
+   "remainingFirst": [
+    "독립 검증·병합",
+    "켜기 전 조건(CI-BUDGET-1 문서 5절)"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": null,
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "전체 시험을 에이전트 환경으로 옮기고 GitHub는 기록 대조·배포만",
+    "저장소 변수로 켜고 끄며 기본은 꺼짐",
+    "기록이 없으면 전체 실행으로 넘어가지 않고 거부"
+   ]
   },
   {
    "id": "CI-FIX-546",
@@ -17354,8 +17399,14 @@
   ]
  },
  "decisions": {
-  "total": 753,
+  "total": 754,
   "latest": [
+   {
+    "n": 1920,
+    "id": "D-1920",
+    "title": "비공개 저장소용 CI 절약 구성: 전체 시험은 에이전트 작업 환경에서 돌리고 GitHub는 기록 대조와 배포만 한다. 저장소 변수 CI_BUDGET=on일 때만 적용한다.",
+    "file": "docs/context/decisions/D-1920.md"
+   },
    {
     "n": 1910,
     "id": "D-1910",
@@ -17589,12 +17640,6 @@
     "id": "D-1602",
     "title": "STATS-TOKEN-1: 클라우드 세션이 집계 보고서만 읽는 통계 전용 읽기 토큰",
     "file": "docs/context/decisions/D-1602.md"
-   },
-   {
-    "n": 1601,
-    "id": "D-1601",
-    "title": "REPORT-EXPORT: 통합 내보내기에 이용자 구분·핵심 요약·변경분·압축 JSON을 더한다",
-    "file": "docs/context/decisions/D-1601.md"
    }
   ],
   "legacyCount": 431
