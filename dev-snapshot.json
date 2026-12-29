@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 300,
-  "active": 177,
+  "tasks": 301,
+  "active": 178,
   "byStage": {
    "done": 109,
-   "verify": 89,
+   "verify": 90,
    "deploy": 9,
    "dev": 63,
    "merge": 10,
@@ -13681,6 +13681,54 @@
    "targetDate": null,
    "decisions": [
     "직접 301·308과 최종 200 확인"
+   ]
+  },
+  {
+   "id": "SEO-TITLE-1",
+   "goal": "규칙·확률 검색 페이지 제목에 '야추' 검색어 반영",
+   "cycle": "SEO",
+   "track": "SEO",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "SEO·AEO·GEO 성과 확인하기",
+   "branch": "claude/project-thread-7yq78q",
+   "prs": [
+    915
+   ],
+   "head": "ede1842a97612a6341be0cd3cf3e74644f733d3d",
+   "updatedAt": "2026-12-29T15:13:54Z",
+   "lastStep": "로컬 SEO 시험 통과 후 PR 생성",
+   "nextStep": "병합 담당에게 인계",
+   "remaining": 2,
+   "remainingFirst": [
+    "CI·독립 검증·병합·배포",
+    "약 1~2주 뒤 노출·순위 재측정"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 3,
+    "fail": 0,
+    "total": 3
+   },
+   "agent": {
+    "tier": "standard",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "'야추'를 제목 앞에 두고 '요트다이스' 병기"
    ]
   },
   {
