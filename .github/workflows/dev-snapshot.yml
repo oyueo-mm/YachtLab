@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   snapshot:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (vars.CI_BUDGET != 'on' || github.event_name != 'push') # D-1920: by hand only in budget mode
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

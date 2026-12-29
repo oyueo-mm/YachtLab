@@ -13,6 +13,8 @@ env:
   SHARDS: 8
 jobs:
   scope:
+    # D-1920: in budget mode an agent runs the full suite on main (scripts/ci/local-suite.mjs) instead.
+    if: vars.CI_BUDGET != 'on' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -145,3 +147,4 @@ jobs:
             test-results
             test-results-gfx
             test-results-perf
+          retention-days: 7

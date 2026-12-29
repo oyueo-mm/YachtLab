@@ -37,6 +37,13 @@
 - **병합 뒤**: `after-merge.yml`이 main에서 전체 시험을 돌린다. 빨간색이면 병합 담당이 원인 PR의 병합 커밋을 되돌리는 PR을 최우선으로 연다(플레이크면 재실행 1회로 확인). `stall-watch check`가 알린다. 되돌리기 PR도 같은 경로다.
 - Worker 수동 승인, 브랜치 보호의 `ci-result` 필수, 비상 정지·잠금은 바뀌지 않는다.
 
+## 18. 절약 모드의 병합·배포 (CI-BUDGET-1, D-1920, `CI_BUDGET=on`일 때만. 지금은 꺼짐)
+
+- PR 이벤트로는 아무것도 돌지 않는다. PR이 main을 담고 `YACHTLAB-TESTS`·`YACHTLAB-VERIFY` 기록을 갖춘 **마지막에 한 번** 그 브랜치에서 `deploy.yml`을 수동 시작한다. 실패하면 이유를 고치기 전에 다시 시작하지 않는다.
+- 고위험 PR의 `YACHTLAB-TESTS` 전체 기록은 구현 담당이 아닌 검증 담당이 만든다.
+- 병합은 모아서 하고, 배포할 묶음의 마지막 병합 메시지에만 `[deploy]`를 넣는다(하루 한 번 안팎, 긴급 수정은 바로). 배포가 끝나기 전에 다음 `[deploy]` 병합을 하지 않는다.
+- `actions-minutes.mjs`로 주 1회 남은 분을 확인하고, 30일 환산이 1,700분을 넘으면 배포 묶음을 키운다. 한도가 끝나면 다음 달까지 배포가 멈춘다.
+
 ## 16. 병합·배포 관련 하네스 규칙
 
 - **병합 순서와 OWNER 승인(D-1346)**: 승인은 한 head에 묶이므로 OWNER 승인이 필요한 PR은 병합 큐 맨 뒤에 두고, 최종 head(검증·CI·최신 main 확정)에서만 OWNER에게 요청한다(`merge-readiness`의 `ownerRequestReady`). 요청이 열린 동안 늦게 온 PR은 갱신·병합하지 않는다(`merge-watch.mjs plan`의 승인 창). 최신 head 검증·보안 검사는 생략하지 않는다. GitHub Merge Queue는 개인 계정 저장소라 쓸 수 없다(D-1203).

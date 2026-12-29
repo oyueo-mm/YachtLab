@@ -175,7 +175,7 @@ jobs:
         with:
           name: site-release
           path: ${{ runner.temp }}/site-release
-          retention-days: 3
+          retention-days: 1
           if-no-files-found: error
 
   release:
@@ -288,7 +288,8 @@ jobs:
         with:
           name: site-last-good
           path: ${{ runner.temp }}/last-good
-          retention-days: 30
+          # D-1920: 60 MB a copy; a private repository on Free has 500 MB of artifact storage. Older versions stay restorable in Cloudflare.
+          retention-days: ${{ vars.CI_BUDGET == 'on' && 5 || 30 }}
       - name: Rollback - find the last verified build
         id: previous
         if: steps.verify.outcome == 'failure'

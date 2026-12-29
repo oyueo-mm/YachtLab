@@ -24,6 +24,15 @@ name: Test and deploy YachtLab
 #     A later PR or main run whose files differ only in those paths (a follow-up task-record commit, a docs PR merged
 #     into main) has the same hash: lane `inputs` runs Vitest and the build in full but only the smoke specs in the
 #     browser. Any error, a stale (>72 h) or untrusted artifact, a nightly or manual run is the full suite.
+# CI-BUDGET-1 (D-1920): repository variable CI_BUDGET=on is the mode for a PRIVATE repository on GitHub Free (2,000 runner minutes a
+#   month; a full hosted run needs about 130). Off (or unset) changes nothing in this file. On:
+#   - the whole suite runs in an agent's own container (scripts/ci/local-suite.mjs) and is recorded on the PR.
+#   - PR events and the nightly run start no job. The merge thread starts this workflow by hand on the PR branch once, when the PR
+#     is otherwise ready; the only job is `ci-result`, which accepts the head only with a matching record (scripts/ci/evidence.mjs,
+#     main's own copy). High-risk changes need a full pass on exactly these files.
+#   - a main push starts a job only when its merge commit message contains `[deploy]` (the last merge of a batch, about once a day,
+#     and every urgent fix). It checks that every commit since the live site came from an accepted PR head (lane `budget`), then
+#     deploy-site.yml and the Worker release go on as before. The old GitHub Pages address is not published (a private repository on Free has no Pages).
 on:
   push:
     branches: [main]
@@ -42,17 +51,19 @@ permissions:
   contents: read
 concurrency:
   # A newer push to the same PR / branch cancels the older run (its result would be stale anyway).
-  group: pages-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'ci' }}
+  group: pages-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || (vars.CI_BUDGET == 'on' && github.event_name == 'push' && !contains(github.event.head_commit.message, '[deploy]') && github.run_id) || 'ci' }}
   cancel-in-progress: true
 env:
   SHARDS: 8
 jobs:
   scope:
+    if: vars.CI_BUDGET != 'on' || (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy]'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
       actions: read # D-583: read earlier PR runs and their artifact names (no writes)
+      checks: read # D-1920: read the ci-result of the merged PR heads (budget mode)
     outputs:
       mode: ${{ steps.classify.outputs.mode }}
       # quick = a draft PR's fast lane; full = every other run (ready PRs, main, nightly, manual).
@@ -114,6 +125,15 @@ jobs:
           if [ -n "$BASE" ] && git show "$BASE:scripts/ci/screen-lane.mjs" > "$RUNNER_TEMP/screen-lane.mjs" 2>/dev/null; then
             node "$RUNNER_TEMP/screen-lane.mjs" "$BASE" "$HEAD" >> "$GITHUB_OUTPUT" || true
           fi
+      # D-1920: budget mode, main push. Refused ⇒ this job fails and nothing is deployed; it never falls back to a hosted full run.
+      - name: Every commit since the live site came from an accepted PR head
+        id: budget
+        if: vars.CI_BUDGET == 'on' && github.event_name == 'push' && steps.classify.outputs.mode != 'docs'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/ci/evidence.mjs --push "$GITHUB_SHA" --since "$(cat "$RUNNER_TEMP/scope-base" 2>/dev/null || true)"
+          echo "budget=true" >> "$GITHUB_OUTPUT"
       # D-583: a main push whose exact tree already passed the full suite in a PR run. Errors ⇒ reuse=false.
       - id: reuse
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.classify.outputs.mode == 'full'
@@ -140,10 +160,13 @@ jobs:
           REUSE: ${{ steps.reuse.outputs.reuse }}
           INPUTS: ${{ steps.inputs.outputs.inputs }}
           SCREEN: ${{ steps.screen.outputs.screen }}
+          BUDGET: ${{ steps.budget.outputs.budget }}
         run: |
           lane=full; specs=""
           echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
-          if [ "$REUSE" = "true" ] && [ "$MODE" = "full" ]; then
+          if [ "$BUDGET" = "true" ]; then
+            lane=budget
+          elif [ "$REUSE" = "true" ] && [ "$MODE" = "full" ]; then
             lane=reuse; specs=$(node scripts/ci/impact.mjs --smoke)
           elif [ "$INPUTS" = "true" ] && [ "$MODE" = "full" ]; then
             lane=inputs; specs=$(node scripts/ci/impact.mjs --smoke)
@@ -172,7 +195,7 @@ jobs:
   # D-583: skipped on a main reuse run — the same tree passed it in the PR run.
   unit:
     needs: scope
-    if: needs.scope.outputs.mode == 'full' && needs.scope.outputs.lane != 'reuse' && !(needs.scope.outputs.lane == 'screen' && github.event_name == 'push')
+    if: needs.scope.outputs.mode == 'full' && needs.scope.outputs.lane != 'reuse' && needs.scope.outputs.lane != 'budget' && !(needs.scope.outputs.lane == 'screen' && github.event_name == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -186,7 +209,7 @@ jobs:
 
   build:
     needs: scope
-    if: needs.scope.outputs.mode != 'docs'
+    if: needs.scope.outputs.mode != 'docs' && needs.scope.outputs.lane != 'budget'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -267,7 +290,7 @@ jobs:
   # those pictures itself. Not run for pull requests (nothing is published there).
   stills:
     needs: scope
-    if: needs.scope.outputs.mode != 'docs' && github.event_name != 'pull_request'
+    if: needs.scope.outputs.mode != 'docs' && needs.scope.outputs.lane != 'budget' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
@@ -301,7 +324,7 @@ jobs:
 
   browser:
     needs: [scope, build]
-    if: needs.scope.outputs.mode != 'docs'
+    if: needs.scope.outputs.mode != 'docs' && needs.scope.outputs.lane != 'budget'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -377,16 +400,20 @@ jobs:
             test-results
             test-results-gfx
             test-results-perf
+          retention-days: 7
 
   # One stable check name for branch protection: passes only if every required job passed.
   ci-result:
+    # D-1920: GitHub counts a SKIPPED required check as passed, so in budget mode the jobs that do not run must not carry the name.
+    name: ${{ vars.CI_BUDGET == 'on' && github.event_name != 'workflow_dispatch' && !contains(github.event.head_commit.message, '[deploy]') && 'ci-not-started (budget mode)' || 'ci-result' }}
     needs: [scope, unit, build, browser]
-    if: always()
+    if: always() && (vars.CI_BUDGET != 'on' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy]')))
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
+      issues: read # D-1920: the test records are PR comments
     steps:
       - env:
           MODE: ${{ needs.scope.outputs.mode }}
@@ -398,9 +425,12 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR_URL: ${{ github.event.pull_request.url }}
           GH_TOKEN: ${{ github.token }}
+        if: vars.CI_BUDGET != 'on' || github.ref == 'refs/heads/main'
         run: |
           echo "mode=$MODE lane=$LANE scope=$SCOPE unit=$UNIT build=$BUILD browser=$BROWSER"
           [ "$SCOPE" = "success" ] || exit 1
+          # D-1920: the scope job refused already unless every commit came from an accepted PR head.
+          [ "$LANE" = "budget" ] && [ "$EVENT" = "push" ] && exit 0
           case "$MODE" in
             docs) exit 0 ;;
             seo) [ "$BUILD" = "success" ] && [ "$BROWSER" = "success" ] || exit 1 ;;
@@ -421,6 +451,20 @@ jobs:
           draft=$(curl -fsS --max-time 20 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$PR_URL" | jq -r '.draft' || echo unknown)
           echo "PR draft now: $draft"
           [ "$draft" = "true" ]
+      # D-1920: budget mode, started by hand on a PR branch: judge the head with MAIN's copy of the rule, so a PR cannot loosen it.
+      - uses: actions/checkout@v7
+        if: vars.CI_BUDGET == 'on' && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The test record matches these files
+        if: vars.CI_BUDGET == 'on' && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/ci/check-commit-authors.mjs "origin/main..$GITHUB_SHA"
+          git worktree add --quiet --detach "$RUNNER_TEMP/main" origin/main
+          node "$RUNNER_TEMP/main/scripts/ci/evidence.mjs" "$GITHUB_SHA"
       # D-583: evidence for main reuse. Only a PR run that took the full lane and passed everything records the tree
       # it tested (the merge commit's tree); a main push with exactly this tree may then skip the full re-run.
       # D-1200: a lane-`inputs` PR run counts as a full pass of its tree too (its browser inputs passed the full suite).
@@ -458,7 +502,7 @@ jobs:
   deploy:
     # `stills` is only waited for, never required: the deploy goes on without them (the page renders its own pictures).
     needs: [scope, ci-result, stills]
-    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.ci-result.result == 'success' && needs.scope.outputs.mode != 'docs'
+    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.ci-result.result == 'success' && needs.scope.outputs.mode != 'docs' && needs.scope.outputs.lane != 'budget'
     runs-on: ubuntu-latest
     permissions:
       pages: write

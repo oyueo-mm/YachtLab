@@ -18,13 +18,15 @@ on:
     # eight to thirteen hours after its slot), so a single daily slot left the admin screen a day or more behind. More slots give
     # more chances for a run to start; each run is read-only on Cloudflare and replaces the snapshot.
     - cron: "47 */3 * * *"
+    # D-1920: the only slot used in budget mode (repository variable CI_BUDGET=on).
+    - cron: "52 21 * * *"
 permissions: {}
 concurrency:
   group: cloudflare-analytics
   cancel-in-progress: false
 jobs:
   collect:
-    if: github.repository == 'oyueo-mm/YachtLab' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'oyueo-mm/YachtLab' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && (vars.CI_BUDGET == 'on') == (github.event.schedule == '52 21 * * *')))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
