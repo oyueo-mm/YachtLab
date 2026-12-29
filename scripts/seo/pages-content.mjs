@@ -334,12 +334,12 @@ export const PAGES = [
   {
     path: "probability/",
     crumb: "확률 계산기",
-    title: "요트다이스 확률 계산기 | 야추 족보별 킵 비교 · YachtDiceLab",
-    description: "주사위 5개와 남은 재굴림을 입력해 요트, 풀 하우스, 스트레이트 등 야추 족보를 노릴 때의 정확한 확률과 추천 킵을 비교하세요.",
+    title: "야추 확률 계산기 | 요트다이스 족보별 킵 비교 · YachtDiceLab",
+    description: "야추 확률 계산: 주사위 5개와 남은 재굴림을 입력해 요트, 풀 하우스, 스트레이트 등 요트다이스 족보를 노릴 때의 정확한 확률과 추천 킵을 비교하세요.",
     jsonld: [{ "@type": "WebApplication", name: "요트다이스 확률 계산기", url: SITE + "probability/", applicationCategory: "UtilitiesApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }],
     body: `
     <article>
-      <h1>요트다이스 족보 확률 계산기</h1>
+      <h1>야추(요트다이스) 족보 확률 계산기</h1>
       <p class="lead">주사위 눈을 눌러 현재 굴림을 맞추고, 체크로 킵을 정하세요. 재굴림 횟수에 따라 지금 킵의 성공 확률과 해당 족보에 유리한 킵을 비교합니다.</p>
       <section class="calc" aria-label="계산기">
         <div class="dice-input" id="dice" role="group" aria-label="현재 주사위"></div>
