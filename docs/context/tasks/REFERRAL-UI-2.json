@@ -1,0 +1,57 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "REFERRAL-UI-2",
+  "goal": "친구 창 '새 친구 초대' 카드에서 초대 혜택을 더 크게 보여 준다(금액·한도·조건·서버 불변)",
+  "cycle": "OWNER-12-29",
+  "track": "F 경제",
+  "status": "review",
+  "thread": "친구 초대 혜택 더 강조하기",
+  "branch": "claude/project-thread-ae6qf3",
+  "prs": [
+    911
+  ],
+  "head": null,
+  "last_success_step": "구현·로컬 시험",
+  "tests": [
+    {
+      "name": "vitest referral-copy·i18n 15파일, playwright referral-invite desktop·mobile, build",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "CI",
+    "독립 검증",
+    "병합·배포",
+    "배포 확인"
+  ],
+  "decisions": [
+    {
+      "what": "나·초대한 친구가 각각 받는 코인을 카드에서 가장 크게, 앞으로 받을 수 있는 최대 코인은 칩으로, 받는 조건은 접지 않고 본문에",
+      "why": "기존 카드는 친구도 받는다는 점과 총액이 드러나지 않고 공유 버튼이 약했다",
+      "ref": "D-1505"
+    },
+    {
+      "what": "공유 문구에 친구가 받을 코인을 넣되 보상이 나가는 상태(자격 충족·한도 남음)에서만",
+      "why": "지급되지 않을 보상을 약속하지 않기 위해",
+      "ref": "D-1504"
+    }
+  ],
+  "approvals": [],
+  "next_steps": [
+    "일반 검증 담당에 대상 SHA 전달",
+    "통과 뒤 병합 담당에 전달"
+  ],
+  "model_assignment": {
+    "tier": "opus-medium",
+    "effort": "medium",
+    "model": "claude-opus-5-6",
+    "verified": "unverifiable",
+    "rationale": "화면 디자인은 Opus 5.6(OWNER 12-23)"
+  },
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "updated_at": "2026-12-29T14:09:11Z"
+}

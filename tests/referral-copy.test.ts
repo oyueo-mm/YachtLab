@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { eligibilityNote, invitedNote, inviteHeadline, inviteeTiming, slotsLeft } from "../src/social/referral-copy";
+import { coinsLeft, eligibilityNote, invitedNote, inviteHeadline, inviteeTiming, shareMessage, slotsLeft } from "../src/social/referral-copy";
+import { inviterAmount } from "../src/economy/referral/policy";
 
 const stats = (o: Partial<{ paidCount: number; paidCoins: number; todayCount: number; nextAmount: number }>) => ({ paidCount: 0, paidCoins: 0, todayCount: 0, nextAmount: 500, ...o });
 
@@ -7,9 +8,20 @@ describe("referral card wording", () => {
   it("promises the amount the server will pay for the next invite", () => {
     const h = inviteHeadline(stats({ nextAmount: 500 }));
     expect(h.pays).toBe(true);
-    expect(h.chip).toContain("500");
-    expect(h.note).toContain("500");
-    expect(inviteHeadline(stats({ nextAmount: 100, paidCount: 12 })).chip).toContain("100");
+    expect(h.chip).toContain("7,000");
+    expect(h.note).toContain("3분 이상·60점 이상");
+    expect(inviteHeadline(stats({ nextAmount: 100, paidCount: 12 })).chip).toContain("1,800");
+  });
+  it("never advertises more than the slots left can pay, and it is what the payout rule adds up to", () => {
+    for (const paidCount of [0, 2, 9, 10, 12, 29, 30, 31]) {
+      let sum = 0;
+      for (let n = paidCount; inviterAmount(n, 0) > 0; n++) sum += inviterAmount(n, 0);
+      expect(coinsLeft({ paidCount })).toBe(sum);
+    }
+  });
+  it("names the friend's coins in the shared text only while the invite pays", () => {
+    expect(shareMessage(500)).toContain("500코인");
+    expect(shareMessage()).not.toContain("코인");
   });
   it("says the friend's coins come with my reward, up to 14 days", () => {
     const t = inviteeTiming(500);

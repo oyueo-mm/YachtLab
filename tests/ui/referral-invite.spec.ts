@@ -33,7 +33,11 @@ test("친구 화면에 새 친구 초대: 복사·공유 버튼과 접힌 조건
   await open(page, "on");
   const box = page.getByTestId("referral-invite");
   await expect(box.getByRole("heading", { name: "새 친구 초대" })).toBeVisible();
-  await expect(box).toContainText("초대 1명당 500코인");
+  // both sides' coins are on the card itself, with the condition, before anything is opened
+  const gains = box.getByRole("listitem");
+  await expect(gains).toHaveText([/나\s*500코인/, /초대한 친구\s*500코인/]);
+  await expect(box).toContainText("앞으로 최대 6,000코인");
+  await expect(box.getByText("친구가 이 링크로 가입해 3분 이상·60점 이상 온라인 경기를 마치면 받아요.")).toBeVisible();
   await expect(box).toContainText("초대한 친구에게 보상이 확정되면 500코인이 지급돼요.");
   await expect(box.getByRole("button", { name: /링크 복사/ })).toBeVisible();
   await expect(box.getByRole("button", { name: /공유/ })).toBeVisible();
@@ -51,6 +55,14 @@ test("보상이 꺼진 Worker에서는 새 친구 초대가 보이지 않는다"
   await open(page, "off");
   await expect(page.locator(".friend-code strong")).toHaveText("YL12345678");
   await expect(page.getByTestId("referral-invite")).toHaveCount(0);
+});
+
+test("받을 보상이 없으면(하루 한도) 금액을 내세우지 않는다", async ({ page }) => {
+  await open(page, "on", { stats: { paidCount: 5, paidCoins: 2500, todayCount: 3, nextAmount: 0 }, link: null });
+  const box = page.getByTestId("referral-invite");
+  await expect(box).toContainText("오늘은 보상 마감");
+  await expect(box.getByText("하루 3명까지 보상이 나가요. 내일 초대하면 보상을 받아요.")).toBeVisible();
+  await expect(box.getByRole("listitem")).toHaveCount(0);
 });
 
 test("초대자 자격이 모자라면 남은 조건을 펼쳐 보여 준다", async ({ page }) => {
