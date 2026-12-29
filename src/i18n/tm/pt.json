@@ -3651,6 +3651,7 @@
  "초대 보상 {p0}코인을 받았어요.": "Você recebeu {p0} moedas de recompensa por convite.",
  "초대 보상 한도에 도달했어요. 지금 초대한 친구에게는 보상이 없어요.": "Você atingiu o limite de recompensas por convite. Amigos convidados agora não renderão recompensa.",
  "초대 보상은 가입 {p0}일 이상, 정상 경기 {p1}회 이상부터 확정돼요. 남은 조건: {p2}": "A recompensa por convite é confirmada com conta de {p0}+ dias e {p1}+ partidas válidas. Falta: {p2}",
+ "초대 보상은 이용약관을 따라요": "As recompensas de convite seguem os Termos de Serviço",
  "초대 정보가 올바르지 않아요.": "As informações do convite são inválidas.",
  "초대 코드": "Código do convite",
  "초대 코드 6자리를 입력해 주세요.": "Digite o código de convite de 6 caracteres.",

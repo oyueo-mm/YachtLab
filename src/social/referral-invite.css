@@ -1,5 +1,5 @@
 .referral-invite { margin: 0 0 14px; padding: 14px; border: 1px solid #f3d3ae; border-radius: 14px; background: #fff8ef; min-width: 0; }
-.referral-invite-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; min-width: 0; }
+.referral-invite-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 2px; min-width: 0; }
 .referral-invite-row .econ-sub { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 16px; }
 .referral-invite-chip { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: #efeae4; color: #5f5a55; font-size: 13px; font-weight: 650; }
 .referral-invite-chip.on { background: #ffe6c7; color: #8a4500; }
@@ -12,11 +12,16 @@
 .referral-invite-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .referral-invite-actions button { flex: 1 1 auto; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .referral-invite-actions .primary { flex-grow: 2; }
-.referral-invite-more { margin-top: 6px; }
-.referral-invite-more summary { min-height: 36px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-size: 13px; }
-.referral-invite-more .econ-note, .referral-invite-more small { display: block; margin: 4px 0; }
+.referral-invite-info { flex: none; width: 36px; min-width: 36px; height: 36px; min-height: 36px; border: 0; background: none; color: var(--muted); }
+.referral-invite-info[aria-expanded="true"], .referral-invite-info:hover:enabled { background: none; color: #8a4500; }
+.referral-invite-row .referral-invite-chip { margin-left: auto; }
+.referral-invite-more { margin-top: 6px; padding: 8px 12px; border-radius: 12px; background: #fdeeda; }
+.referral-invite-more[hidden] { display: none; }
+.referral-invite-more .econ-note, .referral-invite-more small { display: block; margin: 4px 0; color: #4d4843; }
+.referral-invite .referral-invite-terms { display: block; height: auto; max-width: 100%; white-space: normal; text-align: start; margin-top: 6px; padding-inline: 0; min-height: 36px; color: var(--muted); font-size: 12.5px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
 /* smallest phones: longer coin words (monedas, Münzen) stay on one line */
 @media (max-width: 359px) {
+  .referral-invite-row .referral-invite-chip { margin-left: 0; }
   .referral-invite-gains strong { font-size: 17px; }
   .referral-invite-gains svg { display: none; }
 }

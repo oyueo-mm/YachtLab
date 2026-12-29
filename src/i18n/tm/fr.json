@@ -3651,6 +3651,7 @@
  "초대 보상 {p0}코인을 받았어요.": "Tu as reçu {p0} pièces de récompense d’invitation.",
  "초대 보상 한도에 도달했어요. 지금 초대한 친구에게는 보상이 없어요.": "Limite de récompenses d’invitation atteinte. Les amis invités maintenant ne donneront pas de récompense.",
  "초대 보상은 가입 {p0}일 이상, 정상 경기 {p1}회 이상부터 확정돼요. 남은 조건: {p2}": "La récompense d'invitation est confirmée avec un compte de {p0}+ jours et {p1}+ parties valides. Il manque: {p2}",
+ "초대 보상은 이용약관을 따라요": "Les récompenses d'invitation suivent les Conditions d'utilisation",
  "초대 정보가 올바르지 않아요.": "Invitation invalide.",
  "초대 코드": "Code d'invitation",
  "초대 코드 6자리를 입력해 주세요.": "Saisissez le code d'invitation à 6 caractères.",

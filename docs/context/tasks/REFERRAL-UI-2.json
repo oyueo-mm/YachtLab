@@ -1,7 +1,7 @@
 {
   "schema": "yachtlab-task-v1",
   "id": "REFERRAL-UI-2",
-  "goal": "친구 창 '새 친구 초대' 카드에서 초대 혜택을 더 크게 보여 준다(금액·한도·조건·서버 불변)",
+  "goal": "친구 창 '새 친구 초대' 카드에서 초대 혜택을 더 크게 보여 준다(금액·한도·조건·서버 불변). 이어서 조건을 ⓘ로 숨기고 이용약관에 초대 보상 부정 사용 금지 추가",
   "cycle": "OWNER-12-29",
   "track": "F 경제",
   "status": "review",
@@ -11,7 +11,7 @@
     911
   ],
   "head": null,
-  "last_success_step": "구현·로컬 시험",
+  "last_success_step": "#911 배포(b2aaea24), 2차 구현",
   "tests": [
     {
       "name": "vitest referral-copy·i18n 15파일, playwright referral-invite desktop·mobile, build",
@@ -20,10 +20,8 @@
   ],
   "depends_on": [],
   "remaining": [
-    "CI",
-    "독립 검증",
-    "병합·배포",
-    "배포 확인"
+    "2차 PR CI·독립 검증·병합·배포",
+    "2027-02-01 시행 뒤 약관 표시 정리"
   ],
   "decisions": [
     {
@@ -35,6 +33,11 @@
       "what": "공유 문구에 친구가 받을 코인을 넣되 보상이 나가는 상태(자격 충족·한도 남음)에서만",
       "why": "지급되지 않을 보상을 약속하지 않기 위해",
       "ref": "D-1504"
+    },
+    {
+      "what": "약관 조항은 2027-02-01 시행으로 미리 공지, 카드 조건은 ⓘ로 이동",
+      "why": "OWNER 지시와 약관 제3조 제2항",
+      "ref": "D-1507"
     }
   ],
   "approvals": [],
@@ -53,5 +56,5 @@
     "owner_questions": 0,
     "manual_interventions": 0
   },
-  "updated_at": "2026-12-29T14:09:11Z"
+  "updated_at": "2026-12-29T17:15:00Z"
 }
