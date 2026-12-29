@@ -13,7 +13,7 @@ import duelBankJson from "../../src/daily/puzzles/duel-bank.json";
 import { retryMessages } from "../../src/i18n/daily";
 import slot4BankJson from "../../src/daily/puzzles/slot4-bank.json";
 import sealedBankJson from "../../src/daily/puzzles/sealed-bank.json";
-import { openSealedDay, sealKeys, SEAL_SCHEME, toB64, type SealedBank, type SealKeys } from "../../src/daily/puzzles/sealed";
+import { batchOf, openSealedDay, sealedDatesOf, sealKeys, SEAL_SCHEME, toB64, type SealedBank, type SealKeys } from "../../src/daily/puzzles/sealed";
 
 /**
  * 오늘의 요트 / 오늘의 퍼즐 HTTP API (LIVE-1). Behind the `DAILY` flag ("off" in production until the
@@ -56,13 +56,14 @@ const keysFor = (secret: string) => {
   if (!k) keyCache.set(secret, (k = sealKeys(secret)));
   return k;
 };
-export const sealedDates = () => Object.keys(sealedBank.days).sort();
+export const sealedDates = () => sealedDatesOf(sealedBank);
 export async function openPuzzleDay(date: string, secretFor: (date: string) => string): Promise<void> {
-  if (openedDays.has(date) || sealFailed.has(date) || !Object.hasOwn(sealedBank.days, date)) return;
+  const batch = openedDays.has(date) || sealFailed.has(date) ? undefined : batchOf(sealedBank, date);
+  if (!batch) return;
   try {
     // a dated secret rotation keeps the former secret available: use whichever of the two the bank was sealed to
     let keys = await keysFor(secretFor("9999-12-31"));
-    if (keys.kid !== sealedBank.kid) keys = await keysFor(secretFor("2000-01-01"));
+    if (keys.kid !== batch.kid) keys = await keysFor(secretFor("2000-01-01"));
     const list = (await openSealedDay(sealedBank, date, keys))!;
     for (const p of list) openedPuzzles.set(p.id, p);
     openedDays.set(date, list.map((p) => p.id));
@@ -79,8 +80,10 @@ export function setSealedBankForTest(bank: SealedBank | null) {
   sealFailed.clear();
 }
 export function scheduleOf(date: string, from: string | null = DAILY_PUZZLE_SLOT4_FROM): string[] | undefined {
-  const sealed = openedDays.get(date);
-  if (sealed) return sealed;
+  return openedDays.get(date) ?? plainScheduleOf(date, from);
+}
+/** The date in the plain banks, whether or not it is sealed. Re-runs use only this, so every isolate names the same puzzles. */
+function plainScheduleOf(date: string, from: string | null = DAILY_PUZZLE_SLOT4_FROM): string[] | undefined {
   const base = duelBank.schedule[date] ?? bank.schedule[date];
   const extra = base && slot4Active(date, from) ? slot4Bank.schedule[date] : undefined;
   if (!extra) return base;
@@ -189,7 +192,7 @@ export function puzzlesOf(date: string): Puzzle[] {
   const direct = scheduleOf(date);
   if (direct) return direct.map(lookup).filter((p): p is Puzzle => !!p);
   const from = rerunSource(date);
-  return from ? scheduleOf(from)!.map((id) => rerun(date, lookup(id)!)).filter(Boolean) : [];
+  return from ? plainScheduleOf(from)!.map((id) => rerun(date, lookup(id)!)).filter(Boolean) : [];
 }
 export function puzzleById(id: string): Puzzle | null {
   const m = RERUN.exec(id);

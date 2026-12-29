@@ -26,7 +26,7 @@ describe("퍼즐 은행 잔여 감시 (bank-runway)", () => {
     expect(runway(c, "2026-12-16").dups.length).toBe(1);
   });
   it("봉인된 날짜가 이어지면 그 끝까지 세고, 사이가 비면 실패", () => {
-    const days = (list: string[]) => ({ days: Object.fromEntries(list.map((d) => [d, {}])) });
+    const days = (list: string[]) => ({ batches: list.map((d) => ({ days: { [d]: {} } })) });
     expect(runway({ ...banks(), sealed: days(["2027-02-22", "2027-02-23", "2027-02-24"]) }, "2027-02-10")).toMatchObject({ sealedLast: "2027-02-24", daysLeft: 14, gaps: [], level: "warn" });
     expect(runway({ ...banks(), sealed: days(["2027-02-24"]) }, "2027-01-01").level).toBe("fail");
     expect(runway({ ...banks(), sealed: days(["2027-02-20", "2027-02-22"]) }, "2027-01-01").level).toBe("fail");

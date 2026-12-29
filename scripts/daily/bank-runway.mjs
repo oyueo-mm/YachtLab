@@ -5,7 +5,7 @@
  * Counts the scheduled days left after today (KST) in the main bank and in the 4th-puzzle overlay (src/daily/puzzles/slot4-bank.json),
  * the shorter one counts. Also looks for gaps (a date from the overlay start to the main bank's end without its 4th puzzle) and for
  * fingerprint duplicates across the three banks. Exit 1 below --fail days, a gap or a duplicate; a warning annotation below --warn.
- * Extending: npx tsx scripts/daily/seal-puzzles.ts --from <date>   (PUZZLE-SEAL-1, sealed days; replaces the file from that date on)
+ * Extending: npx tsx scripts/daily/seal-puzzles.ts   (PUZZLE-SEAL-1: adds a batch after the last sealed day, keeps the earlier ones)
  * The plain banks below are frozen; their generators stay for the reproducibility tests:
  *   npx tsx scripts/daily/generate-puzzles.ts --days <N>   (existing days stay byte-identical; the duel overlay's main-bank fingerprint then changes: regenerate with generate-duel-puzzles.ts --check)
  *   npx tsx scripts/daily/generate-slot4-puzzles.ts        (4th puzzles for every main-bank date; --check verifies reproducibility)
@@ -31,7 +31,7 @@ export function runway({ sealed, ...banks }, today, { warn = 21, fail = 14 } = {
     else seen.set(p.fingerprint, p.id);
   }
   // PUZZLE-SEAL-1: sealed days are complete (all four puzzles, checked when they were made); only their dates are readable
-  const sealedDates = Object.keys(sealed?.days ?? {}).sort(), sealedLast = sealedDates.at(-1) ?? null;
+  const sealedDates = (sealed?.batches ?? []).flatMap((b) => Object.keys(b.days)).sort(), sealedLast = sealedDates.at(-1) ?? null;
   for (let i = 1; i < sealedDates.length; i++) if (day(sealedDates[i]) !== day(sealedDates[i - 1]) + 1) gaps.push(`sealed after ${sealedDates[i - 1]}`);
   const plainLast = slot4Last && slot4Last < mainLast ? slot4Last : mainLast;
   if (sealedLast && day(sealedDates[0]) > day(plainLast) + 1) gaps.push(`between ${plainLast} and ${sealedDates[0]}`);

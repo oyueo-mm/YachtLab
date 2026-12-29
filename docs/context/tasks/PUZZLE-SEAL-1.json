@@ -7,9 +7,11 @@
   "status": "in_progress",
   "thread": "저장소 비공개 전환 검토하기",
   "branch": "claude/project-thread-jxu6nn",
-  "prs": [],
+  "prs": [
+    912
+  ],
   "head": null,
-  "last_success_step": "1단계 구현과 관련 시험",
+  "last_success_step": "1단계 운영 반영, 2단계 봉인 파일 생성",
   "tests": [
     {
       "name": "daily unit·worker tests",
@@ -22,8 +24,7 @@
   ],
   "depends_on": [],
   "remaining": [
-    "1단계 독립 검증·병합·Worker 배포",
-    "운영 공개 키로 새 문제 생성·봉인 데이터 PR",
+    "2단계 독립 검증·병합·Worker 배포(2027-01-02 KST 전)",
     "운영 반영 확인"
   ],
   "decisions": [
@@ -39,10 +40,10 @@
       "state": "not_needed"
     }
   ],
-  "updated_at": "2026-12-29T14:20:00Z",
+  "updated_at": "2026-12-29T16:30:00Z",
   "next_steps": [
-    "1단계 PR 독립 검증",
-    "배포 뒤 puzzle-key 확인하고 seal-puzzles.ts 실행"
+    "2단계 PR 독립 검증·병합",
+    "2027-01-02 KST에 운영에서 봉인 문제가 열리는지 확인"
   ],
   "metrics": {
     "owner_questions": 0,
