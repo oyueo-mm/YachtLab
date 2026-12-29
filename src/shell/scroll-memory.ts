@@ -35,7 +35,7 @@ listen();
 
 type Saved = Record<string, { y: number; at: number; entry?: number }>;
 /** The app numbers every history entry (`history.state.idx`, also for plain hash links). */
-const entryIndex = (): number | undefined => (typeof history.state?.idx === "number" ? history.state.idx : undefined);
+export const entryIndex = (): number | undefined => (typeof history.state?.idx === "number" ? history.state.idx : undefined);
 function read(): Saved {
   try {
     const v = JSON.parse(sessionStorage.getItem(KEY) ?? "{}");

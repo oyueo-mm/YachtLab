@@ -28,8 +28,14 @@ import { useSocialV2 } from "./entries";
 import { Achievements, CollectionProgress, EquippedLooks, PinnedAchievements, RecentMatches, StreakFacts, usePinnedAchievements, VersusSummary } from "./ProfileSections";
 import { useSoloRecords } from "../play/SoloGame";
 import { DailyProfileSection } from "../daily/DailyProfileStats";
-import { useScrollMemory } from "./scroll-memory";
+import { enteredByBack, entryIndex, useScrollMemory } from "./scroll-memory";
+import { Tabs } from "../ui/kit";
 import { tr } from "../i18n/tm";
+
+type ProfileTab = "records" | "looks" | "achievements";
+/** Coming back (전체 기록, 인벤토리, 업적 …) to the same history entry opens the tab that was left; a fresh visit starts at the records. */
+let chosen: { tab: ProfileTab; entry: number | undefined } | null = null;
+const startTab = (): ProfileTab => (chosen && chosen.entry !== undefined && enteredByBack() && chosen.entry === entryIndex() ? chosen.tab : "records");
 
 /** The admin-only Worker origin's console (same rule as AdminMoved). */
 const adminHref = adminConsoleUrl;
@@ -53,6 +59,8 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState(notice ?? "");
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<ProfileTab>(startTab);
+  const chooseTab = (next: ProfileTab) => { chosen = { tab: next, entry: entryIndex() }; setTab(next); };
   const [confirm, setConfirm] = useState<PendingAction>(null);
   const g = useMemo(guest, []);
   /** In-app browsers (KakaoTalk, Instagram, Facebook, LINE, NAVER, any iOS WKWebView…) — Google refuses OAuth inside them (IOS-AUTH-1). */
@@ -185,11 +193,13 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
             </h1>
           )}
           {titleText && <p className="profile-title-line"><TitleLook item={titleItem!} /></p>}
-          <p className="profile-meta">
-            {Number.isFinite(firstPlay) && <span>{signedIn ? tr("가입") : tr("처음 플레이")} {date(firstPlay)}</span>}
-          </p>
+          <div className="profile-facts">
+            <p className="profile-meta">
+              {Number.isFinite(firstPlay) && <span>{signedIn ? tr("가입") : tr("처음 플레이")} {date(firstPlay)}</span>}
+            </p>
+            {!accountSettings && <StreakFacts snapshot={snapshot} />}
+          </div>
           {!accountSettings && <PinnedAchievements pins={pins} compact />}
-          {!accountSettings && <StreakFacts snapshot={snapshot} />}
         </div>
         {!accountSettings && <a className="icon-button profile-settings-link" href="#account" aria-label={tr("설정")} title={tr("설정")}><Settings size={18} aria-hidden="true" /></a>}
       </header>
@@ -200,13 +210,23 @@ export default function Profile({ server, notice, snapshot, accountSettings = fa
       )}
 
 
-      {!accountSettings && <div className="profile-grid">
+      {!accountSettings && (
+        <Tabs className="profile-tabs" label={tr("내 프로필")} value={tab} onChange={chooseTab}
+          options={[{ value: "records", label: tr("경기 기록") }, { value: "looks", label: tr("꾸미기") }, { value: "achievements", label: tr("업적") }]} />
+      )}
+      {!accountSettings && tab === "records" && <div className="profile-grid" role="tabpanel" aria-label={tr("경기 기록")}>
         <VersusSummary stats={stats} records={records} server={signedIn && !!remote} pending={unsynced} />
         <RecentMatches records={records} solo={solo} server={server} signedIn={signedIn} recovery={recovery} />
-        <SoloRecordsSection server={server} />
-        <DailyProfileSection server={server} />
+        <div className="profile-side">
+          <SoloRecordsSection server={server} folded />
+          <DailyProfileSection server={server} />
+        </div>
+      </div>}
+      {!accountSettings && tab === "looks" && <div className="profile-grid" role="tabpanel" aria-label={tr("꾸미기")}>
         <EquippedLooks look={snapshot?.look ?? GUEST_LOOK} signedIn={signedIn} />
         <CollectionProgress snapshot={snapshot} />
+      </div>}
+      {!accountSettings && tab === "achievements" && <div className="profile-grid" role="tabpanel" aria-label={tr("업적")}>
         <Achievements earned={earned} pins={pins} toggle={togglePin} synced={pinsSynced} error={pinsError} />
       </div>}
 

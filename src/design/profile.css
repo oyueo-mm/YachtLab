@@ -1,0 +1,146 @@
+/*
+ * 내 프로필 (PROFILE-3): who I am on top, then one subject at a time (경기 기록 · 꾸미기 · 업적).
+ * One surface per group (#f6f4f2, as on the other B pages); figures sit on it directly, only things with a picture or
+ * an action get a white tile. Cards share a row only when both columns are filled, so no half row stays empty.
+ */
+:root .page-profile .profile-hero { padding: 20px 24px; }
+:root .page-profile .profile-hero .profile-avatar { width: 84px; height: 84px; }
+/* the picture's size is set inline (64px) */
+:root .page-profile .profile-hero .profile-avatar .player-icon { zoom: 1.25; }
+:root .page-profile .profile-id h1 { font-size: 24px; }
+:root .page-profile .profile-facts { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; }
+:root .page-profile .profile-facts > p { margin: 0; font-size: 13.5px; }
+
+/* the three subjects */
+:root .page-profile .profile-tabs { gap: 4px; margin-top: 14px; padding: 4px; border-radius: 16px; background: #f1edea; }
+:root .page-profile .profile-tabs button { flex: 1 1 0; min-width: 0; min-height: 44px; border: 0; border-radius: 12px; background: none; color: #5d5652; font-size: 15px; font-weight: 700; }
+:root .page-profile .profile-tabs button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(40, 30, 25, .14); }
+
+:root .page-profile .profile-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; align-items: start; }
+:root .page-profile .profile-side { display: grid; gap: 14px; min-width: 0; }
+:root .page-profile :is(.profile-card, .solo-stats, .daily-profile) { min-width: 0; padding: 20px 24px; border: 0; border-radius: 20px; background: #f6f4f2; }
+:root .page-profile .profile-grid h2 { display: flex; align-items: center; gap: 6px; min-height: 28px; margin: 0 0 12px; font-size: 18px; }
+:root .page-profile .profile-grid h2 svg:first-child { display: none; }
+:root .page-profile .profile-grid h2 small { margin-left: auto; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+:root .page-profile .profile-grid h3 { margin: 20px 0 8px; font-size: 14px; font-weight: 700; color: #5d5652; }
+/* a card's way out sits on its title line; the tap area is taller than the line */
+:root .page-profile .profile-grid h2 .profile-more { min-height: 44px; margin: -8px -4px -8px auto; padding: 0 4px; font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+:root .page-profile .profile-grid h2 .profile-more svg { display: block; color: inherit; }
+:root .page-profile .profile-grid :is(.profile-empty, .solo-empty) { margin: 0; padding: 0; font-size: 14px; text-align: left; }
+:root .page-profile .profile-total { margin: 0; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+:root .page-profile .profile-total b { font-size: 26px; font-weight: 800; color: var(--ink); }
+:root .page-profile .profile-progress { height: 10px; border-radius: 5px; background: #e2dcd7; }
+
+/* figures: a number under its name, no box around each */
+:root .page-profile .profile-wdl { gap: 24px; margin: 0; padding: 0; background: none; }
+:root .page-profile .profile-wdl-rate b { font-size: 38px; }
+:root .page-profile .profile-wdl-rate small { font-size: 17px; }
+:root .page-profile .profile-wdl-bar { height: 12px; border-radius: 6px; background: #e2dcd7; }
+:root .page-profile .profile-wdl-text { font-size: 14px; }
+:root .page-profile :is(.profile-kpis, .solo-kpis) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 12px; margin: 18px 0 0; }
+:root .page-profile .solo-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+:root .page-profile :is(.profile-kpis, .solo-kpis) > div { min-width: 0; padding: 0; border-radius: 0; background: none; }
+:root .page-profile :is(.profile-kpis, .solo-kpis) dt { overflow: visible; font-size: 13px; white-space: normal; word-break: keep-all; }
+:root .page-profile :is(.profile-kpis, .solo-kpis) dd { font-size: 22px; white-space: nowrap; }
+:root .page-profile .solo-more { margin-top: 12px; }
+:root .page-profile .solo-more .solo-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:root .page-profile :is(.solo-more, .profile-pin-editor) summary { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; font-size: 14px; font-weight: 700; cursor: pointer; list-style: none; }
+:root .page-profile :is(.solo-more, .profile-pin-editor) summary::-webkit-details-marker { display: none; }
+:root .page-profile :is(.solo-more, .profile-pin-editor) summary::after { content: ""; width: 7px; height: 7px; margin: -3px 0 0 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+:root .page-profile :is(.solo-more, .profile-pin-editor)[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+:root .page-profile .solo-dist-bar { background: #e9e4e0; }
+:root .page-profile .solo-trend { max-height: 150px; }
+
+:root .page-profile .daily-profile-best { margin: 0; }
+:root .page-profile .daily-profile-best button { min-height: 44px; margin-block: -8px; }
+:root .page-profile .daily-profile .daily-stats { margin-top: 14px; }
+
+/* recent matches: a list, not a stack of boxes */
+:root .page-profile .profile-matches { gap: 0; margin: 0; }
+:root .page-profile .profile-matches li { gap: 12px; padding: 12px 0; border-radius: 0; background: none; box-shadow: inset 0 -1px 0 #e7e2de; }
+:root .page-profile .profile-matches li:last-child { padding-bottom: 0; box-shadow: none; }
+:root .page-profile .profile-outcome { width: 36px; height: 36px; border-radius: 10px; font-size: 14px; }
+:root .page-profile .profile-match-main { gap: 1px; }
+:root .page-profile .profile-score-line b { font-size: 18px; }
+:root .page-profile .profile-opponent { font-size: 14px; }
+:root .page-profile .profile-match-meta { font-size: 13px; }
+:root .page-profile .profile-kind { font-weight: 500; color: inherit; }
+
+/* what I wear: the picture first */
+:root .page-profile .profile-slots { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; margin: 0; }
+:root .page-profile .profile-slots > div { grid-column: span 3; display: grid; align-content: start; gap: 2px; min-width: 0; padding: 12px 16px; border: 0; border-radius: 14px; background: #fff; }
+:root .page-profile .profile-slots > .pictured { grid-column: span 4; justify-items: center; padding: 14px 8px; text-align: center; }
+:root .page-profile .profile-slots dt { font-size: 13px; }
+:root .page-profile .profile-slots dd { min-width: 0; max-width: 100%; font-size: 14.5px; }
+:root .page-profile .profile-slots .pictured dd { align-items: center; }
+:root .page-profile .profile-slots .slot-name { max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+:root .page-profile .slot-art { display: grid; place-items: center; height: 84px; }
+:root .page-profile .profile-slots > .slot-emotes { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 8px 16px; }
+:root .page-profile .slot-emotes dd { flex-direction: row; flex-wrap: wrap; gap: 6px; margin: 0; }
+:root .page-profile .slot-emotes dd > span { display: grid; place-items: center; width: 44px; height: 44px; }
+:root .page-profile .slot-emotes .item-thumb { width: 44px; height: 44px; overflow: visible; }
+:root .page-profile .slot-art .item-thumb { width: 80px; height: 76px; }
+:root .page-profile .slot-emotes .emote-sample { font-size: 32px; }
+:root .page-profile .slot-emotes .item-thumb > * { flex: none; }
+
+/* collection */
+:root .page-profile .profile-own-summary { align-items: baseline; margin: 0 0 8px; }
+:root .page-profile .profile-own-summary span:not(.profile-total) { font-size: 13.5px; }
+:root .page-profile .profile-own-summary span:not(.profile-total) b { font-size: 15px; }
+:root .page-profile .profile-collect { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 20px; margin-top: 18px; }
+:root .page-profile .profile-collect li { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 6px; font-size: 13.5px; }
+:root .page-profile .profile-collect li > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .page-profile .profile-collect-bar { grid-row: 2; grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #e2dcd7; }
+:root .page-profile .profile-collect-n { color: var(--muted); }
+:root .page-profile .profile-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+:root .page-profile .profile-themes li.profile-theme { gap: 8px; padding: 14px; border-radius: 14px; box-shadow: none; }
+:root .page-profile .profile-theme-head { min-height: 22px; align-items: center; font-size: 14.5px; }
+:root .page-profile .profile-theme-head small { font-size: 13px; }
+:root .page-profile .profile-progress.theme { height: 6px; background: #efebe8; }
+/* a piece not owned yet is pale, and one whose picture is still being drawn keeps a visible place */
+:root .page-profile .profile-themes .profile-theme-items li.missing { opacity: .45; }
+:root .page-profile .profile-theme-items .item-thumb-wait { border-radius: 10px; background: #cfc8c2; scale: .6; }
+:root .page-profile .profile-themes-all { display: block; width: 100%; min-height: 44px; margin-top: 12px; border-color: transparent; background: #fff; }
+
+/* achievements */
+:root .page-profile .profile-achievements .profile-progress { margin-top: 6px; }
+:root .page-profile .profile-ach-groups { grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 12px 8px; margin-top: 18px; }
+:root .page-profile .profile-ach-groups li { padding: 0; border-radius: 0; background: none; font-size: 13px; }
+:root .page-profile .profile-ach-groups b { font-size: 20px; }
+:root .page-profile .profile-ach-groups small { font-size: 13px; }
+:root .page-profile .profile-pins:not(.compact) { gap: 10px; }
+:root .page-profile .profile-pins:not(.compact) li { min-height: 104px; border-radius: 14px; font-size: 13.5px; }
+:root .page-profile .profile-badge { min-height: 40px; font-size: 13px; }
+
+@media (min-width: 640px) {
+  :root .page-profile .profile-grid:has(> .profile-side) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  :root .page-profile .profile-grid > .profile-versus { grid-column: 1 / -1; }
+  :root .page-profile .profile-versus .profile-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+}
+@media (min-width: 900px) {
+  :root .page-profile .profile-versus:has(.profile-wdl) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-items: center; }
+  :root .page-profile .profile-versus:has(.profile-wdl) > :not(.profile-wdl, .profile-kpis) { grid-column: 1 / -1; }
+  :root .page-profile .profile-versus .profile-kpis { margin: 0; }
+}
+@media (max-width: 760px) {
+  :root .page-profile :is(.profile-card, .solo-stats, .daily-profile) { padding: 16px; }
+  :root .page-profile .profile-hero { padding: 16px; }
+  :root .page-profile .profile-hero .profile-avatar { width: 64px; height: 64px; }
+  :root .page-profile .profile-hero .profile-avatar .player-icon { zoom: 1; }
+  :root .page-profile .profile-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  :root .page-profile .profile-kpis, :root .page-profile .profile-collect { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root .page-profile .profile-slots { gap: 8px; }
+  :root .page-profile .profile-slots > div:not(.pictured, .slot-emotes) { grid-column: span 6; }
+  :root .page-profile .profile-wdl { gap: 16px; }
+  :root .page-profile .profile-wdl-rate b { font-size: 32px; }
+  :root .page-profile .profile-themes { grid-template-columns: minmax(0, 1fr); }
+  :root .page-profile .profile-tabs button { padding-inline: 4px; }
+}
+@media (max-width: 360px) {
+  :root .page-profile .profile-hero { gap: 10px; }
+  :root .page-profile .profile-hero .profile-avatar { width: 48px; height: 48px; }
+  :root .page-profile .profile-hero .profile-avatar .player-icon { zoom: .75; }
+  :root .page-profile .profile-hero .profile-id h1 { padding-right: 28px; font-size: 21px; }
+}

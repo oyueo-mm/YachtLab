@@ -6,7 +6,7 @@ import { SoloStatsPanel } from "./SoloStats";
 import "./solo.css";
 
 /** 내 기록 / 프로필: 1인 플레이 personal records with the account-sync status said plainly. */
-export function SoloRecordsSection({ server, compact = false }: { server: string | null; compact?: boolean }) {
+export function SoloRecordsSection({ server, compact = false, folded = false }: { server: string | null; compact?: boolean; folded?: boolean }) {
   const records = useSoloRecords();
   const stats = useMemo(() => soloStats(records), [records]);
   const [sync, setSync] = useState<SoloSync | null>(null);
@@ -17,5 +17,5 @@ export function SoloRecordsSection({ server, compact = false }: { server: string
       live = false;
     };
   }, [server]);
-  return <SoloStatsPanel stats={stats} compact={compact} syncNote={sync ? soloSyncText[sync] : undefined} />;
+  return <SoloStatsPanel stats={stats} compact={compact} folded={folded} syncNote={sync ? soloSyncText[sync] : undefined} />;
 }
