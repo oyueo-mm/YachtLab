@@ -1,0 +1,26 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "SEO-TITLE-1",
+  "goal": "규칙·확률 검색 페이지 제목에 '야추' 검색어 반영",
+  "track": "SEO",
+  "cycle": "SEO",
+  "status": "review",
+  "thread": "SEO·AEO·GEO 성과 확인하기",
+  "branch": "claude/project-thread-7yq78q",
+  "prs": [915],
+  "head": "ede1842a97612a6341be0cd3cf3e74644f733d3d",
+  "last_success_step": "로컬 SEO 시험 통과 후 PR 생성",
+  "tests": [
+    { "name": "node scripts/seo/build-pages.mjs --check", "result": "pass" },
+    { "name": "vitest run tests/seo", "result": "pass" },
+    { "name": "tests/ui/seo.spec.ts", "result": "pass" }
+  ],
+  "depends_on": [],
+  "remaining": ["CI·독립 검증·병합·배포", "약 1~2주 뒤 노출·순위 재측정"],
+  "decisions": [{ "what": "'야추'를 제목 앞에 두고 '요트다이스' 병기", "why": "'야추 규칙' 검색에서 첫 화면에 없음(총괄 지시, 지침 §15 SEO 위임)" }],
+  "approvals": [],
+  "model_assignment": { "tier": "standard", "model": "claude-sonnet-5-6", "effort": "medium", "rationale": "일반 SEO 문구 수정", "verified": "unverifiable" },
+  "metrics": { "owner_questions": 0, "manual_interventions": 0 },
+  "next_steps": ["병합 담당에게 인계"],
+  "updated_at": "2026-12-29T15:13:54Z"
+}
