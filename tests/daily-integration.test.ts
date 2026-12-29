@@ -178,7 +178,7 @@ describe("C5 dailyContentDone 연동점", () => {
 });
 
 describe("퍼즐 소진 대응", () => {
-  const last = lastScheduledDate();
+  const last = Object.keys(bank.schedule).sort().pop()!; // the plain bank; sealed days: tests/daily-sealed.test.ts
   it("예약이 끝난 뒤에도 매일 3~4문제(다시 보는 퍼즐, 4문제 날은 PUZZLE-4 이후 날짜), 원래 답 기록과 분리된 ID", () => {
     expect(last).toBe("2027-02-22");
     for (const d of [addDays(last, 1), addDays(last, 2), addDays(last, 400)]) {
@@ -198,8 +198,9 @@ describe("퍼즐 소진 대응", () => {
     expect(puzzleById("rerun:2027-03-01:nope")).toBeNull();
   });
   it("운영 잔여일", () => {
-    expect(puzzleRunway("2027-02-08")).toBe(14);
-    expect(puzzleRunway("2027-03-01")).toBe(0);
+    const end = lastScheduledDate();
+    expect(puzzleRunway(addDays(end, -14))).toBe(14);
+    expect(puzzleRunway(addDays(end, 7))).toBe(0);
   });
 });
 

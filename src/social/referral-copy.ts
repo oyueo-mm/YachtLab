@@ -1,5 +1,6 @@
 import { REFERRAL } from "../economy/referral/policy";
 import { tr } from "../i18n/tm";
+import { localeTag } from "../i18n/locale";
 import type { ReferralView } from "../identity/economy-client";
 
 /** Slots I can still be paid for: today (per-day cap) and in total (500 x 10 then 100 x 20). */
@@ -8,14 +9,22 @@ export function slotsLeft(stats: ReferralView["stats"]): { today: number; total:
   return { today: Math.min(total, Math.max(0, REFERRAL.inviter.perDay - stats.todayCount)), total };
 }
 
+/** Coins I can still earn as an inviter: every slot left, at the amount that slot pays. */
+export function coinsLeft(stats: Pick<ReferralView["stats"], "paidCount">): number {
+  const { fullCount, fullCoins, tailCount, tailCoins } = REFERRAL.inviter;
+  const full = Math.max(0, fullCount - stats.paidCount);
+  const tail = Math.min(tailCount, Math.max(0, fullCount + tailCount - stats.paidCount));
+  return full * fullCoins + tail * tailCoins;
+}
+
 /** The sentences of the invite card. Pure, so the wording rules (what is promised, when it is paid) are tested. */
 
 /** What the next invite pays me, or why it pays nothing right now (0 = no reward for me and, because the friend's coins wait for my slot, none for the friend). */
 export function inviteHeadline(stats: ReferralView["stats"]): { chip: string; note: string; pays: boolean } {
   if (stats.nextAmount > 0) {
     return {
-      chip: tr("초대 1명당 {p0}코인", { p0: stats.nextAmount }),
-      note: tr("친구가 가입해 3분 이상·60점 이상 정상 경기를 마치면 나는 {p0}코인을 받아요.", { p0: stats.nextAmount }),
+      chip: tr("앞으로 최대 {p0}코인", { p0: coinsLeft(stats).toLocaleString(localeTag()) }),
+      note: tr("친구가 이 링크로 가입해 3분 이상·60점 이상 온라인 경기를 마치면 받아요."),
       pays: true,
     };
   }
@@ -52,4 +61,8 @@ export function invitedNote(link: ReferralView["link"], inviteeCoins: number): s
   return null;
 }
 
-export const shareMessage = () => tr("요트다이스랩에서 같이 한 판 해요. 가입 없이 바로 시작할 수 있어요.");
+/** The text sent with the link. The friend's coins are named only while my next invite pays both of us. */
+export const shareMessage = (friendCoins = 0) =>
+  friendCoins > 0
+    ? tr("요트다이스랩에서 같이 한 판 해요. 이 링크로 가입해 온라인 경기를 마치면 {p0}코인을 받을 수 있어요.", { p0: friendCoins })
+    : tr("요트다이스랩에서 같이 한 판 해요. 가입 없이 바로 시작할 수 있어요.");

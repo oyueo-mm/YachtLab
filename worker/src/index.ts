@@ -55,7 +55,7 @@ import { MOVE_BLOB, MOVE_ID, MOVE_MAX_BLOB, MOVE_MAX_BODY, MOVE_TTL_MS, migrateM
 import { BoardCore, type BoardSql } from "./feedback/board";
 import { handleGuestBugRoute } from "./feedback/guest-route";
 import { DailyBoardCore, DailyPlayStore, dailyClock, dailyExtrasOn, dailySecrets, dayKeyFor, flushPending, entryFrom, rankEligible, verifyState, type DailySql, type BoardKind, type Mode as DailyMode } from "./daily";
-import { handleDailyRoute, puzzleById, puzzlesOf, type DailyBoardApi, type DailyUserApi, type PuzzleReward } from "./daily-api";
+import { handleDailyRoute, openPuzzleDay, puzzleById, puzzlesOf, type DailyBoardApi, type DailyUserApi, type PuzzleReward } from "./daily-api";
 import { isLoopbackUrl } from "../../src/monetization/config";
 import { DAILY_CHALLENGE_REWARDS, DAILY_PUZZLE_REWARDS, DAILY_REWARDS_APPROVED, DAILY_REWARD_POLICY, puzzleRetryMode } from "../../src/daily/contract";
 import { LEVEL_LABELS, type PuzzleLevel } from "../../src/daily/puzzles/types";
@@ -860,6 +860,9 @@ export class UserStore extends DurableObject<Env> implements UserApi {
     return this.dailyStore.retryClaim(puzzleId, ticket, Date.now(), minWatchMs);
   }
   async dailyAnswer(date: string, result: PuzzleResult): Promise<{ result: PuzzleResult; first: boolean; retried?: boolean; reward: PuzzleReward | null }> {
+    // PUZZLE-SEAL-1: this object runs in its own isolate, so it opens the day itself before looking puzzles up
+    const seal = dailySecrets(this.env);
+    if (seal.ok) await openPuzzleDay(date, seal.secretFor);
     const stored = this.dailyStore.answerPuzzle(date, result);
     if (stored.result.correct && !stored.result.puzzleId.startsWith("rerun:")) {
       const ids = puzzlesOf(date).map((x) => x.id);
@@ -2674,7 +2677,7 @@ export default {
         // INT-1: LIVE-1 daily operations as admin console extensions (stats.read / content.write + audit).
         // The shared ADMIN_TOKEN path for daily routes stays removed.
         extensions: [
-          ...dailyAdminRoutes({ board: dailyBoard, now: dailyClock(env) }),
+          ...dailyAdminRoutes({ board: dailyBoard, now: dailyClock(env), ...(secrets.ok ? { secretFor: secrets.secretFor } : {}) }),
           // LAB-ADMIN-1: a 60 s ticket to open one research lab on the game site (permission lab.use, audited)
           ...labAdminRoutes({ crypto: labCrypto }),
           // DEV-DASHBOARD-1: read-only development status (GET only, stats.read)
