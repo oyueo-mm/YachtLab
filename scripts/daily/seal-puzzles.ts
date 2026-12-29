@@ -1,10 +1,11 @@
 /**
  * New daily puzzles, sealed to the server's public key (PUZZLE-SEAL-1).
- *   npx tsx scripts/daily/seal-puzzles.ts --from YYYY-MM-DD [--days 84] [--duel-games 160] [--workers 4]
+ *   npx tsx scripts/daily/seal-puzzles.ts [--from YYYY-MM-DD] [--days 84] [--duel-games 160] [--workers 4]
  *        (--key-url https://api.yachtdicelab.app/api/daily/puzzle-key | --public-key <base64>) [--out src/daily/puzzles/sealed-bank.json]
  * Same generators, solvers, levels and daily shape as the plain banks (쉬움·보통·보통·어려움, duel puzzles in the comeback/protect
  * slots), but drawn from the system's secure random source: there is no seed to repeat. The puzzles exist only in this process's
- * memory; the file, stdout and stderr get ciphertext and counts, never a question or an answer. The file is replaced as a whole.
+ * memory; the file, stdout and stderr get ciphertext and counts, never a question or an answer. A run adds one batch
+ * and keeps every sealed day already in the file; without --from it continues after the last sealed day.
  */
 import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -17,7 +18,7 @@ import { addDays, isDailyDate, kstDate, DAILY_RULES } from "../../src/daily/cale
 import { buildBank, collectCandidates, DEFAULT_OPTIONS } from "../../src/daily/puzzles/generate";
 import { buildDuelBank, collectDuelCandidates, DEFAULT_DUEL_OPTIONS, DuelContext, finalizeDuelPuzzle } from "../../src/daily/puzzles/duel-generate";
 import { keepOptions } from "../../src/daily/puzzles/solver";
-import { fromB64, sealBank, SEAL_SCHEME, type SealedBank } from "../../src/daily/puzzles/sealed";
+import { addBatch, fromB64, sealBatch, sealedDatesOf, SEAL_SCHEME, type SealedBank } from "../../src/daily/puzzles/sealed";
 import { grade, type Puzzle } from "../../src/daily/puzzles/types";
 
 const argv = process.argv.slice(2);
@@ -42,8 +43,11 @@ if (arg("duel-shard")) {
   process.exit(0);
 }
 
-const from = arg("from") ?? "", days = Number(arg("days") ?? 84), out = arg("out") ?? "src/daily/puzzles/sealed-bank.json";
+const BANK = "src/daily/puzzles/sealed-bank.json";
+const current = JSON.parse(readFileSync(BANK, "utf8")) as SealedBank, lastSealed = sealedDatesOf(current).pop();
+const from = arg("from") ?? (lastSealed ? addDays(lastSealed, 1) : ""), days = Number(arg("days") ?? 84), out = arg("out") ?? BANK;
 if (!isDailyDate(from) || from <= kstDate(Date.now())) throw Error("--from must be a future date (KST)");
+if (lastSealed && from !== addDays(lastSealed, 1)) throw Error(`sealed days end on ${lastSealed}: --from must be the next day`);
 if (!(days >= 1 && days <= 400)) throw Error("--days 1..400");
 const workers = Number(arg("workers") ?? 4), duelGames = Number(arg("duel-games") ?? 160);
 let publicKey = arg("public-key");
@@ -107,10 +111,11 @@ for (const p of all) {
   if (!best.every((k) => grade(p.key, k)?.correct) || !values.some((v) => !grade(p.key, v.key)!.correct)) throw Error("key check failed");
 }
 
-const sealed = await sealBank(DAILY_RULES, result, fromB64(publicKey));
+const batch = await sealBatch(DAILY_RULES, result, fromB64(publicKey));
+const sealed = addBatch(current, batch);
 const text = JSON.stringify(sealed) + "\n";
 for (const p of all.slice(0, 50)) if (text.includes(p.fingerprint) || text.includes(p.prompt)) throw Error("plain text in the sealed file");
 writeFileSync(out, text);
 const byKind: Record<string, number> = {};
 for (const p of all) byKind[p.kind] = (byKind[p.kind] ?? 0) + 1;
-console.log(JSON.stringify({ from, last: addDays(from, days - 1), days, puzzles: all.length, duel: Object.keys(duel.puzzles).length, byKind, kid: (sealed as SealedBank).kid, bytes: text.length, seconds: Math.round((performance.now() - started) / 1000) }));
+console.log(JSON.stringify({ from, last: addDays(from, days - 1), days, puzzles: all.length, duel: Object.keys(duel.puzzles).length, byKind, kid: batch.kid, bytes: text.length, seconds: Math.round((performance.now() - started) / 1000) }));

@@ -14,16 +14,18 @@ import type { Puzzle } from "./types";
  */
 export const SEAL_SCHEME = "yachtlab/puzzle-seal@1";
 export type SealedDay = { iv: string; ct: string };
-export type SealedBank = {
-  format: 1;
-  scheme: typeof SEAL_SCHEME;
-  rules: string;
-  /** Fingerprint of the server public key the days are sealed to; "" while the bank is empty. */
+/** One run of the generator. */
+export type SealedBatch = {
+  /** Fingerprint of the server public key the days are sealed to. */
   kid: string;
   /** Ephemeral public key (base64). */
   epk: string;
   days: Record<string, SealedDay>;
 };
+/** An extension adds a batch and keeps the earlier ones, so days already played stay readable. A date is in one batch only. */
+export type SealedBank = { format: 2; scheme: typeof SEAL_SCHEME; rules: string; batches: SealedBatch[] };
+export const batchOf = (bank: SealedBank, date: string): SealedBatch | undefined => bank.batches.find((b) => Object.hasOwn(b.days, date));
+export const sealedDatesOf = (bank: SealedBank) => bank.batches.flatMap((b) => Object.keys(b.days)).sort();
 
 type Bytes = Uint8Array<ArrayBuffer>;
 const utf8 = (s: string) => new TextEncoder().encode(s) as Bytes;
@@ -65,7 +67,7 @@ async function dateKey(privateKey: CryptoKey, peer: Bytes, epk: Bytes, server: B
 const aad = (rules: string, kid: string, date: string) => utf8([SEAL_SCHEME, rules, kid, date].join("|"));
 
 /** Seals every date to the server's public key (32 bytes). */
-export async function sealBank(rules: string, days: Record<string, Puzzle[]>, serverPublicKey: Bytes): Promise<SealedBank> {
+export async function sealBatch(rules: string, days: Record<string, Puzzle[]>, serverPublicKey: Bytes): Promise<SealedBatch> {
   if (serverPublicKey.length !== 32) throw Error("X25519 public key must be 32 bytes");
   const eph = (await crypto.subtle.generateKey(X25519, true, ["deriveBits"])) as CryptoKeyPair;
   const epk = new Uint8Array((await crypto.subtle.exportKey("raw", eph.publicKey)) as ArrayBuffer);
@@ -77,16 +79,23 @@ export async function sealBank(rules: string, days: Record<string, Puzzle[]>, se
     const plain = await pipe(utf8(JSON.stringify(days[date])), new CompressionStream("gzip"));
     out[date] = { iv: toB64(iv), ct: toB64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad(rules, kid, date) }, key, plain))) };
   }
-  return { format: 1, scheme: SEAL_SCHEME, rules, kid, epk: toB64(epk), days: out };
+  return { kid, epk: toB64(epk), days: out };
+}
+/** `bank` plus one batch. Refuses a date that is already sealed: replacing one would lose or swap a day someone may have played. */
+export function addBatch(bank: SealedBank, batch: SealedBatch): SealedBank {
+  const clash = Object.keys(batch.days).find((d) => batchOf(bank, d));
+  if (clash) throw Error(`${clash} is already sealed`);
+  return { ...bank, batches: [...bank.batches, batch] };
 }
 
 /** One date's puzzles, or null when the bank has no such date. Throws on a wrong key or a changed file. */
 export async function openSealedDay(bank: SealedBank, date: string, keys: SealKeys): Promise<Puzzle[] | null> {
-  const day = Object.hasOwn(bank.days, date) ? bank.days[date] : undefined;
-  if (!day) return null;
-  if (bank.scheme !== SEAL_SCHEME || bank.kid !== keys.kid) throw Error("sealed for another key");
-  const epk = fromB64(bank.epk);
+  const batch = batchOf(bank, date);
+  if (!batch) return null;
+  const day = batch.days[date];
+  if (bank.scheme !== SEAL_SCHEME || batch.kid !== keys.kid) throw Error("sealed for another key");
+  const epk = fromB64(batch.epk);
   const key = await dateKey(keys.privateKey, epk, epk, keys.publicKey, date, "decrypt");
-  const plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(day.iv), additionalData: aad(bank.rules, bank.kid, date) }, key, fromB64(day.ct)));
+  const plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(day.iv), additionalData: aad(bank.rules, batch.kid, date) }, key, fromB64(day.ct)));
   return JSON.parse(new TextDecoder().decode(await pipe(plain, new DecompressionStream("gzip")))) as Puzzle[];
 }
