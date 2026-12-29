@@ -1,0 +1,59 @@
+{
+  "schema": "yachtlab-task-v1",
+  "id": "PUZZLE-SEAL-1",
+  "goal": "새 오늘의 퍼즐을 서버만 열 수 있게 암호화해 저장하고, 보상 규칙은 그대로 둔 채 운영에 반영한다",
+  "cycle": "SECURITY",
+  "track": "DAILY",
+  "status": "in_progress",
+  "thread": "저장소 비공개 전환 검토하기",
+  "branch": "claude/project-thread-jxu6nn",
+  "prs": [],
+  "head": null,
+  "last_success_step": "1단계 구현과 관련 시험",
+  "tests": [
+    {
+      "name": "daily unit·worker tests",
+      "result": "pass"
+    },
+    {
+      "name": "sealed bank payout in local workerd (temporary data)",
+      "result": "pass"
+    }
+  ],
+  "depends_on": [],
+  "remaining": [
+    "1단계 독립 검증·병합·Worker 배포",
+    "운영 공개 키로 새 문제 생성·봉인 데이터 PR",
+    "운영 반영 확인"
+  ],
+  "decisions": [
+    {
+      "what": "새 시크릿 없이 기존 Worker 비밀에서 키를 유도하고 공개 키로 봉인",
+      "why": "OWNER 조작과 새 저장 구조가 필요 없다",
+      "ref": "D-1910"
+    }
+  ],
+  "approvals": [
+    {
+      "item": "보상 금액·지급 규칙 변경",
+      "state": "not_needed"
+    }
+  ],
+  "updated_at": "2026-12-29T14:20:00Z",
+  "next_steps": [
+    "1단계 PR 독립 검증",
+    "배포 뒤 puzzle-key 확인하고 seal-puzzles.ts 실행"
+  ],
+  "metrics": {
+    "owner_questions": 0,
+    "manual_interventions": 0
+  },
+  "model_assignment": {
+    "tier": "opus-medium",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "rationale": "서버·보상 인접 보안 변경",
+    "verified": "unverifiable",
+    "risk": "high"
+  }
+}

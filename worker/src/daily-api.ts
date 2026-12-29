@@ -12,6 +12,8 @@ import bankJson from "../../src/daily/puzzles/bank.json";
 import duelBankJson from "../../src/daily/puzzles/duel-bank.json";
 import { retryMessages } from "../../src/i18n/daily";
 import slot4BankJson from "../../src/daily/puzzles/slot4-bank.json";
+import sealedBankJson from "../../src/daily/puzzles/sealed-bank.json";
+import { openSealedDay, sealKeys, SEAL_SCHEME, toB64, type SealedBank, type SealKeys } from "../../src/daily/puzzles/sealed";
 
 /**
  * 오늘의 요트 / 오늘의 퍼즐 HTTP API (LIVE-1). Behind the `DAILY` flag ("off" in production until the
@@ -27,6 +29,7 @@ import slot4BankJson from "../../src/daily/puzzles/slot4-bank.json";
  *   GET  /api/daily/reveal?date=                  closed days only: day key (+ my own log when signed in)
  *   GET  /api/daily/puzzles?date=                 questions; keys only once answered or the day is closed
  *   POST /api/daily/puzzles/answer { date, puzzleId, answer }
+ *   GET  /api/daily/puzzle-key                    PUBLIC key new puzzle days are sealed to (PUZZLE-SEAL-1)
  *   POST /api/daily/visibility { visibility }     public | friends | private
  *
  * Heavy work is never done here: puzzle keys come precomputed from bank.json, a step is one HMAC and
@@ -38,7 +41,46 @@ export const duelBank = duelBankJson as unknown as DuelBank;
 /** PUZZLE-4: the 4th (second 보통) puzzle per date; inactive until DAILY_PUZZLE_SLOT4_FROM names a date. */
 export const slot4Bank = slot4BankJson as unknown as Slot4Bank;
 export const slot4Active = (date: string, from: string | null = DAILY_PUZZLE_SLOT4_FROM) => !!from && date >= from;
+/**
+ * PUZZLE-SEAL-1: days whose puzzles are stored encrypted. `openPuzzleDay` (async) must run before the synchronous lookups
+ * below; every entry point (HTTP routes, the account object, admin) does it first. A sealed day replaces that date's plain
+ * schedule. A day that cannot be opened is logged and served from the plain banks (or as a re-run), never as an empty card.
+ */
+let sealedBank = sealedBankJson as unknown as SealedBank;
+const openedDays = new Map<string, string[]>();
+const openedPuzzles = new Map<string, Puzzle>();
+const sealFailed = new Set<string>();
+const keyCache = new Map<string, Promise<SealKeys>>();
+const keysFor = (secret: string) => {
+  let k = keyCache.get(secret);
+  if (!k) keyCache.set(secret, (k = sealKeys(secret)));
+  return k;
+};
+export const sealedDates = () => Object.keys(sealedBank.days).sort();
+export async function openPuzzleDay(date: string, secretFor: (date: string) => string): Promise<void> {
+  if (openedDays.has(date) || sealFailed.has(date) || !Object.hasOwn(sealedBank.days, date)) return;
+  try {
+    // a dated secret rotation keeps the former secret available: use whichever of the two the bank was sealed to
+    let keys = await keysFor(secretFor("9999-12-31"));
+    if (keys.kid !== sealedBank.kid) keys = await keysFor(secretFor("2000-01-01"));
+    const list = (await openSealedDay(sealedBank, date, keys))!;
+    for (const p of list) openedPuzzles.set(p.id, p);
+    openedDays.set(date, list.map((p) => p.id));
+  } catch (e) {
+    sealFailed.add(date);
+    console.error("DAILY_PUZZLE_UNSEAL_FAILED", date, e instanceof Error ? e.message : "error");
+  }
+}
+/** Tests only: swap the sealed bank (and forget everything opened). */
+export function setSealedBankForTest(bank: SealedBank | null) {
+  sealedBank = bank ?? (sealedBankJson as unknown as SealedBank);
+  openedDays.clear();
+  openedPuzzles.clear();
+  sealFailed.clear();
+}
 export function scheduleOf(date: string, from: string | null = DAILY_PUZZLE_SLOT4_FROM): string[] | undefined {
+  const sealed = openedDays.get(date);
+  if (sealed) return sealed;
   const base = duelBank.schedule[date] ?? bank.schedule[date];
   const extra = base && slot4Active(date, from) ? slot4Bank.schedule[date] : undefined;
   if (!extra) return base;
@@ -46,7 +88,7 @@ export function scheduleOf(date: string, from: string | null = DAILY_PUZZLE_SLOT
   const at = base.findIndex((id) => lookup(id)?.level === "normal");
   return at < 0 ? [...base, extra] : [...base.slice(0, at + 1), extra, ...base.slice(at + 1)];
 }
-const lookup = (id: string): Puzzle | undefined => duelBank.puzzles[id] ?? bank.puzzles[id] ?? slot4Bank.puzzles[id];
+const lookup = (id: string): Puzzle | undefined => openedPuzzles.get(id) ?? duelBank.puzzles[id] ?? bank.puzzles[id] ?? slot4Bank.puzzles[id];
 
 export type DailyUserApi = {
   dailyStart(date: string, mode: Mode): Promise<{ ok: true; attempt: AttemptView; created: boolean } | DailyError>;
@@ -135,10 +177,11 @@ const MODES: readonly Mode[] = ["official", "practice", "extra1", "extra2"];
  * so the service never shows an empty puzzle card. A fresh bank (`--days` up) replaces re-runs.
  */
 const scheduledDates = Object.keys(bank.schedule).sort();
-export const lastScheduledDate = () => scheduledDates[scheduledDates.length - 1];
+const lastPlainDate = scheduledDates[scheduledDates.length - 1];
+export const lastScheduledDate = () => [lastPlainDate, ...sealedDates().slice(-1)].sort().pop()!;
 const RERUN = /^rerun:(\d{4}-\d{2}-\d{2}):(.+)$/;
 export function rerunSource(date: string): string | null {
-  if (bank.schedule[date] || date <= lastScheduledDate() || date < bank.epoch) return null;
+  if (scheduleOf(date) || date <= lastPlainDate || date < bank.epoch) return null; // re-runs always come from the plain (long public) days
   return scheduledDates[daysBetween(scheduledDates[0], date) % scheduledDates.length];
 }
 const rerun = (date: string, p: Puzzle): Puzzle => ({ ...p, id: `rerun:${date}:${p.id}`, title: p.title + " · 다시 보는 퍼즐", source: p.source + " (rerun)" });
@@ -158,7 +201,9 @@ export function puzzleById(id: string): Puzzle | null {
 const slot4Dates = Object.keys(slot4Bank.schedule).sort();
 /** Scheduled days left: the main bank, and the 4th-puzzle overlay too once it is active (the shorter one counts). */
 export const puzzleRunway = (today: string) => {
-  const last = slot4Active(today) && slot4Dates.length ? [lastScheduledDate(), slot4Dates[slot4Dates.length - 1]].sort()[0] : lastScheduledDate();
+  const sealedLast = sealedDates().pop();
+  if (sealedLast && sealedLast > lastPlainDate) return Math.max(0, daysBetween(today, sealedLast));
+  const last = slot4Active(today) && slot4Dates.length ? [lastPlainDate, slot4Dates[slot4Dates.length - 1]].sort()[0] : lastPlainDate;
   return Math.max(0, daysBetween(today, last));
 };
 const keyView = (k: PuzzleKey) => ({ best: k.best, values: k.values, unit: k.unit, explanation: k.explanation, ...(k.expected ? { expected: k.expected } : {}), ...(k.duel ? { duel: k.duel } : {}), model: k.model });
@@ -198,8 +243,16 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
   // otherwise count as a C5 activity day (activity-streak rewards) for a suspended account.
   if (method !== "GET" && (await deps.me())?.suspended) return fail(deps, 403, "SUSPENDED", "이용이 정지된 계정이에요. 알림함에서 사유를 확인할 수 있어요.");
 
+  // PUZZLE-SEAL-1: a public key only; whoever holds it can seal new days but not open any
+  if (path === "/api/daily/puzzle-key" && method === "GET") {
+    if (deps.limited("daily-pk:" + (await deps.clientKey()), 10)) return fail(deps, 429, "RATE_LIMITED", retryMessages.rate);
+    const keys = await keysFor(deps.secretFor("9999-12-31"));
+    return deps.reply(200, { scheme: SEAL_SCHEME, kid: keys.kid, publicKey: toB64(keys.publicKey) }, "public, max-age=300");
+  }
+
   if (path === "/api/daily/today" && method === "GET") {
     if (deps.limited("daily-today:" + (await deps.clientKey()), 60)) return fail(deps, 429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    await openPuzzleDay(today, deps.secretFor);
     const key = dayKeyFor(deps.secretFor(today), today);
     const me = await deps.me();
     const flags = await cachedFlags(deps.board(today), today, Date.now());
@@ -260,6 +313,7 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
     // SEC-1 2차 INT-5: the per-client limit comes BEFORE any Durable Object call, a date without puzzles never
     // touches its board, and the withdrawals are read from the isolate cache
     if (deps.limited("daily-pz:" + (await deps.clientKey()), 30)) return fail(deps, 429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
+    await openPuzzleDay(date, deps.secretFor);
     const scheduled = puzzlesOf(date);
     const flags = scheduled.length ? await cachedFlags(deps.board(date), date, Date.now()) : {};
     const list = scheduled.filter((p) => !flags[p.id]);
@@ -285,6 +339,7 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
     if (deps.limited("daily-ans:" + (await deps.clientKey()), 60)) return fail(deps, 429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
     const input = await readJson();
     const date = dateParam(input.date);
+    if (date) await openPuzzleDay(date, deps.secretFor);
     const p = typeof input.puzzleId === "string" ? puzzleById(input.puzzleId) : null;
     if (!date || !p || !puzzlesOf(date).some((x) => x.id === p.id) || typeof input.answer !== "string") return fail(deps, 400, "INVALID_COMMAND", "요청 형식이 올바르지 않아요.");
     const open = dayPhase(date, now) !== "closed";
@@ -309,6 +364,7 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
     if (deps.limited("daily-rt:" + (await deps.clientKey()), 30)) return fail(deps, 429, "RATE_LIMITED", retryMessages.rate);
     const input = await readJson();
     const date = dateParam(input.date);
+    if (date) await openPuzzleDay(date, deps.secretFor);
     const p = typeof input.puzzleId === "string" ? puzzleById(input.puzzleId) : null;
     if (!date || !p || p.id.startsWith("rerun:") || !puzzlesOf(date).some((x) => x.id === p.id)) return fail(deps, 400, "INVALID_COMMAND", retryMessages.invalid);
     if (dayPhase(date, now) === "closed") return fail(deps, 409, "DAY_CLOSED", retryMessages.closed);
@@ -389,7 +445,8 @@ export async function handleDailyRoute(request: Request, url: URL, deps: DailyDe
 }
 
 /* ---------------------------------------------------------------- admin (06) ---------------------------------------------------------------- */
-export async function dailyAdminReport(deps: Pick<DailyDeps, "board" | "now">, date: string): Promise<DailyAdminReport> {
+export async function dailyAdminReport(deps: Pick<DailyDeps, "board" | "now"> & Partial<Pick<DailyDeps, "secretFor">>, date: string): Promise<DailyAdminReport> {
+  if (deps.secretFor) await openPuzzleDay(date, deps.secretFor);
   const s = await deps.board(date).stats();
   return {
     date, rules: DAILY_RULES, phase: dayPhase(date, deps.now()),
