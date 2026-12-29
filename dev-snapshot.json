@@ -1,11 +1,11 @@
 {
  "schema": "yachtlab-dev-snapshot-v1",
  "counts": {
-  "tasks": 299,
-  "active": 176,
+  "tasks": 300,
+  "active": 177,
   "byStage": {
    "done": 109,
-   "verify": 88,
+   "verify": 89,
    "deploy": 9,
    "dev": 63,
    "merge": 10,
@@ -12666,6 +12666,56 @@
    "targetDate": null,
    "decisions": [
     "친구 화면 상단 한 줄 카드, 출석 페이지는 바로가기만"
+   ]
+  },
+  {
+   "id": "REFERRAL-UI-2",
+   "goal": "친구 창 '새 친구 초대' 카드에서 초대 혜택을 더 크게 보여 준다(금액·한도·조건·서버 불변)",
+   "cycle": "OWNER-12-29",
+   "track": "F 경제",
+   "status": "review",
+   "stage": "verify",
+   "stageBasis": "status=review",
+   "priority": null,
+   "risk": null,
+   "thread": "친구 초대 혜택 더 강조하기",
+   "branch": "claude/project-thread-ae6qf3",
+   "prs": [
+    911
+   ],
+   "head": null,
+   "updatedAt": "2026-12-29T14:09:11Z",
+   "lastStep": "구현·로컬 시험",
+   "nextStep": "일반 검증 담당에 대상 SHA 전달",
+   "remaining": 4,
+   "remainingFirst": [
+    "CI",
+    "독립 검증",
+    "병합·배포"
+   ],
+   "dependsOn": [],
+   "wait": null,
+   "blockedBy": null,
+   "verification": null,
+   "merge": null,
+   "deploy": null,
+   "approvals": [],
+   "tests": {
+    "pass": 1,
+    "fail": 0,
+    "total": 1
+   },
+   "agent": {
+    "tier": "opus-medium",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "verified": "unverifiable"
+   },
+   "milestone": null,
+   "targetDate": null,
+   "decisions": [
+    "나·초대한 친구가 각각 받는 코인을 카드에서 가장 크게, 앞으로 받을 수 있는 최대 코인은 칩으로, 받는 조건은 접지 않고 본문에",
+    "공유 문구에 친구가 받을 코인을 넣되 보상이 나가는 상태(자격 충족·한도 남음)에서만"
    ]
   },
   {
